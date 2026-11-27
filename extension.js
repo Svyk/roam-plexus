@@ -10951,6 +10951,143 @@ function uninstallPublicApi(api, { win = globalThis.window ?? globalThis, Custom
   return ours;
 }
 
+// src/extension-tools.js
+var EXTENSION_TOOLS_KEY = "roam-plexus";
+function clampLimit(raw, fallback = 50, max = 200) {
+  if (!Number.isInteger(raw)) return fallback;
+  return Math.max(1, Math.min(max, raw));
+}
+function createPlexusExtensionTools({ host, publicApi, api, version = "0.34.0" } = {}) {
+  return {
+    name: "Plexus",
+    version,
+    description: "Inspect Excalidraw region crops, captions, drawing links, and backlinks managed by Plexus.",
+    group: "Visual",
+    tools: [
+      {
+        name: "px_list_regions",
+        readOnly: true,
+        description: "List Plexus Excalidraw region blocks across the graph, or for one drawing_uid.",
+        parameters: {
+          type: "object",
+          properties: {
+            drawing_uid: { type: "string", description: "Optional Excalidraw drawing block uid to scope results." },
+            limit: { type: "integer", minimum: 1, maximum: 200, description: "Max regions to return (default 50)." }
+          },
+          additionalProperties: false
+        },
+        execute({ drawing_uid, limit } = {}) {
+          const cap = clampLimit(limit, 50, 200);
+          if (typeof drawing_uid === "string" && drawing_uid.trim()) {
+            const target = drawing_uid.trim();
+            const entries = (publicApi?.regionsOf?.(target) || []).map((entry) => ({
+              uid: entry.uid,
+              drawingUid: target,
+              kind: entry.kind,
+              caption: entry.caption ?? "",
+              label: entry.label ?? "",
+              supported: true,
+              error: null
+            }));
+            const slice2 = entries.slice(0, cap);
+            return {
+              ok: true,
+              drawingUid: target,
+              regions: slice2,
+              count: slice2.length,
+              totalCount: entries.length,
+              truncated: entries.length > slice2.length
+            };
+          }
+          const rows = host?.allRegionBlocks?.() || [];
+          const parsed = [];
+          for (const row of rows) {
+            const region = parseRegion(row.string);
+            if (!region) continue;
+            parsed.push({
+              uid: row.uid,
+              containerUid: row.containerUid,
+              drawingUid: region.drawingUid || null,
+              kind: region.kind ?? null,
+              caption: region.caption ?? "",
+              supported: Boolean(region.supported),
+              error: region.error ?? null
+            });
+          }
+          const slice = parsed.slice(0, cap);
+          return {
+            ok: true,
+            regions: slice,
+            count: slice.length,
+            totalCount: parsed.length,
+            truncated: parsed.length > slice.length
+          };
+        }
+      },
+      {
+        name: "px_get_region",
+        readOnly: true,
+        description: "Return parsed metadata, caption, drawing reference, and referencing backlink uids for one Plexus region block.",
+        parameters: {
+          type: "object",
+          required: ["uid"],
+          properties: {
+            uid: { type: "string", minLength: 1, description: "Region block uid." }
+          },
+          additionalProperties: false
+        },
+        execute({ uid } = {}) {
+          const cleanUid = String(uid ?? "").trim();
+          if (!cleanUid) return { ok: false, error: "uid is required." };
+          const block = host?.pullBlock?.(cleanUid);
+          if (!block) return { ok: false, found: false, uid: cleanUid, error: `Block "${cleanUid}" not found.` };
+          const region = parseRegion(block.string);
+          if (!region) {
+            return { ok: false, found: true, uid: cleanUid, error: `Block "${cleanUid}" is not a Plexus region.` };
+          }
+          if (region.error) {
+            return {
+              ok: false,
+              found: true,
+              uid: cleanUid,
+              error: `Malformed Plexus region: ${region.error}`,
+              region
+            };
+          }
+          let backlinkUids = [];
+          try {
+            const raw = api?.data?.pull?.("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", cleanUid]);
+            const refs = raw?.[":block/_refs"];
+            if (Array.isArray(refs)) {
+              backlinkUids = refs.map((r) => r?.[":block/uid"]).filter(Boolean);
+            }
+          } catch {
+          }
+          return {
+            ok: true,
+            found: true,
+            uid: cleanUid,
+            region,
+            backlinkUids,
+            backlinkCount: backlinkUids.length
+          };
+        }
+      }
+    ]
+  };
+}
+function installPlexusExtensionTools(win, registration) {
+  if (!win) return () => {
+  };
+  const registry = win.RoamExtensionTools = win.RoamExtensionTools || {};
+  registry[EXTENSION_TOOLS_KEY] = registration;
+  return () => {
+    if (win.RoamExtensionTools?.[EXTENSION_TOOLS_KEY] === registration) {
+      delete win.RoamExtensionTools[EXTENSION_TOOLS_KEY];
+    }
+  };
+}
+
 // src/model/mmdrop.js
 var REPARENT_INSET = 0.2;
 var BAND_PAD = 20;
@@ -32561,6 +32698,12 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
+      lifecycle.add(
+        installPlexusExtensionTools(
+          flagTarget,
+          createPlexusExtensionTools({ host, publicApi, api, version: extension?.version || "development" })
+        )
+      );
       lifecycle.add(installRegionLanding({
         doc,
         api,

@@ -23,6 +23,7 @@ import { lockName, withLock } from "./host/locks.js";
 import { createHoverPreview } from "./view/hover-preview.js";
 import { clearLinkTooltip, installLinkInterception, linkClickDecision, navigateToTarget } from "./host/links.js";
 import { API_EVENTS, createPublicApi, createSceneRegistry, installPublicApi, nextSceneDetail, sceneSignature, uninstallPublicApi } from "./api.js";
+import { createPlexusExtensionTools, installPlexusExtensionTools } from "./extension-tools.js";
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
@@ -723,6 +724,12 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
+      lifecycle.add(
+        installPlexusExtensionTools(
+          flagTarget,
+          createPlexusExtensionTools({ host, publicApi, api, version: extension?.version || "development" }),
+        ),
+      );
 
       lifecycle.add(installRegionLanding({
         doc,
