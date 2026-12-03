@@ -11,8 +11,16 @@ export function createPlexusExtensionTools({ host, publicApi, api, version = "0.
   return {
     name: "Plexus",
     version,
-    description: "Inspect Excalidraw region crops, captions, drawing links, and backlinks managed by Plexus.",
+    description: "Read-only inspection of Plexus Excalidraw drawing regions embedded in Roam: region crops, captions, drawing links and backlinks.",
     group: "Visual",
+    guide: "Plexus turns part of a native {{[[excalidraw]]}} drawing into a region block, a {{[[plexus-region]]: k=... d=...}} block with a caption, shown as a cropped image wherever it is referenced. This is not Plexus Diagram and its whiteboards. Call px_list_regions first, with drawing_uid to scope it to one drawing (default limit 50, max 200; check truncated). Then px_get_region with a region uid returns its kind (area, rect, group, frame, cframe, poly, imgrect, imgpoly), drawing uid, the element, group or frame ids it covers, padding, caption, and the uids of blocks that reference it. Neither tool returns the drawing's shapes or text, and both are read-only. Regions are made in the drawing editor with the Region button; do not hand-write {{[[plexus-region]]}} blocks.",
+    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption"],
+    examples: [
+      "list the Plexus regions in my graph",
+      "what regions does this drawing have",
+      "which blocks reference this region",
+      "show the caption of this excalidraw region",
+    ],
     tools: [
       {
         name: "px_list_regions",

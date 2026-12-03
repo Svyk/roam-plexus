@@ -59,3 +59,22 @@ test("Plexus extension tools list and inspect Excalidraw regions read-only", () 
   remove();
   assert.equal(win.RoamExtensionTools[EXTENSION_TOOLS_KEY], undefined);
 });
+
+test("Plexus extension tools carry Tool Hub description, guide, keywords and examples", () => {
+  const reg = createPlexusExtensionTools({});
+  assert.ok(reg.description.length > 0 && reg.description.length <= 220);
+  assert.match(reg.description, /^Read-only inspection of Plexus Excalidraw/);
+  assert.ok(reg.guide.length > 0 && reg.guide.length <= 900, `guide is ${reg.guide.length} chars`);
+  assert.match(reg.guide, /px_list_regions/);
+  assert.match(reg.guide, /px_get_region/);
+  assert.match(reg.guide, /not Plexus Diagram/);
+  for (const list of [reg.keywords, reg.examples]) {
+    assert.ok(Array.isArray(list) && list.length > 0);
+    assert.equal(new Set(list).size, list.length, "no duplicates");
+  }
+  assert.ok(reg.keywords.length <= 24);
+  for (const keyword of reg.keywords) assert.ok(keyword === keyword.toLowerCase() && keyword.length <= 48, keyword);
+  for (const word of ["plexus", "excalidraw", "drawing", "sketch", "region", "regions"]) assert.ok(reg.keywords.includes(word), word);
+  assert.ok(reg.examples.length <= 12);
+  for (const example of reg.examples) assert.ok(example.length <= 120, example);
+});
