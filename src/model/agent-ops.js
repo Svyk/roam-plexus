@@ -5,6 +5,7 @@ import { newElement } from "./elements.js";
 import { followBound } from "./arrow-follow.js";
 import { classifyLink } from "./link-tools.js";
 import { commonBounds } from "./scene.js";
+import { ANCHORS, checkImageMeta, imageElement, placedSize, withImageMeta } from "./agent-images.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
 export const MAX_OPS = 500;
@@ -464,6 +465,44 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     }
   };
 
+  const doImage = (op, fail) => {
+    if (typeof op.fileId !== "string" || !op.fileId || op.fileId.length > 120) return fail("image needs src (a data URL) or fileId");
+    if (!fin(op.naturalWidth) || !fin(op.naturalHeight) || op.naturalWidth <= 0 || op.naturalHeight <= 0) return fail("The image size could not be read");
+    if (!fin(op.x) || !fin(op.y)) return fail("x and y are required finite numbers");
+    for (const key of ["width", "height"]) if (op[key] !== undefined && !(fin(op[key]) && op[key] > 0 && op[key] <= 20000)) return fail(`${key} must be a number above 0`);
+    if (op.scale !== undefined && !(fin(op.scale) && op.scale > 0 && op.scale <= 20)) return fail("scale must be above 0 and at most 20");
+    if (op.anchor !== undefined && !ANCHORS.includes(op.anchor)) return fail(`anchor must be one of ${ANCHORS.join(", ")}`);
+    if (op.id !== undefined && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail("id must be a short string");
+    if (op.id !== undefined && (clientIds.has(op.id) || work.has(op.id))) return fail(`id ${op.id} is already used`);
+    const metaProblem = checkImageMeta({ label: op.label, tags: op.tags });
+    if (metaProblem) return fail(metaProblem);
+    if (op.link !== undefined) { const problem = checkField("link", op.link); if (problem) return fail(problem); }
+    const size = placedSize(op);
+    if (!(size.width > 0 && size.height > 0 && size.width <= 20000 && size.height <= 20000)) return fail("The placed size is out of range");
+    const el = imageElement({
+      id: String(makeId()), fileId: op.fileId, x: op.x, y: op.y, width: size.width, height: size.height,
+      anchor: op.anchor, link: op.link ?? null, customData: withImageMeta(null, { label: op.label, tags: op.tags }),
+    });
+    if (work.has(el.id)) return fail(`Generated id ${el.id} is already in use`);
+    put(el);
+    order.push(el.id);
+    createdIds.add(el.id);
+    if (op.id !== undefined) clientIds.set(op.id, el.id);
+    created.push({ ...(op.id !== undefined ? { clientId: op.id } : {}), id: el.id });
+  };
+
+  const doImageMeta = (op, fail) => {
+    const id = resolve(op.id);
+    const el = id && get(id);
+    if (!el) return fail(`No element ${op.id}`);
+    if (el.type !== "image") return fail("imageMeta is for image elements");
+    if (el.locked) return fail(`Element ${op.id} is locked; set locked to false first`);
+    if (op.label === undefined && op.tags === undefined) return fail("imageMeta needs label or tags");
+    const problem = checkImageMeta({ label: op.label, tags: op.tags });
+    if (problem) return fail(problem);
+    edit(el.id, { customData: withImageMeta(el.customData, { label: op.label, tags: op.tags }) });
+  };
+
   const doSelect = (op, fail) => {
     if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail("ids must be a list");
     const out = [];
@@ -486,7 +525,9 @@ export function planOps(elements, ops, { newId, measure } = {}) {
         case "delete": doDelete(op, fail); break;
         case "move": doMove(op, fail); break;
         case "select": doSelect(op, fail); break;
-        default: fail("op must be add, update, delete, move or select");
+        case "image": doImage(op, fail); break;
+        case "imageMeta": doImageMeta(op, fail); break;
+        default: fail("op must be add, update, delete, move, select, image or imageMeta");
       }
     } catch (error) {
       if (errors.length === before) fail(String(error?.message || error));

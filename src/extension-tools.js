@@ -9,13 +9,13 @@ function clampLimit(raw, fallback = 50, max = 200) {
 }
 
 export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version = "0.35.0" } = {}) {
-  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native });
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, version, extraToolCount: 2 });
   return {
     name: "Plexus",
     version,
-    description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, the selection, commands, image export, and drawing regions.",
+    description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, new drawings, layout checks, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). px_list_drawings finds them; px_read_scene returns compact elements and a revision (default the open drawing; a closed one is read from its saved scene). To change one, open it full-screen, read it, then px_apply with that expectedRevision and a new requestId; stale means read again. Ops: add {type,x,y,label?}, update {id,set}, delete {id}, move {id,dx,dy}, select {ids}. An arrow needs only start and end element ids (existing or earlier in ops), no x, y or points. Edit a shape's label by its labelId. Verify with px_revision. px_get_selection reads the selection. px_list_commands (filter with query) and px_run_command run commands. px_export_image needs format png or svg. A region is a {{[[plexus-region]]}} block showing part of a drawing: px_list_regions, then px_get_region. Never hand-write region blocks.",
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns compact elements and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To change a drawing, open it full-screen, read it, then px_apply with expectedRevision and a new requestId; stale means read again. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text. Regions are {{[[plexus-region]]}} blocks: px_list_regions, then px_get_region. Never hand-write drawing or region blocks. Failures give code and recover.",
     keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",

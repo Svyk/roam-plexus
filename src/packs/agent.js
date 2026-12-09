@@ -14,6 +14,11 @@ export const AGENT_GUIDE = [
   "  px_export_image    PNG of the saved drawing or SVG of the open one",
   "  px_list_commands / px_run_command   Plexus commands by id",
   "  px_list_regions / px_get_region     cropped drawing regions",
+  "  px_status          readiness, versions, error codes",
+  "  px_create_drawing  a new drawing on a page or under a block",
+  "  px_check_layout    overlaps, overflow, broken arrows, free space",
+  "  px_inspect_library facts about a library file's text",
+  "  px_guide           short how-to by topic, with examples",
   "",
   "Loop:",
   "  1. The user opens the drawing full-screen. px_apply never writes a closed drawing.",
@@ -21,6 +26,7 @@ export const AGENT_GUIDE = [
   "  3. px_apply with expectedRevision = that revision and a new requestId.",
   "     error stale: the user changed the drawing; read again, then resend.",
   "     error invalid: nothing was written; fix the listed ops.",
+  "     Every failure has code and recover; read recover first. saved: 'unsaved' means Roam had not stored it yet.",
   "     A retry with the same requestId returns the first receipt and writes nothing.",
   "  4. Verify with px_read_scene or px_export_image.",
   "",
@@ -51,6 +57,8 @@ export function commands(env) {
       id: "copy-selection",
       label: "Copy selection for agent",
       keywords: ["agent", "ai", "claude", "json", "handoff", "clipboard", "selected"],
+      when: { min: 1 },
+      hint: "Copies the selected shapes as JSON",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -70,6 +78,8 @@ export function commands(env) {
       id: "instructions",
       label: "Agent instructions",
       keywords: ["agent", "ai", "claude", "mcp", "tools", "help", "guide"],
+      when: "any",
+      hint: "Copies how an AI model should use the tools",
       run: async () => {
         if (await copy(env, AGENT_GUIDE)) env.toast("Copied agent instructions");
       },
