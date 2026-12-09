@@ -169,7 +169,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
     },
     execute({ uid, expectedRevision, requestId, ops } = {}) {
       if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return { ok: false, error: "requestId must be 1-80 characters of letters, digits, _ . -" };
-      const fingerprint = JSON.stringify({ uid: clean(uid) || null, ops: ops ?? null });
+      const fingerprint = JSON.stringify({ uid: clean(uid) || openEditor()?.uid || null, ops: ops ?? null });
       const prior = receipts.get(requestId);
       if (prior) {
         if (prior.fingerprint !== fingerprint) return { ok: false, error: "requestId was already used for different ops; use a new requestId" };
@@ -257,7 +257,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
   const runCommand = {
     name: "px_run_command",
     readOnly: false,
-    description: "Run one Plexus command by id. answers fills its prompts in order (an object per form, an id or index per pick).",
+    description: "Run one Plexus command by id. A command that needs input takes it from answers (an object per form, an id or index per pick); nothing opens.",
     parameters: {
       type: "object",
       required: ["id"],
@@ -271,7 +271,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
       const want = clean(id);
       if (!want) return { ok: false, error: "id is required" };
       if (!publicApi?.run) return { ok: false, error: "Commands are unavailable" };
-      return publicApi.run(want, Array.isArray(answers) ? { answers } : {});
+      return publicApi.run(want, { answers: Array.isArray(answers) ? answers : [] });
     },
   };
 

@@ -288,3 +288,70 @@ test("add arrow endpoint errors", () => {
   assert.match(err({ type: "line", start: "a", end: "a" }), /different/);
   assert.equal(err({ type: "arrow" }), "x and y are required finite numbers");
 });
+
+test("link accepts null, [[Page]], ((uid)) and http(s) only, on add and update", () => {
+  for (const link of ["javascript:alert(1)", "data:text/html,<b>x</b>", "ftp://x.org/a", "plain words", ""]) {
+    const add = planOps([], [{ op: "add", element: { type: "rectangle", x: 0, y: 0, link } }], { newId: ids() });
+    assert.equal(add.errors.length, 1, `add ${link}`);
+    const upd = planOps([rect("a")], [{ op: "update", id: "a", set: { link } }], { newId: ids() });
+    assert.equal(upd.errors.length, 1, `update ${link}`);
+  }
+  for (const link of ["[[Plant map]]", "((abcdefghi))", "https://example.com/a", "http://example.com", null]) {
+    const add = planOps([], [{ op: "add", element: { type: "rectangle", x: 0, y: 0, link } }], { newId: ids() });
+    assert.deepEqual(add.errors, [], `add ${link}`);
+    const upd = planOps([rect("a")], [{ op: "update", id: "a", set: { link } }], { newId: ids() });
+    assert.deepEqual(upd.errors, [], `update ${link}`);
+  }
+});
+
+test("an element added and deleted in one batch is in neither list and is never selected", () => {
+  const plan = planOps([rect("a")], [
+    { op: "add", element: { id: "tmp", type: "rectangle", x: 0, y: 0, label: "x" } },
+    { op: "add", element: { id: "keep", type: "rectangle", x: 300, y: 0 } },
+    { op: "delete", id: "tmp" },
+  ], { newId: ids(), measure });
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.created.map((c) => c.clientId), ["keep"]);
+  assert.deepEqual(plan.deleted, []);
+  assert.deepEqual(plan.next.map((el) => el.id).sort(), ["a", plan.created[0].id].sort());
+  const sel = planOps([rect("a")], [
+    { op: "add", element: { id: "tmp", type: "rectangle", x: 0, y: 0 } },
+    { op: "select", ids: ["tmp", "a"] },
+    { op: "delete", id: "tmp" },
+  ], { newId: ids() });
+  assert.deepEqual(sel.selection, ["a"]);
+});
+
+test("moving a shape makes curved, elbowed and single-bound arrows follow, without NaN", () => {
+  const els = [
+    rect("a", 0, 0), rect("b", 300, 0),
+    arrowEl("curve", "a", "b", { points: [[0, 0], [50, -40], [100, 0]], x: 100, y: 25 }),
+    arrowEl("elbow", "a", "b", { elbowed: true, points: [[0, 0], [50, 0], [50, 40], [100, 40]], x: 100, y: 25 }),
+    arrowEl("single", "a", null, { x: 100, y: 25, points: [[0, 0], [60, 0]] }),
+  ];
+  const plan = planOps(els, [{ op: "move", id: "b", dx: 0, dy: 100 }, { op: "move", id: "a", dx: 0, dy: 100 }], { newId: ids(), measure });
+  assert.deepEqual(plan.errors, []);
+  assert.ok(finiteDeep(plan.next));
+  for (const id of ["curve", "elbow", "single"]) {
+    const was = els.find((e) => e.id === id);
+    const now = plan.next.find((e) => e.id === id);
+    assert.notDeepEqual([now.x, now.y, now.points], [was.x, was.y, was.points], id);
+    assert.ok(plan.updated.includes(id), id);
+    assert.ok(now.version > was.version, id);
+  }
+  assert.equal(plan.next.find((e) => e.id === "curve").startBinding.elementId, "a");
+  assert.equal(plan.next.find((e) => e.id === "curve").endBinding.elementId, "b");
+});
+
+test("an arrow the batch updated itself keeps what the batch set when its shapes move", () => {
+  const els = [rect("a", 0, 0), rect("b", 300, 0), arrowEl("r", "a", "b")];
+  const points = [[0, 0], [30, 0]];
+  const plan = planOps(els, [
+    { op: "move", id: "b", dx: 0, dy: 200 },
+    { op: "update", id: "r", set: { points, x: 100, y: 25 } },
+  ], { newId: ids(), measure });
+  assert.deepEqual(plan.errors, []);
+  const r = plan.next.find((e) => e.id === "r");
+  assert.deepEqual(r.points, points);
+  assert.equal(r.y, 25);
+});

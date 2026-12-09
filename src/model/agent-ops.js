@@ -2,6 +2,8 @@ import { arrowLabelRect } from "./arrowlabel.js";
 import { computeBoundTextPosition, routeArrow } from "./arrange.js";
 import { baseElement, parseEmbedRef } from "./embeds.js";
 import { newElement } from "./elements.js";
+import { followBound } from "./arrow-follow.js";
+import { classifyLink } from "./link-tools.js";
 import { commonBounds } from "./scene.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
@@ -152,7 +154,9 @@ function checkField(key, value) {
     case "text": case "label":
       return typeof value === "string" && value.length <= MAX_TEXT ? null : `${key} must be a string of at most ${MAX_TEXT} characters`;
     case "link":
-      return value === null || (typeof value === "string" && value.length <= 2000) ? null : "link must be a string or null";
+      if (value === null) return null;
+      if (typeof value !== "string" || value.length > 2000) return "link must be null, [[Page]], ((block uid)) or an http(s) address";
+      return ["page", "block", "url"].includes(classifyLink(value)?.kind) ? null : "link must be null, [[Page]], ((block uid)) or an http(s) address";
     case "locked":
       return typeof value === "boolean" ? null : "locked must be true or false";
     case "groupIds":
@@ -490,30 +494,22 @@ export function planOps(elements, ops, { newId, measure } = {}) {
   });
   if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
 
-  // Straight two-point arrows bound at both ends follow shapes that moved or resized.
-  for (const el of [...work.values()]) {
-    if (el.isDeleted || el.type !== "arrow" || el.points?.length !== 2 || !el.startBinding || !el.endBinding) continue;
-    if (!moved.has(el.startBinding.elementId) && !moved.has(el.endBinding.elementId)) continue;
-    if (el.locked) continue;
-    const a = get(el.startBinding.elementId);
-    const b = get(el.endBinding.elementId);
-    if (!a || !b) continue;
-    const patch = routeArrow(el, a, b);
-    if (!patch) continue;
-    edit(el.id, patch);
-    placeLabel(work.get(el.id));
-  }
-
   const now = Date.now();
-  const next = order.map((id) => {
+  const stamped = order.filter((id) => !(createdIds.has(id) && deletedIds.has(id))).map((id) => {
     const el = work.get(id);
     if (!touched.has(id) || createdIds.has(id)) return el;
     const old = original.get(id);
     return { ...el, version: (old.version || 0) + 1, versionNonce: nonce(), updated: now };
   });
-  const updated = [...touched].filter((id) => !createdIds.has(id) && !deletedIds.has(id));
+  // Bound arrows the batch did not change follow the shapes it moved (the touched ones carry a new version and are skipped).
+  const next = followBound(source, stamped);
+  const followed = next === stamped ? [] : next.filter((el, i) => el !== stamped[i]).map((el) => el.id);
+  const gone = (id) => createdIds.has(id) && deletedIds.has(id);
+  const updated = [...new Set([...touched, ...followed])].filter((id) => !createdIds.has(id) && !deletedIds.has(id));
   const deleted = [...deletedIds].filter((id) => !createdIds.has(id));
-  return { next, created, updated, deleted, selection, errors: [] };
+  const made = created.filter((c) => !gone(c.id));
+  const chosen = selection ? selection.filter((id) => !deletedIds.has(id)) : selection;
+  return { next, created: made, updated, deleted, selection: chosen, errors: [] };
 }
 
 export const MAX_SELECTION = 500;

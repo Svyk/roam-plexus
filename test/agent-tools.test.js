@@ -47,7 +47,7 @@ function setup({ open = "draw00001", elements = [rect("a"), rect("b", 200)], sel
   };
   let t = 1000;
   const tools = Object.fromEntries(createAgentTools({ host, publicApi, api, scenes, guard, native, now: () => t++ }).map((tool) => [tool.name, tool]));
-  return { tools, writes, snaps, ran, get scene() { return scene; } };
+  return { tools, writes, snaps, ran, setOpen: (u) => { open = u; }, get scene() { return scene; } };
 }
 
 test("tool list, read-only flags and JSON-schema parameters", () => {
@@ -284,4 +284,26 @@ test("one invalid op writes nothing and every invalid entry is reported with its
   assert.equal(out.ok, false);
   assert.deepEqual(out.errors.map((e) => e.index), [1, 3]);
   assert.equal(ctx.writes.length, 0);
+});
+
+test("px_run_command always passes an answers array so nothing opens", async () => {
+  const { tools, ran } = setup();
+  await tools.px_run_command.execute({ id: "pack.arrows.reverse" });
+  assert.deepEqual(ran[0], ["pack.arrows.reverse", { answers: [] }]);
+  await tools.px_run_command.execute({ id: "pack.arrows.reverse", answers: "nope" });
+  assert.deepEqual(ran[1][1], { answers: [] });
+  assert.ok(tools.px_run_command.description.length <= 200);
+});
+
+test("px_apply fingerprints the resolved drawing, so the same requestId on another drawing is not a replay", () => {
+  const s = setup({ open: "draw00001" });
+  const ops = [{ op: "select", ids: ["a"] }];
+  const first = s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
+  assert.equal(first.ok, true);
+  s.setOpen("draw00002");
+  const second = s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
+  assert.notEqual(second.replayed, true);
+  assert.equal(second.ok, false);
+  assert.match(second.error, /different/);
+  assert.equal(s.writes.length, 1);
 });
