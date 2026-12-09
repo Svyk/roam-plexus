@@ -228,7 +228,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
   const listCommands = {
     name: "px_list_commands",
     readOnly: true,
-    description: "List Plexus commands (id, label, group) that px_run_command can run. Pass query to filter, for example query 'align'.",
+    description: "List Plexus commands (id, label, group). Rows with interactive: true need a person; px_run_command refuses them. Pass query to filter, e.g. 'align'.",
     parameters: {
       type: "object",
       properties: {

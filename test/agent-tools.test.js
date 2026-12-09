@@ -216,6 +216,22 @@ test("px_list_commands filters by query and group and reports total and truncate
   assert.equal(tools.px_list_commands.execute({ group: "Align" }).count, 0);
 });
 
+test("px_list_commands carries interactive rows and px_run_command passes on the refusal", async () => {
+  const cmds = [{ id: "plain", label: "Plain", group: "G" }, { id: "ask", label: "Ask", group: "G", interactive: true }];
+  const publicApi = {
+    commands: () => cmds,
+    run: async (id, opts) => (id === "ask" && Array.isArray(opts?.answers) ? { ok: false, error: "This command needs a person" } : { ok: true }),
+  };
+  const tools = Object.fromEntries(createAgentTools({ publicApi }).map((t) => [t.name, t]));
+  const rows = tools.px_list_commands.execute({}).commands;
+  assert.equal(rows[0].interactive, undefined);
+  assert.equal("interactive" in rows[0], false);
+  assert.equal(rows[1].interactive, true);
+  assert.deepEqual(await tools.px_run_command.execute({ id: "ask" }), { ok: false, error: "This command needs a person" });
+  assert.deepEqual(await tools.px_run_command.execute({ id: "plain" }), { ok: true });
+  assert.match(tools.px_list_commands.description, /interactive: true need a person/);
+});
+
 test("px_list_commands limit truncates", () => {
   const cmds = Array.from({ length: 5 }, (_, i) => ({ id: `c${i}`, label: `Cmd ${i}`, group: "G" }));
   const tools = Object.fromEntries(createAgentTools({ publicApi: { commands: () => cmds } }).map((t) => [t.name, t]));
