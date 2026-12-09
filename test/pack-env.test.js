@@ -159,3 +159,13 @@ test("toast falls back to console.warn without a toaster", () => {
   } finally { console.warn = warn; }
   assert.equal(warned[0][1], "Open a drawing full-screen first");
 });
+
+test("plexus() prefers the getter, falls back to the window, else null, and never throws", () => {
+  const api = { dropSubgraph() {} };
+  const win = { RoamPlexus: { w: 1 } };
+  assert.equal(setup({ extra: { getPublicApi: () => api, doc: { defaultView: win } } }).env.plexus(), api);
+  assert.deepEqual(setup({ extra: { doc: { defaultView: win } } }).env.plexus(), { w: 1 });
+  assert.deepEqual(setup({ extra: { getPublicApi: () => null, doc: { defaultView: win } } }).env.plexus(), { w: 1 });
+  assert.equal(setup().env.plexus(), null);
+  assert.equal(setup({ extra: { getPublicApi: () => { throw new Error("x"); } } }).env.plexus(), null);
+});

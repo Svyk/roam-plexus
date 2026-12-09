@@ -63,7 +63,7 @@ function setup({ selection = [], elements = null, picks = [], formValues = {}, c
     measure: (t, s) => t.length * s * 0.5,
     newId: (() => { let n = 0; return () => `nid${n++}`; })(),
     center: () => ({ x: 100, y: 100 }),
-    api: { dropSubgraph: async (payload) => { if (dropThrows) throw new Error(dropThrows); drops.push(payload); return 3; } },
+    plexus: () => ({ dropSubgraph: async (payload) => { if (dropThrows) throw new Error(dropThrows); drops.push(payload); return 3; } }),
     host: {
       pageUidByTitle: (t) => ({ Alpha: "alpha0001", Beta: "beta00001" })[t] ?? null,
       blockInfo: () => ({ pageUid: "pageuid01" }),

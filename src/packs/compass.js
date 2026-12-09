@@ -42,9 +42,10 @@ export function commands(env) {
   };
 
   const drop = async (payload) => {
-    if (typeof env.api?.dropSubgraph !== "function") { env.toast("Roam Plexus API is not available"); return false; }
+    const plexus = env.plexus?.();
+    if (typeof plexus?.dropSubgraph !== "function") { env.toast("Roam Plexus API is not available"); return false; }
     try {
-      await env.api.dropSubgraph(payload);
+      await plexus.dropSubgraph(payload);
       return true;
     } catch (error) {
       const message = String(error?.message || error);

@@ -1,7 +1,7 @@
 // Command pack contract (copy this file for a new pack).
 // Exports: `id` (short, unique), `group` (shown as a hint in the command list), `commands(env)` -> rows
 // { id, label, keywords?, run(ctx) }. A label must not repeat any other command label, case aside.
-// env offers: editor/need, selected/needSelection, apply/insert, form/pick, toast, measure, newId, center, settings.
+// env offers: editor/need, selected/needSelection, apply/insert, form/pick, toast, measure, newId, center, settings, plexus (the public Plexus API or null).
 // Scene changes go through env.apply / env.insert only, and every changed element goes through bump() (model/elements.js).
 // Graph writes (Roam blocks, pages) need an explicit user action; a pack never writes the graph on its own.
 // Put pure logic in src/model/ and test it there; the row only wires selection, the write and the toast.

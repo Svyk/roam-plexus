@@ -16014,6 +16014,7 @@ function createPackEnv({
   host,
   api,
   getSettings,
+  getPublicApi,
   openForm = openFormPrompt,
   openList,
   zIndex = () => 100003,
@@ -16045,6 +16046,18 @@ function createPackEnv({
       return null;
     }
     return ed;
+  };
+  const plexus = () => {
+    try {
+      const got = getPublicApi?.();
+      if (got && typeof got === "object") return got;
+    } catch {
+    }
+    try {
+      return doc?.defaultView?.RoamPlexus ?? null;
+    } catch {
+      return null;
+    }
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const live5 = (app) => all(app).filter((el) => !el.isDeleted);
@@ -16226,6 +16239,7 @@ function createPackEnv({
     host,
     api,
     win: doc?.defaultView ?? null,
+    plexus,
     settings: () => getSettings?.() ?? {},
     editor,
     need: need3,
@@ -17194,12 +17208,13 @@ function commands4(env) {
     return { uid, anchored: false };
   };
   const drop = async (payload) => {
-    if (typeof env.api?.dropSubgraph !== "function") {
+    const plexus = env.plexus?.();
+    if (typeof plexus?.dropSubgraph !== "function") {
       env.toast("Roam Plexus API is not available");
       return false;
     }
     try {
-      await env.api.dropSubgraph(payload);
+      await plexus.dropSubgraph(payload);
       return true;
     } catch (error) {
       const message = String(error?.message || error);

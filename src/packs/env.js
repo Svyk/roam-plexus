@@ -5,7 +5,7 @@ import { viewportToScene } from "../model/scene.js";
 
 // The only door a pack command has to the host. Everything is injected, so tests run it with fakes.
 export function createPackEnv({
-  doc, native, guard, toaster, measure, host, api, getSettings,
+  doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, zIndex = () => 100003, rnd = Math.random,
 } = {}) {
   const toast = (message, opts) => {
@@ -22,6 +22,13 @@ export function createPackEnv({
     if (!ed) { toast("Open a drawing full-screen first", { kind: "error" }); return null; }
     if (!ed.drawingUid) { toast("Could not identify this drawing", { kind: "error" }); return null; }
     return ed;
+  };
+  const plexus = () => {
+    try {
+      const got = getPublicApi?.();
+      if (got && typeof got === "object") return got;
+    } catch { /* fall through to the window */ }
+    try { return doc?.defaultView?.RoamPlexus ?? null; } catch { return null; }
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const live = (app) => all(app).filter((el) => !el.isDeleted);
@@ -163,6 +170,7 @@ export function createPackEnv({
 
   return Object.freeze({
     doc, host, api, win: doc?.defaultView ?? null,
+    plexus,
     settings: () => getSettings?.() ?? {},
     editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
     runScripted, scripted, select, setAppState, addFiles, listen,
