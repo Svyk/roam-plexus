@@ -119,6 +119,8 @@ export function commands(env) {
       id: "save",
       label: "Save selection as library…",
       keywords: ["excalidrawlib", "download", "export", "stencil", "shapes"],
+      when: { min: 1 },
+      hint: "Downloads the selection as a shape library file",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -142,6 +144,8 @@ export function commands(env) {
       id: "add",
       label: "Add selection to library",
       keywords: ["stencil", "shapes", "panel", "save"],
+      when: { min: 1 },
+      hint: "Puts the selection into the editor's library panel",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -155,6 +159,8 @@ export function commands(env) {
       id: "import",
       label: "Import library file…",
       keywords: ["excalidrawlib", "open", "stencil", "shapes", "load"],
+      when: "any",
+      hint: "Adds every shape in a library file to the panel",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -168,6 +174,8 @@ export function commands(env) {
       id: "insert",
       label: "Insert from library file…",
       keywords: ["excalidrawlib", "stencil", "shape", "place"],
+      when: "any",
+      hint: "Places one shape from a library file",
       run: async () => {
         const ed = env.need();
         if (!ed) return;

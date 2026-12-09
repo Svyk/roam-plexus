@@ -50,12 +50,14 @@ function calendar(env, key, title, build, defaultCell) {
 
 export function commands(env) {
   return [
-    { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
-    { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
+    { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
+    { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
     {
       id: "repeat",
       label: "Repeat selection…",
       keywords: ["copy", "duplicate", "array", "step", "pattern", "rotate", "scale"],
+      when: { min: 1 },
+      hint: "Makes copies in steps, with optional turn and scale",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -83,6 +85,8 @@ export function commands(env) {
       id: "golden",
       label: "Golden ratio…",
       keywords: ["phi", "spiral", "fibonacci", "rectangle", "proportion", "guides"],
+      when: "any",
+      hint: "Draws golden-ratio squares and a spiral",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -127,6 +131,8 @@ export function commands(env) {
       id: "voronoi",
       label: "Voronoi cells",
       keywords: ["voronoi", "cells", "regions", "partition", "points"],
+      when: { min: 1 },
+      hint: "Draws cells around the selected points or shapes",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -146,6 +152,8 @@ export function commands(env) {
       id: "plot",
       label: "Plot function…",
       keywords: ["graph", "formula", "sin", "curve", "axes", "math", "f(x)"],
+      when: "any",
+      hint: "Plots a formula such as sin(x) with axes",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -171,6 +179,8 @@ export function commands(env) {
       id: "chart",
       label: "Chart from table…",
       keywords: ["bar", "line", "radar", "spreadsheet", "csv", "paste", "graph", "data"],
+      when: "any",
+      hint: "Builds a bar, line or radar chart from pasted rows",
       run: async () => {
         const editor = env.need();
         if (!editor) return;

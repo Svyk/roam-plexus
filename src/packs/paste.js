@@ -67,6 +67,8 @@ export function commands(env, deps = {}) {
       id: "code",
       label: "Paste as code block",
       keywords: ["code", "monospace", "snippet", "clipboard", "text"],
+      when: "any",
+      hint: "Pastes clipboard text as a monospace block",
       run: () => run("code", "Paste as code block",
         (v, ed) => codeBlockElements({ text: v.text, center: centerOf(env, ed.app), newId: env.newId }),
         (text) => [textField(text, `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]),
@@ -75,6 +77,8 @@ export function commands(env, deps = {}) {
       id: "url-card",
       label: "Paste URL as link card",
       keywords: ["url", "link", "web", "address", "bookmark", "card"],
+      when: "any",
+      hint: "Pastes a web address as a link card",
       run: () => run("url-card", "Paste URL as link card",
         (v, ed) => urlCardElements({ url: v.url, title: v.title, center: centerOf(env, ed.app), measure: env.measure, newId: env.newId }),
         (text) => [
@@ -86,6 +90,8 @@ export function commands(env, deps = {}) {
       id: "cards",
       label: "Paste lines as cards…",
       keywords: ["cards", "lines", "list", "grid", "page", "reference", "clipboard"],
+      when: "any",
+      hint: "Makes one card per clipboard line",
       run: () => run("cards", "Paste lines as cards",
         (v, ed) => {
           const out = cardsGrid({ text: v.text, columns: clampColumns(v.columns), blockText, center: centerOf(env, ed.app), measure: env.measure, newId: env.newId });
@@ -100,6 +106,8 @@ export function commands(env, deps = {}) {
       id: "table",
       label: "Paste table as grid…",
       keywords: ["table", "grid", "csv", "tsv", "markdown", "spreadsheet", "cells", "clipboard"],
+      when: "any",
+      hint: "Builds a grid from copied table rows",
       run: () => run("table", "Paste table as grid",
         (v, ed) => {
           const out = tableElements({ text: v.text, header: v.header, center: centerOf(env, ed.app), measure: env.measure, newId: env.newId });

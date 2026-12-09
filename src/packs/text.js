@@ -59,24 +59,32 @@ export function commands(env) {
       id: "split-lines",
       label: "Split text into lines",
       keywords: ["break", "separate", "lines", "paragraph"],
+      when: { min: 1, types: ["text"] },
+      hint: "Makes each line its own text",
       run: textCommand("Split text into lines", "Select a text with two or more lines", (texts) => splitTextLines(texts, gen())),
     },
     {
       id: "join-texts",
       label: "Join texts",
       keywords: ["merge", "combine", "lines"],
+      when: { min: 2, types: ["text"] },
+      hint: "Merges several texts into one",
       run: textCommand("Join texts", "Select two or more texts", (texts) => joinTexts(texts, gen())),
     },
     {
       id: "text-to-sticky",
       label: "Text to sticky notes",
       keywords: ["note", "card", "convert"],
+      when: { min: 1, types: ["text"] },
+      hint: "Puts each text on a sticky note",
       run: textCommand("Text to sticky notes", "Select a text first", (texts) => textsToSticky(texts, gen())),
     },
     {
       id: "lines-to-sticky-grid",
       label: "Lines to sticky grid…",
       keywords: ["notes", "grid", "cards", "brainstorm"],
+      when: { min: 1, types: ["text"] },
+      hint: "Makes one sticky note per line, laid out in a grid",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -103,6 +111,8 @@ export function commands(env) {
       id: "repeat-text",
       label: "Repeat text…",
       keywords: ["copy", "number", "sequence", "series", "duplicate"],
+      when: { min: 2 },
+      hint: "Continues a pair of texts as a numbered series",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -126,6 +136,8 @@ export function commands(env) {
       id: "text-outline",
       label: "Text outline…",
       keywords: ["aura", "halo", "stroke", "border", "contrast"],
+      when: { min: 1, types: ["text"] },
+      hint: "Adds a coloured outline behind the text",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -152,12 +164,16 @@ export function commands(env) {
       id: "font-up",
       label: "Font size up",
       keywords: ["bigger", "larger", "increase", "text size"],
+      when: { min: 1, types: ["text"] },
+      hint: "Makes the text one size larger",
       run: fontCommand("Font size up", 1, "Already at the largest size"),
     },
     {
       id: "font-down",
       label: "Font size down",
       keywords: ["smaller", "decrease", "shrink", "text size"],
+      when: { min: 1, types: ["text"] },
+      hint: "Makes the text one size smaller",
       run: fontCommand("Font size down", -1, "Already at the smallest size"),
     },
     {
@@ -231,6 +247,8 @@ export function commands(env) {
       id: "fit-width",
       label: "Fit text width…",
       keywords: ["wrap", "width", "auto resize", "paragraph"],
+      when: { min: 1, types: ["text"] },
+      hint: "Wraps text to a set width, or lets it run on",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -254,12 +272,16 @@ export function commands(env) {
       id: "wrap-boxes",
       label: "Wrap texts in boxes",
       keywords: ["container", "rectangle", "frame text", "label"],
+      when: { min: 1, types: ["text"] },
+      hint: "Puts each text inside a box",
       run: textCommand("Wrap texts in boxes", "Select a text first", (texts) => wrapInBoxes(texts, { newId: env.newId })),
     },
     {
       id: "unwrap-boxes",
       label: "Unwrap boxes",
       keywords: ["container", "release", "free text", "label"],
+      when: { min: 1, types: ["rectangle", "diamond", "ellipse"] },
+      hint: "Frees the label text from its box",
       run: () => {
         const editor = env.need();
         if (!editor) return undefined;
@@ -273,6 +295,8 @@ export function commands(env) {
       id: "link-alias",
       label: "Link alias…",
       keywords: ["rename link", "page link", "display name", "roam link"],
+      when: { min: 1 },
+      hint: "Sets display names for [[page]] and ((block)) links",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -296,6 +320,8 @@ export function commands(env) {
       id: "text-on-arc",
       label: "Text on arc…",
       keywords: ["curve", "circle", "round", "arch", "letters"],
+      when: { min: 1, types: ["text"] },
+      hint: "Bends a single-line text around a circle",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -328,6 +354,8 @@ export function commands(env) {
       id: "text-along-line",
       label: "Text along line",
       keywords: ["path", "curve", "arrow", "letters", "follow"],
+      when: { min: 2 },
+      hint: "Lays a text along the selected line",
       run: () => {
         const editor = env.need();
         if (!editor) return undefined;

@@ -52,6 +52,8 @@ export function commands(env) {
       id: "go",
       label: "Go to frame…",
       keywords: ["jump", "navigate", "slide", "scroll"],
+      when: "any",
+      hint: "Scrolls and zooms to the frame you pick",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -62,12 +64,14 @@ export function commands(env) {
         if (hit) show(ed, hit.frame);
       },
     },
-    { id: "next", label: "Next frame", keywords: ["forward", "following", "slide"], run: step(1) },
-    { id: "prev", label: "Previous frame", keywords: ["back", "before", "slide"], run: step(-1) },
+    { id: "next", label: "Next frame", keywords: ["forward", "following", "slide"], when: "any", hint: "Moves to the next frame in reading order", run: step(1) },
+    { id: "prev", label: "Previous frame", keywords: ["back", "before", "slide"], when: "any", hint: "Moves to the frame before this one", run: step(-1) },
     {
       id: "rename",
       label: "Rename frame…",
       keywords: ["name", "title", "label"],
+      when: { min: 1, max: 1, types: ["frame"] },
+      hint: "Changes the name shown on the frame",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -89,6 +93,8 @@ export function commands(env) {
       id: "number",
       label: "Number frames…",
       keywords: ["order", "renumber", "sequence", "slides"],
+      when: "any",
+      hint: "Numbers frames in reading order, with a prefix if you like",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -118,6 +124,8 @@ export function commands(env) {
       id: "fit",
       label: "Fit frame to contents…",
       keywords: ["wrap", "resize", "shrink", "padding"],
+      when: { min: 1, types: ["frame"] },
+      hint: "Resizes frames to wrap what is inside them",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -143,6 +151,8 @@ export function commands(env) {
       id: "tidy",
       label: "Frames in a grid…",
       keywords: ["arrange", "layout", "tidy", "columns", "slides"],
+      when: "any",
+      hint: "Lays the frames out in rows and columns",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -175,6 +185,8 @@ export function commands(env) {
       id: "select-empty",
       label: "Select empty frames",
       keywords: ["unused", "blank", "no contents"],
+      when: "any",
+      hint: "Selects every frame that has nothing in it",
       run: () => {
         const ed = env.need();
         if (!ed) return;

@@ -164,12 +164,16 @@ export function commands(env) {
       id: "neighbours",
       label: "Add Compass neighbours",
       keywords: ["related", "linked pages", "map"],
+      when: "any",
+      hint: "Adds cards for pages linked to the selected card",
       run: () => addNeighbours("all"),
     },
     {
       id: "neighboursFiltered",
       label: "Add Compass neighbours…",
       keywords: ["parents", "children", "friends", "challengers", "filter"],
+      when: "any",
+      hint: "Adds only the kinds of neighbours you choose",
       run: async () => {
         if (!api()) return;
         const chosen = await env.pick({ title: "Which neighbours", items: FILTERS.map((f) => ({ id: f.id, label: f.label })) });
@@ -180,6 +184,8 @@ export function commands(env) {
       id: "findPage",
       label: "Find page with Compass…",
       keywords: ["search", "page", "add"],
+      when: "any",
+      hint: "Searches pages and adds one as a card",
       run: async () => {
         const compass = api();
         if (!compass) return;
@@ -215,6 +221,8 @@ export function commands(env) {
       id: "trail",
       label: "Compass trail to canvas",
       keywords: ["history", "visited", "breadcrumb"],
+      when: "any",
+      hint: "Adds the pages you visited in Compass as a chain",
       run: () => {
         const compass = api();
         if (!compass) return;
@@ -234,12 +242,16 @@ export function commands(env) {
       id: "showSelection",
       label: "Show selection in Compass",
       keywords: ["open", "sidecar", "map"],
+      when: "any",
+      hint: "Opens the selected card's page in Compass",
       run: showSelection,
     },
     {
       id: "commands",
       label: "Compass commands…",
       keywords: ["fit", "outline", "palette"],
+      when: "any",
+      hint: "Runs one of Roam Compass's own commands",
       run: async () => {
         const compass = api();
         if (!compass) return;
@@ -258,6 +270,8 @@ export function commands(env) {
       id: "typedRelation",
       label: "Typed relation…",
       keywords: ["link", "attribute", "parent", "child", "friend"],
+      when: { min: 1 },
+      hint: "Writes a named relation between two linked cards",
       run: typedRelation,
     },
   ];

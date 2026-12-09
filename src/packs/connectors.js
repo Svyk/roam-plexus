@@ -87,6 +87,8 @@ export function commands(env) {
       id: "connect",
       label: "Connect shapes",
       keywords: ["arrow", "link", "join", "between", "chain"],
+      when: { min: 2 },
+      hint: "Joins the selected shapes with arrows in order",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -97,6 +99,8 @@ export function commands(env) {
       id: "connectOptions",
       label: "Connect shapes…",
       keywords: ["arrow", "link", "join", "elbow", "curved", "hub", "chain"],
+      when: { min: 2 },
+      hint: "Joins shapes with arrows, choosing type and layout",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -126,6 +130,8 @@ export function commands(env) {
       id: "connectionPoint",
       label: "Add connection point",
       keywords: ["bullet", "dot", "anchor", "text"],
+      when: { min: 1, types: ["text"] },
+      hint: "Adds a dot after each text to attach arrows to",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -143,24 +149,32 @@ export function commands(env) {
       id: "elbow",
       label: "Make arrows elbow",
       keywords: ["orthogonal", "right angle", "square", "connector"],
+      when: { min: 1, types: ["arrow", "line"] },
+      hint: "Turns arrows and lines into right-angle ones",
       run: () => convertCommand(env, "Make arrows elbow", elbowPatch, "Select an arrow or line first"),
     },
     {
       id: "straight",
       label: "Make arrows straight",
       keywords: ["two points", "unbend", "simple"],
+      when: { min: 1, types: ["arrow", "line"] },
+      hint: "Removes bends so each arrow is one straight segment",
       run: () => convertCommand(env, "Make arrows straight", straightPatch, "Select an arrow or line first"),
     },
     {
       id: "curved",
       label: "Make arrows curved",
       keywords: ["round", "bend", "smooth"],
+      when: { min: 1, types: ["arrow", "line"] },
+      hint: "Rounds arrows and lines into smooth curves",
       run: () => convertCommand(env, "Make arrows curved", curvedPatch, "Select an arrow or line first"),
     },
     {
       id: "tidy",
       label: "Tidy arrow ends",
       keywords: ["normalize", "gap", "center", "aim", "bound"],
+      when: { min: 1, types: ["arrow"] },
+      hint: "Evens out gaps where arrows meet their shapes",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -180,6 +194,8 @@ export function commands(env) {
       id: "nextStep",
       label: "Add next step…",
       keywords: ["process", "flow", "box", "arrow", "continue"],
+      when: { min: 1 },
+      hint: "Adds a box after the selected shape, with an arrow",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -218,6 +234,8 @@ export function commands(env) {
       id: "branch",
       label: "Branch lines",
       keywords: ["tree", "stub", "trunk", "one to many", "fan out"],
+      when: { min: 2 },
+      hint: "Draws branch lines from the first shape to the rest",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -242,6 +260,8 @@ export function commands(env) {
       id: "cycleHeads",
       label: "Cycle arrowheads",
       keywords: ["arrowhead", "end", "start", "both", "none", "toggle"],
+      when: { min: 1, types: ["arrow"] },
+      hint: "Switches arrowheads between end, both and none",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -256,6 +276,8 @@ export function commands(env) {
       id: "reaim",
       label: "Re-aim bound arrows",
       keywords: ["refresh", "reroute", "update", "move", "follow"],
+      when: "any",
+      hint: "Points bound arrows back at their shapes",
       run: () => {
         const editor = env.need();
         if (!editor) return;

@@ -29,6 +29,8 @@ export function commands(env) {
       id: "space-evenly",
       label: "Space evenly…",
       keywords: ["gap", "distribute", "row", "column", "distance", "centres", "spacing"],
+      when: { min: 2 },
+      hint: "Puts equal gaps between the selected shapes",
       run: async () => {
         const ctx = start();
         if (!ctx) return;
@@ -57,6 +59,8 @@ export function commands(env) {
       id: "inner-gap",
       label: "Set inner gap…",
       keywords: ["offset", "cascade", "stagger", "edge", "inset"],
+      when: { min: 2 },
+      hint: "Steps each shape in from the first one's edge",
       run: async () => {
         const ctx = start();
         if (!ctx) return;
@@ -84,6 +88,8 @@ export function commands(env) {
       id: "stretch",
       label: "Stretch to match…",
       keywords: ["height", "width", "expand", "grow", "match", "tallest", "widest"],
+      when: { min: 2 },
+      hint: "Makes shapes as tall or wide as the largest",
       run: async () => {
         const ctx = start();
         if (!ctx) return;
@@ -109,6 +115,8 @@ export function commands(env) {
       id: "same-size",
       label: "Same size…",
       keywords: ["equal", "uniform", "largest", "match", "shapes"],
+      when: { min: 2 },
+      hint: "Gives shapes of one kind the same size",
       run: async () => {
         const ctx = start();
         if (!ctx) return;
@@ -139,6 +147,8 @@ export function commands(env) {
       id: "position-size",
       label: "Position and size…",
       keywords: ["x", "y", "width", "height", "coordinates", "dimensions", "exact"],
+      when: { min: 1 },
+      hint: "Sets exact X, Y, width and height",
       run: async () => {
         const ctx = start();
         if (!ctx) return;
@@ -170,18 +180,24 @@ export function commands(env) {
       id: "box-padding",
       label: "Box with padding…",
       keywords: ["rectangle", "frame", "around", "surround", "outline", "border"],
+      when: { min: 1 },
+      hint: "Draws a rectangle around the selection",
       run: () => aroundCommand({ key: "box", shape: "rectangle", title: "Box with padding", undo: "Box with padding", rounded: true }),
     },
     {
       id: "ellipse-around",
       label: "Ellipse around…",
       keywords: ["oval", "circle", "around", "surround", "outline", "border"],
+      when: { min: 1 },
+      hint: "Draws an ellipse around the selection",
       run: () => aroundCommand({ key: "ellipse", shape: "ellipse", title: "Ellipse around", undo: "Ellipse around", rounded: false }),
     },
     {
       id: "box-each",
       label: "Box each group…",
       keywords: ["rectangle", "frame", "each", "every", "groups", "around"],
+      when: { min: 1 },
+      hint: "Draws a rectangle around each shape or group",
       run: async () => {
         const ctx = start();
         if (!ctx) return;

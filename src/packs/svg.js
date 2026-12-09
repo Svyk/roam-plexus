@@ -113,6 +113,8 @@ export function commands(env) {
       id: "importSvg",
       label: "Import SVG…",
       keywords: ["svg", "paste", "vector", "shapes", "convert"],
+      when: "any",
+      hint: "Turns pasted SVG source into editable shapes",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -138,6 +140,8 @@ export function commands(env) {
       id: "importSvgFile",
       label: "Import SVG file…",
       keywords: ["svg", "file", "upload", "vector", "shapes"],
+      when: "any",
+      hint: "Turns an SVG file into editable shapes",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -154,6 +158,8 @@ export function commands(env) {
       id: "imageToShapes",
       label: "Image to shapes",
       keywords: ["svg", "convert", "editable", "vector", "explode"],
+      when: { min: 1, types: ["image"] },
+      hint: "Replaces an SVG image with editable shapes",
       run: () => {
         const ed = env.need();
         if (!ed) return;
@@ -191,6 +197,8 @@ export function commands(env) {
       id: "insertIcon",
       label: "Insert icon…",
       keywords: ["icon", "lucide", "symbol", "pictogram", "library"],
+      when: "any",
+      hint: "Searches icons and draws one as shapes",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
@@ -208,6 +216,8 @@ export function commands(env) {
       id: "insertIconImage",
       label: "Insert icon as image…",
       keywords: ["icon", "lucide", "svg", "image", "picture"],
+      when: "any",
+      hint: "Searches icons and adds one as an SVG image",
       run: async () => {
         const ed = env.need();
         if (!ed) return;

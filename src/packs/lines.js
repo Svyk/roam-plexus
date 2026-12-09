@@ -37,6 +37,8 @@ export function commands(env) {
       id: "shape-to-line",
       label: "Shape to line",
       keywords: ["polygon", "convert", "rectangle", "ellipse", "diamond", "outline"],
+      when: { min: 1, types: ["rectangle", "diamond", "ellipse"] },
+      hint: "Turns a box or ellipse into an editable line",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -51,6 +53,8 @@ export function commands(env) {
       id: "join-lines",
       label: "Join lines",
       keywords: ["concatenate", "merge", "connect", "combine"],
+      when: { min: 2, types: ["line", "arrow"] },
+      hint: "Joins two lines or arrows into one",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -67,6 +71,8 @@ export function commands(env) {
       id: "close-line",
       label: "Close line",
       keywords: ["loop", "polygon", "fill", "shut"],
+      when: { min: 1, types: ["line"] },
+      hint: "Connects the last point back to the first",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -79,6 +85,8 @@ export function commands(env) {
       id: "open-line",
       label: "Open line",
       keywords: ["unclose", "break", "loop"],
+      when: { min: 1, types: ["line"] },
+      hint: "Removes the segment that closes the line",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -91,6 +99,8 @@ export function commands(env) {
       id: "freehand-to-line",
       label: "Freehand to line…",
       keywords: ["freedraw", "simplify", "pen", "polyline", "convert"],
+      when: { min: 1, types: ["freedraw"] },
+      hint: "Turns a pen stroke into a simpler line",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -114,6 +124,8 @@ export function commands(env) {
       id: "line-to-freehand",
       label: "Line to freehand",
       keywords: ["freedraw", "resample", "pen", "convert", "curve"],
+      when: { min: 1, types: ["line"] },
+      hint: "Turns a line into a freehand stroke",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -127,6 +139,8 @@ export function commands(env) {
       id: "taper-stroke",
       label: "Taper stroke…",
       keywords: ["pressure", "brush", "calligraphy", "organic", "thick", "thin", "freedraw"],
+      when: { min: 1, types: ["freedraw", "line", "arrow"] },
+      hint: "Varies the thickness along a stroke",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -157,6 +171,8 @@ export function commands(env) {
       id: "even-stroke",
       label: "Even-width stroke",
       keywords: ["constant", "pressure", "freedraw", "uniform", "pen"],
+      when: { min: 1, types: ["freedraw"] },
+      hint: "Makes a pen stroke one even width",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -169,6 +185,8 @@ export function commands(env) {
       id: "highlighter",
       label: "Highlighter stroke",
       keywords: ["marker", "translucent", "freedraw", "pen", "back"],
+      when: { min: 1, types: ["freedraw"] },
+      hint: "Makes strokes translucent and sends them behind",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -186,6 +204,8 @@ export function commands(env) {
       id: "split-ellipse",
       label: "Split ellipse…",
       keywords: ["cut", "arc", "slice", "divide", "circle"],
+      when: { min: 1, types: ["ellipse"] },
+      hint: "Cuts an ellipse into pieces along the lines",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -214,6 +234,8 @@ export function commands(env) {
       id: "pie-wedge",
       label: "Pie wedge…",
       keywords: ["pie", "slice", "sector", "chart", "ellipse", "arc"],
+      when: "any",
+      hint: "Cuts a wedge from an ellipse, or draws a new one",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -250,6 +272,8 @@ export function commands(env) {
       id: "fill-open-line",
       label: "Fill open line…",
       keywords: ["shadow", "hachure", "shade", "area", "arc"],
+      when: { min: 1, types: ["line", "arrow", "freedraw"] },
+      hint: "Shades the area an open line encloses",
       run: async () => {
         const editor = env.need();
         if (!editor) return;

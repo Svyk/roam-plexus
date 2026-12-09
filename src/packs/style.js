@@ -59,9 +59,9 @@ const selectedOrToast = (env, editor, hint, filter = unlocked) => {
   return els;
 };
 
-function stepRow(env, { rowId, label, which, delta, keywords, empty }) {
+function stepRow(env, { rowId, label, which, delta, keywords, empty, hint }) {
   return {
-    id: rowId, label, keywords,
+    id: rowId, label, keywords, when: { min: 1 }, hint,
     run: () => {
       const editor = env.need();
       if (!editor) return;
@@ -73,8 +73,8 @@ function stepRow(env, { rowId, label, which, delta, keywords, empty }) {
   };
 }
 
-const widthRow = (env, rowId, label, width, keywords) => ({
-  id: rowId, label, keywords,
+const widthRow = (env, rowId, label, width, keywords, hint) => ({
+  id: rowId, label, keywords, when: { min: 1 }, hint,
   run: () => {
     const editor = env.need();
     if (!editor) return;
@@ -95,6 +95,8 @@ export function commands(env, deps = {}) {
       id: "adjust",
       label: "Adjust colours…",
       keywords: ["hue", "saturation", "lightness", "brightness", "opacity", "shade", "tint", "recolour"],
+      when: "any",
+      hint: "Shifts hue, saturation, lightness and opacity",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -128,14 +130,16 @@ export function commands(env, deps = {}) {
         if (!writeChanges(env, editor, "Adjust colours", targets, (el) => adjustPatch(el, opts))) env.toast("Nothing to change");
       },
     },
-    stepRow(env, { rowId: "darken-fill", label: "Darken fill", which: "background", delta: -10, keywords: ["background", "darker", "shade"], empty: "No fill to darken" }),
-    stepRow(env, { rowId: "lighten-fill", label: "Lighten fill", which: "background", delta: 10, keywords: ["background", "lighter", "tint"], empty: "No fill to lighten" }),
-    stepRow(env, { rowId: "darken-stroke", label: "Darken stroke", which: "stroke", delta: -10, keywords: ["outline", "line colour", "darker"], empty: "Nothing to darken" }),
-    stepRow(env, { rowId: "lighten-stroke", label: "Lighten stroke", which: "stroke", delta: 10, keywords: ["outline", "line colour", "lighter"], empty: "Nothing to lighten" }),
+    stepRow(env, { rowId: "darken-fill", label: "Darken fill", which: "background", delta: -10, keywords: ["background", "darker", "shade"], empty: "No fill to darken", hint: "Makes the background colour a step darker" }),
+    stepRow(env, { rowId: "lighten-fill", label: "Lighten fill", which: "background", delta: 10, keywords: ["background", "lighter", "tint"], empty: "No fill to lighten", hint: "Makes the background colour a step lighter" }),
+    stepRow(env, { rowId: "darken-stroke", label: "Darken stroke", which: "stroke", delta: -10, keywords: ["outline", "line colour", "darker"], empty: "Nothing to darken", hint: "Makes the line colour a step darker" }),
+    stepRow(env, { rowId: "lighten-stroke", label: "Lighten stroke", which: "stroke", delta: 10, keywords: ["outline", "line colour", "lighter"], empty: "Nothing to lighten", hint: "Makes the line colour a step lighter" }),
     {
       id: "fill-opacity",
       label: "Fill opacity…",
       keywords: ["background", "alpha", "transparent", "see-through"],
+      when: { min: 1 },
+      hint: "Sets how see-through the fill is",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -158,6 +162,8 @@ export function commands(env, deps = {}) {
       id: "invert",
       label: "Invert colours",
       keywords: ["dark mode", "light mode", "negative", "flip lightness"],
+      when: "any",
+      hint: "Flips the lightness of colours, for dark or light use",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -171,6 +177,8 @@ export function commands(env, deps = {}) {
       id: "stroke-width",
       label: "Stroke width…",
       keywords: ["line width", "thickness", "border", "weight"],
+      when: { min: 1 },
+      hint: "Sets the line thickness",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -188,12 +196,14 @@ export function commands(env, deps = {}) {
         if (!writeChanges(env, editor, "Stroke width", els, (el) => strokeWidthPatch(el, value), { reposition: true })) env.toast("Already that width");
       },
     },
-    widthRow(env, "hairline", "Hairline stroke", 0.5, ["thin", "line width", "thickness"]),
-    widthRow(env, "heavy", "Heavy stroke", 8, ["thick", "bold", "line width", "thickness"]),
+    widthRow(env, "hairline", "Hairline stroke", 0.5, ["thin", "line width", "thickness"], "Sets the thinnest line"),
+    widthRow(env, "heavy", "Heavy stroke", 8, ["thick", "bold", "line width", "thickness"], "Sets a thick line"),
     {
       id: "change-shape",
       label: "Change shape…",
       keywords: ["rectangle", "diamond", "ellipse", "circle", "line", "arrow", "curved", "sharp", "convert", "turn into"],
+      when: { min: 1, types: ["rectangle", "diamond", "ellipse", "line", "arrow"] },
+      hint: "Switches a shape or line to another kind",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -210,6 +220,8 @@ export function commands(env, deps = {}) {
       id: "fill-pattern",
       label: "Fill pattern…",
       keywords: ["hachure", "cross-hatch", "solid", "zigzag", "dots", "dashed", "fill style"],
+      when: { min: 1 },
+      hint: "Picks how shapes are filled in",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -224,6 +236,8 @@ export function commands(env, deps = {}) {
       id: "sketchiness",
       label: "Sketchiness…",
       keywords: ["roughness", "architect", "artist", "cartoonist", "wobbly", "hand-drawn"],
+      when: { min: 1 },
+      hint: "Makes lines look more or less hand-drawn",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -328,6 +342,8 @@ export function commands(env, deps = {}) {
       id: "marker-frame",
       label: "Marker frame",
       keywords: ["section", "outline", "dashed", "region", "group box"],
+      when: "any",
+      hint: "Draws a dashed frame around the selection or view",
       run: () => {
         const editor = env.need();
         if (!editor) return;

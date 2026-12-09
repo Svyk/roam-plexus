@@ -42,6 +42,8 @@ export function commands(env) {
       id: "sendToBoard",
       label: "Send selection to board…",
       keywords: ["cards", "plexus diagram", "add"],
+      when: { min: 1 },
+      hint: "Adds cards for the Roam links in the selection",
       run: async () => {
         const pd = diagram();
         if (!pd) return;
@@ -82,6 +84,8 @@ export function commands(env) {
       id: "sendFrameToBoard",
       label: "Send frame to board…",
       keywords: ["section", "slide", "plexus diagram"],
+      when: { min: 1, types: ["frame"] },
+      hint: "Adds a board section with cards from the frame",
       run: async () => {
         const pd = diagram();
         if (!pd) return;
@@ -124,6 +128,8 @@ export function commands(env) {
       id: "showOnBoard",
       label: "Show on board…",
       keywords: ["find", "reverse", "plexus diagram"],
+      when: { min: 1 },
+      hint: "Opens a board that holds the selected link",
       run: async () => {
         const pd = diagram();
         if (!pd) return;
@@ -157,6 +163,8 @@ export function commands(env) {
       id: "embedFromBoard",
       label: "Embed card from board…",
       keywords: ["place", "card", "plexus diagram"],
+      when: "any",
+      hint: "Places a board card on the drawing as an embed",
       run: async () => {
         const pd = diagram();
         if (!pd) return;
@@ -183,6 +191,8 @@ export function commands(env) {
       id: "boardToDrawing",
       label: "Board to drawing…",
       keywords: ["copy", "convert", "plexus diagram"],
+      when: "any",
+      hint: "Draws a board's cards as shapes on this drawing",
       run: async () => {
         const pd = diagram();
         if (!pd) return;
@@ -211,6 +221,8 @@ export function commands(env) {
       id: "openBoard",
       label: "Open board…",
       keywords: ["go to", "plexus diagram"],
+      when: "any",
+      hint: "Opens a Plexus Diagram board for this page",
       run: async () => {
         const pd = diagram();
         if (!pd) return;

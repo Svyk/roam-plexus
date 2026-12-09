@@ -82,8 +82,8 @@ export function commands(env, deps = {}) {
     env.toast(`Pen: ${preset.label}`);
     return undefined;
   };
-  const direct = (rowId, label, presetId, keywords) => ({
-    id: rowId, label, keywords,
+  const direct = (rowId, label, presetId, keywords, hint) => ({
+    id: rowId, label, keywords, when: "any", hint,
     run: () => {
       const editor = env.need();
       if (!editor) return;
@@ -97,6 +97,8 @@ export function commands(env, deps = {}) {
       id: "preset",
       label: "Pen preset…",
       keywords: ["pen", "brush", "pencil", "freedraw", "draw", "marker", "style"],
+      when: "any",
+      hint: "Picks a pen style and switches to freehand",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -105,13 +107,15 @@ export function commands(env, deps = {}) {
         if (preset) use(editor, preset);
       },
     },
-    direct("highlighter", "Highlighter pen", "highlighter", ["yellow", "translucent", "freedraw", "draw"]),
-    direct("fine", "Fine liner pen", "fine", ["thin", "freedraw", "draw", "line"]),
-    direct("marker", "Marker pen", "marker", ["thick", "freedraw", "draw", "bold"]),
+    direct("highlighter", "Highlighter pen", "highlighter", ["yellow", "translucent", "freedraw", "draw"], "Wide translucent pen for marking text"),
+    direct("fine", "Fine liner pen", "fine", ["thin", "freedraw", "draw", "line"], "Thin pen for detail"),
+    direct("marker", "Marker pen", "marker", ["thick", "freedraw", "draw", "bold"], "Thick pen for bold strokes"),
     {
       id: "last",
       label: "Previous pen",
       keywords: ["back", "switch", "last pen", "freedraw"],
+      when: "any",
+      hint: "Switches back to the pen you used before",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -125,6 +129,8 @@ export function commands(env, deps = {}) {
       id: "pen-mode",
       label: "Pen mode",
       keywords: ["stylus", "touch", "palm", "tablet", "toggle"],
+      when: "any",
+      hint: "Stops touch from drawing while you use a stylus",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -138,6 +144,8 @@ export function commands(env, deps = {}) {
       id: "restyle",
       label: "Pen preset to selection…",
       keywords: ["apply", "freedraw", "stroke", "restyle", "width", "opacity"],
+      when: { min: 1, types: ["freedraw"] },
+      hint: "Applies a pen style to the selected strokes",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -156,6 +164,8 @@ export function commands(env, deps = {}) {
       id: "save",
       label: "Pen from current style…",
       keywords: ["custom", "save", "new pen", "preset", "store"],
+      when: "any",
+      hint: "Saves the current stroke style as a named pen",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -181,6 +191,8 @@ export function commands(env, deps = {}) {
       id: "forget",
       label: "Remove custom pen…",
       keywords: ["delete", "forget", "custom", "preset"],
+      when: "any",
+      hint: "Deletes one of your saved pens",
       run: async () => {
         if (!custom.length) return env.toast("No custom pens saved");
         const chosen = await env.pick({ title: "Remove pen", items: custom.map((p) => ({ id: p.id, label: p.label })) });

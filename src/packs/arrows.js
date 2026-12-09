@@ -17,6 +17,8 @@ export function commands(env) {
       id: "reverse",
       label: "Reverse arrows",
       keywords: ["flip", "swap", "direction"],
+      when: { min: 1, types: ["arrow"] },
+      hint: "Swaps the start and end of each arrow",
       run: () => {
         const editor = env.need();
         if (!editor) return;
