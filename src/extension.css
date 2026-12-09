@@ -891,11 +891,21 @@ body[data-plexus-note-armed] .excalidraw canvas.excalidraw__canvas.interactive {
   transform: translateX(-50%);
   width: 520px;
   max-width: calc(100vw - 16px);
+  max-height: none;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .plexus-cmdlist .plexus-cmdlist-inputrow {
   position: relative;
+  flex: 0 0 40px;
   height: 40px;
+}
+
+.plexus-cmdlist .rm-autocomplete__results-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .plexus-cmdlist .plexus-picker-input {
