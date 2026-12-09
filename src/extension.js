@@ -725,7 +725,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       };
 
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers) => packEnv.runScripted(fn, answers), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(

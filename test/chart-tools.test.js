@@ -42,9 +42,9 @@ test("table: header detected, first column labels, each numeric column a series,
 });
 
 test("table: no header, tab separated, quoted decimals, one column, blank lines", () => {
-  const a = parseTable("x\t1\ny\t2\n\n");
+  const a = parseTable("p\t1\nq\t2\n\n");
   assert.equal(a.header, false);
-  assert.deepEqual(a.labels, ["x", "y"]);
+  assert.deepEqual(a.labels, ["p", "q"]);
   assert.equal(a.series[0].name, "Series 1");
   const b = parseTable('Name,Value\nA,"1,5"\nB,"2,5"');
   assert.deepEqual(b.series[0].values, [1.5, 2.5]);
@@ -88,7 +88,7 @@ test("bars: grouped bars per label and series, colours from the palette, legend 
   assert.ok(two.every((e) => e.roughness === 0));
   const colours = new Set(two.filter((e) => e.type === "rectangle").map((e) => e.backgroundColor));
   assert.deepEqual([...colours].sort(), [PALETTE[0], PALETTE[1]].sort());
-  const one = build("x,1\ny,2", "bars");
+  const one = build("p,1\nq,2", "bars");
   assert.equal(one.filter((e) => e.type === "rectangle").length, 2);
 });
 

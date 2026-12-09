@@ -54,7 +54,9 @@ export function toNumber(cell) {
 }
 
 // { labels, series: [{ name, values: (number|null)[] }], delimiter, header }
-export function parseTable(text) {
+const HEADER_WORDS = new Set(["month", "year", "date", "day", "week", "quarter", "name", "label", "category", "item", "group", "type", "series", "x"]);
+
+export function parseTable(text, { header: headerMode = "auto" } = {}) {
   const lines = String(text ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
   if (!lines.length) throw new GenError("Paste some rows first");
   if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
@@ -63,11 +65,17 @@ export function parseTable(text) {
   const width = Math.max(...rows.map((r) => r.length));
   const num = (cell) => toNumber(cell);
   let header = false;
-  if (rows.length > 1) {
+  if (headerMode === "yes" || headerMode === true) header = rows.length > 1;
+  else if (headerMode === "auto" && rows.length > 1) {
     const first = rows[0];
-    const firstNums = width > 1 ? first.slice(1).some((c) => num(c) !== null) : num(first[0]) !== null;
-    const laterNums = rows.slice(1).some((r) => (width > 1 ? r.slice(1) : r).some((c) => num(c) !== null));
-    header = !firstNums && laterNums;
+    if (width > 1) {
+      const firstText = first[0].trim() !== "" && num(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num(c) === null);
+      const laterNums = rows.slice(1).some((r) => r.slice(1).some((c) => num(c) !== null));
+      header = laterNums && firstText && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
+    } else {
+      header = num(first[0]) === null && rows.slice(1).some((r) => num(r[0]) !== null);
+    }
   }
   const body = header ? rows.slice(1) : rows;
   if (!body.length) throw new GenError("No data rows");
@@ -174,11 +182,11 @@ function radar(mk, { labels, series, title }) {
     const r = (t / sc.max) * R;
     const ring = Array.from({ length: n }, (_, i) => at(i, r));
     els.push(mk.line([...ring, ring[0]], { strokeColor: GRID, strokeWidth: 1 }));
-    els.push(mk.text(R + 4, R - r, fmtNum(t), { fontSize: 12, valign: "bottom", color: MUTED }));
+    els.push(mk.text(R + 6, R - r, fmtNum(t), { fontSize: 12, valign: "middle", color: MUTED }));
   }
   for (let i = 0; i < n; i++) {
     els.push(mk.line([[R, R], at(i, R)], { strokeColor: GRID, strokeWidth: 1 }));
-    const [lx, ly] = at(i, R + 12);
+    const [lx, ly] = at(i, R + 24);
     const c = Math.cos(-Math.PI / 2 + (TAU * i) / n);
     const s = Math.sin(-Math.PI / 2 + (TAU * i) / n);
     els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED }));
@@ -192,8 +200,8 @@ function radar(mk, { labels, series, title }) {
   return els;
 }
 
-export function chartElements({ text, type = "bars", title = "", center = [0, 0], newId, measure } = {}) {
-  const table = parseTable(text);
+export function chartElements({ text, type = "bars", title = "", header = "auto", center = [0, 0], newId, measure } = {}) {
+  const table = parseTable(text, { header });
   const { labels, series } = table;
   if (!["bars", "lines", "radar"].includes(type)) throw new GenError("Pick bars, lines or radar");
   checkCount(labels.length * (series.length + 2) + 40);

@@ -624,7 +624,7 @@ export function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28,
   const x0 = xFrom * xs;
   const x1 = xTo * xs;
   els.push(mk.arrow([[x0 - 16, 0], [x1 + 16, 0]], { strokeWidth: 1 }));
-  els.push(mk.arrow([[axisX, bottom + 16], [axisX, -top - 16]], { strokeWidth: 1 }));
+  els.push(mk.arrow([[axisX, -bottom + 16], [axisX, -top - 16]], { strokeWidth: 1 }));
   for (const t of integerTicks(xFrom, xTo)) {
     els.push(mk.line([[t * xs, -4], [t * xs, 4]], { strokeWidth: 1 }));
     els.push(mk.text(t * xs, 8, fmtNum(t), { fontSize: 12, anchor: "center", color: MUTED }));

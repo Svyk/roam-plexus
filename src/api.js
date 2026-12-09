@@ -434,14 +434,14 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       try { list = getCommands?.() ?? []; } catch { list = []; }
       return list.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
     },
-    async run(id, { answers } = {}) {
+    async run(id, { answers, timeoutMs } = {}) {
       let list = [];
       try { list = getCommands?.() ?? []; } catch { list = []; }
       const row = list.find((c) => c.id === id);
       if (!row) return { ok: false, error: "Unknown command" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
-        if (Array.isArray(answers) && runScripted) await runScripted(call, answers);
+        if (Array.isArray(answers) && runScripted) await runScripted(call, answers, { timeoutMs: Math.min(120000, Math.max(1000, Number.isFinite(Number(timeoutMs)) && timeoutMs != null ? Number(timeoutMs) : 20000)) });
         else await call();
         return { ok: true };
       } catch (error) {

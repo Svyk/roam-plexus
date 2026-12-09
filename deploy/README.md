@@ -61,7 +61,7 @@ Hotkeys are Alt+Shift+R (region), I (image region), P (present), M (mind map), E
 - Mind map layouts "Cause" and "Fishbone" turn an outline into a cause map; "Mind map: attribute blocks as edges" draws `Name::` blocks as labelled edges. Drag a node onto another to reparent it, or between siblings to reorder. Alt+Enter toggles a task node; the "Mind map tag colors" setting fills nodes by `#tag`.
 - "Cause-and-effect from JSON..." inserts a chart from the Plexus Canvas schema. "Drawing to outline..." writes a drawing's text as an outline under a Plexus block; "Copy as Roam markdown" copies it.
 - "Restore an earlier version..." lists this session's changes and versions saved on this device (not kept on encrypted graphs).
-- `RoamPlexus.build()` and `scene(uid).addChart()` script the same from other extensions (`apiVersion` 5). `RoamPlexus.commands()` lists the command list and `RoamPlexus.run(id, { answers })` runs one from a script (`apiVersion` 8).
+- `RoamPlexus.build()` and `scene(uid).addChart()` script the same from other extensions (`apiVersion` 5). `RoamPlexus.commands()` lists the command list and `RoamPlexus.run(id, { answers, timeoutMs })` runs one from a script (`apiVersion` 8); `timeoutMs` defaults to 20 seconds.
 
 ## Process flows (MM-12)
 

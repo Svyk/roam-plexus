@@ -49,10 +49,20 @@ export function createPackEnv({
   const insert = (ed, label, elements, { select = true } = {}) =>
     apply(ed, label, (current) => [...current, ...elements], select ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
   let script = null;
-  const runScripted = async (fn, answers) => {
+  const runScripted = async (fn, answers, { timeoutMs = 20000 } = {}) => {
     if (script) throw new Error("A scripted run is already active");
-    script = { queue: Array.isArray(answers) ? [...answers] : [] };
-    try { return await fn(); } finally { script = null; }
+    const mine = { queue: Array.isArray(answers) ? [...answers] : [] };
+    script = mine;
+    let timer;
+    try {
+      const limit = new Promise((_, reject) => {
+        timer = setTimeout(() => { if (script === mine) script = null; reject(new Error("Timed out")); }, timeoutMs);
+      });
+      return await Promise.race([Promise.resolve().then(fn), limit]);
+    } finally {
+      clearTimeout(timer);
+      if (script === mine) script = null;
+    }
   };
   const scripted = () => !!script;
   const scriptedForm = (spec) => {

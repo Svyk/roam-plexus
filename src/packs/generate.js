@@ -175,13 +175,14 @@ export function commands(env) {
         const editor = env.need();
         if (!editor) return;
         const v = await ask(env, "chart", "Chart from table", [
-          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,2025,2026\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
+          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
           { key: "type", label: "Type", type: "select", value: "bars", options: [{ value: "bars", label: "Bars" }, { value: "lines", label: "Lines" }, { value: "radar", label: "Radar" }] },
+          { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
           { key: "title", label: "Title (optional)", type: "text", value: "" },
         ], "Insert");
         if (!v) return;
         try {
-          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, center: centerOf(env, editor.app), newId: env.newId, measure: env.measure }));
+          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, header: v.header, center: centerOf(env, editor.app), newId: env.newId, measure: env.measure }));
         } catch (error) { report(env, error); }
       },
     },

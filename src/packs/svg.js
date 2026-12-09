@@ -141,6 +141,7 @@ export function commands(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
+        if (env.scripted?.()) { env.toast("Import SVG file needs a file picker"); return; }
         const file = await (env.pickFile ?? pickSvgFile)(env.doc, env.win);
         if (!file) return;
         if (file.size > MAX_FILE_BYTES) { env.toast("SVG files over 2 MB are not imported"); return; }

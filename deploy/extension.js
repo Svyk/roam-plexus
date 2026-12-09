@@ -10900,7 +10900,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       }
       return list2.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
     },
-    async run(id15, { answers } = {}) {
+    async run(id15, { answers, timeoutMs } = {}) {
       let list2 = [];
       try {
         list2 = getCommands?.() ?? [];
@@ -10911,7 +10911,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       if (!row) return { ok: false, error: "Unknown command" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
-        if (Array.isArray(answers) && runScripted) await runScripted(call, answers);
+        if (Array.isArray(answers) && runScripted) await runScripted(call, answers, { timeoutMs: Math.min(12e4, Math.max(1e3, Number.isFinite(Number(timeoutMs)) && timeoutMs != null ? Number(timeoutMs) : 2e4)) });
         else await call();
         return { ok: true };
       } catch (error) {
@@ -16074,13 +16074,22 @@ function createPackEnv({
   };
   const insert = (ed, label, elements, { select: select2 = true } = {}) => apply(ed, label, (current8) => [...current8, ...elements], select2 ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
   let script = null;
-  const runScripted = async (fn, answers) => {
+  const runScripted = async (fn, answers, { timeoutMs = 2e4 } = {}) => {
     if (script) throw new Error("A scripted run is already active");
-    script = { queue: Array.isArray(answers) ? [...answers] : [] };
+    const mine = { queue: Array.isArray(answers) ? [...answers] : [] };
+    script = mine;
+    let timer;
     try {
-      return await fn();
+      const limit = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          if (script === mine) script = null;
+          reject(new Error("Timed out"));
+        }, timeoutMs);
+      });
+      return await Promise.race([Promise.resolve().then(fn), limit]);
     } finally {
-      script = null;
+      clearTimeout(timer);
+      if (script === mine) script = null;
     }
   };
   const scripted = () => !!script;
@@ -20480,7 +20489,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   const x0 = xFrom * xs;
   const x1 = xTo * xs;
   els.push(mk.arrow([[x0 - 16, 0], [x1 + 16, 0]], { strokeWidth: 1 }));
-  els.push(mk.arrow([[axisX, bottom + 16], [axisX, -top - 16]], { strokeWidth: 1 }));
+  els.push(mk.arrow([[axisX, -bottom + 16], [axisX, -top - 16]], { strokeWidth: 1 }));
   for (const t of integerTicks(xFrom, xTo)) {
     els.push(mk.line([[t * xs, -4], [t * xs, 4]], { strokeWidth: 1 }));
     els.push(mk.text(t * xs, 8, fmtNum(t), { fontSize: 12, anchor: "center", color: MUTED2 }));
@@ -20550,7 +20559,8 @@ function toNumber(cell2) {
   const n = Number(s);
   return isNum3(n) ? n : null;
 }
-function parseTable(text) {
+var HEADER_WORDS = /* @__PURE__ */ new Set(["month", "year", "date", "day", "week", "quarter", "name", "label", "category", "item", "group", "type", "series", "x"]);
+function parseTable(text, { header: headerMode = "auto" } = {}) {
   const lines = String(text ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
   if (!lines.length) throw new GenError("Paste some rows first");
   if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
@@ -20559,11 +20569,17 @@ function parseTable(text) {
   const width = Math.max(...rows.map((r) => r.length));
   const num10 = (cell2) => toNumber(cell2);
   let header = false;
-  if (rows.length > 1) {
+  if (headerMode === "yes" || headerMode === true) header = rows.length > 1;
+  else if (headerMode === "auto" && rows.length > 1) {
     const first = rows[0];
-    const firstNums = width > 1 ? first.slice(1).some((c) => num10(c) !== null) : num10(first[0]) !== null;
-    const laterNums = rows.slice(1).some((r) => (width > 1 ? r.slice(1) : r).some((c) => num10(c) !== null));
-    header = !firstNums && laterNums;
+    if (width > 1) {
+      const firstText = first[0].trim() !== "" && num10(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num10(c) === null);
+      const laterNums = rows.slice(1).some((r) => r.slice(1).some((c) => num10(c) !== null));
+      header = laterNums && firstText && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
+    } else {
+      header = num10(first[0]) === null && rows.slice(1).some((r) => num10(r[0]) !== null);
+    }
   }
   const body = header ? rows.slice(1) : rows;
   if (!body.length) throw new GenError("No data rows");
@@ -20672,11 +20688,11 @@ function radar(mk, { labels, series, title }) {
     const r = t / sc.max * R;
     const ring = Array.from({ length: n }, (_, i) => at(i, r));
     els.push(mk.line([...ring, ring[0]], { strokeColor: GRID, strokeWidth: 1 }));
-    els.push(mk.text(R + 4, R - r, fmtNum(t), { fontSize: 12, valign: "bottom", color: MUTED3 }));
+    els.push(mk.text(R + 6, R - r, fmtNum(t), { fontSize: 12, valign: "middle", color: MUTED3 }));
   }
   for (let i = 0; i < n; i++) {
     els.push(mk.line([[R, R], at(i, R)], { strokeColor: GRID, strokeWidth: 1 }));
-    const [lx, ly] = at(i, R + 12);
+    const [lx, ly] = at(i, R + 24);
     const c = Math.cos(-Math.PI / 2 + TAU3 * i / n);
     const s = Math.sin(-Math.PI / 2 + TAU3 * i / n);
     els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED3 }));
@@ -20689,8 +20705,8 @@ function radar(mk, { labels, series, title }) {
   if (series.length >= 2) legend(mk, els, series, 2 * R + 140, 0, fs);
   return els;
 }
-function chartElements({ text, type = "bars", title = "", center = [0, 0], newId, measure: measure3 } = {}) {
-  const table = parseTable(text);
+function chartElements({ text, type = "bars", title = "", header = "auto", center = [0, 0], newId, measure: measure3 } = {}) {
+  const table = parseTable(text, { header });
   const { labels, series } = table;
   if (!["bars", "lines", "radar"].includes(type)) throw new GenError("Pick bars, lines or radar");
   checkCount(labels.length * (series.length + 2) + 40);
@@ -20900,13 +20916,14 @@ function commands7(env) {
         const editor = env.need();
         if (!editor) return;
         const v = await ask(env, "chart", "Chart from table", [
-          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,2025,2026\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
+          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
           { key: "type", label: "Type", type: "select", value: "bars", options: [{ value: "bars", label: "Bars" }, { value: "lines", label: "Lines" }, { value: "radar", label: "Radar" }] },
+          { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
           { key: "title", label: "Title (optional)", type: "text", value: "" }
         ], "Insert");
         if (!v) return;
         try {
-          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, center: centerOf2(env, editor.app), newId: env.newId, measure: env.measure }));
+          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, header: v.header, center: centerOf2(env, editor.app), newId: env.newId, measure: env.measure }));
         } catch (error) {
           report(env, error);
         }
@@ -24722,6 +24739,10 @@ function commands12(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
+        if (env.scripted?.()) {
+          env.toast("Import SVG file needs a file picker");
+          return;
+        }
         const file = await (env.pickFile ?? pickSvgFile)(env.doc, env.win);
         if (!file) return;
         if (file.size > MAX_FILE_BYTES) {
@@ -44240,7 +44261,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           return mindmap.setAttrEdges(editor.app, !mindmap.mapOptions(editor.app).attrEdges);
         }
       };
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers) => packEnv.runScripted(fn, answers), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
