@@ -1,0 +1,34 @@
+import { PACKS } from "./index.js";
+
+// Flat command rows from every pack. A broken pack or row is skipped with a warning; a run that throws never escapes.
+export function packCommands(env, { warn = console.warn, taken = [], packs = PACKS } = {}) {
+  const labels = new Set([...taken].map((l) => String(l).toLowerCase()));
+  const ids = new Set();
+  const out = [];
+  for (const pack of packs) {
+    let rows;
+    try { rows = pack.commands(env); } catch (error) { warn("[plexus] pack", pack.id, "skipped", error); continue; }
+    if (!Array.isArray(rows)) { warn("[plexus] pack", pack.id, "skipped: commands() did not return a list"); continue; }
+    for (const row of rows) {
+      const id = `pack.${pack.id}.${row?.id}`;
+      if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
+        warn("[plexus] pack row dropped", id, "needs an id, a label and a run function");
+        continue;
+      }
+      const key = row.label.toLowerCase();
+      if (ids.has(id)) { warn("[plexus] pack row dropped", id, "duplicate id"); continue; }
+      if (labels.has(key)) { warn("[plexus] pack row dropped", id, "duplicate label", row.label); continue; }
+      ids.add(id);
+      labels.add(key);
+      const run = (ctx) => {
+        try {
+          const result = row.run(ctx);
+          if (result && typeof result.then === "function") return result.then((v) => v, (error) => { warn("[plexus]", id, "failed", error); });
+          return result;
+        } catch (error) { warn("[plexus]", id, "failed", error); return undefined; }
+      };
+      out.push({ id, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
+    }
+  }
+  return out;
+}

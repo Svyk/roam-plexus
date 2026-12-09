@@ -27,6 +27,8 @@ import { createPlexusExtensionTools, installPlexusExtensionTools } from "./exten
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
+import { createPackEnv } from "./packs/env.js";
+import { packCommands } from "./packs/registry.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
 import { openRestoreDialog } from "./view/restore-dialog.js";
 import { openChartDialog } from "./view/chart-dialog.js";
@@ -257,6 +259,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     };
 
     let actions = null;
+    let packParts = null;
     let citeBacklinks = null;
     let audit = null;
     let toggleLayer = null;
@@ -401,6 +404,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       });
       lifecycle.add(() => guard.dispose());
       const measurer = createMeasurer({ doc });
+      packParts = { guard, toaster, measure: measurer.measure, host };
       // The snapshot store is created before the unmount lifecycle entry, so its dispose runs after the final unmount put.
       const snapshotStore = createSnapshotStore({
         idb: doc.defaultView?.indexedDB ?? globalThis.indexedDB,
@@ -1740,7 +1744,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     // The palette holds two entries. They attach for Cmd/Ctrl+P and drop when it closes, so typing does not scan them.
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id) => hotkeyFor(id, { mac: isMac });
-    const commandList = [
+    const coreCommands = [
       { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
       { id: "newDrawingPage", label: "New drawing on page", run: newDrawing("page") },
@@ -1870,6 +1874,12 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "commentPin", label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
       { id: "settings", label: "Region settings", run: () => openSettings() },
     ];
+    const packEnv = createPackEnv({
+      doc, native, api, getSettings,
+      guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
+      openList, zIndex: () => Math.max(commandZ() + 2, 100003),
+    });
+    const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });
     lifecycle.add(() => {

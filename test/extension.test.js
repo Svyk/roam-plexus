@@ -347,7 +347,7 @@ test("Sketch here returns an empty string so Roam removes the typed slash text",
   await cleanup();
 });
 
-test("the command list carries all 85 labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
+test("the command list carries all 85 core labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
   const g = globalThis;
   const saved = g.roamAlphaAPI;
   let focused = "first0001";
@@ -362,7 +362,8 @@ test("the command list carries all 85 labels and hotkeys, and captures the focus
     const { commands, ctx, doc } = captured();
     assert.deepEqual(ctx, { focusedUid: "first0001" });
     assert.equal(doc, undefined);
-    assert.deepEqual(commands.map((c) => c.label), [
+    assert.ok(commands.some((c) => c.pack === "arrows"));
+    assert.deepEqual(commands.filter((c) => !c.pack).map((c) => c.label), [
       "New drawing here", "New drawing below", "New drawing on page", "New drawing on today",
       "Create region from selection", "Create image region", "Regions for all frames", "Mind map", "Mind map from outline",
       "Embed page or block\u2026", "New note card", "Present open drawing", "Present from here", "Present this outline", "Present live", "Export drawing\u2026", "Export scene", "Import scene\u2026", "Tag elements\u2026", "Show only tag\u2026", "Keep export image", "Keep linked references", "Print frames\u2026", "PNG per frame", "Make slide", "Back to previous view", "Toggle regions layer",

@@ -1,0 +1,3 @@
+src/packs/index.js merge=union
+src/extension.css merge=union
+CHANGELOG.md merge=union

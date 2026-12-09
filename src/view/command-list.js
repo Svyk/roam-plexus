@@ -8,8 +8,8 @@ export function filterCommands(commands, query) {
   const tokens = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [...commands];
   return commands.filter((c) => {
-    const label = String(c.label ?? "").toLowerCase();
-    return tokens.every((t) => label.includes(t));
+    const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
+    return tokens.every((t) => hay.includes(t));
   });
 }
 
@@ -109,6 +109,12 @@ export function openCommandList({
       const label = doc.createElement("span");
       label.textContent = cmd.label;
       inner.append(label);
+      if (cmd.group) {
+        const hint = doc.createElement("span");
+        hint.className = "plexus-cmd-group";
+        hint.textContent = cmd.group;
+        inner.append(hint);
+      }
       if (cmd.hotkey) {
         const kbd = doc.createElement("kbd");
         kbd.className = "plexus-cmdlist-kbd";

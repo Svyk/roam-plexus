@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { openCommandList } from "../src/view/command-list.js";
+import { filterCommands, openCommandList } from "../src/view/command-list.js";
 
 class Target {
   constructor() { this.listeners = []; }
@@ -227,4 +227,24 @@ test("a throwing or rejecting command is caught and warned", async () => {
     console.warn = warn;
   }
   assert.equal(warnings.filter((w) => w[0] === "[plexus] command failed").length, 2);
+});
+
+test("filterCommands matches tokens against label, group and keywords; plain rows behave as before", () => {
+  const rows = [
+    { id: "a", label: "Reverse arrows", group: "Arrows", keywords: ["flip", "swap"] },
+    { id: "b", label: "Clear crop cache" },
+  ];
+  assert.deepEqual(filterCommands(rows, "flip").map((r) => r.id), ["a"]);
+  assert.deepEqual(filterCommands(rows, "arrows swap").map((r) => r.id), ["a"]);
+  assert.deepEqual(filterCommands(rows, "crop").map((r) => r.id), ["b"]);
+  assert.deepEqual(filterCommands(rows, "flip crop"), []);
+  assert.equal(filterCommands(rows, "").length, 2);
+});
+
+test("a row with a group shows it as a hint span", () => {
+  const s = setup();
+  s.open({ commands: [{ id: "g", label: "Reverse arrows", group: "Arrows", run() {} }, ...s.commands] });
+  const hints = [...walk(s.root())].filter((n) => n.className === "plexus-cmd-group");
+  assert.equal(hints.length, 1);
+  assert.equal(hints[0].textContent, "Arrows");
 });
