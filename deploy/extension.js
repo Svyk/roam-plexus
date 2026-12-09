@@ -1,4 +1,4 @@
-/* Plexus v0.34.0 | MIT | generated; edit src/ */
+/* Plexus v0.35.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -12642,7 +12642,7 @@ function clampLimit(raw, fallback = 50, max = 200) {
   if (!Number.isInteger(raw)) return fallback;
   return Math.max(1, Math.min(max, raw));
 }
-function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native, version = "0.34.0" } = {}) {
+function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native, version = "0.35.0" } = {}) {
   const agentTools = createAgentTools({ host, publicApi, api, scenes, guard: guard2, native });
   return {
     name: "Plexus",

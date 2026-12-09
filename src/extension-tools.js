@@ -8,7 +8,7 @@ function clampLimit(raw, fallback = 50, max = 200) {
   return Math.max(1, Math.min(max, raw));
 }
 
-export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version = "0.34.0" } = {}) {
+export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version = "0.35.0" } = {}) {
   const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native });
   return {
     name: "Plexus",

@@ -4,6 +4,24 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.35.0]
+
+- Command packs: the command list grows from 86 to 242. New groups are Arrows, Arrange, Lines, Text, Style, Generate, Select and view, Frames, Images, Shape library, Import, Frameworks, Links, Paste, Pens, Compass, Boards and Agent. Each command is one undo step. A command that needs input opens one small form.
+- The command list shows your recent commands first and ranks search results: a label that starts with the query, then word starts, then the rest.
+- Compass, when loaded: add a card's neighbours around it, find a page, send the Compass trail to the canvas, show the selection in Compass. Cards already on the canvas are reused.
+- Plexus Diagram, when loaded: send the selection or a frame to a board, show a card on its board, embed a card from a board, turn a board into a drawing. Cards already on the board are skipped.
+- Links: link shapes to a page, a block or a web address; open a link in the main window or the sidebar; select, copy and list linked shapes.
+- Paste: clipboard text as a code block, a link card, linked cards from lines, or a grid from a table.
+- Pens: presets set width, opacity and colour for the freehand tool. The earlier values come back when you leave the tool. Custom pens are kept in the browser.
+- Frames: go to, next, previous, rename, number, fit to contents, arrange in a grid. Images: duplicate, original size, restore proportions, invert colours, replace, fit to frame. Shape library: save, add, import and insert library files.
+- Import SVG as shapes, turn an image into shapes, and insert icons (Lucide, ISC licence).
+- Keys while a drawing is open: Escape clears the selection. Enter on a selected line edits its points. Alt-click walks down a stack of shapes.
+- Arrows bound to shapes follow when a command moves or resizes those shapes.
+- Agent tools read scenes, apply revision-checked edits, add arrows by endpoint ids, run commands and export images. `window.RoamPlexus.commands()` and `run(id, { answers })` are API 8.
+- Fixed: copying a drawing as SVG no longer switches the canvas to the light theme or out of view and zen mode.
+- docs/spec-obsidian-parity.md lists every Obsidian Excalidraw behaviour and where Plexus stands on it.
+- The palette stays two entries. The command list is 242.
+
 ## [0.34.0]
 
 - Show in Compass is in the command list when Compass is loaded and the switch is on. It opens the open drawing, or the focused block, or the page. The drawing closes first. Block menus use the same open; with the switch off they toast that Compass is off.

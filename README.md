@@ -35,12 +35,55 @@ Regions live as children of one collapsed `{{[[plexus-regions]]}}` block, the la
 
 The command palette holds two Plexus entries:
 
-- Plexus: Commands... opens a searchable list of every Plexus action (new drawing, regions, mind map, embed, note card, present, present from here or an outline, print frames, PNG per frame, make slide, audits, restore, chart from JSON, drawing to outline, mind-map layouts, templates, cache, settings).
+- Plexus: Commands... opens a searchable list of every Plexus action: 242 commands, your recent ones first, search ranked by labels that start with the query, then word starts, then the rest. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, templates, cache and settings. The groups below are added on top.
 - Plexus: Mind map (Alt+Shift+M).
+
+| Group | For | Examples |
+|---|---|---|
+| Arrows | Connect shapes and shape the arrows | Connect shapes, Make arrows elbow, Add next step…, Cycle arrowheads |
+| Arrange | Spacing and sizing of the selection | Space evenly…, Same size…, Box with padding…, Box each group… |
+| Lines | Turn shapes, freehand and lines into each other | Shape to line, Join lines, Taper stroke…, Pie wedge… |
+| Text | Split, join and fit text | Split text into lines, Text to sticky notes, Font size up, Text on arc… |
+| Style | Colours, strokes and fills | Adjust colours…, Darken fill, Stroke width…, Fill pattern… |
+| Generate | Make shapes from rules or data | Year calendar…, Repeat selection…, Plot function…, Chart from table… |
+| Select and view | Selection tools, view modes, zoom | Lasso select, Select similar, Zen mode, Zoom to… |
+| Frames | Move between and tidy frames | Go to frame…, Next frame, Number frames…, Frames in a grid… |
+| Images | Change an image on the canvas | Duplicate image as copy, Image to original size, Replace image…, Fit image to frame |
+| Shape library | Keep and reuse shapes | Save selection as library…, Add selection to library, Import library file…, Insert from library file… |
+| Import | Bring in SVG and icons | Import SVG…, Image to shapes, Insert icon…, Insert icon as image… |
+| Frameworks | Thinking frameworks | Thinking framework…, Find framework…, Framework list as text |
+| Links | Link shapes to pages, blocks and URLs | Link shapes to page…, Open link, Open link in sidebar, List links… |
+| Paste | Clipboard to shapes | Paste as code block, Paste URL as link card, Paste lines as cards…, Paste table as grid… |
+| Pens | Presets for the freehand tool | Pen preset…, Highlighter pen, Fine liner pen, Previous pen |
+| Compass | Work with Roam Compass | Add Compass neighbours, Find page with Compass…, Compass trail to canvas, Show selection in Compass |
+| Boards | Work with Plexus Diagram boards | Send selection to board…, Show on board…, Embed card from board…, Board to drawing… |
+| Agent | Hand the selection to an agent | Copy selection for agent, Agent instructions |
+
+Each command is one undo step. A command that needs input opens one small form.
 
 The list exists because each palette entry costs every keystroke you type in Roam: Roam's key handler walks all registered commands, about 0.055 ms each, so 23 entries added about 1.3 ms per key.
 
 Hotkeys are Alt+Shift+R (region), I (image region), P (present), M (mind map), E (embed), N (note card) and O (outline dock). R, I, P, E, N and O work while a drawing is open; M works everywhere and can be changed in Roam Settings > Hotkeys.
+
+## Keys and gestures on the canvas
+
+These work while a drawing is open full-screen. Alt-click, Escape and Enter need the selection tool.
+
+- Alt-click on a stack of shapes selects the next shape down the stack, then the next, and so on.
+- Lasso select (command list) draws a freehand loop and selects inside it. Shift adds to the selection. The default is to pick what the loop touches; "Lasso mode..." switches to fully inside for the session. "Lasso select (repeat)" keeps lassoing until you cancel.
+- "Wheel zooms" (command list) makes the plain mouse wheel zoom at the pointer. It is off at start and toggles on and off.
+- Escape clears the selection.
+- Enter on one selected line opens point editing.
+- P in the freehand tool goes back to the selection tool.
+
+Escape and Enter do nothing while text is being edited, a menu or dialog is open, or a Plexus form or picker is showing.
+
+## Compass and Plexus Diagram
+
+Both are optional. The Compass and Boards groups use them when they are loaded; otherwise each command shows a toast ("Roam Compass is not available" or "Plexus Diagram is not available") and changes nothing.
+
+- Compass: add a card's neighbours around it (all, or filtered), find a page, send the Compass trail to the canvas, show the selection in Compass, and write a typed relation between two cards. Pages already on the canvas are reused, not added again. The Compass switch in settings turns this group off.
+- Boards: send the selection or a frame to a board, show a card on its board, embed a card from a board, turn a board into a drawing, open a board. Cards already on the board are skipped. Board writes happen only after you pick the board.
 
 ## Outline dock, drops and links in text
 
@@ -95,10 +138,13 @@ Plexus registers tools on `window.RoamExtensionTools` (key `roam-plexus`), so an
 | `px_revision` | `uid?` | the scene revision, a short hash |
 | `px_apply` | `uid?`, `expectedRevision`, `requestId`, `ops` (max 500) | `{ ok, revision, created, updated, deleted, receipt }` |
 | `px_get_selection` | none | selected elements with their labels, bounds and revision |
-| `px_list_commands` / `px_run_command` | `id`, `answers?` | the command list, or the result of one command |
+| `px_list_commands` | `query?`, `group?`, `limit?` (max 500) | `{ commands: [{ id, label, group }], count, total, truncated }`; `query` needs every word in the label, id or group |
+| `px_run_command` | `id`, `answers?` | `{ ok }` or `{ ok: false, error }` |
 | `px_export_image` | `uid?`, `format` (`png` or `svg`), `selectionOnly?`, `maxWidth?` | PNG data URL of the saved drawing, or SVG of the open one |
 
-`px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
+`px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. An arrow or line with both `start` and `end` element ids (existing, or added earlier in the same ops) needs no `x`, `y` or `points`; a label is edited through the shape's `labelId`. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
+
+From a script, `window.RoamPlexus.commands()` returns `[{ id, label, group }]` for the command list and `window.RoamPlexus.run(id, { answers, timeoutMs })` runs one, resolving to `{ ok: true }` or `{ ok: false, error }`. A run with an `answers` array is scripted: forms and pickers take the answers in order (an object per form, an id or index per picker), nothing opens, file pickers never open (the command shows a toast and stops), and only one scripted run is active at a time. `timeoutMs` defaults to 20000 and is held between 1000 and 120000. A run without `answers` is interactive and opens its forms and pickers as usual. `px_run_command` uses the same call, with the default timeout.
 
 ## Development
 
@@ -107,8 +153,10 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-Edit `src/`; `extension.js`, `extension.css`, and `deploy/` are generated. See `docs/spec-plexus.md` and `docs/phase1-contract.md`.
+Edit `src/`; `extension.js`, `extension.css`, and `deploy/` are generated. See `docs/spec-plexus.md` and `docs/phase1-contract.md`. `docs/spec-obsidian-parity.md` is the parity ledger: every Obsidian Excalidraw behaviour and where Plexus stands on it.
+
+To add a command pack, create `src/packs/<name>.js` that exports `id`, `group` and `commands(env)`, keep the pure logic in `src/model/`, and run `npm run build`, which regenerates `src/packs/index.js`.
 
 ## Licensing
 
-MIT. Obsidian Excalidraw and K-Plex are AGPL; only their ideas were used, no code.
+MIT. Obsidian Excalidraw and K-Plex are AGPL; only their ideas were used, no code. Bundled icons are from Lucide (ISC); see THIRD_PARTY_NOTICES.md.

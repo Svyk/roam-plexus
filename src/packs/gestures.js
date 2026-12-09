@@ -1,6 +1,6 @@
 // Gestures pack: Alt-click cycles stacked elements, lasso select, pen key back to selection, wheel zooms.
 // This pack changes selection and view only (env.select / env.setAppState); it writes no scene elements and makes no undo steps.
-// Escape clears the selection and Enter opens point editing on one selected line or arrow, both only while the drawing is idle.
+// Escape clears the selection and Enter opens point editing on one selected line, both only while the drawing is idle.
 // setup(env) installs three capture listeners on the document (pointerdown, pointerup, keydown); each returns at once
 // unless a drawing is open full-screen. The wheel listener exists only while "Wheel zooms" is on.
 import { cycleTarget, elementsAtPoint, lassoPick, zoomAtPoint } from "../model/hit-tools.js";
