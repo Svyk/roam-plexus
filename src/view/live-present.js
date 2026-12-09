@@ -1,5 +1,5 @@
 import { elementBounds, fitZoom } from "../model/scene.js";
-import { maxBuild } from "../model/slides.js";
+import { maxBuild, skipOf } from "../model/slides.js";
 
 export function viewPatch(view) {
   return {
@@ -28,7 +28,7 @@ export function createLiveShow({
   frames, elements, viewport, readView, writeView, onChrome, onStatus,
   now, raf, caf, duration = 400,
 } = {}) {
-  const list = Array.isArray(frames) ? frames : [];
+  const list = (Array.isArray(frames) ? frames : []).filter((f) => !skipOf(f));
   const els = Array.isArray(elements) ? elements : [];
   const vw = Math.max(1, Number(viewport?.width) || 1);
   const vh = Math.max(1, Number(viewport?.height) || 1);

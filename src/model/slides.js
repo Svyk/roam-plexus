@@ -21,6 +21,22 @@ export function orderFrames(elements) {
   });
 }
 
+// A frame left out of the slide show (the sorter's eye toggle).
+export function skipOf(el) {
+  return el?.customData?.plexus?.skip === true;
+}
+
+// Seconds this slide stays up when a timer runs; null means the deck default.
+export function secondsOf(el) {
+  const n = el?.customData?.plexus?.seconds;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+// The frames that are actually presented: orderFrames without the skipped ones.
+export function presentFrames(elements) {
+  return orderFrames(elements).filter((f) => !skipOf(f));
+}
+
 export function stepOf(el) {
   const n = el?.customData?.plexus?.step;
   return Number.isInteger(n) && n >= 0 ? n : null;

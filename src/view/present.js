@@ -1,4 +1,5 @@
 // Full-screen slide presenter on a modal <dialog>. Keys are handled on the dialog only.
+import { createSlideTimer, laserScale, normaliseTimer } from "../model/slide-steps.js";
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Spacebar", "Enter"]);
 const PREV_KEYS = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 const NOTES_CHILD_CAP = 30;
@@ -10,6 +11,18 @@ const PEN_WIDTH = 3;
 const LASER_WIDTH = 5;
 // Roam renders links, refs and checkboxes as live controls; in the pane they must do nothing.
 const INERT_SELECTOR = "a, .rm-page-ref, .rm-block-ref, .rm-alias, [data-link-title], [data-link-uid], input, label, .check-container";
+
+const REVEAL_CLASS = "plexus-present-reveal";
+const LINK_SLOP = 0.002;
+const BUILD_NAME = /^(.*) \d+\/\d+$/;
+
+// A pack may set one hook. It gets the open() arguments and returns them, changed: timer, laser length, links per slide.
+let openHook = null;
+export function setPresentHook(fn) {
+  const mine = typeof fn === "function" ? fn : null;
+  openHook = mine;
+  return () => { if (openHook === mine) openHook = null; };
+}
 
 const warn = (msg, error) => console.warn(`[plexus] ${msg}`, error);
 const safe = (fn) => { try { return fn(); } catch (error) { warn("present read failed", error); return null; } };
@@ -49,12 +62,25 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
     isOpen: () => !!current,
     close,
     dispose: close,
-    // slides: [{ name, url|null, notes?: { rootUid, onAdd? } }]. Returns a handle; setSlide fills a slide that was not ready yet.
-    open({ slides, index = 0, onClose, laser } = {}) {
+    // slides: [{ name, url|null, notes?: { rootUid, onAdd? }, links?: [{ x, y, w, h, link }], seconds?, group? }].
+    // laser: { color, decay, length }. timer: { seconds, loop }. onLink(link, { close }) runs when the laser clicks a link box.
+    // Returns a handle; setSlide fills a slide that was not ready yet.
+    open(input = {}) {
       close();
-      const list = slides.map((s) => ({ name: s.name ?? "", url: s.url ?? null, notes: s.notes }));
+      let args = input;
+      if (openHook) {
+        try { args = openHook({ ...input }) ?? input; } catch (error) { warn("present hook failed", error); args = input; }
+      }
+      const { slides, index = 0, onClose, laser, onLink } = args;
+      const timerCfg = normaliseTimer(args.timer);
+      const list = slides.map((s) => ({
+        name: s.name ?? "", url: s.url ?? null, notes: s.notes,
+        links: Array.isArray(s.links) ? s.links : null,
+        seconds: Number(s.seconds) > 0 ? Number(s.seconds) : null,
+        group: s.group ?? BUILD_NAME.exec(String(s.name ?? ""))?.[1] ?? null,
+      }));
       const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR;
-      const decay = Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS;
+      const decay = (Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS) * laserScale(laser?.length);
 
       const dialog = doc.createElement("dialog");
       dialog.className = "plexus-portal plexus-present";
@@ -80,6 +106,13 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const fill = doc.createElement("div");
       fill.className = "plexus-present-progress-fill";
       bar.append(fill);
+      const timerBar = doc.createElement("div");
+      timerBar.className = "plexus-present-timer";
+      timerBar.setAttribute("aria-hidden", "true");
+      timerBar.hidden = !timerCfg;
+      const timerFill = doc.createElement("div");
+      timerFill.className = "plexus-present-timer-fill";
+      timerBar.append(timerFill);
       const controls = doc.createElement("div");
       controls.className = "plexus-present-controls";
       const pane = doc.createElement("div");
@@ -103,10 +136,12 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       };
       const notesBtn = button("Notes", "notes", "Notes (N)");
       const laserBtn = button("Laser", "laser", "Laser (L)");
-      const penBtn = button("Pen", "pen", "Pen (P)");
+      const penBtn = button("Pen", "pen", "Pen (D)");
+      const pauseBtn = button("Pause", "pause", "Pause the timer (P)");
+      pauseBtn.hidden = !timerCfg;
       // Loading text shows only while the current slide has no image; a loaded image always clears it.
       img.addEventListener?.("load", () => { if (list[at]?.url) wait.hidden = true; });
-      dialog.append(img, wait, canvas, hud, bar, controls, pane, status);
+      dialog.append(img, wait, canvas, hud, bar, timerBar, controls, pane, status);
       const preload = doc.createElement("img");
       let at = Math.min(Math.max(0, index), list.length - 1);
       let notesOpen = false;
@@ -119,6 +154,9 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       let trail = [];
       let strokes = [];
       let stroke = null;
+      let auto = !!timerCfg;
+      let timerFrame = null;
+      const clockTimer = createSlideTimer();
       let cssW = 0;
       let cssH = 0;
       const ctx = safe(() => canvas.getContext?.("2d")) ?? null;
@@ -303,8 +341,32 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         const rect = safe(() => canvas.getBoundingClientRect?.()) ?? {};
         return { x: (e.clientX ?? 0) - (rect.left || 0), y: (e.clientY ?? 0) - (rect.top || 0) };
       };
+      // Where a pointer sits on the slide as a fraction of the slide image (the image is letter-boxed inside its box).
+      const slideFraction = (e) => {
+        const r = safe(() => img.getBoundingClientRect?.()) ?? {};
+        let { left = 0, top = 0, width = 0, height = 0 } = r;
+        const nw = Number(img.naturalWidth);
+        const nh = Number(img.naturalHeight);
+        if (nw > 0 && nh > 0 && width > 0 && height > 0) {
+          const k = Math.min(width / nw, height / nh);
+          left += (width - nw * k) / 2;
+          top += (height - nh * k) / 2;
+          width = nw * k;
+          height = nh * k;
+        }
+        if (!(width > 0) || !(height > 0)) return null;
+        return { x: ((e.clientX ?? 0) - left) / width, y: ((e.clientY ?? 0) - top) / height };
+      };
+      const linkAt = (e) => {
+        const boxes = list[at]?.links;
+        if (!boxes?.length || typeof onLink !== "function") return null;
+        const p = slideFraction(e);
+        if (!p) return null;
+        return boxes.find((b) => p.x >= b.x - LINK_SLOP && p.x <= b.x + b.w + LINK_SLOP && p.y >= b.y - LINK_SLOP && p.y <= b.y + b.h + LINK_SLOP) ?? null;
+      };
       const onPointerMove = (e) => {
         if (tool === "laser") {
+          if (list[at]?.links?.length) canvas.style.cursor = linkAt(e) ? "pointer" : "";
           trail.push({ ...point(e), t: clock() });
           if (frame == null) frame = requestFrame(tickFrame);
         } else if (tool === "pen" && stroke) {
@@ -320,11 +382,20 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         draw(clock());
       };
       const onPointerUp = () => { stroke = null; };
+      // With the laser on, a click on a linked shape opens the link. Roam pages and blocks open in the sidebar after the presenter closes.
+      const onCanvasClick = (e) => {
+        if (tool !== "laser") return;
+        const hit = linkAt(e);
+        if (!hit) return;
+        e.stopPropagation?.();
+        try { onLink(hit.link, { close: () => { if (live()) close(); } }); } catch (error) { warn("open link failed", error); notice("Could not open that link"); }
+      };
       canvas.style.pointerEvents = "none";
       canvas.addEventListener("pointermove", onPointerMove);
       canvas.addEventListener("pointerdown", onPointerDown);
       canvas.addEventListener("pointerup", onPointerUp);
       canvas.addEventListener("pointercancel", onPointerUp);
+      canvas.addEventListener("click", onCanvasClick);
       const onResize = () => { if (live()) sizeCanvas(); };
       view?.addEventListener?.("resize", onResize);
 
@@ -339,8 +410,16 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       };
 
       // ----- slides -----
-      const show = () => {
+      const reveal = () => {
+        const cls = img.classList;
+        if (!cls) return;
+        cls.remove(REVEAL_CLASS);
+        void img.offsetWidth;
+        cls.add(REVEAL_CLASS);
+      };
+      const show = (fade = false) => {
         const slide = list[at];
+        if (fade) reveal();
         hud.textContent = `${at + 1} / ${list.length} · ${slide.name}`;
         bar.setAttribute("aria-valuenow", String(at + 1));
         fill.style.width = `${((at + 1) / list.length) * 100}%`;
@@ -357,14 +436,54 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         const next = list[at + 1];
         if (next?.url) preload.src = next.url;
       };
-      const go = (to) => {
+      // ----- timer: one animation-frame loop, running only while a slide is timed and not paused -----
+      const stopTimerFrame = () => {
+        if (timerFrame != null) { cancelFrame(timerFrame); timerFrame = null; }
+      };
+      const stopAuto = () => {
+        if (!auto) return;
+        auto = false;
+        stopTimerFrame();
+        timerBar.hidden = true;
+        pauseBtn.hidden = true;
+      };
+      const setPaused = (on) => {
+        if (!auto || clockTimer.isPaused() === on) return;
+        if (on) { clockTimer.pause(clock()); stopTimerFrame(); } else { clockTimer.resume(clock()); timerFrame = requestFrame(tickTimer); }
+        pauseBtn.textContent = on ? "Resume" : "Pause";
+        pauseBtn.setAttribute("aria-pressed", String(on));
+      };
+      function startTimer() {
+        stopTimerFrame();
+        if (!auto) return;
+        const secs = list[at]?.seconds ?? timerCfg.seconds;
+        clockTimer.start(secs * 1000, clock());
+        timerFill.style.width = "0%";
+        pauseBtn.textContent = "Pause";
+        pauseBtn.setAttribute("aria-pressed", "false");
+        timerFrame = requestFrame(tickTimer);
+      }
+      function tickTimer() {
+        timerFrame = null;
+        if (!live() || !auto) return;
+        const r = clockTimer.tick(clock());
+        timerFill.style.width = `${r.progress * 100}%`;
+        if (!r.done) { timerFrame = requestFrame(tickTimer); return; }
+        if (at < list.length - 1) go(at + 1, true);
+        else if (timerCfg.loop && list.length > 1) go(0, true);
+        else stopAuto();
+      }
+      function go(to, fromTimer = false) {
+        if (!fromTimer) stopAuto();
         const clamped = Math.min(list.length - 1, Math.max(0, to));
         if (clamped === at) return;
+        const prev = list[at];
         at = clamped;
         wipe();
-        show();
+        show(!!prev?.group && prev.group === list[at].group);
         renderNotes();
-      };
+        if (fromTimer) startTimer();
+      }
       const onKey = (e) => {
         const inPane = within(e.target, pane);
         let handled = false;
@@ -380,7 +499,8 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
           else if (e.key === "End") go(list.length - 1);
           else if (plain && k === "n") setNotes(!notesOpen);
           else if (plain && k === "l") setTool("laser");
-          else if (plain && k === "p") setTool("pen");
+          else if (plain && k === "p" && auto) setPaused(!clockTimer.isPaused());
+          else if (plain && (k === "p" || k === "d")) setTool("pen");
           else handled = false;
         }
         if (handled) e.preventDefault?.();
@@ -404,6 +524,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       notesBtn.addEventListener("click", () => setNotes(!notesOpen));
       laserBtn.addEventListener("click", () => setTool("laser"));
       penBtn.addEventListener("click", () => setTool("pen"));
+      pauseBtn.addEventListener("click", () => setPaused(!clockTimer.isPaused()));
       dialog.addEventListener("keydown", onKey);
       dialog.addEventListener("keyup", onKeyUp);
       dialog.addEventListener("click", onClick);
@@ -412,6 +533,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const teardown = () => {
         stopNotes();
         stopFrame();
+        stopTimerFrame();
         if (noticeTimer != null) { unlater(noticeTimer); noticeTimer = null; }
         view?.removeEventListener?.("resize", onResize);
       };
@@ -421,6 +543,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       dialog.showModal();
       sizeCanvas();
       dialog.focus?.();
+      startTimer();
       const state = current;
       return {
         setSlide(i, patch) {
