@@ -457,7 +457,7 @@ test("sections in order: For this selection, Pinned, Recent, then groups by grou
     storage: memStore(JSON.stringify(["pl", "n1"])), groupOrder: ["Text", "Drawing"],
   });
   assert.deepEqual(s.headers(), ["For this selection", "Pinned", "Recent", "Frames"]);
-  assert.deepEqual(s.labels(), ["Align left", "Fix text size", "Lone row", "New drawing", "Plain row", "Frame stuff"]);
+  assert.deepEqual(s.labels(), ["Fix text size", "Align left", "Lone row", "New drawing", "Plain row", "Frame stuff"]);
 });
 
 test("section headers carry the row count and are skipped by the keys", () => {

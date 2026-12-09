@@ -64,7 +64,8 @@ export function whyNot(when, sel) {
 // Each set is one idea; every word in it widens the haystack of a row that has any of the others.
 const SYNONYM_SETS = [
   ["colour", "color"],
-  ["align", "space", "distribute"],
+  ["align", "space", "distribute", "spread", "line up"],
+  ["centre", "center"],
   ["size", "resize", "scale"],
   ["picture", "image"],
   ["connector", "arrow"],
@@ -159,6 +160,14 @@ export function search(prepared, query, { sel, recentIds } = {}) {
   return { rows: near.slice(0, 12).map((n) => n.row), fallback: near.length > 0 };
 }
 
+// How narrowly a row's `when` fits this selection: a matching type list, then "two or more", then "one or more".
+function specificity(when, sel) {
+  if (!when || typeof when !== "object") return 0;
+  let score = Array.isArray(when.types) && when.types.length ? 3 : (when.min ?? 1) >= 2 ? 2 : 1;
+  if (when.max !== undefined && when.max === sel.count) score += 0.5;
+  return score;
+}
+
 const SELECTION_CAP = 8;
 const PINNED_CAP = 12;
 const RECENT_CAP = 6;
@@ -177,7 +186,13 @@ export function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupO
   if (sel?.count > 0) {
     const yes = prepared.filter((r) => applies(r.cmd.when, sel) === "yes");
     const yesSet = new Set(yes);
-    const ordered = [...recentRows.filter((r) => yesSet.has(r)), ...yes.filter((r) => !recentRows.includes(r))];
+    const recentYes = [...new Set(recentRows.filter((r) => yesSet.has(r)))];
+    const seen = new Set(recentYes);
+    const rest = yes.filter((r) => !seen.has(r))
+      .map((r) => ({ r, score: specificity(r.cmd.when, sel) }))
+      .sort((x, y) => y.score - x.score || x.r.idx - y.r.idx)
+      .map((x) => x.r);
+    const ordered = [...recentYes, ...rest];
     take("For this selection", ordered.slice(0, SELECTION_CAP));
   }
   const pinned = [];
