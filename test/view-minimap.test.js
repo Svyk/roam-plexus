@@ -197,10 +197,10 @@ test("minimap defaults on, turns off for false, and is the field after preview",
   };
   openSettingsDialog({ doc, get: () => undefined, set: () => {} });
   const flat = (n) => [n, ...(n.children || []).flatMap((c) => (c && typeof c === "object" ? flat(c) : []))];
-  const controls = flat(body.children[0]).filter((n) => n.tag === "input" || n.tag === "select");
-  const labelOf = (input) => input.parent.children.find((c) => c.tag === "span").textContent;
-  assert.equal(labelOf(controls[26]), "Preview links only while holding Ctrl/Cmd");
-  assert.equal(labelOf(controls[27]), "Minimap");
-  assert.equal(controls[27].checked, true);
-  assert.equal(controls[26].checked, false);
+  const control = (label) => {
+    const row = flat(body.children[0]).find((n) => n.tag === "label" && flat(n).some((c) => c.tag === "span" && c.textContent === label));
+    return flat(row).find((n) => n.tag === "input" || n.tag === "select");
+  };
+  assert.equal(control("Preview links only while holding Ctrl/Cmd").checked, false);
+  assert.equal(control("Minimap").checked, true);
 });

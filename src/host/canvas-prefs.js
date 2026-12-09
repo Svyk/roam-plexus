@@ -22,6 +22,18 @@ export function applyCanvasPrefs(app, { themeFollow, hostDark, fitOnOpen } = {})
   return applied;
 }
 
+// Fits every element in view without animation. False when the editor has no scrollToContent or it throws.
+export function fitToContent(app) {
+  if (!app || typeof app.scrollToContent !== "function") return false;
+  try {
+    app.scrollToContent(undefined, { fitToContent: true, animate: false });
+    return true;
+  } catch (error) {
+    console.warn("[plexus] fit to content failed", error);
+    return false;
+  }
+}
+
 // True when a theme we just applied was replaced by the theme the editor opened with.
 export function shouldReapplyTheme(before, now, applied) {
   return !!(applied?.theme && before && now && now.theme === before.theme && now.theme !== applied.theme);

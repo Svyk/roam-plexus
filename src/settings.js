@@ -38,6 +38,27 @@ export const SETTING_IDS = Object.freeze({
   previewModifier: "preview-modifier",
   minimap: "minimap",
   compass: "compass",
+  dblclickText: "dblclick-text",
+  canvasMenu: "canvas-menu",
+  wheelInvert: "wheel-invert",
+  fitOnResize: "fit-on-resize",
+  zoomMin: "zoom-min",
+  zoomMax: "zoom-max",
+  dynamicStyle: "dynamic-style",
+  laserLength: "laser-length",
+  embedWrap: "embed-wrap",
+  embedLimit: "embed-limit",
+  embedStripQuote: "embed-strip-quote",
+  linkCtrlClick: "link-ctrl-click",
+  linkDblClick: "link-dbl-click",
+  linkLongPress: "link-long-press",
+  linkTarget: "link-target",
+  thumbRename: "thumb-rename",
+  openMode: "open-mode",
+  pasteMultiline: "paste-multiline",
+  autoShape: "auto-shape",
+  selectionBar: "selection-bar",
+  toolbarPins: "toolbar-pins",
 });
 
 const DEFAULTS = Object.freeze({
@@ -78,6 +99,27 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.previewModifier]: false,
   [SETTING_IDS.minimap]: true,
   [SETTING_IDS.compass]: true,
+  [SETTING_IDS.dblclickText]: true,
+  [SETTING_IDS.canvasMenu]: true,
+  [SETTING_IDS.wheelInvert]: false,
+  [SETTING_IDS.fitOnResize]: false,
+  [SETTING_IDS.zoomMin]: "10",
+  [SETTING_IDS.zoomMax]: "3000",
+  [SETTING_IDS.dynamicStyle]: "none",
+  [SETTING_IDS.laserLength]: "medium",
+  [SETTING_IDS.embedWrap]: "0",
+  [SETTING_IDS.embedLimit]: "200",
+  [SETTING_IDS.embedStripQuote]: false,
+  [SETTING_IDS.linkCtrlClick]: true,
+  [SETTING_IDS.linkDblClick]: true,
+  [SETTING_IDS.linkLongPress]: true,
+  [SETTING_IDS.linkTarget]: "main",
+  [SETTING_IDS.thumbRename]: "always",
+  [SETTING_IDS.openMode]: "edit",
+  [SETTING_IDS.pasteMultiline]: "ask",
+  [SETTING_IDS.autoShape]: false,
+  [SETTING_IDS.selectionBar]: true,
+  [SETTING_IDS.toolbarPins]: "[]",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -89,6 +131,12 @@ export const CARD_HOMES = Object.freeze(["drawing", "page", "daily"]);
 export const DEFAULT_DRAWING_NAME = "Drawing {date}";
 export const PRINT_SIZES = Object.freeze(["letter", "a4", "16:9"]);
 export const DEFAULT_LASER_COLOR = "#e03131";
+export const DYNAMIC_STYLES = Object.freeze(["none", "colourful", "grey"]);
+export const LASER_LENGTHS = Object.freeze(["short", "medium", "long"]);
+export const LINK_TARGETS = Object.freeze(["main", "sidebar"]);
+export const THUMB_RENAMES = Object.freeze(["always", "ask", "never"]);
+export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
+export const PASTE_MULTILINES = Object.freeze(["ask", "one", "each"]);
 
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
 export const HOTKEYS = Object.freeze([
@@ -161,6 +209,27 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.drawingName, name: "New drawing page name", description: "Title of a page made by New drawing on a page, after Drawings/. Tokens: {date}, {page}, {n}.", action: { type: "input", placeholder: DEFAULT_DRAWING_NAME } },
       { id: SETTING_IDS.mmTagColors, name: "Mind map tag colors", description: "Node fill by #tag, for example urgent=#ffc9c9, done=#b2f2bb. The first matching tag in a node's text sets its color. Applies at each map's next redraw.", action: { type: "input", placeholder: "urgent=#ffc9c9, done=#b2f2bb" } },
       { id: SETTING_IDS.themeFollow, name: "Canvas theme follows Roam", description: "A full-screen drawing opens dark when Roam is dark, and light when Roam is light.", action: wrap({ type: "switch" }) },
+      { id: SETTING_IDS.dblclickText, name: "Double-click empty canvas adds text", description: "Off leaves a double-click on empty canvas alone. Double-clicking a shape still edits its text.", action: { type: "switch" } },
+      { id: SETTING_IDS.canvasMenu, name: "Show the canvas right-click menu", description: "Off hides Excalidraw's right-click menu on the canvas. Plexus commands stay in the command list.", action: { type: "switch" } },
+      { id: SETTING_IDS.wheelInvert, name: "Reverse zoom direction", description: "Reverses Ctrl or Cmd plus wheel zoom, and trackpad pinch.", action: { type: "switch" } },
+      { id: SETTING_IDS.fitOnOpen, name: "Fit drawing when it opens", description: "Zoom to show every element when a drawing opens full-screen.", action: { type: "switch" } },
+      { id: SETTING_IDS.fitOnResize, name: "Fit drawing when the window resizes", description: "Refits after the drawing's area changes size, unless you have panned or zoomed since.", action: { type: "switch" } },
+      { id: SETTING_IDS.zoomMin, name: "Smallest zoom (%)", description: "Lowest zoom allowed, 10 to 100.", action: { type: "input", placeholder: "10" } },
+      { id: SETTING_IDS.zoomMax, name: "Largest zoom (%)", description: "Highest zoom allowed, 100 to 3000.", action: { type: "input", placeholder: "3000" } },
+      { id: SETTING_IDS.dynamicStyle, name: "Tint the toolbar from the canvas colour", description: "none: leave the toolbar alone. colourful: take the canvas hue. grey: take only its lightness.", action: { type: "select", items: ["none", "colourful", "grey"] } },
+      { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
+      { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
+      { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
+      { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
+      { id: SETTING_IDS.linkTarget, name: "Open links in", description: "main: the main window. sidebar: the right sidebar.", action: { type: "select", items: ["main", "sidebar"] } },
+      { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
+      { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
+      { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
+      { id: SETTING_IDS.thumbRename, name: "Renaming a thumbnail frame", description: "always: the thumbnail follows the new name. ask: prompt first. never: keep the old thumbnail.", action: { type: "select", items: ["always", "ask", "never"] } },
+      { id: SETTING_IDS.laserLength, name: "Laser trail length", description: "How long the presenter laser trail is.", action: { type: "select", items: ["short", "medium", "long"] } },
+      { id: SETTING_IDS.openMode, name: "Open drawings in", description: "edit: normal. view: read-only. zen: no toolbar.", action: { type: "select", items: ["edit", "view", "zen"] } },
+      { id: SETTING_IDS.pasteMultiline, name: "Paste several lines", description: "ask: choose each time. one: one text. each: one text per line.", action: { type: "select", items: ["ask", "one", "each"] } },
+      { id: SETTING_IDS.autoShape, name: "Turn rough shapes into clean ones", description: "A freehand shape is redrawn as a clean one when you lift the pen.", action: { type: "switch" } },
       { id: SETTING_IDS.debug, name: "Debug logging", description: "Log Plexus diagnostics to the console.", action: { type: "switch" } },
       { id: SETTING_IDS.cardAltArrows, name: "Card Alt+arrows", description: "Selects the nearest card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.cardParent, name: "Card Shift+Tab", description: "Selects the parent card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
@@ -181,6 +250,17 @@ const clampNumber = (value, fallback, min, max) => {
 };
 
 const oneOf = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+
+const on = (value) => value !== false && value !== "false";
+const onlyTrue = (value) => value === true || value === "true";
+
+export const toolbarPinsOf = (value) => {
+  try {
+    return Array.isArray(JSON.parse(value)) ? String(value) : "[]";
+  } catch {
+    return "[]";
+  }
+};
 
 export const drawingNameOf = (value) => (typeof value === "string" && value.trim() ? value : DEFAULT_DRAWING_NAME);
 
@@ -251,6 +331,27 @@ export function readSettings(extensionAPI) {
     previewModifier: get(SETTING_IDS.previewModifier) === true || get(SETTING_IDS.previewModifier) === "true",
     minimap: get(SETTING_IDS.minimap) !== false && get(SETTING_IDS.minimap) !== "false",
     compass: get(SETTING_IDS.compass) !== false && get(SETTING_IDS.compass) !== "false",
+    dblclickText: on(get(SETTING_IDS.dblclickText)),
+    canvasMenu: on(get(SETTING_IDS.canvasMenu)),
+    wheelInvert: onlyTrue(get(SETTING_IDS.wheelInvert)),
+    fitOnResize: onlyTrue(get(SETTING_IDS.fitOnResize)),
+    zoomMin: String(clampNumber(get(SETTING_IDS.zoomMin), 10, 10, 100)),
+    zoomMax: String(clampNumber(get(SETTING_IDS.zoomMax), 3000, 100, 3000)),
+    dynamicStyle: oneOf(get(SETTING_IDS.dynamicStyle), DYNAMIC_STYLES, "none"),
+    laserLength: oneOf(get(SETTING_IDS.laserLength), LASER_LENGTHS, "medium"),
+    embedWrap: String(clampNumber(get(SETTING_IDS.embedWrap), 0, 0, 500)),
+    embedLimit: String(clampNumber(get(SETTING_IDS.embedLimit), 200, 1, 2000)),
+    embedStripQuote: onlyTrue(get(SETTING_IDS.embedStripQuote)),
+    linkCtrlClick: on(get(SETTING_IDS.linkCtrlClick)),
+    linkDblClick: on(get(SETTING_IDS.linkDblClick)),
+    linkLongPress: on(get(SETTING_IDS.linkLongPress)),
+    linkTarget: oneOf(get(SETTING_IDS.linkTarget), LINK_TARGETS, "main"),
+    thumbRename: oneOf(get(SETTING_IDS.thumbRename), THUMB_RENAMES, "always"),
+    openMode: oneOf(get(SETTING_IDS.openMode), OPEN_MODES, "edit"),
+    pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),
+    autoShape: onlyTrue(get(SETTING_IDS.autoShape)),
+    selectionBar: on(get(SETTING_IDS.selectionBar)),
+    toolbarPins: toolbarPinsOf(get(SETTING_IDS.toolbarPins)),
   };
 }
 

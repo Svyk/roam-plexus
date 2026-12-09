@@ -229,8 +229,11 @@ test("settings dialog: new fields, text field commits on close only, read-only S
   const writes = [];
   openSettingsDialog({ doc, get: () => undefined, set: (id, v) => { writes.push([id, v]); } });
   const dlg = body.children[0];
-  const fields = flat(dlg).filter((n) => n.tag === "input" || n.tag === "select");
-  const [paste, home, name] = fields.slice(13, 16);
+  const control = (label) => {
+    const row = flat(dlg).find((n) => n.tag === "label" && flat(n).some((c) => c.tag === "span" && c.textContent === label));
+    return flat(row).find((n) => n.tag === "input" || n.tag === "select");
+  };
+  const [paste, home, name] = ["Paste refs as", "New note cards go", "New drawing page name"].map(control);
   assert.deepEqual([paste.value, home.value, name.value], ["text", "drawing", "Drawing {date}"]);
   paste.value = "embed"; paste.fire("change");
   name.value = "Board {n}"; name.fire("change");
