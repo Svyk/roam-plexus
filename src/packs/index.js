@@ -10,6 +10,7 @@ import * as gestures from "./gestures.js";
 import * as lines from "./lines.js";
 import * as spacing from "./spacing.js";
 import * as style from "./style.js";
+import * as svg from "./svg.js";
 import * as text from "./text.js";
 import * as view from "./view.js";
 export const PACKS = [
@@ -24,6 +25,7 @@ export const PACKS = [
   lines,
   spacing,
   style,
+  svg,
   text,
   view,
 ];

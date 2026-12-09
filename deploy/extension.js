@@ -53,14 +53,14 @@ function createLifecycle() {
       return listener;
     },
     interval(callback, delay, ...args) {
-      const id14 = globalThis.setInterval(callback, delay, ...args);
-      add(() => globalThis.clearInterval(id14));
-      return id14;
+      const id15 = globalThis.setInterval(callback, delay, ...args);
+      add(() => globalThis.clearInterval(id15));
+      return id15;
     },
     timeout(callback, delay, ...args) {
-      const id14 = globalThis.setTimeout(callback, delay, ...args);
-      add(() => globalThis.clearTimeout(id14));
-      return id14;
+      const id15 = globalThis.setTimeout(callback, delay, ...args);
+      add(() => globalThis.clearTimeout(id15));
+      return id15;
     },
     observer(observer, target, options) {
       observer.observe(target, options);
@@ -313,14 +313,14 @@ function formatHotkey(spec, { mac = false } = {}) {
   mods.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return [...new Set(mods), key].filter(Boolean).join("+");
 }
-function hotkeyFor(id14, opts) {
-  const h = HOTKEYS.find((x) => x.id === id14);
+function hotkeyFor(id15, opts) {
+  const h = HOTKEYS.find((x) => x.id === id15);
   return h ? formatHotkey(h.spec, opts) : "";
 }
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
-  for (const [id14, value] of Object.entries(DEFAULTS)) {
-    if (extensionAPI.settings.get(id14) == null) await extensionAPI.settings.set(id14, value);
+  for (const [id15, value] of Object.entries(DEFAULTS)) {
+    if (extensionAPI.settings.get(id15) == null) await extensionAPI.settings.set(id15, value);
   }
 }
 function createSettingsPanel({ onChange } = {}) {
@@ -397,9 +397,9 @@ function memoOverrides(raw) {
   return value;
 }
 function readSettings(extensionAPI) {
-  const get = (id14) => {
-    const value = extensionAPI.settings.get(id14);
-    return value == null ? DEFAULTS[id14] : value;
+  const get = (id15) => {
+    const value = extensionAPI.settings.get(id15);
+    return value == null ? DEFAULTS[id15] : value;
   };
   return {
     openInSidebar: !!get(SETTING_IDS.openInSidebar),
@@ -441,11 +441,11 @@ function readSettings(extensionAPI) {
     compass: get(SETTING_IDS.compass) !== false && get(SETTING_IDS.compass) !== "false"
   };
 }
-async function writeSetting(extensionAPI, id14, value) {
+async function writeSetting(extensionAPI, id15, value) {
   try {
-    await extensionAPI.settings.set(id14, value);
+    await extensionAPI.settings.set(id15, value);
   } catch (error) {
-    console.warn("[plexus] settings write failed", id14, error);
+    console.warn("[plexus] settings write failed", id15, error);
   }
 }
 var overrideQueues = /* @__PURE__ */ new WeakMap();
@@ -653,7 +653,7 @@ function parseRegion(blockString) {
   if (kind === "area") {
     if (!args.has("ids")) return fail2("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id14) => !ID_RE.test(id14))) return fail2("bad ids");
+    if (!ids.length || ids.some((id15) => !ID_RE.test(id15))) return fail2("bad ids");
     const pad2 = parsePad();
     if (pad2 === null) return fail2("bad pad");
     region.ids = ids;
@@ -700,7 +700,7 @@ function serializeRegion(region) {
   need(typeof drawingUid === "string" && ID_RE.test(drawingUid), "bad drawingUid");
   const tokens2 = [`k=${kind}`, `d=${drawingUid}`];
   if (kind === "area") {
-    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id14) => typeof id14 === "string" && ID_RE.test(id14)), "bad ids");
+    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id15) => typeof id15 === "string" && ID_RE.test(id15)), "bad ids");
     const pad2 = region.pad ?? DEFAULT_PAD;
     need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
     tokens2.push(`ids=${region.ids.join(",")}`, `pad=${pad2}`);
@@ -711,9 +711,9 @@ function serializeRegion(region) {
     tokens2.push(`el=${region.el}`, `f=${f.join(",")}`);
   } else if (kind === "group" || kind === "frame" || kind === "cframe") {
     const isGroup = kind === "group";
-    const id14 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
-    need(typeof id14 === "string" && ID_RE.test(id14), isGroup ? "bad groupId" : "bad frameId");
-    tokens2.push(`${isGroup ? "g" : "fr"}=${id14}`);
+    const id15 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
+    need(typeof id15 === "string" && ID_RE.test(id15), isGroup ? "bad groupId" : "bad frameId");
+    tokens2.push(`${isGroup ? "g" : "fr"}=${id15}`);
     if (kind !== "cframe") {
       const pad2 = region.pad ?? DEFAULT_PAD;
       need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
@@ -930,10 +930,10 @@ function clipSvgToPolygon(svgString, localPoints) {
   const coords = [];
   for (let i = 0; i < pts.length; i += 2) coords.push(`${num(minX + pts[i] * w)},${num(minY + pts[i + 1] * h)}`);
   const attr = coords.join(" ");
-  const id14 = `plexus-clip-${fnv1a(attr)}`;
+  const id15 = `plexus-clip-${fnv1a(attr)}`;
   const head = svgString.slice(0, open6.index + tag.length);
   const body = svgString.slice(open6.index + tag.length, closeIdx);
-  return `${head}<defs><clipPath id="${id14}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id14})">${body}</g>${svgString.slice(closeIdx)}`;
+  return `${head}<defs><clipPath id="${id15}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id15})">${body}</g>${svgString.slice(closeIdx)}`;
 }
 function thumbnailSize({ width, height, maxWidth }) {
   if (!(width > 0) || !(height > 0)) return { width: 1, height: 1 };
@@ -1170,15 +1170,15 @@ function sceneToNatural(el, [sx, sy]) {
 }
 function regionSceneBBox(region, elements, appState, index) {
   const live5 = index?.live ?? liveElements(elements);
-  const lookup = (id14) => index?.byId ? index.byId.get(id14) : live5.find((e) => e.id === id14);
+  const lookup = (id15) => index?.byId ? index.byId.get(id15) : live5.find((e) => e.id === id15);
   if (!region || !live5.length) return { error: "no-elements" };
   if (region.kind === "area") {
     const byId = index?.byId ?? new Map(live5.map((el) => [el.id, el]));
     const found = [];
     const missing = [];
-    for (const id14 of region.ids ?? []) {
-      if (byId.has(id14)) found.push(byId.get(id14));
-      else missing.push(id14);
+    for (const id15 of region.ids ?? []) {
+      if (byId.has(id15)) found.push(byId.get(id15));
+      else missing.push(id15);
     }
     if (!found.length) return { error: "no-elements" };
     const b = commonBounds(found);
@@ -1237,8 +1237,8 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad2, b[1] - pad2, b[2] + pad2, b[3] + pad2], missing: [] };
   }
   if (region.kind === "frame" || region.kind === "cframe") {
-    const id14 = region.frameId ?? region.fr;
-    const frame2 = lookup(id14);
+    const id15 = region.frameId ?? region.fr;
+    const frame2 = lookup(id15);
     if (!frame2) return { error: "no-elements" };
     if (frame2.type !== "frame" && frame2.type !== "magicframe") return { error: "not-frame" };
     const b = elementBounds(frame2);
@@ -1672,12 +1672,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   async function createBlock({ parentUid, order = "last", string = "", uid, open: open6 } = {}) {
     if (!parentUid) throw new Error("[plexus] createBlock needs parentUid");
-    const id14 = uid || api.util.generateUID();
+    const id15 = uid || api.util.generateUID();
     await api.data.block.create({
       location: { "parent-uid": parentUid, order },
-      block: { uid: id14, string, ...open6 === void 0 ? {} : { open: open6 } }
+      block: { uid: id15, string, ...open6 === void 0 ? {} : { open: open6 } }
     });
-    return id14;
+    return id15;
   }
   async function deleteBlock(uid) {
     await api.data.block.delete({ block: { uid } });
@@ -1905,7 +1905,7 @@ function activeEditor(doc = globalThis.document) {
 function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));
-  return Object.keys(sel).filter((id14) => sel[id14] && !deleted.has(id14));
+  return Object.keys(sel).filter((id15) => sel[id15] && !deleted.has(id15));
 }
 var captureTail = Promise.resolve();
 var capturing = 0;
@@ -1972,7 +1972,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   let wrapped = false;
   try {
     const selection = {};
-    for (const id14 of ids) selection[id14] = true;
+    for (const id15 of ids) selection[id15] = true;
     app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
     await new Promise((resolve) => typeof raf === "function" ? raf(() => resolve()) : setTimeout(resolve, 16));
     let settle;
@@ -2083,7 +2083,7 @@ async function capturePngOnce(app, ids, { scale = 2, dark = false, padding = nul
   };
   try {
     const selection = {};
-    for (const id14 of ids) selection[id14] = true;
+    for (const id15 of ids) selection[id15] = true;
     app.updateScene({ appState: {
       selectedElementIds: selection,
       selectedGroupIds: {},
@@ -2774,7 +2774,7 @@ var FRAME_PRESETS = Object.freeze([
   Object.freeze({ id: "mobile", label: "Mobile" })
 ]);
 var DEFAULT_PRESET = "16:9";
-var presetLabel = (id14) => (FRAME_PRESETS.find((p) => p.id === id14) ?? FRAME_PRESETS[2]).label;
+var presetLabel = (id15) => (FRAME_PRESETS.find((p) => p.id === id15) ?? FRAME_PRESETS[2]).label;
 var POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 var EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 function syncExcalPopoverClass(outerEl, body) {
@@ -2785,8 +2785,8 @@ function syncExcalPopoverClass(outerEl, body) {
 function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onFrameRegion, canFrame, onCropRegion, canCrop, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onEditEmbed, canEditEmbed, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, MutationObserverImpl = globalThis.MutationObserver }) {
   const view2 = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view2?.navigator?.platform ?? ""));
-  const withKey = (name, id14) => {
-    const keys = hotkeyFor(id14, { mac });
+  const withKey = (name, id15) => {
+    const keys = hotkeyFor(id15, { mac });
     return keys ? `${name} (${keys})` : name;
   };
   let bar = null;
@@ -3046,7 +3046,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
 }
 var hasSelection = (app) => {
   const sel = app?.state?.selectedElementIds;
-  return !!sel && Object.keys(sel).some((id14) => sel[id14]);
+  return !!sel && Object.keys(sel).some((id15) => sel[id15]);
 };
 function installBackKey({ containerEl, app, canBack, onBack } = {}) {
   if (!containerEl?.addEventListener) return () => {
@@ -3101,9 +3101,9 @@ function mergePlexusData(customData, patch) {
 }
 var rnd = () => Math.floor(Math.random() * 2 ** 31);
 var rid = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 12)}`;
-function baseElement(id14, type, x, y, width, height) {
+function baseElement(id15, type, x, y, width, height) {
   return {
-    id: id14,
+    id: id15,
     type,
     x,
     y,
@@ -3161,8 +3161,8 @@ function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200
   const maxLines = Math.max(1, Math.floor((height - 8) / (fontSize * lineHeight)));
   if (lines.length > maxLines) {
     lines = lines.slice(0, maxLines);
-    const last4 = lines[maxLines - 1];
-    lines[maxLines - 1] = `${last4.length >= perLine ? last4.slice(0, Math.max(0, perLine - 1)) : last4}…`;
+    const last5 = lines[maxLines - 1];
+    lines[maxLines - 1] = `${last5.length >= perLine ? last5.slice(0, Math.max(0, perLine - 1)) : last5}…`;
   }
   const longest = Math.max(1, ...lines.map((l) => l.length));
   const tw = Math.min(width - 16, Math.max(10, Math.ceil(longest * fontSize * 0.6)));
@@ -4256,7 +4256,7 @@ function createEmbedOverlay({
   let queryCapLogged = false;
   let queryWatchCount = 0;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14);
+  const cancelFrame = (id15) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id15) : clearTimeout(id15);
   const unmountHosts = (portal) => {
     for (const el of portal.hosts) {
       try {
@@ -4621,18 +4621,18 @@ function createEmbedOverlay({
     void load(portal);
     return portal;
   };
-  const remove = (id14) => {
-    const portal = portals.get(id14);
+  const remove = (id15) => {
+    const portal = portals.get(id15);
     if (!portal) return;
     if (portal.session) {
       if (portal.removing) return;
       portal.removing = true;
       void leave("removed").then(() => {
-        if (portals.get(id14) === portal) remove(id14);
+        if (portals.get(id15) === portal) remove(id15);
       });
       return;
     }
-    portals.delete(id14);
+    portals.delete(id15);
     portal.dead = true;
     dirty.delete(portal);
     releaseWatch(portal);
@@ -4649,7 +4649,7 @@ function createEmbedOverlay({
     lastNonce = nonce6;
     const anchors = embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []);
     const ids = new Set(anchors.map((el) => el.id));
-    for (const id14 of [...portals.keys()]) if (!ids.has(id14)) remove(id14);
+    for (const id15 of [...portals.keys()]) if (!ids.has(id15)) remove(id15);
     if (!anchors.length) {
       armMidnight();
       return;
@@ -4721,7 +4721,7 @@ function createEmbedOverlay({
       console.warn("[plexus] state listener failed", error);
     }
   };
-  const anchorOf = (id14) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id14) ?? null;
+  const anchorOf = (id15) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id15) ?? null;
   const updateSelection = (ids, groups) => {
     try {
       app.updateScene({ appState: { selectedElementIds: ids, selectedGroupIds: groups } });
@@ -4925,19 +4925,19 @@ function createEmbedOverlay({
       });
     }
   }
-  async function edit(id14, { onLeave = null } = {}) {
+  async function edit(id15, { onLeave = null } = {}) {
     if (disposed) return false;
     if (session) {
       if (session.phase !== "leaving") return false;
       await session.leavePromise;
       if (disposed || session) return false;
     }
-    const portal = portals.get(id14);
+    const portal = portals.get(id15);
     const target = portal && !portal.dead ? parseEmbedRef(portal.ref) : null;
-    const anchor = target?.kind === "block" ? anchorOf(id14) : null;
+    const anchor = target?.kind === "block" ? anchorOf(id15) : null;
     if (!anchor) return false;
     const s = {
-      id: id14,
+      id: id15,
       portal,
       uid: target.uid,
       inner: doc.createElement("div"),
@@ -5087,7 +5087,7 @@ function createEmbedOverlay({
       const live5 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
       const now2 = app.state || {};
       const untouched = !Object.keys(now2.selectedElementIds || {}).length && !Object.keys(now2.selectedGroupIds || {}).length;
-      if (untouched && Object.keys(s.prev.ids).every((id14) => live5.has(id14))) updateSelection(s.prev.ids, s.prev.groups);
+      if (untouched && Object.keys(s.prev.ids).every((id15) => live5.has(id15))) updateSelection(s.prev.ids, s.prev.groups);
     }
     notify();
   }
@@ -5098,7 +5098,7 @@ function createEmbedOverlay({
     isEditing: () => !!session,
     editState: () => session?.phase ?? "idle",
     editingId: () => session?.id ?? null,
-    hasPortal: (id14) => !!portals.get(id14) && !portals.get(id14).dead,
+    hasPortal: (id15) => !!portals.get(id15) && !portals.get(id15).dead,
     edit,
     leave,
     dispose() {
@@ -5113,7 +5113,7 @@ function createEmbedOverlay({
       }
       unsubscribe2 = null;
       const finish2 = () => {
-        for (const id14 of [...portals.keys()]) remove(id14);
+        for (const id15 of [...portals.keys()]) remove(id15);
         for (const entry of [...watches.values()]) {
           try {
             entry.dispose?.();
@@ -5368,11 +5368,11 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       }
     };
   };
-  const paint = (id14, text) => {
+  const paint = (id15, text) => {
     const elements = app.getSceneElementsIncludingDeleted?.() || [];
     let changed = false;
     const next = elements.map((el) => {
-      if (!el || el.id !== id14 || el.isDeleted) return el;
+      if (!el || el.id !== id15 || el.isDeleted) return el;
       const current8 = el.originalText ?? el.text ?? "";
       if (current8 === text && el.text === text) return el;
       changed = true;
@@ -5784,7 +5784,7 @@ function createCanvasBacklinks({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
+  const cancelFrame = caf ?? ((id15) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id15) : clearTimeout(id15));
   const layer = doc.createElement("div");
   layer.className = "plexus-portal plexus-backlinks";
   layer.style.zIndex = String(zIndex + 1);
@@ -5846,7 +5846,7 @@ function createCanvasBacklinks({
   }
   function regionNodeUid(region, live5, byId) {
     let members = [];
-    if (region.kind === "area") members = (region.ids ?? []).map((id14) => byId.get(id14)).filter(Boolean);
+    if (region.kind === "area") members = (region.ids ?? []).map((id15) => byId.get(id15)).filter(Boolean);
     else if (region.kind === "group") {
       const g = region.groupId ?? region.g;
       members = live5.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
@@ -6294,15 +6294,15 @@ function createCanvasBacklinks({
   function selectionIds2(value) {
     if (typeof value === "string") return value ? [value] : [];
     if (!Array.isArray(value)) return [];
-    return value.filter((id14) => typeof id14 === "string" && id14);
+    return value.filter((id15) => typeof id15 === "string" && id15);
   }
-  function regionCovers(region, id14, el) {
+  function regionCovers(region, id15, el) {
     if (!region || IMAGE_KINDS.has(region.kind)) return false;
-    if (Array.isArray(region.ids) && region.ids.includes(id14)) return true;
+    if (Array.isArray(region.ids) && region.ids.includes(id15)) return true;
     const frame2 = region.frameId ?? region.fr;
-    if (frame2 && id14 === frame2) return true;
-    const group14 = region.groupId ?? region.g;
-    if (group14 && (id14 === group14 || Array.isArray(el?.groupIds) && el.groupIds.includes(group14))) return true;
+    if (frame2 && id15 === frame2) return true;
+    const group15 = region.groupId ?? region.g;
+    if (group15 && (id15 === group15 || Array.isArray(el?.groupIds) && el.groupIds.includes(group15))) return true;
     return false;
   }
   function cite(elementIds) {
@@ -6312,10 +6312,10 @@ function createCanvasBacklinks({
     const live5 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
     const byId = new Map(live5.map((el) => [el.id, el]));
     const list2 = [...badges.values()];
-    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id14) => {
-      const uid = byId.get(id14)?.customData?.plexus?.mm?.uid;
+    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id15) => {
+      const uid = byId.get(id15)?.customData?.plexus?.mm?.uid;
       return !!uid && b.uids.includes(uid);
-    })) ?? list2.find((b) => ids.some((id14) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id14, byId.get(id14)))));
+    })) ?? list2.find((b) => ids.some((id15) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id15, byId.get(id15)))));
     if (!hit) return false;
     openPopover(hit.key);
     return true;
@@ -6358,11 +6358,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   let current8 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
+  const cancelFrame = caf ?? ((id15) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id15) : clearTimeout(id15));
   const clock = now ?? (() => globalThis.performance?.now?.() ?? Date.now());
   const ratio = dpr ?? (() => Number(view2?.devicePixelRatio) || 1);
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-  const unlater = clearTimer ?? ((id14) => clearTimeout(id14));
+  const unlater = clearTimer ?? ((id15) => clearTimeout(id15));
   const close2 = () => {
     const state = current8;
     if (!state) return;
@@ -6604,11 +6604,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
           ctx.lineTo(trail[i].x, trail[i].y);
           ctx.stroke();
         }
-        const last4 = trail[trail.length - 1];
-        if (last4) {
-          ctx.globalAlpha = Math.max(0, 1 - (t - last4.t) / decay);
+        const last5 = trail[trail.length - 1];
+        if (last5) {
+          ctx.globalAlpha = Math.max(0, 1 - (t - last5.t) / decay);
           ctx.beginPath();
-          ctx.arc(last4.x, last4.y, LASER_WIDTH * 1.6, 0, Math.PI * 2);
+          ctx.arc(last5.x, last5.y, LASER_WIDTH * 1.6, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
@@ -6869,8 +6869,8 @@ function isBlockInput(t) {
   return cls || String(t.id ?? "").startsWith("block-input-");
 }
 function uidFromNode(ta) {
-  const id14 = String(ta?.id ?? "");
-  return id14.startsWith("block-input-") && id14.length >= 9 ? id14.slice(-9) : null;
+  const id15 = String(ta?.id ?? "");
+  return id15.startsWith("block-input-") && id15.length >= 9 ? id15.slice(-9) : null;
 }
 function defaultInsert(doc, win) {
   return (ta, text) => {
@@ -7051,7 +7051,7 @@ function occluderIds(elements, regionUid) {
 function idsWithoutOccluders(ids, elements, regionUid) {
   const drop = new Set(occluderIds(elements, regionUid));
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
-  return (ids || []).filter((id14) => !drop.has(id14));
+  return (ids || []).filter((id15) => !drop.has(id15));
 }
 function coverBoxes(elements, ids, bbox) {
   if (!bbox) return [];
@@ -7530,7 +7530,7 @@ function navigateToTarget({ api, containerEl, target, sidebar = false }) {
   navigate(api, containerEl, target, sidebar, window);
   return true;
 }
-function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id14) => clearTimeout(id14), linkWaitMs = 300 } = {}) {
+function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id15) => clearTimeout(id15), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {
   };
   let down = null;
@@ -8671,8 +8671,8 @@ function uidOfMarked(el) {
   const inputs = block.querySelectorAll('[id^="block-input-"]');
   for (const input of inputs) {
     if (typeof el.contains === "function" && el.contains(input)) continue;
-    const id14 = typeof input?.id === "string" ? input.id : "";
-    if (id14.startsWith("block-input-")) return id14.slice(-9);
+    const id15 = typeof input?.id === "string" ? input.id : "";
+    if (id15.startsWith("block-input-")) return id15.slice(-9);
   }
   return "";
 }
@@ -8718,7 +8718,7 @@ function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
 function selectedList(selectedIds) {
   if (Array.isArray(selectedIds)) return selectedIds;
   if (selectedIds instanceof Set) return [...selectedIds];
-  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id14) => selectedIds[id14]);
+  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id15) => selectedIds[id15]);
   return [];
 }
 function indexElements(elements) {
@@ -8774,19 +8774,19 @@ function focusKeptIds(elements, selectedIds, depth) {
   const kept = [];
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const enqueue = (id14, dist3) => {
-    if (typeof id14 !== "string" || seen.has(id14)) return;
-    if (!isLive(byId.get(id14))) return;
-    seen.add(id14);
-    kept.push(id14);
+  const enqueue = (id15, dist3) => {
+    if (typeof id15 !== "string" || seen.has(id15)) return;
+    if (!isLive(byId.get(id15))) return;
+    seen.add(id15);
+    kept.push(id15);
     queue.push(dist3);
   };
-  for (const id14 of selectedList(selectedIds)) enqueue(id14, 0);
+  for (const id15 of selectedList(selectedIds)) enqueue(id15, 0);
   for (let i = 0; i < queue.length; i++) {
     if (queue[i] >= max) continue;
     const el = byId.get(kept[i]);
     if (!el) continue;
-    for (const id14 of hopTargets(el, byId)) enqueue(id14, queue[i] + 1);
+    for (const id15 of hopTargets(el, byId)) enqueue(id15, queue[i] + 1);
   }
   appendBoundText(kept, seen, byId);
   return kept;
@@ -8937,8 +8937,8 @@ function showFocusVeil({ doc, getHoles, subscribe: subscribe2 }) {
 function showTodoVeil({ doc, elements, textOf, rectOf: rectOf2, subscribe: subscribe2 }) {
   const getHoles = () => {
     const holes = [];
-    for (const id14 of todoKeptIds(elements, textOf)) {
-      const rect = typeof rectOf2 === "function" ? rectOf2(id14) : null;
+    for (const id15 of todoKeptIds(elements, textOf)) {
+      const rect = typeof rectOf2 === "function" ? rectOf2(id15) : null;
       if (rect) holes.push(rect);
     }
     return holes;
@@ -9140,13 +9140,13 @@ function createHoverPreview({
       detachCurrent?.();
       if (!app || !containerEl?.addEventListener) return () => {
       };
-      let last4 = null;
+      let last5 = null;
       let frame2 = null;
       let hoverAllowed = true;
       const probe = () => {
         frame2 = null;
-        if (!last4 || !hoverAllowed) return;
-        const { x, y } = last4;
+        if (!last5 || !hoverAllowed) return;
+        const { x, y } = last5;
         try {
           const box = containerEl.getBoundingClientRect?.() || { left: 0, top: 0 };
           const point = viewportToScene({ x, y, appState: { ...app.state, offsetLeft: box.left, offsetTop: box.top } });
@@ -9171,10 +9171,10 @@ function createHoverPreview({
       };
       const onMove = (e) => {
         if (e.buttons || !isCanvasEvent(e)) {
-          if (last4 || portal) onHide();
+          if (last5 || portal) onHide();
           return;
         }
-        last4 = { x: e.clientX, y: e.clientY };
+        last5 = { x: e.clientX, y: e.clientY };
         hoverAllowed = !requireModifier() || !!(e.ctrlKey || e.metaKey);
         if (!hoverAllowed) {
           hide();
@@ -9183,12 +9183,12 @@ function createHoverPreview({
         arm();
       };
       const onHide = () => {
-        last4 = null;
+        last5 = null;
         hide();
       };
       const onKeyDown = (e) => {
         if (e.key !== "Control" && e.key !== "Meta") return;
-        if (!requireModifier() || !last4) return;
+        if (!requireModifier() || !last5) return;
         hoverAllowed = true;
         arm();
       };
@@ -9220,7 +9220,7 @@ function createHoverPreview({
         }
         if (frame2 != null && caf) caf(frame2);
         frame2 = null;
-        last4 = null;
+        last5 = null;
         hide();
       };
       detachCurrent = dispose;
@@ -9371,9 +9371,9 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     const added = /* @__PURE__ */ new Set();
     for (const entry of entries) {
       for (const old of entry.before) before.set(old.id, old);
-      for (const id14 of entry.added) added.add(id14);
+      for (const id15 of entry.added) added.add(id15);
     }
-    for (const id14 of added) before.delete(id14);
+    for (const id15 of added) before.delete(id15);
     const current8 = app.getSceneElementsIncludingDeleted?.() ?? [];
     const byId = new Map(current8.map((e) => [e?.id, e]));
     const stamp = Date.now();
@@ -9447,11 +9447,11 @@ function framesIn(elements) {
 }
 var frameId = () => `plexus-frame-${Math.random().toString(36).slice(2, 12)}`;
 var presetSize = (preset) => FRAME_PRESETS2[preset] ?? null;
-function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id14 = frameId() } = {}) {
+function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id15 = frameId() } = {}) {
   const size = presetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id14, "frame", x, y, size.width, size.height),
+    ...baseElement(id15, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order } }
   };
@@ -9514,7 +9514,7 @@ function childrenOutside(elements, frame2, rect) {
 }
 function selectedFrameOf(elements, ids) {
   const live5 = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const picked = (ids || []).map((id14) => live5.get(id14)).filter(Boolean);
+  const picked = (ids || []).map((id15) => live5.get(id15)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter(isFrameLike);
   if (frames.length === 1 && picked.length === 1) return frames[0].id;
@@ -9619,9 +9619,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (sealed) throw new Error(SEALED);
   };
   const uniqueId = () => {
-    const id14 = String(genId());
-    if (byId.has(id14)) throw new Error(`Duplicate id ${id14}`);
-    return id14;
+    const id15 = String(genId());
+    if (byId.has(id15)) throw new Error(`Duplicate id ${id15}`);
+    return id15;
   };
   const measurer = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit2(text, fontSize, family, maxWidth) {
@@ -9668,9 +9668,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (o.customData && !container) el.customData = structuredClone(o.customData);
     return el;
   }
-  const resolve = (id14) => {
-    const el = byId.get(id14);
-    if (!el) throw new Error(`Unknown element ${id14}`);
+  const resolve = (id15) => {
+    const el = byId.get(id15);
+    if (!el) throw new Error(`Unknown element ${id15}`);
     return el.type === "text" && el.containerId ? byId.get(el.containerId) : el;
   };
   const bindTo = (container, entry) => {
@@ -9723,8 +9723,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const el = make("frame", x, y, need2(w, "width"), need2(h, "height"), { strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...o });
       el.name = o.name ?? null;
       const children = [];
-      for (const id14 of o.children || []) {
-        const c = resolve(id14);
+      for (const id15 of o.children || []) {
+        const c = resolve(id15);
         if (c.type === "frame") throw new Error("A frame cannot hold a frame");
         if (!children.includes(c.id)) children.push(c.id);
       }
@@ -9766,13 +9766,13 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       arrows.push({ id: el.id, from: from.id, to: to.id });
       return el.id;
     },
-    size(id14) {
-      const el = resolve(id14);
+    size(id15) {
+      const el = resolve(id15);
       return { width: el.width, height: el.height };
     },
-    place(id14, x, y) {
+    place(id15, x, y) {
       open6();
-      const el = resolve(id14);
+      const el = resolve(id15);
       el.x = need2(x, "x");
       el.y = need2(y, "y");
     },
@@ -9781,8 +9781,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       if (!LAYOUT_KINDS.includes(kind)) throw new Error(`Unknown layout ${kind}`);
       if (!Array.isArray(ids)) throw new Error("layout needs an array of ids");
       const items = [];
-      for (const id14 of ids) {
-        const el = resolve(id14);
+      for (const id15 of ids) {
+        const el = resolve(id15);
         if (el.type === "arrow" || el.type === "frame") continue;
         if (!items.includes(el)) items.push(el);
       }
@@ -9822,10 +9822,10 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           hasIn.add(a.to);
         }
         const seen = /* @__PURE__ */ new Set();
-        const grow = (id14) => {
-          seen.add(id14);
-          const node = { uid: id14, children: [] };
-          for (const k of kids2.get(id14)) if (!seen.has(k)) node.children.push(grow(k));
+        const grow = (id15) => {
+          seen.add(id15);
+          const node = { uid: id15, children: [] };
+          for (const k of kids2.get(id15)) if (!seen.has(k)) node.children.push(grow(k));
           return node;
         };
         const roots = [];
@@ -9904,18 +9904,18 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           if (textOf.has(c)) members.add(textOf.get(c));
         }
         for (const e of order) if (members.has(e.id)) e.frameId = f.id;
-        let last4 = -1;
+        let last5 = -1;
         order.forEach((e, i) => {
-          if (members.has(e.id)) last4 = i;
+          if (members.has(e.id)) last5 = i;
         });
-        order.splice(last4 + 1, 0, frameEls.get(f.id));
+        order.splice(last5 + 1, 0, frameEls.get(f.id));
       }
       const placed = new Set(order.map((e) => e.id));
       for (const e of frameEls.values()) if (!placed.has(e.id)) order.push(e);
       return order;
     },
     ids: () => list2.map((e) => e.id),
-    has: (id14) => byId.has(id14),
+    has: (id15) => byId.has(id15),
     seal() {
       sealed = true;
     },
@@ -9974,14 +9974,14 @@ function parseChart(input) {
       skipped2 += 1;
       continue;
     }
-    const id14 = String(n.id);
-    if (known.has(id14)) {
+    const id15 = String(n.id);
+    if (known.has(id15)) {
       skipped2 += 1;
       continue;
     }
-    known.add(id14);
+    known.add(id15);
     const role = Object.hasOwn(CE_ROLE_COLOR, n.role) ? n.role : "neutral";
-    nodes.push({ id: id14, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
+    nodes.push({ id: id15, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
   }
   if (!nodes.length) throw new Error("Chart has no usable nodes");
   const edges = [];
@@ -10027,18 +10027,18 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
   let leaf = 0;
   const forward = [];
   const state = /* @__PURE__ */ new Map();
-  const mark = (id14) => {
-    state.set(id14, 1);
-    for (const k of kids2.get(id14) || []) {
+  const mark = (id15) => {
+    state.set(id15, 1);
+    for (const k of kids2.get(id15) || []) {
       if (state.get(k) === 1) continue;
-      forward.push([id14, k]);
+      forward.push([id15, k]);
       if (!state.has(k)) mark(k);
     }
-    state.set(id14, 2);
+    state.set(id15, 2);
   };
   mark(root);
   depthOf.set(root, 0);
-  for (let round = 0; round < nodes.length; round++) {
+  for (let round3 = 0; round3 < nodes.length; round3++) {
     let moved = false;
     for (const [e, c] of forward) {
       if (!depthOf.has(e)) continue;
@@ -10050,16 +10050,16 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
     }
     if (!moved) break;
   }
-  const walk2 = (id14) => {
-    if (seen.has(id14)) return rowOf.get(id14);
-    seen.add(id14);
-    const rows = (kids2.get(id14) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
+  const walk2 = (id15) => {
+    if (seen.has(id15)) return rowOf.get(id15);
+    seen.add(id15);
+    const rows = (kids2.get(id15) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
     if (!rows.length) {
-      rowOf.set(id14, leaf++);
-      return rowOf.get(id14);
+      rowOf.set(id15, leaf++);
+      return rowOf.get(id15);
     }
-    rowOf.set(id14, (rows[0] + rows[rows.length - 1]) / 2);
-    return rowOf.get(id14);
+    rowOf.set(id15, (rows[0] + rows[rows.length - 1]) / 2);
+    return rowOf.get(id15);
   };
   walk2(root);
   for (const n of nodes) if (!seen.has(n.id)) {
@@ -10082,14 +10082,14 @@ function fishboneCentres(nodes, kids2, root, sizes, maxW, maxH) {
   const placed = /* @__PURE__ */ new Set([root]);
   centres.set(root, { x: headX + maxW / 2, y: 0 });
   lines.push({ kind: "spine", from: [0, 0], to: [headX + maxW / 2 - sizes.get(root).width / 2, 0] });
-  const branch = (id14, side, ax, ay) => {
-    if (placed.has(id14)) return;
-    placed.add(id14);
+  const branch = (id15, side, ax, ay) => {
+    if (placed.has(id15)) return;
+    placed.add(id15);
     const bx = ax - (170 + fx);
     const by = ay + side * 130 * fy;
-    centres.set(id14, { x: bx + maxW / 2, y: by });
-    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id14).width / 2, by] });
-    (kids2.get(id14) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
+    centres.set(id15, { x: bx + maxW / 2, y: by });
+    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id15).width / 2, by] });
+    (kids2.get(id15) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
   };
   majors.forEach((m, i) => branch(m, i % 2 === 0 ? -1 : 1, headX - (i + 1) * headX / (M + 1), 0));
   let extra = 0;
@@ -10238,9 +10238,9 @@ function measure2(text) {
 function zoneOf(zone) {
   return Object.hasOwn(FILLS, zone) ? zone : "siblings";
 }
-function shell(id14, type, x, y, width, height, groupId) {
+function shell(id15, type, x, y, width, height, groupId) {
   return {
-    id: id14,
+    id: id15,
     type,
     x,
     y,
@@ -10538,7 +10538,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           const k = el.customData?.plexus?.addKey;
           if (!el.isDeleted && Number.isInteger(k) && kept.includes(k) && !byKey.has(k)) byKey.set(k, el.id);
         }
-        const keyOf = new Map([...byKey].map(([k, id14]) => [id14, k]));
+        const keyOf = new Map([...byKey].map(([k, id15]) => [id15, k]));
         const next = all().map((el) => {
           const k = keyOf.get(el.id);
           if (k === void 0) return el;
@@ -10557,15 +10557,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
         }
         writeGuard.guardedWrite(app, { drawingUid: uid, next, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
-        for (const [k, id14] of byKey) ids[k] = id14;
+        for (const [k, id15] of byKey) ids[k] = id15;
         return ids;
       },
-      update(id14, patch) {
+      update(id15, patch) {
         guard2();
         if (!isPlain(patch)) throw new Error("patch must be an object");
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
-        const el = all().find((e) => e.id === id14);
-        if (!el) throw new Error(`No element ${id14}`);
+        const el = all().find((e) => e.id === id15);
+        if (!el) throw new Error(`No element ${id15}`);
         const extra = { ...patch };
         if (patch.customData !== void 0) {
           const merged = { ...el.customData || {}, ...patch.customData };
@@ -10574,7 +10574,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         }
         if (typeof patch.text === "string" && patch.originalText === void 0) extra.originalText = patch.text;
         const updated = bump(el, extra);
-        if (!write2(all().map((e) => e.id === id14 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
+        if (!write2(all().map((e) => e.id === id15 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
         return structuredClone(updated);
       },
       remove(ids, { force = false } = {}) {
@@ -10600,7 +10600,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       select(ids) {
         guard2();
         const selection = {};
-        for (const id14 of ids || []) selection[id14] = true;
+        for (const id15 of ids || []) selection[id15] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
       zoomTo(ids) {
@@ -10900,14 +10900,14 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       }
       return list2.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
     },
-    async run(id14, { answers } = {}) {
+    async run(id15, { answers } = {}) {
       let list2 = [];
       try {
         list2 = getCommands?.() ?? [];
       } catch {
         list2 = [];
       }
-      const row = list2.find((c) => c.id === id14);
+      const row = list2.find((c) => c.id === id15);
       if (!row) return { ok: false, error: "Unknown command" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
@@ -11084,7 +11084,7 @@ function arrangeUnits(elements, selectionIds2) {
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
   const order = new Map(live5.map((el, i) => [el.id, i]));
-  return unitsOf(live5, byId, order, boundTextsOf(live5), (selectionIds2 || []).map((id14) => byId.get(id14)).filter(Boolean), true);
+  return unitsOf(live5, byId, order, boundTextsOf(live5), (selectionIds2 || []).map((id15) => byId.get(id15)).filter(Boolean), true);
 }
 function unitsOf(live5, byId, order, texts, picked, withFrames) {
   let mapSkipped = 0;
@@ -11203,9 +11203,9 @@ var ARRANGE_OPS = Object.freeze([
   { op: "swap", label: "Swap two", hint: "Select exactly two elements", enabled: (units) => units.length === 2 },
   { op: "untangle", label: "Untangle", hint: "Select at least two elements", enabled: (units) => twoPlus(units) }
 ]);
-function moveUnit(moves, unit, dx, dy) {
+function moveUnit(moves, unit2, dx, dy) {
   if (!dx && !dy) return;
-  for (const m of unit.members) {
+  for (const m of unit2.members) {
     const r = moves.get(m.id) ?? rectOf(m);
     moves.set(m.id, { x: r.x + dx, y: r.y + dy, width: r.width, height: r.height });
   }
@@ -11226,7 +11226,7 @@ function untangleDeltas(units, arrows) {
   const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
   const owner = /* @__PURE__ */ new Map();
   units.forEach((u, i) => {
-    for (const id14 of u.ids) owner.set(id14, i);
+    for (const id15 of u.ids) owner.set(id15, i);
   });
   const seen = /* @__PURE__ */ new Set();
   const edges = [];
@@ -11420,26 +11420,26 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       for (const t of texts.get(a.id) || []) ownIds.add(t.id);
     }
     const b = selBounds(units);
-    const id14 = opts.newId ? opts.newId() : frameId();
+    const id15 = opts.newId ? opts.newId() : frameId();
     const { rewrite: rewrite2, orders } = planOrders(elements, 1);
     insertFrame = {
       ids: ownIds,
       el: {
-        ...baseElement(id14, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
+        ...baseElement(id15, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
         name: "Group",
         customData: { plexus: { order: orders[0] } }
       },
       rewrite: rewrite2
     };
-    for (const id22 of ownIds) extra.set(id22, { frameId: id14 });
+    for (const id22 of ownIds) extra.set(id22, { frameId: id15 });
   }
   const patches = /* @__PURE__ */ new Map();
-  const put = (id14, patch) => patches.set(id14, { ...patches.get(id14) || {}, ...patch });
+  const put = (id15, patch) => patches.set(id15, { ...patches.get(id15) || {}, ...patch });
   const curRect = (el) => moves.get(el.id) ?? rectOf(el);
-  for (const [id14, r] of moves) {
-    const el = byId.get(id14);
+  for (const [id15, r] of moves) {
+    const el = byId.get(id15);
     const o = rectOf(el);
-    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id14, r);
+    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id15, r);
   }
   if (membership) {
     for (const u of moved) {
@@ -11454,7 +11454,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       }
     }
   }
-  for (const [id14, p] of extra) put(id14, p);
+  for (const [id15, p] of extra) put(id15, p);
   let bent = 0;
   const changed = (el) => {
     const r = moves.get(el.id);
@@ -11540,11 +11540,11 @@ function expandSelection(elements, ids, { groups = true, boundText: boundText2 =
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
   const out = /* @__PURE__ */ new Set();
-  for (const id14 of ids || []) if (byId.has(id14)) out.add(id14);
+  for (const id15 of ids || []) if (byId.has(id15)) out.add(id15);
   if (groups) {
     const wanted = /* @__PURE__ */ new Set();
-    for (const id14 of [...out]) {
-      const g = outerGroup(byId.get(id14));
+    for (const id15 of [...out]) {
+      const g = outerGroup(byId.get(id15));
       if (g) wanted.add(g);
     }
     if (wanted.size) {
@@ -11599,14 +11599,14 @@ function rotatePoint([x, y], [cx, cy], angle) {
 var centerOf = (el) => [(el.x || 0) + (el.width || 0) / 2, (el.y || 0) + (el.height || 0) / 2];
 var translate = (el, dx, dy) => bump2(el, { x: (el.x || 0) + dx, y: (el.y || 0) + dy });
 var repositionBoundText = (container, text) => computeBoundTextPosition(container, text);
-function moveUnit2(elements, unit, dx, dy) {
+function moveUnit2(elements, unit2, dx, dy) {
   const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const ids = new Set(unit.ids);
+  const ids = new Set(unit2.ids);
   for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
   const out = /* @__PURE__ */ new Map();
-  for (const id14 of ids) {
-    const el = byId.get(id14);
-    if (el) out.set(id14, translate(el, dx, dy));
+  for (const id15 of ids) {
+    const el = byId.get(id15);
+    if (el) out.set(id15, translate(el, dx, dy));
   }
   return out;
 }
@@ -11887,8 +11887,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   const clientIds = /* @__PURE__ */ new Map();
   const created = [];
   let selection = null;
-  const get = (id14) => {
-    const el = work.get(id14);
+  const get = (id15) => {
+    const el = work.get(id15);
     return el && !el.isDeleted ? el : null;
   };
   const resolve = (ref) => typeof ref === "string" ? clientIds.get(ref) ?? ref : null;
@@ -11896,13 +11896,13 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     work.set(el.id, el);
     touched.add(el.id);
   };
-  const edit = (id14, patch) => {
-    const el = work.get(id14);
+  const edit = (id15, patch) => {
+    const el = work.get(id15);
     put({ ...el, ...patch });
-    return work.get(id14);
+    return work.get(id15);
   };
-  const labelOf = (id14) => {
-    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id14) return el;
+  const labelOf = (id15) => {
+    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id15) return el;
     return null;
   };
   const addBound = (targetId, entry) => {
@@ -11910,10 +11910,10 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const list2 = (t.boundElements || []).filter((b) => b.id !== entry.id);
     edit(targetId, { boundElements: [...list2, entry] });
   };
-  const dropBound = (targetId, id14) => {
+  const dropBound = (targetId, id15) => {
     const t = work.get(targetId);
-    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id14)) return;
-    const list2 = t.boundElements.filter((b) => b.id !== id14);
+    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id15)) return;
+    const list2 = t.boundElements.filter((b) => b.id !== id15);
     edit(targetId, { boundElements: list2.length ? list2 : null });
   };
   const placeLabel = (owner) => {
@@ -11924,8 +11924,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   };
   const frameFor = (ref, fail2) => {
     if (ref === null) return null;
-    const id14 = resolve(ref);
-    const f = id14 && get(id14);
+    const id15 = resolve(ref);
+    const f = id15 && get(id15);
     if (!f || f.type !== "frame") {
       fail2(`frameId ${ref} is not a frame in this drawing`);
       return void 0;
@@ -12058,8 +12058,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: el.id, ...labelEl ? { labelId: labelEl.id } : {} });
   };
   const doUpdate = (op, fail2) => {
-    const id14 = resolve(op.id);
-    const el = id14 && get(id14);
+    const id15 = resolve(op.id);
+    const el = id15 && get(id15);
     if (!el) return fail2(`No element ${op.id}`);
     if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail2("set must be an object with at least one field");
     const set = op.set;
@@ -12117,8 +12117,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doDelete = (op, fail2) => {
-    const id14 = resolve(op.id);
-    const el = id14 && get(id14);
+    const id15 = resolve(op.id);
+    const el = id15 && get(id15);
     if (!el) return fail2(`No element ${op.id}`);
     if (el.locked) return fail2(`Element ${op.id} is locked; set locked to false first`);
     const doomed = [el.id];
@@ -12144,8 +12144,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doMove = (op, fail2) => {
-    const id14 = resolve(op.id);
-    const el = id14 && get(id14);
+    const id15 = resolve(op.id);
+    const el = id15 && get(id15);
     if (!el) return fail2(`No element ${op.id}`);
     if (!fin(op.dx) || !fin(op.dy)) return fail2("dx and dy must be finite numbers");
     if (el.locked) return fail2(`Element ${op.id} is locked; set locked to false first`);
@@ -12165,9 +12165,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail2("ids must be a list");
     const out = [];
     for (const ref of op.ids) {
-      const id14 = resolve(ref);
-      if (!id14 || !get(id14)) return fail2(`No element ${ref}`);
-      out.push(id14);
+      const id15 = resolve(ref);
+      if (!id15 || !get(id15)) return fail2(`No element ${ref}`);
+      out.push(id15);
     }
     selection = out;
   };
@@ -12215,14 +12215,14 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     placeLabel(work.get(el.id));
   }
   const now = Date.now();
-  const next = order.map((id14) => {
-    const el = work.get(id14);
-    if (!touched.has(id14) || createdIds.has(id14)) return el;
-    const old = original.get(id14);
+  const next = order.map((id15) => {
+    const el = work.get(id15);
+    if (!touched.has(id15) || createdIds.has(id15)) return el;
+    const old = original.get(id15);
     return { ...el, version: (old.version || 0) + 1, versionNonce: nonce4(), updated: now };
   });
-  const updated = [...touched].filter((id14) => !createdIds.has(id14) && !deletedIds.has(id14));
-  const deleted = [...deletedIds].filter((id14) => !createdIds.has(id14));
+  const updated = [...touched].filter((id15) => !createdIds.has(id15) && !deletedIds.has(id15));
+  const deleted = [...deletedIds].filter((id15) => !createdIds.has(id15));
   return { next, created, updated, deleted, selection, errors: [] };
 }
 var MAX_SELECTION = 500;
@@ -12456,7 +12456,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
           label: "Agent apply",
           captureUpdate: "IMMEDIATELY",
           next: plan.next,
-          ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id14) => [id14, true])), selectedGroupIds: {} } } : {}
+          ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id15) => [id15, true])), selectedGroupIds: {} } } : {}
         });
       } catch (error) {
         return { ok: false, error: "write-failed", message: String(error?.message || error), revision: rev };
@@ -12494,13 +12494,13 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
     description: "List Plexus commands (id, label, group) that px_run_command can run.",
     parameters: { type: "object", properties: {}, additionalProperties: false },
     execute() {
-      let commands14 = [];
+      let commands15 = [];
       try {
-        commands14 = publicApi?.commands?.() ?? [];
+        commands15 = publicApi?.commands?.() ?? [];
       } catch {
-        commands14 = [];
+        commands15 = [];
       }
-      return { ok: true, commands: commands14, count: commands14.length };
+      return { ok: true, commands: commands15, count: commands15.length };
     }
   };
   const runCommand = {
@@ -12516,8 +12516,8 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
       },
       additionalProperties: false
     },
-    async execute({ id: id14, answers } = {}) {
-      const want = clean(id14);
+    async execute({ id: id15, answers } = {}) {
+      const want = clean(id15);
       if (!want) return { ok: false, error: "id is required" };
       if (!publicApi?.run) return { ok: false, error: "Commands are unavailable" };
       return publicApi.run(want, Array.isArray(answers) ? { answers } : {});
@@ -12794,7 +12794,7 @@ function resolveDrop({ plan, tree, dragged, point, layout: layout2 }) {
     const blockParent = (v) => v.node.via ?? parentUid;
     const bar = (at) => horizontal ? { x: lo, y: at, width: hi - lo, height: 0 } : { x: at, y: lo, width: 0, height: hi - lo };
     const first = rs[0];
-    const last4 = rs[rs.length - 1];
+    const last5 = rs[rs.length - 1];
     const cf = cross2(first.r);
     if (pc >= cf.start - (0.5 * cf.size + SIBLING_GAP) && pc <= cf.start + REPARENT_INSET * cf.size) {
       return { type: "reorder", parentUid: blockParent(first.v), beforeUid: first.v.node.uid, ring: bar(cf.start - SIBLING_GAP / 2) };
@@ -12810,9 +12810,9 @@ function resolveDrop({ plan, tree, dragged, point, layout: layout2 }) {
       if (a.v.node.via == null) return { type: "reorder", parentUid, afterUid: a.v.node.uid, ring };
       return { type: "reorder", parentUid: b.v.node.via, beforeUid: b.v.node.uid, ring };
     }
-    const cl = cross2(last4.r);
+    const cl = cross2(last5.r);
     if (pc >= cl.start + (1 - REPARENT_INSET) * cl.size && pc <= cl.start + cl.size + 0.5 * cl.size + SIBLING_GAP) {
-      return { type: "reorder", parentUid: blockParent(last4.v), afterUid: last4.v.node.uid, ring: bar(cl.start + cl.size + SIBLING_GAP / 2) };
+      return { type: "reorder", parentUid: blockParent(last5.v), afterUid: last5.v.node.uid, ring: bar(cl.start + cl.size + SIBLING_GAP / 2) };
     }
   }
   return { type: "pin" };
@@ -12828,8 +12828,8 @@ var PALETTES = Object.freeze({
 var PAGE_RE2 = /\[\[([^\[\]\n]+)\]\]/;
 var BLOCK_RE = /\(\(([A-Za-z0-9_-]+)\)\)/g;
 var DRAWING_RE3 = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
-function paletteFill(id14, depth, branchIndex) {
-  const pal = PALETTES[id14];
+function paletteFill(id15, depth, branchIndex) {
+  const pal = PALETTES[id15];
   if (!pal) return null;
   if (depth === 0) return pal.root;
   const i = Number.isFinite(branchIndex) ? branchIndex : 0;
@@ -12951,9 +12951,9 @@ function patchMarker(el, mmPatch) {
   for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
   return bump3(el, { customData: withMM(el.customData, next) });
 }
-function base(id14, type, x, y, width, height, extra) {
+function base(id15, type, x, y, width, height, extra) {
   return {
-    id: id14,
+    id: id15,
     type,
     x,
     y,
@@ -12995,10 +12995,10 @@ function buildNode({ map, uid, x, y, width, height, backgroundColor, mm: mm2, bo
     ...strokeStyle !== void 0 ? { strokeStyle } : {}
   });
 }
-function buildText({ map, uid, x, y, width, height, text, originalText, fontSize, opacity, frameId: frameId2, strokeColor }) {
+function buildText({ map, uid, x, y, width, height, text, originalText, fontSize, opacity, frameId: frameId2, strokeColor: strokeColor2 }) {
   return base(textId(map, uid), "text", x, y, width, height, {
     ...opacity !== void 0 ? { opacity } : {},
-    ...strokeColor ? { strokeColor } : {},
+    ...strokeColor2 ? { strokeColor: strokeColor2 } : {},
     ...frameId2 ? { frameId: frameId2 } : {},
     text,
     originalText,
@@ -13011,9 +13011,9 @@ function buildText({ map, uid, x, y, width, height, text, originalText, fontSize
     lineHeight: LINE_HEIGHT
   });
 }
-function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id14, mm: mm2, arrow = false, dashed = false }) {
+function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id15, mm: mm2, arrow = false, dashed = false }) {
   const [, [dx, dy]] = points;
-  return base(id14 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
+  return base(id15 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
     ...dashed ? { strokeStyle: "dashed" } : {},
     lastCommittedPoint: null,
@@ -13336,9 +13336,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const desiredIds = /* @__PURE__ */ new Set();
   const desiredFrame = /* @__PURE__ */ new Map();
   const patches = /* @__PURE__ */ new Map();
-  const patchOf = (id14) => {
-    if (!patches.has(id14)) patches.set(id14, {});
-    return patches.get(id14);
+  const patchOf = (id15) => {
+    if (!patches.has(id15)) patches.set(id15, {});
+    return patches.get(id15);
   };
   for (const el of elements || []) {
     const mm2 = mmOf(el);
@@ -13457,7 +13457,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
       desiredFrame.set(tid, frameWant);
     }
     const ownBound = [{ id: tid, type: "text" }];
-    if (flow) for (const id14 of flow.arrows.get(uid) || []) ownBound.push({ id: id14, type: "arrow" });
+    if (flow) for (const id15 of flow.arrows.get(uid) || []) ownBound.push({ id: id15, type: "arrow" });
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
@@ -13635,14 +13635,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const addLanes = [];
   if (flow) {
     for (const f of flow.frames) {
-      const id14 = laneId(root, f.name);
-      desiredIds.add(id14);
-      const e = byId.get(id14);
+      const id15 = laneId(root, f.name);
+      desiredIds.add(id15);
+      const e = byId.get(id15);
       if (!e) {
         addLanes.push(buildLane({ map: root, ...f }));
         continue;
       }
-      const p = patchOf(id14);
+      const p = patchOf(id15);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], f[k])) p[k] = f[k];
       if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -13695,14 +13695,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const b = bb.get(uid);
     if (!b) continue;
     const want = { x: b.x1 - BOUNDARY_PAD, y: b.y1 - BOUNDARY_PAD, width: b.x2 - b.x1 + 2 * BOUNDARY_PAD, height: b.y2 - b.y1 + 2 * BOUNDARY_PAD };
-    const id14 = boundaryId(root, uid);
-    desiredIds.add(id14);
-    const e = byId.get(id14);
+    const id15 = boundaryId(root, uid);
+    desiredIds.add(id15);
+    const e = byId.get(id15);
     if (!e) {
       addBoundaries.push(buildBoundary({ map: root, uid, ...want }));
       continue;
     }
-    const p = patchOf(id14);
+    const p = patchOf(id15);
     if (e.isDeleted) p.isDeleted = false;
     for (const k of ["x", "y", "width", "height"]) if (!close(e[k], want[k])) p[k] = want[k];
     if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -13726,9 +13726,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const want = desiredFrame.get(el.id) ?? null;
     if (el.frameId !== want) patchOf(el.id).frameId = want;
   }
-  for (const [id14, patch] of patches) {
-    if (removed.has(id14) || Object.keys(patch).length === 0) continue;
-    ops.update.push({ id: id14, patch });
+  for (const [id15, patch] of patches) {
+    if (removed.has(id15) || Object.keys(patch).length === 0) continue;
+    ops.update.push({ id: id15, patch });
   }
   return ops;
 }
@@ -13922,7 +13922,7 @@ var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
   app.updateScene({ elements: typeof next === "function" ? next(current8) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
-var defaultCaf = (id14) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id14) : clearTimeout(id14);
+var defaultCaf = (id15) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id15) : clearTimeout(id15);
 function findNode(tree, uid) {
   if (!tree) return null;
   const stack2 = [{ node: tree, parent: null }];
@@ -14349,9 +14349,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       found.parent.children = found.parent.children.filter((c) => c !== found.node);
       target.node.children = [...list2.slice(0, at), found.node, ...list2.slice(at)];
       if (target.node !== found.parent) target.node.open = true;
-      const id14 = nodeId(root, uid);
-      const pinned = mmOf(els().find((e) => e.id === id14))?.pinned === true;
-      commit(pinned ? (l) => l.map((e) => e.id === id14 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
+      const id15 = nodeId(root, uid);
+      const pinned = mmOf(els().find((e) => e.id === id15))?.pinned === true;
+      commit(pinned ? (l) => l.map((e) => e.id === id15 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
       Promise.resolve(writer.moveTo(root, uid, spec)).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "inside-source") toast(SELF_MOVE);
@@ -14510,7 +14510,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       const refreshRoots = [...pendingRefresh];
       pendingRefresh.clear();
       try {
-        for (const id14 of finishedIds) nativeTextEdit(id14);
+        for (const id15 of finishedIds) nativeTextEdit(id15);
         handleDrop();
         nativeChanges();
       } catch (error) {
@@ -15239,8 +15239,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         if (isExcludedString(n[":block/string"] ?? "")) excluded = true;
       });
       let referenced = false;
-      for (const id14 of uids) {
-        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
+      for (const id15 of uids) {
+        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id15]);
         if ((r?.[":block/_refs"] || []).some((x) => !uids.has(x[":block/uid"]))) {
           referenced = true;
           break;
@@ -15720,8 +15720,8 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (excluded) return { ok: false, reason: "excluded", count: uids.size };
       if (expect.count != null && expect.count !== uids.size) return { ok: false, reason: "changed", count: uids.size };
       if (expect.string != null && expect.string !== (tree[":block/string"] ?? "")) return { ok: false, reason: "changed", count: uids.size };
-      for (const id14 of uids) {
-        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
+      for (const id15 of uids) {
+        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id15]);
         if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return { ok: false, reason: "referenced", count: uids.size };
       }
       await api.data.block.delete({ block: { uid } });
@@ -16030,7 +16030,7 @@ function createPackEnv({
   };
   const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
-      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id14) => [id14, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id15) => [id15, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next, ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -16095,12 +16095,12 @@ function createPackEnv({
           resolve(value);
         }
       };
-      const commands14 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
+      const commands15 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
         chosen = item;
         finish2(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands14, ctx: {}, zIndex: zIndex(), title, onClose: () => {
+        const handle = openList({ doc, commands: commands15, ctx: {}, zIndex: zIndex(), title, onClose: () => {
           setTimeout(() => finish2(chosen), 20);
         } });
         if (!handle) finish2(null);
@@ -16114,7 +16114,7 @@ function createPackEnv({
     try {
       const app = ed?.app;
       if (!app || typeof app.updateScene !== "function") return false;
-      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id14) => [id14, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id15) => [id15, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
       return true;
     } catch (error) {
       console.warn("[plexus] pack select failed", error);
@@ -16836,8 +16836,8 @@ function chooserRows(tokens2, { compass = false } = {}) {
   const show = compass === true;
   return tokens2.map((token2) => ({ token: token2, compass: show }));
 }
-function commandsWithCompass(commands14, compass) {
-  const list2 = Array.isArray(commands14) ? commands14 : [];
+function commandsWithCompass(commands15, compass) {
+  const list2 = Array.isArray(commands15) ? commands15 : [];
   if (compass) return list2;
   return list2.filter((command) => command?.id !== "showInCompass");
 }
@@ -17423,9 +17423,9 @@ var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
 var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
 var area = (el) => Math.abs(num5(el.width) * num5(el.height));
-function representative(unit) {
+function representative(unit2) {
   let best = null;
-  for (const el of unit?.elements ?? []) {
+  for (const el of unit2?.elements ?? []) {
     if (!isConnectable(el) || el.locked) continue;
     if (!best || area(el) > area(best)) best = el;
   }
@@ -17598,8 +17598,8 @@ function buildConnections(shapes, pairs, opts, newId) {
 var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
 var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
 function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id14, i) => [id14, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id14) => rank.get(id14) ?? Infinity)) })).filter((it) => it.el);
+  const rank = new Map((selectionIds2 || []).map((id15, i) => [id15, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id15) => rank.get(id15) ?? Infinity)) })).filter((it) => it.el);
   const cx = (el) => centerOf(el)[0];
   const cy = (el) => centerOf(el)[1];
   if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
@@ -17989,15 +17989,15 @@ function commands5(env) {
         if (!editor) return;
         const selected = selectionUnits(env.all(editor.app), env.selectedIds(editor.app));
         if (selected.length < 2) return env.toast("Select two or more shapes first");
-        const last4 = memo3("connectOptions", { kind: "straight", heads: "end", layout: "chain", order: "selection" });
+        const last5 = memo3("connectOptions", { kind: "straight", heads: "end", layout: "chain", order: "selection" });
         const values = await env.form({
           title: "Connect shapes",
           submitLabel: "Connect",
           fields: [
-            { key: "kind", label: "Arrow type", type: "select", value: last4.kind, options: [{ value: "straight", label: "Straight" }, { value: "curved", label: "Curved" }, { value: "elbow", label: "Elbow" }] },
-            { key: "heads", label: "Arrowheads", type: "select", value: last4.heads, options: [{ value: "end", label: "End" }, { value: "both", label: "Both" }, { value: "none", label: "None" }] },
-            { key: "layout", label: "Layout", type: "select", value: last4.layout, options: [{ value: "chain", label: "Chain (each to the next)" }, { value: "hub", label: "Hub (first to all others)" }] },
-            { key: "order", label: "Order", type: "select", value: last4.order, options: [{ value: "selection", label: "Selection order" }, { value: "x", label: "Left to right" }, { value: "y", label: "Top to bottom" }] }
+            { key: "kind", label: "Arrow type", type: "select", value: last5.kind, options: [{ value: "straight", label: "Straight" }, { value: "curved", label: "Curved" }, { value: "elbow", label: "Elbow" }] },
+            { key: "heads", label: "Arrowheads", type: "select", value: last5.heads, options: [{ value: "end", label: "End" }, { value: "both", label: "Both" }, { value: "none", label: "None" }] },
+            { key: "layout", label: "Layout", type: "select", value: last5.layout, options: [{ value: "chain", label: "Chain (each to the next)" }, { value: "hub", label: "Hub (first to all others)" }] },
+            { key: "order", label: "Order", type: "select", value: last5.order, options: [{ value: "selection", label: "Selection order" }, { value: "x", label: "Left to right" }, { value: "y", label: "Top to bottom" }] }
           ]
         });
         if (!values) return;
@@ -18081,14 +18081,14 @@ function commands5(env) {
         const reps = orderedShapes(units, { order: "selection", selectionIds: ids });
         const src = reps[reps.length - 1];
         if (!src) return env.toast("Select a shape first");
-        const last4 = memo3("nextStep", { text: "", direction: "right", gap: 80 });
+        const last5 = memo3("nextStep", { text: "", direction: "right", gap: 80 });
         const values = await env.form({
           title: "Add next step",
           submitLabel: "Add",
           fields: [
-            { key: "text", label: "Text", type: "text", value: last4.text },
-            { key: "direction", label: "Direction", type: "select", value: last4.direction, options: [{ value: "right", label: "Right" }, { value: "down", label: "Down" }, { value: "left", label: "Left" }, { value: "up", label: "Up" }] },
-            { key: "gap", label: "Gap", type: "number", value: last4.gap, min: 0, max: 2e3, step: 10 }
+            { key: "text", label: "Text", type: "text", value: last5.text },
+            { key: "direction", label: "Direction", type: "select", value: last5.direction, options: [{ value: "right", label: "Right" }, { value: "down", label: "Down" }, { value: "left", label: "Left" }, { value: "up", label: "Up" }] },
+            { key: "gap", label: "Gap", type: "number", value: last5.gap, min: 0, max: 2e3, step: 10 }
           ]
         });
         if (!values) return;
@@ -18196,7 +18196,7 @@ var GROUPS = Object.freeze([
 ]);
 var cell = (title, hint, col, row, extra = {}) => ({ title, hint, col, row, ...extra });
 var list = (rows) => rows.map(([title, hint]) => ({ title, hint }));
-var fw = (id14, group14, name, summary, layout2) => ({ id: id14, group: group14, name, summary, layout: layout2 });
+var fw = (id15, group15, name, summary, layout2) => ({ id: id15, group: group15, name, summary, layout: layout2 });
 var quad = (axes, cells) => ({ kind: "grid", cols: 2, cellW: 300, cellH: 170, axes, cells });
 var blank3 = (n) => Array.from({ length: n }, () => ({ title: "", hint: "" }));
 var FRAMEWORKS = Object.freeze([
@@ -19212,7 +19212,7 @@ function makeKit({ measure: measure3, newId }) {
         el.x += ox;
         el.y += oy;
       }
-      for (const [id14, b] of fits) fits.set(id14, [b[0] + ox, b[1] + oy, b[2], b[3]]);
+      for (const [id15, b] of fits) fits.set(id15, [b[0] + ox, b[1] + oy, b[2], b[3]]);
     }
     Object.defineProperty(els, "fits", { value: fits, enumerable: false });
     return els;
@@ -19622,7 +19622,7 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
     el.x -= raw[0];
     el.y += shiftY - raw[1];
   }
-  for (const [id14, b] of fits) fits.set(id14, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
+  for (const [id15, b] of fits) fits.set(id15, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box = commonBounds(elements);
   const fx = num6(origin.x, 0);
@@ -19630,7 +19630,7 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   const dx = fx + FRAME_PAD2 - box[0];
   const dy = fy + FRAME_PAD2 - box[1];
   translateElements2(elements, dx, dy);
-  for (const [id14, b] of fits) fits.set(id14, [b[0] + dx, b[1] + dy, b[2], b[3]]);
+  for (const [id15, b] of fits) fits.set(id15, [b[0] + dx, b[1] + dy, b[2], b[3]]);
   const frame2 = {
     ...baseElement(String(newId()), "frame", fx, fy, Math.ceil(box[2] - box[0] + 2 * FRAME_PAD2), Math.ceil(box[3] - box[1] + 2 * FRAME_PAD2)),
     name: fw2.name,
@@ -19999,7 +19999,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
     const th = rot * k;
     const idMap2 = new Map(src.map((el) => [el.id, String(newId())]));
     const groups = /* @__PURE__ */ new Map();
-    const group14 = (g) => {
+    const group15 = (g) => {
       if (!groups.has(g)) groups.set(g, String(newId()));
       return groups.get(g);
     };
@@ -20029,7 +20029,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
         Object.assign(patch, { width: w, height: h, x: ncx - w / 2, y: ncy - h / 2 });
       }
       if (el.type === "text") patch.fontSize = Math.max(1, Math.round(el.fontSize * s * 100) / 100);
-      patch.groupIds = (el.groupIds || []).map(group14);
+      patch.groupIds = (el.groupIds || []).map(group15);
       patch.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
       patch.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
       if (el.boundElements) patch.boundElements = el.boundElements.filter((x) => idMap2.has(x.id)).map((x) => ({ ...x, id: idMap2.get(x.id) }));
@@ -20123,11 +20123,11 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
   }
   let flipX = 1;
   let flipY = 1;
-  const last4 = squares[squares.length - 1];
+  const last5 = squares[squares.length - 1];
   const target = ORIENTATIONS[orientation] ?? ORIENTATIONS.br;
-  if (last4) {
-    const sx = Math.sign(Math.round((last4.x + last4.s / 2) * 1e6) / 1e6);
-    const sy = Math.sign(Math.round((last4.y + last4.s / 2) * 1e6) / 1e6);
+  if (last5) {
+    const sx = Math.sign(Math.round((last5.x + last5.s / 2) * 1e6) / 1e6);
+    const sy = Math.sign(Math.round((last5.y + last5.s / 2) * 1e6) / 1e6);
     if (sx !== 0 && sx !== target[0]) flipX = -1;
     if (sy !== 0 && sy !== target[1]) flipY = -1;
   }
@@ -20251,10 +20251,10 @@ function tokenize(src) {
       i += num10[0].length;
       continue;
     }
-    const id14 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
-    if (id14) {
-      toks.push({ t: "id", v: id14[0].toLowerCase(), pos: i + 1 });
-      i += id14[0].length;
+    const id15 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
+    if (id15) {
+      toks.push({ t: "id", v: id15[0].toLowerCase(), pos: i + 1 });
+      i += id15[0].length;
       continue;
     }
     if ("+-*/^(),".includes(ch)) {
@@ -20559,9 +20559,9 @@ function niceScale(min, max, target = 5) {
   const norm2 = rough / mag;
   const step = (norm2 < 1.5 ? 1 : norm2 < 3 ? 2 : norm2 < 7 ? 5 : 10) * mag;
   const first = Math.floor(lo / step + 1e-9);
-  const last4 = Math.ceil(hi / step - 1e-9);
+  const last5 = Math.ceil(hi / step - 1e-9);
   const ticks = [];
-  for (let k = first; k <= last4; k++) ticks.push(Number((k * step).toPrecision(12)));
+  for (let k = first; k <= last5; k++) ticks.push(Number((k * step).toPrecision(12)));
   return { min: ticks[0], max: ticks[ticks.length - 1], step, ticks };
 }
 var fit = (mk, text, maxW, fs) => {
@@ -21085,7 +21085,7 @@ function elementsAtPoint(elements, point, tolerance = 8) {
   const list2 = (elements ?? []).filter(live2);
   const byId = new Map(list2.map((el) => [el.id, el]));
   const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 8;
-  const collect = (test) => {
+  const collect2 = (test) => {
     const out = [];
     const seen = /* @__PURE__ */ new Set();
     for (let i = list2.length - 1; i >= 0; i--) {
@@ -21098,9 +21098,9 @@ function elementsAtPoint(elements, point, tolerance = 8) {
     }
     return out;
   };
-  const strict = collect((el) => isBoundText(el) ? inBoundingBox(el, point, 0) : strictHit(el, point, tol));
+  const strict = collect2((el) => isBoundText(el) ? inBoundingBox(el, point, 0) : strictHit(el, point, tol));
   if (strict.length) return strict;
-  return collect((el) => inBoundingBox(el, point, isLinearLike(el) ? tol : 0));
+  return collect2((el) => inBoundingBox(el, point, isLinearLike(el) ? tol : 0));
 }
 var unitKey = (el) => el.groupIds?.length ? `g:${el.groupIds[el.groupIds.length - 1]}` : `e:${el.id}`;
 function cycleTarget(elements, hits, selectedIds) {
@@ -21189,16 +21189,16 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
     overlay.addEventListener("pointermove", (e) => {
       e.stopPropagation();
       if (!points || finished) return;
-      const last4 = points[points.length - 1];
-      if (Math.hypot(e.clientX - last4.x, e.clientY - last4.y) < STEP_PX) return;
+      const last5 = points[points.length - 1];
+      if (Math.hypot(e.clientX - last5.x, e.clientY - last5.y) < STEP_PX) return;
       points.push({ x: e.clientX, y: e.clientY });
       draw();
     });
     overlay.addEventListener("pointerup", (e) => {
       e.stopPropagation();
       if (!points || finished || e.button !== 0) return;
-      const last4 = points[points.length - 1];
-      if (last4.x !== e.clientX || last4.y !== e.clientY) points.push({ x: e.clientX, y: e.clientY });
+      const last5 = points[points.length - 1];
+      if (last5.x !== e.clientX || last5.y !== e.clientY) points.push({ x: e.clientX, y: e.clientY });
       finish2({ points, shiftKey: !!e.shiftKey });
     });
     overlay.addEventListener("pointercancel", () => {
@@ -21667,9 +21667,9 @@ function resample(pts, step = 4) {
     }
     carried = seg - (at - s);
   }
-  const last4 = pts[pts.length - 1];
-  if (out.length > 1 && dist2(out[out.length - 1], last4) < s * 0.5) out.pop();
-  out.push([...last4]);
+  const last5 = pts[pts.length - 1];
+  if (out.length > 1 && dist2(out[out.length - 1], last5) < s * 0.5) out.pop();
+  out.push([...last5]);
   return out;
 }
 function splineSample(pts, perSegment = 12) {
@@ -22167,11 +22167,11 @@ var EPS3 = 1e-6;
 var fin3 = (v) => typeof v === "number" && Number.isFinite(v);
 var turned = (el) => Math.abs(Number(el.angle) || 0) > 1e-9;
 var isBoundText2 = (el) => el.type === "text" && !!el.containerId;
-var unitLocked = (unit) => unit.elements.some((el) => el.locked);
-function loneLinear(unit) {
-  const linear = new Set(unit.elements.filter(isLinear2).map((el) => el.id));
+var unitLocked = (unit2) => unit2.elements.some((el) => el.locked);
+function loneLinear(unit2) {
+  const linear = new Set(unit2.elements.filter(isLinear2).map((el) => el.id));
   if (!linear.size) return false;
-  return unit.elements.every((el) => isLinear2(el) || el.type === "text" && linear.has(el.containerId));
+  return unit2.elements.every((el) => isLinear2(el) || el.type === "text" && linear.has(el.containerId));
 }
 var spacingUnits = (elements, ids) => selectionUnits(elements, ids).filter((u) => !unitLocked(u) && !loneLinear(u));
 var movableUnits = (elements, ids) => selectionUnits(elements, ids).filter((u) => !unitLocked(u));
@@ -22179,9 +22179,9 @@ function selectionIds(elements, ids) {
   return movableUnits(elements, ids).flatMap((u) => u.elements.filter((el) => !isBoundText2(el)).map((el) => el.id));
 }
 function finiteOnly(map) {
-  for (const [id14, el] of map) {
+  for (const [id15, el] of map) {
     const nums = [el.x, el.y, el.width, el.height];
-    if (nums.some((v) => !fin3(v)) || Array.isArray(el.points) && el.points.some((p) => !fin3(p[0]) || !fin3(p[1]))) map.delete(id14);
+    if (nums.some((v) => !fin3(v)) || Array.isArray(el.points) && el.points.some((p) => !fin3(p[0]) || !fin3(p[1]))) map.delete(id15);
   }
   return map.size ? map : null;
 }
@@ -22202,7 +22202,7 @@ function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edg
   for (let i = 1; i < sorted.length; i++) {
     const u = sorted[i];
     const d = edges ? prevHi + gap - lo(u.bounds) : prevMid + gap - mid(u.bounds);
-    if (Math.abs(d) > 1e-9) for (const [id14, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id14, el);
+    if (Math.abs(d) > 1e-9) for (const [id15, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id15, el);
     prevHi = hi(u.bounds) + d;
     prevMid = mid(u.bounds) + d;
   }
@@ -22219,7 +22219,7 @@ function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
   const out = /* @__PURE__ */ new Map();
   for (let i = 1; i < units.length; i++) {
     const d = anchor + step * i - pick3(units[i].bounds);
-    if (Math.abs(d) > 1e-9) for (const [id14, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id14, el);
+    if (Math.abs(d) > 1e-9) for (const [id15, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id15, el);
   }
   return finiteOnly(out);
 }
@@ -22239,10 +22239,10 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
     const end = (el) => start(el) + (vertical ? el.height : el.width);
     const bands = [];
     for (const el of [...boxes].sort((a, b) => start(a) - start(b))) {
-      const last4 = bands[bands.length - 1];
-      if (last4 && start(el) < last4.end - EPS3) {
-        last4.items.push(el);
-        last4.end = Math.max(last4.end, end(el));
+      const last5 = bands[bands.length - 1];
+      if (last5 && start(el) < last5.end - EPS3) {
+        last5.items.push(el);
+        last5.end = Math.max(last5.end, end(el));
       } else bands.push({ items: [el], end: end(el) });
     }
     const per = slack / bands.length;
@@ -22340,11 +22340,11 @@ function setBox(elements, ids, want = {}) {
       if (parent && isContainer(parent)) moved.set(el.id, bump2(el, repositionBoundText(parent, el)));
       else moved.set(el.id, bump2(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
     }
-    for (const [id14, el] of moved) out.set(id14, el);
+    for (const [id15, el] of moved) out.set(id15, el);
   }
-  for (const [id14, el] of [...out]) {
-    const before = elements.find((e) => e.id === id14);
-    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id14);
+  for (const [id15, el] of [...out]) {
+    const before = elements.find((e) => e.id === id15);
+    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id15);
   }
   return finiteOnly(out);
 }
@@ -22365,10 +22365,10 @@ function wrapRect(bounds, { shape = "rectangle", padding = 24 } = {}) {
 }
 function makeBox(bounds, { shape, padding, rounded, groupIds, newId }) {
   const rect = wrapRect(bounds, { shape, padding });
-  const { strokeColor, fillStyle, strokeWidth, roughness } = DEFAULT_STYLE;
+  const { strokeColor: strokeColor2, fillStyle, strokeWidth, roughness } = DEFAULT_STYLE;
   return newElement(shape, {
     ...rect,
-    strokeColor,
+    strokeColor: strokeColor2,
     fillStyle,
     strokeWidth,
     roughness,
@@ -22399,7 +22399,7 @@ function boxEach(elements, ids, { padding = 24, rounded = true, newId } = {}) {
     const b = u.bounds;
     const groupId = `g${newId()}`;
     added.push(makeBox([b.minX, b.minY, b.maxX, b.maxY], { shape: "rectangle", padding: pad2, rounded, groupIds: [groupId], newId }));
-    for (const [id14, el] of withGroup(u.elements, groupId)) changed.set(id14, el);
+    for (const [id15, el] of withGroup(u.elements, groupId)) changed.set(id15, el);
   }
   if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin3(v)))) return null;
   return { changed, added, ids: units.flatMap((u) => u.ids) };
@@ -23143,12 +23143,1670 @@ function commands11(env) {
   ];
 }
 
+// src/packs/svg.js
+var svg_exports = {};
+__export(svg_exports, {
+  MAX_FILE_BYTES: () => MAX_FILE_BYTES,
+  commands: () => commands12,
+  group: () => group12,
+  id: () => id12,
+  imageToShapes: () => imageToShapes,
+  importSummary: () => importSummary,
+  pickSvgFile: () => pickSvgFile,
+  readFileText: () => readFileText
+});
+
+// src/model/svg-parse.js
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+function decodeEntities(s) {
+  return String(s).replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, body) => {
+    if (body[0] === "#") {
+      const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) && code >= 0 && code <= 1114111 ? String.fromCodePoint(code) : m;
+    }
+    return ENTITIES[body.toLowerCase()] ?? m;
+  });
+}
+var NAME = /[A-Za-z_:][-A-Za-z0-9_:.]*/y;
+var SPACE = /\s*/y;
+function parseXml(input) {
+  const src = String(input ?? "");
+  let i = 0;
+  const fail2 = (why) => ({ error: `${why} at character ${i}` });
+  const skipSpace = () => {
+    SPACE.lastIndex = i;
+    SPACE.exec(src);
+    i = SPACE.lastIndex;
+  };
+  const readName = () => {
+    NAME.lastIndex = i;
+    const m = NAME.exec(src);
+    if (!m) return null;
+    i = NAME.lastIndex;
+    return m[0];
+  };
+  const root = { name: "#root", attrs: {}, children: [] };
+  const stack2 = [root];
+  while (i < src.length) {
+    const lt = src.indexOf("<", i);
+    if (lt < 0) break;
+    const top = stack2[stack2.length - 1];
+    if (top.name === "title" && lt > i) top.text = (top.text ?? "") + decodeEntities(src.slice(i, lt));
+    i = lt;
+    if (src.startsWith("<!--", i)) {
+      const end = src.indexOf("-->", i + 4);
+      if (end < 0) return fail2("Unclosed comment");
+      i = end + 3;
+    } else if (src.startsWith("<![CDATA[", i)) {
+      const end = src.indexOf("]]>", i + 9);
+      if (end < 0) return fail2("Unclosed CDATA");
+      if (top.name === "title") top.text = (top.text ?? "") + src.slice(i + 9, end);
+      i = end + 3;
+    } else if (src.startsWith("<?", i)) {
+      const end = src.indexOf("?>", i + 2);
+      if (end < 0) return fail2("Unclosed declaration");
+      i = end + 2;
+    } else if (src.startsWith("<!", i)) {
+      let depth = 0;
+      let j = i + 2;
+      for (; j < src.length; j++) {
+        const c = src[j];
+        if (c === "[") depth++;
+        else if (c === "]") depth--;
+        else if (c === ">" && depth <= 0) break;
+      }
+      if (j >= src.length) return fail2("Unclosed doctype");
+      i = j + 1;
+    } else if (src[i + 1] === "/") {
+      i += 2;
+      const name = readName();
+      skipSpace();
+      if (!name || src[i] !== ">") return fail2("Bad closing tag");
+      i++;
+      if (stack2.length < 2 || top.name !== name) return fail2(`Unexpected </${name}>`);
+      stack2.pop();
+    } else {
+      i++;
+      const name = readName();
+      if (!name) return fail2("Bad tag");
+      const node = { name, attrs: {}, children: [] };
+      for (; ; ) {
+        const before = i;
+        skipSpace();
+        if (src[i] === "/" && src[i + 1] === ">") {
+          i += 2;
+          top.children.push(node);
+          break;
+        }
+        if (src[i] === ">") {
+          i++;
+          top.children.push(node);
+          stack2.push(node);
+          break;
+        }
+        if (i === before && i < src.length) return fail2("Expected space between attributes");
+        const key = readName();
+        if (!key) return fail2("Bad attribute");
+        skipSpace();
+        if (src[i] !== "=") return fail2(`Attribute ${key} has no value`);
+        i++;
+        skipSpace();
+        const q = src[i];
+        if (q !== '"' && q !== "'") return fail2(`Attribute ${key} is not quoted`);
+        const end = src.indexOf(q, i + 1);
+        if (end < 0) return fail2("Unclosed attribute value");
+        node.attrs[key] = decodeEntities(src.slice(i + 1, end));
+        i = end + 1;
+      }
+    }
+  }
+  if (stack2.length > 1) return { error: `Unclosed <${stack2[stack2.length - 1].name}>` };
+  const svg = root.children.find((n) => localName(n.name) === "svg");
+  if (!svg) return { error: "No <svg> element found" };
+  return { root: svg };
+}
+var localName = (name) => String(name).replace(/^.*:/, "");
+var NUMBER2 = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
+var SEP = /[\s,]*/y;
+function parseNumberList(str) {
+  const s = String(str ?? "");
+  const out = [];
+  let i = 0;
+  for (; ; ) {
+    SEP.lastIndex = i;
+    SEP.exec(s);
+    i = SEP.lastIndex;
+    if (i >= s.length) break;
+    NUMBER2.lastIndex = i;
+    const m = NUMBER2.exec(s);
+    if (!m) break;
+    out.push(Number(m[0]));
+    i = NUMBER2.lastIndex;
+  }
+  return out;
+}
+function parsePoints(str) {
+  const nums = parseNumberList(str);
+  const pts = [];
+  for (let k = 0; k + 1 < nums.length; k += 2) pts.push([nums[k], nums[k + 1]]);
+  return pts;
+}
+function parseLength(str, fallback = null) {
+  if (str == null) return fallback;
+  const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(px|pt|em|ex|mm|cm|in|pc)?\s*$/i.exec(String(str));
+  if (!m) return fallback;
+  const v = Number(m[1]);
+  const unit2 = (m[2] || "px").toLowerCase();
+  const k = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, em: 16, ex: 8 }[unit2];
+  return Number.isFinite(v * k) ? v * k : fallback;
+}
+var ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+function parsePathData(d) {
+  const s = String(d ?? "");
+  let i = 0;
+  const subpaths = [];
+  let cur = null;
+  let x = 0, y = 0, sx = 0, sy = 0;
+  let prevCmd = "";
+  let lastCtrl = null;
+  let error = null;
+  const skip = () => {
+    SEP.lastIndex = i;
+    SEP.exec(s);
+    i = SEP.lastIndex;
+  };
+  const num10 = () => {
+    skip();
+    NUMBER2.lastIndex = i;
+    const m = NUMBER2.exec(s);
+    if (!m) return null;
+    i = NUMBER2.lastIndex;
+    return Number(m[0]);
+  };
+  const flag = () => {
+    skip();
+    const c = s[i];
+    if (c !== "0" && c !== "1") return null;
+    i++;
+    return c === "1" ? 1 : 0;
+  };
+  const ensure = () => {
+    if (!cur) {
+      cur = { start: [x, y], segs: [], closed: false };
+      subpaths.push(cur);
+    }
+  };
+  let cmd = null;
+  for (; ; ) {
+    skip();
+    if (i >= s.length) break;
+    const c = s[i];
+    if (/[A-Za-z]/.test(c)) {
+      if (!(c.toUpperCase() in ARGS)) {
+        error = `Unknown path command ${c}`;
+        break;
+      }
+      cmd = c;
+      i++;
+    } else if (!cmd || cmd === "Z" || cmd === "z") {
+      error = "Path data must start with a command";
+      break;
+    } else if (cmd === "M") cmd = "L";
+    else if (cmd === "m") cmd = "l";
+    const up = cmd.toUpperCase();
+    const rel = cmd !== up;
+    if (up === "Z") {
+      if (cur) {
+        cur.closed = true;
+        x = sx;
+        y = sy;
+        cur = null;
+      }
+      prevCmd = "Z";
+      lastCtrl = null;
+      continue;
+    }
+    if (!subpaths.length && up !== "M") {
+      error = "Path data must start with M";
+      break;
+    }
+    const vals = [];
+    for (let k = 0; k < ARGS[up]; k++) {
+      const v = up === "A" && (k === 3 || k === 4) ? flag() : num10();
+      if (v == null || !Number.isFinite(v)) {
+        error = `Bad ${cmd} arguments`;
+        break;
+      }
+      vals.push(v);
+    }
+    if (error) break;
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    if (up === "M") {
+      x = vals[0] + ox;
+      y = vals[1] + oy;
+      sx = x;
+      sy = y;
+      cur = { start: [x, y], segs: [], closed: false };
+      subpaths.push(cur);
+      lastCtrl = null;
+    } else {
+      ensure();
+      if (up === "L") {
+        x = vals[0] + ox;
+        y = vals[1] + oy;
+        cur.segs.push(["L", x, y]);
+        lastCtrl = null;
+      } else if (up === "H") {
+        x = vals[0] + ox;
+        cur.segs.push(["L", x, y]);
+        lastCtrl = null;
+      } else if (up === "V") {
+        y = vals[0] + oy;
+        cur.segs.push(["L", x, y]);
+        lastCtrl = null;
+      } else if (up === "C" || up === "S") {
+        let x1, y1, k = 0;
+        if (up === "C") {
+          x1 = vals[0] + ox;
+          y1 = vals[1] + oy;
+          k = 2;
+        } else if (lastCtrl && (prevCmd === "C" || prevCmd === "S")) {
+          x1 = 2 * x - lastCtrl[0];
+          y1 = 2 * y - lastCtrl[1];
+        } else {
+          x1 = x;
+          y1 = y;
+        }
+        const x2 = vals[k] + ox, y2 = vals[k + 1] + oy, ex = vals[k + 2] + ox, ey = vals[k + 3] + oy;
+        cur.segs.push(["C", x1, y1, x2, y2, ex, ey]);
+        lastCtrl = [x2, y2];
+        x = ex;
+        y = ey;
+      } else if (up === "Q" || up === "T") {
+        let x1, y1;
+        if (up === "Q") {
+          x1 = vals[0] + ox;
+          y1 = vals[1] + oy;
+        } else if (lastCtrl && (prevCmd === "Q" || prevCmd === "T")) {
+          x1 = 2 * x - lastCtrl[0];
+          y1 = 2 * y - lastCtrl[1];
+        } else {
+          x1 = x;
+          y1 = y;
+        }
+        const k = up === "Q" ? 2 : 0;
+        const ex = vals[k] + ox, ey = vals[k + 1] + oy;
+        cur.segs.push(["Q", x1, y1, ex, ey]);
+        lastCtrl = [x1, y1];
+        x = ex;
+        y = ey;
+      } else if (up === "A") {
+        const ex = vals[5] + ox, ey = vals[6] + oy;
+        cur.segs.push(["A", vals[0], vals[1], vals[2], vals[3], vals[4], ex, ey]);
+        x = ex;
+        y = ey;
+        lastCtrl = null;
+      }
+    }
+    prevCmd = up;
+  }
+  return error ? { subpaths, error } : { subpaths };
+}
+var IDENTITY = Object.freeze([1, 0, 0, 1, 0, 0]);
+function multiply(a, b) {
+  return [
+    a[0] * b[0] + a[2] * b[1],
+    a[1] * b[0] + a[3] * b[1],
+    a[0] * b[2] + a[2] * b[3],
+    a[1] * b[2] + a[3] * b[3],
+    a[0] * b[4] + a[2] * b[5] + a[4],
+    a[1] * b[4] + a[3] * b[5] + a[5]
+  ];
+}
+var applyMatrix = (m, [px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]];
+var translateMatrix = (tx, ty) => [1, 0, 0, 1, tx, ty];
+function parseTransform(str) {
+  let m = [...IDENTITY];
+  const s = String(str ?? "").trim();
+  if (!s) return { matrix: m };
+  const re = /\s*,?\s*([a-zA-Z]+)\s*\(([^)]*)\)/y;
+  let i = 0;
+  while (i < s.length) {
+    re.lastIndex = i;
+    const hit = re.exec(s);
+    if (!hit) {
+      if (/^[\s,]*$/.test(s.slice(i))) break;
+      return { matrix: m, error: "Bad transform" };
+    }
+    i = re.lastIndex;
+    const a = parseNumberList(hit[2]);
+    let t = null;
+    const deg = Math.PI / 180;
+    switch (hit[1]) {
+      case "matrix":
+        if (a.length === 6) t = a;
+        break;
+      case "translate":
+        if (a.length >= 1) t = [1, 0, 0, 1, a[0], a[1] ?? 0];
+        break;
+      case "scale":
+        if (a.length >= 1) t = [a[0], 0, 0, a[1] ?? a[0], 0, 0];
+        break;
+      case "rotate":
+        if (a.length >= 1) {
+          const c = Math.cos(a[0] * deg), sn = Math.sin(a[0] * deg);
+          t = [c, sn, -sn, c, 0, 0];
+          if (a.length >= 3) t = multiply(multiply(translateMatrix(a[1], a[2]), t), translateMatrix(-a[1], -a[2]));
+        }
+        break;
+      case "skewX":
+        if (a.length >= 1) t = [1, 0, Math.tan(a[0] * deg), 1, 0, 0];
+        break;
+      case "skewY":
+        if (a.length >= 1) t = [1, Math.tan(a[0] * deg), 0, 1, 0, 0];
+        break;
+      default:
+        break;
+    }
+    if (!t || !t.every(Number.isFinite)) return { matrix: m, error: `Bad transform ${hit[1]}` };
+    m = multiply(m, t);
+  }
+  return { matrix: m };
+}
+var NAMED = {
+  black: "#000000",
+  white: "#ffffff",
+  red: "#ff0000",
+  green: "#008000",
+  blue: "#0000ff",
+  yellow: "#ffff00",
+  cyan: "#00ffff",
+  aqua: "#00ffff",
+  magenta: "#ff00ff",
+  fuchsia: "#ff00ff",
+  gray: "#808080",
+  grey: "#808080",
+  silver: "#c0c0c0",
+  maroon: "#800000",
+  olive: "#808000",
+  lime: "#00ff00",
+  teal: "#008080",
+  navy: "#000080",
+  purple: "#800080",
+  orange: "#ffa500",
+  pink: "#ffc0cb",
+  brown: "#a52a2a",
+  gold: "#ffd700",
+  indigo: "#4b0082",
+  violet: "#ee82ee",
+  darkgray: "#a9a9a9",
+  darkgrey: "#a9a9a9",
+  lightgray: "#d3d3d3",
+  lightgrey: "#d3d3d3",
+  darkblue: "#00008b",
+  darkgreen: "#006400",
+  darkred: "#8b0000",
+  lightblue: "#add8e6",
+  lightgreen: "#90ee90",
+  steelblue: "#4682b4",
+  tomato: "#ff6347",
+  coral: "#ff7f50",
+  salmon: "#fa8072",
+  crimson: "#dc143c",
+  dodgerblue: "#1e90ff",
+  skyblue: "#87ceeb",
+  slategray: "#708090",
+  slategrey: "#708090",
+  whitesmoke: "#f5f5f5",
+  beige: "#f5f5dc",
+  ivory: "#fffff0",
+  khaki: "#f0e68c",
+  lavender: "#e6e6fa",
+  tan: "#d2b48c",
+  turquoise: "#40e0d0"
+};
+var hex22 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+function parseColor3(str) {
+  const s = String(str ?? "").trim();
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low === "none" || low === "transparent") return { none: true };
+  if (low === "currentcolor") return { current: true };
+  if (low.startsWith("url(")) {
+    const rest = s.slice(s.indexOf(")") + 1).trim();
+    return { url: true, fallback: rest ? parseColor3(rest) : null };
+  }
+  if (NAMED[low]) return { color: NAMED[low], alpha: 1 };
+  let m = /^#([0-9a-f]{3,8})$/i.exec(s);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join("");
+    if (h.length !== 6 && h.length !== 8) return null;
+    return { color: `#${h.slice(0, 6).toLowerCase()}`, alpha: h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1 };
+  }
+  m = /^rgba?\(([^)]*)\)$/i.exec(s);
+  if (m) {
+    const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (parts.length < 3) return null;
+    const ch = parts.slice(0, 3).map((p) => p.endsWith("%") ? parseFloat(p) * 255 / 100 : parseFloat(p));
+    if (!ch.every(Number.isFinite)) return null;
+    let alpha = 1;
+    if (parts[3] != null) {
+      alpha = parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]);
+      if (!Number.isFinite(alpha)) alpha = 1;
+    }
+    return { color: `#${ch.map(hex22).join("")}`, alpha: Math.max(0, Math.min(1, alpha)) };
+  }
+  return null;
+}
+function parseStyle(str) {
+  const out = {};
+  for (const part of String(str ?? "").split(";")) {
+    const k = part.indexOf(":");
+    if (k < 0) continue;
+    const key = part.slice(0, k).trim().toLowerCase();
+    const val = part.slice(k + 1).replace(/!important/i, "").trim();
+    if (key && val) out[key] = val;
+  }
+  return out;
+}
+
+// src/model/svg-to-elements.js
+var DEFAULT_COLOR2 = "#1e1e1e";
+var MAX_ELEMENTS2 = 1500;
+var MAX_POINTS2 = 6e4;
+var MAX_INPUT = 2e6;
+var TOLERANCE = 0.25;
+var MAX_SUBPATH_POINTS = 200;
+var SILENT = /* @__PURE__ */ new Set(["title", "desc", "metadata"]);
+var GROUPS2 = /* @__PURE__ */ new Set(["g", "a", "switch"]);
+var SHAPES = /* @__PURE__ */ new Set(["path", "line", "polyline", "polygon", "rect", "circle", "ellipse"]);
+var STYLE_PROPS = ["fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "stroke-dasharray", "display", "visibility"];
+var near2 = (a, b) => Math.abs(a - b) < 1e-9;
+function ownStyle(node) {
+  const css = parseStyle(node.attrs.style);
+  const out = {};
+  for (const p of STYLE_PROPS) {
+    const v = css[p] ?? node.attrs[p];
+    if (v != null && String(v).trim() !== "" && String(v).trim() !== "inherit") out[p] = String(v).trim();
+  }
+  return out;
+}
+var ROOT_STYLE = Object.freeze({ fill: "black", stroke: "none", "stroke-width": "1", "fill-opacity": "1", "stroke-opacity": "1", "stroke-dasharray": "none", opacity: 1 });
+function inherit(parent, node) {
+  const own = ownStyle(node);
+  const op = Number.parseFloat(own.opacity);
+  return { ...parent, ...own, opacity: parent.opacity * (Number.isFinite(op) ? Math.max(0, Math.min(1, op)) : 1) };
+}
+function arcToCubics(x0, y0, rx, ry, rotDeg, large, sweep, x, y) {
+  if (near2(x0, x) && near2(y0, y)) return [];
+  rx = Math.abs(rx);
+  ry = Math.abs(ry);
+  if (rx < 1e-12 || ry < 1e-12) return [["L", x, y]];
+  const phi = rotDeg * Math.PI / 180;
+  const cos = Math.cos(phi), sin = Math.sin(phi);
+  const dx = (x0 - x) / 2, dy = (y0 - y) / 2;
+  const x1p = cos * dx + sin * dy, y1p = -sin * dx + cos * dy;
+  const lambda = x1p * x1p / (rx * rx) + y1p * y1p / (ry * ry);
+  if (lambda > 1) {
+    const k2 = Math.sqrt(lambda);
+    rx *= k2;
+    ry *= k2;
+  }
+  const num10 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num10 / den));
+  if (!!large === !!sweep) coef = -coef;
+  const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
+  const cx = cos * cxp - sin * cyp + (x0 + x) / 2;
+  const cy = sin * cxp + cos * cyp + (y0 + y) / 2;
+  const ang = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+  let dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
+  if (!sweep && dt > 0) dt -= 2 * Math.PI;
+  else if (sweep && dt < 0) dt += 2 * Math.PI;
+  const n = Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-9));
+  const step = dt / n;
+  const k = 4 / 3 * Math.tan(step / 4);
+  const pt2 = (t2) => {
+    const ex = rx * Math.cos(t2), ey = ry * Math.sin(t2);
+    return [cos * ex - sin * ey + cx, sin * ex + cos * ey + cy];
+  };
+  const dv = (t2) => {
+    const ex = -rx * Math.sin(t2), ey = ry * Math.cos(t2);
+    return [cos * ex - sin * ey, sin * ex + cos * ey];
+  };
+  const out = [];
+  let t = t1;
+  for (let s = 0; s < n; s++) {
+    const a = pt2(t), da = dv(t), b = s === n - 1 ? [x, y] : pt2(t + step), db = dv(t + step);
+    out.push(["C", a[0] + k * da[0], a[1] + k * da[1], b[0] - k * db[0], b[1] - k * db[1], b[0], b[1]]);
+    t += step;
+  }
+  return out;
+}
+function normalise(subpaths) {
+  return subpaths.map((sp) => {
+    let [x, y] = sp.start;
+    const segs = [];
+    for (const s of sp.segs) {
+      if (s[0] === "L") {
+        segs.push(s);
+        [x, y] = [s[1], s[2]];
+      } else if (s[0] === "C") {
+        segs.push(s);
+        [x, y] = [s[5], s[6]];
+      } else if (s[0] === "Q") {
+        const [, qx, qy, ex, ey] = s;
+        segs.push(["C", x + 2 / 3 * (qx - x), y + 2 / 3 * (qy - y), ex + 2 / 3 * (qx - ex), ey + 2 / 3 * (qy - ey), ex, ey]);
+        [x, y] = [ex, ey];
+      } else if (s[0] === "A") {
+        segs.push(...arcToCubics(x, y, s[1], s[2], s[3], s[4], s[5], s[6], s[7]));
+        [x, y] = [s[6], s[7]];
+      }
+    }
+    return { start: sp.start, segs, closed: sp.closed };
+  });
+}
+function rectPath(x, y, w, h, rx, ry) {
+  rx = Math.min(rx, w / 2);
+  ry = Math.min(ry, h / 2);
+  if (rx <= 0 || ry <= 0) return [{ start: [x, y], segs: [["L", x + w, y], ["L", x + w, y + h], ["L", x, y + h]], closed: true }];
+  const A = (ex, ey, sx, sy) => arcToCubics(sx, sy, rx, ry, 0, 0, 1, ex, ey);
+  return [{
+    start: [x + rx, y],
+    segs: [
+      ["L", x + w - rx, y],
+      ...A(x + w, y + ry, x + w - rx, y),
+      ["L", x + w, y + h - ry],
+      ...A(x + w - rx, y + h, x + w, y + h - ry),
+      ["L", x + rx, y + h],
+      ...A(x, y + h - ry, x + rx, y + h),
+      ["L", x, y + ry],
+      ...A(x + rx, y, x, y + ry)
+    ],
+    closed: true
+  }];
+}
+function ellipsePath(cx, cy, rx, ry) {
+  const A = (sx, sy, ex, ey) => arcToCubics(sx, sy, rx, ry, 0, 0, 1, ex, ey);
+  return [{
+    start: [cx + rx, cy],
+    segs: [...A(cx + rx, cy, cx, cy + ry), ...A(cx, cy + ry, cx - rx, cy), ...A(cx - rx, cy, cx, cy - ry), ...A(cx, cy - ry, cx + rx, cy)],
+    closed: true
+  }];
+}
+function transformSubpaths(subpaths, m) {
+  const tp = (x, y) => applyMatrix(m, [x, y]);
+  return subpaths.map((sp) => ({
+    start: tp(...sp.start),
+    closed: sp.closed,
+    segs: sp.segs.map((s) => s[0] === "L" ? ["L", ...tp(s[1], s[2])] : ["C", ...tp(s[1], s[2]), ...tp(s[3], s[4]), ...tp(s[5], s[6])])
+  }));
+}
+function lineDist([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-12) return Math.hypot(px - ax, py - ay);
+  return Math.abs((px - ax) * dy - (py - ay) * dx) / len;
+}
+function flattenCubic(p0, p1, p2, p3, tol, out, depth = 0) {
+  if (depth >= 18 || Math.max(lineDist(p1, p0, p3), lineDist(p2, p0, p3)) <= tol) {
+    out.push(p3);
+    return;
+  }
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const p01 = mid(p0, p1), p12 = mid(p1, p2), p23 = mid(p2, p3);
+  const p012 = mid(p01, p12), p123 = mid(p12, p23), m = mid(p012, p123);
+  flattenCubic(p0, p01, p012, m, tol, out, depth + 1);
+  flattenCubic(m, p123, p23, p3, tol, out, depth + 1);
+}
+function flattenSubpath(sp, tol = TOLERANCE, maxPoints = MAX_SUBPATH_POINTS) {
+  const run = (t2) => {
+    const pts2 = [sp.start];
+    let cur = sp.start;
+    for (const s of sp.segs) {
+      if (s[0] === "L") {
+        cur = [s[1], s[2]];
+        pts2.push(cur);
+      } else {
+        flattenCubic(cur, [s[1], s[2]], [s[3], s[4]], [s[5], s[6]], t2, pts2);
+        cur = [s[5], s[6]];
+      }
+    }
+    if (sp.closed) {
+      const [fx, fy] = pts2[0];
+      const [lx, ly] = pts2[pts2.length - 1];
+      if (Math.hypot(fx - lx, fy - ly) > 1e-9) pts2.push([fx, fy]);
+      else pts2[pts2.length - 1] = [fx, fy];
+    }
+    return pts2;
+  };
+  let t = tol;
+  let pts = run(t);
+  for (let k = 0; pts.length > maxPoints && k < 12; k++) {
+    t *= 2;
+    pts = run(t);
+  }
+  if (pts.length > maxPoints) {
+    const step = (pts.length - 1) / (maxPoints - 1);
+    pts = Array.from({ length: maxPoints }, (_, k) => pts[Math.round(k * step)]);
+  }
+  return pts;
+}
+function viewBoxOf(node) {
+  const vb = parseNumberList(node.attrs.viewBox);
+  return vb.length === 4 && vb[2] > 0 && vb[3] > 0 ? vb : null;
+}
+function viewBoxMatrix(vb, w, h) {
+  if (!vb) return [...IDENTITY];
+  const vw = w ?? vb[2], vh = h ?? vb[3];
+  const s = Math.min(vw / vb[2], vh / vb[3]);
+  const tx = (vw - vb[2] * s) / 2 - vb[0] * s;
+  const ty = (vh - vb[3] * s) / 2 - vb[1] * s;
+  return [s, 0, 0, s, tx, ty];
+}
+function collect(root) {
+  const ids = /* @__PURE__ */ new Map();
+  const index = (n) => {
+    if (n.attrs?.id && !ids.has(n.attrs.id)) ids.set(n.attrs.id, n);
+    for (const c of n.children) index(c);
+  };
+  index(root);
+  const items = [];
+  const stats = { skipped: 0 };
+  const using = /* @__PURE__ */ new Set();
+  const shape = (node, m, style) => {
+    const a = node.attrs;
+    const num10 = (k, d = 0) => parseLength(a[k], d);
+    const name = localName(node.name);
+    if (name === "path") {
+      const parsed = parsePathData(a.d);
+      if (parsed.error) stats.skipped += parsed.subpaths.length ? 0 : 1;
+      if (parsed.subpaths.length) items.push({ kind: "path", subpaths: normalise(parsed.subpaths), m, style });
+    } else if (name === "line") {
+      items.push({ kind: "path", subpaths: [{ start: [num10("x1"), num10("y1")], segs: [["L", num10("x2"), num10("y2")]], closed: false }], m, style, open: true });
+    } else if (name === "polyline" || name === "polygon") {
+      const pts = parsePoints(a.points);
+      if (pts.length >= 2) items.push({ kind: "path", subpaths: [{ start: pts[0], segs: pts.slice(1).map((p) => ["L", p[0], p[1]]), closed: name === "polygon" }], m, style });
+    } else if (name === "rect") {
+      const w = num10("width"), h = num10("height");
+      if (!(w > 0 && h > 0)) return;
+      let rx = parseLength(a.rx, null), ry = parseLength(a.ry, null);
+      if (rx == null) rx = ry ?? 0;
+      if (ry == null) ry = rx;
+      items.push({ kind: "rect", x: num10("x"), y: num10("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
+    } else if (name === "circle") {
+      const r = num10("r");
+      if (r > 0) items.push({ kind: "ellipse", cx: num10("cx"), cy: num10("cy"), rx: r, ry: r, m, style });
+    } else if (name === "ellipse") {
+      const rx = num10("rx"), ry = num10("ry");
+      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num10("cx"), cy: num10("cy"), rx, ry, m, style });
+    }
+  };
+  const walk2 = (node, m, parentStyle, depth) => {
+    if (depth > 64) return;
+    const name = localName(node.name);
+    if (SILENT.has(name)) return;
+    if (name === "defs" || name === "symbol") return;
+    const style = inherit(parentStyle, node);
+    if (style.display === "none") return;
+    if (node.attrs["clip-path"] || node.attrs.mask || node.attrs.filter) stats.skipped++;
+    const t = parseTransform(node.attrs.transform);
+    let mm2 = node.attrs.transform ? multiply(m, t.matrix) : m;
+    if (GROUPS2.has(name)) {
+      for (const c of node.children) walk2(c, mm2, style, depth + 1);
+    } else if (name === "svg") {
+      const vb = viewBoxOf(node);
+      const x = parseLength(node.attrs.x, 0), y = parseLength(node.attrs.y, 0);
+      mm2 = multiply(multiply(mm2, translateMatrix(x, y)), viewBoxMatrix(vb, parseLength(node.attrs.width, null), parseLength(node.attrs.height, null)));
+      for (const c of node.children) walk2(c, mm2, style, depth + 1);
+    } else if (name === "use") {
+      const href = node.attrs.href ?? node.attrs["xlink:href"] ?? "";
+      const id15 = href.startsWith("#") ? href.slice(1) : null;
+      const target = id15 ? ids.get(id15) : null;
+      if (!target || using.has(id15) || using.size >= 8) {
+        stats.skipped++;
+        return;
+      }
+      using.add(id15);
+      mm2 = multiply(mm2, translateMatrix(parseLength(node.attrs.x, 0), parseLength(node.attrs.y, 0)));
+      if (localName(target.name) === "symbol") {
+        const sStyle = inherit(style, target);
+        const vb = viewBoxOf(target);
+        const sm = multiply(mm2, viewBoxMatrix(vb, parseLength(node.attrs.width, null), parseLength(node.attrs.height, null)));
+        for (const c of target.children) walk2(c, sm, sStyle, depth + 1);
+      } else {
+        walk2(target, mm2, style, depth + 1);
+      }
+      using.delete(id15);
+    } else if (SHAPES.has(name)) {
+      if (style.visibility === "hidden" || style.visibility === "collapse") return;
+      shape(node, mm2, style);
+    } else {
+      stats.skipped++;
+    }
+  };
+  const rootStyle = inherit(ROOT_STYLE, root);
+  const rootM = parseTransform(root.attrs.transform).matrix;
+  for (const c of root.children) walk2(c, rootM, rootStyle, 1);
+  return { items, skipped: stats.skipped };
+}
+function paintOf(value, current8, stats) {
+  const p = parseColor3(value);
+  if (!p || p.none) return null;
+  if (p.current) return { color: current8, alpha: 1 };
+  if (p.url) {
+    stats.skipped++;
+    const fb = p.fallback;
+    if (fb && !fb.none && !fb.url) return fb.current ? { color: current8, alpha: 1 } : fb;
+    return { color: "#888888", alpha: 1 };
+  }
+  return p;
+}
+var unit = (v) => {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+};
+function resolveStyle(style, current8, stats) {
+  const fill = paintOf(style.fill, current8, stats);
+  const sw = parseLength(style["stroke-width"], 1);
+  const stroke = sw > 0 ? paintOf(style.stroke, current8, stats) : null;
+  const fillA = fill ? fill.alpha * unit(style["fill-opacity"]) : 0;
+  const strokeA = stroke ? stroke.alpha * unit(style["stroke-opacity"]) : 0;
+  const dash = String(style["stroke-dasharray"] ?? "none").trim().toLowerCase();
+  return {
+    fill: fill?.color ?? null,
+    stroke: stroke?.color ?? null,
+    strokeWidth: sw,
+    dashed: dash !== "none" && dash !== "" && parseNumberList(dash).some((n) => n > 0),
+    opacity: Math.round(Math.max(0, Math.min(1, style.opacity * Math.max(fillA, strokeA))) * 100)
+  };
+}
+function itemSubpaths(it) {
+  if (it.kind === "rect") return rectPath(it.x, it.y, it.w, it.h, it.rx, it.ry);
+  if (it.kind === "ellipse") return ellipsePath(it.cx, it.cy, it.rx, it.ry);
+  return it.subpaths;
+}
+function boundsOf5(items) {
+  let ctrl = [Infinity, Infinity, -Infinity, -Infinity];
+  const grow = (b2, [x, y]) => {
+    b2[0] = Math.min(b2[0], x);
+    b2[1] = Math.min(b2[1], y);
+    b2[2] = Math.max(b2[2], x);
+    b2[3] = Math.max(b2[3], y);
+  };
+  const all = items.map((it) => transformSubpaths(itemSubpaths(it), it.m));
+  for (const sps of all) for (const sp of sps) {
+    grow(ctrl, sp.start);
+    for (const s of sp.segs) for (let k = 1; k < s.length; k += 2) grow(ctrl, [s[k], s[k + 1]]);
+  }
+  if (!Number.isFinite(ctrl[0])) return null;
+  const tol = Math.max(1e-6, Math.hypot(ctrl[2] - ctrl[0], ctrl[3] - ctrl[1]) / 4e3);
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const sps of all) for (const sp of sps) for (const p of flattenSubpath(sp, tol, Infinity)) grow(b, p);
+  return b;
+}
+function frameOf2(root, items) {
+  const vb = viewBoxOf(root);
+  const w = parseLength(root.attrs.width, null), h = parseLength(root.attrs.height, null);
+  if (vb) {
+    let [x, y, fw2, fh] = vb;
+    if (w > 0 && h > 0) {
+      const s = Math.min(w / fw2, h / fh);
+      const ew = w / s, eh = h / s;
+      x -= (ew - fw2) / 2;
+      y -= (eh - fh) / 2;
+      fw2 = ew;
+      fh = eh;
+    }
+    return { x, y, w: fw2, h: fh };
+  }
+  if (w > 0 && h > 0) return { x: 0, y: 0, w, h };
+  const b = boundsOf5(items);
+  if (!b) return null;
+  return { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] };
+}
+var round = (v) => Math.round(v * 100) / 100;
+function svgToElements(source, opts = {}) {
+  const text = String(source ?? "");
+  if (!text.trim()) return { error: "The SVG is empty" };
+  if (text.length > MAX_INPUT) return { error: "The SVG is over 2,000,000 characters" };
+  const parsed = parseXml(text);
+  if (parsed.error) return { error: `Not a readable SVG: ${parsed.error}` };
+  const root = parsed.root;
+  const { items, skipped: skipped2 } = collect(root);
+  const stats = { skipped: skipped2 };
+  const current8 = opts.currentColor || DEFAULT_COLOR2;
+  const title = root.children.find((c) => localName(c.name) === "title")?.text?.trim() || null;
+  if (!items.length) return { error: "The SVG has no shapes Plexus can import" };
+  const frame2 = frameOf2(root, items);
+  if (!frame2) return { error: "The SVG has no shapes Plexus can import" };
+  let fit2;
+  const box = opts.box;
+  if (box && box.width > 0 && box.height > 0) {
+    const sx = box.width / (frame2.w || 1), sy = box.height / (frame2.h || 1);
+    fit2 = [frame2.w > 0 ? sx : 1, 0, 0, frame2.h > 0 ? sy : 1, box.x - frame2.x * (frame2.w > 0 ? sx : 1), box.y - frame2.y * (frame2.h > 0 ? sy : 1)];
+    if (!(frame2.w > 0)) fit2[4] = box.x + box.width / 2 - frame2.x;
+    if (!(frame2.h > 0)) fit2[5] = box.y + box.height / 2 - frame2.y;
+  } else {
+    const size = Number.isFinite(opts.size) && opts.size > 0 ? opts.size : 400;
+    const [cx, cy] = Array.isArray(opts.center) ? opts.center : [0, 0];
+    const longer = Math.max(frame2.w, frame2.h);
+    const s = longer > 0 ? size / longer : 1;
+    fit2 = [s, 0, 0, s, cx - (frame2.x + frame2.w / 2) * s, cy - (frame2.y + frame2.h / 2) * s];
+  }
+  if (!fit2.every(Number.isFinite)) return { error: "The SVG has no usable size" };
+  const groupId = opts.groupId ?? `plxg${Math.random().toString(36).slice(2, 12)}`;
+  const groupIds = [groupId, ...opts.groupIds ?? []];
+  const frameId2 = opts.frameId ?? null;
+  const newId = opts.newId;
+  const angle = box && Number.isFinite(box.angle) ? box.angle : 0;
+  const pivot = box ? [box.x + box.width / 2, box.y + box.height / 2] : null;
+  const elements = [];
+  let points = 0;
+  let compoundFills = 0;
+  const base2 = (st, scale) => ({
+    strokeColor: st.stroke ?? "transparent",
+    backgroundColor: st.fill ?? "transparent",
+    fillStyle: "solid",
+    strokeWidth: st.stroke ? Math.max(0.5, Math.min(20, round(st.strokeWidth * scale))) : 1,
+    strokeStyle: st.dashed ? "dashed" : "solid",
+    roughness: 0,
+    opacity: st.opacity,
+    groupIds: [...groupIds],
+    frameId: frameId2
+  });
+  const push = (el) => {
+    if (angle) {
+      const xs = el.points ? el.points.map((p) => p[0]) : [0, el.width];
+      const ys = el.points ? el.points.map((p) => p[1]) : [0, el.height];
+      const c = [el.x + (Math.min(...xs) + Math.max(...xs)) / 2, el.y + (Math.min(...ys) + Math.max(...ys)) / 2];
+      const [nx, ny] = rotatePoint(c, pivot, angle);
+      el.x = round(el.x + nx - c[0]);
+      el.y = round(el.y + ny - c[1]);
+      el.angle = angle;
+    }
+    elements.push(el);
+  };
+  for (const it of items) {
+    const st = resolveStyle(it.style, current8, stats);
+    if (!st.fill && !st.stroke) continue;
+    if (st.opacity <= 0) continue;
+    const T = multiply(fit2, it.m);
+    const scale = Math.sqrt(Math.abs(T[0] * T[3] - T[1] * T[2]));
+    if (!Number.isFinite(scale) || scale === 0) continue;
+    const axis = near2(T[1], 0) && near2(T[2], 0);
+    if (axis && it.kind === "rect") {
+      const [x0, y0] = applyMatrix(T, [it.x, it.y]);
+      const [x1, y1] = applyMatrix(T, [it.x + it.w, it.y + it.h]);
+      const r = Math.min(it.rx * Math.abs(T[0]), it.ry * Math.abs(T[3]));
+      push(newElement("rectangle", {
+        ...base2(st, scale),
+        x: round(Math.min(x0, x1)),
+        y: round(Math.min(y0, y1)),
+        width: round(Math.abs(x1 - x0)),
+        height: round(Math.abs(y1 - y0)),
+        roundness: r > 0 ? { type: 3, value: round(r) } : null
+      }, { newId }));
+      points += 4;
+      continue;
+    }
+    if (axis && it.kind === "ellipse") {
+      const [x0, y0] = applyMatrix(T, [it.cx - it.rx, it.cy - it.ry]);
+      const [x1, y1] = applyMatrix(T, [it.cx + it.rx, it.cy + it.ry]);
+      push(newElement("ellipse", {
+        ...base2(st, scale),
+        x: round(Math.min(x0, x1)),
+        y: round(Math.min(y0, y1)),
+        width: round(Math.abs(x1 - x0)),
+        height: round(Math.abs(y1 - y0))
+      }, { newId }));
+      points += 4;
+      continue;
+    }
+    const sps = transformSubpaths(itemSubpaths(it), T);
+    if (st.fill && sps.length > 1) compoundFills++;
+    for (const sp of sps) {
+      const fillHere = !!st.fill && !it.open && (sp.closed || !st.stroke);
+      if (!st.stroke && !fillHere) continue;
+      const pts = flattenSubpath(fillHere && !sp.closed ? { ...sp, closed: true } : sp);
+      if (pts.length < 2) continue;
+      const [ox, oy] = pts[0];
+      if (pts.every(([x, y]) => x === ox && y === oy)) continue;
+      const rel = pts.map(([x, y]) => [round(x - ox), round(y - oy)]);
+      rel[0] = [0, 0];
+      if (fillHere) rel[rel.length - 1] = [0, 0];
+      push(newElement("line", { ...base2({ ...st, fill: fillHere ? st.fill : null }, scale), x: round(ox), y: round(oy), points: rel, roundness: null }, { newId }));
+      points += rel.length;
+      if (elements.length > MAX_ELEMENTS2) return { error: `This SVG is too detailed to import (over ${MAX_ELEMENTS2.toLocaleString("en-US")} shapes)` };
+      if (points > MAX_POINTS2) return { error: `This SVG is too detailed to import (over ${MAX_POINTS2.toLocaleString("en-US")} points)` };
+    }
+    if (elements.length > MAX_ELEMENTS2) return { error: `This SVG is too detailed to import (over ${MAX_ELEMENTS2.toLocaleString("en-US")} shapes)` };
+  }
+  if (!elements.length) return { error: "The SVG has no visible shapes" };
+  return { elements, skipped: stats.skipped, compoundFills, title, groupId };
+}
+function svgFromDataURL(url) {
+  const s = String(url ?? "");
+  const m = /^data:([^,]*?),(.*)$/s.exec(s);
+  if (!m) return null;
+  const meta = m[1].toLowerCase();
+  if (!meta.startsWith("image/svg+xml")) return null;
+  try {
+    if (/;base64$/.test(meta)) {
+      const bin = atob(m[2].replace(/\s+/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    return decodeURIComponent(m[2]);
+  } catch {
+    return null;
+  }
+}
+function svgToDataURL(svg) {
+  const bytes = new TextEncoder().encode(String(svg));
+  let bin = "";
+  for (let k = 0; k < bytes.length; k += 32768) bin += String.fromCharCode(...bytes.subarray(k, k + 32768));
+  return `data:image/svg+xml;base64,${btoa(bin)}`;
+}
+
+// src/model/icon-set.js
+var ICONS = [
+  { "n": "arrow-up", "t": "direction movement vertical upward", "d": ["m5 12 7-7 7 7", "M12 19V5"] },
+  { "n": "arrow-down", "t": "direction movement vertical downward", "d": ["M12 5v14", "m19 12-7 7-7-7"] },
+  { "n": "arrow-left", "t": "direction movement horizontal leftward", "d": ["m12 19-7-7 7-7", "M19 12H5"] },
+  { "n": "arrow-right", "t": "direction movement horizontal rightward", "d": ["M5 12h14", "m12 5 7 7-7 7"] },
+  { "n": "arrow-up-right", "t": "direction movement diagonal northeast", "d": ["M7 7h10v10", "M7 17 17 7"] },
+  { "n": "arrow-down-right", "t": "direction movement diagonal southeast", "d": ["m7 7 10 10", "M17 7v10H7"] },
+  { "n": "arrow-down-left", "t": "direction movement diagonal southwest", "d": ["M17 7 7 17", "M17 17H7V7"] },
+  { "n": "arrow-up-left", "t": "direction movement diagonal northwest", "d": ["M7 17V7h10", "M17 17 7 7"] },
+  { "n": "arrow-left-right", "t": "direction movement horizontal leftward", "d": ["M8 3 4 7l4 4", "M4 7h16", "m16 21 4-4-4-4", "M20 17H4"] },
+  { "n": "arrow-up-down", "t": "direction movement vertical upward", "d": ["m21 16-4 4-4-4", "M17 20V4", "m3 8 4-4 4 4", "M7 4v16"] },
+  { "n": "chevron-up", "t": "direction movement vertical upward", "d": ["m18 15-6-6-6 6"] },
+  { "n": "chevron-down", "t": "direction movement vertical downward", "d": ["m6 9 6 6 6-6"] },
+  { "n": "chevron-left", "t": "direction movement horizontal leftward", "d": ["m15 18-6-6 6-6"] },
+  { "n": "chevron-right", "t": "direction movement horizontal rightward", "d": ["m9 18 6-6-6-6"] },
+  { "n": "chevrons-right", "t": "direction movement horizontal rightward", "d": ["m6 17 5-5-5-5", "m13 17 5-5-5-5"] },
+  { "n": "move", "t": "arrows", "d": ["M12 2v20", "m15 19-3 3-3-3", "m19 9 3 3-3 3", "M2 12h20", "m5 9-3 3 3 3", "m9 5 3-3 3 3"] },
+  { "n": "redo", "t": "undo rerun history", "d": ["M21 7v6h-6", "M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"] },
+  { "n": "undo", "t": "redo rerun history", "d": ["M3 7v6h6", "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"] },
+  { "n": "refresh-cw", "t": "synchronize synchronise refresh reload", "d": ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"] },
+  { "n": "rotate-cw", "t": "arrow right clockwise refresh", "d": ["M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5"] },
+  { "n": "rotate-ccw", "t": "arrow left counter-clockwise restart", "d": ["M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", "M3 3v5h5"] },
+  { "n": "repeat", "t": "loop arrows", "d": ["m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3"] },
+  { "n": "shuffle", "t": "music random reorder", "d": ["m18 14 4 4-4 4", "m18 2 4 4-4 4", "M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22", "M2 6h1.972a4 4 0 0 1 3.6 2.2", "M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"] },
+  { "n": "corner-down-right", "t": "direction movement vertical downward", "d": ["m15 10 5 5-5 5", "M4 4v7a4 4 0 0 0 4 4h12"] },
+  { "n": "trending-up", "t": "diagram graph visualization data", "d": ["M16 7h6v6", "m22 7-8.5 8.5-5-5L2 17"] },
+  { "n": "trending-down", "t": "diagram graph visualization data", "d": ["M16 17h6v-6", "m22 17-8.5-8.5-5 5L2 7"] },
+  { "n": "external-link", "t": "outbound open share redirect", "d": ["M15 3h6v6", "M10 14 21 3", "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"] },
+  { "n": "git-branch", "t": "code version control vcs repository", "d": ["M15 6a9 9 0 0 0-9 9V3"], "e": [["circle", 18, 6, 3], ["circle", 6, 18, 3]] },
+  { "n": "git-merge", "t": "code version control ci/cd cicd", "d": ["M6 21V9a9 9 0 0 0 9 9"], "e": [["circle", 18, 18, 3], ["circle", 6, 6, 3]] },
+  { "n": "git-commit-horizontal", "t": "code version control waypoint stop", "d": [], "e": [["circle", 12, 12, 3], ["line", 3, 12, 9, 12], ["line", 15, 12, 21, 12]] },
+  { "n": "workflow", "t": "network nodes edges links", "d": ["M7 11v4a2 2 0 0 0 2 2h4"], "e": [["rect", 3, 3, 8, 8, 2], ["rect", 13, 13, 8, 8, 2]] },
+  { "n": "split", "t": "break disband divide separate", "d": ["M16 3h5v5", "M8 3H3v5", "M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3", "m15 9 6-6"] },
+  { "n": "circle", "t": "off zero record shape", "d": [], "e": [["circle", 12, 12, 10]] },
+  { "n": "square", "t": "stop playback music audio", "d": [], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "triangle", "t": "equilateral delta shape pyramid", "d": ["M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"] },
+  { "n": "diamond", "t": "square rectangle oblique rhombus", "d": ["M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 2.41 0 0 0-3.41 0Z"] },
+  { "n": "hexagon", "t": "shape node.js logo", "d": ["M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16"] },
+  { "n": "octagon", "t": "stop shape", "d": ["M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"] },
+  { "n": "pentagon", "t": "shape", "d": ["M10.83 2.38a2 2 0 0 1 2.34 0l8 5.74a2 2 0 0 1 .73 2.25l-3.04 9.26a2 2 0 0 1-1.9 1.37H7.04a2 2 0 0 1-1.9-1.37L2.1 10.37a2 2 0 0 1 .73-2.25z"] },
+  { "n": "star", "t": "starred featured favorite favourite", "d": ["M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"] },
+  { "n": "heart", "t": "favorite favourite like love", "d": ["M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"] },
+  { "n": "cloud", "t": "weather", "d": ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"] },
+  { "n": "shapes", "t": "triangle equilateral square circle", "d": ["M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"], "e": [["rect", 3, 14, 7, 7, 1], ["circle", 17.5, 17.5, 3.5]] },
+  { "n": "box", "t": "cube package container storage", "d": ["M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z", "m3.3 7 8.7 5 8.7-5", "M12 22V12"] },
+  { "n": "cylinder", "t": "shape elliptical geometry container", "d": ["M3 5v14a9 3 0 0 0 18 0V5"], "e": [["ellipse", 12, 5, 9, 3]] },
+  { "n": "cone", "t": "conical triangle triangular geometry", "d": ["m20.9 18.55-8-15.98a1 1 0 0 0-1.8 0l-8 15.98"], "e": [["ellipse", 12, 19, 9, 3]] },
+  { "n": "file", "t": "document", "d": ["M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", "M14 2v5a1 1 0 0 0 1 1h5"] },
+  { "n": "file-text", "t": "document text typography typesetting", "d": ["M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", "M14 2v5a1 1 0 0 0 1 1h5", "M10 9H8", "M16 13H8", "M16 17H8"] },
+  { "n": "files", "t": "multiple copy documents", "d": ["M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8", "M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z", "M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"] },
+  { "n": "folder", "t": "directory", "d": ["M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"] },
+  { "n": "folder-open", "t": "directory", "d": ["m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"] },
+  { "n": "archive", "t": "index backup box storage", "d": ["M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", "M10 12h4"], "e": [["rect", 2, 3, 20, 5, 1]] },
+  { "n": "clipboard", "t": "copy paste", "d": ["M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"], "e": [["rect", 8, 2, 8, 4, 1]] },
+  { "n": "clipboard-check", "t": "copy paste checkmark done", "d": ["M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2", "m9 14 2 2 4-4"], "e": [["rect", 8, 2, 8, 4, 1]] },
+  { "n": "clipboard-list", "t": "copy paste text typography", "d": ["M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2", "M12 11h4", "M12 16h4", "M8 11h.01", "M8 16h.01"], "e": [["rect", 8, 2, 8, 4, 1]] },
+  { "n": "book", "t": "reading paperback booklet magazine", "d": ["M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"] },
+  { "n": "book-open", "t": "reading paperback booklet magazine", "d": ["M12 5v16", "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"] },
+  { "n": "notebook", "t": "notepad notes stationery sketchbook", "d": ["M2 6h4", "M2 10h4", "M2 14h4", "M2 18h4", "M16 2v20"], "e": [["rect", 4, 2, 16, 20, 2]] },
+  { "n": "sticky-note", "t": "post-it comment annotation reaction", "d": ["M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z", "M15 3v5a1 1 0 0 0 1 1h5"] },
+  { "n": "paperclip", "t": "attachment file", "d": ["m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"] },
+  { "n": "save", "t": "floppy disk", "d": ["M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", "M7 3v4a1 1 0 0 0 1 1h7"] },
+  { "n": "download", "t": "import export save pull", "d": ["M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5"] },
+  { "n": "upload", "t": "file", "d": ["M12 3v12", "m17 8-5-5-5 5", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"] },
+  { "n": "printer", "t": "fax office device", "d": ["M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2", "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"], "e": [["rect", 6, 14, 12, 8, 1]] },
+  { "n": "scroll", "t": "paper log scripture document", "d": ["M19 17V5a2 2 0 0 0-2-2H4", "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"] },
+  { "n": "user", "t": "user people identity individual", "d": ["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"], "e": [["circle", 12, 7, 4]] },
+  { "n": "users", "t": "user people identity individual", "d": ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M16 3.128a4 4 0 0 1 0 7.744", "M22 21v-2a4 4 0 0 0-3-3.87"], "e": [["circle", 9, 7, 4]] },
+  { "n": "user-plus", "t": "user people identity individual", "d": ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"], "e": [["circle", 9, 7, 4], ["line", 19, 8, 19, 14], ["line", 22, 11, 16, 11]] },
+  { "n": "user-check", "t": "user people identity individual", "d": ["m16 11 2 2 4-4", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"], "e": [["circle", 9, 7, 4]] },
+  { "n": "contact", "t": "user person family friend", "d": ["M16 2v2", "M7 21v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2", "M8 2v2"], "e": [["circle", 12, 10, 3], ["rect", 3, 3, 18, 18, 2]] },
+  { "n": "baby", "t": "child childproof children", "d": ["M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5", "M15 12h.01", "M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1", "M9 12h.01"] },
+  { "n": "hand", "t": "wave move mouse grab", "d": ["M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2", "M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2", "M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8", "M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"] },
+  { "n": "thumbs-up", "t": "like good emotion recommend", "d": ["M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88", "M7 10v12"] },
+  { "n": "thumbs-down", "t": "dislike bad emotion", "d": ["M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88", "M17 14V2"] },
+  { "n": "mail", "t": "email message letter unread", "d": ["m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"], "e": [["rect", 2, 4, 20, 16, 2]] },
+  { "n": "message-circle", "t": "comment chat conversation dialog", "d": ["M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"] },
+  { "n": "message-square", "t": "comment chat conversation dialog", "d": ["M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"] },
+  { "n": "messages-square", "t": "comment chat conversation dialog", "d": ["M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z", "M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"] },
+  { "n": "phone", "t": "call", "d": ["M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"] },
+  { "n": "send", "t": "email message mail paper airplane", "d": ["M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z", "M20.7 3.3 9.34 14.66"] },
+  { "n": "bell", "t": "alarm notification sound reminder", "d": ["M10.268 21a2 2 0 0 0 3.464 0", "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"] },
+  { "n": "megaphone", "t": "advertisement announcement attention alert", "d": ["M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z", "M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14", "M8 6v8"] },
+  { "n": "at-sign", "t": "alphabet character text font", "d": ["M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"], "e": [["circle", 12, 12, 4]] },
+  { "n": "share-2", "t": "network connections", "d": [], "e": [["circle", 18, 5, 3], ["circle", 6, 12, 3], ["circle", 18, 19, 3], ["line", 8.59, 13.51, 15.42, 17.49], ["line", 15.41, 6.51, 8.59, 10.49]] },
+  { "n": "rss", "t": "feed subscribe news updates", "d": ["M4 11a9 9 0 0 1 9 9", "M4 4a16 16 0 0 1 16 16"], "e": [["circle", 5, 19, 1]] },
+  { "n": "inbox", "t": "email", "d": ["M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"], "e": [["polyline", "22 12 16 12 14 15 10 15 8 12 2 12"]] },
+  { "n": "reply", "t": "email", "d": ["M20 18v-2a4 4 0 0 0-4-4H4", "m9 17-5-5 5-5"] },
+  { "n": "laptop", "t": "computer screen remote", "d": ["M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z", "M20.054 15.987H3.946"] },
+  { "n": "monitor", "t": "tv computer desktop screen", "d": [], "e": [["rect", 2, 3, 20, 14, 2], ["line", 8, 21, 16, 21], ["line", 12, 17, 12, 21]] },
+  { "n": "smartphone", "t": "phone cellphone device mobile", "d": ["M12 18h.01"], "e": [["rect", 6, 2, 12, 20, 2]] },
+  { "n": "tablet", "t": "device mobile screen display", "d": [], "e": [["rect", 4, 2, 16, 20, 2], ["line", 12, 18, 12.01, 18]] },
+  { "n": "keyboard", "t": "layout spell settings mouse", "d": ["M10 8h.01", "M12 12h.01", "M14 8h.01", "M16 12h.01", "M18 8h.01", "M6 8h.01", "M7 16h10", "M8 12h.01"], "e": [["rect", 2, 4, 20, 16, 2]] },
+  { "n": "mouse", "t": "device scroll click", "d": ["M12 6v4"], "e": [["rect", 5, 2, 14, 20, 7]] },
+  { "n": "server", "t": "cloud storage", "d": [], "e": [["rect", 2, 2, 20, 8, 2], ["rect", 2, 14, 20, 8, 2], ["line", 6, 6, 6.01, 6], ["line", 6, 18, 6.01, 18]] },
+  { "n": "database", "t": "storage memory container tin", "d": ["M3 5v14a9 3 0 0 0 18 0V5", "M3 12a9 3 0 0 0 18 0"], "e": [["ellipse", 12, 5, 9, 3]] },
+  { "n": "hard-drive", "t": "computer server memory data", "d": ["M10 16h.01", "M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z", "M21.946 12.013H2.054", "M6 16h.01"] },
+  { "n": "cpu", "t": "processor cores technology computer", "d": ["M12 20v2", "M12 2v2", "M17 20v2", "M17 2v2", "M2 12h2", "M2 17h2", "M2 7h2", "M20 12h2", "M20 17h2", "M20 7h2", "M7 20v2", "M7 2v2"], "e": [["rect", 4, 4, 16, 16, 2], ["rect", 8, 8, 8, 8, 1]] },
+  { "n": "wifi", "t": "connection signal wireless network", "d": ["M12 20h.01", "M2 8.82a15 15 0 0 1 20 0", "M5 12.859a10 10 0 0 1 14 0", "M8.5 16.429a5 5 0 0 1 7 0"] },
+  { "n": "bluetooth", "t": "wireless", "d": ["m7 7 10 10-5 5V2l5 5L7 17"] },
+  { "n": "battery", "t": "power electricity energy accumulator", "d": ["M22 14v-4"], "e": [["rect", 2, 6, 16, 12, 2]] },
+  { "n": "plug", "t": "electricity energy electronics socket", "d": ["M12 22v-5", "M15 8V2", "M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z", "M9 8V2"] },
+  { "n": "camera", "t": "photography lens focus capture", "d": ["M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"], "e": [["circle", 12, 13, 3]] },
+  { "n": "headphones", "t": "music audio sound", "d": ["M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"] },
+  { "n": "tv", "t": "television stream display widescreen", "d": ["m17 2-5 5-5-5"], "e": [["rect", 2, 7, 20, 15, 2]] },
+  { "n": "router", "t": "computer server cloud", "d": ["M6.01 18H6", "M10.01 18H10", "M15 10v4", "M17.84 7.17a4 4 0 0 0-5.66 0", "M20.66 4.34a8 8 0 0 0-11.31 0"], "e": [["rect", 2, 14, 20, 8, 2]] },
+  { "n": "usb", "t": "universal serial bus controller", "d": ["M4.7 19.3 19 5", "m21 3-3 1 2 2Z", "M9.26 7.68 5 12l2 5", "m10 14 5 2 3.5-3.5", "m18 12 1-1 1 1-1 1Z"], "e": [["circle", 10, 7, 1], ["circle", 4, 20, 1]] },
+  { "n": "chart-column", "t": "diagram graph visualization data", "d": ["M3 3v16a2 2 0 0 0 2 2h16", "M18 17V9", "M13 17V5", "M8 17v-3"] },
+  { "n": "chart-bar", "t": "diagram graph visualization data", "d": ["M3 3v16a2 2 0 0 0 2 2h16", "M7 16h8", "M7 11h12", "M7 6h3"] },
+  { "n": "chart-line", "t": "diagram graph visualization data", "d": ["M3 3v16a2 2 0 0 0 2 2h16", "m19 9-5 5-4-4-3 3"] },
+  { "n": "chart-pie", "t": "diagram graph visualization data", "d": ["M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z", "M21.21 15.89A10 10 0 1 1 8 2.83"] },
+  { "n": "chart-area", "t": "diagram graph visualization data", "d": ["M3 3v16a2 2 0 0 0 2 2h16", "M7 11.207a.5.5 0 0 1 .146-.353l2-2a.5.5 0 0 1 .708 0l3.292 3.292a.5.5 0 0 0 .708 0l4.292-4.292a.5.5 0 0 1 .854.353V16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"] },
+  { "n": "chart-scatter", "t": "diagram graph visualization data", "d": ["M3 3v16a2 2 0 0 0 2 2h16"], "e": [["circle", 7.5, 7.5, 0.5, 1], ["circle", 18.5, 5.5, 0.5, 1], ["circle", 11.5, 11.5, 0.5, 1], ["circle", 7.5, 16.5, 0.5, 1], ["circle", 17.5, 14.5, 0.5, 1]] },
+  { "n": "chart-gantt", "t": "diagram graph visualization data", "d": ["M10 6h8", "M12 16h6", "M3 3v16a2 2 0 0 0 2 2h16", "M8 11h7"] },
+  { "n": "activity", "t": "pulse action motion movement", "d": ["M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"] },
+  { "n": "gauge", "t": "dashboard dial meter speed", "d": ["m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0"] },
+  { "n": "table", "t": "spreadsheet grid csv xls", "d": ["M12 3v18", "M3 9h18", "M3 15h18"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "kanban", "t": "projects manage overview board", "d": ["M5 3v14", "M12 3v8", "M19 3v18"] },
+  { "n": "layout-grid", "t": "app home start apps", "d": [], "e": [["rect", 3, 3, 7, 7, 1], ["rect", 14, 3, 7, 7, 1], ["rect", 14, 14, 7, 7, 1], ["rect", 3, 14, 7, 7, 1]] },
+  { "n": "layout-dashboard", "t": "masonry brick", "d": [], "e": [["rect", 3, 3, 7, 9, 1], ["rect", 14, 3, 7, 5, 1], ["rect", 14, 12, 7, 9, 1], ["rect", 3, 16, 7, 5, 1]] },
+  { "n": "sigma", "t": "alphabet character text font", "d": ["M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"] },
+  { "n": "percent", "t": "discount sale offer deal", "d": [], "e": [["line", 19, 5, 5, 19], ["circle", 6.5, 6.5, 2.5], ["circle", 17.5, 17.5, 2.5]] },
+  { "n": "calculator", "t": "count calculating machine budget", "d": ["M16 10h.01", "M12 10h.01", "M8 10h.01", "M12 14h.01", "M8 14h.01", "M12 18h.01", "M8 18h.01"], "e": [["rect", 4, 2, 16, 20, 2], ["line", 8, 6, 16, 6], ["line", 16, 14, 16, 18]] },
+  { "n": "wrench", "t": "account settings spanner diy", "d": ["M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"] },
+  { "n": "hammer", "t": "mallet nails diy toolbox", "d": ["m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9", "m18 15 4-4", "m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"] },
+  { "n": "settings", "t": "cog cogwheel gear pinion", "d": ["M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"], "e": [["circle", 12, 12, 3]] },
+  { "n": "cog", "t": "cog cogwheel gear pinion", "d": ["M11 10.27 7 3.34", "m11 13.73-4 6.93", "M12 22v-2", "M12 2v2", "M14 12h8", "m17 20.66-1-1.73", "m17 3.34-1 1.73", "M2 12h2", "m20.66 17-1.73-1", "m20.66 7-1.73 1", "m3.34 17 1.73-1", "m3.34 7 1.73 1"], "e": [["circle", 12, 12, 2], ["circle", 12, 12, 8]] },
+  { "n": "scissors", "t": "cut snip chop stationery", "d": ["M8.12 8.12 12 12", "M20 4 8.12 15.88", "M14.8 14.8 20 20"], "e": [["circle", 6, 6, 3], ["circle", 6, 18, 3]] },
+  { "n": "ruler", "t": "measurements centimeters cm millimeters", "d": ["M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z", "m14.5 12.5 2-2", "m11.5 9.5 2-2", "m8.5 6.5 2-2", "m17.5 15.5 2-2"] },
+  { "n": "pencil", "t": "edit modify update revise", "d": ["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4"] },
+  { "n": "pen", "t": "edit modify update revise", "d": ["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"] },
+  { "n": "paintbrush", "t": "brush paintbrush design color", "d": ["m14.622 17.897-10.68-2.913", "M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z", "M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"] },
+  { "n": "eraser", "t": "minus remove delete cancel", "d": ["M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21", "m5.082 11.09 8.828 8.828"] },
+  { "n": "search", "t": "search magnifier scan scanning", "d": ["m21 21-4.34-4.34"], "e": [["circle", 11, 11, 8]] },
+  { "n": "zoom-in", "t": "plus add new create", "d": [], "e": [["circle", 11, 11, 8], ["line", 21, 21, 16.65, 16.65], ["line", 11, 8, 11, 14], ["line", 8, 11, 14, 11]] },
+  { "n": "zoom-out", "t": "minus remove delete cancel", "d": [], "e": [["circle", 11, 11, 8], ["line", 21, 21, 16.65, 16.65], ["line", 8, 11, 14, 11]] },
+  { "n": "key", "t": "key password security secure", "d": ["m2 21 9.6-9.6", "m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19"], "e": [["circle", 15.5, 7.5, 5.5]] },
+  { "n": "lock", "t": "lock padlock private privacy", "d": ["M7 11V7a5 5 0 0 1 10 0v4"], "e": [["rect", 3, 11, 18, 11, 2]] },
+  { "n": "lock-open", "t": "lock padlock private privacy", "d": ["M7 11V7a5 5 0 0 1 9.9-1"], "e": [["rect", 3, 11, 18, 11, 2]] },
+  { "n": "shield", "t": "shield privacy safeguard security", "d": ["M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"] },
+  { "n": "shield-check", "t": "shield privacy safeguard security", "d": ["M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z", "m9 12 2 2 4-4"] },
+  { "n": "magnet", "t": "horseshoe lock science snap", "d": ["m12 15 4 4", "M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z", "m5 8 4 4"] },
+  { "n": "flask-conical", "t": "beaker erlenmeyer lab chemistry", "d": ["M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2", "M6.453 15h11.094", "M8.5 2h7"] },
+  { "n": "microscope", "t": "medical education science imaging", "d": ["M6 18h8", "M3 22h18", "M14 22a7 7 0 1 0 0-14h-1", "M9 14h2", "M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z", "M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"] },
+  { "n": "thermometer", "t": "temperature celsius fahrenheit weather", "d": ["M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0"] },
+  { "n": "test-tube", "t": "tube vial phial flask", "d": ["M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5V2", "M8.5 2h7", "M14.5 16h-5"] },
+  { "n": "pipette", "t": "eye dropper color picker lab chemistry", "d": ["m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12", "m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z", "m2 22 .414-.414"] },
+  { "n": "factory", "t": "building business energy industry", "d": ["M12 16h.01", "M16 16h.01", "M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z", "M8 16h.01"] },
+  { "n": "truck", "t": "delivery van shipping haulage", "d": ["M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2", "M15 18H9", "M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"], "e": [["circle", 17, 18, 2], ["circle", 7, 18, 2]] },
+  { "n": "package", "t": "box container storage sealed", "d": ["M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z", "M12 22V12", "m7.5 4.27 9 5.15"], "e": [["polyline", "3.29 7 12 12 20.71 7"]] },
+  { "n": "forklift", "t": "machinery industrial warehouse lifting", "d": ["M12 12H5a2 2 0 0 0-2 2v5", "M15 19h7", "M16 19V2", "M6 12V7a2 2 0 0 1 2-2h2.172a2 2 0 0 1 1.414.586l3.828 3.828A2 2 0 0 1 16 10.828", "M7 19h4"], "e": [["circle", 13, 19, 2], ["circle", 5, 19, 2]] },
+  { "n": "warehouse", "t": "storage storehouse depot depository", "d": ["M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11", "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z", "M6 13h12", "M6 17h12"] },
+  { "n": "construction", "t": "roadwork maintenance blockade barricade", "d": ["M17 14v7", "M7 14v7", "M17 3v3", "M7 3v3", "M10 14 2.3 6.3", "m14 6 7.7 7.7", "m8 6 8 8"], "e": [["rect", 2, 6, 20, 8, 1]] },
+  { "n": "drill", "t": "power bit head hole", "d": ["M10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z", "M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1l-.81 3.242a1 1 0 0 1-.97.758H8", "M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3", "M18 6h4", "m5 10-2 8", "m7 18 2-8"] },
+  { "n": "sun", "t": "brightness weather light summer", "d": ["M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41", "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41"], "e": [["circle", 12, 12, 4]] },
+  { "n": "moon", "t": "dark night", "d": ["M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"] },
+  { "n": "cloud-rain", "t": "weather rainfall", "d": ["M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M16 14v6", "M8 14v6", "M12 16v6"] },
+  { "n": "snowflake", "t": "cold weather freeze snow", "d": ["m10 20-1.25-2.5L6 18", "M10 4 8.75 6.5 6 6", "m14 20 1.25-2.5L18 18", "m14 4 1.25 2.5L18 6", "m17 21-3-6h-4", "m17 3-3 6 1.5 3", "M2 12h6.5L10 9", "m20 10-1.5 2 1.5 2", "M22 12h-6.5L14 15", "m4 10 1.5 2L4 14", "m7 21 3-6-1.5-3", "m7 3 3 6h4"] },
+  { "n": "droplet", "t": "water weather liquid fluid", "d": ["M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"] },
+  { "n": "droplets", "t": "water weather liquid fluid", "d": ["M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05", "M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"] },
+  { "n": "flame", "t": "heat burn light glow", "d": ["M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"] },
+  { "n": "leaf", "t": "sustainability nature energy plant", "d": ["M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20", "M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"] },
+  { "n": "tree-pine", "t": "tree pine forest park", "d": ["m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7z", "M12 22v-3"] },
+  { "n": "trees", "t": "tree forest park nature", "d": ["M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0", "M7 16v6", "M13 19v3", "M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"] },
+  { "n": "flower", "t": "sustainability nature plant spring", "d": ["M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5", "M12 7.5V9", "M7.5 12H9", "M16.5 12H15", "M12 16.5V15", "m8 8 1.88 1.88", "M14.12 9.88 16 8", "m8 16 1.88-1.88", "M14.12 14.12 16 16"], "e": [["circle", 12, 12, 3]] },
+  { "n": "mountain", "t": "climb hike rock", "d": ["m8 3 4 8 5-5 5 15H2z"] },
+  { "n": "wind", "t": "weather air blow", "d": ["M12.8 19.6A2 2 0 1 0 14 16H2", "M17.5 8a2.5 2.5 0 1 1 2 4H2", "M9.8 4.4A2 2 0 1 1 11 8H2"] },
+  { "n": "zap", "t": "flash camera lightning electricity", "d": ["M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"] },
+  { "n": "sprout", "t": "eco green growth leaf", "d": ["M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3", "M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4", "M5 21h14"] },
+  { "n": "bug", "t": "issue error defect testing", "d": ["M12 20v-9", "M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z", "M14.12 3.88 16 2", "M21 21a4 4 0 0 0-3.81-4", "M21 5a4 4 0 0 1-3.55 3.97", "M22 13h-4", "M3 21a4 4 0 0 1 3.81-4", "M3 5a4 4 0 0 0 3.55 3.97", "M6 13H2", "m8 2 1.88 1.88", "M9 7.13V6a3 3 0 1 1 6 0v1.13"] },
+  { "n": "apple", "t": "fruit food healthy snack", "d": ["M12 6.528V3a1 1 0 0 1 1-1", "M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21"] },
+  { "n": "wheat", "t": "corn cereal grain gluten", "d": ["M2 22 16 8", "M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94", "M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94", "M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94", "M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4", "M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0", "M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0", "M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0"] },
+  { "n": "fish", "t": "dish restaurant course meal", "d": ["M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6", "M18 12v.5", "M16 17.93a9.77 9.77 0 0 1 0-11.86", "M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33", "M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4", "m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"] },
+  { "n": "bird", "t": "peace freedom wing avian", "d": ["M16 7h.01", "M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20", "m20 7 2 .5-2 .5", "M10 18v3", "M14 17.75V21", "M7 18a6 6 0 0 0 3.84-10.61"] },
+  { "n": "cat", "t": "animal pet kitten feline", "d": ["M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5", "M8 14v.5", "M16 14v.5", "M11.25 16.25h1.5L12 17z"] },
+  { "n": "dog", "t": "animal pet puppy hound", "d": ["M11.25 16.25h1.5L12 17z", "M16 14v.5", "M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309", "M8 14v.5", "M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5"] },
+  { "n": "plus", "t": "plus add new create", "d": ["M5 12h14", "M12 5v14"] },
+  { "n": "minus", "t": "minus remove delete cancel", "d": ["M5 12h14"] },
+  { "n": "x", "t": "alphabet character text font", "d": ["M18 6 6 18", "m6 6 12 12"] },
+  { "n": "check", "t": "checkmark done completed finished", "d": ["M20 6 9 17l-5-5"] },
+  { "n": "equal", "t": "calculate math operator assignment", "d": [], "e": [["line", 5, 9, 19, 9], ["line", 5, 15, 19, 15]] },
+  { "n": "divide", "t": "calculate math division operator", "d": [], "e": [["circle", 12, 6, 1], ["line", 5, 12, 19, 12], ["circle", 12, 18, 1]] },
+  { "n": "hash", "t": "hashtag number pound", "d": [], "e": [["line", 4, 9, 20, 9], ["line", 4, 15, 20, 15], ["line", 10, 3, 8, 21], ["line", 16, 3, 14, 21]] },
+  { "n": "asterisk", "t": "symbol mark pointer pencil", "d": ["M12 5v14", "m18.065 8.496-12.125 7", "m5.94 8.504 12.125 7"] },
+  { "n": "infinity", "t": "unlimited forever loop math", "d": ["M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"] },
+  { "n": "dollar-sign", "t": "currency money cash banknote", "d": ["M12 3v18", "M17 5H9.5a1 1 0 0 0 0 7h5a1 1 0 0 1 0 7H6"] },
+  { "n": "euro", "t": "currency money cash banknote", "d": ["M4 10h12", "M4 14h9", "M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"] },
+  { "n": "globe", "t": "world browser language translate", "d": ["M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", "M2 12h20"], "e": [["circle", 12, 12, 10]] },
+  { "n": "map-pin", "t": "location waypoint marker drop", "d": ["M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"], "e": [["circle", 12, 10, 3]] },
+  { "n": "map", "t": "location navigation travel", "d": ["M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z", "M15 5.764v15", "M9 3.236v15"] },
+  { "n": "compass", "t": "direction north east south", "d": ["m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"], "e": [["circle", 12, 12, 10]] },
+  { "n": "navigation", "t": "location travel", "d": ["M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"] },
+  { "n": "flag", "t": "report marker notification warning", "d": ["M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"] },
+  { "n": "bookmark", "t": "save favorite favourite mark", "d": ["M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"] },
+  { "n": "tag", "t": "label badge ticket mark", "d": ["M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"], "e": [["circle", 7.5, 7.5, 0.5, 1]] },
+  { "n": "award", "t": "achievement badge rosette prize", "d": ["m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"], "e": [["circle", 12, 8, 6]] },
+  { "n": "trophy", "t": "prize sports winner achievement", "d": ["M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2", "M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2", "M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3", "M4 22h16", "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z", "M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"] },
+  { "n": "crown", "t": "diadem tiara circlet corona", "d": ["M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z", "M5 21h14"] },
+  { "n": "gift", "t": "present box birthday party", "d": ["M12 7v14", "M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8", "M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"], "e": [["rect", 3, 7, 18, 4, 1]] },
+  { "n": "lightbulb", "t": "idea bright lights suggest", "d": ["M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5", "M9 18h6", "M10 22h4"] },
+  { "n": "puzzle", "t": "component module part piece", "d": ["M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"] },
+  { "n": "target", "t": "logo bullseye deadline projects", "d": [], "e": [["circle", 12, 12, 10], ["circle", 12, 12, 6], ["circle", 12, 12, 2]] },
+  { "n": "crosshair", "t": "aim target", "d": [], "e": [["circle", 12, 12, 10], ["line", 22, 12, 18, 12], ["line", 6, 12, 2, 12], ["line", 12, 6, 12, 2], ["line", 12, 22, 12, 18]] },
+  { "n": "anchor", "t": "ship", "d": ["M12 6v16", "m19 13 2-1a9 9 0 0 1-18 0l2 1", "M9 11h6"], "e": [["circle", 12, 4, 2]] },
+  { "n": "house", "t": "home living building residence", "d": ["M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"] },
+  { "n": "building", "t": "organisation organization", "d": ["M12 10h.01", "M12 14h.01", "M12 6h.01", "M16 10h.01", "M16 14h.01", "M16 6h.01", "M8 10h.01", "M8 14h.01", "M8 6h.01", "M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"], "e": [["rect", 4, 2, 16, 20, 2]] },
+  { "n": "school", "t": "building education childhood university", "d": ["M14 21v-3a2 2 0 0 0-4 0v3", "M18 4.933V21", "m4 6 7.106-3.79a2 2 0 0 1 1.788 0L20 6", "m6 11-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11", "M6 4.933V21"], "e": [["circle", 12, 9, 2]] },
+  { "n": "hospital", "t": "infirmary sanatorium healthcare doctor", "d": ["M12 7v4", "M14 21v-3a2 2 0 0 0-4 0v3", "M14 9h-4", "M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2", "M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16"] },
+  { "n": "landmark", "t": "bank building capitol finance", "d": ["M10 18v-7", "M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z", "M14 18v-7", "M18 18v-7", "M3 22h18", "M6 18v-7"] },
+  { "n": "store", "t": "shop supermarket stand boutique", "d": ["M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5", "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244", "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"] },
+  { "n": "link", "t": "chain url www http", "d": ["m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13", "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11", "m9 15 6-6"] },
+  { "n": "code", "t": "coding programming development developer", "d": ["m16 18 6-6-6-6", "m8 6-6 6 6 6"] },
+  { "n": "terminal", "t": "coding programming development developer", "d": ["M12 19h8", "m4 17 6-6-6-6"] },
+  { "n": "braces", "t": "json code token curly brackets", "d": ["M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1", "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"] },
+  { "n": "brain", "t": "medical mind mental intellect", "d": ["M12 18V5", "M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4", "M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294", "M17.996 5.125a4 4 0 0 1 2.526 5.77", "M18 18a4 4 0 0 0 2-7.465", "M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517", "M6 18a4 4 0 0 1-2-7.465", "M6.004 5.125a4 4 0 0 0-2.526 5.77"] },
+  { "n": "atom", "t": "atomic nuclear physics particle", "d": ["M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5", "M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5"], "e": [["circle", 12, 12, 1]] },
+  { "n": "dna", "t": "gene gmo helix heredity", "d": ["m10 16 1.5 1.5", "m14 8-1.5-1.5", "M15 2c-1.798 1.998-2.518 3.995-2.807 5.993", "m16.5 10.5 1 1", "m17 6-2.891-2.891", "M2 15c6.667-6 13.333 0 20-6", "m20 9 .891.891", "M3.109 14.109 4 15", "m6.5 12.5 1 1", "m7 18 2.891 2.891", "M9 22c1.798-1.998 2.518-3.995 2.807-5.993"] },
+  { "n": "recycle", "t": "sustainability salvage arrows", "d": ["M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.79 1.79 0 0 1-.004-1.784L7.196 9.5", "M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.78 1.78 0 0 0 0-1.775l-1.226-2.12", "m14 16-3 3 3 3", "M8.293 13.596 7.196 9.5 3.1 10.598", "m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.78 1.78 0 0 1 1.546.888l3.943 6.843", "m13.378 9.633 4.096 1.098 1.097-4.096"] },
+  { "n": "biohazard", "t": "fallout waste biology chemistry", "d": ["M6.7 3.4c-.9 2.5 0 5.2 2.2 6.7C6.5 9 3.7 9.6 2 11.6", "m8.9 10.1 1.4.8", "M17.3 3.4c.9 2.5 0 5.2-2.2 6.7 2.4-1.2 5.2-.6 6.9 1.5", "m15.1 10.1-1.4.8", "M16.7 20.8c-2.6-.4-4.6-2.6-4.7-5.3-.2 2.6-2.1 4.8-4.7 5.2", "M12 13.9v1.6", "M13.5 5.4q-1.5-.3-3 0", "M17 16.4c.7-.7 1.2-1.6 1.5-2.5", "M5.5 13.9c.3.9.8 1.8 1.5 2.5"], "e": [["circle", 12, 11.9, 2]] },
+  { "n": "radiation", "t": "radioactive nuclear fallout waste", "d": ["M12 12h.01", "M14 15.464a4 4 0 0 1-4 0l-2.472 4.282a1 1 0 0 0 .465 1.416 10 10 0 0 0 8.014 0 1 1 0 0 0 .465-1.416z", "M16 12a4 4 0 0 0-2-3.464l2.472-4.282a1 1 0 0 1 1.46-.305 10 10 0 0 1 4.006 6.94A1 1 0 0 1 21 12z", "M8 12a4 4 0 0 1 2-3.464L7.528 4.254a1 1 0 0 0-1.46-.305 10 10 0 0 0-4.006 6.94A1 1 0 0 0 3 12z"] },
+  { "n": "skull", "t": "death danger bone", "d": ["m12.5 17-.5-1-.5 1z", "M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"], "e": [["circle", 15, 12, 1], ["circle", 9, 12, 1]] },
+  { "n": "footprints", "t": "steps walking foot feet", "d": ["M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0", "M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0", "M16 17h4", "M4 13h4"] },
+  { "n": "info", "t": "alphabet character text font", "d": ["M12 16v-4", "M12 8h.01"], "e": [["circle", 12, 12, 10]] },
+  { "n": "circle-check", "t": "checkmark done completed finished", "d": ["m16 9-5.5 5.5L8 12"], "e": [["circle", 12, 12, 10]] },
+  { "n": "circle-x", "t": "x remove delete cancel", "d": ["m15 9-6 6", "m9 9 6 6"], "e": [["circle", 12, 12, 10]] },
+  { "n": "ban", "t": "cancel no stop forbidden", "d": ["M4.929 4.929 19.07 19.071"], "e": [["circle", 12, 12, 10]] },
+  { "n": "loader", "t": "loading wait busy progress", "d": ["M12 2v4", "m16.2 7.8 2.9-2.9", "M18 12h4", "m16.2 16.2 2.9 2.9", "M12 18v4", "m4.9 19.1 2.9-2.9", "M2 12h4", "m4.9 4.9 2.9 2.9"] },
+  { "n": "hourglass", "t": "clock time hour minute", "d": ["M5 22h14", "M5 2h14", "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22", "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"] },
+  { "n": "clock", "t": "clock time hour minute", "d": ["M12 6v6l4 2"], "e": [["circle", 12, 12, 10]] },
+  { "n": "timer", "t": "clock time hour minute", "d": [], "e": [["line", 10, 2, 14, 2], ["line", 12, 14, 15, 11], ["circle", 12, 14, 8]] },
+  { "n": "alarm-clock", "t": "clock time hour minute", "d": ["M12 9v4l2 2", "M5 3 2 6", "m22 6-3-3", "M6.38 18.7 4 21", "M17.64 18.67 20 21"], "e": [["circle", 12, 13, 8]] },
+  { "n": "calendar", "t": "day date month year", "d": ["M8 2v3", "M16 2v3", "M3 9h18"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "calendar-days", "t": "day date month year", "d": ["M8 2v3", "M16 2v3", "M3 9h18", "M8 13h.01", "M12 13h.01", "M16 13h.01", "M8 17h.01", "M12 17h.01", "M16 17h.01"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "eye", "t": "view watch see show", "d": ["M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"], "e": [["circle", 12, 12, 3]] },
+  { "n": "eye-off", "t": "view watch see show", "d": ["M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49", "M14.084 14.158a3 3 0 0 1-4.242-4.242", "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143", "m2 2 20 20"] },
+  { "n": "power", "t": "on off device switch", "d": ["M12 2v10", "M18.4 6.6a9 9 0 1 1-12.77.04"] },
+  { "n": "circle-dot", "t": "pending progress issue code", "d": [], "e": [["circle", 12, 12, 1], ["circle", 12, 12, 10]] },
+  { "n": "check-check", "t": "checkmark done completed finished", "d": ["M18 6 7 17l-5-5", "m22 10-7.5 7.5L13 16"] },
+  { "n": "list", "t": "text typography typesetting formatting", "d": ["M3 5h.01", "M3 12h.01", "M3 19h.01", "M8 5h13", "M8 12h13", "M8 19h13"] },
+  { "n": "list-checks", "t": "text typography typesetting formatting", "d": ["M13 5h8", "M13 12h8", "M13 19h8", "m3 17 2 2 4-4", "m3 7 2 2 4-4"] },
+  { "n": "list-ordered", "t": "text typography typesetting formatting", "d": ["M11 5h10", "M11 12h10", "M11 19h10", "M4 4h1v5", "M4 9h2", "M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"] },
+  { "n": "list-todo", "t": "text typography typesetting formatting", "d": ["M13 5h8", "M13 12h8", "M13 19h8", "m3 17 2 2 4-4"], "e": [["rect", 3, 4, 6, 6, 1]] },
+  { "n": "square-check", "t": "checkmark done completed finished", "d": ["m16 9-5.5 5.5L8 12"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "play", "t": "start run running execute", "d": ["M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"] },
+  { "n": "pause", "t": "suspend hold halt wait", "d": [], "e": [["rect", 14, 3, 5, 18, 1], ["rect", 5, 3, 5, 18, 1]] },
+  { "n": "skip-forward", "t": "arrow skip next music", "d": ["M21 4v16", "M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"] },
+  { "n": "skip-back", "t": "arrow previous music", "d": ["M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z", "M3 20V4"] },
+  { "n": "volume-2", "t": "music sound mute speaker", "d": ["M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z", "M16 9a5 5 0 0 1 0 6", "M19.364 18.364a9 9 0 0 0 0-12.728"] },
+  { "n": "volume-x", "t": "music sound mute speaker", "d": ["M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z", "m16.5 14.5 5-5", "m16.5 9.5 5 5"] },
+  { "n": "mic", "t": "record sound listen radio", "d": ["M12 19v3", "M19 10v2a7 7 0 0 1-14 0v-2"], "e": [["rect", 9, 2, 6, 13, 3]] },
+  { "n": "video", "t": "camera movie film recording", "d": ["m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"], "e": [["rect", 2, 6, 14, 12, 2]] },
+  { "n": "image", "t": "picture photo", "d": ["m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"], "e": [["rect", 3, 3, 18, 18, 2], ["circle", 9, 9, 2]] },
+  { "n": "film", "t": "movie video reel camera", "d": ["M7 3v18", "M3 7.5h4", "M3 12h18", "M3 16.5h4", "M17 3v18", "M17 7.5h4", "M17 16.5h4"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "radio", "t": "signal broadcast connectivity live", "d": ["M16.247 7.761a6 6 0 0 1 0 8.478", "M19.075 4.933a10 10 0 0 1 0 14.134", "M4.925 19.067a10 10 0 0 1 0-14.134", "M7.753 16.239a6 6 0 0 1 0-8.478"], "e": [["circle", 12, 12, 2]] },
+  { "n": "cast", "t": "stream streaming screen display", "d": ["M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6", "M2 12a9 9 0 0 1 8 8", "M2 16a5 5 0 0 1 4 4"], "e": [["line", 2, 20, 2.01, 20]] },
+  { "n": "shopping-cart", "t": "trolley cart basket e-commerce", "d": ["m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18", "M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"], "e": [["circle", 18, 20, 2], ["circle", 8, 20, 2]] },
+  { "n": "credit-card", "t": "bank purchase payment cc", "d": ["M6 14h2"], "e": [["rect", 2, 5, 20, 14, 2], ["line", 2, 10, 22, 10]] },
+  { "n": "wallet", "t": "money finance pocket budget", "d": ["M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1", "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"] },
+  { "n": "banknote", "t": "currency money payment bill", "d": ["M6 12h.01M18 12h.01"], "e": [["rect", 2, 6, 20, 12, 2], ["circle", 12, 12, 2]] },
+  { "n": "receipt", "t": "bill voucher slip check", "d": ["M12 17V7", "M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8", "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"] },
+  { "n": "coffee", "t": "drink cup mug tea", "d": ["M10 2v2", "M14 2v2", "M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1", "M6 2v2"] },
+  { "n": "utensils", "t": "fork knife cutlery flatware", "d": ["M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2", "M7 2v20", "M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"] },
+  { "n": "pizza", "t": "pie quiche food", "d": ["m12 14-1 1", "m13.75 18.25-1.25 1.42", "M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12", "M18.8 9.3a1 1 0 0 0 2.1 7.7", "M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z"] },
+  { "n": "car", "t": "vehicle drive trip journey", "d": ["M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2", "M9 17h6"], "e": [["circle", 7, 17, 2], ["circle", 17, 17, 2]] },
+  { "n": "bus", "t": "bus vehicle transport trip", "d": ["M8 6v6", "M15 6v6", "M2 12h19.6", "M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3", "M9 18h5"], "e": [["circle", 7, 18, 2], ["circle", 16, 18, 2]] },
+  { "n": "plane", "t": "plane trip airplane", "d": ["M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"] },
+  { "n": "ship", "t": "boat knots nautical mile maritime", "d": ["M12 2v2", "M12 9.189V13", "M19 12V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6", "M19.38 19A11.6 11.6 0 0 0 21 13l-8.188-3.639a2 2 0 0 0-1.624 0L3 13.001a11.6 11.6 0 0 0 2.81 7.76", "M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"] },
+  { "n": "train-front", "t": "railway metro subway underground", "d": ["M8 3.1V7a4 4 0 0 0 8 0V3.1", "m9 15-1-1", "m15 15 1-1", "M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z", "m8 19-2 3", "m16 19 2 3"] },
+  { "n": "rocket", "t": "release boost launch space", "d": ["M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5", "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09", "M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z", "M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"] },
+  { "n": "umbrella", "t": "rain weather insurance coverage", "d": ["M12 13v7a2 2 0 0 0 4 0", "M12 2v2", "M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z"] },
+  { "n": "glasses", "t": "glasses spectacles", "d": ["M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2", "M2.5 13 5 7c.7-1.3 1.4-2 3-2", "M21.5 13 19 7c-.7-1.3-1.5-2-3-2"], "e": [["circle", 6, 15, 4], ["circle", 18, 15, 4]] },
+  { "n": "shirt", "t": "t-shirt shopping store clothing", "d": ["M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"] },
+  { "n": "graduation-cap", "t": "school university learn study", "d": ["M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z", "M22 10v6", "M6 12.5V16a6 3 0 0 0 12 0v-3.5"] },
+  { "n": "briefcase", "t": "work bag baggage folder", "d": ["M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"], "e": [["rect", 2, 6, 20, 14, 2]] },
+  { "n": "stethoscope", "t": "phonendoscope medical heart lungs", "d": ["M11 2v2", "M5 2v2", "M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1", "M8 15a6 6 0 0 0 12 0v-3"], "e": [["circle", 20, 10, 2]] },
+  { "n": "pill", "t": "medicine medication drug prescription", "d": ["m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7", "m8.5 8.5 7 7"] },
+  { "n": "syringe", "t": "medicine medical needle pump", "d": ["m18 2 4 4", "m17 7 3-3", "M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5", "m9 11 4 4", "m5 19-3 3", "m14 4 6 6"] },
+  { "n": "heart-pulse", "t": "heartbeat pulse health medical", "d": ["M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5", "M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"] },
+  { "n": "cross", "t": "healthcare first aid", "d": ["M4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h4a1 1 0 0 1 1 1v4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a1 1 0 0 1 1-1h4a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-4a1 1 0 0 1-1-1V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4a1 1 0 0 1-1 1z"] },
+  { "n": "bandage", "t": "plaster band-aid first aid medical", "d": ["M10 10.01h.01", "M10 14.01h.01", "M14 10.01h.01", "M14 14.01h.01", "M18 6v12", "M6 6v12"], "e": [["rect", 2, 6, 20, 12, 2]] },
+  { "n": "quote", "t": "quotation", "d": ["M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z", "M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"] },
+  { "n": "type", "t": "alphabet character text font", "d": ["M12 4v16", "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", "M9 20h6"] },
+  { "n": "italic", "t": "alphabet character text font", "d": [], "e": [["line", 19, 4, 10, 4], ["line", 14, 20, 5, 20], ["line", 15, 4, 9, 20]] },
+  { "n": "underline", "t": "alphabet character text font", "d": ["M6 4v6a6 6 0 0 0 12 0V4"], "e": [["line", 4, 20, 20, 20]] },
+  { "n": "menu", "t": "bars navigation hamburger options", "d": ["M4 5h16", "M4 12h16", "M4 19h16"] },
+  { "n": "sliders-horizontal", "t": "settings filters controls", "d": ["M10 5H3", "M12 19H3", "M14 3v4", "M16 17v4", "M21 12h-9", "M21 19h-5", "M21 5h-7", "M8 10v4", "M8 12H3"] },
+  { "n": "toggle-left", "t": "position placement left left edge", "d": [], "e": [["circle", 9, 12, 3], ["rect", 2, 5, 20, 14, 7]] },
+  { "n": "log-in", "t": "sign in arrow enter auth", "d": ["m10 17 5-5-5-5", "M15 12H3", "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"] },
+  { "n": "log-out", "t": "sign out arrow exit auth", "d": ["m16 17 5-5-5-5", "M21 12H9", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"] },
+  { "n": "copy", "t": "clone duplicate multiple", "d": ["M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"], "e": [["rect", 8, 8, 14, 14, 2]] },
+  { "n": "maximize", "t": "fullscreen expand unfold dashed", "d": ["M8 3H5a2 2 0 0 0-2 2v3", "M21 8V5a2 2 0 0 0-2-2h-3", "M3 16v3a2 2 0 0 0 2 2h3", "M16 21h3a2 2 0 0 0 2-2v-3"] },
+  { "n": "minimize", "t": "collapse fold exit fullscreen close", "d": ["M8 3v3a2 2 0 0 1-2 2H3", "M21 8h-3a2 2 0 0 1-2-2V3", "M3 16h3a2 2 0 0 1 2 2v3", "M16 21v-3a2 2 0 0 1 2-2h3"] },
+  { "n": "layers", "t": "stack pile pages sheets", "d": ["M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z", "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12", "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"] },
+  { "n": "frame", "t": "logo design tool", "d": [], "e": [["line", 22, 6, 2, 6], ["line", 22, 18, 2, 18], ["line", 6, 2, 6, 22], ["line", 18, 2, 18, 22]] },
+  { "n": "grid-3x3", "t": "table rows columns", "d": ["M3 9h18", "M3 15h18", "M9 3v18", "M15 3v18"], "e": [["rect", 3, 3, 18, 18, 2]] },
+  { "n": "sparkles", "t": "sparkle magic ai stars", "d": ["M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z", "M20 2v4", "M22 4h-4"], "e": [["circle", 4, 20, 2]] },
+  { "n": "wand-sparkles", "t": "sparkle magic ai stars", "d": ["m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72", "m14 7 3 3", "M5 6v4", "M19 14v4", "M10 2v2", "M7 8H3", "M21 16h-4", "M11 3H9"] },
+  { "n": "feather", "t": "quill plume writing author", "d": ["M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z", "M16 8 2 22", "M17.488 15H9"] },
+  { "n": "palette", "t": "colors colours theme scheme", "d": ["M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"], "e": [["circle", 13.5, 6.5, 0.5, 1], ["circle", 17.5, 10.5, 0.5, 1], ["circle", 6.5, 12.5, 0.5, 1], ["circle", 8.5, 7.5, 0.5, 1]] },
+  { "n": "pin", "t": "save map lock fix", "d": ["M12 17v5", "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"] },
+  { "n": "person", "t": "people human body stick figure", "d": ["M12 8v6", "m15 21-.578-1.734A26.6 26.6 0 0 0 12 14a26.6 26.6 0 0 0-2.422 5.266L9 21", "M7 13s2.415-5 5-5 5 5 5 5"], "e": [["circle", 12, 4, 1, 1]] },
+  { "n": "person-walking", "t": "people human body stick figure", "d": ["m17 21-1.774-4.119a2 2 0 0 0-.694-.85l-2.275-1.584a2 2 0 0 1-.74-2.317L13 8", "m6 21 2.429-1.62a2 2 0 0 0 .788-1.031l.442-1.325", "m7 12 1.16-2.32a2 2 0 0 1 1.046-.962l1.436-.575A2 2 0 0 1 11.385 8h2.174a2 2 0 0 1 1.897 1.367l.282.847a2 2 0 0 0 1.003 1.156L18 12"], "e": [["circle", 14, 4, 1, 1]] },
+  { "n": "face-slightly-smiling", "t": "emoji emotion mood feeling", "d": ["M15 10V9", "M16.472 15a6 6 0 0 1-8.943 0", "M9 10V9"], "e": [["circle", 12, 12, 10]] },
+  { "n": "face-slightly-frowning", "t": "emoji emotion mood feeling", "d": ["M15 10V9", "M9 10V9", "M9 16a5 5 0 0 1 6 0"], "e": [["circle", 12, 12, 10]] },
+  { "n": "face-neutral", "t": "emoji emotion mood feeling", "d": ["M15 10V9", "M8 16h8", "M9 10V9"], "e": [["circle", 12, 12, 10]] },
+  { "n": "list-filter", "t": "text typography typesetting formatting", "d": ["M2 5h20", "M6 12h12", "M9 19h6"] },
+  { "n": "waves-horizontal", "t": "water sea sound hertz", "d": ["M2 12q2.5 2 5 0t5 0 5 0 5 0", "M2 19q2.5 2 5 0t5 0 5 0 5 0", "M2 5q2.5 2 5 0t5 0 5 0 5 0"] },
+  { "n": "building-complex", "t": "organisation organization business company", "d": ["M10 12h4", "M10 8h4", "M14 21v-3a2 2 0 0 0-4 0v3", "M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2", "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"] },
+  { "n": "circle-exclamation-point", "t": "alert warning danger caution", "d": [], "e": [["circle", 12, 12, 10], ["line", 12, 8, 12, 12], ["line", 12, 16, 12.01, 16]] },
+  { "n": "triangle-exclamation-point", "t": "alert warning danger caution", "d": ["m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3", "M12 9v4", "M12 17h.01"] },
+  { "n": "octagon-exclamation-point", "t": "alert warning danger caution", "d": ["M12 16h.01", "M12 8v4", "M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"] },
+  { "n": "circle-question-mark", "t": "help assistance support guide", "d": ["M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5", "M12 17h.01"], "e": [["circle", 12, 12, 10]] },
+  { "n": "trash", "t": "minus remove delete cancel", "d": ["M10 11v6", "M14 11v6", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M3 6h18", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"] },
+  { "n": "list-music", "t": "text typography typesetting formatting", "d": ["M16 5H3", "M11 12H3", "M11 19H3", "M21 16V5"], "e": [["circle", 18, 16, 3]] },
+  { "n": "heading-1", "t": "html markup markdown alphabet", "d": ["M4 12h8", "M4 18V6", "M12 18V6", "m17 12 3-2v8"] }
+];
+var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+function iconSvg(icon, { color = "#1e1e1e", size = 24, strokeWidth = 2 } = {}) {
+  const c = esc(color);
+  const parts = (icon?.d ?? []).map((d) => `<path d="${esc(d)}"/>`);
+  for (const [kind, ...a] of icon?.e ?? []) {
+    if (kind === "circle") parts.push(`<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}"${a[3] ? ` fill="${c}"` : ""}/>`);
+    else if (kind === "ellipse") parts.push(`<ellipse cx="${a[0]}" cy="${a[1]}" rx="${a[2]}" ry="${a[3]}"${a[4] ? ` fill="${c}"` : ""}/>`);
+    else if (kind === "rect") parts.push(`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"${a[4] ? ` rx="${a[4]}"` : ""}${a[5] ? ` fill="${c}"` : ""}/>`);
+    else if (kind === "line") parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}"/>`);
+    else if (kind === "polyline" || kind === "polygon") parts.push(`<${kind} points="${esc(a[0])}"/>`);
+    else if (kind === "path") parts.push(`<path d="${esc(a[0])}"${a[1] ? ` fill="${c}"` : ""}/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</svg>`;
+}
+var DEFAULT_ICONS = [
+  "arrow-right",
+  "check",
+  "x",
+  "plus",
+  "circle-check",
+  "info",
+  "triangle-exclamation-point",
+  "star",
+  "heart",
+  "flag",
+  "user",
+  "users",
+  "mail",
+  "phone",
+  "message-circle",
+  "calendar",
+  "clock",
+  "file-text",
+  "folder",
+  "database",
+  "server",
+  "laptop",
+  "settings",
+  "wrench",
+  "search",
+  "lock",
+  "key",
+  "lightbulb",
+  "target",
+  "chart-column",
+  "chart-line",
+  "chart-pie",
+  "house",
+  "factory",
+  "truck",
+  "package",
+  "globe",
+  "map-pin",
+  "cloud",
+  "sun",
+  "zap",
+  "droplet",
+  "flame",
+  "leaf",
+  "bug",
+  "thermometer",
+  "flask-conical",
+  "microscope",
+  "shield-check",
+  "bell",
+  "bookmark",
+  "tag",
+  "link",
+  "code",
+  "terminal",
+  "image",
+  "camera",
+  "play",
+  "list-checks",
+  "sparkles"
+];
+function searchIcons(query, { limit = 60, icons = ICONS } = {}) {
+  const words = String(query ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) {
+    const byName = new Map(icons.map((i) => [i.n, i]));
+    return DEFAULT_ICONS.map((n) => byName.get(n)).filter(Boolean).slice(0, limit);
+  }
+  const scored = [];
+  for (const icon of icons) {
+    const hay = `${icon.n} ${icon.t ?? ""}`;
+    if (!words.every((w) => hay.includes(w))) continue;
+    let score = 0;
+    for (const w of words) score += icon.n.startsWith(w) ? 0 : icon.n.includes(w) ? 1 : 2;
+    scored.push([score, icon]);
+  }
+  scored.sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length || (a[1].n < b[1].n ? -1 : 1));
+  return scored.slice(0, limit).map((s) => s[1]);
+}
+var iconLabel = (icon) => icon.n.replace(/-/g, " ");
+
+// src/packs/svg.js
+var id12 = "svg";
+var group12 = "Import";
+var MAX_FILE_BYTES = 2 * 1024 * 1024;
+var SIZES = [{ value: "24", label: "Small (24 px)" }, { value: "48", label: "Medium (48 px)" }, { value: "96", label: "Large (96 px)" }];
+var last4 = /* @__PURE__ */ new Map();
+var strokeColor = (ed) => {
+  const c = ed?.app?.state?.currentItemStrokeColor;
+  return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR2;
+};
+var plural2 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var centerOf3 = (env, ed) => {
+  const c = env.center(ed.app);
+  return Number.isFinite(c?.x) && Number.isFinite(c?.y) ? [c.x, c.y] : [0, 0];
+};
+function importSummary(result) {
+  const parts = [`Imported ${plural2(result.elements.length, "shape")}`];
+  if (result.skipped) parts.push(`${result.skipped} unsupported ${result.skipped === 1 ? "part" : "parts"} skipped`);
+  if (result.compoundFills) parts.push("holes are drawn filled");
+  return parts.join("; ");
+}
+function insertSvg(env, ed, source, size) {
+  const result = svgToElements(source, { size, center: centerOf3(env, ed), newId: env.newId, groupId: env.newId(), currentColor: strokeColor(ed) });
+  if (result.error) {
+    env.toast(result.error);
+    return false;
+  }
+  if (!env.insert(ed, "Import SVG", result.elements)) return false;
+  env.toast(importSummary(result));
+  return true;
+}
+function pickSvgFile(doc, win = doc?.defaultView) {
+  return new Promise((resolve) => {
+    if (!doc?.createElement || !doc.body) {
+      resolve(null);
+      return;
+    }
+    const input = doc.createElement("input");
+    input.type = "file";
+    input.accept = ".svg,image/svg+xml";
+    input.style.display = "none";
+    let done2 = false;
+    let timer = null;
+    const onFocus = () => {
+      timer = setTimeout(() => finish2(input.files?.[0] ?? null), 1e3);
+    };
+    const finish2 = (file) => {
+      if (done2) return;
+      done2 = true;
+      clearTimeout(timer);
+      try {
+        win?.removeEventListener?.("focus", onFocus);
+      } catch {
+      }
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener("change", () => finish2(input.files?.[0] ?? null));
+    input.addEventListener("cancel", () => finish2(null));
+    try {
+      win?.addEventListener?.("focus", onFocus, { once: true });
+    } catch {
+    }
+    doc.body.append(input);
+    input.click();
+  });
+}
+function readFileText(file) {
+  if (typeof file?.text === "function") return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+function imageToShapes(image, svg, { newId, currentColor } = {}) {
+  return svgToElements(svg, {
+    box: { x: image.x, y: image.y, width: image.width, height: image.height, angle: image.angle || 0 },
+    newId,
+    groupId: newId(),
+    groupIds: image.groupIds ?? [],
+    frameId: image.frameId ?? null,
+    currentColor
+  });
+}
+async function chooseIcon(env, title) {
+  const prev = last4.get("icon") ?? { query: "", size: "48" };
+  const values = await env.form({
+    title,
+    submitLabel: "Find",
+    fields: [
+      { key: "query", type: "text", label: "Search", value: prev.query, placeholder: "arrow, user, chart… (empty lists common icons)" },
+      { key: "size", type: "select", label: "Size", options: SIZES, value: prev.size }
+    ]
+  });
+  if (!values) return null;
+  const size = Number(values.size);
+  if (![24, 48, 96].includes(size)) {
+    env.toast("Pick a size from the list");
+    return null;
+  }
+  const query = String(values.query ?? "").trim();
+  last4.set("icon", { query, size: String(size) });
+  const matches = searchIcons(query, { limit: 60 });
+  if (!matches.length) {
+    env.toast(`No icon matches "${query}"`);
+    return null;
+  }
+  const picked = await env.pick({ title: "Choose an icon", items: matches.map((icon2) => ({ id: icon2.n, label: iconLabel(icon2), icon: icon2 })) });
+  if (!picked) return null;
+  const icon = picked.icon ?? matches.find((i) => i.n === picked.id);
+  return icon ? { icon, size } : null;
+}
+function commands12(env) {
+  return [
+    {
+      id: "importSvg",
+      label: "Import SVG…",
+      keywords: ["svg", "paste", "vector", "shapes", "convert"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const prev = last4.get("import") ?? { size: 400 };
+        const values = await env.form({
+          title: "Import SVG",
+          submitLabel: "Import",
+          fields: [
+            { key: "svg", type: "textarea", label: "SVG source", value: "", placeholder: "<svg …>…</svg>" },
+            { key: "size", type: "number", label: "Longer side (px)", value: prev.size, min: 8, max: 4e3, step: 1 }
+          ]
+        });
+        if (!values) return;
+        const size = Number(values.size);
+        if (!Number.isFinite(size) || size < 8 || size > 4e3) {
+          env.toast("Size must be between 8 and 4000 px");
+          return;
+        }
+        last4.set("import", { size });
+        const source = String(values.svg ?? "");
+        if (!source.trim()) {
+          env.toast("Paste SVG source first");
+          return;
+        }
+        insertSvg(env, ed, source, size);
+      }
+    },
+    {
+      id: "importSvgFile",
+      label: "Import SVG file…",
+      keywords: ["svg", "file", "upload", "vector", "shapes"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const file = await (env.pickFile ?? pickSvgFile)(env.doc, env.win);
+        if (!file) return;
+        if (file.size > MAX_FILE_BYTES) {
+          env.toast("SVG files over 2 MB are not imported");
+          return;
+        }
+        let text;
+        try {
+          text = await readFileText(file);
+        } catch {
+          env.toast("Could not read that file");
+          return;
+        }
+        insertSvg(env, ed, text, 400);
+      }
+    },
+    {
+      id: "imageToShapes",
+      label: "Image to shapes",
+      keywords: ["svg", "convert", "editable", "vector", "explode"],
+      run: () => {
+        const ed = env.need();
+        if (!ed) return;
+        const images = env.selected(ed.app, { groups: false, boundText: false }).filter((el) => el.type === "image" && !el.locked);
+        if (!images.length) {
+          env.toast("Select an SVG image first");
+          return;
+        }
+        let files = {};
+        try {
+          files = ed.app.getFiles?.() ?? {};
+        } catch {
+          files = {};
+        }
+        const color = strokeColor(ed);
+        const out = /* @__PURE__ */ new Map();
+        let other = 0, failed = 0, skipped2 = 0, holes = 0;
+        for (const img of images) {
+          const file = files[img.fileId];
+          const svg = file?.mimeType === "image/svg+xml" ? svgFromDataURL(file.dataURL) : null;
+          if (!svg) {
+            other++;
+            continue;
+          }
+          const result = imageToShapes(img, svg, { newId: env.newId, currentColor: color });
+          if (result.error) {
+            failed++;
+            continue;
+          }
+          skipped2 += result.skipped;
+          holes += result.compoundFills;
+          out.set(img.id, result.elements);
+        }
+        const notes = [];
+        if (other) notes.push(`${plural2(other, "image")} ${other === 1 ? "is" : "are"} not SVG and stayed`);
+        if (failed) notes.push(`${plural2(failed, "SVG")} could not be converted`);
+        if (!out.size) {
+          env.toast(notes.join("; ") || "Select an SVG image first");
+          return;
+        }
+        const added = [...out.values()].flat();
+        const ok = env.apply(ed, "Image to shapes", (current8) => current8.flatMap((el) => out.has(el.id) && !el.isDeleted ? [bump2(el, { isDeleted: true }), ...out.get(el.id)] : [el]), { select: added.map((el) => el.id) });
+        if (!ok) return;
+        if (skipped2) notes.push(`${skipped2} unsupported ${skipped2 === 1 ? "part" : "parts"} skipped`);
+        if (holes) notes.push("holes are drawn filled");
+        if (notes.length) env.toast(notes.join("; "));
+      }
+    },
+    {
+      id: "insertIcon",
+      label: "Insert icon…",
+      keywords: ["icon", "lucide", "symbol", "pictogram", "library"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const chosen = await chooseIcon(env, "Insert icon");
+        if (!chosen) return;
+        const color = strokeColor(ed);
+        const result = svgToElements(iconSvg(chosen.icon, { color }), {
+          size: chosen.size,
+          center: centerOf3(env, ed),
+          newId: env.newId,
+          groupId: env.newId(),
+          currentColor: color
+        });
+        if (result.error) {
+          env.toast(result.error);
+          return;
+        }
+        env.insert(ed, "Insert icon", result.elements);
+      }
+    },
+    {
+      id: "insertIconImage",
+      label: "Insert icon as image…",
+      keywords: ["icon", "lucide", "svg", "image", "picture"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const chosen = await chooseIcon(env, "Insert icon as image");
+        if (!chosen) return;
+        const { size } = chosen;
+        const dataURL = svgToDataURL(iconSvg(chosen.icon, { color: strokeColor(ed), size }));
+        const fileId = env.newId();
+        if (!env.addFiles(ed, [{ id: fileId, dataURL, mimeType: "image/svg+xml", created: Date.now() }])) {
+          env.toast("Could not add the icon image");
+          return;
+        }
+        const [cx, cy] = centerOf3(env, ed);
+        const image = {
+          ...baseElement(env.newId(), "image", cx - size / 2, cy - size / 2, size, size),
+          strokeColor: "transparent",
+          fileId,
+          status: "saved",
+          scale: [1, 1],
+          crop: null
+        };
+        env.insert(ed, "Insert icon as image", [image]);
+      }
+    }
+  ];
+}
+
 // src/packs/text.js
 var text_exports = {};
 __export(text_exports, {
-  commands: () => commands12,
-  group: () => group12,
-  id: () => id12
+  commands: () => commands13,
+  group: () => group13,
+  id: () => id13
 });
 
 // src/model/stamps.js
@@ -23168,7 +24826,7 @@ function nextStampNumber(elements) {
 function leavesSelection(el, ids) {
   if (!el || el.type !== "arrow") return false;
   const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-  return ends.some((id14) => !ids.has(id14));
+  return ends.some((id15) => !ids.has(id15));
 }
 function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   if (typeof newId !== "function") return null;
@@ -23182,15 +24840,15 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
   const fresh2 = () => {
     for (let i = 0; i < 8; i += 1) {
-      const id15 = String(newId() ?? "");
-      if (id15 && !used.has(id15)) {
-        used.add(id15);
-        return id15;
+      const id16 = String(newId() ?? "");
+      if (id16 && !used.has(id16)) {
+        used.add(id16);
+        return id16;
       }
     }
-    const id14 = `plxstack${used.size}`;
-    used.add(id14);
-    return id14;
+    const id15 = `plxstack${used.size}`;
+    used.add(id15);
+    return id15;
   };
   const idMap2 = /* @__PURE__ */ new Map();
   const groups = /* @__PURE__ */ new Map();
@@ -23288,7 +24946,7 @@ function applyPlan(current8, { changed = /* @__PURE__ */ new Map(), added = [], 
     }
     out.push(changed.get(el.id) ?? el);
   }
-  for (const [id14, list2] of before) if (!used.has(id14) && !ids.has(id14)) for (const p of list2) out.push(fresh2(p));
+  for (const [id15, list2] of before) if (!used.has(id15) && !ids.has(id15)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
   return out;
 }
@@ -23539,8 +25197,8 @@ function repeatUnits(selection, scene) {
   }
   return units;
 }
-function freshCopy(el, id14) {
-  return { ...structuredClone(el), id: id14, version: 1, versionNonce: nonce3(), seed: nonce3(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
+function freshCopy(el, id15) {
+  return { ...structuredClone(el), id: id15, version: 1, versionNonce: nonce3(), seed: nonce3(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
 }
 function repeatTexts(units, count, { newId, measure: measure3 }) {
   const n = Math.round(Number(count));
@@ -23842,8 +25500,8 @@ function pathSampler(points) {
   const pts = [];
   for (const p of points) {
     if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-    const last4 = pts[pts.length - 1];
-    if (!last4 || Math.hypot(p[0] - last4[0], p[1] - last4[1]) > 1e-9) pts.push(p);
+    const last5 = pts[pts.length - 1];
+    if (!last5 || Math.hypot(p[0] - last5[0], p[1] - last5[1]) > 1e-9) pts.push(p);
   }
   if (pts.length < 2) return null;
   const segs = [];
@@ -23894,14 +25552,14 @@ function textAlongLine(text, line, { newId, measure: measure3, gap = 2 }) {
 }
 
 // src/packs/text.js
-var id12 = "text";
-var group12 = "Text";
+var id13 = "text";
+var group13 = "Text";
 var memory3 = /* @__PURE__ */ new Map();
 var recall = (key, defaults) => ({ ...defaults, ...memory3.get(key) ?? {} });
 var remember2 = (key, values) => memory3.set(key, { ...values });
 var FREE = { groups: true, boundText: false };
 var ALL = { groups: true, boundText: true };
-function commands12(env) {
+function commands13(env) {
   const commit = (editor, label, plan) => env.apply(editor, label, (current8) => applyPlan(current8, plan), plan.select?.length ? { select: plan.select } : void 0);
   const gen = () => ({ newId: env.newId, measure: env.measure });
   const textCommand = (label, hint, build) => () => {
@@ -24147,9 +25805,9 @@ function commands12(env) {
 // src/packs/view.js
 var view_exports = {};
 __export(view_exports, {
-  commands: () => commands13,
-  group: () => group13,
-  id: () => id13
+  commands: () => commands14,
+  group: () => group14,
+  id: () => id14
 });
 
 // src/model/select-tools.js
@@ -24215,8 +25873,8 @@ function invertIds(elements, selected) {
   const sel = new Set(selected ?? []);
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
-  for (const id14 of [...sel]) {
-    const el = byId.get(id14);
+  for (const id15 of [...sel]) {
+    const el = byId.get(id15);
     if (el?.type === "text" && el.containerId) sel.add(el.containerId);
   }
   return pickable2(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
@@ -24228,20 +25886,20 @@ function connectedIds(elements, startIds) {
   const arrows = live5.filter((el) => el.type === "arrow" || el.type === "line");
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const visit = (id14) => {
-    const el = byId.get(id14);
-    if (!el || seen.has(id14)) return;
+  const visit = (id15) => {
+    const el = byId.get(id15);
+    if (!el || seen.has(id15)) return;
     if (el.type === "text" && el.containerId) return visit(el.containerId);
-    seen.add(id14);
+    seen.add(id15);
     queue.push(el);
   };
-  for (const id14 of startIds ?? []) visit(id14);
+  for (const id15 of startIds ?? []) visit(id15);
   while (queue.length) {
     const el = queue.shift();
     if (el.type === "arrow" || el.type === "line") bindingIds2(el).forEach(visit);
     else for (const a of arrows) if (bindingIds2(a).includes(el.id)) visit(a.id);
   }
-  return [...seen].filter((id14) => !byId.get(id14).locked);
+  return [...seen].filter((id15) => !byId.get(id15).locked);
 }
 function frameChildIds(elements, frameIds) {
   const wanted = new Set(frameIds ?? []);
@@ -24274,7 +25932,7 @@ function fitView(bounds, canvas, padding = 40) {
   const cy = (bounds.minY + bounds.maxY) / 2;
   return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
 }
-function boundsOf5(elements) {
+function boundsOf6(elements) {
   const b = commonBounds(elements);
   return b ? { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] } : null;
 }
@@ -24322,11 +25980,11 @@ function stylePatch(el) {
 }
 
 // src/packs/view.js
-var id13 = "view";
-var group13 = "Select and view";
+var id14 = "view";
+var group14 = "Select and view";
 var lockedViews = /* @__PURE__ */ new Map();
 var lastSimilar = /* @__PURE__ */ new Map();
-function commands13(env) {
+function commands14(env) {
   const stateOf = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -24368,7 +26026,7 @@ function commands13(env) {
     if (values) zoomTo2(ed, values.percent);
   };
   const fit2 = (ed, elements, none) => {
-    const bounds = boundsOf5(elements);
+    const bounds = boundsOf6(elements);
     if (!bounds) return env.toast(none);
     const view2 = fitView(bounds, stateOf(ed), 40);
     if (!view2) return env.toast("The canvas has no size yet");
@@ -24418,8 +26076,8 @@ function commands13(env) {
         const ed = env.need();
         if (!ed) return;
         if (!picked(ed).length) return env.toast("Select something first");
-        const last4 = lastSimilar.get("props") ?? DEFAULT_SIMILAR;
-        const fields = SIMILAR_PROPS.map((p) => ({ key: p.key, label: p.label, type: "checkbox", value: last4.includes(p.key) }));
+        const last5 = lastSimilar.get("props") ?? DEFAULT_SIMILAR;
+        const fields = SIMILAR_PROPS.map((p) => ({ key: p.key, label: p.label, type: "checkbox", value: last5.includes(p.key) }));
         fields.push({ key: "withinSelection", label: "Only inside the current selection", type: "checkbox", value: false });
         const values = await env.form({ title: "Select similar", submitLabel: "Select", fields });
         if (!values) return;
@@ -24585,6 +26243,7 @@ var PACKS = [
   lines_exports,
   spacing_exports,
   style_exports,
+  svg_exports,
   text_exports,
   view_exports
 ];
@@ -24607,35 +26266,35 @@ function packCommands(env, { warn: warn9 = console.warn, taken = [], packs = PAC
       continue;
     }
     for (const row of rows) {
-      const id14 = `pack.${pack.id}.${row?.id}`;
+      const id15 = `pack.${pack.id}.${row?.id}`;
       if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
-        warn9("[plexus] pack row dropped", id14, "needs an id, a label and a run function");
+        warn9("[plexus] pack row dropped", id15, "needs an id, a label and a run function");
         continue;
       }
       const key = row.label.toLowerCase();
-      if (ids.has(id14)) {
-        warn9("[plexus] pack row dropped", id14, "duplicate id");
+      if (ids.has(id15)) {
+        warn9("[plexus] pack row dropped", id15, "duplicate id");
         continue;
       }
       if (labels.has(key)) {
-        warn9("[plexus] pack row dropped", id14, "duplicate label", row.label);
+        warn9("[plexus] pack row dropped", id15, "duplicate label", row.label);
         continue;
       }
-      ids.add(id14);
+      ids.add(id15);
       labels.add(key);
       const run = (ctx) => {
         try {
           const result = row.run(ctx);
           if (result && typeof result.then === "function") return result.then((v) => v, (error) => {
-            warn9("[plexus]", id14, "failed", error);
+            warn9("[plexus]", id15, "failed", error);
           });
           return result;
         } catch (error) {
-          warn9("[plexus]", id14, "failed", error);
+          warn9("[plexus]", id15, "failed", error);
           return void 0;
         }
       };
-      out.push({ id: id14, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
+      out.push({ id: id15, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
     }
   }
   return out;
@@ -24986,7 +26645,7 @@ function createSnapshotScheduler({
   retryMs = 3e4
 } = {}) {
   let disposed = false;
-  let last4 = null;
+  let last5 = null;
   let unsubscribe2 = null;
   let intervalTimer = null;
   let loadTimer = null;
@@ -25001,7 +26660,7 @@ function createSnapshotScheduler({
   };
   try {
     const off = app?.onChangeEmitter?.on?.((elements) => {
-      if (elements && elements.length) last4 = elements;
+      if (elements && elements.length) last5 = elements;
     });
     unsubscribe2 = typeof off === "function" ? off : null;
   } catch (error) {
@@ -25015,7 +26674,7 @@ function createSnapshotScheduler({
       } catch {
       }
     }
-    return last4;
+    return last5;
   };
   function snapshotNow() {
     if (disposed) return Promise.resolve(false);
@@ -25052,7 +26711,7 @@ function createSnapshotScheduler({
   scheduleInterval(intervalMs);
   async function dispose({ final = false } = {}) {
     if (disposed) return false;
-    const keep = last4;
+    const keep = last5;
     disposed = true;
     if (intervalTimer != null) timers.clearTimeout(intervalTimer);
     if (loadTimer != null) timers.clearTimeout(loadTimer);
@@ -25063,7 +26722,7 @@ function createSnapshotScheduler({
     } catch {
     }
     unsubscribe2 = null;
-    last4 = null;
+    last5 = null;
     if (final && keep && keep.length) return store.put(drawingUid, keep);
     return false;
   }
@@ -25115,7 +26774,7 @@ function formatWhen(t, nowMs = Date.now()) {
   if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return hm;
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hm}`;
 }
-var plural2 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural3 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function openRestoreDialog({ doc, zIndex = 1e5, session = [], loadSaved, onRestore = () => {
 }, onClose = () => {
 }, mac = false } = {}) {
@@ -25188,7 +26847,7 @@ function openRestoreDialog({ doc, zIndex = 1e5, session = [], loadSaved, onResto
   const sessionSection = section("This session");
   if (!session.length) sessionSection.list.append(note("Nothing yet this session"));
   for (const s of session) {
-    sessionSection.list.append(row(s.label || "Change", `${formatWhen(s.time)} · ${plural2(s.count, "element")}`, { kind: "session", index: s.index, label: s.label, ...s.id !== void 0 ? { id: s.id } : {} }));
+    sessionSection.list.append(row(s.label || "Change", `${formatWhen(s.time)} · ${plural3(s.count, "element")}`, { kind: "session", index: s.index, label: s.label, ...s.id !== void 0 ? { id: s.id } : {} }));
   }
   const savedSection = section("Saved on this device");
   savedSection.list.append(note(typeof loadSaved === "function" ? "Loading…" : "Not kept on encrypted graphs"));
@@ -25201,7 +26860,7 @@ function openRestoreDialog({ doc, zIndex = 1e5, session = [], loadSaved, onResto
         return;
       }
       if (!saved.length) savedSection.list.append(note("No saved versions yet"));
-      for (const s of saved) savedSection.list.append(row(formatWhen(s.t), plural2(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
+      for (const s of saved) savedSection.list.append(row(formatWhen(s.t), plural3(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
     }).catch((error) => {
       console.warn("[plexus] restore dialog list failed", error);
       if (closed) return;
@@ -25457,12 +27116,12 @@ function buildBucket(items, edges) {
     emitted.add(pick3.id);
     topo.push(pick3.id);
   }
-  const nodes = new Map(topo.map((id14) => [id14, { string: byId.get(id14).string, heading: 0, children: [] }]));
+  const nodes = new Map(topo.map((id15) => [id15, { string: byId.get(id15).string, heading: 0, children: [] }]));
   const roots = [];
-  for (const id14 of topo) {
-    const srcs = kept.get(id14);
-    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id14));
-    else roots.push(nodes.get(id14));
+  for (const id15 of topo) {
+    const srcs = kept.get(id15);
+    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id15));
+    else roots.push(nodes.get(id15));
   }
   return roots;
 }
@@ -25477,8 +27136,8 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
   for (const el of live5) {
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) boundText2.set(el.containerId, el);
   }
-  const itemIdOf = (id14) => {
-    const el = byId.get(id14);
+  const itemIdOf = (id15) => {
+    const el = byId.get(id15);
     if (!el) return null;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) return el.containerId;
     return el.id;
@@ -25488,14 +27147,14 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
   if (selection != null) {
     allowed = /* @__PURE__ */ new Set();
     const ids = [...selection];
-    for (const id14 of ids) {
-      const el = byId.get(id14);
+    for (const id15 of ids) {
+      const el = byId.get(id15);
       if (!el) continue;
       if (isFrame(el)) {
         selectedFrames.add(el.id);
         for (const child of live5) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
       } else {
-        allowed.add(itemIdOf(id14));
+        allowed.add(itemIdOf(id15));
       }
     }
   }
@@ -25517,10 +27176,10 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
     const string = itemString(el, textOf, today);
     if (string) items.push(makeItem(el, string));
   }
-  const frameOf2 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
+  const frameOf3 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
   const buckets = /* @__PURE__ */ new Map();
   for (const it of items) {
-    const key = frameOf2(it);
+    const key = frameOf3(it);
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(it);
   }
@@ -25532,7 +27191,7 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
     if (!s || !e) continue;
     const from = itemIdOf(s), to = itemIdOf(e);
     if (!itemById.has(from) || !itemById.has(to)) continue;
-    const bf = frameOf2(itemById.get(from)), bt = frameOf2(itemById.get(to));
+    const bf = frameOf3(itemById.get(from)), bt = frameOf3(itemById.get(to));
     if (bf !== bt) continue;
     if (!edgesByBucket.has(bf)) edgesByBucket.set(bf, []);
     edgesByBucket.get(bf).push([from, to]);
@@ -25745,8 +27404,8 @@ function createOutlineActions({
   };
   function referencedElsewhere(oldTops) {
     const uids = new Set(oldTops.flatMap(flatUids));
-    for (const id14 of uids) {
-      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
+    for (const id15 of uids) {
+      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id15]);
       if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return true;
     }
     return false;
@@ -25969,18 +27628,18 @@ var ZONE = "#adb5bd";
 function stack(b, ids, cx, y, gap) {
   const out = [];
   let cur = y;
-  for (const id14 of ids) {
-    const { width, height } = b.size(id14);
+  for (const id15 of ids) {
+    const { width, height } = b.size(id15);
     const x = cx - width / 2;
-    b.place(id14, x, cur);
-    out.push({ id: id14, x, y: cur, width, height });
+    b.place(id15, x, cur);
+    out.push({ id: id15, x, y: cur, width, height });
     cur += height + gap;
   }
   return out;
 }
-function centreOn(b, id14, cx, cy) {
-  const { width, height } = b.size(id14);
-  b.place(id14, cx - width / 2, cy - height / 2);
+function centreOn(b, id15, cx, cy) {
+  const { width, height } = b.size(id15);
+  b.place(id15, cx - width / 2, cy - height / 2);
 }
 function haccpFlow(b, { origin }) {
   const cx = origin.x + 220;
@@ -26018,11 +27677,11 @@ function fishbone(b, { origin }) {
   const top = ["Method", "Machine", "Materials"];
   const bottom = ["People", "Measurement", "Environment"];
   const at = (label, i, above) => {
-    const id14 = b.box(label, { minWidth: 130 });
-    const s = b.size(id14);
+    const id15 = b.box(label, { minWidth: 130 });
+    const s = b.size(id15);
     const cx = origin.x + 120 + i * 220;
     const y = above ? spineY - 230 - s.height : spineY + 230;
-    b.place(id14, cx - s.width / 2, y);
+    b.place(id15, cx - s.width / 2, y);
     const from = above ? y + s.height : y;
     b.line(cx, from, [[0, 0], [70, spineY - from]]);
   };
@@ -26035,15 +27694,15 @@ function apolloCauseMap(b, { origin }) {
   const problem = b.box("Problem", { minWidth: 180, backgroundColor: "#ffe3e3" });
   centreOn(b, problem, cx(0), cy(0));
   const causes = [["Cause 1", -110], ["Cause 2", 110]].map(([t, y]) => {
-    const id14 = b.box(t, { minWidth: 160 });
-    centreOn(b, id14, cx(1), cy(y));
-    b.arrow(id14, problem);
-    return id14;
+    const id15 = b.box(t, { minWidth: 160 });
+    centreOn(b, id15, cx(1), cy(y));
+    b.arrow(id15, problem);
+    return id15;
   });
   [["Cause 1a", -170, 0], ["Cause 1b", -50, 0], ["Cause 2a", 110, 1]].forEach(([t, y, parent]) => {
-    const id14 = b.box(t, { minWidth: 160 });
-    centreOn(b, id14, cx(2), cy(y));
-    b.arrow(id14, causes[parent]);
+    const id15 = b.box(t, { minWidth: 160 });
+    centreOn(b, id15, cx(2), cy(y));
+    b.arrow(id15, causes[parent]);
   });
 }
 function sipoc(b, { origin }) {
@@ -26051,8 +27710,8 @@ function sipoc(b, { origin }) {
   const width = 170;
   const gap = 60;
   const headers = names.map((name, i) => {
-    const id14 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
-    return id14;
+    const id15 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
+    return id15;
   });
   names.forEach((_, i) => b.rect(origin.x + i * (width + gap), origin.y + 48 + 24, width, 320, { strokeColor: ZONE, strokeStyle: "dashed" }));
   for (let i = 0; i < headers.length - 1; i++) b.arrow(headers[i], headers[i + 1]);
@@ -26064,9 +27723,9 @@ function swimlane(b, { origin }) {
   lanes.forEach((_, i) => b.rect(origin.x, origin.y + i * laneH, laneW, laneH, { strokeColor: ZONE }));
   lanes.forEach((name, i) => b.text(origin.x + 12, origin.y + i * laneH + 8, name, { fontSize: 16 }));
   const step = (text, col, lane, type) => {
-    const id14 = b.box(text, { type, minWidth: 100 });
-    centreOn(b, id14, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
-    return id14;
+    const id15 = b.box(text, { type, minWidth: 100 });
+    centreOn(b, id15, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
+    return id15;
   };
   const ids = [
     step("Start", 0, 0, "ellipse"),
@@ -26089,8 +27748,8 @@ function swabSiteMap(b, { origin }) {
   for (const [name, x, y] of zones) b.text(ox + x + 12, oy + y + 10, name, { fontSize: 16 });
   const sites = [["S1", 320, 330], ["S2", 520, 330], ["S3", 250, 465], ["S4", 600, 465], ["S5", 420, 535], ["S6", 420, 605]];
   for (const [label, x, y] of sites) {
-    const id14 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
-    centreOn(b, id14, ox + x, oy + y);
+    const id15 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
+    centreOn(b, id15, ox + x, oy + y);
   }
   b.text(ox + 880, oy, "Legend\nS1, S2: Zone 1\nS3, S4: Zone 2\nS5: Zone 3\nS6: Zone 4", { fontSize: 16 });
 }
@@ -26188,11 +27847,11 @@ function selectionToTemplate(elements, selectedIds) {
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const id14 of selectedIds || []) if (byId.has(id14)) set.add(id14);
-  for (const id14 of [...set]) {
-    const el = byId.get(id14);
+  for (const id15 of selectedIds || []) if (byId.has(id15)) set.add(id15);
+  for (const id15 of [...set]) {
+    const el = byId.get(id15);
     if (isFrameLike4(el)) {
-      for (const child of live5) if (child.frameId === id14 && child.type !== "text") set.add(child.id);
+      for (const child of live5) if (child.frameId === id15 && child.type !== "text") set.add(child.id);
     }
   }
   for (const el of live5) {
@@ -26203,10 +27862,10 @@ function selectionToTemplate(elements, selectedIds) {
     }
   }
   let skippedImages = 0;
-  for (const id14 of [...set]) {
-    const el = byId.get(id14);
+  for (const id15 of [...set]) {
+    const el = byId.get(id15);
     if (isImage(el) && !el.customData?.firebaseUrl) {
-      set.delete(id14);
+      set.delete(id15);
       skippedImages += 1;
     }
   }
@@ -26549,7 +28208,7 @@ var blobToDataURL = (blob) => new Promise((resolve, reject) => {
   reader.onerror = () => reject(new Error("[plexus] could not read the image"));
   reader.readAsDataURL(blob);
 });
-var plural3 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural4 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 var Stop = class extends Error {
 };
 function createTemplateActions({
@@ -26682,7 +28341,7 @@ function createTemplateActions({
       if (!disposed) toast("Drawing closed");
       return null;
     }
-    if (missing) fail2(`${plural3(missing, "image")} missing`);
+    if (missing) fail2(`${plural4(missing, "image")} missing`);
     if (bulk) {
       try {
         beforeBulk(app, drawingUid, `before ${label}`);
@@ -26952,7 +28611,7 @@ function createTemplateActions({
       return null;
     }
     const cap = selectionToTemplate(editor.app.getSceneElementsIncludingDeleted?.() ?? [], ids);
-    if (cap.skippedImages) toast(`${plural3(cap.skippedImages, "image")} without an upload ${cap.skippedImages === 1 ? "was" : "were"} skipped`);
+    if (cap.skippedImages) toast(`${plural4(cap.skippedImages, "image")} without an upload ${cap.skippedImages === 1 ? "was" : "were"} skipped`);
     if (!cap.elements.length) {
       fail2("Nothing to save");
       return null;
@@ -27119,9 +28778,9 @@ function animateView(app, target, { animate = true, doc = globalThis.document, r
   const start = viewOf(app.state);
   const w = app.state?.width || 0;
   const h = app.state?.height || 0;
-  const centerOf3 = (v) => ({ x: w / (2 * v.zoom) - v.scrollX, y: h / (2 * v.zoom) - v.scrollY });
-  const c0 = centerOf3(start);
-  const c1 = centerOf3(target);
+  const centerOf4 = (v) => ({ x: w / (2 * v.zoom) - v.scrollX, y: h / (2 * v.zoom) - v.scrollY });
+  const c0 = centerOf4(start);
+  const c1 = centerOf4(target);
   const cacheKey = app.state && "shouldCacheIgnoreZoom" in app.state;
   return new Promise((resolve) => {
     let finished = false;
@@ -27265,7 +28924,7 @@ function createRegionsLayer({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
+  const cancelFrame = caf ?? ((id15) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id15) : clearTimeout(id15));
   const debugOn = () => typeof debug === "function" ? !!debug() : !!debug;
   const warn9 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
@@ -27387,7 +29046,7 @@ function createRegionsLayer({
       }
     };
   }
-  function collect() {
+  function collect2() {
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const appState = app.state;
     const live5 = liveElements(elements);
@@ -27614,7 +29273,7 @@ function createRegionsLayer({
       const sig = sceneSignature2();
       if (changed || sig !== sceneSig) {
         sceneSig = sig;
-        collect();
+        collect2();
       }
     }
     layout2();
@@ -27819,7 +29478,7 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
     fn();
     return 0;
   });
-  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id14) => nativeCancel.call(view2, id14) : () => {
+  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id15) => nativeCancel.call(view2, id15) : () => {
   });
   const node = doc.createElement("div");
   node.className = "plexus-portal plexus-minimap";
@@ -28174,9 +29833,9 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     }
     for (const [page, drawings] of pages) {
       nodes.push(el("div", "plexus-audit-page", page));
-      for (const [uid, group14] of drawings) {
+      for (const [uid, group15] of drawings) {
         if (uid) nodes.push(el("div", "plexus-legacy-uid plexus-audit-drawing", `Drawing ${uid}`));
-        for (const row of group14) nodes.push(rowNode(row));
+        for (const row of group15) nodes.push(rowNode(row));
       }
     }
     if (current8.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current8.length - MAX_ROWS} more`));
@@ -28274,7 +29933,7 @@ function roamPageUrl(graph, uid) {
   if (!graph || !uid) return null;
   return `https://roamresearch.com/#/app/${encodeURIComponent(graph)}/page/${uid}`;
 }
-var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+var esc2 = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 function rewriteSvgTitles(svg, lookup) {
   if (typeof svg !== "string" || typeof lookup !== "function" || !svg.includes("[[")) return svg;
   return svg.replace(/>([^<]*)</g, (full, text) => {
@@ -28287,7 +29946,7 @@ function rewriteSvgTitles(svg, lookup) {
         url = null;
       }
       if (!url) return token2;
-      return `<a href="${esc(url)}">${esc(title)}</a>`;
+      return `<a href="${esc2(url)}">${esc2(title)}</a>`;
     });
     return `>${next}<`;
   });
@@ -28923,7 +30582,7 @@ function sourceRefOf(el) {
   if (typeof uid === "string" && UID_RE3.test(uid)) return `((${uid}))`;
   return refFromLink(plexus?.embed) || refFromLink(el?.link);
 }
-var SEP = " · ";
+var SEP2 = " · ";
 var WORD_BUDGET = 60;
 var ARROW_ONLY = /^[\s→←↑↓↔⇒⇐⇔↗↘↙↖>=<-]*$/u;
 var NUMERIC_ONLY = /^[\s\d\p{P}\p{S}]*$/u;
@@ -29013,7 +30672,7 @@ function captionRefsInfo(elements, ids, { frameName, words = true } = {}) {
   }
   let caption = "";
   for (const part of parts) {
-    const next = caption ? `${caption}${SEP}${part.value}` : part.value;
+    const next = caption ? `${caption}${SEP2}${part.value}` : part.value;
     if (next.length <= MAX_CAPTION) {
       caption = next;
       continue;
@@ -29125,8 +30784,8 @@ function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle =
       if (!start || finished) return;
       moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
       if (lasso) {
-        const last4 = lasso[lasso.length - 1];
-        if (Math.hypot(e.clientX - last4.x, e.clientY - last4.y) >= LASSO_STEP_PX) {
+        const last5 = lasso[lasso.length - 1];
+        if (Math.hypot(e.clientX - last5.x, e.clientY - last5.y) >= LASSO_STEP_PX) {
           lasso.push({ x: e.clientX, y: e.clientY });
           lassoPath?.setAttribute("d", `M${lasso.map((pt2) => `${pt2.x - imageRect.left},${pt2.y - imageRect.top}`).join(" L")}`);
         }
@@ -29225,7 +30884,7 @@ var BLEED_MM = 0.5;
 var PAPER = { letter: [215.9, 279.4], a4: [210, 297] };
 var SLIDE_MM = [254, 142.875];
 var warn2 = (msg, error) => console.warn(`[plexus] ${msg}`, error);
-var esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var mm = (n) => `${Number(n.toFixed(3))}mm`;
 function buildPrintDocument({ drawing = "", pages = [], size = "letter", margin } = {}) {
   const slide = size === "16:9";
@@ -29253,10 +30912,10 @@ function buildPrintDocument({ drawing = "", pages = [], size = "letter", margin 
   ].join("\n");
   const body = pages.map((p) => {
     const landscape = slide || !(p.width > 0 && p.height > 0) || p.width > p.height;
-    return `<div class="pg ${slide ? "s" : landscape ? "l" : "p"}"><img src="${esc2(p.url)}" alt="${esc2(p.name)}"></div>`;
+    return `<div class="pg ${slide ? "s" : landscape ? "l" : "p"}"><img src="${esc3(p.url)}" alt="${esc3(p.name)}"></div>`;
   }).join("\n");
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc2(`${drawing} frames`)}</title><style>
+<html><head><meta charset="utf-8"><title>${esc3(`${drawing} frames`)}</title><style>
 ${css}
 </style></head><body>
 ${body}
@@ -29270,7 +30929,7 @@ function printPages({
   margin,
   print,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id14) => clearTimeout(id14),
+  clearTimer = (id15) => clearTimeout(id15),
   readyMs = READY_MS,
   fallbackMs = FALLBACK_MS
 } = {}) {
@@ -29291,17 +30950,17 @@ function printPages({
   done2.catch(() => {
   });
   const timer = (fn, ms) => {
-    const id14 = setTimer(() => {
-      timers.delete(id14);
+    const id15 = setTimer(() => {
+      timers.delete(id15);
       fn();
     }, ms);
-    timers.add(id14);
-    return id14;
+    timers.add(id15);
+    return id15;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id14 of timers) clearTimer(id14);
+    for (const id15 of timers) clearTimer(id15);
     timers.clear();
     for (const fn of cleanups.splice(0)) {
       try {
@@ -29403,7 +31062,7 @@ function downloadPngs({
   createUrl = (blob) => URL.createObjectURL(blob),
   revokeUrl = (url) => URL.revokeObjectURL(url),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id14) => clearTimeout(id14),
+  clearTimer = (id15) => clearTimeout(id15),
   gapMs = CLICK_GAP_MS,
   revokeMs = REVOKE_MS
 } = {}) {
@@ -29417,11 +31076,11 @@ function downloadPngs({
     settle = resolve;
   });
   const timer = (fn, ms) => {
-    const id14 = setTimer(() => {
-      timers.delete(id14);
+    const id15 = setTimer(() => {
+      timers.delete(id15);
       fn();
     }, ms);
-    timers.add(id14);
+    timers.add(id15);
   };
   const revoke = (url) => {
     if (!urls.delete(url)) return;
@@ -29434,7 +31093,7 @@ function downloadPngs({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id14 of timers) clearTimer(id14);
+    for (const id15 of timers) clearTimer(id15);
     timers.clear();
     for (const url of [...urls]) revoke(url);
     settle(clicked);
@@ -29945,7 +31604,7 @@ function rebindScene(elements, fromIds, toEl) {
     const have = new Set(existing.map((b) => b.id));
     toEl.boundElements = [
       ...existing,
-      ...arrowIds.filter((id14) => !have.has(id14)).map((id14) => ({ id: id14, type: "arrow" }))
+      ...arrowIds.filter((id15) => !have.has(id15)).map((id15) => ({ id: id15, type: "arrow" }))
     ];
   }
   return next;
@@ -30236,8 +31895,8 @@ function selectedCard(elements, selectedIds) {
   const ids = selectedIds || [];
   if (!ids.length) return null;
   let element = null;
-  for (const id14 of ids) {
-    const resolved = cardElement(byId.get(id14), byId);
+  for (const id15 of ids) {
+    const resolved = cardElement(byId.get(id15), byId);
     if (!resolved) return null;
     if (!element) element = resolved;
     else if (element.id !== resolved.id) return null;
@@ -30388,14 +32047,14 @@ var ID = "([A-Za-z][A-Za-z0-9_]*)";
 var NODE = `${ID}(?:\\[([^\\]\\n]+)\\])?`;
 var NODE_ONLY = new RegExp(`^${ID}\\[([^\\]\\n]+)\\]$`);
 var EDGE2 = new RegExp(`^${NODE}\\s*-->\\s*(?:\\|([^|\\n]+)\\|\\s*)?${NODE}$`);
-function addNode(nodes, order, id14, label) {
-  if (!id14) return;
-  if (!nodes.has(id14)) {
-    nodes.set(id14, label || id14);
-    order.push(id14);
+function addNode(nodes, order, id15, label) {
+  if (!id15) return;
+  if (!nodes.has(id15)) {
+    nodes.set(id15, label || id15);
+    order.push(id15);
     return;
   }
-  if (label && nodes.get(id14) === id14) nodes.set(id14, label);
+  if (label && nodes.get(id15) === id15) nodes.set(id15, label);
 }
 function parseLine(line) {
   const edge = EDGE2.exec(line);
@@ -30436,14 +32095,14 @@ function parseFlowchart(text) {
   return {
     dir,
     layout: dir === "LR" ? "right" : "down",
-    nodes: order.map((id14) => ({ id: id14, label: nodes.get(id14) })),
+    nodes: order.map((id15) => ({ id: id15, label: nodes.get(id15) })),
     edges
   };
 }
 function flowchartTree(parsed) {
   const ids = parsed.nodes.map((node) => node.id);
-  const kids2 = new Map(ids.map((id14) => [id14, []]));
-  const incoming = new Map(ids.map((id14) => [id14, 0]));
+  const kids2 = new Map(ids.map((id15) => [id15, []]));
+  const incoming = new Map(ids.map((id15) => [id15, 0]));
   for (const edge of parsed.edges) {
     if (!kids2.has(edge.from) || !kids2.has(edge.to) || edge.from === edge.to) continue;
     if (kids2.get(edge.from).includes(edge.to)) continue;
@@ -30451,19 +32110,19 @@ function flowchartTree(parsed) {
     incoming.set(edge.to, incoming.get(edge.to) + 1);
   }
   const seen = /* @__PURE__ */ new Set();
-  const build = (id14) => {
-    if (seen.has(id14)) return { uid: id14, open: true, children: [] };
-    seen.add(id14);
-    const node = { uid: id14, open: true, children: [] };
-    for (const child of kids2.get(id14)) {
+  const build = (id15) => {
+    if (seen.has(id15)) return { uid: id15, open: true, children: [] };
+    seen.add(id15);
+    const node = { uid: id15, open: true, children: [] };
+    for (const child of kids2.get(id15)) {
       if (seen.has(child)) continue;
       node.children.push(build(child));
     }
     return node;
   };
-  const roots = ids.filter((id14) => incoming.get(id14) === 0);
+  const roots = ids.filter((id15) => incoming.get(id15) === 0);
   const tree = build(roots[0] || ids[0]);
-  for (const id14 of ids) if (!seen.has(id14)) tree.children.push(build(id14));
+  for (const id15 of ids) if (!seen.has(id15)) tree.children.push(build(id15));
   return tree;
 }
 function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
@@ -30732,11 +32391,11 @@ function mountBreadcrumb({ doc, container, rows = [], onOpen } = {}) {
       sep.textContent = "/";
       root.append(sep);
     }
-    const last4 = index === rows.length - 1;
-    const el = doc.createElement(last4 ? "span" : "button");
-    el.className = last4 ? "plexus-crumb plexus-crumb-current" : "plexus-crumb";
+    const last5 = index === rows.length - 1;
+    const el = doc.createElement(last5 ? "span" : "button");
+    el.className = last5 ? "plexus-crumb plexus-crumb-current" : "plexus-crumb";
     el.textContent = row.label;
-    if (!last4) {
+    if (!last5) {
       el.type = "button";
       el.addEventListener?.("click", (event) => {
         stop(event);
@@ -30940,7 +32599,7 @@ var DRAWING_STRING_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 function detectRegionKind({ elements, ids, selectedGroupIds }) {
   const live5 = (elements || []).filter((el) => el && !el.isDeleted);
   const byId = new Map(live5.map((el) => [el.id, el]));
-  const selected = ids.map((id14) => byId.get(id14)).filter(Boolean);
+  const selected = ids.map((id15) => byId.get(id15)).filter(Boolean);
   const frames = selected.filter(isFrame2);
   if (frames.length === 1 && selected.every((el) => el === frames[0] || el.frameId === frames[0].id)) {
     const frame2 = frames[0];
@@ -30962,14 +32621,14 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
   const byId = new Map(live5.map((el) => [el.id, el]));
   const selectedIds = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id14 of ids || []) {
-    if (!byId.has(id14) || seen.has(id14)) continue;
-    seen.add(id14);
-    selectedIds.push(id14);
+  for (const id15 of ids || []) {
+    if (!byId.has(id15) || seen.has(id15)) continue;
+    seen.add(id15);
+    selectedIds.push(id15);
   }
   const candidates = [];
   const covered = /* @__PURE__ */ new Set();
-  const frames = selectedIds.map((id14) => byId.get(id14)).filter(isFrame2);
+  const frames = selectedIds.map((id15) => byId.get(id15)).filter(isFrame2);
   if (frames.length === 1) {
     const frame2 = frames[0];
     const children = live5.filter((el) => el.frameId === frame2.id);
@@ -30989,7 +32648,7 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
     for (const el of members) covered.add(el.id);
   }
   if (candidates.length) {
-    const loose = selectedIds.filter((id14) => !covered.has(id14));
+    const loose = selectedIds.filter((id15) => !covered.has(id15));
     if (loose.length) candidates.push({ kind: "area", ids: loose });
     return candidates;
   }
@@ -31095,7 +32754,7 @@ function createActions({
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
   setTimer = (fn, ms) => globalThis.setTimeout(fn, ms),
-  clearTimer = (id14) => globalThis.clearTimeout(id14),
+  clearTimer = (id15) => globalThis.clearTimeout(id15),
   chooseKind = null,
   onDrawingName = () => {
   },
@@ -33382,7 +35041,7 @@ function createActions({
         },
         now: () => view2?.performance?.now?.() ?? Date.now(),
         raf: (fn) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16),
-        caf: (id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14)
+        caf: (id15) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id15) : clearTimeout(id15)
       });
       const onKey = (e) => {
         if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -33712,9 +35371,9 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id14 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
-      if (id14) toaster2.show(String(n));
-      return id14;
+      const id15 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      if (id15) toaster2.show(String(n));
+      return id15;
     }),
     stackSelection: () => once("stack", () => {
       const editor = native.activeEditor(doc);
@@ -34231,7 +35890,7 @@ function createActions({
   }
   function selectionFor(region, elements) {
     const live5 = elements.filter((e) => e && !e.isDeleted);
-    const has2 = (id14) => live5.some((e) => e.id === id14);
+    const has2 = (id15) => live5.some((e) => e.id === id15);
     let ids = [];
     let groups = {};
     if (region.kind === "area") ids = (region.ids || []).filter(has2);
@@ -34242,7 +35901,7 @@ function createActions({
     else if (region.kind === "rect" || region.kind === "poly") ids = has2(region.el) ? [region.el] : [];
     if (!ids.length) return null;
     const selectedElementIds2 = {};
-    for (const id14 of ids) selectedElementIds2[id14] = true;
+    for (const id15 of ids) selectedElementIds2[id15] = true;
     return { selectedElementIds: selectedElementIds2, selectedGroupIds: groups };
   }
   async function selectRegionInner(regionUid, { quiet = false } = {}) {
@@ -34289,7 +35948,7 @@ function createActions({
     }
     if (region.kind === "area" && !box.error && box.missing.length) {
       const gone = new Set(box.missing);
-      const value = region.ids.filter((id14) => !gone.has(id14)).join(",");
+      const value = region.ids.filter((id15) => !gone.has(id15)).join(",");
       const next = tokenReplaced(block.string, "ids", value);
       const check = next ? parseRegion(next) : null;
       if (!check?.supported || check.kind !== "area" || check.caption !== region.caption || check.drawingUid !== region.drawingUid) {
@@ -35082,15 +36741,15 @@ function createActions({
     closePolls.set(drawingUid, token2);
     const live5 = () => !disposed && closePolls.get(drawingUid) === token2;
     const end = Date.now() + closeWindowMs;
-    let last4 = mountHash ?? "";
+    let last5 = mountHash ?? "";
     let count = 0;
     try {
       for (; ; ) {
         if (!live5()) return count;
         if (native.activeEditor(doc)?.drawingUid === drawingUid) return count;
         const hash = safe2(() => host.drawing(drawingUid)?.hash) ?? "";
-        if (hash !== last4) {
-          last4 = hash;
+        if (hash !== last5) {
+          last5 = hash;
           for (const { uid } of safe2(() => host.regionsOf(drawingUid)) || []) {
             if (!live5()) break;
             try {
@@ -35255,7 +36914,7 @@ function createActions({
   function insertFrames(editor, rects, preset, label) {
     const ids = rects.map(() => frameId());
     const selectedElementIds2 = {};
-    for (const id14 of ids) selectedElementIds2[id14] = true;
+    for (const id15 of ids) selectedElementIds2[id15] = true;
     let created = [];
     const ok = guard2.guardedWrite(editor.app, {
       drawingUid: editor.drawingUid,
@@ -35309,8 +36968,8 @@ function createActions({
     const editor = requireEditor();
     if (!editor) return null;
     const scene = sceneElements(editor.app);
-    const id14 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
-    const target = id14 ? scene.find((el) => el?.id === id14 && !el.isDeleted) : null;
+    const id15 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
+    const target = id15 ? scene.find((el) => el?.id === id15 && !el.isDeleted) : null;
     if (!target) {
       toaster2.show("Select a frame first", { kind: "error" });
       return null;
@@ -35327,7 +36986,7 @@ function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current8) => current8.map((el) => {
         if (!el) return el;
-        if (el.id === id14) return bumped(el, rect);
+        if (el.id === id15) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
         return el;
       })
@@ -35337,7 +36996,7 @@ function createActions({
       return null;
     }
     if (released.size) toaster2.show(`${released.size} element${released.size === 1 ? "" : "s"} left the frame`);
-    return id14;
+    return id15;
   }
   function makeSlideOnce() {
     const editor = requireEditor();
@@ -35346,7 +37005,7 @@ function createActions({
     const scene = sceneElements(app);
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
-    const picked = ids.map((id14) => byId.get(id14)).filter((el) => el && !el.isDeleted);
+    const picked = ids.map((id15) => byId.get(id15)).filter((el) => el && !el.isDeleted);
     if (!picked.length || picked.some(isFrameEl)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
@@ -35829,15 +37488,15 @@ function createActions({
     return null;
   }
   function thumbnailOnce(uid, { maxWidth, render }) {
-    const id14 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
-    const existing = thumbPending.get(id14);
+    const id15 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
+    const existing = thumbPending.get(id15);
     if (existing) return existing;
     const p = thumbnailRun(uid, { maxWidth, render }).catch((error) => {
       console.warn("[plexus] thumbnail failed", uid, error);
       return null;
     });
-    thumbPending.set(id14, p);
-    p.then(() => thumbPending.delete(id14));
+    thumbPending.set(id15, p);
+    p.then(() => thumbPending.delete(id15));
     return p;
   }
   async function thumbnailRun(uid, { maxWidth, render }) {
@@ -35946,7 +37605,7 @@ function createActions({
   function selectedAnchor(app) {
     const all = sceneElements(app);
     const ids = native.selectedElementIds(app);
-    const picked = ids.map((id14) => all.find((e) => e.id === id14)).filter((e) => e && !(e.type === "text" && e.containerId));
+    const picked = ids.map((id15) => all.find((e) => e.id === id15)).filter((e) => e && !(e.type === "text" && e.containerId));
     if (picked.length !== 1) return null;
     return embedAnchors(picked)[0] ?? null;
   }
@@ -35991,7 +37650,7 @@ function createActions({
     const current8 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
     for (const el of current8) if (el && el.containerId === anchor.id) ids.add(el.id);
-    for (const id14 of ids) leaveSilenced.add(id14);
+    for (const id15 of ids) leaveSilenced.add(id15);
     let ok = false;
     try {
       ok = guard2.guardedWrite(editor.app, {
@@ -36005,7 +37664,7 @@ function createActions({
       ok = false;
     }
     if (!ok) {
-      for (const id14 of ids) leaveSilenced.delete(id14);
+      for (const id15 of ids) leaveSilenced.delete(id15);
       return false;
     }
     toaster2.show(REMOVED_TOAST);
@@ -36089,32 +37748,32 @@ function createActions({
       const liveEmbed = new Set(embedAnchors(elements).map((el) => el.id));
       const listed = listedFrameIds();
       const liveFrame = /* @__PURE__ */ new Set();
-      for (const id14 of listed) {
-        const el = byId.get(id14);
-        if (el && !el.isDeleted) liveFrame.add(id14);
+      for (const id15 of listed) {
+        const el = byId.get(id15);
+        if (el && !el.isDeleted) liveFrame.add(id15);
       }
       if (!started) {
-        for (const id14 of liveEmbed) seenEmbed.add(id14);
-        for (const id14 of liveFrame) seenFrame.add(id14);
+        for (const id15 of liveEmbed) seenEmbed.add(id15);
+        for (const id15 of liveFrame) seenFrame.add(id15);
         started = true;
         return;
       }
-      for (const id14 of liveEmbed) seenEmbed.add(id14);
-      for (const id14 of liveFrame) seenFrame.add(id14);
+      for (const id15 of liveEmbed) seenEmbed.add(id15);
+      for (const id15 of liveFrame) seenFrame.add(id15);
       let hit = false;
-      const depart = (id14) => {
-        if (toasted.has(id14) || leaveSilenced.has(id14)) return;
-        toasted.add(id14);
+      const depart = (id15) => {
+        if (toasted.has(id15) || leaveSilenced.has(id15)) return;
+        toasted.add(id15);
         hit = true;
       };
-      for (const id14 of seenEmbed) {
-        const el = byId.get(id14);
-        if (!el || el.isDeleted) depart(id14);
+      for (const id15 of seenEmbed) {
+        const el = byId.get(id15);
+        if (!el || el.isDeleted) depart(id15);
       }
-      for (const id14 of seenFrame) {
-        if (!listed.has(id14)) continue;
-        const el = byId.get(id14);
-        if (!el || el.isDeleted) depart(id14);
+      for (const id15 of seenFrame) {
+        if (!listed.has(id15)) continue;
+        const el = byId.get(id15);
+        if (!el || el.isDeleted) depart(id15);
       }
       if (!hit) return;
       try {
@@ -36689,8 +38348,8 @@ function ranges(label, tokens2) {
   out.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const merged = [];
   for (const r of out) {
-    const last4 = merged[merged.length - 1];
-    if (last4 && r[0] <= last4[1]) last4[1] = Math.max(last4[1], r[1]);
+    const last5 = merged[merged.length - 1];
+    if (last5 && r[0] <= last5[1]) last5[1] = Math.max(last5[1], r[1]);
     else merged.push([...r]);
   }
   return merged;
@@ -37373,13 +39032,13 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
       const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
       let move = 0;
       let commit = false;
-      let esc3 = false;
+      let esc4 = false;
       if (bare && e.key === "ArrowDown") move = 1;
       else if (bare && e.key === "ArrowUp") move = -1;
       else if (ctrlOnly && e.key === "n") move = 1;
       else if (ctrlOnly && e.key === "p") move = -1;
       else if (bare && (e.key === "Enter" || e.key === "Tab")) commit = true;
-      else if (bare && e.key === "Escape") esc3 = true;
+      else if (bare && e.key === "Escape") esc4 = true;
       else return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -37391,7 +39050,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
         if (status === "results" && choice) pick3(choice);
         else if (status === "results" && trigger?.kind === "page" && trigger.query.trim()) pick3({ kind: "page", title: trigger.query.trim() });
         else close2();
-      } else if (esc3) {
+      } else if (esc4) {
         stashArmed = false;
         close2();
       }
@@ -37943,7 +39602,7 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
 function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
-  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id14) => clearTimeout(id14));
+  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id15) => clearTimeout(id15));
   let pending = null;
   let disposed = false;
   let point = null;
@@ -38100,7 +39759,7 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   };
 }
 function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard: guard2, point, tools, mindmap, arrange: arrange2, openPicker, noteAt, toScene, showTag, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
-  const kbd = (id14) => hotkeyFor(id14, { mac });
+  const kbd = (id15) => hotkeyFor(id15, { mac });
   const can = (fn) => {
     try {
       return !!fn();
@@ -38255,7 +39914,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
   const handle = { el: null, done: false, openedAt: 0, listeners: [], frame: null, cancelFrame: null };
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 0));
-  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id14) => clearTimeout(id14));
+  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id15) => clearTimeout(id15));
   const finish2 = (value) => {
     if (handle.done) return;
     handle.done = true;
@@ -38967,17 +40626,17 @@ var ACTIVE_BG3 = "rgb(213, 218, 223)";
 var MIN_Z3 = 100003;
 var warn5 = (what, ...rest) => console.warn(`[plexus] ${what}`, ...rest);
 var open5 = /* @__PURE__ */ new WeakMap();
-function filterCommands(commands14, query) {
+function filterCommands(commands15, query) {
   const tokens2 = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens2.length) return [...commands14];
-  return commands14.filter((c) => {
+  if (!tokens2.length) return [...commands15];
+  return commands15.filter((c) => {
     const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
     return tokens2.every((t) => hay.includes(t));
   });
 }
 function openCommandList({
   doc,
-  commands: commands14 = [],
+  commands: commands15 = [],
   ctx = {},
   zIndex = 0,
   onClose,
@@ -39066,7 +40725,7 @@ function openCommandList({
     if (dead) return;
     scroll.replaceChildren?.();
     rows = [];
-    matches = filterCommands(commands14, input.value);
+    matches = filterCommands(commands15, input.value);
     if (!matches.length) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -39428,40 +41087,40 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       return [];
     }
   }
-  function dropCover(id14) {
-    const cover = covers.get(id14);
+  function dropCover(id15) {
+    const cover = covers.get(id15);
     if (!cover) return;
     try {
       cover.remove();
     } catch {
     }
-    covers.delete(id14);
+    covers.delete(id15);
   }
   function placeCovers() {
     if (dead) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
-    for (const id14 of [...covers.keys()]) {
-      if (!hidden.has(id14) || !byId.has(id14)) dropCover(id14);
+    for (const id15 of [...covers.keys()]) {
+      if (!hidden.has(id15) || !byId.has(id15)) dropCover(id15);
     }
     const bg = app.state?.viewBackgroundColor;
     const background = bg ? String(bg) : "Canvas";
-    for (const id14 of hidden) {
-      const el = byId.get(id14);
+    for (const id15 of hidden) {
+      const el = byId.get(id15);
       if (!el) continue;
       const x = Number(el.x) || 0;
       const y = Number(el.y) || 0;
       const w = Number(el.width) || 0;
       const h = Number(el.height) || 0;
       const rect = viewportRectOf(app, [x, y, x + w, y + h]);
-      let cover = covers.get(id14);
+      let cover = covers.get(id15);
       if (!cover) {
         cover = doc.createElement("div");
         cover.className = "plexus-frame-cover";
         cover.style.position = "absolute";
         cover.style.pointerEvents = "none";
         parent.append(cover);
-        covers.set(id14, cover);
+        covers.set(id15, cover);
       }
       cover.style.left = `${rect.left}px`;
       cover.style.top = `${rect.top}px`;
@@ -39480,7 +41139,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     }
     unsubscribe2 = () => {
     };
-    for (const id14 of [...covers.keys()]) dropCover(id14);
+    for (const id15 of [...covers.keys()]) dropCover(id15);
     hidden.clear();
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
@@ -39594,10 +41253,10 @@ function pastedRef(text) {
   return parsed && (parsed.kind === "block" || parsed.kind === "page") ? parsed : null;
 }
 function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, now = () => Date.now() }) {
-  let last4 = null;
+  let last5 = null;
   let plainAt = -Infinity;
   const onMove = (e) => {
-    last4 = { x: e.clientX, y: e.clientY };
+    last5 = { x: e.clientX, y: e.clientY };
   };
   const onKey = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.code === "KeyV" || String(e.key).toLowerCase() === "v")) plainAt = now();
@@ -39613,8 +41272,8 @@ function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, no
       if (mode === "text" || mode !== "embed" && mode !== "link") return;
       if (isEditable(e.target) || app?.state?.editingTextElement) return;
       if (now() - plainAt <= PLAIN_WINDOW_MS) return;
-      if (!last4) return;
-      const under = doc.elementFromPoint?.(last4.x, last4.y);
+      if (!last5) return;
+      const under = doc.elementFromPoint?.(last5.x, last5.y);
       if (!under || String(under.tagName ?? "").toUpperCase() !== "CANVAS" || !within3(under, containerEl)) return;
       const cd = e.clipboardData;
       if (!cd || cd.files?.length || [...cd.types ?? []].includes("Files")) return;
@@ -39623,7 +41282,7 @@ function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, no
       e.preventDefault?.();
       e.stopPropagation?.();
       const st = app?.state ?? {};
-      const scenePoint = viewportToScene({ x: last4.x, y: last4.y, appState: st });
+      const scenePoint = viewportToScene({ x: last5.x, y: last5.y, appState: st });
       Promise.resolve(onRef({ kind: parsed.kind, ref: parsed.ref, scenePoint })).catch((error) => console.warn("[plexus] ref paste failed", error));
     } catch (error) {
       console.warn("[plexus] ref paste failed", error);
@@ -39735,10 +41394,10 @@ var isTextTarget = (el) => {
 };
 function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalThis.document, now = () => Date.now(), dedupeMs = DEDUPE_MS } = {}) {
   const lastAt = /* @__PURE__ */ new Map();
-  return function runOnce(id14) {
+  return function runOnce(id15) {
     try {
       const t = now();
-      const prev = lastAt.get(id14);
+      const prev = lastAt.get(id15);
       if (prev != null && t - prev < dedupeMs) return void 0;
       const app = getApp();
       if (app) {
@@ -39747,17 +41406,17 @@ function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalT
         const guarded = isTextTarget(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
         if (app.state?.editingTextElement || guarded) return void 0;
       }
-      lastAt.set(id14, t);
-      const handler = handlers?.[id14];
+      lastAt.set(id15, t);
+      const handler = handlers?.[id15];
       if (!handler) {
-        console.warn("[plexus] unavailable outside Roam:", id14);
+        console.warn("[plexus] unavailable outside Roam:", id15);
         return void 0;
       }
       const out = handler();
-      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id14, "failed", error));
+      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id15, "failed", error));
       return out;
     } catch (error) {
-      console.warn("[plexus] hotkey", id14, "failed", error);
+      console.warn("[plexus] hotkey", id15, "failed", error);
       return void 0;
     }
   };
@@ -39769,14 +41428,14 @@ function installHotkeyGuard({ containerEl, run, doc } = {}) {
   const onKey = (e) => {
     try {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-      const id14 = HOTKEY_CODES[e.code];
-      if (!id14) return;
+      const id15 = HOTKEY_CODES[e.code];
+      if (!id15) return;
       const t = e.target;
       const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
-      run(id14);
+      run(id15);
     } catch (error) {
       console.warn("[plexus] hotkey guard failed", error);
     }
@@ -39799,9 +41458,9 @@ function lowestRegionUid(regions) {
   for (const row of regions) {
     const uid = row?.uid;
     if (typeof uid !== "string") continue;
-    for (const id14 of namedIds(row.region)) {
-      const prev = byId.get(id14);
-      if (prev === void 0 || uid < prev) byId.set(id14, uid);
+    for (const id15 of namedIds(row.region)) {
+      const prev = byId.get(id15);
+      if (prev === void 0 || uid < prev) byId.set(id15, uid);
     }
   }
   return byId;
@@ -39835,15 +41494,15 @@ function collectAnchors(elements, regions) {
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function nextAnchorId(anchors, id14, dir) {
+function nextAnchorId(anchors, id15, dir) {
   if (!Array.isArray(anchors)) return null;
-  const from = anchors.find((a) => a && a.id === id14);
+  const from = anchors.find((a) => a && a.id === id15);
   if (!from) return null;
   return nearestInDirection(from, anchors, dir);
 }
-function parentAnchorId(anchors, elements, id14) {
+function parentAnchorId(anchors, elements, id15) {
   const live5 = liveElements(elements);
-  const el = live5.find((e) => e.id === id14);
+  const el = live5.find((e) => e.id === id15);
   if (!el || el.frameId == null) return null;
   const frame2 = live5.find((e) => e.id === el.frameId);
   if (!frame2) return null;
@@ -39869,9 +41528,9 @@ function oneAnchor(sel, anchors) {
   for (const a of anchors) if (a?.id) byId.set(a.id, a);
   const ids = [];
   if (Array.isArray(sel)) {
-    for (const id14 of sel) if (id14) ids.push(id14);
+    for (const id15 of sel) if (id15) ids.push(id15);
   } else if (sel && typeof sel === "object") {
-    for (const id14 of Object.keys(sel)) if (id14 && sel[id14]) ids.push(id14);
+    for (const id15 of Object.keys(sel)) if (id15 && sel[id15]) ids.push(id15);
   }
   if (ids.length !== 1) return null;
   return byId.get(ids[0]) ?? null;
@@ -39978,7 +41637,7 @@ var removeClass = (n, name) => {
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
 var clamp5 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var uidOfId = (id14) => String(id14 ?? "").slice(-9);
+var uidOfId = (id15) => String(id15 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
   const kb = Object.keys(b).filter((k) => b[k]);
@@ -40212,7 +41871,7 @@ function createDock({
     const st = app.state || {};
     if (sameKeys(st.selectedElementIds, snap.ids) && sameKeys(st.selectedGroupIds, snap.groups)) return;
     const live5 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
-    if (!Object.keys(snap.ids).every((id14) => live5.has(id14))) return;
+    if (!Object.keys(snap.ids).every((id15) => live5.has(id15))) return;
     app.updateScene({ appState: { selectedElementIds: snap.ids, selectedGroupIds: snap.groups } });
   });
   async function ownsSelection() {
@@ -40222,8 +41881,8 @@ function createDock({
       const list2 = await get.call(api.ui.multiselect);
       const prefixes = [rootUid, ...childUids].map((u) => `render-block-path-${u}`);
       return Array.isArray(list2) && list2.some((x) => {
-        const id14 = String(x?.["window-id"] ?? "");
-        return prefixes.some((p) => id14.startsWith(p));
+        const id15 = String(x?.["window-id"] ?? "");
+        return prefixes.some((p) => id15.startsWith(p));
       });
     } catch (error) {
       warn9("selection read failed", error);
@@ -40266,7 +41925,7 @@ function createDock({
       dispatchEscape("window");
       dispatched = true;
     }
-    for (let round = 0; round < 2; round++) {
+    for (let round3 = 0; round3 < 2; round3++) {
       if (!await wait(SELECTION_RECHECK_MS2) || my !== clearGen || !open6) return;
       const held = highlight() || await ownsSelection();
       if (my !== clearGen || !open6) return;
@@ -40276,7 +41935,7 @@ function createDock({
         dispatched = true;
         continue;
       }
-      if (round === 0 ? dockHasTextarea() || held : held) {
+      if (round3 === 0 ? dockHasTextarea() || held : held) {
         const snap = snapSel();
         dispatchEscape("document");
         setTimer(() => restoreSel(snap), 0);
@@ -40411,8 +42070,8 @@ function createDock({
     const before = prev[prev.indexOf(goneUid) - 1];
     const host = hosts.get(before && uids.includes(before) ? before : uids[0]);
     const inputs = host?.querySelectorAll?.(".rm-block__input") ?? [];
-    const last4 = inputs[inputs.length - 1];
-    return last4 ? uidOfId(last4.id) : null;
+    const last5 = inputs[inputs.length - 1];
+    return last5 ? uidOfId(last5.id) : null;
   }
   function onChildren(uids) {
     if (!open6) return;
@@ -41180,7 +42839,7 @@ function installTextLinks({
   measure: measure3,
   now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
-  caf = (id14) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id14),
+  caf = (id15) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id15),
   compassOn = () => false,
   openCompass
 } = {}) {
@@ -41192,7 +42851,7 @@ function installTextLinks({
   let chooser = null;
   let hoverOn = false;
   let frame2 = null;
-  let last4 = null;
+  let last5 = null;
   let disposed = false;
   const modifier = (e) => mac ? !!e.metaKey && !e.ctrlKey : !!e.ctrlKey && !e.metaKey;
   const isModifierKey = (e) => mac ? e.key === "Meta" : e.key === "Control";
@@ -41442,11 +43101,11 @@ function installTextLinks({
   }
   function evaluate() {
     frame2 = null;
-    if (disposed || !last4) return;
+    if (disposed || !last5) return;
     let over = false;
     try {
-      if (last4.mod && isCanvasEvent(last4)) {
-        const hit = locate(last4);
+      if (last5.mod && isCanvasEvent(last5)) {
+        const hit = locate(last5);
         over = !!(hit && hitToken({ element: hit.text, point: hit.point, measure: measurer }));
       }
     } catch (error) {
@@ -41459,21 +43118,21 @@ function installTextLinks({
   };
   const onMove = (e) => {
     if (!modifier(e)) {
-      last4 = null;
+      last5 = null;
       if (hoverOn) setHover(false);
       return;
     }
-    last4 = { clientX: e.clientX, clientY: e.clientY, target: e.target, mod: true };
+    last5 = { clientX: e.clientX, clientY: e.clientY, target: e.target, mod: true };
     schedule();
   };
   const onKeyUp = (e) => {
     if (isModifierKey(e)) {
-      last4 = null;
+      last5 = null;
       setHover(false);
     }
   };
   const onOff = () => {
-    last4 = null;
+    last5 = null;
     setHover(false);
   };
   containerEl.addEventListener("pointerdown", onDown, true);
@@ -41488,7 +43147,7 @@ function installTextLinks({
     if (disposed) return;
     disposed = true;
     down = null;
-    last4 = null;
+    last5 = null;
     if (frame2 != null) {
       try {
         caf(frame2);
@@ -41639,7 +43298,7 @@ var REFRESH_DEBOUNCE_MS = 300;
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
-var presetOf = (id14) => TOOLBAR_PRESETS[id14] ?? id14;
+var presetOf = (id15) => TOOLBAR_PRESETS[id15] ?? id15;
 var LAYOUT_KINDS3 = { "2x2": "grid", strip: "strip" };
 var EMIT_TYPES = new Set(API_EVENTS);
 function createEmitter() {
@@ -41737,13 +43396,13 @@ function holdMinimizeClose({ outer, sync, timeoutMs = 8e3 } = {}) {
     for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) outer.removeEventListener(type, onEvent, true);
   };
 }
-function attachLazyPalette({ doc, palette, lifecycle, commands: commands14, onMindMap }) {
+function attachLazyPalette({ doc, palette, lifecycle, commands: commands15, onMindMap }) {
   if (!palette?.addCommand || !palette?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
-    return commands14.map((command) => {
+    return commands15.map((command) => {
       try {
         const added = palette.addCommand(command);
         if (added?.then) added.catch((error) => console.warn("[plexus] command", error));
@@ -41757,7 +43416,7 @@ function attachLazyPalette({ doc, palette, lifecycle, commands: commands14, onMi
   const disable = () => {
     if (!paletteOn) return;
     paletteOn = false;
-    for (const command of commands14) {
+    for (const command of commands15) {
       try {
         palette.removeCommand({ label: command.label });
       } catch {
@@ -42620,8 +44279,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => settingsHandle?.close());
       openSettings = () => settingsHandle = openSettingsDialog({
         doc,
-        get: (id14) => extensionAPI.settings.get(id14),
-        set: (id14, value) => writeSetting(extensionAPI, id14, value),
+        get: (id15) => extensionAPI.settings.get(id15),
+        set: (id15, value) => writeSetting(extensionAPI, id15, value),
         onChanged: () => {
           try {
             regionref.refreshAll();
@@ -42710,8 +44369,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const holesFor = (app, ids) => {
         const byId = indexScene(sceneElements(app));
         const holes = [];
-        for (const id14 of ids) {
-          const el = byId.get(id14);
+        for (const id15 of ids) {
+          const el = byId.get(id15);
           if (!el || el.isDeleted) continue;
           try {
             const rect = viewportRectOf(app, elementBounds(el));
@@ -42799,8 +44458,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             doc,
             elements: sceneElements(app),
             textOf: todoText,
-            rectOf: (id14) => {
-              const el = indexScene(sceneElements(app)).get(id14);
+            rectOf: (id15) => {
+              const el = indexScene(sceneElements(app)).get(id15);
               if (!el || el.isDeleted) return null;
               try {
                 return viewportRectOf(app, elementBounds(el));
@@ -42868,7 +44527,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         const editor = activeEditor(doc);
         if (!editor?.app) return void toaster2.show("Open a drawing first", { kind: "error" });
         const byId = indexScene(sceneElements(editor.app));
-        const selected = selectedElementIds(editor.app).map((id14) => byId.get(id14)).filter((el) => el && !el.isDeleted);
+        const selected = selectedElementIds(editor.app).map((id15) => byId.get(id15)).filter((el) => el && !el.isDeleted);
         const arrow = selected.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
         let sourceUid = "";
         let destUid = "";
@@ -43286,10 +44945,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             }
             return null;
           };
-          const selectCard = (id14) => {
+          const selectCard = (id15) => {
             try {
-              app.updateScene({ appState: { selectedElementIds: { [id14]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
-              const found = sceneElements(app).find((item) => item && item.id === id14 && !item.isDeleted);
+              app.updateScene({ appState: { selectedElementIds: { [id15]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+              const found = sceneElements(app).find((item) => item && item.id === id15 && !item.isDeleted);
               if (!found) return;
               const b = elementBounds(found);
               const st = app.state || {};
@@ -43645,14 +45304,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const drawingUid = activeEditor(doc)?.drawingUid ?? ctx?.focusedUid;
       return Promise.resolve(actions.printFrames({ drawingUid, mode })).catch((error) => console.warn("[plexus] print failed", error));
     };
-    const specOf = (id14) => HOTKEYS.find((h) => h.id === id14)?.spec;
+    const specOf = (id15) => HOTKEYS.find((h) => h.id === id15)?.spec;
     const newDrawing = (where, useFocus) => (ctx) => {
       if (!actions) return unavailable("newDrawing");
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
-    const hk = (id14) => hotkeyFor(id14, { mac: isMac });
+    const hk = (id15) => hotkeyFor(id15, { mac: isMac });
     const coreCommands = [
       { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
@@ -43835,8 +45494,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           callback: () => {
             try {
               const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-              const commands14 = commandsWithCompass(commandList, !!compassReady());
-              commandListHandle = openList({ doc, commands: commands14, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
+              const commands15 = commandsWithCompass(commandList, !!compassReady());
+              commandListHandle = openList({ doc, commands: commands15, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
             } catch (error) {
               console.warn("[plexus] command list failed", error);
             }
