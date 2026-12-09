@@ -121,7 +121,12 @@ export function detailsPatch(el, values = {}) {
 }
 
 // Back to the link the embed started with. A link nobody changed is rewritten as it is, which makes the embed mount again.
+// A page or block card has no link to restore: its reload counter goes up, and the overlay reads the page or block again.
 export function reloadPatch(el) {
+  if (isRoamCard(el)) {
+    if (el.locked) return null;
+    return { customData: withPlexus(el, { reloads: num(plexusOf(el).reloads, 0) + 1 }), changed: true };
+  }
   if (!isWebEmbed(el) || el.locked) return null;
   const p = plexusOf(el);
   const link = typeof p.originalLink === "string" && p.originalLink ? p.originalLink : String(el.link ?? "");
@@ -208,29 +213,31 @@ export function rowLabel(row) {
 
 // Point a card at another block: new ref, link, and the label inside it. `text` is the bound text element, if any.
 // The ref the card had first is kept as `narrowedFrom`, so "whole page" can bring it back.
-export function narrowPatch(card, target, text = null) {
+export function narrowPatch(card, target, text = null, shape = {}) {
   if (!isRoamCard(card) || card.locked || !target?.uid) return null;
   const ref = `((${target.uid}))`;
   const p = plexusOf(card);
   const rect = { link: ref, customData: withPlexus(card, { embed: ref, narrowedFrom: p.narrowedFrom || p.embed }) };
-  return { rect, text: labelPatch(card, text, target.string) };
+  return { rect, text: labelPatch(card, text, target.string, shape) };
 }
 
 // Back to the ref the card had before the first narrowing.
-export function widenPatch(card, label, text = null) {
+export function widenPatch(card, label, text = null, shape = {}) {
   const from = plexusOf(card).narrowedFrom;
   if (!isRoamCard(card) || card.locked || !from) return null;
   const custom = withPlexus(card, { embed: from });
   delete custom.plexus.narrowedFrom;
-  return { rect: { link: from, customData: custom }, text: labelPatch(card, text, label) };
+  return { rect: { link: from, customData: custom }, text: labelPatch(card, text, label, shape) };
 }
 
-function labelPatch(card, text, label) {
+// shape: { wrapAt, maxChars } from embedCardLabel, so the label follows the embed text settings.
+function labelPatch(card, text, label, shape = {}) {
   if (!text || text.type !== "text") return null;
-  const clean = embedLabel(label) || embedLabel(plexusOf(card).embed);
+  const maxChars = Number.isInteger(shape.maxChars) && shape.maxChars > 0 ? shape.maxChars : undefined;
+  const clean = embedLabel(label, maxChars) || embedLabel(plexusOf(card).embed);
   const laid = layoutAnchorLabel({
     label: clean, x: card.x, y: card.y, width: card.width, height: card.height,
-    fontSize: num(text.fontSize, 16), lineHeight: num(text.lineHeight, 1.25),
+    fontSize: num(text.fontSize, 16), lineHeight: num(text.lineHeight, 1.25), wrapAt: shape.wrapAt, maxChars,
   });
   return { text: laid.text, originalText: laid.originalText, x: laid.x, y: laid.y, width: laid.width, height: laid.height };
 }

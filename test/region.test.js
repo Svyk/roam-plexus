@@ -130,7 +130,7 @@ test("geometryKey covers every kind", () => {
   assert.deepEqual(keys, [
     "group|u1|grp_1|12",
     "frame|u1|frameA|0",
-    "cframe|u1|frameA",
+    "cframe|u1|frameA|clip",
     "poly|u1|img1|0.1,0.1,0.9,0.2,0.5,0.9",
     "imgrect|blk1|0|0.1,0.2,0.3,0.4",
     "imgpoly|blk1|2|0,0,1,0,1,1,0,1",

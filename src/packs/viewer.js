@@ -4,6 +4,8 @@
 // Graph writes: only "Embed latest drawing", which appends one block reference to the block the user is editing.
 // setup(env) adds one capture click listener on the document; it returns at once unless Cmd or Ctrl is down on an image.
 import { exportSourceUid, latestDrawings } from "../model/embeds.js";
+import { pngSize } from "../model/viewer-tools.js";
+import { createLightbox } from "../view/lightbox.js";
 
 export const id = "viewer";
 export const group = "Embeds";
@@ -62,6 +64,36 @@ const stamp = (ms) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+let editorLook = null;
+
+// Quick look at the drawing open full-screen. The picture is an in-memory export (nothing is written to the graph);
+// a 2x export replaces it after 150% zoom. Resolves false when there is nothing to show.
+async function lookAtEditor(env, ed) {
+  const scene = env.plexus?.()?.scene?.(ed.drawingUid);
+  if (!scene?.exportPng) return false;
+  const urls = [];
+  const grab = async (scale) => {
+    const blob = await scene.exportPng(null, { scale });
+    if (!blob) return null;
+    const size = pngSize(new Uint8Array(await blob.slice(0, 24).arrayBuffer()), scale);
+    if (!size) return null;
+    const url = URL.createObjectURL(blob);
+    urls.push(url);
+    return { url, w: size.w, h: size.h };
+  };
+  const first = await grab(1);
+  if (!first) return false;
+  if (!editorLook) editorLook = createLightbox({ doc: env.doc });
+  let title = "";
+  try { title = env.host?.labelSource?.(ed.drawingUid)?.pageTitle ?? ""; } catch { title = ""; }
+  editorLook.open({
+    ...first, title: title || "Drawing",
+    loadSharp: () => grab(2).catch((error) => { console.warn("[plexus] sharper export failed", error); return null; }),
+    onClose: () => { for (const u of urls.splice(0)) { try { URL.revokeObjectURL(u); } catch { /* already released */ } } },
+  });
+  return true;
+}
+
 export function setup(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {};
@@ -79,7 +111,12 @@ export function setup(env) {
       void openDrawing(env, source).catch((error) => console.warn("[plexus] open drawing from image failed", error));
     } catch (error) { console.warn("[plexus] image click failed", error); }
   };
-  return env.listen(doc, "click", onClick, true);
+  const off = env.listen(doc, "click", onClick, true);
+  return () => {
+    try { off?.(); } catch { /* already removed */ }
+    try { editorLook?.dispose(); } catch { /* already closed */ }
+    editorLook = null;
+  };
 }
 
 export function commands(env) {
@@ -94,7 +131,15 @@ export function commands(env) {
       run: async () => {
         if (env.scripted()) return env.toast("Quick look needs a person at the screen");
         const node = targetEmbed(env.doc);
-        if (!node) return env.toast("Hover or Tab to a drawing on the page first");
+        if (!node) {
+          const ed = env.editor();
+          if (ed?.drawingUid) {
+            const shown = await lookAtEditor(env, ed).catch((error) => { console.warn("[plexus] quick look failed", error); return false; });
+            if (!shown) env.toast("Could not show this drawing", { kind: "error" });
+            return;
+          }
+          return env.toast("Hover or Tab to a drawing on the page first");
+        }
         const answer = await env.form({
           title: "Quick look",
           fields: [{ key: "show", type: "select", label: "Show", value: lastAnswers.get("show") ?? "whole", options: [{ value: "whole", label: "Whole drawing" }, { value: "region", label: "This region" }] }],

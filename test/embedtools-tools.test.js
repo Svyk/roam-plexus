@@ -117,7 +117,12 @@ test("reloadPatch goes back to the original link, or rewrites the same one", () 
   assert.equal(same.changed, false);
   assert.equal(reloadPatch(web("c", { locked: true })), null);
   assert.equal(reloadPatch(web("d", { link: null })), null);
-  assert.equal(reloadPatch(card()[0]), null);
+  const [roam] = card();
+  const bumped = reloadPatch(roam);
+  assert.equal(bumped.changed, true);
+  assert.equal(bumped.customData.plexus.reloads, 1);
+  assert.equal(bumped.customData.plexus.embed, "((abcdefghi))");
+  assert.equal(reloadPatch({ ...roam, locked: true }), null);
 });
 
 test("decodeDataHtml handles percent-encoded, base64 and plain payloads", () => {

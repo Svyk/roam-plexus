@@ -3,7 +3,7 @@
 // Nothing here writes to the Roam graph. The bar (setup) listens to the editor's own change and scroll emitters, so it
 // costs nothing while no embed is selected and never listens to pointermove.
 import { bump, replaceById } from "../model/elements.js";
-import { parseEmbedRef } from "../model/embeds.js";
+import { embedCardLabel, parseEmbedRef } from "../model/embeds.js";
 import { boundsOf } from "../model/select-tools.js";
 import {
   ROW_CAP, TREE_DEPTH, applyNarrow, barPlace, detailsPatch, embedSource, embedsOf, fitEmbedView, flattenBlocks, isRoamCard,
@@ -111,10 +111,13 @@ function makeRunners(env) {
     let narrowed;
     if (choice.id === WHOLE) {
       const back = parseEmbedRef(from);
-      narrowed = widenPatch(card, back?.kind === "page" ? back.title : back?.ref ?? "", text);
+      const title = back?.kind === "page" ? back.title : back?.ref ?? "";
+      const shaped = embedCardLabel(title, env.settings?.(), { isPage: back?.kind === "page" });
+      narrowed = widenPatch(card, shaped.label, text, shaped);
     } else {
       const row = rows.find((r) => r.uid === choice.id);
-      narrowed = narrowPatch(card, { uid: choice.id, string: row?.string ?? "" }, text);
+      const shaped = embedCardLabel(row?.string ?? "", env.settings?.());
+      narrowed = narrowPatch(card, { uid: choice.id, string: shaped.label }, text, shaped);
     }
     if (!narrowed) return env.toast("Could not narrow that card");
     env.apply(ed, headingsOnly ? "Narrow to heading" : "Narrow to block", (current) => applyNarrow(current, card, narrowed), { select: [card.id] });
@@ -124,7 +127,7 @@ function makeRunners(env) {
   const runReload = () => {
     const ed = env.need();
     if (!ed) return;
-    const list = needEmbeds(ed, { test: isWebEmbed, none: "Select a web embed first" });
+    const list = needEmbeds(ed, { test: (el) => isWebEmbed(el) || isRoamCard(el), none: "Select an embed first" });
     if (!list) return;
     const ids = new Set(list.map((el) => el.id));
     env.apply(ed, "Reload embed", (current) => replaceById(current, new Map(current.filter((el) => ids.has(el.id)).map((el) => [el.id, reloadPatch(el)]).filter(([, patch]) => patch).map(([k, patch]) => {
@@ -171,7 +174,7 @@ export function commands(env) {
     { id: "fit", label: "Fit embed to view", keywords: ["embed", "zoom", "fill", "focus"], when: WHEN_EMBED, hint: "Zooms so the selected embed fills the view", run: r.fit },
     { id: "narrow-block", label: "Narrow to block…", keywords: ["embed", "card", "child", "limit", "block"], when: WHEN_CARD, hint: "Points a page or block card at one of its blocks", run: r.narrowBlock },
     { id: "narrow-heading", label: "Narrow to heading…", keywords: ["embed", "card", "section", "limit", "heading"], when: WHEN_CARD, hint: "Points a page or block card at one of its headings", run: r.narrowHeading },
-    { id: "reload", label: "Reload embed", keywords: ["embed", "refresh", "original", "web"], when: WHEN_WEB, hint: "Shows the embed's original link again", run: r.reload },
+    { id: "reload", label: "Reload embed", keywords: ["embed", "refresh", "original", "web", "card"], when: WHEN_EMBED, hint: "Loads the embed again from its link or page", run: r.reload },
     { id: "open-browser", label: "Open embed in browser", keywords: ["embed", "web", "new tab", "visit"], when: WHEN_WEB, hint: "Opens the embed's address in a new browser tab", run: r.open },
     { id: "copy-source", label: "Copy embed source", keywords: ["embed", "html", "address", "clipboard"], when: WHEN_WEB, hint: "Copies the page HTML, or the address for a web link", run: r.copy },
   ];

@@ -80,6 +80,19 @@ test("chooseNeighbours skips cards already present, caps at twelve, and keeps bo
   assert.deepEqual(parents.picked.map((row) => row.uid), ["pageuid01", "blockuid1"]);
 });
 
+test("expand labels follow the embed text settings", () => {
+  const added = expandElements({
+    source: { id: "src", uid: "sourceuid", x: 0, y: 0, width: 100, height: 40 },
+    rows: [{ uid: "childuid1", label: "> alpha beta gamma delta epsilon" }],
+    role: "child",
+    newId: (() => { let n = 0; return () => `w${n++}`; })(),
+    settings: { embedWrap: 10, embedStripQuote: true },
+  });
+  const label = added.find((el) => el.type === "text" && el.containerId && el.text.includes("alpha")).text;
+  assert.ok(!label.includes(">"));
+  assert.ok(label.split("\n").every((line) => line.length <= 10));
+});
+
 test("expand places a new card to the right with a labelled arrow", () => {
   let n = 0;
   const added = expandElements({

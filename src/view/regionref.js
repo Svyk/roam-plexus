@@ -7,8 +7,9 @@ import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
 import { cropCanvasToBlob } from "../host/cold-render.js";
 import { cropToBlob, loadImageBitmap } from "../host/image-source.js";
 import { hostDarkMarker, isHostDark } from "../host/theme.js";
-import { cardScale, clampWidth, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, showPatch, withOverride } from "../model/refdisplay.js";
+import { cardScale, clampWidth, optionsPatch, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
 import { frameChoices, viewKey, viewRegion } from "../model/embeds.js";
+import { clipCovers } from "../model/frame-clip.js";
 import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
 import { createLightbox } from "./lightbox.js";
 import { openFormPrompt } from "./form-prompt.js";
@@ -110,6 +111,7 @@ export function displayedToNatural(el, picked) {
 }
 
 export const OUTSIDE_CROP_TEXT = "Region is outside the image's crop";
+export const FRAME_GONE_TEXT = "The frame is gone";
 
 // Where a region's pixels come from. Drawing kinds read the drawing block; image kinds read a plain block's image.
 export function resolveRegionTarget(host, region) {
@@ -123,6 +125,7 @@ export function resolveRegionTarget(host, region) {
   if (!drawing) return { error: "Drawing not found" };
   const sceneBox = regionSceneBBox(region, drawing.elements, drawing.appState);
   if (sceneBox.error === "outside-crop") return { error: OUTSIDE_CROP_TEXT };
+  if ((region.kind === "frame" || region.kind === "cframe") && (sceneBox.error === "no-elements" || sceneBox.error === "not-frame")) return { error: FRAME_GONE_TEXT };
   if (sceneBox.error) return { error: `Region unavailable (${sceneBox.error})` };
   return { drawing, sceneBox, hash: drawing.hash };
 }
@@ -140,6 +143,11 @@ export async function renderRegionCrop({ region, target, cold, doc, api, settleM
     return { blob, w: crop.sw, h: crop.sh, settled: true };
   }
   const { drawing, sceneBox } = target;
+  // A clipped frame shows the frame and what is inside it: whatever else lies under its box is hidden.
+  if (region.kind === "cframe") {
+    const clip = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
+    if (clip.length) covers = [...(covers ?? []), ...clip];
+  }
   const hasImage = drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
   const rendered = await cold.renderDrawing(region.drawingUid, { settleMs: settleMs ?? (hasImage ? IMAGE_SETTLE_MS : PLAIN_SETTLE_MS) });
   if (!rendered) return { error: "no-render" };
@@ -165,6 +173,7 @@ export async function renderRegionCrop({ region, target, cold, doc, api, settleM
 const GLYPH = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
 const isDarkTier = (key) => typeof key === "string" && key.endsWith("|png2x-dark");
+const isSvgTier = (key) => typeof key === "string" && key.endsWith("|svg");
 
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d);
 
@@ -173,13 +182,17 @@ const overlaps = (bbox, el) => el.x < bbox[2] && el.x + el.width > bbox[0] && el
 const TOOL_SEL = ".plexus-qtools, .plexus-resize";
 const RESIZE_WRITE_MS = 400;
 const PAD_DEFAULT = 10;
+const PREVIEW_MS = 120;
 const COPY_CAP = 50;
 
 // setRefOverride(blockUid, refUid, patch) persists a display choice. Without it a choice lasts for this session only.
-export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, openForm = openFormPrompt }) {
+// renderSharp(regionUid, { dark }) is optional: it asks the host to put a 2x render of the region in the cache (resolve
+// when done); the quick look swaps it in once it arrives.
+export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, renderSharp = null, openForm = openFormPrompt }) {
   const roots = new Map();
   const aliases = new Map();
   const notRegions = new WeakSet();
+  const engagedButtons = new WeakSet();
   const hostRefs = new Map();
   const failed = new Map();
   let pruneAt = PRUNE_FLOOR;
@@ -188,6 +201,9 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
   let lightbox = null;
   const getLightbox = () => lightbox || (lightbox = createLightbox({ doc }));
   let sessionOverrides = {};
+  // The choice being typed into the open options form: shown on the page, never stored. Empty unless a form is open.
+  let previewOverrides = {};
+  let optionsHandle = null;
 
   let chooser = null;
   const closeChooser = () => {
@@ -286,7 +302,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
   // Persisted choices plus the ones made this session when nothing could persist them.
   function mergedOverrides(persisted) {
     const base = persisted && typeof persisted === "object" ? persisted : {};
-    return Object.keys(sessionOverrides).length ? { ...base, ...sessionOverrides } : base;
+    const kept = Object.keys(sessionOverrides).length ? { ...base, ...sessionOverrides } : base;
+    return Object.keys(previewOverrides).length ? { ...kept, ...previewOverrides } : kept;
   }
 
   const settings = () => {
@@ -374,6 +391,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     root.textContent = text;
   };
 
+  const buildTools = (root, info) => {
+    if (info.toolsBuilt || !info.painted || typeof info.tools !== "function" || info.mode === "link" || !root.isConnected) return;
+    info.toolsBuilt = true;
+    info.tools(root, info.painted);
+  };
+
   const paint = (root, entry, key, region, info, target) => {
     if (!root.isConnected) return;
     const s = settings();
@@ -412,7 +435,10 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     }
     root.textContent = "";
     root.append(img);
-    if (info.mode !== "link" && info.tools) info.tools(root, img);
+    // The hover tools are built on the first pointer or key contact, never while a page of refs renders.
+    info.painted = img;
+    info.toolsBuilt = false;
+    if (info.engaged) buildTools(root, info);
     for (const box of boxes) {
       const span = doc.createElement("span");
       span.className = "plexus-occlude";
@@ -739,19 +765,73 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       { key: "vpad", type: "number", label: "Padding", min: 0, max: 200, step: 1, value: Number.isInteger(ov.vpad) ? ov.vpad : base },
     ];
     if (copies.length) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: [{ value: "this", label: "This one" }, { value: "all", label: `All ${copies.length + 1} copies on this page` }] });
-    return openForm({
+
+    // Live preview: the embed on the page follows the form (120 ms after the last change); closing without Apply puts it back.
+    const key = overrideKey(info.blockUid, info.refUid);
+    let timer = null;
+    let previewing = false;
+    let submitted = false;
+    const detach = [];
+    const redraw = () => reclaim((i) => i.blockUid === info.blockUid || i.outerUid === info.blockUid);
+    const clearPreview = () => {
+      if (timer != null) { clearTimeout(timer); timer = null; }
+      if (!previewing) return false;
+      previewing = false;
+      delete previewOverrides[key];
+      return true;
+    };
+    const showPreview = (controls) => {
+      timer = null;
+      if (submitted) return;
+      const at = (name) => controls[fields.findIndex((f) => f.key === name)];
+      const patch = optionsPatch({ show: at("show")?.value ?? current, vpad: at("vpad")?.value }, base);
+      const persisted = { ...parseOverrides(getSettings()?.refOverrides), ...sessionOverrides };
+      previewOverrides[key] = withOverride(persisted, info.blockUid, info.refUid, patch)[key] ?? {};
+      previewing = true;
+      redraw();
+    };
+    const wire = (handle) => {
+      let found = null;
+      try { found = handle?.el?.querySelectorAll?.(".plexus-form-input"); } catch { found = null; }
+      const controls = found ? [...found] : [];
+      for (const name of ["show", "vpad"]) {
+        const control = controls[fields.findIndex((f) => f.key === name)];
+        if (!control?.addEventListener) continue;
+        const onChange = () => {
+          if (timer != null) clearTimeout(timer);
+          timer = setTimeout(() => showPreview(controls), PREVIEW_MS);
+        };
+        for (const type of name === "vpad" ? ["input", "change"] : ["change"]) {
+          control.addEventListener(type, onChange);
+          detach.push(() => control.removeEventListener?.(type, onChange));
+        }
+      }
+    };
+    const handle = openForm({
       doc, zIndex: 100003, title: "Embed display", fields, submitLabel: "Apply",
       onSubmit: async (values) => {
-        const raw = String(values.show ?? "region");
-        const show = raw.startsWith("frame:") ? "frame" : raw === "whole" ? "whole" : "region";
-        const vpad = Math.round(Number(values.vpad));
-        const patch = showPatch({ show, frame: show === "frame" ? raw.slice(6) : null, vpad: Number.isFinite(vpad) && vpad !== base ? vpad : null });
+        const patch = optionsPatch(values, base);
         const targets = values.scope === "all" ? [info.blockUid, ...copies] : [info.blockUid];
-        for (const blockUid of targets) await writeOverride(blockUid, info.refUid, patch);
+        submitted = true;
+        clearPreview();
+        try {
+          for (const blockUid of targets) await writeOverride(blockUid, info.refUid, patch);
+        } catch (error) {
+          submitted = false;
+          redraw();
+          throw error;
+        }
         for (const blockUid of targets) reclaim((i) => i.blockUid === blockUid || i.outerUid === blockUid);
       },
-      onClose: () => focusRef(info.blockUid, info.refUid),
+      onClose: () => {
+        for (const off of detach.splice(0)) off();
+        if (clearPreview()) redraw();
+        focusRef(info.blockUid, info.refUid);
+      },
     });
+    wire(handle);
+    optionsHandle = handle;
+    return handle;
   }
 
   const claim = (btn) => {
@@ -783,7 +863,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       root.title = label;
       btn.parentNode.insertBefore(root, btn.nextSibling);
       prune();
-      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, disposers: [], hosts: [], extras: [] };
+      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, disposers: [], hosts: [], extras: [], engaged: engagedButtons.has(btn) };
       roots.set(root, info);
       if (ctx.refEl && mode !== "link") {
         ctx.refEl.classList.add("plexus-ref-card");
@@ -848,9 +928,19 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
           getLightbox().open({
             url: entry.url, w: entry.w, h: entry.h, title: label, invert,
             onEdit: () => onOpen(uid, { sidebar: !!getSettings().openInSidebar }),
-            loadSharp: () => {
-              const sharp = ks.png2x ? cache.peek?.(ks.png2x) : null;
-              return sharp?.url && sharp.url !== entry.url ? { url: sharp.url, w: sharp.w, h: sharp.h } : null;
+            loadSharp: isSvgTier(entryKey) || isImageKind(v.shown.kind) ? undefined : async () => {
+              const dark = isDarkTier(entryKey);
+              const sharpKey = dark ? ks.png2xDark : ks.png2x;
+              if (!sharpKey) return null;
+              const sharpNow = () => {
+                const sharp = cache.peek?.(sharpKey);
+                return sharp?.url && sharp.url !== entry.url ? { url: sharp.url, w: sharp.w, h: sharp.h } : null;
+              };
+              const have = sharpNow();
+              if (have || typeof renderSharp !== "function") return have;
+              // Not cached: ask the host for a 2x render. The viewer already painted, so nothing waits on this.
+              try { await renderSharp(uid, { dark }); } catch (error) { console.warn("[plexus] sharper render failed", error); }
+              return sharpNow();
             },
             onClose: () => { try { root.focus?.({ preventScroll: true }); } catch { /* focus is best effort */ } },
           });
@@ -862,8 +952,14 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       };
       const press = createLongPress({ onFire: () => { void quickLook(); } });
       const touchLike = (e) => e.pointerType === "touch" || e.pointerType === "pen";
-      root.addEventListener("pointerdown", (e) => { if (touchLike(e) && !e.target?.closest?.(TOOL_SEL)) press.start(e.clientX, e.clientY); });
-      root.addEventListener("pointermove", (e) => { if (press.active()) press.move(e.clientX, e.clientY); });
+      const engage = () => {
+        if (info.toolsBuilt) return;
+        info.engaged = true;
+        engagedButtons.add(btn);
+        buildTools(root, info);
+      };
+      root.addEventListener("pointerdown", (e) => { engage(); if (touchLike(e) && !e.target?.closest?.(TOOL_SEL)) press.start(e.clientX, e.clientY); });
+      root.addEventListener("pointermove", (e) => { engage(); if (press.active()) press.move(e.clientX, e.clientY); });
       root.addEventListener("pointerup", () => press.end());
       root.addEventListener("pointercancel", () => press.end());
       root.addEventListener("pointerleave", () => press.end());
@@ -972,6 +1068,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
 
       root.addEventListener("keydown", (e) => {
         try {
+          engage();
           if (e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing && e.key.startsWith("Arrow")) {
             const img = paintedImg();
             if (img && nudgeWidth(img, e.key, e.shiftKey)) { e.preventDefault(); e.stopPropagation(); }
@@ -1238,7 +1335,10 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       closeChooser();
       lightbox?.dispose();
       lightbox = null;
+      try { optionsHandle?.close?.(); } catch (error) { console.warn("[plexus] options close failed", error); }
+      optionsHandle = null;
       sessionOverrides = {};
+      previewOverrides = {};
       for (const [root, info] of [...roots]) unclaim(root, info);
       roots.clear();
       for (const [anchor, info] of [...aliases]) unalias(anchor, info);

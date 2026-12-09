@@ -9,6 +9,7 @@ const ID_RE = /^[A-Za-z0-9_-]+$/;
 export const isId = (value) => typeof value === "string" && ID_RE.test(value);
 const HEAD_RE = /^\s*\{\{\[\[plexus-region\]\]:\s*([^}]*)\}\}(?: ([\s\S]*))?$/;
 const KNOWN_KEYS = new Set(["k", "d", "ids", "pad", "el", "f", "g", "fr", "p", "i"]);
+const OPEN_AT_100 = "100";
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const round4 = (n) => Math.round(n * 10000) / 10000;
@@ -64,6 +65,8 @@ export function parseRegion(blockString) {
   const region = { kind, drawingUid, caption, extra, supported: false };
   const fail = (error) => { region.error = error; return region; };
   if (bad.length) return fail(`bad token ${bad[0]}`);
+  // z=100 opens the region at 100% zoom. Any other z stays an unknown token: ignored, and kept when the text is rewritten.
+  if (extra.some(([k, v]) => k === "z" && v === OPEN_AT_100)) region.zoom = 100;
 
   if (!kind) return fail("missing k");
   if (RESERVED_KINDS.includes(kind)) {
@@ -191,7 +194,9 @@ export function serializeRegion(region) {
       tokens.push(`p=${p.join(",")}`);
     }
   }
-  for (const pair of region.extra ?? []) {
+  const extras = region.extra ?? [];
+  if (region.zoom === 100 && !extras.some((pair) => pair?.[0] === "z")) tokens.push(`z=${OPEN_AT_100}`);
+  for (const pair of extras) {
     need(Array.isArray(pair) && typeof pair[0] === "string" && /^[^\s=}]+$/.test(pair[0]) && /^[^\s}]*$/.test(String(pair[1])), "bad extra token");
     tokens.push(`${pair[0]}=${pair[1]}`);
   }
@@ -210,7 +215,7 @@ export function geometryKey(region) {
   switch (region.kind) {
     case "group": return `${base}|${region.groupId ?? region.g}|${region.pad ?? DEFAULT_PAD}`;
     case "frame": return `${base}|${region.frameId ?? region.fr}|${region.pad ?? DEFAULT_PAD}`;
-    case "cframe": return `${base}|${region.frameId ?? region.fr}`;
+    case "cframe": return `${base}|${region.frameId ?? region.fr}|clip`;
     case "poly": return `${base}|${region.el}|${(region.p ?? []).join(",")}`;
     case "imgrect": return `${base}|${region.i}|${(region.f ?? []).join(",")}`;
     case "imgpoly": return `${base}|${region.i}|${(region.p ?? []).join(",")}`;

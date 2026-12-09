@@ -89,6 +89,20 @@ test("cardsFromChildren reads uid or :block/uid and does not call roamQuery", ()
   assert.equal(els[1].containerId, cards[0].id);
 });
 
+test("a card shows the block text through the embed text settings", () => {
+  const els = cardsFromChildren({
+    children: [{ uid: uid(1), string: "> quoted words that are long enough to wrap onto lines" }],
+    sourceUid: "pageuid01",
+    existing: [],
+    origin: { x: 0, y: 0 },
+    settings: { embedWrap: 14, embedStripQuote: true },
+  });
+  const label = els.find((el) => el.type === "text").text;
+  assert.ok(!label.includes(">"));
+  assert.ok(label.split("\n").length > 1);
+  assert.ok(label.split("\n").every((line) => line.length <= 14));
+});
+
 test("a uid already embedded on any live element is skipped", async () => {
   const [plain] = makeEmbedAnchor({ ref: `((${uid(1)}))`, x: 0, y: 0 });
   const [other] = makeEmbedAnchor({ ref: `((${uid(3)}))`, x: 0, y: 0 });

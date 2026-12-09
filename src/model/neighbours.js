@@ -1,5 +1,5 @@
 // One-card neighbourhood: cap, skip, and the elements expand adds. No scene writes.
-import { baseElement, embedLabel, makeEmbedAnchor, parseEmbedRef } from "./embeds.js";
+import { baseElement, embedCardLabel, embedLabel, makeEmbedAnchor, parseEmbedRef } from "./embeds.js";
 import { layoutTree } from "./mindmap.js";
 
 const CARD_W = 200;
@@ -109,7 +109,7 @@ export function chooseNeighbours(rows, present, cap = 12) {
   return { picked: eligible.slice(0, limit), total: eligible.length };
 }
 
-export function expandElements({ source, rows, role, newId } = {}) {
+export function expandElements({ source, rows, role, newId, settings } = {}) {
   if (!source?.id || !rows?.length) return [];
   const rootUid = source.uid || source.id;
   const tree = {
@@ -132,9 +132,12 @@ export function expandElements({ source, rows, role, newId } = {}) {
     const at = pos[row.uid];
     if (!at) continue;
     const ref = row.title ? `[[${row.title}]]` : `((${row.uid}))`;
+    const card = embedCardLabel(row.label || row.uid, settings, { isPage: !!row.title });
     const [rect, text] = makeEmbedAnchor({
       ref,
-      label: row.label || row.uid,
+      label: card.label,
+      wrapAt: card.wrapAt,
+      maxChars: card.maxChars,
       x: at.x,
       y: at.y,
       width: CARD_W,

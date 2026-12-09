@@ -25,7 +25,8 @@ export function parseEmbedRef(text) {
 }
 
 // First 80 chars of plain text: strips {}, backticks and [[ ]] brackets.
-export function embedLabel(text, max = 80) {
+export const LABEL_MAX = 80;
+export function embedLabel(text, max = LABEL_MAX) {
   const plain = String(text ?? "").replace(/[{}`]/g, "").replace(/\[\[|\]\]/g, "").replace(/\s+/g, " ").trim();
   return plain.slice(0, max).trimEnd();
 }
@@ -71,8 +72,8 @@ function wrapLines(text, perLine) {
 
 // Wrapped, centred label for an anchor box. x/y/width/height in the result are the bound text element's.
 // Shared by creation and refresh so the two cannot drift; long labels are cut to the lines that fit, ending in "...".
-export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200, fontSize = 16, lineHeight = 1.25, wrapAt = 0 } = {}) {
-  const text = embedLabel(label);
+export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200, fontSize = 16, lineHeight = 1.25, wrapAt = 0, maxChars = LABEL_MAX } = {}) {
+  const text = embedLabel(label, maxChars);
   const fits = Math.max(4, Math.floor((width - 16) / (fontSize * 0.6)));
   const perLine = Number.isInteger(wrapAt) && wrapAt >= 4 ? Math.min(fits, wrapAt) : fits;
   let lines = wrapLines(text, perLine);
@@ -88,12 +89,12 @@ export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, heigh
   return { text: lines.join("\n"), originalText: text, x: x + (width - tw) / 2, y: y + (height - th) / 2, width: tw, height: th };
 }
 
-export function makeEmbedAnchor({ ref, link = ref, label = "", x = 0, y = 0, width = 360, height = 200, idPrefix = "plexus-embed-", wrapAt = 0 } = {}) {
+export function makeEmbedAnchor({ ref, link = ref, label = "", x = 0, y = 0, width = 360, height = 200, idPrefix = "plexus-embed-", wrapAt = 0, maxChars = LABEL_MAX } = {}) {
   const rectId = rid(idPrefix);
   const textId = rid(idPrefix);
   const fontSize = 16;
   const lineHeight = 1.25;
-  const laid = layoutAnchorLabel({ label: embedLabel(label) || embedLabel(ref), x, y, width, height, fontSize, lineHeight, wrapAt });
+  const laid = layoutAnchorLabel({ label: embedLabel(label, maxChars) || embedLabel(ref), x, y, width, height, fontSize, lineHeight, wrapAt, maxChars });
   const rect = {
     ...baseElement(rectId, "rectangle", x, y, width, height),
     strokeStyle: "dashed",
@@ -197,4 +198,14 @@ export function exportSourceUid({ imageString, parentString, grandparentString, 
   if (String(parentString ?? "").trim() !== EXPORT_MARK) return null;
   if (!/^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/.test(String(grandparentString ?? ""))) return null;
   return typeof grandparentUid === "string" && /^[A-Za-z0-9_-]{9}$/.test(grandparentUid) ? grandparentUid : null;
+}
+
+// One call for a card's label: embedTextOptions(settings) and formatEmbedText(text, { ...options, isPage }) in one step.
+// Pass the result as { label, wrapAt, maxChars } to makeEmbedAnchor or layoutAnchorLabel. A page label may run to the
+// "Page embed length" setting (no cap when it is 0); a block label keeps the usual 80 characters.
+export function embedCardLabel(text, settings, { isPage = false } = {}) {
+  const opts = embedTextOptions(settings);
+  const { text: label, wrapAt } = formatEmbedText(text, { ...opts, isPage });
+  const maxChars = isPage ? (opts.limit > 0 ? Math.max(LABEL_MAX, opts.limit + 1) : 2000) : LABEL_MAX;
+  return { label, wrapAt, maxChars };
 }

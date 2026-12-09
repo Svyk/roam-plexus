@@ -6,6 +6,8 @@ import { attrRows } from "../model/page-card.js";
 import { queryPageTitles } from "../model/query-live.js";
 
 export const EMBED_BLOCK_CAP = 30;
+export const SCALE_MIN = 0.05;
+export const SCALE_MAX = 20;
 export const WATCH_CAP = 150;
 const QUERY_WATCH_CAP = 16;
 const NOT_FOUND_RETRIES = [300, 1000, 3000];
@@ -153,7 +155,28 @@ export function createEmbedOverlay({
     const liveQuery = typeof el?.customData?.plexus?.liveQuery === "string" ? el.customData.plexus.liveQuery : "";
     const raw = el?.customData?.plexus?.attrs;
     const attrs = Array.isArray(raw) ? raw.filter((name) => typeof name === "string" && name) : [];
-    return { liveQuery, attrs };
+    // embedScale (content zoom) and reloads (a counter) are written by the "Embed at 100%", "Embed details" and "Reload embed" commands.
+    const factor = Number(el?.customData?.plexus?.embedScale);
+    const scale = Number.isFinite(factor) && factor >= SCALE_MIN && factor <= SCALE_MAX ? factor : 1;
+    const count = el?.customData?.plexus?.reloads;
+    const reloads = Number.isInteger(count) && count > 0 ? count : 0;
+    return { liveQuery, attrs, scale, reloads };
+  };
+
+  // The content of a card is laid out 1/scale times wider and drawn scale times smaller (or larger), so "100%" shows
+  // it at its natural size. The title keeps its size, and an editing card is never scaled.
+  const applyScale = (portal) => {
+    const st = portal.body?.style;
+    if (!st) return;
+    if (portal.scale === 1 || portal.editing) {
+      st.transform = "";
+      st.transformOrigin = "";
+      st.width = "";
+      return;
+    }
+    st.transformOrigin = "0 0";
+    st.transform = `scale(${portal.scale})`;
+    st.width = `${100 / portal.scale}%`;
   };
 
   const sameAttrs = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
@@ -461,7 +484,8 @@ export function createEmbedOverlay({
     root.append(title, body);
     doc.body.append(root);
     const meta = plexusMeta(el);
-    const portal = { id: el.id, root, title, body, hosts: new Set(), ref: el.customData.plexus.embed, uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "" };
+    const portal = { id: el.id, root, title, body, hosts: new Set(), ref: el.customData.plexus.embed, uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "", scale: meta.scale, reloads: meta.reloads };
+    applyScale(portal);
     applyTheme(portal);
     portals.set(el.id, portal);
     void load(portal);
@@ -503,11 +527,20 @@ export function createEmbedOverlay({
     for (const el of anchors) {
       let portal = portals.get(el.id);
       const ref = el.customData.plexus.embed;
+      const meta = plexusMeta(el);
       let refChanged = false;
+      if (portal && portal.scale !== meta.scale) {
+        portal.scale = meta.scale;
+        applyScale(portal);
+      }
+      if (portal && portal.reloads !== meta.reloads) {
+        portal.reloads = meta.reloads;
+        if (portal.editing) portal.stale = true;
+        else if (portal.ref === ref) void load(portal);
+      }
       if (portal && portal.ref !== ref) {
         refChanged = true;
         portal.ref = ref;
-        const meta = plexusMeta(el);
         portal.liveQuery = meta.liveQuery;
         portal.attrs = meta.attrs;
         if (!portal.editing) releaseWatch(portal);
@@ -515,7 +548,6 @@ export function createEmbedOverlay({
       }
       if (!portal) portal = create(el);
       else if (!refChanged) {
-        const meta = plexusMeta(el);
         if (portal.liveQuery !== meta.liveQuery || !sameAttrs(portal.attrs || [], meta.attrs)) {
           portal.liveQuery = meta.liveQuery;
           portal.attrs = meta.attrs;
@@ -781,6 +813,7 @@ export function createEmbedOverlay({
     session = s;
     portal.session = s;
     portal.editing = true;
+    applyScale(portal);
     portal.gen += 1;
     dirty.delete(portal);
     notify();
@@ -891,6 +924,7 @@ export function createEmbedOverlay({
     st.top = "";
     st.minHeight = "";
     portal.editing = false;
+    applyScale(portal);
     portal.stale = false;
     portal.session = null;
     session = null;

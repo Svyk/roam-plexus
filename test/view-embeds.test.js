@@ -106,6 +106,40 @@ test("a deleted anchor removes its portal and watch; dispose leaves nothing behi
   assert.equal(t.frames.length, 0);
 });
 
+const anchor = (plexus) => [{ id: "e1", type: "rectangle", x: 10, y: 20, width: 100, height: 50, angle: 0, isDeleted: false, customData: { plexus: { embed: "((abcdefghi))", ...plexus } } }];
+
+test("embedScale sets the content scale, follows a change, and falls back to 1 on a bad value", async () => {
+  const t = setup({ elements: anchor({ embedScale: 0.5 }) });
+  await t.flush();
+  const body = () => t.body.children[0].children[1].style;
+  assert.equal(body().transform, "scale(0.5)");
+  assert.equal(body().width, "200%");
+  t.app.elements = anchor({ embedScale: 2 });
+  t.subs.cb();
+  await t.flush();
+  assert.equal(body().transform, "scale(2)");
+  t.app.elements = anchor({ embedScale: "wide" });
+  t.subs.cb();
+  await t.flush();
+  assert.equal(body().transform, "");
+  assert.equal(body().width, "");
+  t.overlay.dispose();
+});
+
+test("a higher reloads counter reads the embed again; the same counter does not", async () => {
+  const t = setup({ elements: anchor({ reloads: 1 }) });
+  await t.flush();
+  const first = t.rendered.length;
+  t.subs.cb();
+  await t.flush();
+  assert.equal(t.rendered.length, first);
+  t.app.elements = anchor({ reloads: 2 });
+  t.subs.cb();
+  await t.flush();
+  assert.ok(t.rendered.length > first);
+  t.overlay.dispose();
+});
+
 test("a watch callback re-renders that portal on the next frame", async () => {
   const t = setup();
   await t.flush();

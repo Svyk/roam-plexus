@@ -85,6 +85,17 @@ export function wantsSharp(scale, alreadySharp = false) {
   return !alreadySharp && finite(scale) > SHARP_ABOVE;
 }
 
+// Pixel size of a PNG from its first 24 bytes (IHDR), divided by scale for a logical size. Null when not a PNG.
+export function pngSize(bytes, scale = 1) {
+  if (!bytes || bytes.length < 24) return null;
+  if (bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47) return null;
+  const word = (i) => ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) >>> 0;
+  const k = Number(scale) > 0 ? Number(scale) : 1;
+  const w = word(16) / k;
+  const h = word(20) / k;
+  return w > 0 && h > 0 ? { w, h } : null;
+}
+
 // Resize width from a drag: the start width plus the horizontal travel, in range. Null when the numbers are bad.
 export function dragWidth(startWidth, dx) {
   const start = Number(startWidth);

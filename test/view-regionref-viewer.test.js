@@ -68,15 +68,41 @@ const toolsOf = (root) => root.children.find((c) => c.classes.has("plexus-qtools
 const handleOf = (root) => root.children.find((c) => c.classes.has("plexus-resize"));
 const lightboxes = (dom) => dom.doc.body.children.filter((c) => c.classes.has("plexus-lightbox"));
 
-test("a painted embed has hover tools and a resize handle; a link-mode embed has neither", () => {
-  const { r, blocks, rootOf } = setup();
+// The hover tools are built on the first pointer move, key press or press on the embed, not at paint.
+const engage = (dom, root) => dom.fire(root, "pointermove", { target: root, clientX: 1, clientY: 1 });
+const toolNodes = (root) => {
+  const found = [];
+  const walk = (n) => { for (const c of n.children ?? []) { if (c.classes.has("plexus-qtools") || c.classes.has("plexus-resize")) found.push(c); walk(c); } };
+  walk(root);
+  return found;
+};
+
+test("a painted embed gets hover tools and a resize handle on first hover; a link-mode embed never does", () => {
+  const { dom, r, blocks, rootOf } = setup();
   r.claim(blocks[0].btn);
   const root = rootOf();
+  assert.equal(toolNodes(root).length, 0);
+  engage(dom, root);
   assert.equal(toolsOf(root).children.length, 2);
   assert.ok(handleOf(root));
+  engage(dom, root);
+  assert.equal(toolNodes(root).length, 2);
   const linked = setup({ overrides: { "blk000001|reg000001": { mode: "link" } } });
   linked.r.claim(linked.blocks[0].btn);
+  engage(linked.dom, linked.rootOf());
   assert.equal(toolsOf(linked.rootOf()), undefined);
+});
+
+test("rendering 200 refs builds no hover-tool nodes until one is hovered", () => {
+  const { dom, r, blocks, rootOf } = setup({ extraBlocks: 199 });
+  assert.equal(blocks.length, 200);
+  for (const b of blocks) r.claim(b.btn);
+  let nodes = 0;
+  for (let i = 0; i < blocks.length; i += 1) nodes += toolNodes(rootOf(i)).length;
+  assert.equal(nodes, 0);
+  engage(dom, rootOf(7));
+  assert.equal(toolNodes(rootOf(7)).length, 2);
+  assert.equal(toolNodes(rootOf(8)).length, 0);
 });
 
 test("a stored width sets the picture width; a stored Show choice gets its own cache key", () => {
@@ -102,6 +128,7 @@ test("the expand button opens the viewer; the click does not open the editor", a
   const { dom, r, blocks, rootOf, opened } = setup();
   r.claim(blocks[0].btn);
   const root = rootOf();
+  engage(dom, root);
   const look = toolsOf(root).children[0];
   dom.fire(root, "mousedown", { target: look });
   const click = dom.fire(root, "click", { target: look });
@@ -175,6 +202,7 @@ test("dragging the handle writes the width once, when the drag ends", async () =
   const root = rootOf();
   const img = imgOf(root);
   img.rect = { left: 0, top: 0, right: 200, bottom: 150, width: 200, height: 150 };
+  engage(dom, root);
   const handle = handleOf(root);
   dom.fire(handle, "pointerdown", { pointerId: 1, clientX: 100, button: 0 });
   dom.fire(handle, "pointermove", { pointerId: 1, clientX: 130 });
@@ -189,6 +217,7 @@ test("dragging the handle writes the width once, when the drag ends", async () =
 test("double-clicking the handle clears the width", async () => {
   const { dom, r, blocks, rootOf, writes } = setup({ overrides: { "blk000001|reg000001": { w: 300 } } });
   r.claim(blocks[0].btn);
+  engage(dom, rootOf());
   dom.fire(handleOf(rootOf()), "dblclick", {});
   await wait();
   assert.deepEqual(writes, [["blk000001", regionUid, { w: null }]]);
@@ -240,6 +269,30 @@ test("padding left at the region's own value is not stored, and one copy gives n
   assert.equal(specs[0].fields.some((f) => f.key === "scope"), false);
   await specs[0].onSubmit({ show: "whole", vpad: 10, scope: "this" });
   assert.deepEqual(writes, [["blk000001", regionUid, { vpad: null, show: "whole", frame: null }]]);
+});
+
+test("the options form previews padding live after 120 ms, and Cancel puts the stored view back", async () => {
+  const controls = [new EventTarget(), new EventTarget()];
+  controls[0].value = "region";
+  controls[1].value = "10";
+  const specs = [];
+  const { dom, r, blocks, rootOf, writes, peeks } = setup({ openForm: (spec) => { specs.push(spec); return { el: { querySelectorAll: () => controls } }; } });
+  r.claim(blocks[0].btn);
+  dom.fire(rootOf(), "plexus:embedoptions", {});
+  assert.equal(specs.length, 1);
+  peeks.length = 0;
+  controls[0].value = "whole";
+  controls[1].value = "20";
+  controls[1].dispatchEvent(new Event("input"));
+  controls[1].dispatchEvent(new Event("input"));
+  await wait(40);
+  assert.ok(!peeks.some((k) => k.includes("|view:")), "nothing redraws before the 120 ms are up");
+  await wait(140);
+  assert.ok(peeks.some((k) => k.includes("|view:whole::20")), "the page shows the padding being typed");
+  assert.equal(writes.length, 0, "a preview never writes");
+  peeks.length = 0;
+  specs[0].onClose();
+  assert.ok(peeks.length > 0 && !peeks.some((k) => k.includes("|view:")), "Cancel redraws the stored view");
 });
 
 test("without a persistent writer a Show choice still applies for the session", async () => {

@@ -15,7 +15,7 @@ class El extends EventTarget {
   getBoundingClientRect() { return { left: 0, top: 0, width: 300, height: 100 }; }
 }
 
-function setup({ link, state = { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, onLookup, onPull, requireModifier, keyTarget }) {
+function setup({ link, state = { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, onLookup, onPull, requireModifier, keyTarget, plexus, drawingUid, hit }) {
   const created = [];
   const rendered = [];
   const unmounted = [];
@@ -31,10 +31,10 @@ function setup({ link, state = { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, o
     },
     ui: { components: { renderString: (o) => rendered.push(o.string), unmountNode: (o) => unmounted.push(o.el) } },
   };
-  const app = { state, getElementLinkAtPosition: (p) => { onLookup?.(p); return link; } };
+  const app = { state, getElementLinkAtPosition: (p) => { onLookup?.(p); return link; }, getElementAtPosition: () => hit ?? null };
   const containerEl = new El();
-  const hover = createHoverPreview({ doc, api, raf: (cb) => { queueMicrotask(cb); return 1; }, caf() {}, delayMs: 0, requireModifier, keyTarget });
-  const dispose = hover.attach({ app, containerEl });
+  const hover = createHoverPreview({ doc, api, raf: (cb) => { queueMicrotask(cb); return 1; }, caf() {}, delayMs: 0, requireModifier, keyTarget, plexus: plexus ?? (() => null) });
+  const dispose = hover.attach({ app, containerEl, drawingUid });
   const move = (extra = {}) => containerEl.dispatchEvent(Object.assign(new Event("pointermove"), { clientX: 50, clientY: 60 }, extra));
   return { doc, containerEl, rendered, unmounted, created, dispose, move, hover };
 }
@@ -121,6 +121,31 @@ test("a stable hover on a URL link pulls once, not once per frame; leave hides; 
   assert.equal(s.doc.body.children.length, 2);
   s.containerEl.dispatchEvent(new Event("wheel"));
   assert.equal(s.doc.body.children[1].removed, true);
+});
+
+test("the linkhover hook runs before the preview with uid, element and link; false skips it, once per link", async () => {
+  const calls = [];
+  const el = { id: "el1" };
+  let answer = false;
+  const s = setup({ link: "[[Foo]]", drawingUid: "drw000001", hit: el, plexus: () => ({ hook: (type, detail) => { calls.push([type, detail]); return answer; } }) });
+  s.move();
+  await tick();
+  assert.deepEqual(calls, [["linkhover", { uid: "drw000001", element: el, link: "[[Foo]]" }]]);
+  assert.equal(s.doc.body.children.length, 0);
+  s.move();
+  s.move({ clientX: 52 });
+  await tick();
+  assert.equal(calls.length, 1, "a vetoed link is not asked again while the pointer stays on it");
+  assert.equal(s.doc.body.children.length, 0);
+});
+
+test("a hook that returns anything but false, throws, or does not exist does not stop the preview", async () => {
+  for (const plexus of [() => ({ hook: () => undefined }), () => ({ hook: () => true }), () => ({ hook: () => { throw new Error("boom"); } }), () => ({}), () => null]) {
+    const s = setup({ link: "[[Foo]]", plexus });
+    s.move();
+    await tick();
+    assert.equal(s.doc.body.children.length, 1);
+  }
 });
 
 test("requireModifier blocks a plain move, allows metaKey, and Meta keyup hides", async () => {

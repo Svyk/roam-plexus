@@ -1,6 +1,7 @@
 import { viewportToScene } from "../model/scene.js";
 import { parseRoamLink } from "../model/links.js";
 import { isCanvasEvent } from "../host/links.js";
+import { activeEditor } from "../host/native.js";
 
 const OFFSET_PX = 14;
 const MAX_CHILDREN = 3;
@@ -8,7 +9,8 @@ const MAX_CHILDREN = 3;
 // Hover preview for Roam links inside an open drawing. It exists only between attach() and its disposer, listens
 // on the editor container (and keyTarget, when that target can listen), and does no work unless the pointer is
 // over an element carrying a Roam link. requireModifier is read on each event; when it returns true, ctrl or meta
-// has to be down or the preview hides and no timer is armed.
+// has to be down or the preview hides and no timer is armed. Before a preview shows, RoamPlexus.hook("linkhover",
+// { uid, element, link }) runs when it exists; a handler that returns false keeps that link from showing one.
 export function createHoverPreview({
   doc,
   api = globalThis.roamAlphaAPI,
@@ -18,6 +20,7 @@ export function createHoverPreview({
   parse = parseRoamLink,
   requireModifier = () => false,
   keyTarget,
+  plexus = () => doc?.defaultView?.RoamPlexus ?? globalThis.RoamPlexus ?? null,
 } = {}) {
   let portal = null;
   let body = null;
@@ -26,12 +29,14 @@ export function createHoverPreview({
   let memoLink = null;
   let memoTarget = null;
   let detachCurrent = null;
+  let vetoed = null;
 
   const hide = () => {
     if (timer != null) { clearTimeout(timer); timer = null; }
     shownKey = null;
     memoLink = null;
     memoTarget = null;
+    vetoed = null;
     if (!portal) return;
     try { api.ui.components.unmountNode({ el: body }); } catch (error) { console.warn("[plexus] unmount failed", error); }
     portal.remove();
@@ -107,13 +112,29 @@ export function createHoverPreview({
   return {
     hide,
     // Returns the disposer for this editor mount.
-    attach({ app, containerEl }) {
+    attach({ app, containerEl, drawingUid = null }) {
       detachCurrent?.();
       if (!app || !containerEl?.addEventListener) return () => {};
       let last = null;
       let frame = null;
       // False only after an event decided the modifier gate failed. A probe already queued must see it and not arm.
       let hoverAllowed = true;
+
+      // Hook handlers may veto the preview for this link. A broken hook never blocks it.
+      const allowed = (link, point) => {
+        try {
+          const api2 = plexus();
+          if (typeof api2?.hook !== "function") return true;
+          let element = null;
+          try { element = app.getElementAtPosition?.(point.x, point.y) ?? null; } catch { element = null; }
+          let uid = drawingUid;
+          if (!uid) { try { uid = activeEditor(doc)?.drawingUid ?? null; } catch { uid = null; } }
+          return api2.hook("linkhover", { uid, element, link }) !== false;
+        } catch (error) {
+          console.warn("[plexus] linkhover hook failed", error);
+          return true;
+        }
+      };
 
       const probe = () => {
         frame = null;
@@ -128,8 +149,13 @@ export function createHoverPreview({
           if (!target) return hide();
           const key = target.type === "page" ? `p:${target.title}` : `b:${target.uid}`;
           if (portal && shownKey === key) return place(x, y);
+          if (vetoed === link) return;
           if (timer != null) clearTimeout(timer);
-          timer = setTimeout(() => { timer = null; show(target, x, y); }, delayMs);
+          timer = setTimeout(() => {
+            timer = null;
+            if (!allowed(link, point)) { vetoed = link; return; }
+            show(target, x, y);
+          }, delayMs);
         } catch (error) {
           console.warn("[plexus] hover probe failed", error);
         }

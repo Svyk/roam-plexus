@@ -3,7 +3,7 @@ import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normal
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
 import { createExportDialog } from "./view/export-dialog.js";
-import { QUERY_REF, embedAnchors, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
+import { QUERY_REF, embedAnchors, embedCardLabel, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
 import { LEGACY_QUERY, isLegacyDrawingString, legacyReport, legacySummary, legacyToElements, parseLegacyDrawing, rowsFromQuery } from "./model/legacy.js";
 import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
 import { DEFAULT_PRESET, frameId, applyOrderRewrite, bumped, childrenOutside, frameAt, layoutFrames, nearestFrame, nextSlideSlot, planOrders, presetFrame, presetSize, reformatRect, selectedFrameOf, withOrder } from "./model/frames.js";
@@ -874,6 +874,7 @@ export function createActions({
     const text = refText(ref);
     let embed;
     let label;
+    let card = null;
     let link = null;
     if (text === "plexus:today") {
       embed = "plexus:today";
@@ -906,6 +907,7 @@ export function createActions({
       }
       embed = parsed.ref;
       label = embedLabel(content.string || content.title || parsed.ref);
+      card = embedCardLabel(content.string || content.title || parsed.ref, settingsNow(), { isPage: parsed.kind === "page" });
     }
     if (native.activeEditor(doc)?.app !== editor.app) {
       toaster.show("Drawing closed");
@@ -914,7 +916,7 @@ export function createActions({
     const c = scenePoint ?? viewCentre(editor.app);
     const width = 360;
     const height = 200;
-    const elements = makeEmbedAnchor({ ref: embed, label, x: c.x - width / 2, y: c.y - height / 2, width, height, idPrefix: "plexus-embed-" });
+    const elements = makeEmbedAnchor({ ref: embed, label: card?.label ?? label, wrapAt: card?.wrapAt, maxChars: card?.maxChars, x: c.x - width / 2, y: c.y - height / 2, width, height, idPrefix: "plexus-embed-" });
     if (link) elements[0].link = link;
     if (!insertGuarded(editor.app, editor.drawingUid, elements, "Embed")) {
       toaster.show("Could not embed that", { kind: "error" });
@@ -1032,7 +1034,14 @@ export function createActions({
         return { w: Math.max(10, w), h: Math.ceil(LINK_FONT * LINK_LINE), build: (x, y) => [textNode(t, x, y, Math.max(10, w), mode === "label" ? null : list[i].ref)] };
       });
     } else {
-      nodes = list.map((p, i) => ({ w: 360, h: 200, build: (x, y) => makeEmbedAnchor({ ref: p.ref, label: labels[i], x, y, width: 360, height: 200, idPrefix: "plexus-embed-" }) }));
+      nodes = list.map((p, i) => ({
+        w: 360,
+        h: 200,
+        build: (x, y) => {
+          const card = embedCardLabel(labels[i], settingsNow(), { isPage: p.kind === "page" });
+          return makeEmbedAnchor({ ref: p.ref, label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x, y, width: 360, height: 200, idPrefix: "plexus-embed-" });
+        },
+      }));
     }
     if (disposed) {
       console.warn("[plexus] place: extension disposed");
@@ -1964,7 +1973,8 @@ export function createActions({
         }
       }
       const centre = viewCentre(editor.app);
-      const elements = makeEmbedAnchor({ ref: `((${uid}))`, label, x: centre.x - 180, y: centre.y - 60, width: 360, height: 120 });
+      const taskText = embedCardLabel(label, settingsNow());
+      const elements = makeEmbedAnchor({ ref: `((${uid}))`, label: taskText.label, wrapAt: taskText.wrapAt, maxChars: taskText.maxChars, x: centre.x - 180, y: centre.y - 60, width: 360, height: 120 });
       if (!await placeCard(editor, elements, "Task card")) {
         if (created) { try { await host.deleteBlock(uid); } catch (error) { console.warn("[plexus] task cleanup failed", error); } }
         return null;
@@ -2019,7 +2029,8 @@ export function createActions({
         return null;
       }
       const centre = viewCentre(editor.app);
-      const elements = makeEmbedAnchor({ ref: `[[${title}]]`, label: title, x: centre.x - 180, y: centre.y - 100, width: 360, height: 200 });
+      const pageText = embedCardLabel(title, settingsNow(), { isPage: true });
+      const elements = makeEmbedAnchor({ ref: `[[${title}]]`, label: pageText.label, wrapAt: pageText.wrapAt, maxChars: pageText.maxChars, x: centre.x - 180, y: centre.y - 100, width: 360, height: 200 });
       elements[0].customData = mergePlexusData(elements[0].customData, { attrs: names });
       if (!await placeCard(editor, elements, "Page card")) {
         await dropNew();
@@ -2527,11 +2538,12 @@ export function createActions({
         return null;
       }
       const label = embedLabel(content.string || content.title || parsed.ref);
+      const card = embedCardLabel(content.string || content.title || parsed.ref, settingsNow(), { isPage: parsed.kind === "page" });
       const st = app.state || {};
       const c = viewportToScene({ x: (st.offsetLeft || 0) + (st.width || 0) / 2, y: (st.offsetTop || 0) + (st.height || 0) / 2, appState: st });
       const width = 360;
       const height = 200;
-      const elements = makeEmbedAnchor({ ref: parsed.ref, label, x: c.x - width / 2, y: c.y - height / 2, width, height, idPrefix: "plexus-embed-" });
+      const elements = makeEmbedAnchor({ ref: parsed.ref, label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: c.x - width / 2, y: c.y - height / 2, width, height, idPrefix: "plexus-embed-" });
       if (!native.insertElements(app, elements, { select: true })) {
         toaster.show("Could not embed block", { kind: "error" });
         return null;
@@ -2648,6 +2660,8 @@ export function createActions({
     markFlashcard: () => markFlashcardOnce(),
 
     revealRegion: (uid) => revealRegion(uid),
+
+    renderSharp: (uid, opts) => renderSharp(uid, opts),
 
     exportDrawing: () => {
       const editor = native.activeEditor(doc);
@@ -2889,6 +2903,7 @@ export function createActions({
         },
         rows: picked,
         role: spec.label,
+        settings: settingsNow(),
         newId: () => `plxexp${n++}`,
       });
       if (!added.length) {
@@ -3317,10 +3332,11 @@ export function createActions({
   }
 
   // Crisp 2x PNG of a drawing-kind region while its editor is mounted (memory only). Never throws.
-  async function warmPng2x(app, regionUid, region, svg) {
+  // wantDark (optional) forces the tier: the quick look asks for the tier it is showing.
+  async function warmPng2x(app, regionUid, region, svg, wantDark) {
     if (!WARM_KINDS.has(region.kind) || typeof native.captureSelectionPng !== "function") return;
     try {
-      const dark = !!safe(() => isHostDark(doc)) && !!settingsNow().darkCrops;
+      const dark = typeof wantDark === "boolean" ? wantDark : !!safe(() => isHostDark(doc)) && !!settingsNow().darkCrops;
       const blob = await native.captureSelectionPng(app, hotIds(region, sceneElements(app)), { scale: 2, dark });
       if (!blob || disposed) return;
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -3339,6 +3355,25 @@ export function createActions({
       await cache.put(key, blob, { w: pw / 2, h: ph / 2, persist: false });
     } catch (error) {
       console.warn("[plexus] png2x capture failed", regionUid, error);
+    }
+  }
+
+  // Quick look asks for a 2x picture of a region when it is not cached. Needs the region's drawing open full-screen;
+  // returns true when a 2x render was put in the cache. Memory only, never throws.
+  async function renderSharp(regionUid, { dark } = {}) {
+    try {
+      const block = host.pullBlock?.(regionUid);
+      const region = block ? parseRegion(block.string) : null;
+      if (!region?.supported || !WARM_KINDS.has(region.kind)) return false;
+      const editor = native.activeEditor(doc);
+      if (!editor?.app || editor.drawingUid !== region.drawingUid) return false;
+      const svg = await hotSvg(editor.app, region);
+      if (!svg) return false;
+      await warmPng2x(editor.app, regionUid, region, svg, !!dark);
+      return true;
+    } catch (error) {
+      console.warn("[plexus] sharper render failed", regionUid, error);
+      return false;
     }
   }
 
@@ -4418,11 +4453,12 @@ export function createActions({
       let content = null;
       try { content = host.pullEmbedContent(parsed.ref); } catch { content = null; }
       if (!content || typeof content.then === "function") continue;
-      const label = embedLabel(taskLabel(content.string || "") || content.string || content.title);
+      const card = embedCardLabel(taskLabel(content.string || "") || content.string || content.title, settingsNow(), { isPage: parsed.kind === "page" });
+      const label = embedLabel(card.label, card.maxChars);
       if (!label || label === (text.originalText ?? text.text)) continue;
       const laid = layoutAnchorLabel({
         label, x: anchor.x, y: anchor.y, width: anchor.width, height: anchor.height,
-        fontSize: text.fontSize || 16, lineHeight: text.lineHeight || 1.25,
+        fontSize: text.fontSize || 16, lineHeight: text.lineHeight || 1.25, wrapAt: card.wrapAt, maxChars: card.maxChars,
       });
       patches.set(text.id, { text: laid.text, originalText: laid.originalText, x: laid.x, y: laid.y, width: laid.width, height: laid.height });
     }
@@ -5322,7 +5358,8 @@ export function createActions({
     if (!editor) return false;
     const cite = blockCite(ref);
     if (!cite || !Array.isArray(bbox) || !Number.isFinite(bbox[1]) || !Number.isFinite(bbox[2])) return false;
-    const elements = makeEmbedAnchor({ ref: cite, link: cite, label: citedLabel(cite), x: bbox[2] + 16, y: bbox[1] });
+    const citeText = embedCardLabel(citedLabel(cite), settingsNow());
+    const elements = makeEmbedAnchor({ ref: cite, link: cite, label: citeText.label, wrapAt: citeText.wrapAt, maxChars: citeText.maxChars, x: bbox[2] + 16, y: bbox[1] });
     void elementId;
     try {
       return insertGuarded(editor.app, editor.drawingUid, elements, "Embed") === true;
@@ -5776,7 +5813,13 @@ export function createActions({
     safe(() => hist?.push(app));
     let moved = null;
     try {
-      moved = await cameraTo.animateTo(app, box.bbox, { maxZoom, animate, doc });
+      if (region.zoom === 100) {
+        // z=100: centre the region at 100% instead of fitting it.
+        native.zoomTo(app, box.bbox, { minZoom: 1, maxZoom: 1 });
+        moved = { moved: true, aborted: false };
+      } else {
+        moved = await cameraTo.animateTo(app, box.bbox, { maxZoom, animate, doc });
+      }
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
     }

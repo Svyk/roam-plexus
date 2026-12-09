@@ -15,7 +15,7 @@ const chain = (over = {}) => ({
   ...over,
 });
 
-function setup({ focused = "blk000001", rows = [["drw000001", 1000], ["drw000002", 5000]], pulled = chain(), scripted = false, answer = {}, blockString = "" } = {}) {
+function setup({ focused = "blk000001", rows = [["drw000001", 1000], ["drw000002", 5000]], pulled = chain(), scripted = false, answer = {}, blockString = "", editorUid = null, scene = null } = {}) {
   const dom = makeDom();
   const toasts = [];
   const updates = [];
@@ -41,7 +41,8 @@ function setup({ focused = "blk000001", rows = [["drw000001", 1000], ["drw000002
     toast: (m) => toasts.push(m),
     form: async (spec) => { forms.push(spec); return answer === null ? null : { ...Object.fromEntries(spec.fields.map((f) => [f.key, f.value])), ...answer }; },
     listen: (t, type, fn, opts) => { t.addEventListener(type, fn, opts); return () => t.removeEventListener(type, fn, opts); },
-    plexus: () => ({ open: async (uid) => { opened.push(["plexus", uid]); } }),
+    plexus: () => ({ open: async (uid) => { opened.push(["plexus", uid]); }, scene: (uid) => (scene && uid === editorUid ? scene : null) }),
+    editor: () => (editorUid ? { drawingUid: editorUid } : null),
   };
   const rowsById = Object.fromEntries(viewer.commands(env).map((r) => [r.id, r]));
   return { dom, env, rowsById, toasts, updates, forms, opened };
@@ -224,4 +225,40 @@ test("the pack's click listener costs nothing without a modifier and does no loo
   for (let i = 0; i < 1000; i += 1) for (const fn of s.dom.doc.listeners.click) fn({ target: img });
   assert.equal(pulls, 0);
   cleanup();
+});
+
+const pngBytes = (w, h) => {
+  const b = new Uint8Array(32);
+  b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  new DataView(b.buffer).setUint32(16, w);
+  new DataView(b.buffer).setUint32(20, h);
+  return b;
+};
+
+test("quick look with an editor open shows the current drawing from an in-memory export", async () => {
+  const calls = [];
+  const scene = { exportPng: async (ids, opts) => { calls.push([ids, opts]); return new Blob([pngBytes(400 * opts.scale, 300 * opts.scale)], { type: "image/png" }); } };
+  const s = setup({ editorUid: "drw000001", scene });
+  const cleanup = packSetups(s.env, { packs: [viewer] });
+  await s.rowsById.quicklook.run();
+  assert.deepEqual(calls[0], [null, { scale: 1 }]);
+  assert.ok(calls.slice(1).every(([, o]) => o.scale === 2), "only a 2x export may follow the first paint");
+  assert.equal(s.toasts.length, 0);
+  assert.equal(s.forms.length, 0);
+  assert.equal(s.updates.length, 0);
+  assert.ok(s.dom.doc.body.children.some((c) => c.classes.has("plexus-lightbox")));
+  cleanup();
+  assert.equal(s.dom.doc.body.children.filter((c) => c.classes.has("plexus-lightbox")).length, 0);
+});
+
+test("quick look with an editor open and no export says so; with neither it asks for an embed", async () => {
+  const none = setup({ editorUid: "drw000001", scene: { exportPng: async () => null } });
+  await none.rowsById.quicklook.run();
+  assert.deepEqual(none.toasts, ["Could not show this drawing"]);
+  const bare = setup({ editorUid: "drw000001" });
+  await bare.rowsById.quicklook.run();
+  assert.deepEqual(bare.toasts, ["Could not show this drawing"]);
+  const gone = setup();
+  await gone.rowsById.quicklook.run();
+  assert.deepEqual(gone.toasts, ["Hover or Tab to a drawing on the page first"]);
 });

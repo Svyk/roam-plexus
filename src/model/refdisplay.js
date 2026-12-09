@@ -137,3 +137,12 @@ export function showPatch({ show, frame, vpad } = {}) {
   if (show === "frame" && FRAME_ID_RE.test(String(frame ?? ""))) return { ...patch, show: "frame", frame: String(frame) };
   return { ...patch, show: null, frame: null };
 }
+
+// The write for the "Embed display options" form values { show, vpad }: show is "region", "whole" or "frame:<id>".
+// vpad equal to base (the region's own padding) or not a number is not stored. The same patch drives the live preview.
+export function optionsPatch(values, base = 10) {
+  const raw = String(values?.show ?? "region");
+  const show = raw.startsWith("frame:") ? "frame" : raw === "whole" ? "whole" : "region";
+  const n = Math.round(Number(values?.vpad));
+  return showPatch({ show, frame: show === "frame" ? raw.slice(6) : null, vpad: Number.isFinite(n) && n !== base ? n : null });
+}
