@@ -134,7 +134,7 @@ export function createPackEnv({
       let settled = false;
       const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
       // The list closes before it runs the chosen row, so a close without a choice resolves null a moment later.
-      const commands = items.map((item) => ({ id: item.id, label: item.label, run: () => { chosen = item; finish(item); } }));
+      const commands = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => { chosen = item; finish(item); } }));
       try {
         const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => { setTimeout(() => finish(chosen), 20); } });
         if (!handle) finish(null);

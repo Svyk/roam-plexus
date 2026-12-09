@@ -1751,16 +1751,16 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id) => hotkeyFor(id, { mac: isMac });
     const coreCommands = [
-      { id: "newDrawingHere", interactive: true, label: "New drawing here", run: newDrawing("here") },
-      { id: "newDrawingBelow", interactive: true, label: "New drawing below", run: newDrawing("below") },
-      { id: "newDrawingPage", interactive: true, label: "New drawing on page", run: newDrawing("page") },
-      { id: "newDrawingToday", interactive: true, label: "New drawing on today", run: newDrawing("today", false) },
-      { id: "region", interactive: true, label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
-      { id: "image", interactive: true, label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
-      { id: "framesRegions", label: "Regions for all frames", run: guarded("regionsForAllFrames", () => actions && (() => actions.regionsForAllFrames())) },
-      { id: "mindmap", interactive: true, label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
+      { id: "newDrawingHere", group: "Drawing", when: "any", hint: "Adds a drawing in this block", keywords: ["sketch", "create"], interactive: true, label: "New drawing here", run: newDrawing("here") },
+      { id: "newDrawingBelow", group: "Drawing", when: "any", hint: "Adds a drawing in a new block below", keywords: ["sketch", "create"], interactive: true, label: "New drawing below", run: newDrawing("below") },
+      { id: "newDrawingPage", group: "Drawing", when: "any", hint: "Adds a drawing at the end of this page", keywords: ["sketch", "create"], interactive: true, label: "New drawing on page", run: newDrawing("page") },
+      { id: "newDrawingToday", group: "Drawing", when: "any", hint: "Adds a drawing to today's daily page", keywords: ["sketch", "create", "daily"], interactive: true, label: "New drawing on today", run: newDrawing("today", false) },
+      { id: "region", group: "Regions", when: { min: 1 }, hint: "Makes a crop of the selection you can embed", keywords: ["crop", "embed"], interactive: true, label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
+      { id: "image", group: "Regions", when: { min: 1 }, hint: "Makes an image block from the selection", keywords: ["crop", "picture"], interactive: true, label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
+      { id: "framesRegions", group: "Regions", when: "any", hint: "Makes a region for every frame in the drawing", keywords: ["crop", "slides"], label: "Regions for all frames", run: guarded("regionsForAllFrames", () => actions && (() => actions.regionsForAllFrames())) },
+      { id: "mindmap", group: "Mind map", when: "any", hint: "Starts a mind map from the selection or a new root", keywords: ["map", "branch", "tree"], interactive: true, label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
       {
-        id: "mindMapFromOutline",
+        id: "mindMapFromOutline", group: "Mind map", when: "any", hint: "Turns the focused block and its children into a map", keywords: ["map", "outline", "import"],
         interactive: true,
         label: "Mind map from outline",
         run: (ctx) => {
@@ -1768,11 +1768,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           return actions.mindMapFromOutline(ctx?.focusedUid).catch((error) => console.warn("[plexus] mind map failed", error));
         },
       },
-      { id: "embed", interactive: true, label: "Embed page or block\u2026", hotkey: hk("embed"), run: () => runHotkey("embed") },
-      { id: "note", interactive: true, label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
-      { id: "present", interactive: true, label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
+      { id: "embed", group: "Cards", when: "any", hint: "Embeds a page or block as a card", keywords: ["transclude", "reference"], interactive: true, label: "Embed page or block\u2026", hotkey: hk("embed"), run: () => runHotkey("embed") },
+      { id: "note", group: "Cards", when: "any", hint: "Adds a note card for you to type in", keywords: ["sticky", "card"], interactive: true, label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
+      { id: "present", group: "Present", when: "any", hint: "Starts a slide show of the open drawing", keywords: ["slideshow", "slides"], interactive: true, label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
       {
-        id: "presentHere",
+        id: "presentHere", group: "Present", when: "any", hint: "Starts the slide show from the current slide", keywords: ["slideshow", "slides"],
         interactive: true,
         label: "Present from here",
         run: (ctx) => {
@@ -1782,7 +1782,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       },
       {
-        id: "presentOutline",
+        id: "presentOutline", group: "Present", when: "any", hint: "Shows the focused block's children as slides", keywords: ["slideshow", "outline"],
         interactive: true,
         label: "Present this outline",
         run: (ctx) => {
@@ -1790,98 +1790,98 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           return Promise.resolve(actions.presentOutline(ctx?.focusedUid)).catch((error) => console.warn("[plexus] present outline failed", error));
         },
       },
-      { id: "presentLive", interactive: true, label: "Present live", run: () => (actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive")) },
-      { id: "exportDrawing", interactive: true, label: "Export drawing\u2026", run: () => (actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing")) },
-      { id: "exportScene", interactive: true, label: "Export scene", run: (ctx) => (actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene")) },
-      { id: "importScene", interactive: true, label: "Import scene\u2026", run: (ctx) => (actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene")) },
-      { id: "tagElements", interactive: true, label: "Tag elements\u2026", run: () => (actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements")) },
-      { id: "showTag", interactive: true, label: "Show only tag\u2026", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
-      { id: "keepExport", label: "Keep export image", run: () => (actions ? Promise.resolve(actions.keepExportImage()).catch((error) => console.warn("[plexus] export image failed", error)) : unavailable("keepExport")) },
-      { id: "keepLinks", label: "Keep linked references", run: (ctx) => (actions ? Promise.resolve(actions.keepLinkedReferences(ctx?.focusedUid)).catch((error) => console.warn("[plexus] linked references failed", error)) : unavailable("keepLinks")) },
-      { id: "printFrames", interactive: true, label: "Print frames\u2026", run: (ctx) => printMode(ctx, "print") },
-      { id: "pngFrames", interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
-      { id: "makeSlide", label: "Make slide", run: () => (actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide")) },
-      { id: "back", interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
-      { id: "toggleLayer", label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
-      { id: "dock", interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
-      { id: "dockParent", interactive: true, label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
-      { id: "refreshCrops", label: "Refresh crops for open drawing", run: run("refreshCropsForOpenDrawing") },
-      { id: "clearCache", label: "Clear crop cache", run: run("clearCache") },
-      { id: "auditPage", interactive: true, label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
-      { id: "auditGraph", interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
-      { id: "restore", label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
-      { id: "restoreVersion", interactive: true, label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
-      { id: "chartFromJson", interactive: true, label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
-      { id: "drawingToOutline", interactive: true, label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },
-      { id: "copyMarkdown", label: "Copy as Roam markdown", run: (ctx) => (tools ? tools.copyMarkdown(ctx) : unavailable("copyMarkdown")) },
-      { id: "mmLayoutRight", label: "Mind map layout: Right", run: () => (tools ? tools.setLayout("right") : unavailable("mmLayout")) },
-      { id: "mmLayoutCause", label: "Mind map layout: Cause", run: () => (tools ? tools.setLayout("cause") : unavailable("mmLayout")) },
-      { id: "mmLayoutFishbone", label: "Mind map layout: Fishbone", run: () => (tools ? tools.setLayout("fishbone") : unavailable("mmLayout")) },
-      { id: "mmLayoutFlow", label: "Mind map layout: Flow", run: () => (tools ? tools.setLayout("flow") : unavailable("mmLayout")) },
-      { id: "mmLayoutBoth", label: "Mind map layout: Both sides", run: () => (tools ? tools.setLayout("both") : unavailable("mmLayout")) },
-      { id: "mmLayoutOrg", label: "Mind map layout: Org chart", run: () => (tools ? tools.setLayout("org") : unavailable("mmLayout")) },
-      { id: "insertTemplate", interactive: true, label: "Insert template\u2026", run: () => (tools ? tools.insertTemplate() : unavailable("insertTemplate")) },
-      { id: "newFromTemplate", interactive: true, label: "New drawing from template\u2026", run: (ctx) => (tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate")) },
-      { id: "saveTemplate", interactive: true, label: "Save selection as template\u2026", run: () => (tools ? tools.saveTemplate() : unavailable("saveTemplate")) },
-      { id: "mmAttrEdges", label: "Mind map: attribute blocks as edges", run: () => (tools ? tools.toggleAttrEdges() : unavailable("mmAttrEdges")) },
-      { id: "mmPasteOutline", interactive: true, label: "Paste outline as branch\u2026", run: () => (tools ? tools.pasteOutline() : unavailable("mmPasteOutline")) },
-      { id: "mmSubmap", interactive: true, label: "Submap from link", run: () => (tools ? tools.openLinked() : unavailable("mmSubmap")) },
-      { id: "mmShape", label: "Mind map shape", run: () => (tools ? tools.cycleStyle("shape") : unavailable("mmShape")) },
-      { id: "mmConnector", label: "Mind map connector", run: () => (tools ? tools.cycleStyle("connector") : unavailable("mmConnector")) },
-      { id: "mmPalette", label: "Mind map palette", run: () => (tools ? tools.cycleStyle("palette") : unavailable("mmPalette")) },
-      { id: "mmContrast", label: "Mind map contrast", run: () => (tools ? tools.cycleStyle("contrast") : unavailable("mmContrast")) },
-      { id: "captionCleanupDryRun", interactive: true, label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
-      { id: "undoCaptionCleanup", label: "Undo caption cleanup", run: run("undoCaptionCleanup") },
-      { id: "legacyDryRun", interactive: true, label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
-      { id: "focusMode", interactive: true, label: "Focus mode", run: () => runFocusMode() },
-      { id: "todoMode", interactive: true, label: "Todo mode", run: () => runTodoMode() },
-      { id: "embedQuery", label: "Embed query results", run: (ctx) => runEmbedQuery(ctx) },
-      { id: "embedChildren", label: "Embed page children", run: (ctx) => runEmbedChildren(ctx) },
-      { id: "linkSelected", label: "Link selected", run: () => runLinkSelected() },
-      { id: "filterRegions", label: "Filter regions by tag", run: (ctx) => runFilterTag(ctx) },
-      { id: "lockSelection", label: "Lock or unlock selection", run: () => runLockAction("toggleElementLock") },
-      { id: "unlockAll", label: "Unlock all", run: () => runLockAction("unlockAllElements") },
-      { id: "copyDiagnostics", label: "Copy diagnostics", run: () => Promise.resolve(runDiagnostics()).catch((error) => console.warn("[plexus] diagnostics failed", error)) },
-      { id: "whereCited", interactive: true, label: "Where is this cited?", run: () => {
+      { id: "presentLive", group: "Present", when: "any", hint: "Shows the drawing live while you draw", keywords: ["slideshow", "laser"], interactive: true, label: "Present live", run: () => (actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive")) },
+      { id: "exportDrawing", group: "Drawing", when: "any", hint: "Saves the drawing as an image or file", keywords: ["png", "svg", "save", "download"], interactive: true, label: "Export drawing\u2026", run: () => (actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing")) },
+      { id: "exportScene", group: "Drawing", when: "any", hint: "Saves the drawing data as a file", keywords: ["json", "save", "download", "backup"], interactive: true, label: "Export scene", run: (ctx) => (actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene")) },
+      { id: "importScene", group: "Drawing", when: "any", hint: "Loads drawing data from a file into this drawing", keywords: ["json", "open", "upload"], interactive: true, label: "Import scene\u2026", run: (ctx) => (actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene")) },
+      { id: "tagElements", group: "Select and view", when: { min: 1 }, hint: "Adds a tag to the selected shapes", keywords: ["label", "filter"], interactive: true, label: "Tag elements\u2026", run: () => (actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements")) },
+      { id: "showTag", group: "Select and view", when: "any", hint: "Hides everything that does not carry the tag", keywords: ["filter", "focus"], interactive: true, label: "Show only tag\u2026", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
+      { id: "keepExport", group: "Drawing", when: "any", hint: "Saves a picture of the drawing next to it in the graph", keywords: ["png", "image", "snapshot"], label: "Keep export image", run: () => (actions ? Promise.resolve(actions.keepExportImage()).catch((error) => console.warn("[plexus] export image failed", error)) : unavailable("keepExport")) },
+      { id: "keepLinks", group: "Regions", when: "any", hint: "Keeps a copy of what links to this drawing", keywords: ["backlinks", "references"], label: "Keep linked references", run: (ctx) => (actions ? Promise.resolve(actions.keepLinkedReferences(ctx?.focusedUid)).catch((error) => console.warn("[plexus] linked references failed", error)) : unavailable("keepLinks")) },
+      { id: "printFrames", group: "Drawing", when: "any", hint: "Prints each frame on its own page", keywords: ["pdf", "paper"], interactive: true, label: "Print frames\u2026", run: (ctx) => printMode(ctx, "print") },
+      { id: "pngFrames", group: "Drawing", when: "any", hint: "Saves each frame as a separate PNG", keywords: ["export", "images", "slides"], interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
+      { id: "makeSlide", group: "Present", when: { min: 1 }, hint: "Wraps the selection in a frame for the slide show", keywords: ["frame", "wrap"], label: "Make slide", run: () => (actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide")) },
+      { id: "back", group: "Present", when: "any", hint: "Returns to the view you had before the last jump", keywords: ["undo view", "previous"], interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
+      { id: "toggleLayer", group: "Regions", when: "any", hint: "Shows or hides region outlines on the page", keywords: ["overlay", "show", "hide"], label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
+      { id: "dock", group: "Select and view", when: "any", hint: "Shows or hides the outline beside the drawing", keywords: ["sidebar", "panel"], interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
+      { id: "dockParent", group: "Select and view", when: "any", hint: "Moves the outline dock up to the parent block", keywords: ["sidebar", "up"], interactive: true, label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
+      { id: "refreshCrops", group: "Maintenance", when: "any", hint: "Redraws the crops of the open drawing", keywords: ["regions", "thumbnails"], label: "Refresh crops for open drawing", run: run("refreshCropsForOpenDrawing") },
+      { id: "clearCache", group: "Maintenance", when: "any", hint: "Throws away cached crops so they draw fresh", keywords: ["regions", "thumbnails", "reset"], label: "Clear crop cache", run: run("clearCache") },
+      { id: "auditPage", group: "Maintenance", when: "any", hint: "Checks this page for broken regions", keywords: ["regions", "check", "repair"], interactive: true, label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
+      { id: "auditGraph", group: "Maintenance", when: "any", hint: "Checks the whole graph for broken regions", keywords: ["regions", "check", "repair"], interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
+      { id: "restore", group: "Drawing", when: "any", hint: "Puts the drawing back as it was before Plexus changed it", keywords: ["undo", "revert", "history"], label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
+      { id: "restoreVersion", group: "Drawing", when: "any", hint: "Pick an older saved version of this drawing", keywords: ["history", "revert", "undo"], interactive: true, label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
+      { id: "chartFromJson", group: "Mind map", when: "any", hint: "Builds a cause-and-effect chart from JSON you paste", keywords: ["fishbone", "import", "diagram"], interactive: true, label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
+      { id: "drawingToOutline", group: "Drawing", when: "any", hint: "Writes the drawing's text into blocks on the page", keywords: ["export", "blocks", "text"], interactive: true, label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },
+      { id: "copyMarkdown", group: "Drawing", when: "any", hint: "Copies the drawing as Roam markdown", keywords: ["clipboard", "export", "text"], label: "Copy as Roam markdown", run: (ctx) => (tools ? tools.copyMarkdown(ctx) : unavailable("copyMarkdown")) },
+      { id: "mmLayoutRight", group: "Mind map", when: "any", hint: "Lays the map out to the right of the root", keywords: ["direction"], label: "Mind map layout: Right", run: () => (tools ? tools.setLayout("right") : unavailable("mmLayout")) },
+      { id: "mmLayoutCause", group: "Mind map", when: "any", hint: "Lays the map out as a cause-and-effect chart", keywords: ["fishbone", "direction"], label: "Mind map layout: Cause", run: () => (tools ? tools.setLayout("cause") : unavailable("mmLayout")) },
+      { id: "mmLayoutFishbone", group: "Mind map", when: "any", hint: "Lays the map out as a fishbone", keywords: ["cause", "direction"], label: "Mind map layout: Fishbone", run: () => (tools ? tools.setLayout("fishbone") : unavailable("mmLayout")) },
+      { id: "mmLayoutFlow", group: "Mind map", when: "any", hint: "Lays the map out as a left-to-right flow", keywords: ["direction", "process"], label: "Mind map layout: Flow", run: () => (tools ? tools.setLayout("flow") : unavailable("mmLayout")) },
+      { id: "mmLayoutBoth", group: "Mind map", when: "any", hint: "Spreads branches on both sides of the root", keywords: ["direction", "balanced"], label: "Mind map layout: Both sides", run: () => (tools ? tools.setLayout("both") : unavailable("mmLayout")) },
+      { id: "mmLayoutOrg", group: "Mind map", when: "any", hint: "Lays the map out top-down like an org chart", keywords: ["direction", "tree", "hierarchy"], label: "Mind map layout: Org chart", run: () => (tools ? tools.setLayout("org") : unavailable("mmLayout")) },
+      { id: "insertTemplate", group: "Drawing", when: "any", hint: "Adds a saved template to this drawing", keywords: ["stencil", "snippet"], interactive: true, label: "Insert template\u2026", run: () => (tools ? tools.insertTemplate() : unavailable("insertTemplate")) },
+      { id: "newFromTemplate", group: "Drawing", when: "any", hint: "Starts a new drawing from a saved template", keywords: ["stencil", "snippet", "create"], interactive: true, label: "New drawing from template\u2026", run: (ctx) => (tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate")) },
+      { id: "saveTemplate", group: "Drawing", when: { min: 1 }, hint: "Saves the selection so you can reuse it", keywords: ["stencil", "snippet"], interactive: true, label: "Save selection as template\u2026", run: () => (tools ? tools.saveTemplate() : unavailable("saveTemplate")) },
+      { id: "mmAttrEdges", group: "Mind map", when: "any", hint: "Draws attribute blocks as labelled connections", keywords: ["relations", "labels"], label: "Mind map: attribute blocks as edges", run: () => (tools ? tools.toggleAttrEdges() : unavailable("mmAttrEdges")) },
+      { id: "mmPasteOutline", group: "Mind map", when: "any", hint: "Pastes an indented list as a new branch", keywords: ["import", "outline", "clipboard"], interactive: true, label: "Paste outline as branch\u2026", run: () => (tools ? tools.pasteOutline() : unavailable("mmPasteOutline")) },
+      { id: "mmSubmap", group: "Mind map", when: "any", hint: "Opens the map behind the selected node's link", keywords: ["child", "open", "link"], interactive: true, label: "Submap from link", run: () => (tools ? tools.openLinked() : unavailable("mmSubmap")) },
+      { id: "mmShape", group: "Mind map", when: "any", hint: "Switches the node shape for the whole map", keywords: ["style", "cycle"], label: "Mind map shape", run: () => (tools ? tools.cycleStyle("shape") : unavailable("mmShape")) },
+      { id: "mmConnector", group: "Mind map", when: "any", hint: "Switches the line style for the whole map", keywords: ["style", "cycle", "arrow"], label: "Mind map connector", run: () => (tools ? tools.cycleStyle("connector") : unavailable("mmConnector")) },
+      { id: "mmPalette", group: "Mind map", when: "any", hint: "Switches the colour palette for the whole map", keywords: ["style", "cycle", "colour"], label: "Mind map palette", run: () => (tools ? tools.cycleStyle("palette") : unavailable("mmPalette")) },
+      { id: "mmContrast", group: "Mind map", when: "any", hint: "Switches the contrast level for the whole map", keywords: ["style", "cycle", "colour"], label: "Mind map contrast", run: () => (tools ? tools.cycleStyle("contrast") : unavailable("mmContrast")) },
+      { id: "captionCleanupDryRun", group: "Maintenance", when: "any", hint: "Lists placeholder captions it would clear, changes nothing", keywords: ["preview", "check"], interactive: true, label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
+      { id: "undoCaptionCleanup", group: "Maintenance", when: "any", hint: "Puts back the captions the last cleanup cleared", keywords: ["revert", "restore"], label: "Undo caption cleanup", run: run("undoCaptionCleanup") },
+      { id: "legacyDryRun", group: "Maintenance", when: "any", hint: "Lists old-format drawings it would convert, changes nothing", keywords: ["migrate", "preview", "check"], interactive: true, label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
+      { id: "focusMode", group: "Select and view", when: "any", hint: "Dims everything except the selected shapes", keywords: ["isolate", "zen"], interactive: true, label: "Focus mode", run: () => runFocusMode() },
+      { id: "todoMode", group: "Select and view", when: "any", hint: "Shows TODO state on cards and lets you tick them", keywords: ["tasks", "checkbox"], interactive: true, label: "Todo mode", run: () => runTodoMode() },
+      { id: "embedQuery", group: "Cards", when: "any", hint: "Embeds the results of a Roam query as a card", keywords: ["search", "results"], label: "Embed query results", run: (ctx) => runEmbedQuery(ctx) },
+      { id: "embedChildren", group: "Cards", when: "any", hint: "Embeds the children of a page as cards", keywords: ["blocks", "outline"], label: "Embed page children", run: (ctx) => runEmbedChildren(ctx) },
+      { id: "linkSelected", group: "Links", when: { min: 1 }, hint: "Links the blocks behind two shapes or one arrow", keywords: ["connect", "relation", "reference"], label: "Link selected", run: () => runLinkSelected() },
+      { id: "filterRegions", group: "Regions", when: "any", hint: "Shows only regions that carry a tag", keywords: ["filter", "hide"], label: "Filter regions by tag", run: (ctx) => runFilterTag(ctx) },
+      { id: "lockSelection", group: "Select and view", when: { min: 1 }, hint: "Locks the selection, or unlocks it if locked", keywords: ["freeze", "protect"], label: "Lock or unlock selection", run: () => runLockAction("toggleElementLock") },
+      { id: "unlockAll", group: "Select and view", when: "any", hint: "Unlocks every locked shape in the drawing", keywords: ["unfreeze"], label: "Unlock all", run: () => runLockAction("unlockAllElements") },
+      { id: "copyDiagnostics", group: "Maintenance", when: "any", hint: "Copies version and setting details for a bug report", keywords: ["debug", "support", "info"], label: "Copy diagnostics", run: () => Promise.resolve(runDiagnostics()).catch((error) => console.warn("[plexus] diagnostics failed", error)) },
+      { id: "whereCited", group: "Regions", when: { min: 1 }, hint: "Shows where the selected link or region is used", keywords: ["backlinks", "references", "usage"], interactive: true, label: "Where is this cited?", run: () => {
         const editor = native.activeEditor(doc);
         const ids = editor?.app ? native.selectedElementIds(editor.app) : [];
         if (citeBacklinks?.cite?.(ids)) return;
         toaster.show("Select a page link, region, or mind-map node");
       } },
-      { id: "showInCompass", interactive: true, label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
-      { id: "turnIntoPage", label: "Turn into page", run: () => {
+      { id: "showInCompass", group: "Compass", when: "any", hint: "Opens the selection's page in Compass", keywords: ["navigate", "graph"], interactive: true, label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
+      { id: "turnIntoPage", group: "Cards", when: { min: 1, max: 1, types: ["text"] }, hint: "Creates a page from the text and embeds it", keywords: ["convert", "promote"], label: "Turn into page", run: () => {
         if (!actions) return unavailable("turnIntoPage");
         return Promise.resolve(actions.turnInto("page-embed")).catch((error) => console.warn("[plexus] turn into page failed", error));
       } },
-      { id: "insertImage", interactive: true, label: "Insert image or drawing\u2026", run: run("insertImageOrDrawing") },
-      { id: "drawingName", interactive: true, label: "Drawing name\u2026", run: (ctx) => {
+      { id: "insertImage", group: "Drawing", when: "any", hint: "Adds an image or another drawing from your graph", keywords: ["picture", "upload", "paste"], interactive: true, label: "Insert image or drawing\u2026", run: run("insertImageOrDrawing") },
+      { id: "drawingName", group: "Drawing", when: "any", hint: "Names this drawing so you can find it", keywords: ["title", "rename"], interactive: true, label: "Drawing name\u2026", run: (ctx) => {
         if (!actions) return unavailable("drawingName");
         return Promise.resolve(actions.setDrawingName(ctx?.focusedUid)).catch((error) => console.warn("[plexus] drawing name failed", error));
       } },
-      { id: "taskCard", interactive: true, label: "Task card\u2026", run: (ctx) => {
+      { id: "taskCard", group: "Cards", when: "any", hint: "Adds a card for a TODO block", keywords: ["todo", "checkbox"], interactive: true, label: "Task card\u2026", run: (ctx) => {
         if (!actions) return unavailable("taskCard");
         return Promise.resolve(actions.taskCard(ctx?.focusedUid)).catch((error) => console.warn("[plexus] task card failed", error));
       } },
-      { id: "pageCard", interactive: true, label: "Page card\u2026", run: () => {
+      { id: "pageCard", group: "Cards", when: "any", hint: "Adds a card that shows a page", keywords: ["embed", "reference"], interactive: true, label: "Page card\u2026", run: () => {
         if (!actions) return unavailable("pageCard");
         return Promise.resolve(actions.pageCard()).catch((error) => console.warn("[plexus] page card failed", error));
       } },
-      { id: "liveQuery", interactive: true, label: "Live query\u2026", run: () => {
+      { id: "liveQuery", group: "Cards", when: "any", hint: "Adds a card that keeps a Roam query up to date", keywords: ["search", "results"], interactive: true, label: "Live query\u2026", run: () => {
         if (!actions) return unavailable("liveQuery");
         return Promise.resolve(actions.liveQuery()).catch((error) => console.warn("[plexus] live query failed", error));
       } },
-      { id: "stickyNote", label: "Sticky note", run: () => (actions ? Promise.resolve(actions.stickyNote()).catch((error) => console.warn("[plexus] sticky note failed", error)) : unavailable("stickyNote")) },
-      { id: "numberStamp", label: "Number stamp", run: () => (actions ? Promise.resolve(actions.numberStamp()).catch((error) => console.warn("[plexus] number stamp failed", error)) : unavailable("numberStamp")) },
-      { id: "stackSelection", label: "Stack", run: () => (actions ? Promise.resolve(actions.stackSelection()).catch((error) => console.warn("[plexus] stack failed", error)) : unavailable("stackSelection")) },
-      { id: "drawingGallery", interactive: true, label: "Drawing gallery", run: () => openGallery() },
-      { id: "frameList", interactive: true, label: "Frame list", run: () => openFrames() },
-      { id: "exportMermaid", label: "Export mermaid", run: (ctx) => (actions ? Promise.resolve(actions.exportMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export mermaid failed", error)) : unavailable("exportMermaid")) },
-      { id: "importMermaid", label: "Import mermaid", run: (ctx) => (actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid")) },
-      { id: "nestDrawing", interactive: true, label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
-      { id: "inbox", interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
-      { id: "transclude", label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
-      { id: "commentPin", interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
-      { id: "settings", interactive: true, label: "Region settings", run: () => openSettings() },
+      { id: "stickyNote", group: "Cards", when: "any", hint: "Adds a coloured sticky note", keywords: ["note", "card"], label: "Sticky note", run: () => (actions ? Promise.resolve(actions.stickyNote()).catch((error) => console.warn("[plexus] sticky note failed", error)) : unavailable("stickyNote")) },
+      { id: "numberStamp", group: "Cards", when: "any", hint: "Adds the next number in a circle", keywords: ["counter", "step"], label: "Number stamp", run: () => (actions ? Promise.resolve(actions.numberStamp()).catch((error) => console.warn("[plexus] number stamp failed", error)) : unavailable("numberStamp")) },
+      { id: "stackSelection", group: "Arrange", when: { min: 1 }, hint: "Adds a copy of the selection behind it, offset", keywords: ["pile", "copy", "layer"], label: "Stack", run: () => (actions ? Promise.resolve(actions.stackSelection()).catch((error) => console.warn("[plexus] stack failed", error)) : unavailable("stackSelection")) },
+      { id: "drawingGallery", group: "Drawing", when: "any", hint: "Browse every drawing in the graph", keywords: ["list", "open", "find"], interactive: true, label: "Drawing gallery", run: () => openGallery() },
+      { id: "frameList", group: "Present", when: "any", hint: "Lists the frames of the open drawing and jumps to one", keywords: ["slides", "jump", "navigate"], interactive: true, label: "Frame list", run: () => openFrames() },
+      { id: "exportMermaid", group: "Drawing", when: "any", hint: "Copies the drawing as Mermaid text", keywords: ["diagram", "flowchart", "clipboard"], label: "Export mermaid", run: (ctx) => (actions ? Promise.resolve(actions.exportMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export mermaid failed", error)) : unavailable("exportMermaid")) },
+      { id: "importMermaid", group: "Drawing", when: "any", hint: "Draws a diagram from Mermaid text", keywords: ["diagram", "flowchart", "paste"], label: "Import mermaid", run: (ctx) => (actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid")) },
+      { id: "nestDrawing", group: "Drawing", when: "any", hint: "Puts another drawing inside this one", keywords: ["embed", "child"], interactive: true, label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
+      { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
+      { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
+      { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
+      { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
@@ -1920,7 +1920,39 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             try {
               const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
               const commands = commandsWithCompass(commandList, !!compassReady());
-              commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
+              const app = native.activeEditor(doc)?.app;
+              let selection = { open: false, count: 0, byType: {} };
+              if (app) {
+                const ids = new Set(native.selectedElementIds(app));
+                const byType = {};
+                let count = 0;
+                for (const el of app.getSceneElementsIncludingDeleted?.() ?? []) {
+                  if (!el || el.isDeleted || !ids.has(el.id)) continue;
+                  count++;
+                  byType[el.type] = (byType[el.type] ?? 0) + 1;
+                }
+                selection = { open: true, count, byType };
+              }
+              let pinned = [];
+              try {
+                const parsed = JSON.parse(extensionAPI.settings.get("toolbarPins") ?? "[]");
+                if (Array.isArray(parsed)) pinned = parsed.filter((id) => typeof id === "string");
+              } catch { pinned = []; }
+              const onPin = (id, nowPinned) => {
+                try {
+                  const next = pinned.filter((x) => x !== id);
+                  if (nowPinned) next.push(id);
+                  pinned = next.slice(-12);
+                  extensionAPI.settings.set("toolbarPins", JSON.stringify(pinned));
+                } catch (error) { console.warn("[plexus] pin failed", error); }
+              };
+              const groupOrder = [
+                "Drawing", "Regions", "Cards", "Mind map", "Present", "Select and view", "Arrange", "Layout", "Style", "Text",
+                "Lines", "Arrows", "Shapes", "Frames", "Links", "Images", "Pens", "Paste", "Import", "Files", "Generate",
+                "Sketch", "Mermaid", "Slides", "Shape library", "Frameworks", "Boards", "Compass", "Canvas", "Viewer",
+                "Browse", "Options", "Agent", "Maintenance",
+              ];
+              commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
             } catch (error) { console.warn("[plexus] command list failed", error); }
           },
         },
