@@ -1,6 +1,8 @@
 import {
   absPoints, bump, centerOf, containerOf, isContainer, newElement, nonce, removeElement, repositionBoundText, rotatePoint,
 } from "./elements.js";
+import { arrowLabelRect, arrowLabelWrapWidth } from "./arrowlabel.js";
+import { frameOf } from "./hit-tools.js";
 import { detachRemoved } from "./line-tools.js";
 import { wrapLines } from "./mindmap.js";
 import { STICKY_FILL } from "./stamps.js";
@@ -105,6 +107,7 @@ export function innerHeightOf(c) {
 
 // Position patch for a bound text inside its (possibly rotated) container. `text` carries the new width and height.
 export function placeBound(container, text) {
+  if (container.type === "arrow" && Array.isArray(container.points) && container.points.length) return arrowLabelRect(container, text.width, text.height);
   const pos = repositionBoundText(container, text);
   if (!container.angle) return pos;
   const [ccx, ccy] = centerOf(container);
@@ -114,6 +117,7 @@ export function placeBound(container, text) {
 
 // Container size patch (grown around its centre) so a text of the given size fits; null when it already fits.
 export function growContainerFor(container, textWidth, textHeight) {
+  if (container.type === "arrow") return null;
   const k = container.type === "ellipse" ? Math.SQRT2 : container.type === "diamond" ? 2 : 1;
   const needW = Math.ceil((textWidth + BOUND_PAD * 2) * k);
   const needH = Math.ceil((textHeight + BOUND_PAD * 2) * k);
@@ -131,7 +135,8 @@ export function relayoutText(el, original, measure, { container = null, fontSize
   let text = String(original);
   let width;
   if (container) {
-    text = wrapLines(original, innerWidthOf(container), fn).join("\n");
+    const wrapAt = container.type === "arrow" ? arrowLabelWrapWidth(fin(container.width), fontSize) : innerWidthOf(container);
+    text = wrapLines(original, wrapAt, fn).join("\n");
   } else if (el.autoResize === false && fin(el.width) > 0) {
     text = wrapLines(original, el.width, fn).join("\n");
     width = el.width;
@@ -654,7 +659,7 @@ export function pathSampler(points) {
 export function linePoints(el) {
   const pts = absPoints(el);
   if (!el.angle) return pts;
-  const c = centerOf(el);
+  const c = frameOf(el).center;
   return pts.map((p) => rotatePoint(p, c, el.angle));
 }
 

@@ -217,3 +217,17 @@ test("zoomAtPoint clamps to 0.1..30, accepts a plain number zoom and survives ba
   assert.equal(empty.zoom, 1);
   for (const v of Object.values(zoomAtPoint({}, 10, 10, NaN))) assert.ok(Number.isFinite(v));
 });
+
+test("right-to-left arrow: lasso, outline and bounding-box hit use the points' bbox centre as the pivot", () => {
+  const a = { ...box("a", "arrow", 300, 300, 200, 200), points: [[0, 0], [-200, -200]], angle: Math.PI / 2 };
+  // rotated about (200, 200): (300,300) -> (100,300), (100,100) -> (300,100)
+  const pts = outlinePoints(a);
+  near(pts[0][0], 100); near(pts[0][1], 300);
+  near(pts[1][0], 300); near(pts[1][1], 100);
+  assert.deepEqual(lassoPick([a], square(50, 50, 350, 350), "contain"), ["a"]);
+  assert.deepEqual(lassoPick([a], square(190, 190, 210, 210), "overlap"), ["a"]);
+  assert.deepEqual(lassoPick([a], square(390, 390, 410, 410), "overlap"), []);
+  const flat = { ...a, angle: 0 };
+  assert.equal(elementsAtPoint([flat], [200, 200], 0).length, 1);
+  assert.equal(elementsAtPoint([flat], [400, 400], 0).length, 0);
+});

@@ -375,3 +375,50 @@ test("applyPlan keeps scene order, puts new elements under their anchor and appe
   assert.equal(out[0].x, 9);
   assert.equal(out[1].index, null);
 });
+
+const near2 = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
+
+test("text along a right-to-left rotated line sits on the line (pivot is the points' bbox centre)", () => {
+  const t = text("t", "abc", 0, 0);
+  const l = { ...baseElement("l", "line", 300, 300, 200, 200), points: [[0, 0], [-200, -200]], angle: Math.PI / 2 };
+  const plan = textAlongLine(t, l, ctx);
+  for (const e of plan.added) {
+    const cx = e.x + e.width / 2;
+    const cy = e.y + e.height / 2;
+    // the rotated line runs (100,300) to (300,100): x + y = 400
+    assert.ok(Math.abs(cx + cy - 400) < 40, `letter centre ${cx},${cy} off the line`);
+  }
+});
+
+const arrowWithLabel = (points, x, y, w, h) => {
+  const arrow = { ...baseElement("ar", "arrow", x, y, w, h), points, boundElements: [{ id: "lb", type: "text" }] };
+  const lb = label("lb", arrow, "[[Pump A]]", { x: 0, y: 0 });
+  return { arrow, lb };
+};
+
+for (const [name, points, x, y, w, h] of [
+  ["vertical", [[0, 0], [0, 200]], 100, 100, 0, 200],
+  ["right to left", [[0, 0], [-200, 0]], 400, 100, 200, 0],
+]) {
+  test(`arrow label (${name}): font size and alias keep the arrow untouched and the label on it`, () => {
+    const { arrow, lb } = arrowWithLabel(points, x, y, w, h);
+    const scene = [arrow, lb];
+    const mid = [x + (points[0][0] + points[1][0]) / 2, y + (points[0][1] + points[1][1]) / 2];
+    const check = (plan) => {
+      assert.ok(plan);
+      assert.equal(plan.changed.has("ar"), false);
+      const l = plan.changed.get("lb");
+      assert.equal(l.text.includes("\n"), false);
+      near2(l.x + l.width / 2, mid[0]);
+      near2(l.y + l.height / 2, mid[1]);
+    };
+    check(fontSizeStep([lb], scene, 1, { measure }));
+    check(fontSizeStep([lb], scene, -1, { measure }));
+    const aliased = applyAliases([lb], scene, new Map([["[[Pump A]]", "pump"]]), { measure });
+    assert.equal(aliased.changed.get("lb").originalText, "[pump]([[Pump A]])");
+    assert.equal(aliased.changed.has("ar"), false);
+    const l = aliased.changed.get("lb");
+    near2(l.x + l.width / 2, mid[0]);
+    near2(l.y + l.height / 2, mid[1]);
+  });
+}

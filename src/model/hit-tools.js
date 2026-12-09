@@ -7,7 +7,23 @@ const isBoundText = (el) => el.type === "text" && !!el.containerId;
 const isLinearLike = (el) => el.type === "line" || el.type === "arrow" || el.type === "freedraw";
 const isTransparent = (el) => !el.backgroundColor || el.backgroundColor === "transparent";
 
-const centerPt = (el) => [num(el.x) + num(el.width) / 2, num(el.y) + num(el.height) / 2];
+// Unrotated box [minX, minY, maxX, maxY] and its centre, the rotation pivot. Lines, arrows and freedraw rotate around
+// the bbox of their points (scene.js elementBounds), not around the element's x/y/width/height box.
+export function frameOf(el) {
+  const x = num(el.x);
+  const y = num(el.y);
+  const pts = isLinearLike(el) && Array.isArray(el.points) ? el.points.filter((p) => Array.isArray(p) && p.length >= 2) : [];
+  let box = [x, y, x + num(el.width), y + num(el.height)];
+  if (pts.length) {
+    box = [
+      x + Math.min(...pts.map((p) => num(p[0]))), y + Math.min(...pts.map((p) => num(p[1]))),
+      x + Math.max(...pts.map((p) => num(p[0]))), y + Math.max(...pts.map((p) => num(p[1]))),
+    ];
+  }
+  return { box, center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+}
+
+const centerPt = (el) => frameOf(el).center;
 
 function rotate([x, y], [cx, cy], angle) {
   if (!angle) return [x, y];
@@ -176,9 +192,9 @@ function insideShape(el, p) {
 }
 
 function inBoundingBox(el, p, margin) {
-  const [lx, ly] = rotate(p, centerPt(el), -num(el.angle));
-  return lx >= num(el.x) - margin && lx <= num(el.x) + num(el.width) + margin
-    && ly >= num(el.y) - margin && ly <= num(el.y) + num(el.height) + margin;
+  const { box, center } = frameOf(el);
+  const [lx, ly] = rotate(p, center, -num(el.angle));
+  return lx >= box[0] - margin && lx <= box[2] + margin && ly >= box[1] - margin && ly <= box[3] + margin;
 }
 
 function strictHit(el, p, tolerance) {
