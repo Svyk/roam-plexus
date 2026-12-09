@@ -53,14 +53,14 @@ function createLifecycle() {
       return listener;
     },
     interval(callback, delay, ...args) {
-      const id2 = globalThis.setInterval(callback, delay, ...args);
-      add(() => globalThis.clearInterval(id2));
-      return id2;
+      const id9 = globalThis.setInterval(callback, delay, ...args);
+      add(() => globalThis.clearInterval(id9));
+      return id9;
     },
     timeout(callback, delay, ...args) {
-      const id2 = globalThis.setTimeout(callback, delay, ...args);
-      add(() => globalThis.clearTimeout(id2));
-      return id2;
+      const id9 = globalThis.setTimeout(callback, delay, ...args);
+      add(() => globalThis.clearTimeout(id9));
+      return id9;
     },
     observer(observer, target, options) {
       observer.observe(target, options);
@@ -313,14 +313,14 @@ function formatHotkey(spec, { mac = false } = {}) {
   mods.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return [...new Set(mods), key].filter(Boolean).join("+");
 }
-function hotkeyFor(id2, opts) {
-  const h = HOTKEYS.find((x) => x.id === id2);
+function hotkeyFor(id9, opts) {
+  const h = HOTKEYS.find((x) => x.id === id9);
   return h ? formatHotkey(h.spec, opts) : "";
 }
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
-  for (const [id2, value] of Object.entries(DEFAULTS)) {
-    if (extensionAPI.settings.get(id2) == null) await extensionAPI.settings.set(id2, value);
+  for (const [id9, value] of Object.entries(DEFAULTS)) {
+    if (extensionAPI.settings.get(id9) == null) await extensionAPI.settings.set(id9, value);
   }
 }
 function createSettingsPanel({ onChange } = {}) {
@@ -397,9 +397,9 @@ function memoOverrides(raw) {
   return value;
 }
 function readSettings(extensionAPI) {
-  const get = (id2) => {
-    const value = extensionAPI.settings.get(id2);
-    return value == null ? DEFAULTS[id2] : value;
+  const get = (id9) => {
+    const value = extensionAPI.settings.get(id9);
+    return value == null ? DEFAULTS[id9] : value;
   };
   return {
     openInSidebar: !!get(SETTING_IDS.openInSidebar),
@@ -441,11 +441,11 @@ function readSettings(extensionAPI) {
     compass: get(SETTING_IDS.compass) !== false && get(SETTING_IDS.compass) !== "false"
   };
 }
-async function writeSetting(extensionAPI, id2, value) {
+async function writeSetting(extensionAPI, id9, value) {
   try {
-    await extensionAPI.settings.set(id2, value);
+    await extensionAPI.settings.set(id9, value);
   } catch (error) {
-    console.warn("[plexus] settings write failed", id2, error);
+    console.warn("[plexus] settings write failed", id9, error);
   }
 }
 var overrideQueues = /* @__PURE__ */ new WeakMap();
@@ -653,7 +653,7 @@ function parseRegion(blockString) {
   if (kind === "area") {
     if (!args.has("ids")) return fail2("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id2) => !ID_RE.test(id2))) return fail2("bad ids");
+    if (!ids.length || ids.some((id9) => !ID_RE.test(id9))) return fail2("bad ids");
     const pad2 = parsePad();
     if (pad2 === null) return fail2("bad pad");
     region.ids = ids;
@@ -700,7 +700,7 @@ function serializeRegion(region) {
   need(typeof drawingUid === "string" && ID_RE.test(drawingUid), "bad drawingUid");
   const tokens2 = [`k=${kind}`, `d=${drawingUid}`];
   if (kind === "area") {
-    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id2) => typeof id2 === "string" && ID_RE.test(id2)), "bad ids");
+    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id9) => typeof id9 === "string" && ID_RE.test(id9)), "bad ids");
     const pad2 = region.pad ?? DEFAULT_PAD;
     need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
     tokens2.push(`ids=${region.ids.join(",")}`, `pad=${pad2}`);
@@ -711,9 +711,9 @@ function serializeRegion(region) {
     tokens2.push(`el=${region.el}`, `f=${f.join(",")}`);
   } else if (kind === "group" || kind === "frame" || kind === "cframe") {
     const isGroup = kind === "group";
-    const id2 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
-    need(typeof id2 === "string" && ID_RE.test(id2), isGroup ? "bad groupId" : "bad frameId");
-    tokens2.push(`${isGroup ? "g" : "fr"}=${id2}`);
+    const id9 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
+    need(typeof id9 === "string" && ID_RE.test(id9), isGroup ? "bad groupId" : "bad frameId");
+    tokens2.push(`${isGroup ? "g" : "fr"}=${id9}`);
     if (kind !== "cframe") {
       const pad2 = region.pad ?? DEFAULT_PAD;
       need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
@@ -842,13 +842,13 @@ function clipPolyToUnit(flat) {
     if (!pts.length) return null;
   }
   if (pts.length < 3) return null;
-  let area = 0;
+  let area2 = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i];
     const b = pts[(i + 1) % pts.length];
-    area += a[0] * b[1] - b[0] * a[1];
+    area2 += a[0] * b[1] - b[0] * a[1];
   }
-  if (Math.abs(area) / 2 < 1e-9) return null;
+  if (Math.abs(area2) / 2 < 1e-9) return null;
   return pts.flat();
 }
 function rdp(pts, eps) {
@@ -930,10 +930,10 @@ function clipSvgToPolygon(svgString, localPoints) {
   const coords = [];
   for (let i = 0; i < pts.length; i += 2) coords.push(`${num(minX + pts[i] * w)},${num(minY + pts[i + 1] * h)}`);
   const attr = coords.join(" ");
-  const id2 = `plexus-clip-${fnv1a(attr)}`;
+  const id9 = `plexus-clip-${fnv1a(attr)}`;
   const head = svgString.slice(0, open6.index + tag.length);
   const body = svgString.slice(open6.index + tag.length, closeIdx);
-  return `${head}<defs><clipPath id="${id2}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id2})">${body}</g>${svgString.slice(closeIdx)}`;
+  return `${head}<defs><clipPath id="${id9}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id9})">${body}</g>${svgString.slice(closeIdx)}`;
 }
 function thumbnailSize({ width, height, maxWidth }) {
   if (!(width > 0) || !(height > 0)) return { width: 1, height: 1 };
@@ -1062,7 +1062,7 @@ function elementBounds(el) {
       return corners();
   }
 }
-function unrotatedFraction(element, point, { clamp: clamp2 = false } = {}) {
+function unrotatedFraction(element, point, { clamp: clamp4 = false } = {}) {
   if (!element || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   const x = Number(element.x) || 0;
   const y = Number(element.y) || 0;
@@ -1073,7 +1073,7 @@ function unrotatedFraction(element, point, { clamp: clamp2 = false } = {}) {
   let fx = (lx - x) / w;
   let fy = (ly - y) / h;
   const outside = fx < -1e-9 || fy < -1e-9 || fx > 1 + 1e-9 || fy > 1 + 1e-9;
-  if (outside && !clamp2) return null;
+  if (outside && !clamp4) return null;
   return { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) };
 }
 function unrotatedRectFraction(element, a, b) {
@@ -1124,9 +1124,9 @@ function orientedBBox(el, bbox) {
   ]);
 }
 function commonBounds(elements) {
-  const live3 = liveElements(elements);
-  if (!live3.length) return null;
-  const all = live3.map(elementBounds);
+  const live4 = liveElements(elements);
+  if (!live4.length) return null;
+  const all = live4.map(elementBounds);
   return [
     Math.min(...all.map((b) => b[0])),
     Math.min(...all.map((b) => b[1])),
@@ -1169,16 +1169,16 @@ function sceneToNatural(el, [sx, sy]) {
   ];
 }
 function regionSceneBBox(region, elements, appState, index) {
-  const live3 = index?.live ?? liveElements(elements);
-  const lookup = (id2) => index?.byId ? index.byId.get(id2) : live3.find((e) => e.id === id2);
-  if (!region || !live3.length) return { error: "no-elements" };
+  const live4 = index?.live ?? liveElements(elements);
+  const lookup = (id9) => index?.byId ? index.byId.get(id9) : live4.find((e) => e.id === id9);
+  if (!region || !live4.length) return { error: "no-elements" };
   if (region.kind === "area") {
-    const byId = index?.byId ?? new Map(live3.map((el) => [el.id, el]));
+    const byId = index?.byId ?? new Map(live4.map((el) => [el.id, el]));
     const found = [];
     const missing = [];
-    for (const id2 of region.ids ?? []) {
-      if (byId.has(id2)) found.push(byId.get(id2));
-      else missing.push(id2);
+    for (const id9 of region.ids ?? []) {
+      if (byId.has(id9)) found.push(byId.get(id9));
+      else missing.push(id9);
     }
     if (!found.length) return { error: "no-elements" };
     const b = commonBounds(found);
@@ -1225,11 +1225,11 @@ function regionSceneBBox(region, elements, appState, index) {
     if (index) {
       if (!index.byGroup) {
         index.byGroup = /* @__PURE__ */ new Map();
-        for (const el of live3) for (const gid of Array.isArray(el.groupIds) ? el.groupIds : []) (index.byGroup.get(gid) ?? index.byGroup.set(gid, []).get(gid)).push(el);
+        for (const el of live4) for (const gid of Array.isArray(el.groupIds) ? el.groupIds : []) (index.byGroup.get(gid) ?? index.byGroup.set(gid, []).get(gid)).push(el);
       }
       members = index.byGroup.get(g) ?? [];
     } else {
-      members = live3.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
+      members = live4.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
     }
     if (!members.length) return { error: "no-elements" };
     const b = commonBounds(members);
@@ -1237,11 +1237,11 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad2, b[1] - pad2, b[2] + pad2, b[3] + pad2], missing: [] };
   }
   if (region.kind === "frame" || region.kind === "cframe") {
-    const id2 = region.frameId ?? region.fr;
-    const frame = lookup(id2);
-    if (!frame) return { error: "no-elements" };
-    if (frame.type !== "frame" && frame.type !== "magicframe") return { error: "not-frame" };
-    const b = elementBounds(frame);
+    const id9 = region.frameId ?? region.fr;
+    const frame2 = lookup(id9);
+    if (!frame2) return { error: "no-elements" };
+    if (frame2.type !== "frame" && frame2.type !== "magicframe") return { error: "not-frame" };
+    const b = elementBounds(frame2);
     const pad2 = region.kind === "cframe" ? 0 : region.pad ?? 10;
     let top = b[1] - pad2;
     if (region.kind === "frame" && showsFrameLabel(appState)) top = b[1] - pad2 - FRAME_LABEL_HEIGHT;
@@ -1384,7 +1384,7 @@ function normalizeProps(props) {
   return props && typeof props === "object" ? props : null;
 }
 function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, parseProps = parseDrawingProps, hashFn = fnv1a } = {}) {
-  const memo3 = /* @__PURE__ */ new Map();
+  const memo4 = /* @__PURE__ */ new Map();
   function pullBlock(uid) {
     if (!uid) return null;
     const raw = api.data.pull(PULL_PATTERN, [":block/uid", uid]);
@@ -1402,17 +1402,17 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   function drawing(uid) {
     const block = pullBlock(uid);
     if (!block) return null;
-    const cached = memo3.get(uid);
+    const cached = memo4.get(uid);
     if (cached && cached.editTime === block.editTime) {
-      memo3.delete(uid);
-      memo3.set(uid, cached);
+      memo4.delete(uid);
+      memo4.set(uid, cached);
       return cached.value;
     }
     const parsed = block.props ? parseProps(block.props) : null;
     const value = parsed ? { ...parsed, uid, editTime: block.editTime, hash: hashFn(parsed.elementsJson ?? "") } : null;
-    memo3.delete(uid);
-    memo3.set(uid, { editTime: block.editTime, value });
-    while (memo3.size > DRAWING_MEMO_CAP) memo3.delete(memo3.keys().next().value);
+    memo4.delete(uid);
+    memo4.set(uid, { editTime: block.editTime, value });
+    while (memo4.size > DRAWING_MEMO_CAP) memo4.delete(memo4.keys().next().value);
     return value;
   }
   function findContainer(block) {
@@ -1672,12 +1672,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   async function createBlock({ parentUid, order = "last", string = "", uid, open: open6 } = {}) {
     if (!parentUid) throw new Error("[plexus] createBlock needs parentUid");
-    const id2 = uid || api.util.generateUID();
+    const id9 = uid || api.util.generateUID();
     await api.data.block.create({
       location: { "parent-uid": parentUid, order },
-      block: { uid: id2, string, ...open6 === void 0 ? {} : { open: open6 } }
+      block: { uid: id9, string, ...open6 === void 0 ? {} : { open: open6 } }
     });
-    return id2;
+    return id9;
   }
   async function deleteBlock(uid) {
     await api.data.block.delete({ block: { uid } });
@@ -1905,7 +1905,7 @@ function activeEditor(doc = globalThis.document) {
 function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));
-  return Object.keys(sel).filter((id2) => sel[id2] && !deleted.has(id2));
+  return Object.keys(sel).filter((id9) => sel[id9] && !deleted.has(id9));
 }
 var captureTail = Promise.resolve();
 var capturing = 0;
@@ -1972,7 +1972,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   let wrapped = false;
   try {
     const selection = {};
-    for (const id2 of ids) selection[id2] = true;
+    for (const id9 of ids) selection[id9] = true;
     app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
     await new Promise((resolve) => typeof raf === "function" ? raf(() => resolve()) : setTimeout(resolve, 16));
     let settle;
@@ -2083,7 +2083,7 @@ async function capturePngOnce(app, ids, { scale = 2, dark = false, padding = nul
   };
   try {
     const selection = {};
-    for (const id2 of ids) selection[id2] = true;
+    for (const id9 of ids) selection[id9] = true;
     app.updateScene({ appState: {
       selectedElementIds: selection,
       selectedGroupIds: {},
@@ -2264,7 +2264,7 @@ var txPromise = (tx) => new Promise((resolve, reject) => {
   tx.onabort = () => reject(tx.error || new Error("aborted"));
 });
 function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, memoryEntries = 300, idb = globalThis.indexedDB, urls = globalThis.URL, generation = null } = {}) {
-  const memory = /* @__PURE__ */ new Map();
+  const memory4 = /* @__PURE__ */ new Map();
   const prefix = `${graph}|`;
   const genTag = Number.isInteger(generation) && generation > 0 ? `n${generation}|` : "";
   const currentPrefix = `${prefix}${genTag}v${CACHE_VERSION}|`;
@@ -2280,17 +2280,17 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
     } catch {
     }
   }
-  function remember(key, entry) {
-    const old = memory.get(key);
+  function remember3(key, entry) {
+    const old = memory4.get(key);
     if (old) {
-      memory.delete(key);
+      memory4.delete(key);
       if (old.url !== entry.url) revoke(old);
     }
-    memory.set(key, entry);
-    while (memory.size > memoryEntries) {
-      const oldestKey = memory.keys().next().value;
-      revoke(memory.get(oldestKey));
-      memory.delete(oldestKey);
+    memory4.set(key, entry);
+    while (memory4.size > memoryEntries) {
+      const oldestKey = memory4.keys().next().value;
+      revoke(memory4.get(oldestKey));
+      memory4.delete(oldestKey);
     }
   }
   function openDb() {
@@ -2370,10 +2370,10 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
   }
   return {
     peek(key) {
-      const entry = memory.get(key);
+      const entry = memory4.get(key);
       if (!entry) return null;
-      memory.delete(key);
-      memory.set(key, entry);
+      memory4.delete(key);
+      memory4.set(key, entry);
       return { url: entry.url, w: entry.w, h: entry.h, type: entry.type };
     },
     async get(key) {
@@ -2389,7 +2389,7 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
         if (disposed || !row || !row.blob) return null;
         store.put({ ...row, ts: Date.now() });
         const entry = { url: urls.createObjectURL(row.blob), w: row.w, h: row.h, type: row.type || row.blob.type, size: row.size || 0 };
-        remember(key, entry);
+        remember3(key, entry);
         return { url: entry.url, w: entry.w, h: entry.h, type: entry.type };
       } catch (error) {
         console.warn("[plexus] cache read failed", error);
@@ -2399,7 +2399,7 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
     async put(key, blob, { w, h, persist: persist2 = true } = {}) {
       if (disposed) return;
       const entry = { url: urls.createObjectURL(blob), w, h, type: blob.type, size: blob.size || 0 };
-      remember(key, entry);
+      remember3(key, entry);
       if (!persist2) return;
       try {
         const db = await openDb();
@@ -2414,10 +2414,10 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
       }
     },
     async delete(key) {
-      const entry = memory.get(key);
+      const entry = memory4.get(key);
       if (entry) {
         revoke(entry);
-        memory.delete(key);
+        memory4.delete(key);
       }
       try {
         const db = await openDb();
@@ -2431,8 +2431,8 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
     },
     async clear() {
       knownBytes = 0;
-      for (const entry of memory.values()) revoke(entry);
-      memory.clear();
+      for (const entry of memory4.values()) revoke(entry);
+      memory4.clear();
       try {
         const db = await openDb();
         if (!db) return;
@@ -2458,8 +2458,8 @@ function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, me
     },
     dispose() {
       disposed = true;
-      for (const entry of memory.values()) revoke(entry);
-      memory.clear();
+      for (const entry of memory4.values()) revoke(entry);
+      memory4.clear();
       const p = dbPromise;
       dbPromise = null;
       p?.then((db) => {
@@ -2774,7 +2774,7 @@ var FRAME_PRESETS = Object.freeze([
   Object.freeze({ id: "mobile", label: "Mobile" })
 ]);
 var DEFAULT_PRESET = "16:9";
-var presetLabel = (id2) => (FRAME_PRESETS.find((p) => p.id === id2) ?? FRAME_PRESETS[2]).label;
+var presetLabel = (id9) => (FRAME_PRESETS.find((p) => p.id === id9) ?? FRAME_PRESETS[2]).label;
 var POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 var EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 function syncExcalPopoverClass(outerEl, body) {
@@ -2785,8 +2785,8 @@ function syncExcalPopoverClass(outerEl, body) {
 function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onFrameRegion, canFrame, onCropRegion, canCrop, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onEditEmbed, canEditEmbed, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, MutationObserverImpl = globalThis.MutationObserver }) {
   const view2 = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view2?.navigator?.platform ?? ""));
-  const withKey = (name, id2) => {
-    const keys = hotkeyFor(id2, { mac });
+  const withKey = (name, id9) => {
+    const keys = hotkeyFor(id9, { mac });
     return keys ? `${name} (${keys})` : name;
   };
   let bar = null;
@@ -3046,7 +3046,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
 }
 var hasSelection = (app) => {
   const sel = app?.state?.selectedElementIds;
-  return !!sel && Object.keys(sel).some((id2) => sel[id2]);
+  return !!sel && Object.keys(sel).some((id9) => sel[id9]);
 };
 function installBackKey({ containerEl, app, canBack, onBack } = {}) {
   if (!containerEl?.addEventListener) return () => {
@@ -3101,9 +3101,9 @@ function mergePlexusData(customData, patch) {
 }
 var rnd = () => Math.floor(Math.random() * 2 ** 31);
 var rid = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 12)}`;
-function baseElement(id2, type, x, y, width, height) {
+function baseElement(id9, type, x, y, width, height) {
   return {
-    id: id2,
+    id: id9,
     type,
     x,
     y,
@@ -3161,8 +3161,8 @@ function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200
   const maxLines = Math.max(1, Math.floor((height - 8) / (fontSize * lineHeight)));
   if (lines.length > maxLines) {
     lines = lines.slice(0, maxLines);
-    const last = lines[maxLines - 1];
-    lines[maxLines - 1] = `${last.length >= perLine ? last.slice(0, Math.max(0, perLine - 1)) : last}…`;
+    const last3 = lines[maxLines - 1];
+    lines[maxLines - 1] = `${last3.length >= perLine ? last3.slice(0, Math.max(0, perLine - 1)) : last3}…`;
   }
   const longest = Math.max(1, ...lines.map((l) => l.length));
   const tw = Math.min(width - 16, Math.max(10, Math.ceil(longest * fontSize * 0.6)));
@@ -3852,14 +3852,14 @@ function wrapLines2(text, maxWidth, measure3) {
         line = word;
         continue;
       }
-      let chunk = "";
+      let chunk2 = "";
       for (const ch of Array.from(word)) {
-        if (chunk !== "" && measure3(chunk + ch) > maxWidth) {
-          out.push(chunk);
-          chunk = ch;
-        } else chunk += ch;
+        if (chunk2 !== "" && measure3(chunk2 + ch) > maxWidth) {
+          out.push(chunk2);
+          chunk2 = ch;
+        } else chunk2 += ch;
       }
-      line = chunk;
+      line = chunk2;
     }
     out.push(line);
   }
@@ -4256,7 +4256,7 @@ function createEmbedOverlay({
   let queryCapLogged = false;
   let queryWatchCount = 0;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id2) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id2) : clearTimeout(id2);
+  const cancelFrame = (id9) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id9) : clearTimeout(id9);
   const unmountHosts = (portal) => {
     for (const el of portal.hosts) {
       try {
@@ -4621,18 +4621,18 @@ function createEmbedOverlay({
     void load(portal);
     return portal;
   };
-  const remove = (id2) => {
-    const portal = portals.get(id2);
+  const remove = (id9) => {
+    const portal = portals.get(id9);
     if (!portal) return;
     if (portal.session) {
       if (portal.removing) return;
       portal.removing = true;
       void leave("removed").then(() => {
-        if (portals.get(id2) === portal) remove(id2);
+        if (portals.get(id9) === portal) remove(id9);
       });
       return;
     }
-    portals.delete(id2);
+    portals.delete(id9);
     portal.dead = true;
     dirty.delete(portal);
     releaseWatch(portal);
@@ -4649,7 +4649,7 @@ function createEmbedOverlay({
     lastNonce = nonce5;
     const anchors = embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []);
     const ids = new Set(anchors.map((el) => el.id));
-    for (const id2 of [...portals.keys()]) if (!ids.has(id2)) remove(id2);
+    for (const id9 of [...portals.keys()]) if (!ids.has(id9)) remove(id9);
     if (!anchors.length) {
       armMidnight();
       return;
@@ -4721,7 +4721,7 @@ function createEmbedOverlay({
       console.warn("[plexus] state listener failed", error);
     }
   };
-  const anchorOf = (id2) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id2) ?? null;
+  const anchorOf = (id9) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id9) ?? null;
   const updateSelection = (ids, groups) => {
     try {
       app.updateScene({ appState: { selectedElementIds: ids, selectedGroupIds: groups } });
@@ -4925,19 +4925,19 @@ function createEmbedOverlay({
       });
     }
   }
-  async function edit(id2, { onLeave = null } = {}) {
+  async function edit(id9, { onLeave = null } = {}) {
     if (disposed) return false;
     if (session) {
       if (session.phase !== "leaving") return false;
       await session.leavePromise;
       if (disposed || session) return false;
     }
-    const portal = portals.get(id2);
+    const portal = portals.get(id9);
     const target = portal && !portal.dead ? parseEmbedRef(portal.ref) : null;
-    const anchor = target?.kind === "block" ? anchorOf(id2) : null;
+    const anchor = target?.kind === "block" ? anchorOf(id9) : null;
     if (!anchor) return false;
     const s = {
-      id: id2,
+      id: id9,
       portal,
       uid: target.uid,
       inner: doc.createElement("div"),
@@ -5084,10 +5084,10 @@ function createEmbedOverlay({
     }
     await clearMountSelection(s);
     if (keyboard && !disposed && s.prev) {
-      const live3 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
+      const live4 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
       const now2 = app.state || {};
       const untouched = !Object.keys(now2.selectedElementIds || {}).length && !Object.keys(now2.selectedGroupIds || {}).length;
-      if (untouched && Object.keys(s.prev.ids).every((id2) => live3.has(id2))) updateSelection(s.prev.ids, s.prev.groups);
+      if (untouched && Object.keys(s.prev.ids).every((id9) => live4.has(id9))) updateSelection(s.prev.ids, s.prev.groups);
     }
     notify();
   }
@@ -5098,7 +5098,7 @@ function createEmbedOverlay({
     isEditing: () => !!session,
     editState: () => session?.phase ?? "idle",
     editingId: () => session?.id ?? null,
-    hasPortal: (id2) => !!portals.get(id2) && !portals.get(id2).dead,
+    hasPortal: (id9) => !!portals.get(id9) && !portals.get(id9).dead,
     edit,
     leave,
     dispose() {
@@ -5113,7 +5113,7 @@ function createEmbedOverlay({
       }
       unsubscribe2 = null;
       const finish = () => {
-        for (const id2 of [...portals.keys()]) remove(id2);
+        for (const id9 of [...portals.keys()]) remove(id9);
         for (const entry of [...watches.values()]) {
           try {
             entry.dispose?.();
@@ -5201,7 +5201,7 @@ function installRefLines({ doc, app, containerEl, texts, requestFrame = globalTh
   svg.setAttribute?.("class", "plexus-ref-lines");
   if ("className" in svg && typeof svg.className === "string") svg.className = "plexus-ref-lines";
   containerEl.append?.(svg);
-  let frame = 0;
+  let frame2 = 0;
   let queued = false;
   let hoverId = null;
   const clear = () => {
@@ -5209,7 +5209,7 @@ function installRefLines({ doc, app, containerEl, texts, requestFrame = globalTh
     for (const node of nodes) node.remove?.();
   };
   const paint = () => {
-    frame = 0;
+    frame2 = 0;
     clear();
     if (!hoverId) return;
     const elements = app?.getSceneElementsIncludingDeleted?.() ?? app?.getSceneElements?.() ?? [];
@@ -5246,7 +5246,7 @@ function installRefLines({ doc, app, containerEl, texts, requestFrame = globalTh
       queued = false;
       paint();
     };
-    if (requestFrame) frame = requestFrame(run);
+    if (requestFrame) frame2 = requestFrame(run);
     else run();
   };
   const onMove = (event) => {
@@ -5263,7 +5263,7 @@ function installRefLines({ doc, app, containerEl, texts, requestFrame = globalTh
   return () => {
     containerEl.removeEventListener?.("pointermove", onMove);
     containerEl.removeEventListener?.("pointerleave", onLeave);
-    if (frame && cancelFrame) cancelFrame(frame);
+    if (frame2 && cancelFrame) cancelFrame(frame2);
     svg.remove?.();
   };
 }
@@ -5334,7 +5334,7 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
   };
   const state = /* @__PURE__ */ new Map();
   const watches = /* @__PURE__ */ new Map();
-  let frame = 0;
+  let frame2 = 0;
   let queued = false;
   let alive = true;
   const schedule = () => {
@@ -5344,7 +5344,7 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       queued = false;
       pass();
     };
-    if (requestFrame) frame = requestFrame(run);
+    if (requestFrame) frame2 = requestFrame(run);
     else run();
   };
   const watch = (uid) => {
@@ -5368,11 +5368,11 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       }
     };
   };
-  const paint = (id2, text) => {
+  const paint = (id9, text) => {
     const elements = app.getSceneElementsIncludingDeleted?.() || [];
     let changed = false;
     const next = elements.map((el) => {
-      if (!el || el.id !== id2 || el.isDeleted) return el;
+      if (!el || el.id !== id9 || el.isDeleted) return el;
       const current8 = el.originalText ?? el.text ?? "";
       if (current8 === text && el.text === text) return el;
       changed = true;
@@ -5388,7 +5388,7 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
     if (changed) app.updateScene?.({ elements: next, captureUpdate: "IMMEDIATELY" });
   };
   const pass = () => {
-    frame = 0;
+    frame2 = 0;
     if (!alive) return;
     const st = app.state || {};
     if (st.cursorButton === "down") return;
@@ -5401,9 +5401,9 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
     }
     const elements = app.scene?.getNonDeletedElements?.() || [];
     const rows = syncRows({ regions, elements, appState: st });
-    const live3 = new Set(rows.map((r) => r.regionUid));
+    const live4 = new Set(rows.map((r) => r.regionUid));
     for (const [uid, off] of watches) {
-      if (live3.has(uid)) continue;
+      if (live4.has(uid)) continue;
       try {
         off();
       } catch {
@@ -5439,9 +5439,9 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
   schedule();
   return () => {
     alive = false;
-    if (frame && cancelFrame) {
+    if (frame2 && cancelFrame) {
       try {
-        cancelFrame(frame);
+        cancelFrame(frame2);
       } catch {
       }
     }
@@ -5784,7 +5784,7 @@ function createCanvasBacklinks({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id2) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id2) : clearTimeout(id2));
+  const cancelFrame = caf ?? ((id9) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id9) : clearTimeout(id9));
   const layer = doc.createElement("div");
   layer.className = "plexus-portal plexus-backlinks";
   layer.style.zIndex = String(zIndex + 1);
@@ -5844,12 +5844,12 @@ function createCanvasBacklinks({
     const container = el?.containerId ? byId.get(el.containerId) : null;
     return container?.customData?.plexus?.mm?.uid ?? null;
   }
-  function regionNodeUid(region, live3, byId) {
+  function regionNodeUid(region, live4, byId) {
     let members = [];
-    if (region.kind === "area") members = (region.ids ?? []).map((id2) => byId.get(id2)).filter(Boolean);
+    if (region.kind === "area") members = (region.ids ?? []).map((id9) => byId.get(id9)).filter(Boolean);
     else if (region.kind === "group") {
       const g = region.groupId ?? region.g;
-      members = live3.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
+      members = live4.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
     }
     if (!members.length) return null;
     const uids = new Set(members.map((el) => nodeUidOf(el, byId)));
@@ -5858,8 +5858,8 @@ function createCanvasBacklinks({
   function collectTargets2() {
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const appState = app.state;
-    const live3 = liveElements(elements);
-    const byId = new Map(live3.map((el) => [el.id, el]));
+    const live4 = liveElements(elements);
+    const byId = new Map(live4.map((el) => [el.id, el]));
     const byAnchor = /* @__PURE__ */ new Map();
     const add = (anchor, uid, bbox) => {
       const prev = byAnchor.get(anchor);
@@ -5873,12 +5873,12 @@ function createCanvasBacklinks({
       if (!region || IMAGE_KINDS.has(region.kind)) continue;
       try {
         const out = regionSceneBBox({ ...region, pad: 0 }, elements, appState);
-        if (out?.bbox) add(regionNodeUid(region, live3, byId) ?? uid, uid, out.bbox);
+        if (out?.bbox) add(regionNodeUid(region, live4, byId) ?? uid, uid, out.bbox);
       } catch (error) {
         warn9("backlinks region bbox failed", error);
       }
     }
-    for (const el of live3) {
+    for (const el of live4) {
       const uid = el?.customData?.plexus?.mm?.uid;
       if (!uid) continue;
       try {
@@ -6054,19 +6054,19 @@ function createCanvasBacklinks({
     return key;
   }
   function render() {
-    const live3 = /* @__PURE__ */ new Set();
+    const live4 = /* @__PURE__ */ new Set();
     for (const g of groups()) {
       const refs = refsOf(g.uids);
       if (!refs.length) continue;
-      live3.add(putBadge(g.uids.join("|"), { refs, bbox: g.bbox, uids: g.uids, elementId: null }));
+      live4.add(putBadge(g.uids.join("|"), { refs, bbox: g.bbox, uids: g.uids, elementId: null }));
     }
     for (const p of pageLinks) {
       const refs = refsByTitle.get(p.title) ?? [];
       if (!refs.length) continue;
-      live3.add(putBadge(`el:${p.elementId}`, { refs, bbox: p.bbox, uids: [], elementId: p.elementId }));
+      live4.add(putBadge(`el:${p.elementId}`, { refs, bbox: p.bbox, uids: [], elementId: p.elementId }));
     }
     for (const [key, badge] of [...badges]) {
-      if (live3.has(key)) continue;
+      if (live4.has(key)) continue;
       badges.delete(key);
       if (popover?.key === key) closePopover();
       badge.detach();
@@ -6291,31 +6291,31 @@ function createCanvasBacklinks({
     refsByTitle.clear();
     layer.remove();
   }
-  function selectionIds(value) {
+  function selectionIds2(value) {
     if (typeof value === "string") return value ? [value] : [];
     if (!Array.isArray(value)) return [];
-    return value.filter((id2) => typeof id2 === "string" && id2);
+    return value.filter((id9) => typeof id9 === "string" && id9);
   }
-  function regionCovers(region, id2, el) {
+  function regionCovers(region, id9, el) {
     if (!region || IMAGE_KINDS.has(region.kind)) return false;
-    if (Array.isArray(region.ids) && region.ids.includes(id2)) return true;
-    const frame = region.frameId ?? region.fr;
-    if (frame && id2 === frame) return true;
-    const group2 = region.groupId ?? region.g;
-    if (group2 && (id2 === group2 || Array.isArray(el?.groupIds) && el.groupIds.includes(group2))) return true;
+    if (Array.isArray(region.ids) && region.ids.includes(id9)) return true;
+    const frame2 = region.frameId ?? region.fr;
+    if (frame2 && id9 === frame2) return true;
+    const group9 = region.groupId ?? region.g;
+    if (group9 && (id9 === group9 || Array.isArray(el?.groupIds) && el.groupIds.includes(group9))) return true;
     return false;
   }
   function cite(elementIds) {
     if (disposed) return false;
-    const ids = selectionIds(elementIds);
+    const ids = selectionIds2(elementIds);
     if (!ids.length) return false;
-    const live3 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
-    const byId = new Map(live3.map((el) => [el.id, el]));
+    const live4 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
+    const byId = new Map(live4.map((el) => [el.id, el]));
     const list = [...badges.values()];
-    const hit = list.find((b) => b.elementId && ids.includes(b.elementId)) ?? list.find((b) => ids.some((id2) => {
-      const uid = byId.get(id2)?.customData?.plexus?.mm?.uid;
+    const hit = list.find((b) => b.elementId && ids.includes(b.elementId)) ?? list.find((b) => ids.some((id9) => {
+      const uid = byId.get(id9)?.customData?.plexus?.mm?.uid;
       return !!uid && b.uids.includes(uid);
-    })) ?? list.find((b) => ids.some((id2) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id2, byId.get(id2)))));
+    })) ?? list.find((b) => ids.some((id9) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id9, byId.get(id9)))));
     if (!hit) return false;
     openPopover(hit.key);
     return true;
@@ -6358,11 +6358,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   let current8 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id2) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id2) : clearTimeout(id2));
+  const cancelFrame = caf ?? ((id9) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id9) : clearTimeout(id9));
   const clock = now ?? (() => globalThis.performance?.now?.() ?? Date.now());
   const ratio = dpr ?? (() => Number(view2?.devicePixelRatio) || 1);
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-  const unlater = clearTimer ?? ((id2) => clearTimeout(id2));
+  const unlater = clearTimer ?? ((id9) => clearTimeout(id9));
   const close2 = () => {
     const state = current8;
     if (!state) return;
@@ -6456,14 +6456,14 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       let watchOff = null;
       const noteHosts = /* @__PURE__ */ new Set();
       let noticeTimer = null;
-      let frame = null;
+      let frame2 = null;
       let trail = [];
       let strokes = [];
       let stroke = null;
       let cssW = 0;
       let cssH = 0;
       const ctx = safe(() => canvas.getContext?.("2d")) ?? null;
-      const live3 = () => current8?.dialog === dialog;
+      const live4 = () => current8?.dialog === dialog;
       const unmountNotes = () => {
         for (const el of noteHosts) {
           try {
@@ -6489,7 +6489,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         unmountNotes();
       };
       const notice = (text) => {
-        if (!live3()) return;
+        if (!live4()) return;
         status.textContent = String(text ?? "");
         status.hidden = !status.textContent;
         if (noticeTimer != null) unlater(noticeTimer);
@@ -6528,7 +6528,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
                 warn("add notes failed", error);
                 notice("Could not add notes");
               }
-              if (live3() && notesOpen && list[at] === slide) renderNotes();
+              if (live4() && notesOpen && list[at] === slide) renderNotes();
             });
             pane.append(add);
           }
@@ -6563,7 +6563,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         const rootUid = slide.notes?.rootUid;
         if (rootUid && host?.watchEmbed) {
           watchOff = host.watchEmbed(rootUid, () => {
-            if (gen !== myGen || !live3() || list[at] !== slide) return;
+            if (gen !== myGen || !live4() || list[at] !== slide) return;
             paintNotes(slide);
           });
         }
@@ -6604,28 +6604,28 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
           ctx.lineTo(trail[i].x, trail[i].y);
           ctx.stroke();
         }
-        const last = trail[trail.length - 1];
-        if (last) {
-          ctx.globalAlpha = Math.max(0, 1 - (t - last.t) / decay);
+        const last3 = trail[trail.length - 1];
+        if (last3) {
+          ctx.globalAlpha = Math.max(0, 1 - (t - last3.t) / decay);
           ctx.beginPath();
-          ctx.arc(last.x, last.y, LASER_WIDTH * 1.6, 0, Math.PI * 2);
+          ctx.arc(last3.x, last3.y, LASER_WIDTH * 1.6, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
       };
       const stopFrame = () => {
-        if (frame != null) {
-          cancelFrame(frame);
-          frame = null;
+        if (frame2 != null) {
+          cancelFrame(frame2);
+          frame2 = null;
         }
       };
       const tickFrame = () => {
-        frame = null;
-        if (!live3()) return;
+        frame2 = null;
+        if (!live4()) return;
         const t = clock();
         while (trail.length && t - trail[0].t >= decay) trail.shift();
         draw(t);
-        if (trail.length) frame = requestFrame(tickFrame);
+        if (trail.length) frame2 = requestFrame(tickFrame);
       };
       const wipe = () => {
         stopFrame();
@@ -6660,7 +6660,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       const onPointerMove = (e) => {
         if (tool === "laser") {
           trail.push({ ...point(e), t: clock() });
-          if (frame == null) frame = requestFrame(tickFrame);
+          if (frame2 == null) frame2 = requestFrame(tickFrame);
         } else if (tool === "pen" && stroke) {
           stroke.push(point(e));
           draw(clock());
@@ -6686,7 +6686,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       canvas.addEventListener("pointerup", onPointerUp);
       canvas.addEventListener("pointercancel", onPointerUp);
       const onResize = () => {
-        if (live3()) sizeCanvas();
+        if (live4()) sizeCanvas();
       };
       view2?.addEventListener?.("resize", onResize);
       const setNotes = (open6) => {
@@ -6869,8 +6869,8 @@ function isBlockInput(t) {
   return cls || String(t.id ?? "").startsWith("block-input-");
 }
 function uidFromNode(ta) {
-  const id2 = String(ta?.id ?? "");
-  return id2.startsWith("block-input-") && id2.length >= 9 ? id2.slice(-9) : null;
+  const id9 = String(ta?.id ?? "");
+  return id9.startsWith("block-input-") && id9.length >= 9 ? id9.slice(-9) : null;
 }
 function defaultInsert(doc, win) {
   return (ta, text) => {
@@ -6996,10 +6996,10 @@ function frameMembers(elements, frameId2) {
   if (!frameId2) return [];
   return liveElements(elements).filter((el) => el.frameId === frameId2 && el.id !== frameId2);
 }
-function maxBuild(elements, frame) {
+function maxBuild(elements, frame2) {
   const byId = idMap(elements);
   let max = 0;
-  for (const el of frameMembers(elements, frame?.id)) {
+  for (const el of frameMembers(elements, frame2?.id)) {
     const s = effectiveStep(el, byId);
     if (s !== null && s > max) max = s;
   }
@@ -7013,28 +7013,28 @@ function nextStep(elements, frameId2) {
   }
   return max + 1;
 }
-function idsForBuild(elements, frame, build) {
-  if (!frame?.id) return [];
-  const live3 = liveElements(elements);
+function idsForBuild(elements, frame2, build) {
+  if (!frame2?.id) return [];
+  const live4 = liveElements(elements);
   const byId = idMap(elements);
   const b = Number.isInteger(build) && build >= 0 ? build : 0;
-  const members = frameMembers(elements, frame.id);
+  const members = frameMembers(elements, frame2.id);
   const later = members.some((el) => {
     const s = effectiveStep(el, byId);
     return s !== null && s > b;
   });
   const ids = [];
-  if (!later && live3.some((el) => el.id === frame.id)) ids.push(frame.id);
+  if (!later && live4.some((el) => el.id === frame2.id)) ids.push(frame2.id);
   for (const el of members) {
     const s = effectiveStep(el, byId);
     if (s === null || s <= b) ids.push(el.id);
   }
   return ids;
 }
-function hiddenIds(elements, frame, build) {
+function hiddenIds(elements, frame2, build) {
   const byId = idMap(elements);
   const b = Number.isInteger(build) && build >= 0 ? build : 0;
-  return frameMembers(elements, frame?.id).filter((el) => {
+  return frameMembers(elements, frame2?.id).filter((el) => {
     const s = effectiveStep(el, byId);
     return s !== null && s > b;
   }).map((el) => el.id);
@@ -7051,7 +7051,7 @@ function occluderIds(elements, regionUid) {
 function idsWithoutOccluders(ids, elements, regionUid) {
   const drop = new Set(occluderIds(elements, regionUid));
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
-  return (ids || []).filter((id2) => !drop.has(id2));
+  return (ids || []).filter((id9) => !drop.has(id9));
 }
 function coverBoxes(elements, ids, bbox) {
   if (!bbox) return [];
@@ -7079,7 +7079,7 @@ function coverBoxes(elements, ids, bbox) {
 function containingRegion(entries, elements, appState, box) {
   if (!box) return null;
   let best = null;
-  let area = Infinity;
+  let area2 = Infinity;
   for (const entry of entries || []) {
     if (!entry?.region?.supported) continue;
     const hit = regionSceneBBox(entry.region, elements, appState);
@@ -7087,8 +7087,8 @@ function containingRegion(entries, elements, appState, box) {
     const [x1, y1, x2, y2] = hit.bbox;
     if (box[0] < x1 || box[1] < y1 || box[2] > x2 || box[3] > y2) continue;
     const a = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-    if (a < area) {
-      area = a;
+    if (a < area2) {
+      area2 = a;
       best = entry;
     }
   }
@@ -7530,7 +7530,7 @@ function navigateToTarget({ api, containerEl, target, sidebar = false }) {
   navigate(api, containerEl, target, sidebar, window);
   return true;
 }
-function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id2) => clearTimeout(id2), linkWaitMs = 300 } = {}) {
+function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id9) => clearTimeout(id9), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {
   };
   let down = null;
@@ -8671,8 +8671,8 @@ function uidOfMarked(el) {
   const inputs = block.querySelectorAll('[id^="block-input-"]');
   for (const input of inputs) {
     if (typeof el.contains === "function" && el.contains(input)) continue;
-    const id2 = typeof input?.id === "string" ? input.id : "";
-    if (id2.startsWith("block-input-")) return id2.slice(-9);
+    const id9 = typeof input?.id === "string" ? input.id : "";
+    if (id9.startsWith("block-input-")) return id9.slice(-9);
   }
   return "";
 }
@@ -8718,7 +8718,7 @@ function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
 function selectedList(selectedIds) {
   if (Array.isArray(selectedIds)) return selectedIds;
   if (selectedIds instanceof Set) return [...selectedIds];
-  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id2) => selectedIds[id2]);
+  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id9) => selectedIds[id9]);
   return [];
 }
 function indexElements(elements) {
@@ -8774,19 +8774,19 @@ function focusKeptIds(elements, selectedIds, depth) {
   const kept = [];
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const enqueue = (id2, dist) => {
-    if (typeof id2 !== "string" || seen.has(id2)) return;
-    if (!isLive(byId.get(id2))) return;
-    seen.add(id2);
-    kept.push(id2);
-    queue.push(dist);
+  const enqueue = (id9, dist3) => {
+    if (typeof id9 !== "string" || seen.has(id9)) return;
+    if (!isLive(byId.get(id9))) return;
+    seen.add(id9);
+    kept.push(id9);
+    queue.push(dist3);
   };
-  for (const id2 of selectedList(selectedIds)) enqueue(id2, 0);
+  for (const id9 of selectedList(selectedIds)) enqueue(id9, 0);
   for (let i = 0; i < queue.length; i++) {
     if (queue[i] >= max) continue;
     const el = byId.get(kept[i]);
     if (!el) continue;
-    for (const id2 of hopTargets(el, byId)) enqueue(id2, queue[i] + 1);
+    for (const id9 of hopTargets(el, byId)) enqueue(id9, queue[i] + 1);
   }
   appendBoundText(kept, seen, byId);
   return kept;
@@ -8937,8 +8937,8 @@ function showFocusVeil({ doc, getHoles, subscribe: subscribe2 }) {
 function showTodoVeil({ doc, elements, textOf, rectOf: rectOf2, subscribe: subscribe2 }) {
   const getHoles = () => {
     const holes = [];
-    for (const id2 of todoKeptIds(elements, textOf)) {
-      const rect = typeof rectOf2 === "function" ? rectOf2(id2) : null;
+    for (const id9 of todoKeptIds(elements, textOf)) {
+      const rect = typeof rectOf2 === "function" ? rectOf2(id9) : null;
       if (rect) holes.push(rect);
     }
     return holes;
@@ -9140,13 +9140,13 @@ function createHoverPreview({
       detachCurrent?.();
       if (!app || !containerEl?.addEventListener) return () => {
       };
-      let last = null;
-      let frame = null;
+      let last3 = null;
+      let frame2 = null;
       let hoverAllowed = true;
       const probe = () => {
-        frame = null;
-        if (!last || !hoverAllowed) return;
-        const { x, y } = last;
+        frame2 = null;
+        if (!last3 || !hoverAllowed) return;
+        const { x, y } = last3;
         try {
           const box = containerEl.getBoundingClientRect?.() || { left: 0, top: 0 };
           const point = viewportToScene({ x, y, appState: { ...app.state, offsetLeft: box.left, offsetTop: box.top } });
@@ -9166,15 +9166,15 @@ function createHoverPreview({
         }
       };
       const arm = () => {
-        if (frame != null) return;
-        frame = raf ? raf(probe) : (probe(), null);
+        if (frame2 != null) return;
+        frame2 = raf ? raf(probe) : (probe(), null);
       };
       const onMove = (e) => {
         if (e.buttons || !isCanvasEvent(e)) {
-          if (last || portal) onHide();
+          if (last3 || portal) onHide();
           return;
         }
-        last = { x: e.clientX, y: e.clientY };
+        last3 = { x: e.clientX, y: e.clientY };
         hoverAllowed = !requireModifier() || !!(e.ctrlKey || e.metaKey);
         if (!hoverAllowed) {
           hide();
@@ -9183,12 +9183,12 @@ function createHoverPreview({
         arm();
       };
       const onHide = () => {
-        last = null;
+        last3 = null;
         hide();
       };
       const onKeyDown = (e) => {
         if (e.key !== "Control" && e.key !== "Meta") return;
-        if (!requireModifier() || !last) return;
+        if (!requireModifier() || !last3) return;
         hoverAllowed = true;
         arm();
       };
@@ -9218,9 +9218,9 @@ function createHoverPreview({
           keyTarget.removeEventListener("keydown", onKeyDown);
           keyTarget.removeEventListener("keyup", onKeyUp);
         }
-        if (frame != null && caf) caf(frame);
-        frame = null;
-        last = null;
+        if (frame2 != null && caf) caf(frame2);
+        frame2 = null;
+        last3 = null;
         hide();
       };
       detachCurrent = dispose;
@@ -9371,9 +9371,9 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     const added = /* @__PURE__ */ new Set();
     for (const entry of entries) {
       for (const old of entry.before) before.set(old.id, old);
-      for (const id2 of entry.added) added.add(id2);
+      for (const id9 of entry.added) added.add(id9);
     }
-    for (const id2 of added) before.delete(id2);
+    for (const id9 of added) before.delete(id9);
     const current8 = app.getSceneElementsIncludingDeleted?.() ?? [];
     const byId = new Map(current8.map((e) => [e?.id, e]));
     const stamp = Date.now();
@@ -9447,11 +9447,11 @@ function framesIn(elements) {
 }
 var frameId = () => `plexus-frame-${Math.random().toString(36).slice(2, 12)}`;
 var presetSize = (preset) => FRAME_PRESETS2[preset] ?? null;
-function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id2 = frameId() } = {}) {
+function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id9 = frameId() } = {}) {
   const size = presetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id2, "frame", x, y, size.width, size.height),
+    ...baseElement(id9, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order } }
   };
@@ -9501,20 +9501,20 @@ function applyOrderRewrite(elements, rewrite2) {
   if (!rewrite2.size) return elements;
   return elements.map((el) => el && rewrite2.has(el.id) && orderOf2(el) !== rewrite2.get(el.id) ? withOrder(el, rewrite2.get(el.id)) : el);
 }
-function reformatRect(frame, preset) {
+function reformatRect(frame2, preset) {
   const size = presetSize(preset);
   if (!size) return null;
-  const cx = (Number(frame.x) || 0) + (Number(frame.width) || 0) / 2;
-  const cy = (Number(frame.y) || 0) + (Number(frame.height) || 0) / 2;
+  const cx = (Number(frame2.x) || 0) + (Number(frame2.width) || 0) / 2;
+  const cy = (Number(frame2.y) || 0) + (Number(frame2.height) || 0) / 2;
   return { x: cx - size.width / 2, y: cy - size.height / 2, width: size.width, height: size.height };
 }
 var intersects = (b, r) => b[0] < r.x + r.width && b[2] > r.x && b[1] < r.y + r.height && b[3] > r.y;
-function childrenOutside(elements, frame, rect) {
-  return liveElements(elements).filter((el) => el.frameId === frame.id && !intersects(elementBounds(el), rect));
+function childrenOutside(elements, frame2, rect) {
+  return liveElements(elements).filter((el) => el.frameId === frame2.id && !intersects(elementBounds(el), rect));
 }
 function selectedFrameOf(elements, ids) {
-  const live3 = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const picked = (ids || []).map((id2) => live3.get(id2)).filter(Boolean);
+  const live4 = new Map(liveElements(elements).map((el) => [el.id, el]));
+  const picked = (ids || []).map((id9) => live4.get(id9)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter(isFrameLike);
   if (frames.length === 1 && picked.length === 1) return frames[0].id;
@@ -9523,7 +9523,7 @@ function selectedFrameOf(elements, ids) {
   const owners = new Set(picked.map((el) => el.frameId ?? null));
   if (owners.size !== 1) return null;
   const owner = [...owners][0];
-  return owner && live3.get(owner) && isFrameLike(live3.get(owner)) ? owner : null;
+  return owner && live4.get(owner) && isFrameLike(live4.get(owner)) ? owner : null;
 }
 function frameAt(frames, point) {
   let best = null;
@@ -9541,8 +9541,8 @@ function nearestFrame(frames, point) {
     const dx = Math.max(x - point.x, 0, point.x - (x + w));
     const dy = Math.max(y - point.y, 0, point.y - (y + h));
     const d = Math.hypot(dx, dy);
-    const area = w * h;
-    if (!best || d < best.d || d === best.d && area < best.area) best = { f, d, area };
+    const area2 = w * h;
+    if (!best || d < best.d || d === best.d && area2 < best.area) best = { f, d, area: area2 };
   }
   return best?.f ?? null;
 }
@@ -9619,9 +9619,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (sealed) throw new Error(SEALED);
   };
   const uniqueId = () => {
-    const id2 = String(genId());
-    if (byId.has(id2)) throw new Error(`Duplicate id ${id2}`);
-    return id2;
+    const id9 = String(genId());
+    if (byId.has(id9)) throw new Error(`Duplicate id ${id9}`);
+    return id9;
   };
   const measurer = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit(text, fontSize, family, maxWidth) {
@@ -9648,7 +9648,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     byId.set(el.id, el);
     return el;
   }
-  function makeText(x, y, str, o, container) {
+  function makeText2(x, y, str, o, container) {
     const fontSize = o.fontSize ?? st.fontSize;
     const fontFamily = o.fontFamily ?? st.fontFamily;
     const f = fit(str, fontSize, fontFamily, o.maxWidth ?? null);
@@ -9668,9 +9668,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (o.customData && !container) el.customData = structuredClone(o.customData);
     return el;
   }
-  const resolve = (id2) => {
-    const el = byId.get(id2);
-    if (!el) throw new Error(`Unknown element ${id2}`);
+  const resolve = (id9) => {
+    const el = byId.get(id9);
+    if (!el) throw new Error(`Unknown element ${id9}`);
     return el.type === "text" && el.containerId ? byId.get(el.containerId) : el;
   };
   const bindTo = (container, entry) => {
@@ -9690,7 +9690,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     rect: (x, y, w, h, o) => shape("rectangle", x, y, w, h, o),
     ellipse: (x, y, w, h, o) => shape("ellipse", x, y, w, h, o),
     diamond: (x, y, w, h, o) => shape("diamond", x, y, w, h, o),
-    text: (x, y, str, o = {}) => makeText(x, y, String(str ?? ""), o, null).id,
+    text: (x, y, str, o = {}) => makeText2(x, y, String(str ?? ""), o, null).id,
     box(str, o = {}) {
       const type = o.type ?? "rectangle";
       if (!BOX_TYPES.has(type)) throw new Error(`Unknown box type ${type}`);
@@ -9713,7 +9713,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const y = o.y ?? 0;
       const c = make(type, x, y, W, H, o);
       c.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
-      const t = makeText(x + W / 2 - f.width / 2, y + H / 2 - f.height / 2, str, { ...o, maxWidth: o.width != null ? Math.max(1, o.width - 10) : MAX_TEXT_WIDTH, textColor: o.textColor ?? st.strokeColor, fontSize, fontFamily }, c.id);
+      const t = makeText2(x + W / 2 - f.width / 2, y + H / 2 - f.height / 2, str, { ...o, maxWidth: o.width != null ? Math.max(1, o.width - 10) : MAX_TEXT_WIDTH, textColor: o.textColor ?? st.strokeColor, fontSize, fontFamily }, c.id);
       t.groupIds = [...c.groupIds];
       textOf.set(c.id, t.id);
       c.boundElements = [{ id: t.id, type: "text" }];
@@ -9723,8 +9723,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const el = make("frame", x, y, need2(w, "width"), need2(h, "height"), { strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...o });
       el.name = o.name ?? null;
       const children = [];
-      for (const id2 of o.children || []) {
-        const c = resolve(id2);
+      for (const id9 of o.children || []) {
+        const c = resolve(id9);
         if (c.type === "frame") throw new Error("A frame cannot hold a frame");
         if (!children.includes(c.id)) children.push(c.id);
       }
@@ -9759,20 +9759,20 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       bindTo(from, { id: el.id, type: "arrow" });
       bindTo(to, { id: el.id, type: "arrow" });
       if (o.label !== void 0 && o.label !== null && String(o.label) !== "") {
-        const t = makeText(0, 0, String(o.label), { fontSize: LABEL_FONT, fontFamily: LABEL_FAMILY, textColor: o.textColor ?? st.strokeColor }, el.id);
+        const t = makeText2(0, 0, String(o.label), { fontSize: LABEL_FONT, fontFamily: LABEL_FAMILY, textColor: o.textColor ?? st.strokeColor }, el.id);
         textOf.set(el.id, t.id);
         el.boundElements = [{ id: t.id, type: "text" }];
       }
       arrows.push({ id: el.id, from: from.id, to: to.id });
       return el.id;
     },
-    size(id2) {
-      const el = resolve(id2);
+    size(id9) {
+      const el = resolve(id9);
       return { width: el.width, height: el.height };
     },
-    place(id2, x, y) {
+    place(id9, x, y) {
       open6();
-      const el = resolve(id2);
+      const el = resolve(id9);
       el.x = need2(x, "x");
       el.y = need2(y, "y");
     },
@@ -9781,8 +9781,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       if (!LAYOUT_KINDS.includes(kind)) throw new Error(`Unknown layout ${kind}`);
       if (!Array.isArray(ids)) throw new Error("layout needs an array of ids");
       const items = [];
-      for (const id2 of ids) {
-        const el = resolve(id2);
+      for (const id9 of ids) {
+        const el = resolve(id9);
         if (el.type === "arrow" || el.type === "frame") continue;
         if (!items.includes(el)) items.push(el);
       }
@@ -9822,10 +9822,10 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           hasIn.add(a.to);
         }
         const seen = /* @__PURE__ */ new Set();
-        const grow = (id2) => {
-          seen.add(id2);
-          const node = { uid: id2, children: [] };
-          for (const k of kids2.get(id2)) if (!seen.has(k)) node.children.push(grow(k));
+        const grow = (id9) => {
+          seen.add(id9);
+          const node = { uid: id9, children: [] };
+          for (const k of kids2.get(id9)) if (!seen.has(k)) node.children.push(grow(k));
           return node;
         };
         const roots = [];
@@ -9868,16 +9868,16 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
         const B = out.get(a.to);
         const ca = { x: A.x + A.width / 2, y: A.y + A.height / 2 };
         const cb = { x: B.x + B.width / 2, y: B.y + B.height / 2 };
-        const dist = Math.hypot(cb.x - ca.x, cb.y - ca.y);
+        const dist3 = Math.hypot(cb.x - ca.x, cb.y - ca.y);
         let p0 = ca;
         let p1 = cb;
-        if (dist > 0) {
-          const ux = (cb.x - ca.x) / dist;
-          const uy = (cb.y - ca.y) / dist;
+        if (dist3 > 0) {
+          const ux = (cb.x - ca.x) / dist3;
+          const uy = (cb.y - ca.y) / dist3;
           const exit = (b) => Math.min(Math.abs(ux) > 1e-9 ? b.width / 2 / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-9 ? b.height / 2 / Math.abs(uy) : Infinity);
           const s0 = exit(A) + GAP3;
           const s1 = exit(B) + GAP3;
-          if (s0 + s1 < dist) {
+          if (s0 + s1 < dist3) {
             p0 = { x: ca.x + ux * s0, y: ca.y + uy * s0 };
             p1 = { x: cb.x - ux * s1, y: cb.y - uy * s1 };
           }
@@ -9904,18 +9904,18 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           if (textOf.has(c)) members.add(textOf.get(c));
         }
         for (const e of order) if (members.has(e.id)) e.frameId = f.id;
-        let last = -1;
+        let last3 = -1;
         order.forEach((e, i) => {
-          if (members.has(e.id)) last = i;
+          if (members.has(e.id)) last3 = i;
         });
-        order.splice(last + 1, 0, frameEls.get(f.id));
+        order.splice(last3 + 1, 0, frameEls.get(f.id));
       }
       const placed = new Set(order.map((e) => e.id));
       for (const e of frameEls.values()) if (!placed.has(e.id)) order.push(e);
       return order;
     },
     ids: () => list.map((e) => e.id),
-    has: (id2) => byId.has(id2),
+    has: (id9) => byId.has(id9),
     seal() {
       sealed = true;
     },
@@ -9974,14 +9974,14 @@ function parseChart(input) {
       skipped2 += 1;
       continue;
     }
-    const id2 = String(n.id);
-    if (known.has(id2)) {
+    const id9 = String(n.id);
+    if (known.has(id9)) {
       skipped2 += 1;
       continue;
     }
-    known.add(id2);
+    known.add(id9);
     const role = Object.hasOwn(CE_ROLE_COLOR, n.role) ? n.role : "neutral";
-    nodes.push({ id: id2, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
+    nodes.push({ id: id9, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
   }
   if (!nodes.length) throw new Error("Chart has no usable nodes");
   const edges = [];
@@ -10027,14 +10027,14 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
   let leaf = 0;
   const forward = [];
   const state = /* @__PURE__ */ new Map();
-  const mark = (id2) => {
-    state.set(id2, 1);
-    for (const k of kids2.get(id2) || []) {
+  const mark = (id9) => {
+    state.set(id9, 1);
+    for (const k of kids2.get(id9) || []) {
       if (state.get(k) === 1) continue;
-      forward.push([id2, k]);
+      forward.push([id9, k]);
       if (!state.has(k)) mark(k);
     }
-    state.set(id2, 2);
+    state.set(id9, 2);
   };
   mark(root);
   depthOf.set(root, 0);
@@ -10050,16 +10050,16 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
     }
     if (!moved) break;
   }
-  const walk2 = (id2) => {
-    if (seen.has(id2)) return rowOf.get(id2);
-    seen.add(id2);
-    const rows = (kids2.get(id2) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
+  const walk2 = (id9) => {
+    if (seen.has(id9)) return rowOf.get(id9);
+    seen.add(id9);
+    const rows = (kids2.get(id9) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
     if (!rows.length) {
-      rowOf.set(id2, leaf++);
-      return rowOf.get(id2);
+      rowOf.set(id9, leaf++);
+      return rowOf.get(id9);
     }
-    rowOf.set(id2, (rows[0] + rows[rows.length - 1]) / 2);
-    return rowOf.get(id2);
+    rowOf.set(id9, (rows[0] + rows[rows.length - 1]) / 2);
+    return rowOf.get(id9);
   };
   walk2(root);
   for (const n of nodes) if (!seen.has(n.id)) {
@@ -10082,14 +10082,14 @@ function fishboneCentres(nodes, kids2, root, sizes, maxW, maxH) {
   const placed = /* @__PURE__ */ new Set([root]);
   centres.set(root, { x: headX + maxW / 2, y: 0 });
   lines.push({ kind: "spine", from: [0, 0], to: [headX + maxW / 2 - sizes.get(root).width / 2, 0] });
-  const branch = (id2, side, ax, ay) => {
-    if (placed.has(id2)) return;
-    placed.add(id2);
+  const branch = (id9, side, ax, ay) => {
+    if (placed.has(id9)) return;
+    placed.add(id9);
     const bx = ax - (170 + fx);
     const by = ay + side * 130 * fy;
-    centres.set(id2, { x: bx + maxW / 2, y: by });
-    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id2).width / 2, by] });
-    (kids2.get(id2) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
+    centres.set(id9, { x: bx + maxW / 2, y: by });
+    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id9).width / 2, by] });
+    (kids2.get(id9) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
   };
   majors.forEach((m, i) => branch(m, i % 2 === 0 ? -1 : 1, headX - (i + 1) * headX / (M + 1), 0));
   let extra = 0;
@@ -10238,9 +10238,9 @@ function measure2(text) {
 function zoneOf(zone) {
   return Object.hasOwn(FILLS, zone) ? zone : "siblings";
 }
-function shell(id2, type, x, y, width, height, groupId) {
+function shell(id9, type, x, y, width, height, groupId) {
   return {
-    id: id2,
+    id: id9,
     type,
     x,
     y,
@@ -10333,19 +10333,19 @@ function arrowGeometry(from, to) {
   const by = to.y + to.height / 2;
   const dx = bx - ax;
   const dy = by - ay;
-  const dist = Math.hypot(dx, dy);
+  const dist3 = Math.hypot(dx, dy);
   let p0 = { x: ax, y: ay };
   let p1 = { x: bx, y: by };
-  if (dist > 0) {
-    const ux = dx / dist;
-    const uy = dy / dist;
+  if (dist3 > 0) {
+    const ux = dx / dist3;
+    const uy = dy / dist3;
     const exit = (box) => Math.min(
       Math.abs(ux) > 1e-9 ? box.width / 2 / Math.abs(ux) : Infinity,
       Math.abs(uy) > 1e-9 ? box.height / 2 / Math.abs(uy) : Infinity
     );
     const s0 = exit(from) + BIND_GAP;
     const s1 = exit(to) + BIND_GAP;
-    if (s0 + s1 < dist) {
+    if (s0 + s1 < dist3) {
       p0 = { x: ax + ux * s0, y: ay + uy * s0 };
       p1 = { x: bx - ux * s1, y: by - uy * s1 };
     }
@@ -10486,15 +10486,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
   const scenes = /* @__PURE__ */ new WeakMap();
   const subs = /* @__PURE__ */ new Map();
   const disposeHooks = /* @__PURE__ */ new Set();
-  const frame = typeof raf === "function" ? (fn) => raf(fn) : (fn) => setTimeout(fn, 16);
+  const frame2 = typeof raf === "function" ? (fn) => raf(fn) : (fn) => setTimeout(fn, 16);
   function build(app, uid) {
     let released = false;
-    const live3 = () => !released && !disposed && native.activeEditor(doc)?.app === app && native.activeEditor(doc)?.drawingUid === uid;
+    const live4 = () => !released && !disposed && native.activeEditor(doc)?.app === app && native.activeEditor(doc)?.drawingUid === uid;
     const guard2 = () => {
-      if (!live3()) throw new Error(GONE);
+      if (!live4()) throw new Error(GONE);
     };
     const all = () => app.getSceneElementsIncludingDeleted?.() || [];
-    const write = (next, label, { force = false } = {}) => writeGuard.guardedWrite(app, { drawingUid: uid, next, label, captureUpdate: "IMMEDIATELY", force });
+    const write2 = (next, label, { force = false } = {}) => writeGuard.guardedWrite(app, { drawingUid: uid, next, label, captureUpdate: "IMMEDIATELY", force });
     const scene = {
       uid,
       elements() {
@@ -10538,7 +10538,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           const k = el.customData?.plexus?.addKey;
           if (!el.isDeleted && Number.isInteger(k) && kept.includes(k) && !byKey.has(k)) byKey.set(k, el.id);
         }
-        const keyOf = new Map([...byKey].map(([k, id2]) => [id2, k]));
+        const keyOf = new Map([...byKey].map(([k, id9]) => [id9, k]));
         const next = all().map((el) => {
           const k = keyOf.get(el.id);
           if (k === void 0) return el;
@@ -10557,15 +10557,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
         }
         writeGuard.guardedWrite(app, { drawingUid: uid, next, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
-        for (const [k, id2] of byKey) ids[k] = id2;
+        for (const [k, id9] of byKey) ids[k] = id9;
         return ids;
       },
-      update(id2, patch) {
+      update(id9, patch) {
         guard2();
         if (!isPlain(patch)) throw new Error("patch must be an object");
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
-        const el = all().find((e) => e.id === id2);
-        if (!el) throw new Error(`No element ${id2}`);
+        const el = all().find((e) => e.id === id9);
+        if (!el) throw new Error(`No element ${id9}`);
         const extra = { ...patch };
         if (patch.customData !== void 0) {
           const merged = { ...el.customData || {}, ...patch.customData };
@@ -10574,7 +10574,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         }
         if (typeof patch.text === "string" && patch.originalText === void 0) extra.originalText = patch.text;
         const updated = bump(el, extra);
-        if (!write(all().map((e) => e.id === id2 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
+        if (!write2(all().map((e) => e.id === id9 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
         return structuredClone(updated);
       },
       remove(ids, { force = false } = {}) {
@@ -10585,7 +10585,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         const doomed = /* @__PURE__ */ new Set([...hit, ...els.filter((e) => e.containerId && hit.has(e.containerId)).map((e) => e.id)]);
         if (!doomed.size) return 0;
         const n = els.filter((e) => doomed.has(e.id) && !e.isDeleted).length;
-        const applied = write(els.map((e) => doomed.has(e.id) && !e.isDeleted ? bump(e, { isDeleted: true }) : e), "Remove", { force: force === true });
+        const applied = write2(els.map((e) => doomed.has(e.id) && !e.isDeleted ? bump(e, { isDeleted: true }) : e), "Remove", { force: force === true });
         if (!applied) throw new Error(`Not applied: would remove ${n} of ${els.filter((e) => !e.isDeleted).length}`);
         return hit.size;
       },
@@ -10600,7 +10600,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       select(ids) {
         guard2();
         const selection = {};
-        for (const id2 of ids || []) selection[id2] = true;
+        for (const id9 of ids || []) selection[id9] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
       zoomTo(ids) {
@@ -10637,9 +10637,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         off = emitter?.on?.(() => {
           if (pending || closed) return;
           pending = true;
-          frame(() => {
+          frame2(() => {
             pending = false;
-            if (closed || !live3()) return;
+            if (closed || !live4()) return;
             try {
               cb({ uid });
             } catch (error) {
@@ -10767,8 +10767,8 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       scenes.commit(elements, { label: "Snapshot" });
       return elements.length;
     },
-    open(uid, { region, frame, sidebar = false } = {}) {
-      const frameId2 = typeof frame === "string" ? frame.trim() : "";
+    open(uid, { region, frame: frame2, sidebar = false } = {}) {
+      const frameId2 = typeof frame2 === "string" ? frame2.trim() : "";
       if (frameId2) {
         return Promise.resolve(api.whenOpen(uid, { sidebar })).then((scene) => {
           try {
@@ -10900,14 +10900,14 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       }
       return list.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
     },
-    async run(id2, { answers } = {}) {
+    async run(id9, { answers } = {}) {
       let list = [];
       try {
         list = getCommands?.() ?? [];
       } catch {
         list = [];
       }
-      const row = list.find((c) => c.id === id2);
+      const row = list.find((c) => c.id === id9);
       if (!row) return { ok: false, error: "Unknown command" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
@@ -11186,7 +11186,7 @@ function resolveDrop({ plan, tree, dragged, point, layout: layout2 }) {
     const blockParent = (v) => v.node.via ?? parentUid;
     const bar = (at) => horizontal ? { x: lo, y: at, width: hi - lo, height: 0 } : { x: at, y: lo, width: 0, height: hi - lo };
     const first = rs[0];
-    const last = rs[rs.length - 1];
+    const last3 = rs[rs.length - 1];
     const cf = cross(first.r);
     if (pc >= cf.start - (0.5 * cf.size + SIBLING_GAP) && pc <= cf.start + REPARENT_INSET * cf.size) {
       return { type: "reorder", parentUid: blockParent(first.v), beforeUid: first.v.node.uid, ring: bar(cf.start - SIBLING_GAP / 2) };
@@ -11202,9 +11202,9 @@ function resolveDrop({ plan, tree, dragged, point, layout: layout2 }) {
       if (a.v.node.via == null) return { type: "reorder", parentUid, afterUid: a.v.node.uid, ring };
       return { type: "reorder", parentUid: b.v.node.via, beforeUid: b.v.node.uid, ring };
     }
-    const cl = cross(last.r);
+    const cl = cross(last3.r);
     if (pc >= cl.start + (1 - REPARENT_INSET) * cl.size && pc <= cl.start + cl.size + 0.5 * cl.size + SIBLING_GAP) {
-      return { type: "reorder", parentUid: blockParent(last.v), afterUid: last.v.node.uid, ring: bar(cl.start + cl.size + SIBLING_GAP / 2) };
+      return { type: "reorder", parentUid: blockParent(last3.v), afterUid: last3.v.node.uid, ring: bar(cl.start + cl.size + SIBLING_GAP / 2) };
     }
   }
   return { type: "pin" };
@@ -11220,8 +11220,8 @@ var PALETTES = Object.freeze({
 var PAGE_RE2 = /\[\[([^\[\]\n]+)\]\]/;
 var BLOCK_RE = /\(\(([A-Za-z0-9_-]+)\)\)/g;
 var DRAWING_RE3 = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
-function paletteFill(id2, depth, branchIndex) {
-  const pal = PALETTES[id2];
+function paletteFill(id9, depth, branchIndex) {
+  const pal = PALETTES[id9];
   if (!pal) return null;
   if (depth === 0) return pal.root;
   const i = Number.isFinite(branchIndex) ? branchIndex : 0;
@@ -11343,9 +11343,9 @@ function patchMarker(el, mmPatch) {
   for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
   return bump2(el, { customData: withMM(el.customData, next) });
 }
-function base(id2, type, x, y, width, height, extra) {
+function base(id9, type, x, y, width, height, extra) {
   return {
-    id: id2,
+    id: id9,
     type,
     x,
     y,
@@ -11403,9 +11403,9 @@ function buildText({ map, uid, x, y, width, height, text, originalText, fontSize
     lineHeight: LINE_HEIGHT
   });
 }
-function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id2, mm: mm2, arrow = false, dashed = false }) {
+function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id9, mm: mm2, arrow = false, dashed = false }) {
   const [, [dx, dy]] = points;
-  return base(id2 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
+  return base(id9 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
     ...dashed ? { strokeStyle: "dashed" } : {},
     lastCommittedPoint: null,
@@ -11728,9 +11728,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const desiredIds = /* @__PURE__ */ new Set();
   const desiredFrame = /* @__PURE__ */ new Map();
   const patches = /* @__PURE__ */ new Map();
-  const patchOf = (id2) => {
-    if (!patches.has(id2)) patches.set(id2, {});
-    return patches.get(id2);
+  const patchOf = (id9) => {
+    if (!patches.has(id9)) patches.set(id9, {});
+    return patches.get(id9);
   };
   for (const el of elements || []) {
     const mm2 = mmOf(el);
@@ -11849,7 +11849,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
       desiredFrame.set(tid, frameWant);
     }
     const ownBound = [{ id: tid, type: "text" }];
-    if (flow) for (const id2 of flow.arrows.get(uid) || []) ownBound.push({ id: id2, type: "arrow" });
+    if (flow) for (const id9 of flow.arrows.get(uid) || []) ownBound.push({ id: id9, type: "arrow" });
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
@@ -12027,14 +12027,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const addLanes = [];
   if (flow) {
     for (const f of flow.frames) {
-      const id2 = laneId(root, f.name);
-      desiredIds.add(id2);
-      const e = byId.get(id2);
+      const id9 = laneId(root, f.name);
+      desiredIds.add(id9);
+      const e = byId.get(id9);
       if (!e) {
         addLanes.push(buildLane({ map: root, ...f }));
         continue;
       }
-      const p = patchOf(id2);
+      const p = patchOf(id9);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], f[k])) p[k] = f[k];
       if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12087,14 +12087,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const b = bb.get(uid);
     if (!b) continue;
     const want = { x: b.x1 - BOUNDARY_PAD, y: b.y1 - BOUNDARY_PAD, width: b.x2 - b.x1 + 2 * BOUNDARY_PAD, height: b.y2 - b.y1 + 2 * BOUNDARY_PAD };
-    const id2 = boundaryId(root, uid);
-    desiredIds.add(id2);
-    const e = byId.get(id2);
+    const id9 = boundaryId(root, uid);
+    desiredIds.add(id9);
+    const e = byId.get(id9);
     if (!e) {
       addBoundaries.push(buildBoundary({ map: root, uid, ...want }));
       continue;
     }
-    const p = patchOf(id2);
+    const p = patchOf(id9);
     if (e.isDeleted) p.isDeleted = false;
     for (const k of ["x", "y", "width", "height"]) if (!close(e[k], want[k])) p[k] = want[k];
     if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12118,9 +12118,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const want = desiredFrame.get(el.id) ?? null;
     if (el.frameId !== want) patchOf(el.id).frameId = want;
   }
-  for (const [id2, patch] of patches) {
-    if (removed.has(id2) || Object.keys(patch).length === 0) continue;
-    ops.update.push({ id: id2, patch });
+  for (const [id9, patch] of patches) {
+    if (removed.has(id9) || Object.keys(patch).length === 0) continue;
+    ops.update.push({ id: id9, patch });
   }
   return ops;
 }
@@ -12314,7 +12314,7 @@ var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
   app.updateScene({ elements: typeof next === "function" ? next(current8) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
-var defaultCaf = (id2) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id2) : clearTimeout(id2);
+var defaultCaf = (id9) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id9) : clearTimeout(id9);
 function findNode(tree, uid) {
   if (!tree) return null;
   const stack2 = [{ node: tree, parent: null }];
@@ -12444,9 +12444,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       recordRoots();
     }
     function recordRoots() {
-      const live3 = els();
+      const live4 = els();
       for (const root of trees.keys()) {
-        const el = live3.find((e) => e.id === nodeId(root, root));
+        const el = live4.find((e) => e.id === nodeId(root, root));
         if (el && Number.isFinite(el.x)) lastRoot.set(root, { x: el.x, y: el.y });
       }
     }
@@ -12741,9 +12741,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       found.parent.children = found.parent.children.filter((c) => c !== found.node);
       target.node.children = [...list.slice(0, at), found.node, ...list.slice(at)];
       if (target.node !== found.parent) target.node.open = true;
-      const id2 = nodeId(root, uid);
-      const pinned = mmOf(els().find((e) => e.id === id2))?.pinned === true;
-      commit(pinned ? (l) => l.map((e) => e.id === id2 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
+      const id9 = nodeId(root, uid);
+      const pinned = mmOf(els().find((e) => e.id === id9))?.pinned === true;
+      commit(pinned ? (l) => l.map((e) => e.id === id9 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
       Promise.resolve(writer.moveTo(root, uid, spec)).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "inside-source") toast(SELF_MOVE);
@@ -12902,7 +12902,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       const refreshRoots = [...pendingRefresh];
       pendingRefresh.clear();
       try {
-        for (const id2 of finishedIds) nativeTextEdit(id2);
+        for (const id9 of finishedIds) nativeTextEdit(id9);
         handleDrop();
         nativeChanges();
       } catch (error) {
@@ -12969,8 +12969,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       return uid === root && CAUSE_LAYOUTS.includes(mmOf(rootElement(root))?.layout);
     }
     function nativeChanges() {
-      const live3 = els();
-      const liveById = new Map(live3.map((e) => [e.id, e]));
+      const live4 = els();
+      const liveById = new Map(live4.map((e) => [e.id, e]));
       let restored = false;
       for (const root of trees.keys()) {
         const tree = trees.get(root);
@@ -12988,7 +12988,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       for (const root of trees.keys()) {
         const tree = trees.get(root);
         if (!tree || isFlow(root)) continue;
-        const plan = planMap({ elements: live3, tree, sizes: sizer, textOf, ...mapOpts(root) });
+        const plan = planMap({ elements: live4, tree, sizes: sizer, textOf, ...mapOpts(root) });
         const rootEl = plan.info.get(root)?.el;
         const was = lastRoot.get(root);
         const dx = rootEl && was ? rootEl.x - was.x : 0;
@@ -13112,12 +13112,12 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       handle.el.remove?.();
       if (input === handle) input = null;
     }
-    function closeInput({ write }) {
+    function closeInput({ write: write2 }) {
       const handle = input;
       if (!handle) return;
       const value = handle.el.value;
       removeInput(handle);
-      if (write) finishInput(handle, value);
+      if (write2) finishInput(handle, value);
     }
     function finishInput(handle, value) {
       const { rootUid, uid, base: base2, placeholder, prefix, suffix } = handle;
@@ -13631,8 +13631,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         if (isExcludedString(n[":block/string"] ?? "")) excluded = true;
       });
       let referenced = false;
-      for (const id2 of uids) {
-        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id2]);
+      for (const id9 of uids) {
+        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id9]);
         if ((r?.[":block/_refs"] || []).some((x) => !uids.has(x[":block/uid"]))) {
           referenced = true;
           break;
@@ -14112,8 +14112,8 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (excluded) return { ok: false, reason: "excluded", count: uids.size };
       if (expect.count != null && expect.count !== uids.size) return { ok: false, reason: "changed", count: uids.size };
       if (expect.string != null && expect.string !== (tree[":block/string"] ?? "")) return { ok: false, reason: "changed", count: uids.size };
-      for (const id2 of uids) {
-        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id2]);
+      for (const id9 of uids) {
+        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id9]);
         if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return { ok: false, reason: "referenced", count: uids.size };
       }
       await api.data.block.delete({ block: { uid } });
@@ -14440,24 +14440,24 @@ function pointsPatch(abs) {
 function routeArrow(arrow, startEl, endEl) {
   const [sx, sy] = centreOf(startEl);
   const [ex, ey] = centreOf(endEl);
-  const dist = Math.hypot(ex - sx, ey - sy);
-  if (dist < 1e-6) return null;
-  const ux = (ex - sx) / dist;
-  const uy = (ey - sy) / dist;
+  const dist3 = Math.hypot(ex - sx, ey - sy);
+  if (dist3 < 1e-6) return null;
+  const ux = (ex - sx) / dist3;
+  const uy = (ey - sy) / dist3;
   const gs = num3(arrow.startBinding?.gap ?? ARROW_GAP);
   const ge = num3(arrow.endBinding?.gap ?? ARROW_GAP);
   const a = exitDistance2(startEl, ux, uy) + gs;
   const b = exitDistance2(endEl, -ux, -uy) + ge;
-  if (a + b >= dist) return null;
+  if (a + b >= dist3) return null;
   const patch = pointsPatch([[sx + ux * a, sy + uy * a], [ex - ux * b, ey - uy * b]]);
   patch.angle = 0;
   if (arrow.startBinding) patch.startBinding = { ...arrow.startBinding, focus: 0 };
   if (arrow.endBinding) patch.endBinding = { ...arrow.endBinding, focus: 0 };
   return patch;
 }
-function boundTextsOf(live3) {
+function boundTextsOf(live4) {
   const map = /* @__PURE__ */ new Map();
-  for (const el of live3) {
+  for (const el of live4) {
     if (el.type === "text" && el.containerId) {
       if (!map.has(el.containerId)) map.set(el.containerId, []);
       map.get(el.containerId).push(el);
@@ -14465,13 +14465,13 @@ function boundTextsOf(live3) {
   }
   return map;
 }
-function arrangeUnits(elements, selectionIds) {
-  const live3 = liveElements(elements);
-  const byId = new Map(live3.map((el) => [el.id, el]));
-  const order = new Map(live3.map((el, i) => [el.id, i]));
-  return unitsOf(live3, byId, order, boundTextsOf(live3), (selectionIds || []).map((id2) => byId.get(id2)).filter(Boolean), true);
+function arrangeUnits(elements, selectionIds2) {
+  const live4 = liveElements(elements);
+  const byId = new Map(live4.map((el) => [el.id, el]));
+  const order = new Map(live4.map((el, i) => [el.id, i]));
+  return unitsOf(live4, byId, order, boundTextsOf(live4), (selectionIds2 || []).map((id9) => byId.get(id9)).filter(Boolean), true);
 }
-function unitsOf(live3, byId, order, texts, picked, withFrames) {
+function unitsOf(live4, byId, order, texts, picked, withFrames) {
   let mapSkipped = 0;
   const followsArrow = (el) => el.type === "text" && el.containerId && byId.get(el.containerId) && isBoundLinear(byId.get(el.containerId));
   const movable = (el) => !isBoundLinear(el) && !followsArrow(el);
@@ -14511,7 +14511,7 @@ function unitsOf(live3, byId, order, texts, picked, withFrames) {
   if (withFrames) {
     for (const el of eligible) {
       if (!isFrameLike2(el) || claimed.has(el.id)) continue;
-      const kids2 = live3.filter((k) => k.frameId === el.id && !k.containerId);
+      const kids2 = live4.filter((k) => k.frameId === el.id && !k.containerId);
       const members = expand([el, ...kids2]);
       const kidIds = new Set(kids2.filter(movable).map((k) => k.id));
       if (members.some(isMap)) {
@@ -14527,7 +14527,7 @@ function unitsOf(live3, byId, order, texts, picked, withFrames) {
     if (claimed.has(el.id) || isFrameLike2(el)) continue;
     const g = el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
     if (g) {
-      const roots = live3.filter((m) => m.groupIds?.includes(g) && !m.containerId && !isFrameLike2(m));
+      const roots = live4.filter((m) => m.groupIds?.includes(g) && !m.containerId && !isFrameLike2(m));
       finish(`g:${g}`, "group", el, expand(roots));
     } else {
       finish(el.id, "single", el, expand([el]));
@@ -14535,7 +14535,7 @@ function unitsOf(live3, byId, order, texts, picked, withFrames) {
   }
   const first = (u) => Math.min(...u.members.map((m) => order.get(m.id) ?? 0));
   units.sort((a, b) => first(a) - first(b));
-  return { units: units.filter((u) => u.bounds), mapSkipped, byId, live: live3, order, texts };
+  return { units: units.filter((u) => u.bounds), mapSkipped, byId, live: live4, order, texts };
 }
 function readingOrder2(units) {
   const hs = units.map((u) => u.bounds[3] - u.bounds[1]).sort((a, b) => a - b);
@@ -14611,7 +14611,7 @@ function untangleDeltas(units, arrows) {
   const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
   const owner = /* @__PURE__ */ new Map();
   units.forEach((u, i) => {
-    for (const id2 of u.ids) owner.set(id2, i);
+    for (const id9 of u.ids) owner.set(id9, i);
   });
   const seen = /* @__PURE__ */ new Set();
   const edges = [];
@@ -14700,9 +14700,9 @@ function textPatch(container, text) {
   const sin = Math.sin(container.angle);
   return { x: ccx + tx * cos - ty * sin - text.width / 2, y: ccy + tx * sin + ty * cos - text.height / 2 };
 }
-function arrange(elements, selectionIds, op, opts = {}) {
-  const found = arrangeUnits(elements, selectionIds);
-  const { units, mapSkipped, byId, live: live3, texts } = found;
+function arrange(elements, selectionIds2, op, opts = {}) {
+  const found = arrangeUnits(elements, selectionIds2);
+  const { units, mapSkipped, byId, live: live4, texts } = found;
   const fail2 = (message) => ({ next: null, message, bent: 0, mapSkipped });
   const def = ARRANGE_OPS.find((o) => o.op === op);
   if (!def) return fail2("Unknown arrange operation");
@@ -14767,21 +14767,21 @@ function arrange(elements, selectionIds, op, opts = {}) {
     });
   } else if (op === "frame") {
     const fu = frameUnits(units)[0];
-    const frame = fu.root;
-    const inner2 = unitsOf(live3, byId, found.order, texts, live3.filter((k) => k.frameId === frame.id), false);
+    const frame2 = fu.root;
+    const inner2 = unitsOf(live4, byId, found.order, texts, live4.filter((k) => k.frameId === frame2.id), false);
     if (!inner2.units.length) return fail2(def.hint);
     moved = inner2.units;
     const sorted = readingOrder2(inner2.units);
-    const left = num3(frame.x) + FRAME_PAD;
-    const top = num3(frame.y) + FRAME_PAD;
+    const left = num3(frame2.x) + FRAME_PAD;
+    const top = num3(frame2.y) + FRAME_PAD;
     const plan = gridPlan(sorted, gridCols(sorted.length), left, top);
     sorted.forEach((u, i) => {
       const [x, y] = plan.cell(i);
       moveUnit(moves, u, x - u.bounds[0], y - u.bounds[1]);
     });
-    const w = Math.max(num3(frame.width), plan.width + FRAME_PAD * 2);
-    const h = Math.max(num3(frame.height), plan.height + FRAME_PAD * 2);
-    if (w !== num3(frame.width) || h !== num3(frame.height)) moves.set(frame.id, { x: num3(frame.x), y: num3(frame.y), width: w, height: h });
+    const w = Math.max(num3(frame2.width), plan.width + FRAME_PAD * 2);
+    const h = Math.max(num3(frame2.height), plan.height + FRAME_PAD * 2);
+    if (w !== num3(frame2.width) || h !== num3(frame2.height)) moves.set(frame2.id, { x: num3(frame2.x), y: num3(frame2.y), width: w, height: h });
     membership = false;
   } else if (op === "swap") {
     const [a, b] = units;
@@ -14791,40 +14791,40 @@ function arrange(elements, selectionIds, op, opts = {}) {
     moveUnit(moves, b, ca[0] - cb[0], ca[1] - cb[1]);
   } else if (op === "untangle") {
     if (units.length > UNTANGLE_MAX) return fail2("Untangle works on up to 200 elements");
-    const arrows = live3.filter((el) => el.type === "arrow" && el.startBinding && el.endBinding);
+    const arrows = live4.filter((el) => el.type === "arrow" && el.startBinding && el.endBinding);
     const deltas = untangleDeltas(units, arrows);
     units.forEach((u, i) => moveUnit(moves, u, deltas[i][0], deltas[i][1]));
   } else if (op === "box") {
     membership = false;
     const kids2 = units.flatMap((u) => u.members);
     const kidIds = new Set(kids2.map((m) => m.id));
-    const arrows = live3.filter((el) => isBoundLinear(el) && kidIds.has(el.startBinding?.elementId) && kidIds.has(el.endBinding?.elementId));
+    const arrows = live4.filter((el) => isBoundLinear(el) && kidIds.has(el.startBinding?.elementId) && kidIds.has(el.endBinding?.elementId));
     const ownIds = new Set(kidIds);
     for (const a of arrows) {
       ownIds.add(a.id);
       for (const t of texts.get(a.id) || []) ownIds.add(t.id);
     }
     const b = selBounds(units);
-    const id2 = opts.newId ? opts.newId() : frameId();
+    const id9 = opts.newId ? opts.newId() : frameId();
     const { rewrite: rewrite2, orders } = planOrders(elements, 1);
     insertFrame = {
       ids: ownIds,
       el: {
-        ...baseElement(id2, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
+        ...baseElement(id9, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
         name: "Group",
         customData: { plexus: { order: orders[0] } }
       },
       rewrite: rewrite2
     };
-    for (const id22 of ownIds) extra.set(id22, { frameId: id2 });
+    for (const id22 of ownIds) extra.set(id22, { frameId: id9 });
   }
   const patches = /* @__PURE__ */ new Map();
-  const put = (id2, patch) => patches.set(id2, { ...patches.get(id2) || {}, ...patch });
+  const put = (id9, patch) => patches.set(id9, { ...patches.get(id9) || {}, ...patch });
   const curRect = (el) => moves.get(el.id) ?? rectOf(el);
-  for (const [id2, r] of moves) {
-    const el = byId.get(id2);
+  for (const [id9, r] of moves) {
+    const el = byId.get(id9);
     const o = rectOf(el);
-    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id2, r);
+    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id9, r);
   }
   if (membership) {
     for (const u of moved) {
@@ -14839,7 +14839,7 @@ function arrange(elements, selectionIds, op, opts = {}) {
       }
     }
   }
-  for (const [id2, p] of extra) put(id2, p);
+  for (const [id9, p] of extra) put(id9, p);
   let bent = 0;
   const changed = (el) => {
     const r = moves.get(el.id);
@@ -14854,7 +14854,7 @@ function arrange(elements, selectionIds, op, opts = {}) {
     return { dx: r.x + r.width / 2 - o.x - o.width / 2, dy: r.y + r.height / 2 - o.y - o.height / 2, same: r.width === o.width && r.height === o.height };
   };
   const nowEl = (el) => ({ ...el, ...moves.get(el.id) || {} });
-  for (const a of live3) {
+  for (const a of live4) {
     if (!isBoundLinear(a)) continue;
     const s = a.startBinding ? byId.get(a.startBinding.elementId) : null;
     const e = a.endBinding ? byId.get(a.endBinding.elementId) : null;
@@ -14906,26 +14906,66 @@ var nonce3 = () => Math.floor(Math.random() * 2 ** 31);
 function bump3(el, patch = {}, now = Date.now()) {
   return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: nonce3(), updated: now };
 }
+var removeElement = (el) => bump3(el, { isDeleted: true });
+var isLinear2 = (el) => el?.type === "line" || el?.type === "arrow";
+var isTextEl = (el) => el?.type === "text";
+var isContainer = (el) => el?.type === "rectangle" || el?.type === "ellipse" || el?.type === "diamond";
+var isFrameLike3 = (el) => el?.type === "frame" || el?.type === "magicframe";
+function boundTextOf(elements, container) {
+  if (!container) return null;
+  return liveElements(elements).find((el) => el.type === "text" && el.containerId === container.id) ?? null;
+}
+function containerOf(elements, text) {
+  if (!text?.containerId) return null;
+  return liveElements(elements).find((el) => el.id === text.containerId) ?? null;
+}
 var outerGroup = (el) => el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
 function expandSelection(elements, ids, { groups = true, boundText: boundText2 = true } = {}) {
-  const live3 = liveElements(elements);
-  const byId = new Map(live3.map((el) => [el.id, el]));
+  const live4 = liveElements(elements);
+  const byId = new Map(live4.map((el) => [el.id, el]));
   const out = /* @__PURE__ */ new Set();
-  for (const id2 of ids || []) if (byId.has(id2)) out.add(id2);
+  for (const id9 of ids || []) if (byId.has(id9)) out.add(id9);
   if (groups) {
     const wanted = /* @__PURE__ */ new Set();
-    for (const id2 of [...out]) {
-      const g = outerGroup(byId.get(id2));
+    for (const id9 of [...out]) {
+      const g = outerGroup(byId.get(id9));
       if (g) wanted.add(g);
     }
     if (wanted.size) {
-      for (const el of live3) if (el.groupIds?.some((g) => wanted.has(g))) out.add(el.id);
+      for (const el of live4) if (el.groupIds?.some((g) => wanted.has(g))) out.add(el.id);
     }
   }
   if (boundText2) {
-    for (const el of live3) if (el.type === "text" && el.containerId && out.has(el.containerId)) out.add(el.id);
+    for (const el of live4) if (el.type === "text" && el.containerId && out.has(el.containerId)) out.add(el.id);
   }
   return out;
+}
+var boundsRect = (elements) => {
+  const b = commonBounds(elements);
+  if (!b) return null;
+  const [minX, minY, maxX, maxY] = b;
+  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+};
+function selectionUnits(elements, ids) {
+  const live4 = liveElements(elements);
+  const picked = expandSelection(live4, ids, { groups: true, boundText: true });
+  const order = new Map(live4.map((el, i) => [el.id, i]));
+  const byId = new Map(live4.map((el) => [el.id, el]));
+  const merged = /* @__PURE__ */ new Map();
+  for (const el of live4) {
+    if (!picked.has(el.id)) continue;
+    const owner = el.type === "text" && el.containerId && picked.has(el.containerId) ? byId.get(el.containerId) : el;
+    const key = outerGroup(owner) ? `g:${outerGroup(owner)}` : `c:${owner.id}`;
+    if (!merged.has(key)) merged.set(key, []);
+    merged.get(key).push(el);
+  }
+  const units = [];
+  for (const list of merged.values()) {
+    list.sort((a, b) => order.get(a.id) - order.get(b.id));
+    units.push({ ids: list.map((el) => el.id), elements: list, bounds: boundsRect(list) });
+  }
+  units.sort((a, b) => order.get(a.ids[0]) - order.get(b.ids[0]));
+  return units.filter((u) => u.bounds);
 }
 var absPoints = (el) => Array.isArray(el?.points) ? el.points.map(([px, py]) => [(el.x || 0) + px, (el.y || 0) + py]) : [];
 function withAbsPoints(el, pts) {
@@ -14935,10 +14975,84 @@ function withAbsPoints(el, pts) {
   const ys = points.map((p) => p[1]);
   return { x, y, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 }
+function rotatePoint([x, y], [cx, cy], angle) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return [(x - cx) * cos - (y - cy) * sin + cx, (x - cx) * sin + (y - cy) * cos + cy];
+}
+var centerOf = (el) => [(el.x || 0) + (el.width || 0) / 2, (el.y || 0) + (el.height || 0) / 2];
+var translate = (el, dx, dy) => bump3(el, { x: (el.x || 0) + dx, y: (el.y || 0) + dy });
+var repositionBoundText = (container, text) => computeBoundTextPosition(container, text);
+function moveUnit2(elements, unit, dx, dy) {
+  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
+  const ids = new Set(unit.ids);
+  for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
+  const out = /* @__PURE__ */ new Map();
+  for (const id9 of ids) {
+    const el = byId.get(id9);
+    if (el) out.set(id9, translate(el, dx, dy));
+  }
+  return out;
+}
 function replaceById(current8, changedMap, added = []) {
   const next = current8.map((el) => changedMap.get(el.id) ?? el);
   for (const el of added) next.push(el.index === void 0 ? { ...el, index: null } : el);
   return next;
+}
+var randomId = () => `plx${Math.random().toString(36).slice(2, 12)}`;
+var LINE_HEIGHT4 = 1.25;
+function newElement(type, props = {}, { newId = randomId } = {}) {
+  const { x = 0, y = 0, width, height, ...rest } = props;
+  let w = width ?? 0;
+  let h = height ?? 0;
+  if ((type === "line" || type === "arrow" || type === "freedraw") && Array.isArray(rest.points) && rest.points.length) {
+    const xs = rest.points.map((p) => p[0]);
+    const ys = rest.points.map((p) => p[1]);
+    if (width === void 0) w = Math.max(...xs) - Math.min(...xs);
+    if (height === void 0) h = Math.max(...ys) - Math.min(...ys);
+  }
+  const el = baseElement(String(newId()), type, x, y, w, h);
+  switch (type) {
+    case "rectangle":
+    case "ellipse":
+    case "diamond":
+      el.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
+      break;
+    case "line":
+    case "arrow":
+      Object.assign(el, {
+        points: [[0, 0], [w, h]],
+        lastCommittedPoint: null,
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: null,
+        endArrowhead: type === "arrow" ? "arrow" : null,
+        elbowed: false
+      });
+      break;
+    case "freedraw":
+      Object.assign(el, { points: [], pressures: [], simulatePressure: true, lastCommittedPoint: null });
+      break;
+    case "text":
+      Object.assign(el, {
+        strokeWidth: 1,
+        text: "",
+        originalText: "",
+        fontSize: 20,
+        fontFamily: 5,
+        textAlign: "left",
+        verticalAlign: "top",
+        containerId: null,
+        autoResize: true,
+        lineHeight: LINE_HEIGHT4
+      });
+      break;
+    default:
+      throw new Error(`Unsupported element type ${type}`);
+  }
+  Object.assign(el, rest);
+  if (type === "text" && props.originalText === void 0) el.originalText = el.text;
+  return el;
 }
 
 // src/packs/env.js
@@ -14984,11 +15098,11 @@ function createPackEnv({
     return ed;
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
-  const live3 = (app) => all(app).filter((el) => !el.isDeleted);
+  const live4 = (app) => all(app).filter((el) => !el.isDeleted);
   const selectedIds = (app) => native.selectedElementIds(app);
   const selected = (app, opts) => {
     const ids = expandSelection(all(app), selectedIds(app), opts);
-    return live3(app).filter((el) => ids.has(el.id));
+    return live4(app).filter((el) => ids.has(el.id));
   };
   const needSelection = (ed, { min = 1, message = "Select something first", ...opts } = {}) => {
     const els = selected(ed.app, opts);
@@ -15000,7 +15114,7 @@ function createPackEnv({
   };
   const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
-      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id2) => [id2, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id9) => [id9, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next, ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -15065,12 +15179,12 @@ function createPackEnv({
           resolve(value);
         }
       };
-      const commands2 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
+      const commands9 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
         chosen = item;
         finish(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands2, ctx: {}, zIndex: zIndex(), title, onClose: () => {
+        const handle = openList({ doc, commands: commands9, ctx: {}, zIndex: zIndex(), title, onClose: () => {
           setTimeout(() => finish(chosen), 20);
         } });
         if (!handle) finish(null);
@@ -15084,7 +15198,7 @@ function createPackEnv({
     try {
       const app = ed?.app;
       if (!app || typeof app.updateScene !== "function") return false;
-      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id2) => [id2, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id9) => [id9, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
       return true;
     } catch (error) {
       console.warn("[plexus] pack select failed", error);
@@ -15157,7 +15271,7 @@ function createPackEnv({
     editor,
     need: need3,
     all,
-    live: live3,
+    live: live4,
     selectedIds,
     selected,
     needSelection,
@@ -15218,9 +15332,4582 @@ function commands(env) {
   ];
 }
 
+// src/packs/boards.js
+var boards_exports = {};
+__export(boards_exports, {
+  commands: () => commands2,
+  group: () => group2,
+  id: () => id2
+});
+
+// src/model/board-tools.js
+var BLOCK_REF = /^\(\(([A-Za-z0-9_-]{9})\)\)$/;
+var PAGE_REF = /^\[\[([^[\]]+)\]\]$/;
+var BATCH_SIZE = 45;
+var CARD_PICK_CAP = 200;
+var DRAWING_CARD_CAP = 150;
+var DRAWING_WIDTH = 1600;
+function roamRefOf(text) {
+  if (typeof text !== "string") return null;
+  const t = text.trim();
+  if (BLOCK_REF.test(t)) return t;
+  const m = PAGE_REF.exec(t);
+  if (m && m[1].trim()) return `[[${m[1].trim()}]]`;
+  return null;
+}
+var uidOfRef = (ref) => BLOCK_REF.exec(String(ref ?? ""))?.[1] ?? null;
+var pageTitleOfRef = (ref) => PAGE_REF.exec(String(ref ?? ""))?.[1] ?? null;
+function refOfElement(el) {
+  if (!el || el.isDeleted) return null;
+  const embed = parseEmbedRef(el.customData?.plexus?.embed);
+  if (embed && (embed.kind === "block" || embed.kind === "page")) return embed.ref;
+  const linked = roamRefOf(el.link);
+  if (linked) return linked;
+  if (el.type === "text") return roamRefOf(el.text);
+  return null;
+}
+var SKIP_MISSING = /* @__PURE__ */ new Set(["frame", "magicframe", "arrow", "line"]);
+function collectRefs(elements, selection) {
+  const all = Array.isArray(elements) ? elements : [];
+  const refs = [];
+  const byRef = /* @__PURE__ */ new Map();
+  let missing = 0;
+  for (const el of liveElements(selection)) {
+    if (el.type === "text" && el.containerId) continue;
+    const bound = boundTextOf(all, el);
+    const ref = refOfElement(el) ?? (bound ? refOfElement(bound) : null);
+    if (!ref) {
+      if (!SKIP_MISSING.has(el.type)) missing += 1;
+      continue;
+    }
+    let row = byRef.get(ref);
+    if (!row) {
+      row = { ref, elementIds: [] };
+      byRef.set(ref, row);
+      refs.push(row);
+    }
+    row.elementIds.push(el.id);
+    if (bound) row.elementIds.push(bound.id);
+  }
+  return { refs, missing };
+}
+var cardsFromRefs = (refs) => refs.map((row) => ({ text: row.ref, ref: row.ref }));
+function chunk(list, size = BATCH_SIZE) {
+  const out = [];
+  const n = Math.max(1, size | 0);
+  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+  return out;
+}
+function missingNote(missing) {
+  if (!(missing > 0)) return "";
+  return `${missing} ${missing === 1 ? "shape has" : "shapes have"} no Roam link`;
+}
+function boardLabel(row) {
+  const title = String(row?.title ?? "").trim() || "Untitled board";
+  const page = String(row?.pageTitle ?? "").trim();
+  return page ? `${title} · ${page}` : title;
+}
+function cardLabel(card) {
+  const title = String(card?.title ?? "").replace(/\s+/g, " ").trim();
+  return (title || String(card?.kind ?? "").trim() || String(card?.uid ?? "card")).slice(0, 120);
+}
+function edgesForCards(elements, cardOfElement) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const el of liveElements(elements)) {
+    if (el.type !== "arrow") continue;
+    const a = cardOfElement.get(el.startBinding?.elementId);
+    const b = cardOfElement.get(el.endBinding?.elementId);
+    if (!a || !b || a === b) continue;
+    const head0 = !!el.startArrowhead;
+    const head1 = !!el.endArrowhead;
+    let edge;
+    if (head0 && head1) edge = { from: a, to: b, direction: "two" };
+    else if (head0) edge = { from: b, to: a, direction: "one" };
+    else if (head1) edge = { from: a, to: b, direction: "one" };
+    else edge = { from: a, to: b, direction: "none" };
+    const key = `${edge.from}>${edge.to}:${edge.direction}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(edge);
+  }
+  return out;
+}
+var finite = (n) => typeof n === "number" && Number.isFinite(n);
+var validRect = (r) => r && finite(r.x) && finite(r.y) && finite(r.w) && finite(r.h) && r.w >= 0 && r.h >= 0;
+function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, minW = 60, minH = 32 } = {}) {
+  const usable2 = (Array.isArray(cards) ? cards : []).filter((c) => c && c.uid && validRect(c.rect));
+  const picked = usable2.slice(0, Math.max(0, cap));
+  if (!picked.length) return { items: [], total: usable2.length, shown: 0, width: 0, height: 0, scale: 1 };
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const c of picked) {
+    x1 = Math.min(x1, c.rect.x);
+    y1 = Math.min(y1, c.rect.y);
+    x2 = Math.max(x2, c.rect.x + c.rect.w);
+    y2 = Math.max(y2, c.rect.y + c.rect.h);
+  }
+  const span = Math.max(1, x2 - x1);
+  const scale = finite(width) && width > 0 ? Math.min(1, width / span) : 1;
+  const items = picked.map((c) => ({
+    uid: c.uid,
+    title: c.title ?? "",
+    kind: c.kind ?? "",
+    x: (c.rect.x - x1) * scale,
+    y: (c.rect.y - y1) * scale,
+    w: Math.max(minW, c.rect.w * scale),
+    h: Math.max(minH, c.rect.h * scale)
+  }));
+  const w = Math.max(...items.map((i) => i.x + i.w));
+  const h = Math.max(...items.map((i) => i.y + i.h));
+  return { items, total: usable2.length, shown: picked.length, width: w, height: h, scale };
+}
+function wrapMeasured(text, maxWidth, fontSize, measure3, maxLines = 6) {
+  const words = String(text ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const lines = [];
+  let cur = "";
+  const fits = (s) => measure3(s, fontSize) <= maxWidth;
+  for (const word of words) {
+    let w = word;
+    while (!fits(w) && w.length > 1) {
+      let cut2 = w.length - 1;
+      while (cut2 > 1 && !fits(w.slice(0, cut2))) cut2 -= 1;
+      if (cur) {
+        lines.push(cur);
+        cur = "";
+      }
+      lines.push(w.slice(0, cut2));
+      w = w.slice(cut2);
+    }
+    if (!cur) cur = w;
+    else if (fits(`${cur} ${w}`)) cur = `${cur} ${w}`;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  const limit = Math.max(1, maxLines | 0);
+  if (lines.length > limit) {
+    const kept = lines.slice(0, limit);
+    kept[limit - 1] = `${kept[limit - 1].replace(/[\s.…]+$/, "")}…`;
+    return kept;
+  }
+  return lines;
+}
+function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure3, fontSize = 16, lineHeight = 1.25 } = {}) {
+  const out = [];
+  const ox = finite(origin?.x) ? origin.x : 0;
+  const oy = finite(origin?.y) ? origin.y : 0;
+  for (const item of items) {
+    const x = ox + item.x;
+    const y = oy + item.y;
+    const rect = newElement("rectangle", {
+      x,
+      y,
+      width: item.w,
+      height: item.h,
+      link: `((${item.uid}))`,
+      backgroundColor: "#f1f3f5",
+      fillStyle: "solid"
+    }, { newId });
+    out.push(rect);
+    const label = String(item.title ?? "").replace(/\s+/g, " ").trim() || item.kind || `((${item.uid}))`;
+    const maxLines = Math.max(1, Math.floor((item.h - 8) / (fontSize * lineHeight)));
+    const lines = wrapMeasured(label, Math.max(10, item.w - 16), fontSize, measure3, maxLines);
+    if (!lines.length) continue;
+    const tw = Math.max(1, Math.min(item.w - 16, Math.max(...lines.map((l) => measure3(l, fontSize)))));
+    const th = lines.length * fontSize * lineHeight;
+    const text = newElement("text", {
+      x: x + (item.w - tw) / 2,
+      y: y + (item.h - th) / 2,
+      width: tw,
+      height: th,
+      text: lines.join("\n"),
+      originalText: lines.join("\n"),
+      fontSize,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: rect.id,
+      lineHeight
+    }, { newId });
+    rect.boundElements = [{ id: text.id, type: "text" }];
+    out.push(text);
+  }
+  return out;
+}
+var frameOf = (selection) => liveElements(selection).find(isFrameLike3) ?? null;
+
+// src/packs/boards.js
+var id2 = "boards";
+var group2 = "Boards";
+var NOT_AVAILABLE = "Plexus Diagram is not available";
+function commands2(env) {
+  const diagram = () => {
+    const pd = env.doc?.defaultView?.PlexusDiagram;
+    if (pd && typeof pd.listBoards === "function" && pd.isAvailable?.() !== false) return pd;
+    env.toast(NOT_AVAILABLE);
+    return null;
+  };
+  const can = (pd, name) => {
+    const ok = Array.isArray(pd.capabilities) && pd.capabilities.includes(name);
+    if (!ok) env.toast(`Plexus Diagram cannot do this yet (needs ${name})`);
+    return ok;
+  };
+  const fail2 = (what, error) => {
+    console.warn(`[plexus] ${what} failed`, error);
+    env.toast(`${what} failed: ${error?.message || "unknown error"}`, { kind: "error" });
+  };
+  const pickBoard = async (pd, title, rows) => {
+    const list = Array.isArray(rows) ? rows.filter((r) => r?.uid) : [];
+    if (!list.length) {
+      env.toast("No boards found");
+      return null;
+    }
+    const chosen = await env.pick({ title, items: list.map((r) => ({ id: r.uid, label: boardLabel(r) })) });
+    if (!chosen) return null;
+    return { uid: chosen.id, label: chosen.label };
+  };
+  const allBoards = (pd) => {
+    try {
+      return pd.listBoards() ?? [];
+    } catch {
+      return [];
+    }
+  };
+  return [
+    {
+      id: "sendToBoard",
+      label: "Send selection to board…",
+      keywords: ["cards", "plexus diagram", "add"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app, { groups: true, boundText: true });
+        const { refs, missing } = collectRefs(env.all(editor.app), selection);
+        if (!refs.length) return env.toast(missing ? `${missingNote(missing)}: link them to a page or block first` : "Select shapes with a Roam link first");
+        if (!can(pd, "addCards")) return;
+        const board = await pickBoard(pd, "Send to board", allBoards(pd));
+        if (!board) return;
+        try {
+          let count = 0;
+          for (const part of chunk(cardsFromRefs(refs))) {
+            const res = await pd.addCards(board.uid, part);
+            count += res?.count ?? res?.added?.length ?? 0;
+          }
+          const note = missingNote(missing);
+          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${note ? `. ${note}` : ""}`);
+        } catch (error) {
+          fail2("Send to board", error);
+        }
+      }
+    },
+    {
+      id: "sendFrameToBoard",
+      label: "Send frame to board…",
+      keywords: ["section", "slide", "plexus diagram"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        const editor = env.need();
+        if (!editor) return;
+        const frame2 = frameOf(env.selected(editor.app, { groups: false, boundText: false }));
+        if (!frame2) return env.toast("Select a frame first");
+        const scene = env.all(editor.app);
+        const { refs, missing } = collectRefs(scene, frameMembers(scene, frame2.id));
+        if (!refs.length) return env.toast("Nothing with a Roam link in this frame");
+        if (!can(pd, "addCards") || !can(pd, "addSection")) return;
+        const board = await pickBoard(pd, "Send frame to board", allBoards(pd));
+        if (!board) return;
+        try {
+          const section = await pd.addSection(board.uid, { title: String(frame2.name ?? "").trim() || "Frame" });
+          const cards = cardsFromRefs(refs);
+          const added = [];
+          for (const part of chunk(cards)) {
+            const res = await pd.addCards(board.uid, part, { section: section?.uid });
+            const rows = Array.isArray(res?.added) ? res.added : [];
+            part.forEach((_, i) => added.push(rows[i]?.uid ?? null));
+          }
+          const cardOf = /* @__PURE__ */ new Map();
+          refs.forEach((row, i) => {
+            if (added[i]) for (const elId of row.elementIds) cardOf.set(elId, added[i]);
+          });
+          const edges = edgesForCards(scene, cardOf);
+          let linked = 0;
+          if (edges.length && Array.isArray(pd.capabilities) && pd.capabilities.includes("connect")) {
+            for (const part of chunk(edges)) {
+              const res = await pd.connect(board.uid, part);
+              linked += res?.uids?.length ?? 0;
+            }
+          }
+          const count = added.filter(Boolean).length;
+          const note = missingNote(missing);
+          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"}${linked ? ` and ${linked} ${linked === 1 ? "link" : "links"}` : ""} to ${board.label}${note ? `. ${note}` : ""}`);
+        } catch (error) {
+          fail2("Send frame to board", error);
+        }
+      }
+    },
+    {
+      id: "showOnBoard",
+      label: "Show on board…",
+      keywords: ["find", "reverse", "plexus diagram"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        if (typeof pd.boardsWith !== "function" || typeof pd.open !== "function") return env.toast(NOT_AVAILABLE);
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app, { groups: true, boundText: true });
+        const { refs } = collectRefs(env.all(editor.app), selection);
+        const ref = refs[0]?.ref;
+        if (!ref) return env.toast("Select a shape with a Roam link first");
+        let uid = uidOfRef(ref);
+        if (!uid) {
+          const title = pageTitleOfRef(ref);
+          try {
+            uid = env.host?.pageUidByTitle?.(title) ?? null;
+          } catch {
+            uid = null;
+          }
+        }
+        if (!uid) return env.toast("Could not find that page");
+        let hits = [];
+        try {
+          hits = pd.boardsWith(uid) ?? [];
+        } catch (error) {
+          return fail2("Show on board", error);
+        }
+        hits = hits.filter((h) => h?.uid);
+        if (!hits.length) return env.toast("Not on any board");
+        let hit = hits[0];
+        if (hits.length > 1) {
+          const chosen = await env.pick({ title: "Show on board", items: hits.map((h) => ({ id: h.uid, label: boardLabel(h) })) });
+          if (!chosen) return;
+          hit = hits.find((h) => h.uid === chosen.id) ?? hit;
+        }
+        try {
+          await pd.open(hit.uid, hit.card ? { card: hit.card } : void 0);
+        } catch (error) {
+          fail2("Show on board", error);
+        }
+      }
+    },
+    {
+      id: "embedFromBoard",
+      label: "Embed card from board…",
+      keywords: ["place", "card", "plexus diagram"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        if (typeof pd.cardsOf !== "function") return env.toast(NOT_AVAILABLE);
+        const editor = env.need();
+        if (!editor) return;
+        const board = await pickBoard(pd, "Board", allBoards(pd));
+        if (!board) return;
+        let cards = [];
+        try {
+          cards = (pd.cardsOf(board.uid) ?? []).filter((c2) => c2?.uid);
+        } catch (error) {
+          return fail2("Embed card", error);
+        }
+        if (!cards.length) return env.toast("This board has no cards");
+        const shown = cards.slice(0, CARD_PICK_CAP);
+        const chosen = await env.pick({ title: `Cards on ${board.label}`, items: shown.map((c2) => ({ id: c2.uid, label: cardLabel(c2) })) });
+        if (!chosen) return;
+        const width = 360;
+        const height = 200;
+        const c = env.center(editor.app);
+        const at = { x: (Number.isFinite(c?.x) ? c.x : 0) - width / 2, y: (Number.isFinite(c?.y) ? c.y : 0) - height / 2 };
+        const els = makeEmbedAnchor({ ref: `((${chosen.id}))`, label: chosen.label, x: at.x, y: at.y, width, height });
+        env.insert(editor, "Embed card from board", els);
+      }
+    },
+    {
+      id: "boardToDrawing",
+      label: "Board to drawing…",
+      keywords: ["copy", "convert", "plexus diagram"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        if (typeof pd.cardsOf !== "function") return env.toast(NOT_AVAILABLE);
+        const editor = env.need();
+        if (!editor) return;
+        const board = await pickBoard(pd, "Board to drawing", allBoards(pd));
+        if (!board) return;
+        let cards = [];
+        try {
+          cards = pd.cardsOf(board.uid) ?? [];
+        } catch (error) {
+          return fail2("Board to drawing", error);
+        }
+        const layout2 = layoutBoard(cards);
+        if (!layout2.items.length) return env.toast("This board has no cards");
+        const c = env.center(editor.app);
+        const origin = {
+          x: (Number.isFinite(c?.x) ? c.x : 0) - layout2.width / 2,
+          y: (Number.isFinite(c?.y) ? c.y : 0) - layout2.height / 2
+        };
+        const els = boardElements(layout2.items, { origin, newId: env.newId, measure: env.measure });
+        if (!els.length) return env.toast("This board has no cards");
+        env.insert(editor, "Board to drawing", els);
+        const left = layout2.total - layout2.shown;
+        if (left > 0) env.toast(`Drew ${layout2.shown} cards, ${left} left out`);
+      }
+    },
+    {
+      id: "openBoard",
+      label: "Open board…",
+      keywords: ["go to", "plexus diagram"],
+      run: async () => {
+        const pd = diagram();
+        if (!pd) return;
+        if (typeof pd.open !== "function") return env.toast(NOT_AVAILABLE);
+        const editor = env.need();
+        if (!editor) return;
+        let pageUid = null;
+        try {
+          pageUid = env.host?.blockInfo?.(editor.drawingUid)?.pageUid ?? null;
+        } catch {
+          pageUid = null;
+        }
+        let rows = [];
+        try {
+          if (pageUid && typeof pd.boardsOn === "function") rows = pd.boardsOn(pageUid) ?? [];
+        } catch {
+          rows = [];
+        }
+        if (!rows.length) rows = allBoards(pd);
+        let uid;
+        if (rows.length === 1 && rows[0]?.uid) uid = rows[0].uid;
+        else {
+          const board = await pickBoard(pd, "Open board", rows);
+          if (!board) return;
+          uid = board.uid;
+        }
+        try {
+          await pd.open(uid);
+        } catch (error) {
+          fail2("Open board", error);
+        }
+      }
+    }
+  ];
+}
+
+// src/packs/compass.js
+var compass_exports = {};
+__export(compass_exports, {
+  commands: () => commands3,
+  group: () => group3,
+  id: () => id3
+});
+
+// src/model/compass.js
+function uidOf(value) {
+  if (typeof value !== "string") return null;
+  const uid = value.trim();
+  return uid || null;
+}
+function compassApi(win) {
+  const api = win?.RoamCompass;
+  if (!api || typeof api.open !== "function") return null;
+  try {
+    if (api.isAvailable?.() !== true) return null;
+  } catch {
+    return null;
+  }
+  return api;
+}
+function compassTarget({ drawingUid = null, focusedUid = null, pageUid = null } = {}) {
+  return uidOf(drawingUid) || uidOf(focusedUid) || uidOf(pageUid);
+}
+function textLinkAction({ alt = false, shift = false, compass = false } = {}) {
+  if (alt && compass) return "compass";
+  return shift ? "sidebar" : "open";
+}
+function chooserRows(tokens2, { compass = false } = {}) {
+  if (!Array.isArray(tokens2)) return [];
+  const show = compass === true;
+  return tokens2.map((token2) => ({ token: token2, compass: show }));
+}
+function commandsWithCompass(commands9, compass) {
+  const list = Array.isArray(commands9) ? commands9 : [];
+  if (compass) return list;
+  return list.filter((command) => command?.id !== "showInCompass");
+}
+
+// src/model/compass-tools.js
+var NEIGHBOUR_CAP = 24;
+var TRAIL_CAP = 20;
+var TEXT_REF_RE = /^(?:\[\[[^\][]+\]\]|\(\([A-Za-z0-9_-]{9}\)\))$/;
+var GAP5 = 60;
+var PAD_X3 = 16;
+var PAD_Y3 = 10;
+var FONT2 = 20;
+var LINE = 1.25;
+var BIND_GAP2 = 4;
+var num4 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var usable = (ref) => ref && (ref.kind === "block" || ref.kind === "page") ? ref : null;
+function refOfElement2(el) {
+  if (!el || el.isDeleted) return null;
+  const embed = usable(parseEmbedRef(el.customData?.plexus?.embed));
+  if (embed) return embed;
+  if (typeof el.link === "string" && TEXT_REF_RE.test(el.link.trim())) {
+    const ref = usable(parseEmbedRef(el.link));
+    if (ref) return ref;
+  }
+  if (el.type === "text" && typeof el.text === "string" && TEXT_REF_RE.test(el.text.trim())) return usable(parseEmbedRef(el.text));
+  return null;
+}
+function resolveElementRef(el, elements) {
+  const own = refOfElement2(el);
+  if (own) return own;
+  if (!el || !Array.isArray(elements)) return null;
+  if (isTextEl(el)) return refOfElement2(containerOf(elements, el));
+  return refOfElement2(boundTextOf(elements, el));
+}
+function refKey(ref) {
+  return ref ? ref.kind === "block" ? `b:${ref.uid}` : `p:${ref.title}` : "";
+}
+function firstRef(selected, elements) {
+  for (const el of selected || []) {
+    const ref = resolveElementRef(el, elements);
+    if (ref) return { el, ref };
+  }
+  return null;
+}
+function uidOfRef2(ref, pageUid) {
+  if (!ref) return null;
+  if (ref.kind === "block") return ref.uid || null;
+  if (ref.kind !== "page" || typeof pageUid !== "function") return null;
+  try {
+    return pageUid(ref.title) || null;
+  } catch {
+    return null;
+  }
+}
+var FILTERS = Object.freeze([
+  { id: "all", label: "All" },
+  { id: "parent", label: "Parents" },
+  { id: "child", label: "Children" },
+  { id: "friend", label: "Friends" },
+  { id: "challenger", label: "Challengers" },
+  { id: "linked", label: "Linked" }
+]);
+var hasLooseEvidence = (node) => (node.evidence || []).some((e) => e?.kind === "link" || e?.kind === "mention");
+function nodeMatches(node, filter) {
+  if (!node) return false;
+  switch (filter) {
+    case "all":
+      return true;
+    case "parent":
+      return node.role === "parent";
+    case "child":
+      return node.role === "child";
+    case "friend":
+      return node.role === "friend" || node.role === "previous";
+    case "challenger":
+      return node.role === "challenger" || node.role === "next";
+    case "linked":
+      return node.role === "sibling" || node.zone === "siblings" || hasLooseEvidence(node);
+    default:
+      return false;
+  }
+}
+function neighbourNodes(hood, filter = "all") {
+  const centre = hood?.center?.uid;
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const node of Array.isArray(hood?.nodes) ? hood.nodes : []) {
+    if (!node || typeof node.uid !== "string" || !node.uid || node.uid === centre || seen.has(node.uid)) continue;
+    if (typeof node.title !== "string" || !node.title.trim()) continue;
+    if (!nodeMatches(node, filter)) continue;
+    seen.add(node.uid);
+    out.push(node);
+  }
+  return out;
+}
+function subgraphPayload(hood, filter = "all", cap = NEIGHBOUR_CAP) {
+  const all = neighbourNodes(hood, filter);
+  const picked = all.slice(0, Math.max(0, cap));
+  const centre = hood?.center && typeof hood.center.uid === "string" && hood.center.uid ? { uid: hood.center.uid, title: String(hood.center.title || hood.center.uid), zone: "center" } : null;
+  const nodes = [...centre ? [centre] : [], ...picked.map((n) => ({ uid: n.uid, title: n.title, zone: n.zone }))];
+  const edges = centre ? picked.map((n) => ({ source: centre.uid, target: n.uid })) : [];
+  return { payload: { nodes, edges, mode: "plain" }, added: picked.length, left: all.length - picked.length };
+}
+function singleNodePayload(entry) {
+  if (!entry || typeof entry.title !== "string" || !entry.title.trim()) return null;
+  return { nodes: [{ uid: entry.uid, title: entry.title, zone: "center" }], edges: [], mode: "plain" };
+}
+function trailEntries(trail, cap = TRAIL_CAP) {
+  const out = [];
+  for (const row of Array.isArray(trail) ? trail : []) {
+    const uid = typeof row?.uid === "string" ? row.uid : "";
+    const title = typeof row?.title === "string" && row.title.trim() ? row.title.trim() : uid;
+    if (!uid || !title) continue;
+    if (out.length && out[out.length - 1].uid === uid) continue;
+    out.push({ uid, title, kind: typeof row.kind === "string" ? row.kind : "page" });
+  }
+  return out.slice(Math.max(0, out.length - Math.max(0, cap)));
+}
+var linkOf = (entry) => entry.kind === "block" ? `((${entry.uid}))` : `[[${entry.title}]]`;
+function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+  if (!Array.isArray(entries) || !entries.length) return [];
+  const mk = (type, props) => newElement(type, props, newId ? { newId } : void 0);
+  const width = (line) => {
+    const w = measure3 ? measure3(line, FONT2) : line.length * FONT2 * 0.6;
+    return Math.max(1, Math.ceil(num4(w, line.length * FONT2 * 0.6)));
+  };
+  const rows = entries.map((entry) => {
+    const lines = String(entry.title).split("\n");
+    const tw = Math.max(1, ...lines.map(width));
+    const th = Math.ceil(lines.length * FONT2 * LINE);
+    return { entry, text: lines.join("\n"), tw, th, w: tw + PAD_X3 * 2, h: th + PAD_Y3 * 2 };
+  });
+  const total = rows.reduce((s, r) => s + r.w, 0) + GAP5 * (rows.length - 1);
+  let x = num4(origin.x) - total / 2;
+  const cy = num4(origin.y);
+  const out = [];
+  const boxes = [];
+  for (const r of rows) {
+    const y = cy - r.h / 2;
+    const rect = mk("rectangle", { x, y, width: r.w, height: r.h, link: linkOf(r.entry), strokeWidth: 2, roughness: 1 });
+    const text = mk("text", {
+      x: x + PAD_X3,
+      y: y + PAD_Y3,
+      width: r.tw,
+      height: r.th,
+      text: r.text,
+      originalText: r.text,
+      fontSize: FONT2,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: rect.id
+    });
+    rect.boundElements = [{ id: text.id, type: "text" }];
+    boxes.push(rect);
+    out.push(rect, text);
+    x += r.w + GAP5;
+  }
+  for (let i = 0; i + 1 < boxes.length; i++) {
+    const a = boxes[i];
+    const b = boxes[i + 1];
+    const x0 = a.x + a.width + BIND_GAP2;
+    const x1 = b.x - BIND_GAP2;
+    const dx = Math.max(0, x1 - x0);
+    const arrow = mk("arrow", {
+      x: x0,
+      y: cy,
+      width: dx,
+      height: 0,
+      points: [[0, 0], [dx, 0]],
+      strokeWidth: 2,
+      roughness: 1,
+      startBinding: { elementId: a.id, focus: 0, gap: BIND_GAP2 },
+      endBinding: { elementId: b.id, focus: 0, gap: BIND_GAP2 }
+    });
+    a.boundElements.push({ id: arrow.id, type: "arrow" });
+    b.boundElements.push({ id: arrow.id, type: "arrow" });
+    out.push(arrow);
+  }
+  return out;
+}
+function isWritableRelation(name) {
+  if (typeof name !== "string") return false;
+  const clean = name.trim();
+  return !!clean && !/^BT_attr/i.test(clean) && !clean.includes("::") && !/[[\]\n]/.test(clean);
+}
+function relationNames(ontology) {
+  const roles = ontology && typeof ontology.roles === "object" && ontology.roles ? ontology.roles : {};
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const add = (name, role) => {
+    if (!isWritableRelation(name)) return;
+    const clean = name.trim();
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: clean, label: role ? `${clean} (${role})` : clean });
+  };
+  for (const [role, list] of Object.entries(roles)) for (const name of Array.isArray(list) ? list : []) add(name, role);
+  for (const pair of Array.isArray(ontology?.pairs) ? ontology.pairs : []) for (const name of Array.isArray(pair) ? pair : []) add(name, "");
+  return out;
+}
+function relationEnds(selected, elements) {
+  const sel = (selected || []).filter((el) => el && !el.isDeleted);
+  const live4 = liveElements(elements || []);
+  const byId = new Map(live4.map((el) => [el.id, el]));
+  const arrow = sel.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
+  if (arrow) {
+    const a = byId.get(arrow.startBinding.elementId);
+    const b = byId.get(arrow.endBinding.elementId);
+    const ra = a && resolveElementRef(a, live4);
+    const rb = b && resolveElementRef(b, live4);
+    if (!ra || !rb || refKey(ra) === refKey(rb)) return null;
+    return { arrow, from: { el: a, ref: ra }, to: { el: b, ref: rb } };
+  }
+  const found = [];
+  const keys = /* @__PURE__ */ new Set();
+  for (const el of sel) {
+    if (el.type === "arrow") continue;
+    const ref = resolveElementRef(el, live4);
+    if (!ref) continue;
+    const key = refKey(ref);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    const holder = isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el;
+    found.push({ el: holder, ref });
+  }
+  if (found.length !== 2) return null;
+  const [p, q] = found;
+  const left = num4(p.el.x) + num4(p.el.width) / 2 <= num4(q.el.x) + num4(q.el.width) / 2;
+  return left ? { arrow: null, from: p, to: q } : { arrow: null, from: q, to: p };
+}
+function relationStringsFor(block, name) {
+  const strings = [];
+  if (typeof block?.string === "string") strings.push(block.string);
+  const want = `${name}::`.toLowerCase();
+  for (const child of Array.isArray(block?.children) ? block.children : []) {
+    if (typeof child?.string === "string") strings.push(child.string);
+    if (typeof child?.string === "string" && child.string.trim().toLowerCase() === want) {
+      for (const grand of Array.isArray(child.children) ? child.children : []) if (typeof grand?.string === "string") strings.push(grand.string);
+    }
+  }
+  return strings;
+}
+function attributeChild(block, name) {
+  const want = `${name}::`.toLowerCase();
+  return (Array.isArray(block?.children) ? block.children : []).find((c) => typeof c?.string === "string" && c.uid && c.string.trim().toLowerCase() === want) || null;
+}
+function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = {}) {
+  const label = String(name ?? "").trim();
+  if (!arrow || arrow.type !== "arrow" || !label) return null;
+  const w = Math.max(1, Math.ceil(num4(measure3 ? measure3(label, FONT2) : label.length * FONT2 * 0.6, label.length * FONT2 * 0.6)));
+  const h = Math.ceil(FONT2 * LINE);
+  const live4 = liveElements(elements || []);
+  const current8 = live4.find((el) => el.id === arrow.id) || arrow;
+  const pts = Array.isArray(current8.points) && current8.points.length ? current8.points : [[0, 0]];
+  const mid = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[Math.floor(pts.length / 2)];
+  const cx = num4(current8.x) + num4(mid[0]);
+  const cy = num4(current8.y) + num4(mid[1]);
+  const place2 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+  const existing = boundTextOf(live4, current8);
+  if (existing) {
+    return { changed: /* @__PURE__ */ new Map([[existing.id, bump3(existing, { ...place2, text: label, originalText: label })]]), added: [] };
+  }
+  const text = newElement("text", {
+    ...place2,
+    text: label,
+    originalText: label,
+    fontSize: FONT2,
+    textAlign: "center",
+    verticalAlign: "middle",
+    containerId: current8.id
+  }, newId ? { newId } : void 0);
+  const arrowNext = bump3(current8, { boundElements: [...current8.boundElements || [], { id: text.id, type: "text" }] });
+  return { changed: /* @__PURE__ */ new Map([[current8.id, arrowNext]]), added: [text] };
+}
+
+// src/packs/compass.js
+var id3 = "compass";
+var group3 = "Compass";
+var lastValues = /* @__PURE__ */ new Map();
+function commands3(env) {
+  const api = () => {
+    const off = env.settings?.().compass === false;
+    const found = off ? null : compassApi(env.doc?.defaultView);
+    if (!found) env.toast("Roam Compass is not available");
+    return found;
+  };
+  const pageUid = (title) => env.host?.pageUidByTitle?.(title) ?? null;
+  const target = (editor) => {
+    const sel = env.selected(editor.app, { groups: true });
+    const hit = firstRef(sel, env.live(editor.app));
+    if (hit) {
+      const uid2 = uidOfRef2(hit.ref, pageUid);
+      if (!uid2) {
+        env.toast("Could not find that page");
+        return null;
+      }
+      return { uid: uid2, anchored: true };
+    }
+    let page = null;
+    try {
+      page = env.host?.blockInfo?.(editor.drawingUid)?.pageUid ?? null;
+    } catch {
+      page = null;
+    }
+    const uid = compassTarget({ drawingUid: editor.drawingUid, pageUid: page });
+    if (!uid) {
+      env.toast("Select a card first");
+      return null;
+    }
+    return { uid, anchored: false };
+  };
+  const drop = async (payload) => {
+    if (typeof env.api?.dropSubgraph !== "function") {
+      env.toast("Roam Plexus API is not available");
+      return false;
+    }
+    try {
+      await env.api.dropSubgraph(payload);
+      return true;
+    } catch (error) {
+      const message = String(error?.message || error);
+      env.toast(/not open/i.test(message) ? "Open a drawing first" : "Could not add to the drawing", { kind: "error" });
+      return false;
+    }
+  };
+  const addNeighbours = async (filter) => {
+    const compass = api();
+    if (!compass) return;
+    const editor = env.need();
+    if (!editor) return;
+    const at = target(editor);
+    if (!at) return;
+    let hood = null;
+    try {
+      hood = compass.neighborhood(at.uid);
+    } catch {
+      hood = null;
+    }
+    if (!hood || hood.missing) return env.toast("Compass has nothing for that page");
+    const { payload, added, left } = subgraphPayload(hood, filter, NEIGHBOUR_CAP);
+    if (!added) return env.toast("No neighbours to add");
+    if (!await drop(payload)) return;
+    env.toast(left > 0 ? `Added ${added} neighbours, left out ${left}` : `Added ${added} neighbour${added === 1 ? "" : "s"}`);
+  };
+  const showSelection = () => {
+    const compass = api();
+    if (!compass) return;
+    const editor = env.need();
+    if (!editor) return;
+    const at = target(editor);
+    if (!at) return;
+    try {
+      compass.open(at.uid, { sidecar: true });
+    } catch {
+      env.toast("Could not open Compass", { kind: "error" });
+    }
+  };
+  const writeRelation = async (sourceUid, destUid, name) => {
+    const host = env.host;
+    if (typeof host?.createBlock !== "function" || typeof host?.pullBlock !== "function") return { status: "unavailable" };
+    let block = null;
+    try {
+      block = host.pullBlock(sourceUid);
+    } catch {
+      block = null;
+    }
+    const plan = relationPlan({ sourceUid, destUid, label: name, strings: relationStringsFor(block, name) });
+    if (!plan) return { status: "exists" };
+    try {
+      const held = await withLock(lockName(host.graphName?.(), sourceUid), async () => {
+        const existing = attributeChild(block, name);
+        const attrUid = existing?.uid || await host.createBlock({ parentUid: plan.parentUid, order: "last", string: plan.attribute });
+        try {
+          const childUid2 = await host.createBlock({ parentUid: attrUid, order: "last", string: plan.child });
+          return { attrUid, childUid: childUid2, madeAttr: !existing };
+        } catch (error) {
+          if (!existing) {
+            try {
+              await host.deleteBlock?.(attrUid);
+            } catch (cleanup) {
+              console.warn("[plexus] relation cleanup failed", cleanup);
+            }
+          }
+          throw error;
+        }
+      });
+      if (!held?.acquired || !held.value) return { status: "failed" };
+      return { status: "written", ...held.value };
+    } catch (error) {
+      console.warn("[plexus] typed relation failed", error);
+      return { status: "failed" };
+    }
+  };
+  const typedRelation = async () => {
+    const compass = api();
+    if (!compass) return;
+    const editor = env.need();
+    if (!editor) return;
+    const ends = relationEnds(env.selected(editor.app, { groups: false }), env.all(editor.app));
+    if (!ends) return env.toast("Select two cards, or an arrow between them");
+    const sourceUid = uidOfRef2(ends.from.ref, pageUid);
+    const destUid = uidOfRef2(ends.to.ref, pageUid);
+    if (!sourceUid || !destUid || sourceUid === destUid) return env.toast("Could not find both pages");
+    let ontology = null;
+    try {
+      ontology = compass.ontology();
+    } catch {
+      ontology = null;
+    }
+    const items = relationNames(ontology);
+    if (!items.length) return env.toast("Compass has no relation names");
+    const chosen = await env.pick({ title: "Typed relation", items });
+    if (!chosen) return;
+    const name = chosen.id;
+    const result = await writeRelation(sourceUid, destUid, name);
+    if (result.status === "unavailable") {
+      env.toast("Typed relation is unavailable");
+    } else if (result.status === "failed") {
+      env.toast("Could not write the relation", { kind: "error" });
+      return;
+    } else if (result.status === "exists") {
+      env.toast("Already linked");
+    } else {
+      env.toast(`Linked: ${name}`, {
+        action: {
+          label: "Undo",
+          run: () => {
+            void (async () => {
+              try {
+                await env.host.deleteBlock(result.childUid);
+              } catch (error) {
+                console.warn("[plexus] undo relation failed", error);
+              }
+              if (result.madeAttr) {
+                try {
+                  await env.host.deleteBlock(result.attrUid);
+                } catch (error) {
+                  console.warn("[plexus] undo relation failed", error);
+                }
+              }
+            })();
+          }
+        }
+      });
+    }
+    const arrow = ends.arrow;
+    if (!arrow) return;
+    const now = env.editor();
+    if (!now || now.app !== editor.app) return;
+    env.apply(now, "Label arrow", (current8) => {
+      const change = arrowLabelChange(current8, arrow, name, { measure: env.measure, newId: env.newId });
+      return change ? replaceById(current8, change.changed, change.added) : current8;
+    }, { select: [arrow.id] });
+  };
+  return [
+    {
+      id: "neighbours",
+      label: "Add Compass neighbours",
+      keywords: ["related", "linked pages", "map"],
+      run: () => addNeighbours("all")
+    },
+    {
+      id: "neighboursFiltered",
+      label: "Add Compass neighbours…",
+      keywords: ["parents", "children", "friends", "challengers", "filter"],
+      run: async () => {
+        if (!api()) return;
+        const chosen = await env.pick({ title: "Which neighbours", items: FILTERS.map((f) => ({ id: f.id, label: f.label })) });
+        if (chosen) await addNeighbours(chosen.id);
+      }
+    },
+    {
+      id: "findPage",
+      label: "Find page with Compass…",
+      keywords: ["search", "page", "add"],
+      run: async () => {
+        const compass = api();
+        if (!compass) return;
+        if (!env.need()) return;
+        const values = await env.form({
+          title: "Find page with Compass",
+          submitLabel: "Search",
+          fields: [{ key: "text", label: "Page title", type: "text", value: lastValues.get("text") ?? "" }]
+        });
+        if (!values) return;
+        const text = String(values.text ?? "").trim();
+        if (!text) return;
+        lastValues.set("text", text);
+        let rows = [];
+        try {
+          rows = compass.search(text, 20);
+        } catch {
+          rows = [];
+        }
+        rows = (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r.uid === "string" && typeof r.title === "string" && r.title.trim());
+        if (!rows.length) return env.toast("No pages found");
+        const chosen = await env.pick({ title: "Pages", items: rows.map((r) => ({ id: r.uid, label: r.title })) });
+        const payload = chosen && singleNodePayload(rows.find((r) => r.uid === chosen.id));
+        if (!payload) return;
+        if (await drop(payload)) env.toast("Added the page");
+      }
+    },
+    {
+      id: "trail",
+      label: "Compass trail to canvas",
+      keywords: ["history", "visited", "breadcrumb"],
+      run: () => {
+        const compass = api();
+        if (!compass) return;
+        const editor = env.need();
+        if (!editor) return;
+        let trail = [];
+        try {
+          trail = compass.trail();
+        } catch {
+          trail = [];
+        }
+        const entries = trailEntries(trail, TRAIL_CAP);
+        if (!entries.length) return env.toast("The Compass trail is empty");
+        const elements = chainElements(entries, { origin: env.center(editor.app), measure: env.measure, newId: env.newId });
+        if (!elements.length) return;
+        env.insert(editor, "Compass trail", elements);
+        env.toast(`Added ${entries.length} page${entries.length === 1 ? "" : "s"} from the trail`);
+      }
+    },
+    {
+      id: "showSelection",
+      label: "Show selection in Compass",
+      keywords: ["open", "sidecar", "map"],
+      run: showSelection
+    },
+    {
+      id: "commands",
+      label: "Compass commands…",
+      keywords: ["fit", "outline", "palette"],
+      run: async () => {
+        const compass = api();
+        if (!compass) return;
+        let list = [];
+        try {
+          list = compass.commands();
+        } catch {
+          list = [];
+        }
+        const items = (Array.isArray(list) ? list : []).filter((c) => c && typeof c.id === "string" && c.id).map((c) => ({ id: c.id, label: String(c.title || c.id) }));
+        if (!items.length) return env.toast("Compass has no commands");
+        const chosen = await env.pick({ title: "Compass commands", items });
+        if (!chosen) return;
+        let ok = false;
+        try {
+          ok = await compass.run(chosen.id);
+        } catch {
+          ok = false;
+        }
+        if (!ok) env.toast("Compass could not run that");
+      }
+    },
+    {
+      id: "typedRelation",
+      label: "Typed relation…",
+      keywords: ["link", "attribute", "parent", "child", "friend"],
+      run: typedRelation
+    }
+  ];
+}
+
+// src/packs/connectors.js
+var connectors_exports = {};
+__export(connectors_exports, {
+  commands: () => commands4,
+  group: () => group4,
+  id: () => id4
+});
+
+// src/model/connector-tools.js
+var BINDING_GAP = 4;
+var TIDY_GAP = 8;
+var EPS = 1e-6;
+var num5 = (v) => Number.isFinite(v) ? v : 0;
+var fin = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
+var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
+var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
+var area = (el) => Math.abs(num5(el.width) * num5(el.height));
+function representative(unit) {
+  let best = null;
+  for (const el of unit?.elements ?? []) {
+    if (!isConnectable(el) || el.locked) continue;
+    if (!best || area(el) > area(best)) best = el;
+  }
+  return best;
+}
+function outlinePoint(el, toward, gap = 0) {
+  if (!el || !fin(toward)) return null;
+  const c = centerOf(el);
+  const angle = num5(el.angle);
+  const t = angle ? rotatePoint(toward, c, -angle) : toward;
+  let dx = t[0] - c[0];
+  let dy = t[1] - c[1];
+  const len = Math.hypot(dx, dy);
+  if (len < EPS) {
+    dx = 1;
+    dy = 0;
+  } else {
+    dx /= len;
+    dy /= len;
+  }
+  const a = Math.abs(num5(el.width)) / 2;
+  const b = Math.abs(num5(el.height)) / 2;
+  let reach;
+  if (a < EPS || b < EPS) reach = 0;
+  else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
+  else if (el.type === "diamond") reach = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
+  else reach = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
+  if (!Number.isFinite(reach)) return null;
+  const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
+  const out = angle ? rotatePoint(local, c, angle) : local;
+  return fin(out) ? out : null;
+}
+var SIDES = [
+  { side: "right", normal: [1, 0], fixed: [1, 0.5] },
+  { side: "bottom", normal: [0, 1], fixed: [0.5, 1] },
+  { side: "left", normal: [-1, 0], fixed: [0, 0.5] },
+  { side: "top", normal: [0, -1], fixed: [0.5, 0] }
+];
+var worldNormal = (el, normal) => {
+  const angle = num5(el.angle);
+  return angle ? rotatePoint(normal, [0, 0], angle) : normal;
+};
+function sidePoint(el, dir, gap = 0) {
+  let best = null;
+  for (const s of SIDES) {
+    const n = worldNormal(el, s.normal);
+    const score = n[0] * dir[0] + n[1] * dir[1];
+    if (!best || score > best.score) best = { ...s, n, score };
+  }
+  const c = centerOf(el);
+  const local = [num5(el.x) + best.fixed[0] * num5(el.width), num5(el.y) + best.fixed[1] * num5(el.height)];
+  const onEdge = num5(el.angle) ? rotatePoint(local, c, num5(el.angle)) : local;
+  return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
+}
+var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
+function fixedPointOf(el, point) {
+  const c = centerOf(el);
+  const p = num5(el.angle) ? rotatePoint(point, c, -num5(el.angle)) : point;
+  const w = Math.abs(num5(el.width)) || 1;
+  const h = Math.abs(num5(el.height)) || 1;
+  const clamp4 = (v) => Math.min(1, Math.max(0, v));
+  return [clamp4((p[0] - num5(el.x)) / w), clamp4((p[1] - num5(el.y)) / h)];
+}
+function headingAtPoint(el, point) {
+  const [fx, fy] = fixedPointOf(el, point);
+  const edges = [[fx, [-1, 0]], [1 - fx, [1, 0]], [fy, [0, -1]], [1 - fy, [0, 1]]];
+  edges.sort((p, q) => p[0] - q[0]);
+  return axisOf(worldNormal(el, edges[0][1]));
+}
+function orthogonalRoute(p0, ax0, p1, ax1) {
+  let pts;
+  if (ax0 === ax1) {
+    if (ax0 === "h") {
+      if (Math.abs(p0[1] - p1[1]) < 0.5) pts = [p0, [p1[0], p0[1]]];
+      else {
+        const mx = (p0[0] + p1[0]) / 2;
+        pts = [p0, [mx, p0[1]], [mx, p1[1]], p1];
+      }
+    } else if (Math.abs(p0[0] - p1[0]) < 0.5) pts = [p0, [p0[0], p1[1]]];
+    else {
+      const my = (p0[1] + p1[1]) / 2;
+      pts = [p0, [p0[0], my], [p1[0], my], p1];
+    }
+  } else {
+    pts = ax0 === "h" ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
+  }
+  const out = [];
+  for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > 0.01) out.push([p[0], p[1]]);
+  if (out.length < 2) out.push([p1[0], p1[1]]);
+  return out;
+}
+function styleOf(el) {
+  return {
+    strokeColor: el?.strokeColor || "#1e1e1e",
+    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num5(el?.strokeWidth) || 1),
+    strokeStyle: el?.strokeStyle || "solid",
+    roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
+    opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
+  };
+}
+var withBound = (el, arrowId) => [...el.boundElements ?? [], { id: arrowId, type: "arrow" }];
+function headsFor(mode) {
+  if (mode === "both") return { startArrowhead: "arrow", endArrowhead: "arrow" };
+  if (mode === "none") return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: "arrow" };
+}
+var ARROW_KINDS = /* @__PURE__ */ new Set(["straight", "curved", "elbow"]);
+function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {}) {
+  if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
+  const ca = centerOf(a);
+  const cb = centerOf(b);
+  if (!fin(ca) || !fin(cb)) return null;
+  const k = ARROW_KINDS.has(kind) ? kind : "straight";
+  const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
+  if (k === "elbow") {
+    const dx = cb[0] - ca[0];
+    const dy = cb[1] - ca[1];
+    const dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+    const sa = sidePoint(a, dir, gap);
+    const sb = sidePoint(b, [-dir[0], -dir[1]], gap);
+    if (dist(sa.point, sb.point) < 1) return null;
+    const pts2 = orthogonalRoute(sa.point, axisOf(sa.normal), sb.point, axisOf(sb.normal));
+    return { points: pts2, startBinding: bind(a, sa.fixedPoint), endBinding: bind(b, sb.fixedPoint), elbowed: true, roundness: null };
+  }
+  const p0 = outlinePoint(a, cb, gap);
+  const p1 = outlinePoint(b, ca, gap);
+  if (!p0 || !p1) return null;
+  const len = dist(p0, p1);
+  const forward = (p1[0] - p0[0]) * (cb[0] - ca[0]) + (p1[1] - p0[1]) * (cb[1] - ca[1]);
+  if (len < 1 || forward <= 0) return null;
+  let pts = [p0, p1];
+  if (k === "curved") {
+    const bow = Math.min(60, len * 0.2);
+    const mid = [(p0[0] + p1[0]) / 2 + -(p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow];
+    pts = [p0, mid, p1];
+  }
+  return { points: pts, startBinding: bind(a), endBinding: bind(b), elbowed: false, roundness: k === "curved" ? { type: 2 } : null };
+}
+var elbowFlags = (on) => on ? { elbowed: true, roundness: null, fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : { elbowed: false };
+function buildConnection(a, b, { kind = "straight", heads = "end", gap = BINDING_GAP } = {}, newId) {
+  const geo = connectionGeometry(a, b, { kind, gap });
+  if (!geo) return null;
+  const patch = withAbsPoints({}, geo.points);
+  return newElement("arrow", {
+    ...styleOf(a),
+    ...patch,
+    points: patch.points,
+    startBinding: geo.startBinding,
+    endBinding: geo.endBinding,
+    ...headsFor(heads),
+    ...geo.elbowed ? elbowFlags(true) : { elbowed: false, roundness: geo.roundness },
+    frameId: a.frameId && a.frameId === b.frameId ? a.frameId : null
+  }, { newId });
+}
+function buildConnections(shapes, pairs, opts, newId) {
+  const arrows = [];
+  const bound = /* @__PURE__ */ new Map();
+  let skipped2 = 0;
+  for (const [i, j] of pairs) {
+    const arrow = buildConnection(shapes[i], shapes[j], opts, newId);
+    if (!arrow) {
+      skipped2 += 1;
+      continue;
+    }
+    arrows.push(arrow);
+    for (const s of [shapes[i], shapes[j]]) bound.set(s.id, withBound({ ...s, boundElements: bound.get(s.id) ?? s.boundElements }, arrow.id));
+  }
+  return { arrows, bound, skipped: skipped2 };
+}
+var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
+var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
+function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
+  const rank = new Map((selectionIds2 || []).map((id9, i) => [id9, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id9) => rank.get(id9) ?? Infinity)) })).filter((it) => it.el);
+  const cx = (el) => centerOf(el)[0];
+  const cy = (el) => centerOf(el)[1];
+  if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  else if (order === "y") items.sort((p, q) => cy(p.el) - cy(q.el) || cx(p.el) - cx(q.el));
+  else if (items.some((it) => Number.isFinite(it.at))) items.sort((p, q) => p.at - q.at);
+  else items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  return items.map((it) => it.el);
+}
+function connectionPoint(text, groupId, newId) {
+  if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
+  const size = Math.max(2, num5(text.fontSize) / 2 || 10);
+  const lineH = num5(text.fontSize) * (num5(text.lineHeight) || 1.25);
+  const tc = centerOf(text);
+  const raw = [num5(text.x) - 10 - size / 2, num5(text.y) + lineH / 2];
+  const c = num5(text.angle) ? rotatePoint(raw, tc, num5(text.angle)) : raw;
+  if (!fin(c)) return null;
+  const groupIds = [groupId, ...text.groupIds ?? []];
+  const bullet = newElement("ellipse", {
+    x: c[0] - size / 2,
+    y: c[1] - size / 2,
+    width: size,
+    height: size,
+    strokeColor: text.strokeColor || "#1e1e1e",
+    backgroundColor: text.strokeColor || "#1e1e1e",
+    fillStyle: "solid",
+    strokeWidth: 1,
+    opacity: Number.isFinite(text.opacity) ? text.opacity : 100,
+    groupIds,
+    frameId: text.frameId ?? null
+  }, { newId });
+  return { textPatch: { groupIds }, bullet };
+}
+var stripFixed = (b) => {
+  if (!b) return b ?? null;
+  const { fixedPoint: _f, ...rest } = b;
+  return rest;
+};
+var endpoints = (el) => {
+  const abs = absPoints(el);
+  return abs.length >= 2 && abs.every(fin) ? abs : null;
+};
+function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
+  if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  const p0 = abs[0];
+  const p1 = abs[abs.length - 1];
+  const isArrow = el.type === "arrow";
+  const sShape = isArrow ? byId.get(el.startBinding?.elementId) : null;
+  const eShape = isArrow ? byId.get(el.endBinding?.elementId) : null;
+  const dominant = Math.abs(p1[0] - p0[0]) >= Math.abs(p1[1] - p0[1]) ? "h" : "v";
+  const ax0 = sShape ? headingAtPoint(sShape, p0) : dominant;
+  const ax1 = eShape ? headingAtPoint(eShape, p1) : dominant;
+  const pts = orthogonalRoute(p0, ax0, p1, ax1);
+  const patch = { ...withAbsPoints(el, pts), roundness: null };
+  if (!isArrow) return patch;
+  const bind = (b, shape, pt2) => b && shape ? { ...b, focus: 0, fixedPoint: fixedPointOf(shape, pt2) } : b ?? null;
+  return { ...patch, ...elbowFlags(true), startBinding: bind(el.startBinding, sShape, p0), endBinding: bind(el.endBinding, eShape, p1) };
+}
+function straightPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  if (abs.length === 2 && !el.elbowed && el.roundness == null) return null;
+  const patch = { ...withAbsPoints(el, [abs[0], abs[abs.length - 1]]), roundness: null };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function curvedPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  let pts = abs;
+  if (abs.length === 2) {
+    const [p0, p1] = abs;
+    const len = dist(p0, p1);
+    if (len < 1) return null;
+    const bow = Math.min(60, len * 0.2);
+    pts = [p0, [(p0[0] + p1[0]) / 2 - (p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow], p1];
+  } else if (el.roundness && !el.elbowed) return null;
+  const patch = { ...withAbsPoints(el, pts), roundness: { type: 2 } };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
+  if (!el || el.type !== "arrow" || el.elbowed || num5(el.angle)) return null;
+  const abs = endpoints(el);
+  if (!abs || !multi && abs.length !== 2) return null;
+  const n = abs.length;
+  const sShape = el.startBinding ? byId.get(el.startBinding.elementId) : null;
+  const eShape = el.endBinding ? byId.get(el.endBinding.elementId) : null;
+  const sOk = sShape && isConnectable(sShape);
+  const eOk = eShape && isConnectable(eShape);
+  if (!sOk && !eOk) return null;
+  const g = (b) => gap == null ? num5(b?.gap) : gap;
+  const next = abs.map((p) => [p[0], p[1]]);
+  const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
+  const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
+  if (sOk) {
+    const p = outlinePoint(sShape, sTarget, g(el.startBinding));
+    if (p) next[0] = p;
+  }
+  if (eOk) {
+    const p = outlinePoint(eShape, eTarget, g(el.endBinding));
+    if (p) next[n - 1] = p;
+  }
+  if (n === 2) {
+    const before = [abs[1][0] - abs[0][0], abs[1][1] - abs[0][1]];
+    const after = [next[1][0] - next[0][0], next[1][1] - next[0][1]];
+    if (Math.hypot(...after) < 1 || before[0] * after[0] + before[1] * after[1] < 0 && Math.hypot(...before) > 1) return null;
+  }
+  const moved = next.some((p, i) => Math.abs(p[0] - abs[i][0]) > 0.01 || Math.abs(p[1] - abs[i][1]) > 0.01);
+  const rebind = (b, ok) => b && ok ? { ...b, focus: 0, ...gap == null ? {} : { gap } } : b ?? null;
+  const startBinding = rebind(el.startBinding, sOk);
+  const endBinding = rebind(el.endBinding, eOk);
+  const bindChanged = (b, o) => (b?.focus ?? 0) !== (o?.focus ?? 0) || (b?.gap ?? 0) !== (o?.gap ?? 0);
+  if (!moved && !bindChanged(startBinding, el.startBinding) && !bindChanged(endBinding, el.endBinding)) return null;
+  return { ...withAbsPoints(el, next), startBinding, endBinding };
+}
+function cycleHeads(el) {
+  if (!el || el.type !== "arrow") return null;
+  const head = el.endArrowhead ?? el.startArrowhead ?? "arrow";
+  const s = !!el.startArrowhead;
+  const e = !!el.endArrowhead;
+  if (!s && e) return { startArrowhead: head, endArrowhead: head };
+  if (s && e) return { startArrowhead: head, endArrowhead: null };
+  if (s) return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: head };
+}
+function arrowLabelPosition(arrow, text) {
+  const abs = endpoints(arrow);
+  if (!abs) return null;
+  let total = 0;
+  for (let i = 1; i < abs.length; i += 1) total += dist(abs[i - 1], abs[i]);
+  let left = total / 2;
+  let at = abs[0];
+  for (let i = 1; i < abs.length; i += 1) {
+    const seg = dist(abs[i - 1], abs[i]);
+    if (left <= seg || i === abs.length - 1) {
+      const f = seg ? Math.min(1, left / seg) : 0;
+      at = [abs[i - 1][0] + (abs[i][0] - abs[i - 1][0]) * f, abs[i - 1][1] + (abs[i][1] - abs[i - 1][1]) * f];
+      break;
+    }
+    left -= seg;
+  }
+  const pos = { x: at[0] - num5(text.width) / 2, y: at[1] - num5(text.height) / 2 };
+  return fin([pos.x, pos.y]) ? pos : null;
+}
+var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
+var innerWidth2 = (box) => {
+  const w = Math.abs(num5(box.width));
+  if (box.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
+  if (box.type === "diamond") return Math.max(10, w / 2 - 10);
+  return Math.max(10, w - 10);
+};
+function wrapLines3(text, maxWidth, measure3, fontSize) {
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    let cur = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const trial = cur ? `${cur} ${word}` : word;
+      if (cur && measure3(trial, fontSize) > maxWidth) {
+        out.push(cur);
+        cur = word;
+      } else cur = trial;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, measure: measure3 }, newId) {
+  const dir = DIRECTIONS[direction];
+  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
+  const g = Math.max(0, gap);
+  const fontSrc = src.type === "text" ? src : srcText;
+  const fontSize = num5(fontSrc?.fontSize) || 20;
+  const fontFamily = fontSrc?.fontFamily ?? 5;
+  const lineHeight = num5(fontSrc?.lineHeight) || 1.25;
+  const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
+  const container = isContainer(src);
+  const style = styleOf(src);
+  let width = Math.abs(num5(src.width));
+  let height = Math.abs(num5(src.height));
+  if (src.type === "text") {
+    width = Math.max(120, width + 40);
+    height = Math.max(60, height + 24);
+  }
+  if (width < 1 || height < 1) return null;
+  const proto = { type: container ? src.type : "rectangle", width, height };
+  let lines = [];
+  let textW = 0;
+  let textH = 0;
+  if (String(text).trim()) {
+    lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
+    textW = Math.max(...lines.map((l) => num5(measure3(l, fontSize))));
+    textH = lines.length * fontSize * lineHeight;
+    if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
+    if (textH > height - 10) height = textH + 10;
+  }
+  const sc = centerOf(src);
+  const cx = sc[0] + dir[0] * (Math.abs(num5(src.width)) / 2 + g + width / 2);
+  const cy = sc[1] + dir[1] * (Math.abs(num5(src.height)) / 2 + g + height / 2);
+  const boxX = (dir[0] ? cx : sc[0]) - width / 2;
+  const boxY = (dir[1] ? cy : sc[1]) - height / 2;
+  const box = newElement(proto.type, {
+    ...style,
+    x: boxX,
+    y: boxY,
+    width,
+    height,
+    backgroundColor: container ? src.backgroundColor ?? "transparent" : "transparent",
+    fillStyle: container ? src.fillStyle ?? "solid" : "solid",
+    roundness: container ? src.roundness ?? null : { type: 3 },
+    frameId: src.frameId ?? null
+  }, { newId });
+  if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
+  const arrow = buildConnection(src, box, { kind: "straight", heads: "end", gap: BINDING_GAP }, newId);
+  if (!arrow) return null;
+  let textEl = null;
+  const boundRefs = [];
+  if (lines.length) {
+    textEl = newElement("text", {
+      x: 0,
+      y: 0,
+      width: textW,
+      height: textH,
+      text: lines.join("\n"),
+      originalText: String(text).trim(),
+      fontSize,
+      fontFamily,
+      strokeColor: textColor,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: box.id,
+      lineHeight,
+      frameId: box.frameId
+    }, { newId });
+    Object.assign(textEl, computeBoundTextPosition(box, textEl));
+    boundRefs.push({ id: textEl.id, type: "text" });
+  }
+  boundRefs.push({ id: arrow.id, type: "arrow" });
+  box.boundElements = boundRefs;
+  return { box, textEl, arrow, srcBound: withBound(src, arrow.id) };
+}
+function branchLines(parent, children, newId) {
+  const kids2 = (children || []).filter((k) => isConnectable(k) && k.id !== parent?.id);
+  if (!isConnectable(parent) || !kids2.length) return { error: "Select a parent and at least one more shape" };
+  const pb = elementBounds(parent);
+  const kb = kids2.map((k) => elementBounds(k));
+  const pc = centerOf(parent);
+  const mean = (i) => kids2.reduce((s, k) => s + centerOf(k)[i], 0) / kids2.length;
+  const dx = mean(0) - pc[0];
+  const dy = mean(1) - pc[1];
+  const down = dy > 0 && dy >= Math.abs(dx);
+  if (!down && dx <= 0) return { error: "Put the other shapes to the right of or below the first" };
+  const a = down ? 1 : 0;
+  const c = 1 - a;
+  const edgeEnd = pb[a + 2];
+  const nearest = Math.min(...kb.map((b) => b[a]));
+  if (nearest - edgeEnd < 16) return { error: "Leave some space between the first shape and the others" };
+  const trunk = edgeEnd + (nearest - edgeEnd) / 2;
+  const real = (along, across) => down ? [across, along] : [along, across];
+  const style = styleOf(parent);
+  const elements = [];
+  const bound = /* @__PURE__ */ new Map();
+  const bind = (shape, arrowId) => bound.set(shape.id, withBound({ ...shape, boundElements: bound.get(shape.id) ?? shape.boundElements }, arrowId));
+  const arrowFrom = (p0, p1, extra) => {
+    const patch = withAbsPoints({}, [p0, p1]);
+    return newElement("arrow", { ...style, ...patch, points: patch.points, elbowed: false, startArrowhead: null, endArrowhead: null, ...extra }, { newId });
+  };
+  const parentStart = outlinePoint(parent, real(trunk, pc[c]), BINDING_GAP);
+  if (!parentStart) return { error: "Could not place the branch" };
+  const lead = arrowFrom(parentStart, real(trunk, pc[c]), { endArrowhead: "dot", startBinding: { elementId: parent.id, focus: 0, gap: BINDING_GAP } });
+  elements.push(lead);
+  bind(parent, lead.id);
+  const crosses = [pc[c]];
+  for (const k of kids2) {
+    const kc = centerOf(k);
+    const from = real(trunk, kc[c]);
+    const end = outlinePoint(k, from, BINDING_GAP);
+    if (!end) continue;
+    const stub = arrowFrom(from, end, { endBinding: { elementId: k.id, focus: 0, gap: BINDING_GAP } });
+    elements.push(stub);
+    bind(k, stub.id);
+    crosses.push(kc[c]);
+  }
+  if (elements.length < 2) return { error: "Could not place the branch" };
+  const lo = Math.min(...crosses);
+  const hi = Math.max(...crosses);
+  if (hi - lo > 0.5) {
+    const patch = withAbsPoints({}, [real(trunk, lo), real(trunk, hi)]);
+    elements.push(newElement("line", { ...style, ...patch, points: patch.points }, { newId }));
+  }
+  return { elements, bound, direction: down ? "down" : "right" };
+}
+
+// src/packs/connectors.js
+var id4 = "connectors";
+var group4 = "Arrows";
+var remembered = /* @__PURE__ */ new Map();
+var memo3 = (key, fallback) => ({ ...fallback, ...remembered.get(key) ?? {} });
+var KINDS = ["straight", "curved", "elbow"];
+var HEADS = ["end", "both", "none"];
+var LAYOUTS3 = ["chain", "hub"];
+var ORDERS = ["selection", "x", "y"];
+var DIRS = ["right", "down", "left", "up"];
+var unlocked = (list) => list.filter((el) => !el.locked);
+function labelPatches(live4, changed) {
+  const out = /* @__PURE__ */ new Map();
+  for (const text of live4) {
+    if (text.type !== "text" || !text.containerId) continue;
+    const arrow = changed.get(text.containerId);
+    if (!arrow || arrow.type !== "arrow") continue;
+    const pos = arrowLabelPosition(arrow, text);
+    if (pos) out.set(text.id, bump3(text, pos));
+  }
+  return out;
+}
+function writePatches(env, editor, label, patches, select) {
+  return env.apply(editor, label, (current8) => {
+    const live4 = current8.filter((el) => !el.isDeleted);
+    const changed = /* @__PURE__ */ new Map();
+    for (const el of live4) if (patches.has(el.id)) changed.set(el.id, bump3(el, patches.get(el.id)));
+    for (const [tid, t] of labelPatches(live4, changed)) changed.set(tid, t);
+    return replaceById(current8, changed);
+  }, select ? { select } : {});
+}
+function connectSelection(env, editor, opts) {
+  const app = editor.app;
+  const ids = env.selectedIds(app);
+  const units = selectionUnits(env.all(app), ids);
+  const shapes = orderedShapes(units, { order: opts.order, selectionIds: ids });
+  if (shapes.length < 2) {
+    env.toast("Select two or more shapes first");
+    return;
+  }
+  const pairs = opts.layout === "hub" ? hubPairs(shapes.length) : chainPairs(shapes.length);
+  const built = buildConnections(shapes, pairs, { kind: opts.kind, heads: opts.heads }, env.newId);
+  if (!built.arrows.length) {
+    env.toast("No room for an arrow between these shapes");
+    return;
+  }
+  const label = built.arrows.length === 1 ? "Connect shapes" : `Connect ${built.arrows.length + 1} shapes`;
+  env.apply(editor, label, (current8) => {
+    const changed = /* @__PURE__ */ new Map();
+    for (const el of current8) {
+      const bound = built.bound.get(el.id);
+      if (bound && !el.isDeleted) changed.set(el.id, bump3(el, { boundElements: bound }));
+    }
+    return replaceById(current8, changed, built.arrows);
+  }, { select: built.arrows.map((a) => a.id) });
+  if (built.skipped) env.toast(`${built.skipped} pair${built.skipped === 1 ? "" : "s"} had no room for an arrow`);
+}
+var oneOf2 = (list, v, fallback) => list.includes(v) ? v : fallback;
+function convertCommand(env, label, makePatch, hint) {
+  const editor = env.need();
+  if (!editor) return;
+  const els = unlocked(env.selected(editor.app, { groups: true, boundText: false })).filter((el) => el.type === "arrow" || el.type === "line");
+  if (!els.length) return env.toast(hint);
+  const byId = new Map(env.live(editor.app).map((el) => [el.id, el]));
+  const patches = /* @__PURE__ */ new Map();
+  for (const el of els) {
+    const p = makePatch(el, byId);
+    if (p) patches.set(el.id, p);
+  }
+  if (!patches.size) return env.toast("Nothing to change");
+  writePatches(env, editor, label, patches, [...patches.keys()]);
+}
+function commands4(env) {
+  return [
+    {
+      id: "connect",
+      label: "Connect shapes",
+      keywords: ["arrow", "link", "join", "between", "chain"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        connectSelection(env, editor, { kind: "straight", heads: "end", layout: "chain", order: "selection" });
+      }
+    },
+    {
+      id: "connectOptions",
+      label: "Connect shapes…",
+      keywords: ["arrow", "link", "join", "elbow", "curved", "hub", "chain"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selected = selectionUnits(env.all(editor.app), env.selectedIds(editor.app));
+        if (selected.length < 2) return env.toast("Select two or more shapes first");
+        const last3 = memo3("connectOptions", { kind: "straight", heads: "end", layout: "chain", order: "selection" });
+        const values = await env.form({
+          title: "Connect shapes",
+          submitLabel: "Connect",
+          fields: [
+            { key: "kind", label: "Arrow type", type: "select", value: last3.kind, options: [{ value: "straight", label: "Straight" }, { value: "curved", label: "Curved" }, { value: "elbow", label: "Elbow" }] },
+            { key: "heads", label: "Arrowheads", type: "select", value: last3.heads, options: [{ value: "end", label: "End" }, { value: "both", label: "Both" }, { value: "none", label: "None" }] },
+            { key: "layout", label: "Layout", type: "select", value: last3.layout, options: [{ value: "chain", label: "Chain (each to the next)" }, { value: "hub", label: "Hub (first to all others)" }] },
+            { key: "order", label: "Order", type: "select", value: last3.order, options: [{ value: "selection", label: "Selection order" }, { value: "x", label: "Left to right" }, { value: "y", label: "Top to bottom" }] }
+          ]
+        });
+        if (!values) return;
+        const opts = {
+          kind: oneOf2(KINDS, values.kind, "straight"),
+          heads: oneOf2(HEADS, values.heads, "end"),
+          layout: oneOf2(LAYOUTS3, values.layout, "chain"),
+          order: oneOf2(ORDERS, values.order, "selection")
+        };
+        remembered.set("connectOptions", opts);
+        connectSelection(env, editor, opts);
+      }
+    },
+    {
+      id: "connectionPoint",
+      label: "Add connection point",
+      keywords: ["bullet", "dot", "anchor", "text"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const texts = unlocked(env.selected(editor.app, { groups: false, boundText: false })).filter((el) => el.type === "text" && !el.containerId);
+        if (!texts.length) return env.toast("Select a text first");
+        const made = texts.map((t) => ({ t, made: connectionPoint(t, env.newId(), env.newId) })).filter((m) => m.made);
+        if (!made.length) return env.toast("Nothing to add");
+        const patches = new Map(made.map((m) => [m.t.id, m.made.textPatch]));
+        env.apply(
+          editor,
+          "Add connection point",
+          (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id)).map((el) => [el.id, bump3(el, patches.get(el.id))])), made.map((m) => m.made.bullet)),
+          { select: made.flatMap((m) => [m.t.id, m.made.bullet.id]) }
+        );
+      }
+    },
+    {
+      id: "elbow",
+      label: "Make arrows elbow",
+      keywords: ["orthogonal", "right angle", "square", "connector"],
+      run: () => convertCommand(env, "Make arrows elbow", elbowPatch, "Select an arrow or line first")
+    },
+    {
+      id: "straight",
+      label: "Make arrows straight",
+      keywords: ["two points", "unbend", "simple"],
+      run: () => convertCommand(env, "Make arrows straight", straightPatch, "Select an arrow or line first")
+    },
+    {
+      id: "curved",
+      label: "Make arrows curved",
+      keywords: ["round", "bend", "smooth"],
+      run: () => convertCommand(env, "Make arrows curved", curvedPatch, "Select an arrow or line first")
+    },
+    {
+      id: "tidy",
+      label: "Tidy arrow ends",
+      keywords: ["normalize", "gap", "center", "aim", "bound"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const arrows = unlocked(env.selected(editor.app, { groups: true, boundText: false })).filter((el) => el.type === "arrow" && (el.startBinding || el.endBinding));
+        if (!arrows.length) return env.toast("Select an arrow that is bound to a shape first");
+        const byId = new Map(env.live(editor.app).map((el) => [el.id, el]));
+        const patches = /* @__PURE__ */ new Map();
+        for (const a of arrows) {
+          const p = reaimArrow(a, byId, { gap: TIDY_GAP, multi: true });
+          if (p) patches.set(a.id, p);
+        }
+        if (!patches.size) return env.toast("Arrow ends are already tidy");
+        writePatches(env, editor, "Tidy arrow ends", patches, [...patches.keys()]);
+      }
+    },
+    {
+      id: "nextStep",
+      label: "Add next step…",
+      keywords: ["process", "flow", "box", "arrow", "continue"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const app = editor.app;
+        const ids = env.selectedIds(app);
+        const units = selectionUnits(env.all(app), ids);
+        const reps = orderedShapes(units, { order: "selection", selectionIds: ids });
+        const src = reps[reps.length - 1];
+        if (!src) return env.toast("Select a shape first");
+        const last3 = memo3("nextStep", { text: "", direction: "right", gap: 80 });
+        const values = await env.form({
+          title: "Add next step",
+          submitLabel: "Add",
+          fields: [
+            { key: "text", label: "Text", type: "text", value: last3.text },
+            { key: "direction", label: "Direction", type: "select", value: last3.direction, options: [{ value: "right", label: "Right" }, { value: "down", label: "Down" }, { value: "left", label: "Left" }, { value: "up", label: "Up" }] },
+            { key: "gap", label: "Gap", type: "number", value: last3.gap, min: 0, max: 2e3, step: 10 }
+          ]
+        });
+        if (!values) return;
+        const gap = Number(values.gap);
+        if (!Number.isFinite(gap) || gap < 0) return env.toast("Gap needs a number of 0 or more");
+        const direction = oneOf2(DIRS, values.direction, "right");
+        remembered.set("nextStep", { text: String(values.text ?? ""), direction, gap });
+        const live4 = env.live(app);
+        const srcText = live4.find((el) => el.type === "text" && el.containerId === src.id) ?? null;
+        const step = nextStep2(src, srcText, { text: values.text ?? "", direction, gap, measure: env.measure }, env.newId);
+        if (!step) return env.toast("Could not place the next step");
+        env.apply(
+          editor,
+          "Add next step",
+          (current8) => replaceById(
+            current8,
+            new Map(current8.filter((el) => el.id === src.id && !el.isDeleted).map((el) => [el.id, bump3(el, { boundElements: step.srcBound })])),
+            [step.box, ...step.textEl ? [step.textEl] : [], step.arrow]
+          ),
+          { select: [step.box.id] }
+        );
+      }
+    },
+    {
+      id: "branch",
+      label: "Branch lines",
+      keywords: ["tree", "stub", "trunk", "one to many", "fan out"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const app = editor.app;
+        const ids = env.selectedIds(app);
+        const units = selectionUnits(env.all(app), ids);
+        const reps = orderedShapes(units, { order: "selection", selectionIds: ids });
+        if (reps.length < 2) return env.toast("Select a parent shape, then the shapes to branch to");
+        const plan = branchLines(reps[0], reps.slice(1), env.newId);
+        if (plan.error) return env.toast(plan.error);
+        env.apply(editor, "Branch lines", (current8) => {
+          const changed = /* @__PURE__ */ new Map();
+          for (const el of current8) {
+            const bound = plan.bound.get(el.id);
+            if (bound && !el.isDeleted) changed.set(el.id, bump3(el, { boundElements: bound }));
+          }
+          return replaceById(current8, changed, plan.elements);
+        }, { select: plan.elements.map((el) => el.id) });
+      }
+    },
+    {
+      id: "cycleHeads",
+      label: "Cycle arrowheads",
+      keywords: ["arrowhead", "end", "start", "both", "none", "toggle"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const arrows = unlocked(env.selected(editor.app, { groups: true, boundText: false })).filter((el) => el.type === "arrow");
+        if (!arrows.length) return env.toast("Select an arrow first");
+        const patches = new Map(arrows.map((a) => [a.id, cycleHeads(a)]));
+        env.apply(editor, "Cycle arrowheads", (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id) && !el.isDeleted).map((el) => [el.id, bump3(el, patches.get(el.id))]))));
+      }
+    },
+    {
+      id: "reaim",
+      label: "Re-aim bound arrows",
+      keywords: ["refresh", "reroute", "update", "move", "follow"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const app = editor.app;
+        const live4 = env.live(app);
+        const chosen = unlocked(env.selected(app, { groups: true, boundText: false }));
+        const ids = new Set(chosen.map((el) => el.id));
+        const arrows = live4.filter((el) => el.type === "arrow" && !el.locked && (!ids.size || ids.has(el.id) || ids.has(el.startBinding?.elementId) || ids.has(el.endBinding?.elementId)));
+        if (!arrows.length) return env.toast(ids.size ? "No bound arrows touch the selection" : "No arrows in this drawing");
+        const byId = new Map(live4.map((el) => [el.id, el]));
+        const patches = /* @__PURE__ */ new Map();
+        for (const a of arrows) {
+          const p = reaimArrow(a, byId, { gap: null, multi: false });
+          if (p) patches.set(a.id, p);
+        }
+        if (!patches.size) return env.toast("Arrows already point at their shapes");
+        writePatches(env, editor, "Re-aim bound arrows", patches, null);
+      }
+    }
+  ];
+}
+
+// src/packs/lines.js
+var lines_exports = {};
+__export(lines_exports, {
+  commands: () => commands5,
+  group: () => group5,
+  id: () => id5
+});
+
+// src/model/line-tools.js
+var TAU = Math.PI * 2;
+var EPS2 = 1e-9;
+var finite2 = (n) => Number.isFinite(n);
+var dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+var clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var finitePoints = (pts) => Array.isArray(pts) && pts.every((p) => Array.isArray(p) && finite2(p[0]) && finite2(p[1]));
+var boundsOf2 = (pts) => {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+};
+var styleOf2 = (el) => ({
+  strokeColor: el.strokeColor,
+  backgroundColor: el.backgroundColor,
+  fillStyle: el.fillStyle,
+  strokeWidth: el.strokeWidth,
+  strokeStyle: el.strokeStyle,
+  roughness: el.roughness,
+  opacity: el.opacity,
+  groupIds: [...el.groupIds || []],
+  frameId: el.frameId ?? null
+});
+function rotatedAbsPoints(el) {
+  const pts = absPoints(el);
+  if (!pts.length || !el.angle || !finite2(el.angle)) return pts;
+  const [x1, y1, x2, y2] = boundsOf2(pts);
+  const c = [(x1 + x2) / 2, (y1 + y2) / 2];
+  return pts.map((p) => rotatePoint(p, c, el.angle));
+}
+var isClosedPoints = (pts, eps = 0.01) => pts.length >= 3 && dist2(pts[0], pts[pts.length - 1]) <= eps;
+function closeLoop(pts) {
+  const out = pts.filter((p, i) => i === 0 || dist2(p, pts[i - 1]) > EPS2);
+  if (out.length && dist2(out[0], out[out.length - 1]) > EPS2) out.push([...out[0]]);
+  else if (out.length > 1) out[out.length - 1] = [...out[0]];
+  return out;
+}
+function lineFromPoints(src, pts, { newId, type = "line", extra = {} } = {}) {
+  return newElement(type, { ...styleOf2(src), ...withAbsPoints(null, pts), angle: 0, ...extra }, { newId });
+}
+function cornerRadius(el) {
+  if (!el.roundness) return 0;
+  const m = Math.min(el.width, el.height);
+  if (!(m > 0)) return 0;
+  let r;
+  if (el.roundness.type === 3) {
+    const fixed = finite2(el.roundness.value) ? el.roundness.value : 32;
+    r = m <= fixed / 0.25 ? m * 0.25 : fixed;
+  } else r = m * 0.25;
+  return clamp(r, 0, m / 2);
+}
+function arc(cx, cy, rx, ry, a0, a1, steps) {
+  const out = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const a = a0 + (a1 - a0) * i / steps;
+    out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return out;
+}
+function rectangleOutline(el) {
+  const { x, y, width: w, height: h } = el;
+  const r = cornerRadius(el);
+  if (!(r > 0)) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const q = Math.PI / 2;
+  return [
+    ...arc(x + r, y + r, r, r, Math.PI, Math.PI + q, 16),
+    ...arc(x + w - r, y + r, r, r, Math.PI + q, TAU, 16),
+    ...arc(x + w - r, y + h - r, r, r, 0, q, 16),
+    ...arc(x + r, y + h - r, r, r, q, Math.PI, 16)
+  ];
+}
+function diamondOutline(el) {
+  const { x, y, width: w, height: h } = el;
+  const v = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
+  const r = cornerRadius(el);
+  if (!(r > 0)) return v;
+  const out = [];
+  for (let i = 0; i < 4; i += 1) {
+    const cur = v[i];
+    const prev = v[(i + 3) % 4];
+    const next = v[(i + 1) % 4];
+    const lp = dist2(cur, prev);
+    const ln = dist2(cur, next);
+    const d = Math.min(r, lp / 2, ln / 2);
+    const a = [cur[0] + (prev[0] - cur[0]) / lp * d, cur[1] + (prev[1] - cur[1]) / lp * d];
+    const b = [cur[0] + (next[0] - cur[0]) / ln * d, cur[1] + (next[1] - cur[1]) / ln * d];
+    for (let s = 0; s <= 8; s += 1) {
+      const t = s / 8;
+      const u = 1 - t;
+      out.push([u * u * a[0] + 2 * u * t * cur[0] + t * t * b[0], u * u * a[1] + 2 * u * t * cur[1] + t * t * b[1]]);
+    }
+  }
+  return out;
+}
+function ellipsePoints(el, segments = 48) {
+  const rx = el.width / 2;
+  const ry = el.height / 2;
+  return arc(el.x + rx, el.y + ry, rx, ry, 0, TAU, segments);
+}
+function shapeOutline(el) {
+  if (!el || !finite2(el.x) || !finite2(el.y) || !(el.width > 0) || !(el.height > 0)) return null;
+  let pts;
+  if (el.type === "rectangle") pts = rectangleOutline(el);
+  else if (el.type === "diamond") pts = diamondOutline(el);
+  else if (el.type === "ellipse") pts = ellipsePoints(el);
+  else return null;
+  if (el.angle && finite2(el.angle)) {
+    const c = [el.x + el.width / 2, el.y + el.height / 2];
+    pts = pts.map((p) => rotatePoint(p, c, el.angle));
+  }
+  return closeLoop(pts);
+}
+function shapeToLine(el, { newId } = {}) {
+  const pts = shapeOutline(el);
+  if (!pts || pts.length < 3 || !finitePoints(pts)) return null;
+  return lineFromPoints(el, pts, { newId });
+}
+function detachFrom(current8, ids) {
+  const out = /* @__PURE__ */ new Map();
+  for (const el of current8) {
+    if (el.isDeleted) continue;
+    if (el.type === "text" && el.containerId && ids.has(el.containerId)) out.set(el.id, bump3(el, { containerId: null }));
+    else if (el.type === "arrow") {
+      const patch = {};
+      if (el.startBinding && ids.has(el.startBinding.elementId)) patch.startBinding = null;
+      if (el.endBinding && ids.has(el.endBinding.elementId)) patch.endBinding = null;
+      if (Object.keys(patch).length) out.set(el.id, bump3(el, patch));
+    }
+  }
+  return out;
+}
+function expandInPlace(current8, map) {
+  const out = [];
+  for (const el of current8) {
+    const hit = map.get(el.id);
+    if (hit === void 0) out.push(el);
+    else if (Array.isArray(hit)) out.push(...hit);
+    else out.push(hit);
+  }
+  return out;
+}
+var replaceWith = (el, ...added) => [removeElement(el), ...added];
+var isJoinable = (el) => (el?.type === "line" || el?.type === "arrow") && !el.elbowed && !el.locked && !el.isDeleted && finitePoints(el.points) && el.points.length >= 2;
+function joinLines(a, b, { newId } = {}) {
+  if (!isJoinable(a) || !isJoinable(b)) return null;
+  const pa = rotatedAbsPoints(a);
+  const pb = rotatedAbsPoints(b);
+  const ends = (p) => [p[0], p[p.length - 1]];
+  let best = null;
+  ends(pa).forEach((ea, ia) => ends(pb).forEach((eb, ib) => {
+    const d = dist2(ea, eb);
+    if (!best || d < best.d) best = { d, ia, ib };
+  }));
+  const aRev = best.ia === 0;
+  const bRev = best.ib === 1;
+  const first = aRev ? [...pa].reverse() : pa;
+  const second = bRev ? [...pb].reverse() : pb;
+  const pts = best.d < 0.01 ? [...first, ...second.slice(1)] : [...first, ...second];
+  if (!finitePoints(pts) || pts.length < 2) return null;
+  const startHead = aRev ? a.endArrowhead : a.startArrowhead;
+  const endHead = bRev ? b.startArrowhead : b.endArrowhead;
+  const isArrow = a.type === "arrow" || b.type === "arrow";
+  return lineFromPoints(b, pts, {
+    newId,
+    type: isArrow ? "arrow" : "line",
+    extra: {
+      roundness: b.roundness ?? null,
+      ...isArrow ? { startArrowhead: (a.type === "arrow" ? startHead : null) ?? null, endArrowhead: (b.type === "arrow" ? endHead : null) ?? null } : {}
+    }
+  });
+}
+function closeLinePatch(el, snap = 8) {
+  if (el?.type !== "line" || el.locked || el.isDeleted || !finitePoints(el.points) || el.points.length < 3) return null;
+  const pts = rotatedAbsPoints(el);
+  const gap = dist2(pts[0], pts[pts.length - 1]);
+  if (gap <= 0.01) return null;
+  const next = gap <= snap ? [...pts.slice(0, -1), [...pts[0]]] : [...pts, [...pts[0]]];
+  return { ...withAbsPoints(el, next), angle: 0 };
+}
+function openLinePatch(el) {
+  if (el?.type !== "line" || el.locked || el.isDeleted || !finitePoints(el.points)) return null;
+  const pts = rotatedAbsPoints(el);
+  if (!isClosedPoints(pts) || pts.length < 4) return null;
+  return { ...withAbsPoints(el, pts.slice(0, -1)), angle: 0 };
+}
+function segDist(p, a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  if (l2 < EPS2) return dist2(p, a);
+  const t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+function simplify(pts, tolerance) {
+  if (pts.length < 3 || !(tolerance > 0)) return pts.map((p) => [...p]);
+  const keep = new Array(pts.length).fill(false);
+  keep[0] = true;
+  keep[pts.length - 1] = true;
+  const stack2 = [[0, pts.length - 1]];
+  while (stack2.length) {
+    const [s, e] = stack2.pop();
+    let far = -1;
+    let farD = tolerance;
+    for (let i = s + 1; i < e; i += 1) {
+      const d = segDist(pts[i], pts[s], pts[e]);
+      if (d > farD) {
+        farD = d;
+        far = i;
+      }
+    }
+    if (far >= 0) {
+      keep[far] = true;
+      stack2.push([s, far], [far, e]);
+    }
+  }
+  return pts.filter((_, i) => keep[i]).map((p) => [...p]);
+}
+function pathLength(pts) {
+  let n = 0;
+  for (let i = 1; i < pts.length; i += 1) n += dist2(pts[i], pts[i - 1]);
+  return n;
+}
+function resample(pts, step = 4) {
+  if (pts.length < 2) return pts.map((p) => [...p]);
+  const total = pathLength(pts);
+  if (total < EPS2) return [[...pts[0]]];
+  const s = Math.max(finite2(step) && step > 0 ? step : 4, total / 5e3);
+  const out = [[...pts[0]]];
+  let carried = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const seg = dist2(a, b);
+    if (seg < EPS2) continue;
+    let at = s - carried;
+    while (at < seg - EPS2) {
+      const t = at / seg;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      at += s;
+    }
+    carried = seg - (at - s);
+  }
+  const last3 = pts[pts.length - 1];
+  if (out.length > 1 && dist2(out[out.length - 1], last3) < s * 0.5) out.pop();
+  out.push([...last3]);
+  return out;
+}
+function splineSample(pts, perSegment = 12) {
+  if (pts.length < 3) return pts.map((p) => [...p]);
+  const closed = isClosedPoints(pts, EPS2);
+  const base2 = closed ? pts.slice(0, -1) : pts;
+  const n = base2.length;
+  const at = (i) => closed ? base2[(i % n + n) % n] : base2[clamp(i, 0, n - 1)];
+  const out = [];
+  const segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i += 1) {
+    const p0 = at(i - 1);
+    const p1 = at(i);
+    const p2 = at(i + 1);
+    const p3 = at(i + 2);
+    for (let s = 0; s < perSegment; s += 1) {
+      const t = s / perSegment;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  out.push([...closed ? base2[0] : base2[n - 1]]);
+  return out;
+}
+function freehandToLine(el, tolerance, { newId } = {}) {
+  if (el?.type !== "freedraw" || el.locked || el.isDeleted || !finitePoints(el.points) || el.points.length < 2) return null;
+  const tol = finite2(tolerance) && tolerance > 0 ? tolerance : 2;
+  const simple = simplify(rotatedAbsPoints(el), tol);
+  if (simple.length < 2 || pathLength(simple) < EPS2) return null;
+  return lineFromPoints(el, simple, {
+    newId,
+    extra: { roughness: 0, roundness: { type: 2 }, strokeWidth: clamp((el.strokeWidth || 1) * 3, 1, 64) }
+  });
+}
+function sampleLine(el, step = 4) {
+  const pts = rotatedAbsPoints(el);
+  const dense = el.type === "line" && el.roundness ? splineSample(pts) : pts;
+  return resample(dense, step);
+}
+var freedrawFrom = (src, pts, pressures, { newId }) => newElement("freedraw", {
+  ...styleOf2(src),
+  ...withAbsPoints(null, pts),
+  angle: 0,
+  pressures,
+  simulatePressure: false
+}, { newId });
+function lineToFreehand(el, { newId, step = 4 } = {}) {
+  if (el?.type !== "line" || el.locked || el.isDeleted || !finitePoints(el.points) || el.points.length < 2) return null;
+  const pts = sampleLine(el, step);
+  if (pts.length < 2 || !finitePoints(pts)) return null;
+  return freedrawFrom(el, pts, pts.map(() => 0.5), { newId });
+}
+var PROFILES = [
+  { id: "thick-thin", label: "Thick to thin" },
+  { id: "thin-thick", label: "Thin to thick" },
+  { id: "thin-thick-thin", label: "Thin-thick-thin" },
+  { id: "even", label: "Even" }
+];
+var MIN_PRESSURE = 0.05;
+function pressureAt(profile, t) {
+  const u = clamp(finite2(t) ? t : 0, 0, 1);
+  switch (profile) {
+    case "thick-thin":
+      return 1 - (1 - MIN_PRESSURE) * u;
+    case "thin-thick":
+      return MIN_PRESSURE + (1 - MIN_PRESSURE) * u;
+    case "thin-thick-thin":
+      return MIN_PRESSURE + (1 - MIN_PRESSURE) * Math.sin(Math.PI * u);
+    case "even":
+      return 0.5;
+    default:
+      return null;
+  }
+}
+function pressuresFor(profile, pts) {
+  if (!PROFILES.some((p) => p.id === profile)) return null;
+  const total = pathLength(pts);
+  let run = 0;
+  return pts.map((p, i) => {
+    if (i > 0) run += dist2(p, pts[i - 1]);
+    return pressureAt(profile, total > EPS2 ? run / total : 0);
+  });
+}
+function taperStroke(el, profile, { newId } = {}) {
+  if (!el || el.locked || el.isDeleted || !finitePoints(el.points) || el.points.length < 2) return null;
+  if (el.type === "freedraw") {
+    const pressures2 = pressuresFor(profile, absPoints(el));
+    return pressures2 ? { patch: { pressures: pressures2, simulatePressure: false } } : null;
+  }
+  if (el.type !== "line" && el.type !== "arrow" || el.elbowed) return null;
+  const pts = sampleLine(el);
+  if (pts.length < 2 || !finitePoints(pts)) return null;
+  const pressures = pressuresFor(profile, pts);
+  return pressures ? { replacement: freedrawFrom(el, pts, pressures, { newId }) } : null;
+}
+function evenWidthPatch(el) {
+  if (el?.type !== "freedraw" || el.locked || el.isDeleted || !Array.isArray(el.points) || !el.points.length) return null;
+  return { pressures: el.points.map(() => 0.5), simulatePressure: false };
+}
+function highlighterPatch(el) {
+  if (el?.type !== "freedraw" || el.locked || el.isDeleted) return null;
+  return { opacity: 40, strokeWidth: clamp((el.strokeWidth || 1) * 3, 1, 16), index: null };
+}
+var frame = (el) => ({ c: [el.x + el.width / 2, el.y + el.height / 2], rx: el.width / 2, ry: el.height / 2, angle: finite2(el.angle) ? el.angle : 0 });
+var toLocal = (f, p) => {
+  const q = rotatePoint(p, f.c, -f.angle);
+  return [q[0] - f.c[0], q[1] - f.c[1]];
+};
+var toWorld = (f, p) => f.angle ? rotatePoint([f.c[0] + p[0], f.c[1] + p[1]], f.c, f.angle) : [f.c[0] + p[0], f.c[1] + p[1]];
+var onEllipse = (f, a) => [f.rx * Math.cos(a), f.ry * Math.sin(a)];
+function cutAngles(ellipse, lines) {
+  if (!(ellipse?.width > 0) || !(ellipse?.height > 0)) return [];
+  const f = frame(ellipse);
+  const angles = [];
+  for (const line of lines) {
+    if (!finitePoints(line?.points) || line.points.length < 2) continue;
+    const pts = rotatedAbsPoints(line).map((p) => toLocal(f, p));
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1];
+      const d = [pts[i][0] - a[0], pts[i][1] - a[1]];
+      const A = d[0] * d[0] / (f.rx * f.rx) + d[1] * d[1] / (f.ry * f.ry);
+      if (A < EPS2) continue;
+      const B = 2 * (a[0] * d[0] / (f.rx * f.rx) + a[1] * d[1] / (f.ry * f.ry));
+      const C = a[0] * a[0] / (f.rx * f.rx) + a[1] * a[1] / (f.ry * f.ry) - 1;
+      const disc = B * B - 4 * A * C;
+      if (disc <= EPS2) continue;
+      const root = Math.sqrt(disc);
+      for (const t of [(-B - root) / (2 * A), (-B + root) / (2 * A)]) {
+        if (t < -EPS2 || t > 1 + EPS2) continue;
+        const x = a[0] + t * d[0];
+        const y = a[1] + t * d[1];
+        const ang = Math.atan2(y / f.ry, x / f.rx);
+        angles.push(ang < 0 ? ang + TAU : ang);
+      }
+    }
+  }
+  angles.sort((p, q) => p - q);
+  const out = [];
+  for (const a of angles) if (!out.length || a - out[out.length - 1] > 1e-6) out.push(a);
+  if (out.length > 1 && out[0] + TAU - out[out.length - 1] <= 1e-6) out.pop();
+  return out;
+}
+function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
+  if (!(ellipse?.width > 0) || !(ellipse?.height > 0)) return { pieces: [], cut: false };
+  const angles = cutAngles(ellipse, lines);
+  if (angles.length < 2) {
+    const whole = shapeToLine({ ...ellipse, roundness: null }, { newId });
+    return { pieces: whole ? [whole] : [], cut: false };
+  }
+  const f = frame(ellipse);
+  const pieces = [];
+  for (let i = 0; i < angles.length; i += 1) {
+    const a0 = angles[i];
+    const a1 = i + 1 < angles.length ? angles[i + 1] : angles[0] + TAU;
+    const steps = Math.max(2, Math.ceil(64 * (a1 - a0) / TAU));
+    const pts = [];
+    for (let s = 0; s <= steps; s += 1) pts.push(toWorld(f, onEllipse(f, a0 + (a1 - a0) * s / steps)));
+    if (closeAlong) pts.push([...pts[0]]);
+    if (finitePoints(pts)) pieces.push(lineFromPoints(ellipse, pts, { newId }));
+  }
+  return { pieces, cut: true };
+}
+function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
+  if (!(ellipse?.width > 0) || !(ellipse?.height > 0) || !finite2(startDeg) || !finite2(sweepDeg)) return null;
+  const sweep = clamp(sweepDeg, 1, 359);
+  const f = frame(ellipse);
+  const a0 = startDeg * Math.PI / 180;
+  const sw = sweep * Math.PI / 180;
+  const steps = Math.max(1, Math.ceil(sweep / 5));
+  const pts = [toWorld(f, [0, 0])];
+  for (let i = 0; i <= steps; i += 1) pts.push(toWorld(f, onEllipse(f, a0 + sw * i / steps)));
+  pts.push([...pts[0]]);
+  if (!finitePoints(pts)) return null;
+  const cut2 = (startDeg % 360 + 360) % 360;
+  return lineFromPoints(ellipse, pts, {
+    newId,
+    extra: { customData: { plexus: { pie: { cx: f.c[0], cy: f.c[1], rx: f.rx, ry: f.ry, start: cut2, sweep } } } }
+  });
+}
+var FILL_STYLES = [
+  { value: "hachure", label: "Hachure" },
+  { value: "cross-hatch", label: "Cross-hatch" },
+  { value: "solid", label: "Solid" }
+];
+var isOpenStroke = (el) => (el?.type === "line" || el?.type === "arrow" || el?.type === "freedraw") && !el.locked && !el.isDeleted && finitePoints(el.points) && el.points.length >= 2 && !isClosedPoints(rotatedAbsPoints(el));
+function shadowFor(el, { color = "#696969", fillStyle = "hachure", inheritWidth = true, groupId = null, newId } = {}) {
+  if (!isOpenStroke(el)) return null;
+  const pts = rotatedAbsPoints(el);
+  if (pts.length < 3) return null;
+  const closed = [...pts, [...pts[0]]];
+  const style = styleOf2(el);
+  return lineFromPoints(el, closed, {
+    newId,
+    extra: {
+      strokeColor: "transparent",
+      backgroundColor: color,
+      fillStyle,
+      strokeWidth: inheritWidth ? style.strokeWidth : 2,
+      strokeStyle: "solid",
+      groupIds: groupId ? [...style.groupIds, groupId] : style.groupIds
+    }
+  });
+}
+
+// src/packs/lines.js
+var id5 = "lines";
+var group5 = "Lines";
+var last = /* @__PURE__ */ new Map();
+var selectOpts = { groups: true, boundText: true };
+var live2 = (el) => el && !el.locked && !el.isDeleted;
+var isLine = (el) => (el.type === "line" || el.type === "arrow") && live2(el);
+function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replaced = /* @__PURE__ */ new Map(), expanded = /* @__PURE__ */ new Map(), select, reorder } = {}) {
+  return env.apply(editor, label, (current8) => {
+    const ids = new Set(replaced.keys());
+    const map = /* @__PURE__ */ new Map();
+    for (const [key, el] of detachFrom(current8, ids)) map.set(key, [el]);
+    for (const [key, el] of changed) map.set(key, [el]);
+    for (const [key, list] of replaced) map.set(key, list);
+    for (const [key, list] of expanded) map.set(key, list);
+    const next = expandInPlace(current8, map);
+    return reorder ? reorder(next) : next;
+  }, select ? { select } : {});
+}
+var replaceMap = (pairs) => new Map(pairs.map(([el, added]) => [el.id, replaceWith(el, ...added)]));
+function commands5(env) {
+  return [
+    {
+      id: "shape-to-line",
+      label: "Shape to line",
+      keywords: ["polygon", "convert", "rectangle", "ellipse", "diamond", "outline"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const shapes = env.selected(editor.app, selectOpts).filter((el) => isContainer(el) && live2(el));
+        if (!shapes.length) return env.toast("Select a rectangle, diamond or ellipse first");
+        const pairs = shapes.map((el) => [el, shapeToLine(el, { newId: env.newId })]).filter(([, line]) => line);
+        if (!pairs.length) return env.toast("Select a rectangle, diamond or ellipse first");
+        write(env, editor, "Shape to line", { replaced: replaceMap(pairs.map(([el, line]) => [el, [line]])), select: pairs.map(([, line]) => line.id) });
+      }
+    },
+    {
+      id: "join-lines",
+      label: "Join lines",
+      keywords: ["concatenate", "merge", "connect", "combine"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const eligible = env.selected(editor.app, selectOpts).filter(isJoinable);
+        if (eligible.length !== 2) return env.toast("Select exactly two lines or arrows");
+        const [a, b] = eligible;
+        const line = joinLines(a, b, { newId: env.newId });
+        if (!line) return env.toast("Those two cannot be joined");
+        write(env, editor, "Join lines", { replaced: /* @__PURE__ */ new Map([[a.id, replaceWith(a)], [b.id, replaceWith(b, line)]]), select: [line.id] });
+        return void 0;
+      }
+    },
+    {
+      id: "close-line",
+      label: "Close line",
+      keywords: ["loop", "polygon", "fill", "shut"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const patches = env.selected(editor.app, selectOpts).map((el) => [el, closeLinePatch(el)]).filter(([, p]) => p);
+        if (!patches.length) return env.toast("Select an open line first");
+        write(env, editor, "Close line", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+      }
+    },
+    {
+      id: "open-line",
+      label: "Open line",
+      keywords: ["unclose", "break", "loop"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const patches = env.selected(editor.app, selectOpts).map((el) => [el, openLinePatch(el)]).filter(([, p]) => p);
+        if (!patches.length) return env.toast("Select a closed line first");
+        write(env, editor, "Open line", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+      }
+    },
+    {
+      id: "freehand-to-line",
+      label: "Freehand to line…",
+      keywords: ["freedraw", "simplify", "pen", "polyline", "convert"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const strokes = env.selected(editor.app, selectOpts).filter((el) => el.type === "freedraw" && live2(el));
+        if (!strokes.length) return env.toast("Select a freehand stroke first");
+        const values = await env.form({
+          title: "Freehand to line",
+          submitLabel: "Convert",
+          fields: [{ key: "tolerance", label: "Simplify (px)", type: "number", value: last.get("tolerance") ?? 2, min: 0.1, max: 50, step: 0.1, hint: "Higher keeps fewer points" }]
+        });
+        if (!values) return;
+        const tolerance = Number(values.tolerance);
+        if (!Number.isFinite(tolerance) || tolerance <= 0) return env.toast("Simplify needs a positive number");
+        last.set("tolerance", tolerance);
+        const pairs = strokes.map((el) => [el, freehandToLine(el, tolerance, { newId: env.newId })]).filter(([, line]) => line);
+        if (!pairs.length) return env.toast("Those strokes are too short to convert");
+        write(env, editor, "Freehand to line", { replaced: replaceMap(pairs.map(([el, line]) => [el, [line]])), select: pairs.map(([, line]) => line.id) });
+      }
+    },
+    {
+      id: "line-to-freehand",
+      label: "Line to freehand",
+      keywords: ["freedraw", "resample", "pen", "convert", "curve"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const lines = env.selected(editor.app, selectOpts).filter((el) => el.type === "line" && live2(el));
+        const pairs = lines.map((el) => [el, lineToFreehand(el, { newId: env.newId })]).filter(([, stroke]) => stroke);
+        if (!pairs.length) return env.toast("Select a line first");
+        write(env, editor, "Line to freehand", { replaced: replaceMap(pairs.map(([el, stroke]) => [el, [stroke]])), select: pairs.map(([, stroke]) => stroke.id) });
+      }
+    },
+    {
+      id: "taper-stroke",
+      label: "Taper stroke…",
+      keywords: ["pressure", "brush", "calligraphy", "organic", "thick", "thin", "freedraw"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sources = env.selected(editor.app, selectOpts).filter((el) => (el.type === "freedraw" || isLine(el)) && !el.elbowed);
+        if (!sources.length) return env.toast("Select a line or freehand stroke first");
+        const values = await env.form({
+          title: "Taper stroke",
+          submitLabel: "Apply",
+          fields: [{ key: "profile", label: "Profile", type: "select", value: last.get("profile") ?? "thick-thin", options: PROFILES.map((p) => ({ value: p.id, label: p.label })) }]
+        });
+        if (!values) return;
+        const profile = String(values.profile);
+        if (!PROFILES.some((p) => p.id === profile)) return env.toast("Pick one of the profiles");
+        last.set("profile", profile);
+        const changed = /* @__PURE__ */ new Map();
+        const pairs = [];
+        const select = [];
+        for (const el of sources) {
+          const res = taperStroke(el, profile, { newId: env.newId });
+          if (!res) continue;
+          if (res.patch) {
+            changed.set(el.id, bump3(el, res.patch));
+            select.push(el.id);
+          } else {
+            pairs.push([el, [res.replacement]]);
+            select.push(res.replacement.id);
+          }
+        }
+        if (!select.length) return env.toast("Those strokes are too short to taper");
+        write(env, editor, "Taper stroke", { changed, replaced: replaceMap(pairs), select });
+      }
+    },
+    {
+      id: "even-stroke",
+      label: "Even-width stroke",
+      keywords: ["constant", "pressure", "freedraw", "uniform", "pen"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const patches = env.selected(editor.app, selectOpts).map((el) => [el, evenWidthPatch(el)]).filter(([, p]) => p);
+        if (!patches.length) return env.toast("Select a freehand stroke first");
+        write(env, editor, "Even-width stroke", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+      }
+    },
+    {
+      id: "highlighter",
+      label: "Highlighter stroke",
+      keywords: ["marker", "translucent", "freedraw", "pen", "back"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const patches = env.selected(editor.app, selectOpts).map((el) => [el, highlighterPatch(el)]).filter(([, p]) => p);
+        if (!patches.length) return env.toast("Select a freehand stroke first");
+        const changed = new Map(patches.map(([el, p]) => [el.id, bump3(el, p)]));
+        const ok = write(env, editor, "Highlighter stroke", {
+          changed,
+          select: patches.map(([el]) => el.id),
+          reorder: (next) => [...next.filter((el) => changed.has(el.id)), ...next.filter((el) => !changed.has(el.id))]
+        });
+        if (ok !== false) env.toast("Strokes sent to the back. Where they overlap they darken.");
+      }
+    },
+    {
+      id: "split-ellipse",
+      label: "Split ellipse…",
+      keywords: ["cut", "arc", "slice", "divide", "circle"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, selectOpts);
+        const ellipses = sel.filter((el) => el.type === "ellipse" && live2(el));
+        if (ellipses.length !== 1) return env.toast("Select one ellipse, and the lines that cut it");
+        const values = await env.form({
+          title: "Split ellipse",
+          submitLabel: "Split",
+          fields: [{ key: "close", label: "Close each piece along the cut", type: "checkbox", value: last.get("close") ?? true }]
+        });
+        if (!values) return;
+        const closeAlong = !!values.close;
+        last.set("close", closeAlong);
+        const ellipse = ellipses[0];
+        let cutters = sel.filter((el) => isLine(el));
+        if (!cutters.length) cutters = (env.live?.(editor.app) ?? []).filter((el) => isLine(el));
+        const res = splitEllipse(ellipse, cutters, { closeAlong, newId: env.newId });
+        if (!res.pieces.length) return env.toast("That ellipse has no size");
+        write(env, editor, "Split ellipse", { replaced: replaceMap([[ellipse, res.pieces]]), select: res.pieces.map((p) => p.id) });
+        if (!res.cut) env.toast("No line crosses the ellipse, so it became a line");
+        return void 0;
+      }
+    },
+    {
+      id: "pie-wedge",
+      label: "Pie wedge…",
+      keywords: ["pie", "slice", "sector", "chart", "ellipse", "arc"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, selectOpts);
+        const ellipse = sel.find((el) => el.type === "ellipse" && live2(el));
+        if (sel.length && !ellipse) return env.toast("Select an ellipse, or clear the selection");
+        const values = await env.form({
+          title: "Pie wedge",
+          submitLabel: "Create",
+          fields: [
+            { key: "start", label: "Start angle (degrees)", type: "number", value: last.get("start") ?? 0, min: -360, max: 360, step: 1, hint: "0 is to the right, clockwise" },
+            { key: "sweep", label: "Sweep (degrees)", type: "number", value: last.get("sweep") ?? 90, min: 1, max: 359, step: 1 }
+          ]
+        });
+        if (!values) return;
+        const start = Number(values.start);
+        const sweep = Number(values.sweep);
+        if (!Number.isFinite(start) || !Number.isFinite(sweep) || sweep < 1 || sweep > 359) return env.toast("Sweep needs a number from 1 to 359");
+        last.set("start", start);
+        last.set("sweep", sweep);
+        let source = ellipse;
+        if (!source) {
+          const c = env.center(editor.app);
+          source = newElement("ellipse", { x: c.x - 100, y: c.y - 100, width: 200, height: 200, backgroundColor: "#a5d8ff", fillStyle: "solid" }, { newId: env.newId });
+        }
+        const wedge = pieWedge(source, start, sweep, { newId: env.newId });
+        if (!wedge) return env.toast("That ellipse has no size");
+        if (ellipse) write(env, editor, "Pie wedge", { replaced: replaceMap([[ellipse, [wedge]]]), select: [wedge.id] });
+        else env.insert(editor, "Pie wedge", [wedge]);
+        return void 0;
+      }
+    },
+    {
+      id: "fill-open-line",
+      label: "Fill open line…",
+      keywords: ["shadow", "hachure", "shade", "area", "arc"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const open6 = env.selected(editor.app, selectOpts).filter((el) => isOpenStroke(el) && el.points.length >= 3);
+        if (!open6.length) return env.toast("Select an open line first");
+        const values = await env.form({
+          title: "Fill open line",
+          submitLabel: "Fill",
+          fields: [
+            { key: "color", label: "Fill colour", type: "color", value: last.get("color") ?? "#696969" },
+            { key: "fillStyle", label: "Fill style", type: "select", value: last.get("fillStyle") ?? "hachure", options: FILL_STYLES },
+            { key: "inherit", label: "Use the line's stroke width", type: "checkbox", value: last.get("inherit") ?? true },
+            { key: "group", label: "Group with the line", type: "checkbox", value: last.get("group") ?? true }
+          ]
+        });
+        if (!values) return;
+        const fillStyle = String(values.fillStyle);
+        if (!FILL_STYLES.some((f) => f.value === fillStyle)) return env.toast("Pick a fill style");
+        const color = /^#[0-9a-fA-F]{6}$/.test(String(values.color)) ? String(values.color) : "#696969";
+        for (const [k, v] of Object.entries({ color, fillStyle, inherit: !!values.inherit, group: !!values.group })) last.set(k, v);
+        const pairs = open6.map((el) => {
+          const groupId = values.group ? env.newId() : null;
+          return [el, shadowFor(el, { color, fillStyle, inheritWidth: !!values.inherit, groupId, newId: env.newId }), groupId];
+        }).filter(([, shadow]) => shadow);
+        if (!pairs.length) return env.toast("Select an open line first");
+        const expanded = new Map(pairs.map(([el, shadow, groupId]) => [el.id, [shadow, groupId ? bump3(el, { groupIds: [...el.groupIds || [], groupId] }) : el]]));
+        write(env, editor, "Fill open line", { expanded, select: pairs.flatMap(([el, shadow]) => [shadow.id, el.id]) });
+        return void 0;
+      }
+    }
+  ];
+}
+
+// src/packs/spacing.js
+var spacing_exports = {};
+__export(spacing_exports, {
+  commands: () => commands6,
+  group: () => group6,
+  id: () => id6
+});
+
+// src/model/spacing-tools.js
+var EPS3 = 1e-6;
+var fin2 = (v) => typeof v === "number" && Number.isFinite(v);
+var turned = (el) => Math.abs(Number(el.angle) || 0) > 1e-9;
+var isBoundText = (el) => el.type === "text" && !!el.containerId;
+var unitLocked = (unit) => unit.elements.some((el) => el.locked);
+function loneLinear(unit) {
+  const linear = new Set(unit.elements.filter(isLinear2).map((el) => el.id));
+  if (!linear.size) return false;
+  return unit.elements.every((el) => isLinear2(el) || el.type === "text" && linear.has(el.containerId));
+}
+var spacingUnits = (elements, ids) => selectionUnits(elements, ids).filter((u) => !unitLocked(u) && !loneLinear(u));
+var movableUnits = (elements, ids) => selectionUnits(elements, ids).filter((u) => !unitLocked(u));
+function selectionIds(elements, ids) {
+  return movableUnits(elements, ids).flatMap((u) => u.elements.filter((el) => !isBoundText(el)).map((el) => el.id));
+}
+function finiteOnly(map) {
+  for (const [id9, el] of map) {
+    const nums = [el.x, el.y, el.width, el.height];
+    if (nums.some((v) => !fin2(v)) || Array.isArray(el.points) && el.points.some((p) => !fin2(p[0]) || !fin2(p[1]))) map.delete(id9);
+  }
+  return map.size ? map : null;
+}
+function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edges", value = 40 } = {}) {
+  const gap = Number(value);
+  if (!fin2(gap)) return null;
+  const units = spacingUnits(elements, ids);
+  if (units.length < 2) return null;
+  const row = direction !== "column";
+  const edges = measure3 !== "centres";
+  const lo = (b) => row ? b.minX : b.minY;
+  const hi = (b) => row ? b.maxX : b.maxY;
+  const mid = (b) => row ? b.cx : b.cy;
+  const sorted = [...units].sort((a, b) => lo(a.bounds) - lo(b.bounds));
+  const out = /* @__PURE__ */ new Map();
+  let prevHi = hi(sorted[0].bounds);
+  let prevMid = mid(sorted[0].bounds);
+  for (let i = 1; i < sorted.length; i++) {
+    const u = sorted[i];
+    const d = edges ? prevHi + gap - lo(u.bounds) : prevMid + gap - mid(u.bounds);
+    if (Math.abs(d) > 1e-9) for (const [id9, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id9, el);
+    prevHi = hi(u.bounds) + d;
+    prevMid = mid(u.bounds) + d;
+  }
+  return finiteOnly(out);
+}
+function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
+  const step = Number(value);
+  if (!fin2(step)) return null;
+  const units = spacingUnits(elements, ids);
+  if (units.length < 2) return null;
+  const horizontal = edge === "left" || edge === "right";
+  const pick3 = (b) => edge === "left" ? b.minX : edge === "right" ? b.maxX : edge === "top" ? b.minY : b.maxY;
+  const anchor = pick3(units[0].bounds);
+  const out = /* @__PURE__ */ new Map();
+  for (let i = 1; i < units.length; i++) {
+    const d = anchor + step * i - pick3(units[i].bounds);
+    if (Math.abs(d) > 1e-9) for (const [id9, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id9, el);
+  }
+  return finiteOnly(out);
+}
+function stretchUnits(elements, ids, { dimension = "height", keepText = true } = {}) {
+  const vertical = dimension !== "width";
+  const units = spacingUnits(elements, ids);
+  if (units.length < 2) return null;
+  const size = (b) => vertical ? b.height : b.width;
+  const target = Math.max(...units.map((u) => size(u.bounds)));
+  const out = /* @__PURE__ */ new Map();
+  for (const u of units) {
+    const slack = target - size(u.bounds);
+    if (!(slack > EPS3)) continue;
+    const boxes = u.elements.filter((el) => isContainer(el) && !turned(el) && fin2(el.x) && fin2(el.y) && fin2(el.width) && fin2(el.height));
+    if (!boxes.length) continue;
+    const start = (el) => vertical ? el.y : el.x;
+    const end = (el) => start(el) + (vertical ? el.height : el.width);
+    const bands = [];
+    for (const el of [...boxes].sort((a, b) => start(a) - start(b))) {
+      const last3 = bands[bands.length - 1];
+      if (last3 && start(el) < last3.end - EPS3) {
+        last3.items.push(el);
+        last3.end = Math.max(last3.end, end(el));
+      } else bands.push({ items: [el], end: end(el) });
+    }
+    const per = slack / bands.length;
+    bands.forEach((band, j) => {
+      const shift = per * j;
+      for (const el of band.items) {
+        const grown = bump3(el, vertical ? { y: el.y + shift, height: el.height + per } : { x: el.x + shift, width: el.width + per });
+        out.set(el.id, grown);
+        for (const text of u.elements) {
+          if (text.type !== "text" || text.containerId !== el.id) continue;
+          const pos = keepText ? repositionBoundText(grown, text) : { x: text.x + (vertical ? 0 : shift), y: text.y + (vertical ? shift : 0) };
+          out.set(text.id, bump3(text, pos));
+        }
+      }
+    });
+  }
+  return finiteOnly(out);
+}
+var SHAPE_LABELS = Object.freeze({ rectangle: "Rectangles", diamond: "Diamonds", ellipse: "Ellipses" });
+var pickedShapes = (elements, ids) => {
+  const set = new Set(ids || []);
+  return liveElements(elements).filter((el) => set.has(el.id) && isContainer(el) && !el.locked && fin2(el.width) && fin2(el.height));
+};
+function shapeTypes(elements, ids) {
+  const shapes = pickedShapes(elements, ids);
+  return Object.keys(SHAPE_LABELS).map((type) => ({ type, count: shapes.filter((el) => el.type === type).length })).filter((t) => t.count > 0);
+}
+function sameSize(elements, ids, { type, anchor = "topleft" } = {}) {
+  const types = shapeTypes(elements, ids);
+  const chosen = type ?? (types.length === 1 ? types[0].type : null);
+  if (!chosen) return null;
+  const shapes = pickedShapes(elements, ids).filter((el) => el.type === chosen);
+  if (shapes.length < 2) return null;
+  const W = Math.max(...shapes.map((el) => el.width));
+  const H = Math.max(...shapes.map((el) => el.height));
+  const centre = anchor === "centre";
+  const texts = liveElements(elements).filter((el) => isBoundText(el));
+  const out = /* @__PURE__ */ new Map();
+  for (const el of shapes) {
+    if (Math.abs(el.width - W) < 1e-9 && Math.abs(el.height - H) < 1e-9) continue;
+    const grown = bump3(el, { width: W, height: H, x: centre ? el.x - (W - el.width) / 2 : el.x, y: centre ? el.y - (H - el.height) / 2 : el.y });
+    out.set(el.id, grown);
+    const text = texts.find((t) => t.containerId === el.id);
+    if (text) out.set(text.id, bump3(text, repositionBoundText(grown, text)));
+  }
+  return finiteOnly(out);
+}
+var round2 = (v) => Math.round(v * 100) / 100;
+function selectionBox(elements, ids) {
+  const units = movableUnits(elements, ids);
+  const b = commonBounds(units.flatMap((u) => u.elements));
+  if (!b) return null;
+  return { x: round2(b[0]), y: round2(b[1]), width: round2(b[2] - b[0]), height: round2(b[3] - b[1]), units: units.length };
+}
+function placeElement(el, b, m) {
+  const mapX = (v) => m.x + (v - b.minX) * m.sx;
+  const mapY = (v) => m.y + (v - b.minY) * m.sy;
+  if (isLinear2(el) || el.type === "freedraw") {
+    const points = (el.points || []).map(([px, py]) => [px * m.sx, py * m.sy]);
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    return { x: mapX(el.x), y: mapY(el.y), points, width: xs.length ? Math.max(...xs) - Math.min(...xs) : el.width, height: ys.length ? Math.max(...ys) - Math.min(...ys) : el.height };
+  }
+  if (el.type === "text" || turned(el)) {
+    const cx = mapX(el.x + el.width / 2);
+    const cy = mapY(el.y + el.height / 2);
+    return { x: cx - el.width / 2, y: cy - el.height / 2 };
+  }
+  return { x: mapX(el.x), y: mapY(el.y), width: el.width * m.sx, height: el.height * m.sy };
+}
+function setBox(elements, ids, want = {}) {
+  const given = ["x", "y", "width", "height"].filter((k) => want[k] !== void 0 && want[k] !== null);
+  if (!given.length || given.some((k) => !fin2(want[k]))) return null;
+  if (given.includes("width") && want.width <= 0 || given.includes("height") && want.height <= 0) return null;
+  const units = movableUnits(elements, ids);
+  if (!units.length) return null;
+  const out = /* @__PURE__ */ new Map();
+  for (const u of units) {
+    const b = u.bounds;
+    const resizable = u.elements.some((el) => !isBoundText(el) && el.type !== "text" && !turned(el));
+    const m = {
+      x: want.x ?? b.minX,
+      y: want.y ?? b.minY,
+      sx: resizable && want.width !== void 0 && b.width > EPS3 ? want.width / b.width : 1,
+      sy: resizable && want.height !== void 0 && b.height > EPS3 ? want.height / b.height : 1
+    };
+    const moved = /* @__PURE__ */ new Map();
+    for (const el of u.elements) {
+      if (isBoundText(el)) continue;
+      moved.set(el.id, bump3(el, placeElement(el, b, m)));
+    }
+    for (const el of u.elements) {
+      if (!isBoundText(el)) continue;
+      const parent = moved.get(el.containerId);
+      if (parent && isContainer(parent)) moved.set(el.id, bump3(el, repositionBoundText(parent, el)));
+      else moved.set(el.id, bump3(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
+    }
+    for (const [id9, el] of moved) out.set(id9, el);
+  }
+  for (const [id9, el] of [...out]) {
+    const before = elements.find((e) => e.id === id9);
+    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id9);
+  }
+  return finiteOnly(out);
+}
+var clampPadding = (v) => fin2(Number(v)) ? Math.min(1e3, Math.max(0, Number(v))) : null;
+function wrapRect(bounds, { shape = "rectangle", padding = 24 } = {}) {
+  const [x1, y1, x2, y2] = bounds;
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  let hw = (x2 - x1) / 2 + padding;
+  let hh = (y2 - y1) / 2 + padding;
+  if (shape === "ellipse") {
+    hw = (x2 - x1) / 2 * Math.SQRT2 + padding;
+    hh = (y2 - y1) / 2 * Math.SQRT2 + padding;
+  }
+  hw = Math.max(hw, 0.5);
+  hh = Math.max(hh, 0.5);
+  return { x: cx - hw, y: cy - hh, width: hw * 2, height: hh * 2 };
+}
+function makeBox(bounds, { shape, padding, rounded, groupIds, newId }) {
+  const rect = wrapRect(bounds, { shape, padding });
+  const { strokeColor, fillStyle, strokeWidth, roughness } = DEFAULT_STYLE;
+  return newElement(shape, {
+    ...rect,
+    strokeColor,
+    fillStyle,
+    strokeWidth,
+    roughness,
+    backgroundColor: "transparent",
+    groupIds,
+    ...shape === "rectangle" ? { roundness: rounded ? { type: 3 } : null } : {}
+  }, { newId });
+}
+var withGroup = (els, groupId) => new Map(els.map((el) => [el.id, bump3(el, { groupIds: [...el.groupIds || [], groupId] })]));
+function boxAround(elements, ids, { shape = "rectangle", padding = 24, rounded = true, newId } = {}) {
+  const pad2 = clampPadding(padding);
+  if (pad2 === null || typeof newId !== "function") return null;
+  const els = movableUnits(elements, ids).flatMap((u) => u.elements);
+  const bounds = commonBounds(els);
+  if (!bounds || bounds.some((v) => !fin2(v))) return null;
+  const groupId = `g${newId()}`;
+  const box = makeBox(bounds, { shape, padding: pad2, rounded, groupIds: [groupId], newId });
+  return { changed: withGroup(els, groupId), added: [box], ids: els.map((el) => el.id) };
+}
+function boxEach(elements, ids, { padding = 24, rounded = true, newId } = {}) {
+  const pad2 = clampPadding(padding);
+  if (pad2 === null || typeof newId !== "function") return null;
+  const units = spacingUnits(elements, ids);
+  if (!units.length) return null;
+  const changed = /* @__PURE__ */ new Map();
+  const added = [];
+  for (const u of units) {
+    const b = u.bounds;
+    const groupId = `g${newId()}`;
+    added.push(makeBox([b.minX, b.minY, b.maxX, b.maxY], { shape: "rectangle", padding: pad2, rounded, groupIds: [groupId], newId }));
+    for (const [id9, el] of withGroup(u.elements, groupId)) changed.set(id9, el);
+  }
+  if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin2(v)))) return null;
+  return { changed, added, ids: units.flatMap((u) => u.ids) };
+}
+function withBoxes(current8, plan) {
+  const next = replaceById(current8, plan.changed);
+  const set = new Set(plan.ids);
+  const at = next.findIndex((el) => set.has(el.id));
+  if (at < 0) return [...next, ...plan.added];
+  return [...next.slice(0, at), ...plan.added, ...next.slice(at)];
+}
+
+// src/packs/spacing.js
+var id6 = "spacing";
+var group6 = "Arrange";
+var memory = /* @__PURE__ */ new Map();
+var last2 = (key, fallback) => ({ ...fallback, ...memory.get(key) ?? {} });
+var MANY = "Select two or more shapes or groups first";
+function commands6(env) {
+  const start = () => {
+    const editor = env.need();
+    return editor ? { editor, app: editor.app } : null;
+  };
+  const write2 = (editor, app, label, changes, ids) => env.apply(editor, label, (current8) => replaceById(current8, changes), { select: selectionIds(env.all(app), ids) });
+  const badNumber = (label) => env.toast(`${label} needs a number`);
+  return [
+    {
+      id: "space-evenly",
+      label: "Space evenly…",
+      keywords: ["gap", "distribute", "row", "column", "distance", "centres", "spacing"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        if (spacingUnits(env.all(ctx.app), ids).length < 2) return env.toast(MANY);
+        const prev = last2("space", { direction: "row", measure: "edges", value: 40 });
+        const values = await env.form({
+          title: "Space evenly",
+          submitLabel: "Space",
+          fields: [
+            { key: "direction", label: "Direction", type: "select", value: prev.direction, options: [{ value: "row", label: "Row" }, { value: "column", label: "Column" }] },
+            { key: "measure", label: "Measure", type: "select", value: prev.measure, options: [{ value: "edges", label: "Gap between edges" }, { value: "centres", label: "Distance between centres" }] },
+            { key: "value", label: "Value (px)", type: "number", value: prev.value, min: -5e3, max: 5e3 }
+          ]
+        });
+        if (!values) return;
+        const value = Number(values.value);
+        if (!Number.isFinite(value)) return badNumber("Value");
+        memory.set("space", { direction: values.direction, measure: values.measure, value });
+        const changes = spaceUnits(env.all(ctx.app), ids, { direction: values.direction, measure: values.measure, value });
+        if (!changes) return env.toast("Nothing to move");
+        write2(ctx.editor, ctx.app, "Space evenly", changes, ids);
+      }
+    },
+    {
+      id: "inner-gap",
+      label: "Set inner gap…",
+      keywords: ["offset", "cascade", "stagger", "edge", "inset"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        if (spacingUnits(env.all(ctx.app), ids).length < 2) return env.toast(MANY);
+        const prev = last2("inner", { edge: "left", value: 10 });
+        const values = await env.form({
+          title: "Set inner gap",
+          submitLabel: "Apply",
+          fields: [
+            { key: "edge", label: "From the first one's edge", type: "select", value: prev.edge, options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }] },
+            { key: "value", label: "Gap per step (px)", type: "number", value: prev.value, min: -5e3, max: 5e3 }
+          ]
+        });
+        if (!values) return;
+        const value = Number(values.value);
+        if (!Number.isFinite(value)) return badNumber("Gap");
+        memory.set("inner", { edge: values.edge, value });
+        const changes = innerGap(env.all(ctx.app), ids, { edge: values.edge, value });
+        if (!changes) return env.toast("Nothing to move");
+        write2(ctx.editor, ctx.app, "Set inner gap", changes, ids);
+      }
+    },
+    {
+      id: "stretch",
+      label: "Stretch to match…",
+      keywords: ["height", "width", "expand", "grow", "match", "tallest", "widest"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        if (spacingUnits(env.all(ctx.app), ids).length < 2) return env.toast(MANY);
+        const prev = last2("stretch", { dimension: "height", keepText: true });
+        const values = await env.form({
+          title: "Stretch to match",
+          submitLabel: "Stretch",
+          fields: [
+            { key: "dimension", label: "Match the largest", type: "select", value: prev.dimension, options: [{ value: "height", label: "Height" }, { value: "width", label: "Width" }] },
+            { key: "keepText", label: "Keep text centred", type: "checkbox", value: prev.keepText }
+          ]
+        });
+        if (!values) return;
+        memory.set("stretch", { dimension: values.dimension, keepText: !!values.keepText });
+        const changes = stretchUnits(env.all(ctx.app), ids, { dimension: values.dimension, keepText: !!values.keepText });
+        if (!changes) return env.toast("Nothing to stretch");
+        write2(ctx.editor, ctx.app, "Stretch to match", changes, ids);
+      }
+    },
+    {
+      id: "same-size",
+      label: "Same size…",
+      keywords: ["equal", "uniform", "largest", "match", "shapes"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        const types = shapeTypes(env.all(ctx.app), ids);
+        if (!types.some((t) => t.count >= 2)) return env.toast("Select two or more shapes of one kind first");
+        const prev = last2("same", { type: "", anchor: "topleft" });
+        const usable2 = types.filter((t) => t.count >= 2);
+        const fields = [];
+        if (usable2.length > 1) {
+          fields.push({
+            key: "type",
+            label: "Shape kind",
+            type: "select",
+            value: usable2.some((t) => t.type === prev.type) ? prev.type : usable2[0].type,
+            options: usable2.map((t) => ({ value: t.type, label: `${SHAPE_LABELS[t.type]} (${t.count})` }))
+          });
+        }
+        fields.push({ key: "anchor", label: "Keep fixed", type: "select", value: prev.anchor, options: [{ value: "topleft", label: "Top-left corner" }, { value: "centre", label: "Centre" }] });
+        const values = await env.form({ title: "Same size", submitLabel: "Resize", fields });
+        if (!values) return;
+        const type = values.type ?? usable2[0].type;
+        memory.set("same", { type, anchor: values.anchor });
+        const changes = sameSize(env.all(ctx.app), ids, { type, anchor: values.anchor });
+        if (!changes) return env.toast("Those shapes are already the same size");
+        env.apply(ctx.editor, "Same size", (current8) => replaceById(current8, changes), { select: ids });
+      }
+    },
+    {
+      id: "position-size",
+      label: "Position and size…",
+      keywords: ["x", "y", "width", "height", "coordinates", "dimensions", "exact"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        const box = selectionBox(env.all(ctx.app), ids);
+        if (!box) return env.toast("Select something first");
+        const fields = [
+          { key: "x", label: "X", type: "number", value: box.x, hint: box.units > 1 ? "Several selected: each one is set to the values you change" : void 0 },
+          { key: "y", label: "Y", type: "number", value: box.y },
+          { key: "width", label: "Width", type: "number", value: box.width, min: 1 },
+          { key: "height", label: "Height", type: "number", value: box.height, min: 1 }
+        ];
+        const values = await env.form({ title: "Position and size", submitLabel: "Apply", fields });
+        if (!values) return;
+        const want = {};
+        for (const key of ["x", "y", "width", "height"]) {
+          const v = Number(values[key]);
+          if (!Number.isFinite(v)) return badNumber(key === "x" || key === "y" ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1));
+          if (Math.abs(v - box[key]) > 1e-9) want[key] = v;
+        }
+        if (!Object.keys(want).length) return env.toast("Nothing changed");
+        if (want.width !== void 0 && want.width <= 0 || want.height !== void 0 && want.height <= 0) return env.toast("Width and height must be above 0");
+        const changes = setBox(env.all(ctx.app), ids, want);
+        if (!changes) return env.toast("Nothing to change");
+        write2(ctx.editor, ctx.app, "Position and size", changes, ids);
+      }
+    },
+    {
+      id: "box-padding",
+      label: "Box with padding…",
+      keywords: ["rectangle", "frame", "around", "surround", "outline", "border"],
+      run: () => aroundCommand({ key: "box", shape: "rectangle", title: "Box with padding", undo: "Box with padding", rounded: true })
+    },
+    {
+      id: "ellipse-around",
+      label: "Ellipse around…",
+      keywords: ["oval", "circle", "around", "surround", "outline", "border"],
+      run: () => aroundCommand({ key: "ellipse", shape: "ellipse", title: "Ellipse around", undo: "Ellipse around", rounded: false })
+    },
+    {
+      id: "box-each",
+      label: "Box each group…",
+      keywords: ["rectangle", "frame", "each", "every", "groups", "around"],
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const ids = env.selectedIds(ctx.app);
+        if (!spacingUnits(env.all(ctx.app), ids).length) return env.toast("Select shapes or groups to box first");
+        const prev = last2("each", { padding: 24, rounded: true });
+        const values = await env.form({
+          title: "Box each group",
+          submitLabel: "Box",
+          fields: [
+            { key: "padding", label: "Padding (px)", type: "number", value: prev.padding, min: 0, max: 1e3 },
+            { key: "rounded", label: "Rounded corners", type: "checkbox", value: prev.rounded }
+          ]
+        });
+        if (!values) return;
+        const padding = clampPadding(values.padding);
+        if (padding === null) return badNumber("Padding");
+        memory.set("each", { padding, rounded: !!values.rounded });
+        const plan = boxEach(env.all(ctx.app), ids, { padding, rounded: !!values.rounded, newId: env.newId });
+        if (!plan) return env.toast("Nothing to box");
+        env.apply(ctx.editor, "Box each group", (current8) => withBoxes(current8, plan), { select: plan.added.map((el) => el.id) });
+      }
+    }
+  ];
+  async function aroundCommand({ key, shape, title, undo, rounded }) {
+    const ctx = start();
+    if (!ctx) return;
+    const ids = env.selectedIds(ctx.app);
+    if (!movableUnits(env.all(ctx.app), ids).length) return env.toast("Select something to put it around first");
+    const prev = last2(key, { padding: 24, rounded: true });
+    const fields = [{ key: "padding", label: "Padding (px)", type: "number", value: prev.padding, min: 0, max: 1e3 }];
+    if (rounded) fields.push({ key: "rounded", label: "Rounded corners", type: "checkbox", value: prev.rounded });
+    const values = await env.form({ title, submitLabel: "Add", fields });
+    if (!values) return;
+    const padding = clampPadding(values.padding);
+    if (padding === null) return badNumber("Padding");
+    memory.set(key, { padding, rounded: rounded ? !!values.rounded : prev.rounded });
+    const plan = boxAround(env.all(ctx.app), ids, { shape, padding, rounded: rounded ? !!values.rounded : false, newId: env.newId });
+    if (!plan) return env.toast("Nothing to put it around");
+    env.apply(ctx.editor, undo, (current8) => withBoxes(current8, plan), { select: plan.added.map((el) => el.id) });
+  }
+}
+
+// src/packs/style.js
+var style_exports = {};
+__export(style_exports, {
+  commands: () => commands7,
+  group: () => group7,
+  id: () => id7
+});
+
+// src/model/style-tools.js
+var NAMES = {
+  black: "000000",
+  silver: "c0c0c0",
+  gray: "808080",
+  grey: "808080",
+  white: "ffffff",
+  maroon: "800000",
+  red: "ff0000",
+  purple: "800080",
+  fuchsia: "ff00ff",
+  green: "008000",
+  lime: "00ff00",
+  olive: "808000",
+  yellow: "ffff00",
+  navy: "000080",
+  blue: "0000ff",
+  teal: "008080",
+  aqua: "00ffff",
+  orange: "ffa500"
+};
+var clamp2 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var hex2 = (n) => clamp2(Math.round(n), 0, 255).toString(16).padStart(2, "0");
+function parseColor2(input) {
+  if (typeof input !== "string") return null;
+  let s = input.trim().toLowerCase();
+  if (!s || s === "transparent") return null;
+  if (NAMES[s]) s = `#${NAMES[s]}`;
+  const m = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s);
+  if (!m) return null;
+  let h = m[1];
+  if (h.length <= 4) h = [...h].map((c) => c + c).join("");
+  const n = (i) => parseInt(h.slice(i, i + 2), 16);
+  return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
+}
+function formatColor({ r, g, b, a = 1 }) {
+  const base2 = `#${hex2(r)}${hex2(g)}${hex2(b)}`;
+  const alpha = Math.round(clamp2(Number.isFinite(a) ? a : 1, 0, 1) * 255);
+  return alpha >= 255 ? base2 : `${base2}${hex2(alpha)}`;
+}
+function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l: l * 100 };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h;
+  if (max === rn) h = (gn - bn) / d % 6;
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: s * 100, l: l * 100 };
+}
+function hslToRgb(h, s, l) {
+  const sn = clamp2(s, 0, 100) / 100;
+  const ln = clamp2(l, 0, 100) / 100;
+  const hn = (h % 360 + 360) % 360 / 60;
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const x = c * (1 - Math.abs(hn % 2 - 1));
+  const [r1, g1, b1] = hn < 1 ? [c, x, 0] : hn < 2 ? [x, c, 0] : hn < 3 ? [0, c, x] : hn < 4 ? [0, x, c] : hn < 5 ? [x, 0, c] : [c, 0, x];
+  const m = ln - c / 2;
+  return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
+}
+function mapColor(color, fn) {
+  try {
+    const rgb = parseColor2(color);
+    if (!rgb) return color;
+    const next = fn({ ...rgbToHsl(rgb.r, rgb.g, rgb.b), a: rgb.a });
+    if (![next?.h, next?.s, next?.l].every(Number.isFinite)) return color;
+    const out = hslToRgb(next.h, next.s, next.l);
+    return formatColor({ ...out, a: Number.isFinite(next.a) ? next.a : rgb.a });
+  } catch {
+    return color;
+  }
+}
+function scaleToward(value, p) {
+  const v = Number.isFinite(value) ? value : 0;
+  const q = clamp2(Number.isFinite(p) ? p : 0, -100, 100);
+  return q >= 0 ? v + (100 - v) * q / 100 : v * (1 + q / 100);
+}
+var shiftColor = (color, { hue = 0, saturation = 0, lightness = 0 } = {}) => mapColor(color, (c) => ({ ...c, h: c.h + (Number(hue) || 0), s: scaleToward(c.s, saturation), l: scaleToward(c.l, lightness) }));
+var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp2(c.l + delta, 0, 100) }));
+var invertColor = (color) => mapColor(color, (c) => ({ ...c, l: 100 - c.l }));
+function withAlpha(color, alphaPercent) {
+  const rgb = parseColor2(color);
+  if (!rgb || !Number.isFinite(alphaPercent)) return color;
+  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp2(alphaPercent, 0, 100) / 100 });
+}
+function cleanPatch(el, patch) {
+  if (!patch) return null;
+  const out = {};
+  const sameColour = (a, b) => {
+    const pa = parseColor2(a);
+    const pb = parseColor2(b);
+    return !!pa && !!pb && formatColor(pa) === formatColor(pb);
+  };
+  for (const [k, v] of Object.entries(patch)) {
+    if (JSON.stringify(el?.[k] ?? null) === JSON.stringify(v ?? null)) continue;
+    if ((k === "strokeColor" || k === "backgroundColor") && sameColour(el?.[k], v)) continue;
+    out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+var colourable = (el) => el && el.type !== "image";
+function adjustPatch(el, { target = "both", hue = 0, saturation = 0, lightness = 0, opacity = 0 } = {}) {
+  if (!el || el.locked || el.isDeleted) return null;
+  const patch = {};
+  const tweak = { hue, saturation, lightness };
+  if (colourable(el)) {
+    if (target === "stroke" || target === "both") patch.strokeColor = shiftColor(el.strokeColor, tweak);
+    if (target === "background" || target === "both") patch.backgroundColor = shiftColor(el.backgroundColor, tweak);
+  }
+  const p = Number(opacity) || 0;
+  if (p) patch.opacity = clamp2(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
+  return cleanPatch(el, patch);
+}
+function stepPatch(el, which, delta) {
+  if (!colourable(el) || el.locked || el.isDeleted) return null;
+  const key = which === "stroke" ? "strokeColor" : "backgroundColor";
+  return cleanPatch(el, { [key]: stepLightness(el[key], delta) });
+}
+function fillOpacityPatch(el, alphaPercent) {
+  if (!colourable(el) || el.locked || el.isDeleted) return null;
+  return cleanPatch(el, { backgroundColor: withAlpha(el.backgroundColor, alphaPercent) });
+}
+function invertPatch(el) {
+  if (!colourable(el) || el.locked || el.isDeleted) return null;
+  return cleanPatch(el, { strokeColor: invertColor(el.strokeColor), backgroundColor: invertColor(el.backgroundColor) });
+}
+var STROKE_MIN = 0.25;
+var STROKE_MAX = 40;
+function strokeWidthPatch(el, width) {
+  if (!el || el.locked || el.isDeleted || el.type === "text" || el.type === "image") return null;
+  if (!Number.isFinite(width)) return null;
+  return cleanPatch(el, { strokeWidth: clamp2(width, STROKE_MIN, STROKE_MAX) });
+}
+var FILL_STYLES2 = [
+  { id: "hachure", label: "Hachure" },
+  { id: "cross-hatch", label: "Cross-hatch" },
+  { id: "solid", label: "Solid" },
+  { id: "zigzag", label: "Zigzag" },
+  { id: "dots", label: "Dots" },
+  { id: "dashed", label: "Dashed" },
+  { id: "zigzag-line", label: "Zigzag line" }
+];
+var SKETCHINESS = [
+  { id: "0", label: "Architect", value: 0 },
+  { id: "1", label: "Artist", value: 1 },
+  { id: "2", label: "Cartoonist", value: 2 },
+  { id: "3", label: "Extra wobbly", value: 3 }
+];
+var drawn = (el) => el && !el.locked && !el.isDeleted && el.type !== "text" && el.type !== "image";
+function fillStylePatch(el, style) {
+  if (!drawn(el) || !FILL_STYLES2.some((s) => s.id === style)) return null;
+  return cleanPatch(el, { fillStyle: style });
+}
+function roughnessPatch(el, value) {
+  if (!drawn(el) || !Number.isFinite(value)) return null;
+  return cleanPatch(el, { roughness: clamp2(Math.round(value), 0, 3) });
+}
+var BOX_CHOICES = [
+  { id: "rectangle", label: "Rectangle" },
+  { id: "diamond", label: "Diamond" },
+  { id: "ellipse", label: "Ellipse" }
+];
+var LINE_CHOICES = [
+  { id: "line", label: "Line" },
+  { id: "arrow", label: "Arrow" },
+  { id: "sharp", label: "Sharp" },
+  { id: "curved", label: "Curved" }
+];
+var switchable = (el) => el && !el.locked && !el.isDeleted;
+var plainLinear = (el) => isLinear2(el) && !el.elbowed;
+function shapeChoices(elements) {
+  const list = (elements || []).filter(switchable);
+  const out = [];
+  if (list.some(isContainer)) out.push(...BOX_CHOICES);
+  if (list.some(plainLinear)) out.push(...LINE_CHOICES);
+  return out;
+}
+function shapePatch(el, choice) {
+  if (!switchable(el)) return null;
+  if (BOX_CHOICES.some((c) => c.id === choice)) {
+    if (!isContainer(el) || el.type === choice) return null;
+    const rounded = el.roundness != null;
+    const roundness = choice === "rectangle" ? rounded ? { type: 3 } : null : choice === "diamond" ? rounded ? { type: 2 } : null : null;
+    return { type: choice, roundness };
+  }
+  if (!plainLinear(el)) return null;
+  if (choice === "line") return el.type === "line" ? null : { type: "line", startArrowhead: null, endArrowhead: null };
+  if (choice === "arrow") return el.type === "arrow" ? null : { type: "arrow", startArrowhead: el.startArrowhead ?? null, endArrowhead: el.endArrowhead ?? "arrow" };
+  if (choice === "sharp") return el.roundness == null ? null : { roundness: null };
+  if (choice === "curved") return el.roundness?.type === 2 ? null : { roundness: { type: 2 } };
+  return null;
+}
+function labelPatch(container, text) {
+  if (!container || !text) return null;
+  const pos = repositionBoundText(container, text);
+  let { x, y } = pos;
+  if (container.angle) {
+    const ccx = (container.x || 0) + (container.width || 0) / 2;
+    const ccy = (container.y || 0) + (container.height || 0) / 2;
+    const tx = x + (text.width || 0) / 2 - ccx;
+    const ty = y + (text.height || 0) / 2 - ccy;
+    const cos = Math.cos(container.angle);
+    const sin = Math.sin(container.angle);
+    x = ccx + tx * cos - ty * sin - (text.width || 0) / 2;
+    y = ccy + tx * sin + ty * cos - (text.height || 0) / 2;
+  }
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x, y };
+}
+var MARKER = { padding: 30, width: 400, height: 300, color: "#868e96", fontSize: 16, lineHeight: 1.25, gap: 6 };
+function markerFrame(selection, { newId, measure: measure3, center } = {}) {
+  const bounds = commonBounds(liveElements(selection || []));
+  let x;
+  let y;
+  let width;
+  let height;
+  if (bounds) {
+    x = bounds[0] - MARKER.padding;
+    y = bounds[1] - MARKER.padding;
+    width = bounds[2] - bounds[0] + MARKER.padding * 2;
+    height = bounds[3] - bounds[1] + MARKER.padding * 2;
+  } else {
+    width = MARKER.width;
+    height = MARKER.height;
+    x = (center?.x ?? 0) - width / 2;
+    y = (center?.y ?? 0) - height / 2;
+  }
+  const textWidth = Number(measure3?.("Marker", MARKER.fontSize));
+  const textHeight = MARKER.fontSize * MARKER.lineHeight;
+  if (![x, y, width, height, textWidth].every(Number.isFinite)) return null;
+  const groupId = String(newId());
+  const rect = newElement("rectangle", {
+    x,
+    y,
+    width,
+    height,
+    strokeColor: MARKER.color,
+    strokeWidth: 2,
+    strokeStyle: "dashed",
+    backgroundColor: "transparent",
+    roughness: 0,
+    roundness: null,
+    locked: false,
+    groupIds: [groupId],
+    customData: { plexusMarker: true }
+  }, { newId });
+  const text = newElement("text", {
+    x,
+    y: y - textHeight - MARKER.gap,
+    width: textWidth,
+    height: textHeight,
+    text: "Marker",
+    fontSize: MARKER.fontSize,
+    strokeColor: MARKER.color,
+    textAlign: "left",
+    verticalAlign: "top",
+    groupIds: [groupId],
+    lineHeight: MARKER.lineHeight
+  }, { newId });
+  return [rect, text];
+}
+
+// src/packs/style.js
+var id7 = "style";
+var group7 = "Style";
+var memory2 = /* @__PURE__ */ new Map();
+var remembered2 = (cmd, key, fallback) => memory2.has(`${cmd}.${key}`) ? memory2.get(`${cmd}.${key}`) : fallback;
+var remember = (cmd, values) => {
+  for (const [k, v] of Object.entries(values)) memory2.set(`${cmd}.${k}`, v);
+};
+var unlocked2 = (el) => el && !el.locked && !el.isDeleted;
+var number = (v) => v === "" || v == null ? NaN : Number(v);
+var clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function writeChanges(env, editor, label, targets, patchOf, { reposition = false, select } = {}) {
+  const patches = /* @__PURE__ */ new Map();
+  for (const el of targets) {
+    const p = patchOf(el);
+    if (p) patches.set(el.id, p);
+  }
+  if (!patches.size) return 0;
+  env.apply(editor, label, (current8) => {
+    const changed = /* @__PURE__ */ new Map();
+    for (const el of current8) {
+      const p = patches.get(el.id);
+      if (p) changed.set(el.id, bump3(el, p));
+    }
+    if (reposition) {
+      for (const container of [...changed.values()]) {
+        if (!isContainer(container)) continue;
+        const text = boundTextOf(current8, container);
+        if (!text || changed.has(text.id)) continue;
+        const lp = labelPatch(container, text);
+        if (lp) changed.set(text.id, bump3(text, lp));
+      }
+    }
+    return current8.map((el) => changed.get(el.id) ?? el);
+  }, select ? { select } : void 0);
+  return patches.size;
+}
+var selectedOrToast = (env, editor, hint, filter = unlocked2) => {
+  const els = env.selected(editor.app).filter(filter);
+  if (!els.length) env.toast(hint);
+  return els;
+};
+function stepRow(env, { rowId, label, which, delta, keywords, empty }) {
+  return {
+    id: rowId,
+    label,
+    keywords,
+    run: () => {
+      const editor = env.need();
+      if (!editor) return;
+      const els = selectedOrToast(env, editor, "Select a shape first");
+      if (!els.length) return;
+      const n = writeChanges(env, editor, label, els, (el) => stepPatch(el, which, delta));
+      if (!n) env.toast(empty);
+    }
+  };
+}
+var widthRow = (env, rowId, label, width, keywords) => ({
+  id: rowId,
+  label,
+  keywords,
+  run: () => {
+    const editor = env.need();
+    if (!editor) return;
+    const els = selectedOrToast(env, editor, "Select a shape or line first", (el) => unlocked2(el) && el.type !== "text" && el.type !== "image");
+    if (!els.length) return;
+    if (!writeChanges(env, editor, label, els, (el) => strokeWidthPatch(el, width), { reposition: true })) env.toast("Already that width");
+  }
+});
+function commands7(env) {
+  return [
+    {
+      id: "adjust",
+      label: "Adjust colours…",
+      keywords: ["hue", "saturation", "lightness", "brightness", "opacity", "shade", "tint", "recolour"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app).filter(unlocked2);
+        const targets = selection.length ? selection : env.live(editor.app).filter(unlocked2);
+        if (!targets.length) return env.toast("The drawing is empty");
+        const values = await env.form({
+          title: selection.length ? "Adjust colours" : "Adjust colours: whole drawing",
+          submitLabel: "Apply",
+          fields: [
+            {
+              key: "target",
+              label: "Apply to",
+              type: "select",
+              value: remembered2("adjust", "target", "both"),
+              options: [{ value: "stroke", label: "Stroke" }, { value: "background", label: "Background" }, { value: "both", label: "Both" }]
+            },
+            { key: "hue", label: "Hue shift", type: "number", min: -180, max: 180, step: 1, value: remembered2("adjust", "hue", 0) },
+            { key: "saturation", label: "Saturation", type: "number", min: -100, max: 100, step: 1, value: remembered2("adjust", "saturation", 0) },
+            { key: "lightness", label: "Lightness", type: "number", min: -100, max: 100, step: 1, value: remembered2("adjust", "lightness", 0) },
+            { key: "opacity", label: "Opacity", type: "number", min: -100, max: 100, step: 1, value: remembered2("adjust", "opacity", 0) }
+          ]
+        });
+        if (!values) return;
+        const hue = number(values.hue);
+        const saturation = number(values.saturation);
+        const lightness = number(values.lightness);
+        const opacity = number(values.opacity);
+        if (![hue, saturation, lightness, opacity].every(Number.isFinite)) return env.toast("Enter numbers for the sliders");
+        const target = ["stroke", "background", "both"].includes(values.target) ? values.target : "both";
+        const opts = {
+          target,
+          hue: clampTo(hue, -180, 180),
+          saturation: clampTo(saturation, -100, 100),
+          lightness: clampTo(lightness, -100, 100),
+          opacity: clampTo(opacity, -100, 100)
+        };
+        remember("adjust", { target, hue: opts.hue, saturation: opts.saturation, lightness: opts.lightness, opacity: opts.opacity });
+        if (!writeChanges(env, editor, "Adjust colours", targets, (el) => adjustPatch(el, opts))) env.toast("Nothing to change");
+      }
+    },
+    stepRow(env, { rowId: "darken-fill", label: "Darken fill", which: "background", delta: -10, keywords: ["background", "darker", "shade"], empty: "No fill to darken" }),
+    stepRow(env, { rowId: "lighten-fill", label: "Lighten fill", which: "background", delta: 10, keywords: ["background", "lighter", "tint"], empty: "No fill to lighten" }),
+    stepRow(env, { rowId: "darken-stroke", label: "Darken stroke", which: "stroke", delta: -10, keywords: ["outline", "line colour", "darker"], empty: "Nothing to darken" }),
+    stepRow(env, { rowId: "lighten-stroke", label: "Lighten stroke", which: "stroke", delta: 10, keywords: ["outline", "line colour", "lighter"], empty: "Nothing to lighten" }),
+    {
+      id: "fill-opacity",
+      label: "Fill opacity…",
+      keywords: ["background", "alpha", "transparent", "see-through"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select a filled shape first");
+        if (!els.length) return;
+        const values = await env.form({
+          title: "Fill opacity",
+          submitLabel: "Apply",
+          fields: [{ key: "alpha", label: "Fill opacity (0-100)", type: "number", min: 0, max: 100, step: 5, value: remembered2("fill-opacity", "alpha", 60) }]
+        });
+        if (!values) return;
+        const alpha = number(values.alpha);
+        if (!Number.isFinite(alpha)) return env.toast("Enter a number from 0 to 100");
+        const value = clampTo(alpha, 0, 100);
+        remember("fill-opacity", { alpha: value });
+        if (!writeChanges(env, editor, "Fill opacity", els, (el) => fillOpacityPatch(el, value))) env.toast("No fill to change");
+      }
+    },
+    {
+      id: "invert",
+      label: "Invert colours",
+      keywords: ["dark mode", "light mode", "negative", "flip lightness"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app).filter(unlocked2);
+        const targets = selection.length ? selection : env.live(editor.app).filter(unlocked2);
+        if (!targets.length) return env.toast("The drawing is empty");
+        if (!writeChanges(env, editor, "Invert colours", targets, invertPatch)) env.toast("Nothing to change");
+      }
+    },
+    {
+      id: "stroke-width",
+      label: "Stroke width…",
+      keywords: ["line width", "thickness", "border", "weight"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select a shape or line first", (el) => unlocked2(el) && el.type !== "text" && el.type !== "image");
+        if (!els.length) return;
+        const values = await env.form({
+          title: "Stroke width",
+          submitLabel: "Apply",
+          fields: [{ key: "width", label: `Width (${STROKE_MIN}-${STROKE_MAX})`, type: "number", min: STROKE_MIN, max: STROKE_MAX, step: 0.25, value: els[0].strokeWidth }]
+        });
+        if (!values) return;
+        const width = number(values.width);
+        if (!Number.isFinite(width)) return env.toast(`Enter a width from ${STROKE_MIN} to ${STROKE_MAX}`);
+        const value = clampTo(width, STROKE_MIN, STROKE_MAX);
+        if (!writeChanges(env, editor, "Stroke width", els, (el) => strokeWidthPatch(el, value), { reposition: true })) env.toast("Already that width");
+      }
+    },
+    widthRow(env, "hairline", "Hairline stroke", 0.5, ["thin", "line width", "thickness"]),
+    widthRow(env, "heavy", "Heavy stroke", 8, ["thick", "bold", "line width", "thickness"]),
+    {
+      id: "change-shape",
+      label: "Change shape…",
+      keywords: ["rectangle", "diamond", "ellipse", "circle", "line", "arrow", "curved", "sharp", "convert", "turn into"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select a shape, line or arrow first");
+        if (!els.length) return;
+        const items = shapeChoices(els);
+        if (!items.length) return env.toast("Select a shape, line or arrow first");
+        const choice = await env.pick({ title: "Change shape", items });
+        if (!choice) return;
+        if (!writeChanges(env, editor, "Change shape", els, (el) => shapePatch(el, choice.id), { reposition: true })) env.toast("Already that shape");
+      }
+    },
+    {
+      id: "fill-pattern",
+      label: "Fill pattern…",
+      keywords: ["hachure", "cross-hatch", "solid", "zigzag", "dots", "dashed", "fill style"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select a shape first");
+        if (!els.length) return;
+        const choice = await env.pick({ title: "Fill pattern", items: FILL_STYLES2.map(({ id: sid, label }) => ({ id: sid, label })) });
+        if (!choice) return;
+        if (!writeChanges(env, editor, "Fill pattern", els, (el) => fillStylePatch(el, choice.id))) env.toast("Nothing to change");
+      }
+    },
+    {
+      id: "sketchiness",
+      label: "Sketchiness…",
+      keywords: ["roughness", "architect", "artist", "cartoonist", "wobbly", "hand-drawn"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select a shape or line first");
+        if (!els.length) return;
+        const choice = await env.pick({ title: "Sketchiness", items: SKETCHINESS.map(({ id: sid, label }) => ({ id: sid, label })) });
+        if (!choice) return;
+        const value = SKETCHINESS.find((s) => s.id === choice.id)?.value;
+        if (!writeChanges(env, editor, "Sketchiness", els, (el) => roughnessPatch(el, value))) env.toast("Nothing to change");
+      }
+    },
+    {
+      id: "marker-frame",
+      label: "Marker frame",
+      keywords: ["section", "outline", "dashed", "region", "group box"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app);
+        const made = markerFrame(selection, { newId: env.newId, measure: env.measure, center: env.center(editor.app) });
+        if (!made) return env.toast("Could not place the marker frame");
+        env.apply(editor, "Marker frame", (current8) => [...made, ...current8], { select: made.map((el) => el.id) });
+      }
+    }
+  ];
+}
+
+// src/packs/text.js
+var text_exports = {};
+__export(text_exports, {
+  commands: () => commands8,
+  group: () => group8,
+  id: () => id8
+});
+
+// src/model/stamps.js
+var STICKY_FILL = "#fff3bf";
+var STACK_GAP = 16;
+function nextStampNumber(elements) {
+  let max = 0;
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.type !== "text") continue;
+    const raw = String(el.originalText ?? el.text ?? "").trim();
+    if (!/^[1-9]\d*$/.test(raw)) continue;
+    const n = Number(raw);
+    if (!Number.isSafeInteger(n) || n > max) max = Number.isSafeInteger(n) ? n : max;
+  }
+  return (Number.isSafeInteger(max) ? max : 0) + 1;
+}
+function leavesSelection(el, ids) {
+  if (!el || el.type !== "arrow") return false;
+  const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
+  return ends.some((id9) => !ids.has(id9));
+}
+function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
+  if (typeof newId !== "function") return null;
+  const ids = new Set(Array.isArray(selectedIds) ? selectedIds : []);
+  const live4 = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted && ids.has(el.id));
+  const keep = live4.filter((el) => !leavesSelection(el, ids));
+  if (!keep.length) return null;
+  const b = commonBounds(keep);
+  if (!b) return null;
+  const dy = b[3] - b[1] + gap;
+  const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
+  const fresh2 = () => {
+    for (let i = 0; i < 8; i += 1) {
+      const id10 = String(newId() ?? "");
+      if (id10 && !used.has(id10)) {
+        used.add(id10);
+        return id10;
+      }
+    }
+    const id9 = `plxstack${used.size}`;
+    used.add(id9);
+    return id9;
+  };
+  const idMap2 = /* @__PURE__ */ new Map();
+  const groups = /* @__PURE__ */ new Map();
+  for (const el of keep) idMap2.set(el.id, fresh2());
+  const mapGroup = (g) => {
+    if (!groups.has(g)) groups.set(g, fresh2());
+    return groups.get(g);
+  };
+  return keep.map((el) => {
+    const copy = structuredClone(el);
+    copy.id = idMap2.get(el.id);
+    copy.y = (Number(copy.y) || 0) + dy;
+    if (copy.containerId) copy.containerId = idMap2.get(copy.containerId) ?? null;
+    if (Array.isArray(copy.boundElements)) {
+      copy.boundElements = copy.boundElements.filter((entry) => entry && idMap2.has(entry.id)).map((entry) => ({ ...entry, id: idMap2.get(entry.id) }));
+    }
+    for (const key of ["startBinding", "endBinding"]) {
+      if (copy[key]?.elementId) {
+        const nid2 = idMap2.get(copy[key].elementId);
+        copy[key] = nid2 ? { ...copy[key], elementId: nid2 } : null;
+      }
+    }
+    if (Array.isArray(copy.groupIds) && copy.groupIds.length) copy.groupIds = copy.groupIds.map(mapGroup);
+    copy.version = (Number(copy.version) || 1) + 1;
+    return copy;
+  });
+}
+function stickyElements({ x = 0, y = 0, newId, measure: measure3 } = {}) {
+  const b = createBuilder({
+    newId,
+    measure: measure3,
+    style: { backgroundColor: STICKY_FILL, fillStyle: "solid", strokeColor: "#1e1e1e", roughness: 0 }
+  });
+  b.box("Note", {
+    x,
+    y,
+    backgroundColor: STICKY_FILL,
+    strokeColor: "#1e1e1e",
+    roughness: 0,
+    minWidth: 200,
+    minHeight: 140
+  });
+  return b.elements();
+}
+function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure3 } = {}) {
+  const b = createBuilder({ newId, measure: measure3, style: { strokeColor: "#1e1e1e" } });
+  b.text(x, y, String(n));
+  return b.elements();
+}
+
+// src/model/text-tools.js
+var LINE_HEIGHT5 = 1.25;
+var FONT_LADDER = Object.freeze([10, 13, 16, 20, 28, 36, 52, 72, 96]);
+var BOX_PADDING = 12;
+var STICKY_WRAP = 240;
+var STICKY_PAD_X = 14;
+var STICKY_PAD_Y = 10;
+var STICKY_MIN_W = 200;
+var STICKY_MIN_H = 140;
+var MAX_NOTES = 300;
+var MAX_REPEATS = 100;
+var MAX_LETTERS = 300;
+var BOUND_PAD = 5;
+var TAU2 = Math.PI * 2;
+var fin3 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var lineHeightOf = (el) => Number.isFinite(el?.lineHeight) && el.lineHeight > 0 ? el.lineHeight : LINE_HEIGHT5;
+var fontSizeOf = (el) => Number.isFinite(el?.fontSize) && el.fontSize > 0 ? el.fontSize : 20;
+var norm = (angle) => {
+  const r = fin3(angle) % TAU2;
+  return r < 0 ? r + TAU2 : r;
+};
+var meas = (measure3, text, size) => {
+  const w = Number(measure3(String(text), size));
+  return Number.isFinite(w) && w > 0 ? w : 0;
+};
+var isFreeText = (el) => !!el && el.type === "text" && !el.containerId && !el.isDeleted && !el.locked;
+var sourceText = (el) => String(el.originalText ?? el.text ?? "");
+var byPosition = (a, b) => fin3(a.y) - fin3(b.y) || fin3(a.x) - fin3(b.x);
+function measureBlock(text, fontSize, lineHeight, measure3) {
+  const lines = String(text).split("\n");
+  let w = 0;
+  for (const l of lines) w = Math.max(w, meas(measure3, l, fontSize));
+  return { width: Math.ceil(w), height: lines.length * fontSize * lineHeight };
+}
+function applyPlan(current8, { changed = /* @__PURE__ */ new Map(), added = [], before = /* @__PURE__ */ new Map() } = {}) {
+  const fresh2 = (el) => el.index === void 0 ? { ...el, index: null } : el;
+  const out = [];
+  const used = /* @__PURE__ */ new Set();
+  const ids = new Set(current8.map((el) => el.id));
+  for (const el of current8) {
+    const pre = before.get(el.id);
+    if (pre) {
+      for (const p of pre) out.push(fresh2(p));
+      used.add(el.id);
+    }
+    out.push(changed.get(el.id) ?? el);
+  }
+  for (const [id9, list] of before) if (!used.has(id9) && !ids.has(id9)) for (const p of list) out.push(fresh2(p));
+  for (const el of added) out.push(fresh2(el));
+  return out;
+}
+var emptyPlan = () => ({ changed: /* @__PURE__ */ new Map(), added: [], before: /* @__PURE__ */ new Map(), select: [] });
+var isEmptyPlan = (plan) => !plan.changed.size && !plan.added.length && !plan.before.size;
+var STYLE_KEYS2 = ["strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "fontSize", "fontFamily", "lineHeight", "textAlign"];
+function styleOf3(el) {
+  const out = {};
+  for (const k of STYLE_KEYS2) if (el[k] !== void 0) out[k] = el[k];
+  return out;
+}
+function makeText(src, text, x, y, { newId, measure: measure3, groupIds, angle = 0, extra = {} }) {
+  const fs = fontSizeOf(src);
+  const lh = lineHeightOf(src);
+  const m = measureBlock(text, fs, lh, measure3);
+  return newElement("text", {
+    ...styleOf3(src),
+    fontSize: fs,
+    lineHeight: lh,
+    groupIds: [...groupIds ?? src.groupIds ?? []],
+    frameId: src.frameId ?? null,
+    text,
+    originalText: text,
+    x,
+    y,
+    width: m.width,
+    height: m.height,
+    angle,
+    ...extra
+  }, { newId });
+}
+function innerWidthOf(c) {
+  const w = fin3(c.width);
+  const v = c.type === "ellipse" ? Math.round(w / 2 * Math.SQRT2) - BOUND_PAD * 2 : c.type === "diamond" ? Math.round(w / 2) - BOUND_PAD * 2 : w - BOUND_PAD * 2;
+  return Math.max(1, v);
+}
+function placeBound(container, text) {
+  const pos = repositionBoundText(container, text);
+  if (!container.angle) return pos;
+  const [ccx, ccy] = centerOf(container);
+  const [rx, ry] = rotatePoint([pos.x + text.width / 2, pos.y + text.height / 2], [ccx, ccy], container.angle);
+  return { x: rx - text.width / 2, y: ry - text.height / 2 };
+}
+function growContainerFor(container, textWidth, textHeight) {
+  const k = container.type === "ellipse" ? Math.SQRT2 : container.type === "diamond" ? 2 : 1;
+  const needW = Math.ceil((textWidth + BOUND_PAD * 2) * k);
+  const needH = Math.ceil((textHeight + BOUND_PAD * 2) * k);
+  const width = Math.max(fin3(container.width), needW);
+  const height = Math.max(fin3(container.height), needH);
+  if (width === container.width && height === container.height) return null;
+  return { x: fin3(container.x) - (width - fin3(container.width)) / 2, y: fin3(container.y) - (height - fin3(container.height)) / 2, width, height };
+}
+function relayoutText(el, original, measure3, { container = null, fontSize = fontSizeOf(el) } = {}) {
+  const lh = lineHeightOf(el);
+  const fn = (s) => meas(measure3, s, fontSize);
+  let text = String(original);
+  let width;
+  if (container) {
+    text = wrapLines2(original, innerWidthOf(container), fn).join("\n");
+  } else if (el.autoResize === false && fin3(el.width) > 0) {
+    text = wrapLines2(original, el.width, fn).join("\n");
+    width = el.width;
+  }
+  const m = measureBlock(text, fontSize, lh, measure3);
+  return { text, originalText: String(original), fontSize, width: width ?? m.width, height: m.height };
+}
+function anchored(el, w, h) {
+  const [cx, cy] = centerOf(el);
+  if (el.angle) return { x: cx - w / 2, y: cy - h / 2 };
+  const x = el.textAlign === "center" ? cx - w / 2 : el.textAlign === "right" ? fin3(el.x) + fin3(el.width) - w : fin3(el.x);
+  return { x, y: fin3(el.y) };
+}
+function splitTextLines(texts, { newId, measure: measure3 }) {
+  const plan = emptyPlan();
+  for (const el of texts.filter(isFreeText)) {
+    const rows = String(el.text ?? "").split("\n").map((raw, i) => ({ line: raw.trim(), i })).filter((r) => r.line);
+    if (rows.length < 2) continue;
+    const fs = fontSizeOf(el);
+    const pitch = fs * lineHeightOf(el);
+    const [cx, cy] = centerOf(el);
+    const ids = [];
+    for (const { line, i } of rows) {
+      const w = Math.ceil(meas(measure3, line, fs));
+      const ux = fin3(el.x) + (el.textAlign === "center" ? (fin3(el.width) - w) / 2 : el.textAlign === "right" ? fin3(el.width) - w : 0);
+      const uy = fin3(el.y) + i * pitch;
+      const [mx, my] = el.angle ? rotatePoint([ux + w / 2, uy + pitch / 2], [cx, cy], el.angle) : [ux + w / 2, uy + pitch / 2];
+      const piece = makeText(el, line, mx - w / 2, my - pitch / 2, { newId, measure: measure3, angle: fin3(el.angle) });
+      piece.link = el.link ?? null;
+      plan.added.push(piece);
+      ids.push(piece.id);
+    }
+    plan.changed.set(el.id, removeElement(el));
+    plan.select.push(...ids);
+  }
+  return isEmptyPlan(plan) ? null : plan;
+}
+function joinTexts(texts, { newId, measure: measure3 }) {
+  const list = texts.filter(isFreeText).sort(byPosition);
+  const lines = list.map((t) => String(t.text ?? "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  if (list.length < 2 || lines.length < 2) return null;
+  const x = Math.min(...list.map((t) => fin3(t.x)));
+  const joined = makeText(list[0], lines.join("\n"), x, fin3(list[0].y), { newId, measure: measure3, extra: { textAlign: "left" } });
+  const plan = emptyPlan();
+  for (const t of list) plan.changed.set(t.id, removeElement(t));
+  plan.added.push(joined);
+  plan.select.push(joined.id);
+  return plan;
+}
+function stickyMetrics(text, fs, lh, measure3) {
+  const lines = wrapLines2(text, STICKY_WRAP, (s) => meas(measure3, s, fs));
+  const block = measureBlock(lines.join("\n"), fs, lh, measure3);
+  return { lines, textWidth: block.width, textHeight: block.height, boxW: Math.max(block.width + 2 * STICKY_PAD_X, STICKY_MIN_W), boxH: Math.max(block.height + 2 * STICKY_PAD_Y, STICKY_MIN_H) };
+}
+function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT5, boxW, boxH, newId, measure: measure3 }) {
+  const m = stickyMetrics(text, fontSize, lineHeight, measure3);
+  const W = Math.max(fin3(boxW, m.boxW), 1);
+  const H = Math.max(fin3(boxH, m.boxH), 1);
+  const rect = newElement("rectangle", {
+    x,
+    y,
+    width: W,
+    height: H,
+    backgroundColor: STICKY_FILL,
+    fillStyle: "solid",
+    strokeColor: "#1e1e1e",
+    strokeWidth: 2,
+    roughness: 0
+  }, { newId });
+  const label = newElement("text", {
+    text: m.lines.join("\n"),
+    originalText: String(text),
+    fontSize,
+    fontFamily,
+    lineHeight,
+    textAlign: "center",
+    verticalAlign: "middle",
+    containerId: rect.id,
+    strokeColor: "#1e1e1e",
+    x,
+    y,
+    width: m.textWidth,
+    height: m.textHeight
+  }, { newId });
+  rect.boundElements = [{ id: label.id, type: "text" }];
+  Object.assign(label, placeBound(rect, label));
+  return [rect, label];
+}
+function textsToSticky(texts, { newId, measure: measure3 }) {
+  const list = texts.filter(isFreeText).filter((t) => String(t.text ?? "").trim()).slice(0, MAX_NOTES);
+  if (!list.length) return null;
+  const plan = emptyPlan();
+  for (const t of list) {
+    const fs = fontSizeOf(t);
+    const lh = lineHeightOf(t);
+    const m = stickyMetrics(String(t.text).trim(), fs, lh, measure3);
+    const [cx, cy] = centerOf(t);
+    const [rect, label] = stickyPair({
+      text: String(t.text).trim(),
+      x: cx - m.boxW / 2,
+      y: cy - m.boxH / 2,
+      fontSize: fs,
+      fontFamily: t.fontFamily ?? 5,
+      lineHeight: lh,
+      boxW: m.boxW,
+      boxH: m.boxH,
+      newId,
+      measure: measure3
+    });
+    plan.changed.set(t.id, removeElement(t));
+    plan.added.push(rect, label);
+    plan.select.push(rect.id);
+  }
+  return plan;
+}
+function cleanGridOptions({ columns, gap } = {}) {
+  const c = Math.round(Number(columns));
+  const g = Number(gap);
+  if (!Number.isFinite(c) || !Number.isFinite(g)) return null;
+  return { columns: Math.min(20, Math.max(1, c)), gap: Math.min(400, Math.max(0, g)) };
+}
+function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measure3 }) {
+  const opts = cleanGridOptions({ columns, gap });
+  const list = texts.filter(isFreeText).sort(byPosition);
+  if (!opts || !list.length) return null;
+  const rows = [];
+  for (const t of list) {
+    for (const raw of String(t.text ?? "").split("\n")) {
+      const line = raw.trim();
+      if (line) rows.push({ line, fs: fontSizeOf(t), lh: lineHeightOf(t), family: t.fontFamily ?? 5 });
+    }
+  }
+  if (!rows.length) return null;
+  const used = rows.slice(0, MAX_NOTES);
+  const sizes = used.map((r) => stickyMetrics(r.line, r.fs, r.lh, measure3));
+  const W = Math.max(...sizes.map((s) => s.boxW));
+  const H = Math.max(...sizes.map((s) => s.boxH));
+  const ox = Math.min(...list.map((t) => fin3(t.x)));
+  const oy = Math.min(...list.map((t) => fin3(t.y)));
+  const plan = emptyPlan();
+  used.forEach((r, i) => {
+    const col = i % opts.columns;
+    const row = Math.floor(i / opts.columns);
+    const [rect, label] = stickyPair({
+      text: r.line,
+      x: ox + col * (W + opts.gap),
+      y: oy + row * (H + opts.gap),
+      fontSize: r.fs,
+      fontFamily: r.family,
+      lineHeight: r.lh,
+      boxW: W,
+      boxH: H,
+      newId,
+      measure: measure3
+    });
+    plan.added.push(rect, label);
+    plan.select.push(rect.id);
+  });
+  for (const t of list) plan.changed.set(t.id, removeElement(t));
+  return plan;
+}
+var NUMBER_RE = /\d+/;
+var firstNumber = (s) => {
+  const m = NUMBER_RE.exec(String(s));
+  return m ? Number(m[0]) : null;
+};
+function bumpNumber(s, value) {
+  return String(s).replace(NUMBER_RE, (digits) => {
+    const text = String(Math.abs(value));
+    const padded = digits.length > 1 && digits.startsWith("0") ? text.padStart(digits.length, "0") : text;
+    return (value < 0 ? "-" : "") + padded;
+  });
+}
+function repeatUnits(selection, scene) {
+  const units = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const el of selection) {
+    if (!el || el.isDeleted || el.locked || seen.has(el.id)) continue;
+    if (isFreeText(el)) {
+      seen.add(el.id);
+      units.push({ shape: null, text: el });
+    } else if (isContainer(el)) {
+      const labels = scene.filter((t) => t.type === "text" && !t.isDeleted && t.containerId === el.id);
+      if (labels.length === 1) {
+        seen.add(el.id);
+        units.push({ shape: el, text: labels[0] });
+      }
+    }
+  }
+  return units;
+}
+function freshCopy(el, id9) {
+  return { ...structuredClone(el), id: id9, version: 1, versionNonce: nonce3(), seed: nonce3(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
+}
+function repeatTexts(units, count, { newId, measure: measure3 }) {
+  const n = Math.round(Number(count));
+  if (units.length !== 2 || !Number.isFinite(n) || n < 1) return null;
+  const kind = (u) => u.shape ? u.shape.type : "text";
+  if (kind(units[0]) !== kind(units[1])) return null;
+  let [a, b] = units;
+  const na = firstNumber(sourceText(a.text));
+  const nb = firstNumber(sourceText(b.text));
+  const numbered = na !== null && nb !== null;
+  if (numbered && na > nb) [a, b] = [b, a];
+  const step = numbered ? Math.abs(nb - na) : 0;
+  const base2 = numbered ? Math.min(na, nb) + step : null;
+  const anchorA = a.shape ?? a.text;
+  const anchorB = b.shape ?? b.text;
+  const dx = fin3(anchorB.x) - fin3(anchorA.x);
+  const dy = fin3(anchorB.y) - fin3(anchorA.y);
+  const plan = emptyPlan();
+  const count2 = Math.min(n, MAX_REPEATS);
+  for (let k = 1; k <= count2; k += 1) {
+    const original = numbered && step ? bumpNumber(sourceText(b.text), base2 + k * step) : sourceText(b.text);
+    const textCopy = freshCopy(b.text, String(newId()));
+    const shapeCopy = b.shape ? freshCopy(b.shape, String(newId())) : null;
+    for (const c of [shapeCopy, textCopy]) {
+      if (!c) continue;
+      c.x = fin3(c.x) + k * dx;
+      c.y = fin3(c.y) + k * dy;
+    }
+    textCopy.boundElements = null;
+    if (shapeCopy) {
+      shapeCopy.boundElements = [{ id: textCopy.id, type: "text" }];
+      textCopy.containerId = shapeCopy.id;
+    }
+    const laid = relayoutText(textCopy, original, measure3, { container: shapeCopy });
+    Object.assign(textCopy, laid);
+    if (shapeCopy) Object.assign(textCopy, placeBound(shapeCopy, textCopy));
+    if (shapeCopy) plan.added.push(shapeCopy);
+    plan.added.push(textCopy);
+    plan.select.push((shapeCopy ?? textCopy).id);
+  }
+  return plan;
+}
+function invertColor2(color) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color ?? "").trim());
+  if (!m) return "#ffffff";
+  const hex = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  const v = parseInt(hex, 16);
+  return `#${(16777215 ^ v).toString(16).padStart(6, "0")}`;
+}
+var isHexColor = (c) => /^#[0-9a-f]{6}$/i.test(String(c ?? ""));
+function textOutline(texts, { color, thickness = 2, newId }) {
+  const t = Number(thickness);
+  if (!isHexColor(color) || !Number.isFinite(t) || t <= 0) return null;
+  const size = Math.min(t, 50);
+  const plan = emptyPlan();
+  for (const el of texts.filter(isFreeText)) {
+    const gid = String(newId());
+    const groupIds = [...el.groupIds ?? [], gid];
+    const copies = [];
+    for (let i = 0; i < 8; i += 1) {
+      const a = i * Math.PI / 4;
+      const c = freshCopy(el, String(newId()));
+      Object.assign(c, {
+        x: fin3(el.x) + Math.cos(a) * size,
+        y: fin3(el.y) + Math.sin(a) * size,
+        strokeColor: color,
+        groupIds: [...groupIds],
+        boundElements: null,
+        link: null
+      });
+      copies.push(c);
+    }
+    plan.before.set(el.id, copies);
+    plan.changed.set(el.id, bump3(el, { groupIds }));
+    plan.select.push(...copies.map((c) => c.id), el.id);
+  }
+  return isEmptyPlan(plan) ? null : plan;
+}
+function stepFontSize(size, dir) {
+  const s = Number.isFinite(size) && size > 0 ? size : 20;
+  if (dir > 0) return FONT_LADDER.find((v) => v > s + 1e-9) ?? FONT_LADDER[FONT_LADDER.length - 1];
+  const smaller = FONT_LADDER.filter((v) => v < s - 1e-9);
+  return smaller.length ? smaller[smaller.length - 1] : FONT_LADDER[0];
+}
+function fontSizeStep(selection, scene, dir, { measure: measure3 }) {
+  const plan = emptyPlan();
+  const done2 = /* @__PURE__ */ new Set();
+  const containers = /* @__PURE__ */ new Map();
+  for (const el of selection) {
+    if (!el || el.type !== "text" || el.isDeleted || el.locked || done2.has(el.id)) continue;
+    done2.add(el.id);
+    const next = stepFontSize(el.fontSize, dir);
+    if (next === fontSizeOf(el) && Number.isFinite(el.fontSize)) continue;
+    if (el.containerId) {
+      const c = containers.get(el.containerId) ?? containerOf(scene, el);
+      if (!c || c.locked) continue;
+      let work = c;
+      const laid = relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next });
+      const grow = growContainerFor(work, laid.width, laid.height);
+      if (grow) {
+        work = bump3(work, grow);
+        Object.assign(laid, relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next }));
+        plan.changed.set(work.id, work);
+        containers.set(work.id, work);
+      }
+      const sized = { ...el, ...laid };
+      plan.changed.set(el.id, bump3(el, { ...laid, ...placeBound(work, sized) }));
+    } else {
+      const laid = relayoutText(el, sourceText(el), measure3, { fontSize: next });
+      const [cx, cy] = centerOf(el);
+      plan.changed.set(el.id, bump3(el, { ...laid, x: cx - laid.width / 2, y: cy - laid.height / 2 }));
+    }
+  }
+  return plan.changed.size ? plan : null;
+}
+function parseWidth(input) {
+  const s = String(input ?? "").trim().toLowerCase();
+  if (s === "" || s === "auto") return { auto: true };
+  const m = /^(\d+(?:\.\d+)?)\s*(?:px)?$/.exec(s);
+  if (!m) return null;
+  const w = Number(m[1]);
+  if (!Number.isFinite(w) || w < 20 || w > 5e3) return null;
+  return { width: w };
+}
+function fitTextWidth(texts, spec, { measure: measure3 }) {
+  if (!spec || !spec.auto && !Number.isFinite(spec.width)) return null;
+  const plan = emptyPlan();
+  for (const el of texts.filter(isFreeText)) {
+    const original = sourceText(el);
+    const fs = fontSizeOf(el);
+    const lh = lineHeightOf(el);
+    let patch;
+    if (spec.auto) {
+      const m = measureBlock(original, fs, lh, measure3);
+      patch = { autoResize: true, text: original, originalText: original, width: m.width, height: m.height };
+    } else {
+      const lines = wrapLines2(original, spec.width, (s) => meas(measure3, s, fs));
+      const text = lines.join("\n");
+      patch = { autoResize: false, text, originalText: original, width: spec.width, height: measureBlock(text, fs, lh, measure3).height };
+    }
+    plan.changed.set(el.id, bump3(el, { ...patch, ...anchored(el, patch.width, patch.height) }));
+  }
+  return plan.changed.size ? plan : null;
+}
+function wrapInBoxes(texts, { newId }) {
+  const plan = emptyPlan();
+  for (const t of texts.filter(isFreeText)) {
+    const bw = Math.max(fin3(t.width), 1) + 2 * BOX_PADDING;
+    const bh = Math.max(fin3(t.height), 1) + 2 * BOX_PADDING;
+    const [cx, cy] = centerOf(t);
+    const rect = newElement("rectangle", {
+      x: cx - bw / 2,
+      y: cy - bh / 2,
+      width: bw,
+      height: bh,
+      angle: fin3(t.angle),
+      strokeColor: t.strokeColor ?? "#1e1e1e",
+      strokeWidth: 2,
+      roughness: 0,
+      groupIds: [...t.groupIds ?? []],
+      frameId: t.frameId ?? null,
+      boundElements: [{ id: t.id, type: "text" }]
+    }, { newId });
+    const bound = { ...t, containerId: rect.id, textAlign: "center", verticalAlign: "middle" };
+    plan.before.set(t.id, [rect]);
+    plan.changed.set(t.id, bump3(t, { containerId: rect.id, textAlign: "center", verticalAlign: "middle", ...placeBound(rect, bound) }));
+    plan.select.push(rect.id);
+  }
+  return isEmptyPlan(plan) ? null : plan;
+}
+function unwrapBoxes(selection, scene) {
+  const plan = emptyPlan();
+  const gone = /* @__PURE__ */ new Set();
+  for (const c of selection) {
+    if (!isContainer(c) || c.isDeleted || c.locked || gone.has(c.id)) continue;
+    const label = scene.find((t) => t.type === "text" && !t.isDeleted && t.containerId === c.id);
+    if (!label) continue;
+    gone.add(c.id);
+    plan.changed.set(c.id, removeElement(c));
+    plan.changed.set(label.id, bump3(label, { containerId: null, verticalAlign: "top" }));
+    plan.select.push(label.id);
+  }
+  if (!gone.size) return null;
+  for (const a of scene) {
+    if (a.isDeleted || a.type !== "arrow" && a.type !== "line") continue;
+    const patch = {};
+    if (a.startBinding && gone.has(a.startBinding.elementId)) patch.startBinding = null;
+    if (a.endBinding && gone.has(a.endBinding.elementId)) patch.endBinding = null;
+    if (Object.keys(patch).length) plan.changed.set(a.id, bump3(a, patch));
+  }
+  return plan;
+}
+var TARGET_RE = /^(\[\[[^\]\n]+\]\]|\(\([A-Za-z0-9_-]+\)\))$/;
+var TOKEN_SRC2 = "\\[([^\\]\\n]*)\\]\\((\\[\\[[^\\]\\n]+\\]\\]|\\(\\([A-Za-z0-9_-]+\\)\\))\\)|\\[\\[[^\\]\\n]+\\]\\]|\\(\\([A-Za-z0-9_-]+\\)\\)";
+var tokenRe = () => new RegExp(TOKEN_SRC2, "g");
+var isRoamTarget = (s) => TARGET_RE.test(String(s ?? "").trim());
+function aliasTargets(selection, scene) {
+  const found = /* @__PURE__ */ new Map();
+  const add = (target, alias) => {
+    if (!found.has(target)) found.set(target, alias || "");
+  };
+  for (const el of selection) {
+    if (!el || el.isDeleted || el.locked) continue;
+    if (el.type === "text") {
+      for (const m of sourceText(el).matchAll(tokenRe())) add(m[2] ?? m[0], m[1]);
+    } else if (isContainer(el) && isRoamTarget(el.link)) {
+      const label = scene.find((t) => t.type === "text" && !t.isDeleted && t.containerId === el.id);
+      if (label && !String(label.text ?? "").trim()) add(el.link.trim(), "");
+    }
+  }
+  return [...found].map(([target, alias]) => ({ target, alias }));
+}
+function replaceAliases(text, aliases) {
+  return String(text).replace(tokenRe(), (all, oldAlias, aliased) => {
+    const target = aliased ?? all;
+    const alias = String(aliases.get(target) ?? "").replace(/[\][\n]/g, " ").trim();
+    return alias ? `[${alias}](${target})` : all;
+  });
+}
+function applyAliases(selection, scene, aliases, { measure: measure3 }) {
+  const map = aliases instanceof Map ? aliases : new Map(Object.entries(aliases ?? {}));
+  const plan = emptyPlan();
+  const seen = /* @__PURE__ */ new Set();
+  const retext = (el, original) => {
+    const container = el.containerId ? containerOf(scene, el) : null;
+    let work = container;
+    let laid = relayoutText(el, original, measure3, { container: work });
+    if (work) {
+      const grow = growContainerFor(work, laid.width, laid.height);
+      if (grow) {
+        work = bump3(work, grow);
+        plan.changed.set(work.id, work);
+        laid = relayoutText(el, original, measure3, { container: work });
+      }
+      plan.changed.set(el.id, bump3(el, { ...laid, ...placeBound(work, { ...el, ...laid }) }));
+    } else {
+      plan.changed.set(el.id, bump3(el, { ...laid, ...anchored(el, laid.width, laid.height) }));
+    }
+  };
+  for (const el of selection) {
+    if (!el || el.isDeleted || el.locked || seen.has(el.id)) continue;
+    seen.add(el.id);
+    if (el.type === "text") {
+      const before = sourceText(el);
+      const after = replaceAliases(before, map);
+      if (after !== before) retext(el, after);
+    } else if (isContainer(el) && isRoamTarget(el.link)) {
+      const label = scene.find((t) => t.type === "text" && !t.isDeleted && t.containerId === el.id);
+      const alias = String(map.get(el.link.trim()) ?? "").replace(/\n/g, " ").trim();
+      if (label && alias && !String(label.text ?? "").trim() && !seen.has(label.id)) {
+        seen.add(label.id);
+        retext(label, alias);
+      }
+    }
+  }
+  return plan.changed.size ? plan : null;
+}
+var lettersOf = (text) => Array.from(String(text)).filter((c) => c !== "\n" && c !== "\r");
+function arcLayout(chars, { radius, startDeg = -90, clockwise = true, spacing = 1 }) {
+  const r = Number(radius);
+  if (!Number.isFinite(r) || r <= 0) return [];
+  const sp = Number.isFinite(spacing) && spacing > 0 ? spacing : 1;
+  const dir = clockwise ? 1 : -1;
+  const start = fin3(startDeg) * Math.PI / 180;
+  let run = 0;
+  return chars.map(({ ch, w }) => {
+    const adv = w * sp;
+    const theta = start + dir * (run + adv / 2) / r;
+    run += adv;
+    return { ch, w, cx: Math.cos(theta) * r, cy: Math.sin(theta) * r, angle: norm(clockwise ? theta + Math.PI / 2 : theta - Math.PI / 2) };
+  });
+}
+function textOnArc(text, { radius = 200, startDeg = -90, clockwise = true, spacing = 1, newId, measure: measure3 }) {
+  if (!isFreeText(text) || String(text.text ?? "").includes("\n")) return null;
+  const fs = fontSizeOf(text);
+  const lh = lineHeightOf(text);
+  const raw = lettersOf(text.text);
+  if (!raw.length || raw.length > MAX_LETTERS) return null;
+  const r = Number(radius);
+  const sp = Number(spacing);
+  if (!Number.isFinite(r) || r < 10 || r > 5e3 || !Number.isFinite(sp) || sp <= 0 || !Number.isFinite(Number(startDeg))) return null;
+  const chars = raw.map((ch) => ({ ch, w: Math.ceil(meas(measure3, ch, fs)) || fs * 0.5 }));
+  const laid = arcLayout(chars, { radius: r, startDeg: Number(startDeg), clockwise, spacing: sp });
+  const [ox, oy] = centerOf(text);
+  const gid = String(newId());
+  const groupIds = [...text.groupIds ?? [], gid];
+  const plan = emptyPlan();
+  for (const l of laid) {
+    if (!l.ch.trim()) continue;
+    const el = makeText(text, l.ch, ox + l.cx - l.w / 2, oy + l.cy - fs * lh / 2, { newId, measure: measure3, groupIds, angle: l.angle, extra: { textAlign: "center", width: l.w } });
+    plan.added.push(el);
+    plan.select.push(el.id);
+  }
+  if (!plan.added.length) return null;
+  plan.changed.set(text.id, removeElement(text));
+  return plan;
+}
+function pathSampler(points) {
+  const pts = [];
+  for (const p of points) {
+    if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
+    const last3 = pts[pts.length - 1];
+    if (!last3 || Math.hypot(p[0] - last3[0], p[1] - last3[1]) > 1e-9) pts.push(p);
+  }
+  if (pts.length < 2) return null;
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    segs.push({ from: pts[i - 1], to: pts[i], start: total, len, angle: Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]) });
+    total += len;
+  }
+  const at = (s) => {
+    const seg = s <= 0 ? segs[0] : s >= total ? segs[segs.length - 1] : segs.find((g) => s <= g.start + g.len) ?? segs[segs.length - 1];
+    const t = (s - seg.start) / seg.len;
+    return { x: seg.from[0] + (seg.to[0] - seg.from[0]) * t, y: seg.from[1] + (seg.to[1] - seg.from[1]) * t, angle: seg.angle };
+  };
+  return { total, at };
+}
+function linePoints(el) {
+  const pts = absPoints(el);
+  if (!el.angle) return pts;
+  const c = centerOf(el);
+  return pts.map((p) => rotatePoint(p, c, el.angle));
+}
+function textAlongLine(text, line, { newId, measure: measure3, gap = 2 }) {
+  if (!isFreeText(text) || String(text.text ?? "").includes("\n") || !line || line.isDeleted) return null;
+  const path = pathSampler(linePoints(line));
+  const raw = lettersOf(text.text);
+  if (!path || !raw.length || raw.length > MAX_LETTERS) return null;
+  const fs = fontSizeOf(text);
+  const h = fs * lineHeightOf(text);
+  const gid = String(newId());
+  const groupIds = [...text.groupIds ?? [], gid];
+  const plan = emptyPlan();
+  let run = 0;
+  for (const ch of raw) {
+    const w = Math.ceil(meas(measure3, ch, fs)) || fs * 0.5;
+    const p = path.at(run + w / 2);
+    run += w;
+    if (!ch.trim()) continue;
+    const cx = p.x + Math.sin(p.angle) * (h / 2 + gap);
+    const cy = p.y - Math.cos(p.angle) * (h / 2 + gap);
+    const el = makeText(text, ch, cx - w / 2, cy - h / 2, { newId, measure: measure3, groupIds, angle: norm(p.angle), extra: { textAlign: "center", width: w } });
+    plan.added.push(el);
+    plan.select.push(el.id);
+  }
+  if (!plan.added.length) return null;
+  plan.changed.set(text.id, removeElement(text));
+  return plan;
+}
+
+// src/packs/text.js
+var id8 = "text";
+var group8 = "Text";
+var memory3 = /* @__PURE__ */ new Map();
+var recall = (key, defaults) => ({ ...defaults, ...memory3.get(key) ?? {} });
+var remember2 = (key, values) => memory3.set(key, { ...values });
+var FREE = { groups: true, boundText: false };
+var ALL = { groups: true, boundText: true };
+function commands8(env) {
+  const commit = (editor, label, plan) => env.apply(editor, label, (current8) => applyPlan(current8, plan), plan.select?.length ? { select: plan.select } : void 0);
+  const gen = () => ({ newId: env.newId, measure: env.measure });
+  const textCommand = (label, hint, build) => () => {
+    const editor = env.need();
+    if (!editor) return void 0;
+    const texts = env.selected(editor.app, FREE).filter(isFreeText);
+    if (!texts.length) return env.toast(hint);
+    const plan = build(texts, editor);
+    if (!plan) return env.toast(hint);
+    return commit(editor, label, plan);
+  };
+  const fontCommand = (label, dir, hint) => () => {
+    const editor = env.need();
+    if (!editor) return void 0;
+    const texts = env.selected(editor.app, ALL).filter((el) => el.type === "text" && !el.locked);
+    if (!texts.length) return env.toast("Select a text first");
+    const plan = fontSizeStep(texts, env.live(editor.app), dir, { measure: env.measure });
+    if (!plan) return env.toast(hint);
+    return commit(editor, label, plan);
+  };
+  return [
+    {
+      id: "split-lines",
+      label: "Split text into lines",
+      keywords: ["break", "separate", "lines", "paragraph"],
+      run: textCommand("Split text into lines", "Select a text with two or more lines", (texts) => splitTextLines(texts, gen()))
+    },
+    {
+      id: "join-texts",
+      label: "Join texts",
+      keywords: ["merge", "combine", "lines"],
+      run: textCommand("Join texts", "Select two or more texts", (texts) => joinTexts(texts, gen()))
+    },
+    {
+      id: "text-to-sticky",
+      label: "Text to sticky notes",
+      keywords: ["note", "card", "convert"],
+      run: textCommand("Text to sticky notes", "Select a text first", (texts) => textsToSticky(texts, gen()))
+    },
+    {
+      id: "lines-to-sticky-grid",
+      label: "Lines to sticky grid…",
+      keywords: ["notes", "grid", "cards", "brainstorm"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const texts = env.selected(editor.app, FREE).filter(isFreeText);
+        if (!texts.length) return env.toast("Select a text with one idea per line");
+        const values = await env.form({
+          title: "Lines to sticky grid",
+          submitLabel: "Make notes",
+          fields: [
+            { key: "columns", label: "Columns", type: "number", min: 1, max: 20, step: 1, value: recall("grid", { columns: 3, gap: 20 }).columns },
+            { key: "gap", label: "Gap", type: "number", min: 0, max: 400, step: 5, value: recall("grid", { columns: 3, gap: 20 }).gap }
+          ]
+        });
+        if (!values) return;
+        const opts = cleanGridOptions(values);
+        if (!opts) return env.toast("Columns and gap need numbers");
+        remember2("grid", opts);
+        const plan = linesToStickyGrid(texts, { ...opts, ...gen() });
+        if (!plan) return env.toast("Select a text with one idea per line");
+        commit(editor, "Lines to sticky grid", plan);
+      }
+    },
+    {
+      id: "repeat-text",
+      label: "Repeat text…",
+      keywords: ["copy", "number", "sequence", "series", "duplicate"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const units = repeatUnits(env.selected(editor.app, ALL), env.live(editor.app));
+        if (units.length !== 2) return env.toast("Select two texts, or two boxes with a label");
+        const values = await env.form({
+          title: "Repeat text",
+          submitLabel: "Repeat",
+          fields: [{ key: "count", label: "Times", type: "number", min: 1, max: 100, step: 1, value: recall("repeat", { count: 5 }).count, hint: "Keeps the spacing and counts on from the first number" }]
+        });
+        if (!values) return;
+        const count = Math.round(Number(values.count));
+        if (!Number.isFinite(count) || count < 1) return env.toast("Times needs a number from 1 to 100");
+        remember2("repeat", { count });
+        const plan = repeatTexts(units, count, gen());
+        if (!plan) return env.toast("Select two texts, or two boxes of the same shape");
+        commit(editor, "Repeat text", plan);
+      }
+    },
+    {
+      id: "text-outline",
+      label: "Text outline…",
+      keywords: ["aura", "halo", "stroke", "border", "contrast"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const texts = env.selected(editor.app, FREE).filter(isFreeText);
+        if (!texts.length) return env.toast("Select a text first");
+        const values = await env.form({
+          title: "Text outline",
+          submitLabel: "Outline",
+          fields: [
+            { key: "color", label: "Outline colour", type: "color", value: invertColor2(texts[0].strokeColor) },
+            { key: "thickness", label: "Thickness (px)", type: "number", min: 0.5, max: 20, step: 0.5, value: recall("outline", { thickness: 2 }).thickness }
+          ]
+        });
+        if (!values) return;
+        const thickness = Number(values.thickness);
+        if (!isHexColor(values.color) || !Number.isFinite(thickness) || thickness <= 0) return env.toast("Pick a colour and a thickness above 0");
+        remember2("outline", { thickness });
+        const plan = textOutline(texts, { color: values.color, thickness, newId: env.newId });
+        if (!plan) return env.toast("Select a text first");
+        commit(editor, "Text outline", plan);
+      }
+    },
+    {
+      id: "font-up",
+      label: "Font size up",
+      keywords: ["bigger", "larger", "increase", "text size"],
+      run: fontCommand("Font size up", 1, "Already at the largest size")
+    },
+    {
+      id: "font-down",
+      label: "Font size down",
+      keywords: ["smaller", "decrease", "shrink", "text size"],
+      run: fontCommand("Font size down", -1, "Already at the smallest size")
+    },
+    {
+      id: "fit-width",
+      label: "Fit text width…",
+      keywords: ["wrap", "width", "auto resize", "paragraph"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const texts = env.selected(editor.app, FREE).filter(isFreeText);
+        if (!texts.length) return env.toast("Select a text first");
+        const values = await env.form({
+          title: "Fit text width",
+          submitLabel: "Apply",
+          fields: [{ key: "width", label: "Width (px or auto)", type: "text", value: recall("fit", { width: "300" }).width, hint: "auto lets the text run on one line" }]
+        });
+        if (!values) return;
+        const spec = parseWidth(values.width);
+        if (!spec) return env.toast("Width is a number from 20 to 5000, or auto");
+        remember2("fit", { width: String(values.width).trim() || "auto" });
+        const plan = fitTextWidth(texts, spec, { measure: env.measure });
+        if (!plan) return env.toast("Select a text first");
+        commit(editor, "Fit text width", plan);
+      }
+    },
+    {
+      id: "wrap-boxes",
+      label: "Wrap texts in boxes",
+      keywords: ["container", "rectangle", "frame text", "label"],
+      run: textCommand("Wrap texts in boxes", "Select a text first", (texts) => wrapInBoxes(texts, { newId: env.newId }))
+    },
+    {
+      id: "unwrap-boxes",
+      label: "Unwrap boxes",
+      keywords: ["container", "release", "free text", "label"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return void 0;
+        const sel = env.selected(editor.app, ALL);
+        const plan = unwrapBoxes(sel, env.live(editor.app));
+        if (!plan) return env.toast("Select a box with a label");
+        return commit(editor, "Unwrap boxes", plan);
+      }
+    },
+    {
+      id: "link-alias",
+      label: "Link alias…",
+      keywords: ["rename link", "page link", "display name", "roam link"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, ALL);
+        const scene = env.live(editor.app);
+        const targets = aliasTargets(sel, scene).slice(0, 8);
+        if (!targets.length) return env.toast("Select text with a [[page]] or ((block)) link");
+        const values = await env.form({
+          title: "Link alias",
+          submitLabel: "Apply",
+          fields: targets.map((t, i) => ({ key: `a${i}`, label: t.target, type: "text", value: t.alias, hint: i === 0 ? "Leave empty to keep a link as it is" : void 0 }))
+        });
+        if (!values) return;
+        const aliases = new Map(targets.map((t, i) => [t.target, String(values[`a${i}`] ?? "")]));
+        const plan = applyAliases(sel, scene, aliases, { measure: env.measure });
+        if (!plan) return env.toast("Nothing to change");
+        commit(editor, "Link alias", plan);
+      }
+    },
+    {
+      id: "text-on-arc",
+      label: "Text on arc…",
+      keywords: ["curve", "circle", "round", "arch", "letters"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const texts = env.selected(editor.app, FREE).filter(isFreeText);
+        if (texts.length !== 1 || String(texts[0].text ?? "").includes("\n")) return env.toast("Select one single-line text");
+        if (Array.from(String(texts[0].text)).length > MAX_LETTERS) return env.toast(`Text is longer than ${MAX_LETTERS} letters`);
+        const d = recall("arc", { radius: 200, start: -90, direction: "cw", spacing: 1 });
+        const values = await env.form({
+          title: "Text on arc",
+          submitLabel: "Bend text",
+          fields: [
+            { key: "radius", label: "Radius (px)", type: "number", min: 10, max: 5e3, step: 10, value: d.radius },
+            { key: "start", label: "Start angle (-90 is top centre)", type: "number", min: -360, max: 360, step: 5, value: d.start },
+            { key: "direction", label: "Direction", type: "select", value: d.direction, options: [{ value: "cw", label: "Clockwise" }, { value: "ccw", label: "Counter-clockwise" }] },
+            { key: "spacing", label: "Letter spacing", type: "number", min: 0.2, max: 5, step: 0.1, value: d.spacing }
+          ]
+        });
+        if (!values) return;
+        const radius = Number(values.radius);
+        const start = Number(values.start);
+        const spacing = Number(values.spacing);
+        if (![radius, start, spacing].every(Number.isFinite) || radius < 10 || spacing <= 0) return env.toast("Radius, angle and spacing need numbers");
+        remember2("arc", { radius, start, direction: values.direction === "ccw" ? "ccw" : "cw", spacing });
+        const plan = textOnArc(texts[0], { radius, startDeg: start, clockwise: values.direction !== "ccw", spacing, ...gen() });
+        if (!plan) return env.toast("Could not place this text on an arc");
+        commit(editor, "Text on arc", plan);
+      }
+    },
+    {
+      id: "text-along-line",
+      label: "Text along line",
+      keywords: ["path", "curve", "arrow", "letters", "follow"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return void 0;
+        const sel = env.selected(editor.app, FREE);
+        const texts = sel.filter(isFreeText);
+        const lines = sel.filter((el) => isLinear2(el) && !el.isDeleted);
+        if (texts.length !== 1 || lines.length !== 1 || String(texts[0].text ?? "").includes("\n")) return env.toast("Select one single-line text and one line");
+        const plan = textAlongLine(texts[0], lines[0], gen());
+        if (!plan) return env.toast("Could not place this text on the line");
+        return commit(editor, "Text along line", plan);
+      }
+    }
+  ];
+}
+
 // src/packs/index.js
 var PACKS = [
-  arrows_exports
+  arrows_exports,
+  boards_exports,
+  compass_exports,
+  connectors_exports,
+  lines_exports,
+  spacing_exports,
+  style_exports,
+  text_exports
 ];
 
 // src/packs/registry.js
@@ -15241,35 +19928,35 @@ function packCommands(env, { warn: warn9 = console.warn, taken = [], packs = PAC
       continue;
     }
     for (const row of rows) {
-      const id2 = `pack.${pack.id}.${row?.id}`;
+      const id9 = `pack.${pack.id}.${row?.id}`;
       if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
-        warn9("[plexus] pack row dropped", id2, "needs an id, a label and a run function");
+        warn9("[plexus] pack row dropped", id9, "needs an id, a label and a run function");
         continue;
       }
       const key = row.label.toLowerCase();
-      if (ids.has(id2)) {
-        warn9("[plexus] pack row dropped", id2, "duplicate id");
+      if (ids.has(id9)) {
+        warn9("[plexus] pack row dropped", id9, "duplicate id");
         continue;
       }
       if (labels.has(key)) {
-        warn9("[plexus] pack row dropped", id2, "duplicate label", row.label);
+        warn9("[plexus] pack row dropped", id9, "duplicate label", row.label);
         continue;
       }
-      ids.add(id2);
+      ids.add(id9);
       labels.add(key);
       const run = (ctx) => {
         try {
           const result = row.run(ctx);
           if (result && typeof result.then === "function") return result.then((v) => v, (error) => {
-            warn9("[plexus]", id2, "failed", error);
+            warn9("[plexus]", id9, "failed", error);
           });
           return result;
         } catch (error) {
-          warn9("[plexus]", id2, "failed", error);
+          warn9("[plexus]", id9, "failed", error);
           return void 0;
         }
       };
-      out.push({ id: id2, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
+      out.push({ id: id9, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
     }
   }
   return out;
@@ -15307,7 +19994,7 @@ var OPEN_TIMEOUT_MS = 3e3;
 var OFF_MS = 6e4;
 var DISPOSE_WAIT_MS = 1e3;
 var nonce4 = () => Math.floor(Math.random() * 2 ** 31);
-var live2 = (els) => (els || []).filter((e) => e && !e.isDeleted);
+var live3 = (els) => (els || []).filter((e) => e && !e.isDeleted);
 var request = (r) => new Promise((resolve, reject) => {
   r.onsuccess = () => resolve(r.result);
   r.onerror = () => reject(r.error ?? new Error("IndexedDB request failed"));
@@ -15455,7 +20142,7 @@ function createSnapshotStore({
       total -= row.bytes || 0;
     }
   }
-  async function write(db, uid, meta, elementsJson) {
+  async function write2(db, uid, meta, elementsJson) {
     const tx = db.transaction([META, DATA], "readwrite");
     const metaStore = tx.objectStore(META);
     const dataStore = tx.objectStore(DATA);
@@ -15499,7 +20186,7 @@ function createSnapshotStore({
   }
   async function doPut(uid, elements) {
     if (!enabled || disposed || !uid) return false;
-    const els = live2(elements);
+    const els = live3(elements);
     if (!els.length) return false;
     const sig = signature(els);
     if (lastSig.get(uid) === sig) return false;
@@ -15526,11 +20213,11 @@ function createSnapshotStore({
     const meta = { key: [graph, uid, t], graph, drawingUid: uid, t, count: els.length, hash, bytes: json.length };
     try {
       try {
-        await write(db, uid, meta, json);
+        await write2(db, uid, meta, json);
       } catch (error) {
         if (!isQuota(error)) throw error;
         await evictQuarter(db);
-        await write(db, uid, meta, json);
+        await write2(db, uid, meta, json);
       }
     } catch (error) {
       console.warn("[plexus] snapshot not saved", error);
@@ -15620,7 +20307,7 @@ function createSnapshotScheduler({
   retryMs = 3e4
 } = {}) {
   let disposed = false;
-  let last = null;
+  let last3 = null;
   let unsubscribe2 = null;
   let intervalTimer = null;
   let loadTimer = null;
@@ -15635,7 +20322,7 @@ function createSnapshotScheduler({
   };
   try {
     const off = app?.onChangeEmitter?.on?.((elements) => {
-      if (elements && elements.length) last = elements;
+      if (elements && elements.length) last3 = elements;
     });
     unsubscribe2 = typeof off === "function" ? off : null;
   } catch (error) {
@@ -15649,7 +20336,7 @@ function createSnapshotScheduler({
       } catch {
       }
     }
-    return last;
+    return last3;
   };
   function snapshotNow() {
     if (disposed) return Promise.resolve(false);
@@ -15686,7 +20373,7 @@ function createSnapshotScheduler({
   scheduleInterval(intervalMs);
   async function dispose({ final = false } = {}) {
     if (disposed) return false;
-    const keep = last;
+    const keep = last3;
     disposed = true;
     if (intervalTimer != null) timers.clearTimeout(intervalTimer);
     if (loadTimer != null) timers.clearTimeout(loadTimer);
@@ -15697,7 +20384,7 @@ function createSnapshotScheduler({
     } catch {
     }
     unsubscribe2 = null;
-    last = null;
+    last3 = null;
     if (final && keep && keep.length) return store.put(drawingUid, keep);
     return false;
   }
@@ -15891,9 +20578,9 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   root.style.zIndex = String(zIndex + 2);
   handle.root = root;
   const title = mk("div", "plexus-chart-title", "Cause-and-effect from JSON");
-  const area = mk("textarea", "plexus-chart-text");
-  area.placeholder = '{"nodes": [{"id": "a", "text": "Effect", "role": "primary"}], "edges": []}';
-  area.spellcheck = false;
+  const area2 = mk("textarea", "plexus-chart-text");
+  area2.placeholder = '{"nodes": [{"id": "a", "text": "Effect", "role": "primary"}], "edges": []}';
+  area2.spellcheck = false;
   const fileRow = mk("div", "plexus-chart-row");
   const fileButton = mk("button", "plexus-toolbar-button", "Choose file…");
   fileButton.type = "button";
@@ -15915,7 +20602,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   const cancel = mk("button", "plexus-toolbar-button", "Cancel");
   cancel.type = "button";
   actions.append(insert, cancel);
-  root.append(title, area, fileRow, error, actions);
+  root.append(title, area2, fileRow, error, actions);
   const close2 = () => {
     if (handle.done) return;
     handle.done = true;
@@ -15935,7 +20622,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   handle.close = close2;
   const submit = async () => {
     if (handle.done) return;
-    const text = String(area.value ?? "").trim();
+    const text = String(area2.value ?? "").trim();
     if (!text) {
       error.textContent = "Paste the chart JSON or choose a file";
       return;
@@ -15977,7 +20664,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
     const reader = new FileReaderCtor();
     reader.onload = () => {
       if (!handle.done) {
-        area.value = String(reader.result ?? "");
+        area2.value = String(reader.result ?? "");
         error.textContent = "";
       }
     };
@@ -15988,7 +20675,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   });
   try {
     doc.body.append(root);
-    area.focus?.();
+    area2.focus?.();
   } catch (e) {
     console.warn("[plexus] chart dialog failed", e);
     close2();
@@ -16091,28 +20778,28 @@ function buildBucket(items, edges) {
     emitted.add(pick3.id);
     topo.push(pick3.id);
   }
-  const nodes = new Map(topo.map((id2) => [id2, { string: byId.get(id2).string, heading: 0, children: [] }]));
+  const nodes = new Map(topo.map((id9) => [id9, { string: byId.get(id9).string, heading: 0, children: [] }]));
   const roots = [];
-  for (const id2 of topo) {
-    const srcs = kept.get(id2);
-    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id2));
-    else roots.push(nodes.get(id2));
+  for (const id9 of topo) {
+    const srcs = kept.get(id9);
+    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id9));
+    else roots.push(nodes.get(id9));
   }
   return roots;
 }
 var countNodes = (nodes) => nodes.reduce((n, node) => n + 1 + countNodes(node.children), 0);
 function elementsToOutline(elements, { selection = null, today } = {}) {
-  const live3 = liveElements(elements);
-  const frames = orderFrames(live3);
+  const live4 = liveElements(elements);
+  const frames = orderFrames(live4);
   const frameIds = new Set(frames.map((f) => f.id));
   const frameName = new Map(frames.map((f, i) => [f.id, String(f.name ?? "").trim() || `Frame ${i + 1}`]));
-  const byId = new Map(live3.map((el) => [el.id, el]));
+  const byId = new Map(live4.map((el) => [el.id, el]));
   const boundText2 = /* @__PURE__ */ new Map();
-  for (const el of live3) {
+  for (const el of live4) {
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) boundText2.set(el.containerId, el);
   }
-  const itemIdOf = (id2) => {
-    const el = byId.get(id2);
+  const itemIdOf = (id9) => {
+    const el = byId.get(id9);
     if (!el) return null;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) return el.containerId;
     return el.id;
@@ -16122,20 +20809,20 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
   if (selection != null) {
     allowed = /* @__PURE__ */ new Set();
     const ids = [...selection];
-    for (const id2 of ids) {
-      const el = byId.get(id2);
+    for (const id9 of ids) {
+      const el = byId.get(id9);
       if (!el) continue;
       if (isFrame(el)) {
         selectedFrames.add(el.id);
-        for (const child of live3) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
+        for (const child of live4) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
       } else {
-        allowed.add(itemIdOf(id2));
+        allowed.add(itemIdOf(id9));
       }
     }
   }
   const items = [];
   const mapSeen = /* @__PURE__ */ new Set();
-  for (const el of live3) {
+  for (const el of live4) {
     if (isFrame(el) || el.type === "arrow" || el.type === "line") continue;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) continue;
     if (isProjection(el)) {
@@ -16151,22 +20838,22 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
     const string = itemString(el, textOf, today);
     if (string) items.push(makeItem(el, string));
   }
-  const frameOf = (item) => frameIds.has(item.frameId) ? item.frameId : null;
+  const frameOf2 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
   const buckets = /* @__PURE__ */ new Map();
   for (const it of items) {
-    const key = frameOf(it);
+    const key = frameOf2(it);
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(it);
   }
   const itemById = new Map(items.map((i) => [i.id, i]));
   const edgesByBucket = /* @__PURE__ */ new Map();
-  for (const el of live3) {
+  for (const el of live4) {
     if (el.type !== "arrow") continue;
     const s = el.startBinding?.elementId, e = el.endBinding?.elementId;
     if (!s || !e) continue;
     const from = itemIdOf(s), to = itemIdOf(e);
     if (!itemById.has(from) || !itemById.has(to)) continue;
-    const bf = frameOf(itemById.get(from)), bt = frameOf(itemById.get(to));
+    const bf = frameOf2(itemById.get(from)), bt = frameOf2(itemById.get(to));
     if (bf !== bt) continue;
     if (!edgesByBucket.has(bf)) edgesByBucket.set(bf, []);
     edgesByBucket.get(bf).push([from, to]);
@@ -16269,7 +20956,7 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
   else list.append(el("div", "plexus-outline-preview-heading", "No frames: one flat outline"));
   root.append(list);
   const actions = el("div", "plexus-outline-preview-actions");
-  const write = button("Write outline", async (b) => {
+  const write2 = button("Write outline", async (b) => {
     if (busy2 || closed) return;
     busy2 = true;
     b.disabled = true;
@@ -16280,11 +20967,11 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
     }
     close2();
   });
-  actions.append(button("Cancel", () => close2()), write);
+  actions.append(button("Cancel", () => close2()), write2);
   root.append(actions);
   doc.body.append(root);
   try {
-    write.focus?.();
+    write2.focus?.();
   } catch {
   }
   const handle = { el: root, close: close2 };
@@ -16379,8 +21066,8 @@ function createOutlineActions({
   };
   function referencedElsewhere(oldTops) {
     const uids = new Set(oldTops.flatMap(flatUids));
-    for (const id2 of uids) {
-      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id2]);
+    for (const id9 of uids) {
+      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id9]);
       if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return true;
     }
     return false;
@@ -16467,7 +21154,7 @@ function createOutlineActions({
     const removedAll = old.length ? await deleteQuiet(old.map((c) => c.uid)) : true;
     return { ok: true, removedAll };
   }
-  async function write(drawingUid, outline) {
+  async function write2(drawingUid, outline) {
     const markdown = outlineToMarkdown(outline);
     try {
       const lock = await withLockFn(lockName(api.graph.name, drawingUid), async () => {
@@ -16543,7 +21230,7 @@ function createOutlineActions({
         error(`That outline has ${outline.count} blocks; the limit is ${OUTLINE_MAX}. Select fewer elements`);
         return { ok: false, reason: "too-many", count: outline.count };
       }
-      if (outline.count <= OUTLINE_PREVIEW_ABOVE) return write(drawingUid, outline);
+      if (outline.count <= OUTLINE_PREVIEW_ABOVE) return write2(drawingUid, outline);
       closePreview();
       return new Promise((resolve) => {
         let settled = false;
@@ -16560,7 +21247,7 @@ function createOutlineActions({
             count: outline.count,
             replacing: replacingCount(drawingUid),
             onWrite: async () => {
-              const r = await write(drawingUid, outline);
+              const r = await write2(drawingUid, outline);
               settle(r);
               return r;
             },
@@ -16597,24 +21284,24 @@ function createOutlineActions({
 // src/model/templates.js
 var rnd5 = () => Math.floor(Math.random() * 2 ** 31);
 var rid2 = () => `${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 13)}`.padEnd(21, "0").slice(0, 21);
-var isFrameLike3 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
+var isFrameLike4 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 var SLIDE = FRAME_PRESETS2["16:9"];
 var ZONE = "#adb5bd";
 function stack(b, ids, cx, y, gap) {
   const out = [];
   let cur = y;
-  for (const id2 of ids) {
-    const { width, height } = b.size(id2);
+  for (const id9 of ids) {
+    const { width, height } = b.size(id9);
     const x = cx - width / 2;
-    b.place(id2, x, cur);
-    out.push({ id: id2, x, y: cur, width, height });
+    b.place(id9, x, cur);
+    out.push({ id: id9, x, y: cur, width, height });
     cur += height + gap;
   }
   return out;
 }
-function centreOn(b, id2, cx, cy) {
-  const { width, height } = b.size(id2);
-  b.place(id2, cx - width / 2, cy - height / 2);
+function centreOn(b, id9, cx, cy) {
+  const { width, height } = b.size(id9);
+  b.place(id9, cx - width / 2, cy - height / 2);
 }
 function haccpFlow(b, { origin }) {
   const cx = origin.x + 220;
@@ -16652,11 +21339,11 @@ function fishbone(b, { origin }) {
   const top = ["Method", "Machine", "Materials"];
   const bottom = ["People", "Measurement", "Environment"];
   const at = (label, i, above) => {
-    const id2 = b.box(label, { minWidth: 130 });
-    const s = b.size(id2);
+    const id9 = b.box(label, { minWidth: 130 });
+    const s = b.size(id9);
     const cx = origin.x + 120 + i * 220;
     const y = above ? spineY - 230 - s.height : spineY + 230;
-    b.place(id2, cx - s.width / 2, y);
+    b.place(id9, cx - s.width / 2, y);
     const from = above ? y + s.height : y;
     b.line(cx, from, [[0, 0], [70, spineY - from]]);
   };
@@ -16669,15 +21356,15 @@ function apolloCauseMap(b, { origin }) {
   const problem = b.box("Problem", { minWidth: 180, backgroundColor: "#ffe3e3" });
   centreOn(b, problem, cx(0), cy(0));
   const causes = [["Cause 1", -110], ["Cause 2", 110]].map(([t, y]) => {
-    const id2 = b.box(t, { minWidth: 160 });
-    centreOn(b, id2, cx(1), cy(y));
-    b.arrow(id2, problem);
-    return id2;
+    const id9 = b.box(t, { minWidth: 160 });
+    centreOn(b, id9, cx(1), cy(y));
+    b.arrow(id9, problem);
+    return id9;
   });
   [["Cause 1a", -170, 0], ["Cause 1b", -50, 0], ["Cause 2a", 110, 1]].forEach(([t, y, parent]) => {
-    const id2 = b.box(t, { minWidth: 160 });
-    centreOn(b, id2, cx(2), cy(y));
-    b.arrow(id2, causes[parent]);
+    const id9 = b.box(t, { minWidth: 160 });
+    centreOn(b, id9, cx(2), cy(y));
+    b.arrow(id9, causes[parent]);
   });
 }
 function sipoc(b, { origin }) {
@@ -16685,8 +21372,8 @@ function sipoc(b, { origin }) {
   const width = 170;
   const gap = 60;
   const headers = names.map((name, i) => {
-    const id2 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
-    return id2;
+    const id9 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
+    return id9;
   });
   names.forEach((_, i) => b.rect(origin.x + i * (width + gap), origin.y + 48 + 24, width, 320, { strokeColor: ZONE, strokeStyle: "dashed" }));
   for (let i = 0; i < headers.length - 1; i++) b.arrow(headers[i], headers[i + 1]);
@@ -16698,9 +21385,9 @@ function swimlane(b, { origin }) {
   lanes.forEach((_, i) => b.rect(origin.x, origin.y + i * laneH, laneW, laneH, { strokeColor: ZONE }));
   lanes.forEach((name, i) => b.text(origin.x + 12, origin.y + i * laneH + 8, name, { fontSize: 16 }));
   const step = (text, col, lane, type) => {
-    const id2 = b.box(text, { type, minWidth: 100 });
-    centreOn(b, id2, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
-    return id2;
+    const id9 = b.box(text, { type, minWidth: 100 });
+    centreOn(b, id9, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
+    return id9;
   };
   const ids = [
     step("Start", 0, 0, "ellipse"),
@@ -16723,8 +21410,8 @@ function swabSiteMap(b, { origin }) {
   for (const [name, x, y] of zones) b.text(ox + x + 12, oy + y + 10, name, { fontSize: 16 });
   const sites = [["S1", 320, 330], ["S2", 520, 330], ["S3", 250, 465], ["S4", 600, 465], ["S5", 420, 535], ["S6", 420, 605]];
   for (const [label, x, y] of sites) {
-    const id2 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
-    centreOn(b, id2, ox + x, oy + y);
+    const id9 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
+    centreOn(b, id9, ox + x, oy + y);
   }
   b.text(ox + 880, oy, "Legend\nS1, S2: Zone 1\nS3, S4: Zone 2\nS5: Zone 3\nS6: Zone 4", { fontSize: 16 });
 }
@@ -16810,26 +21497,26 @@ function remapForInsert(elements, { centre = null, newId = rid2, now = Date.now(
   return out;
 }
 function withTemplateFrames(current8, added) {
-  const frames = added.filter(isFrameLike3);
+  const frames = added.filter(isFrameLike4);
   if (!frames.length) return [...current8, ...added];
   const { rewrite: rewrite2, orders } = planOrders(current8, frames.length);
   let k = 0;
-  const ordered = added.map((el) => isFrameLike3(el) ? withOrder(el, orders[k++]) : el);
+  const ordered = added.map((el) => isFrameLike4(el) ? withOrder(el, orders[k++]) : el);
   return [...applyOrderRewrite(current8, rewrite2), ...ordered];
 }
 var isImage = (el) => el.type === "image";
 function selectionToTemplate(elements, selectedIds) {
-  const live3 = liveElements(elements);
-  const byId = new Map(live3.map((el) => [el.id, el]));
+  const live4 = liveElements(elements);
+  const byId = new Map(live4.map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const id2 of selectedIds || []) if (byId.has(id2)) set.add(id2);
-  for (const id2 of [...set]) {
-    const el = byId.get(id2);
-    if (isFrameLike3(el)) {
-      for (const child of live3) if (child.frameId === id2 && child.type !== "text") set.add(child.id);
+  for (const id9 of selectedIds || []) if (byId.has(id9)) set.add(id9);
+  for (const id9 of [...set]) {
+    const el = byId.get(id9);
+    if (isFrameLike4(el)) {
+      for (const child of live4) if (child.frameId === id9 && child.type !== "text") set.add(child.id);
     }
   }
-  for (const el of live3) {
+  for (const el of live4) {
     if ((el.type === "arrow" || el.type === "line") && !set.has(el.id)) {
       const a = el.startBinding?.elementId;
       const z = el.endBinding?.elementId;
@@ -16837,23 +21524,23 @@ function selectionToTemplate(elements, selectedIds) {
     }
   }
   let skippedImages = 0;
-  for (const id2 of [...set]) {
-    const el = byId.get(id2);
+  for (const id9 of [...set]) {
+    const el = byId.get(id9);
     if (isImage(el) && !el.customData?.firebaseUrl) {
-      set.delete(id2);
+      set.delete(id9);
       skippedImages += 1;
     }
   }
-  for (const el of live3) {
+  for (const el of live4) {
     if (el.type !== "text") continue;
     if (el.containerId && set.has(el.containerId)) set.add(el.id);
     else if (set.has(el.id) && el.containerId && !set.has(el.containerId)) set.delete(el.id);
   }
-  for (const el of live3) {
+  for (const el of live4) {
     if (el.type === "text" && !el.containerId && el.frameId && set.has(el.frameId)) set.add(el.id);
   }
   const out = [];
-  for (const el of live3) {
+  for (const el of live4) {
     if (!set.has(el.id)) continue;
     const c = structuredClone(el);
     if (c.customData?.plexus && typeof c.customData.plexus === "object") {
@@ -17753,9 +22440,9 @@ function animateView(app, target, { animate = true, doc = globalThis.document, r
   const start = viewOf(app.state);
   const w = app.state?.width || 0;
   const h = app.state?.height || 0;
-  const centerOf = (v) => ({ x: w / (2 * v.zoom) - v.scrollX, y: h / (2 * v.zoom) - v.scrollY });
-  const c0 = centerOf(start);
-  const c1 = centerOf(target);
+  const centerOf2 = (v) => ({ x: w / (2 * v.zoom) - v.scrollX, y: h / (2 * v.zoom) - v.scrollY });
+  const c0 = centerOf2(start);
+  const c1 = centerOf2(target);
   const cacheKey = app.state && "shouldCacheIgnoreZoom" in app.state;
   return new Promise((resolve) => {
     let finished = false;
@@ -17899,7 +22586,7 @@ function createRegionsLayer({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id2) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id2) : clearTimeout(id2));
+  const cancelFrame = caf ?? ((id9) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id9) : clearTimeout(id9));
   const debugOn = () => typeof debug === "function" ? !!debug() : !!debug;
   const warn9 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
@@ -18024,27 +22711,27 @@ function createRegionsLayer({
   function collect() {
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const appState = app.state;
-    const live3 = liveElements(elements);
-    const sceneIndex = { live: live3, byId: new Map(live3.map((el) => [el.id, el])) };
+    const live4 = liveElements(elements);
+    const sceneIndex = { live: live4, byId: new Map(live4.map((el) => [el.id, el])) };
     const wanted = [];
     regions.forEach((entry, index) => {
       const region = entry?.region;
       if (!region || isImageKind(region.kind) || !DRAWN_KINDS.has(region.kind)) return;
       wanted.push({ entry, index });
     });
-    let drawn = wanted;
+    let drawn2 = wanted;
     if (wanted.length > REGION_LAYER_CAP) {
-      drawn = wanted.slice(0, REGION_LAYER_CAP);
+      drawn2 = wanted.slice(0, REGION_LAYER_CAP);
       if (!capLogged) {
         capLogged = true;
         console.warn(`[plexus] regions layer: more than ${REGION_LAYER_CAP} regions, extra outlines are not drawn`);
       }
     }
     const keep = /* @__PURE__ */ new Set();
-    for (const { entry, index } of drawn) {
+    for (const { entry, index } of drawn2) {
       let out;
       try {
-        out = regionSceneBBox(entry.region, live3, appState, sceneIndex);
+        out = regionSceneBBox(entry.region, live4, appState, sceneIndex);
       } catch (error) {
         warn9("regions layer bbox failed", error);
         continue;
@@ -18368,10 +23055,10 @@ function visibleScene(appState) {
   return { x0, y0, x1: x0 + (appState?.width || 0) / zoom, y1: y0 + (appState?.height || 0) / zoom };
 }
 function boundsKey(elements) {
-  const live3 = liveElements(elements);
+  const live4 = liveElements(elements);
   let version = 0;
-  for (const el of live3) version += Number(el.version) || 0;
-  return { count: live3.length, version };
+  for (const el of live4) version += Number(el.version) || 0;
+  return { count: live4.length, version };
 }
 function createBoundsCache() {
   let key = null;
@@ -18449,11 +23136,11 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
   const view2 = doc.defaultView || globalThis;
   const nativeRaf = view2.requestAnimationFrame || globalThis.requestAnimationFrame;
   const nativeCancel = view2.cancelAnimationFrame || globalThis.cancelAnimationFrame;
-  const frame = raf || (typeof nativeRaf === "function" && typeof nativeCancel === "function" ? (fn) => nativeRaf.call(view2, fn) : (fn) => {
+  const frame2 = raf || (typeof nativeRaf === "function" && typeof nativeCancel === "function" ? (fn) => nativeRaf.call(view2, fn) : (fn) => {
     fn();
     return 0;
   });
-  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id2) => nativeCancel.call(view2, id2) : () => {
+  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id9) => nativeCancel.call(view2, id9) : () => {
   });
   const node = doc.createElement("div");
   node.className = "plexus-portal plexus-minimap";
@@ -18491,7 +23178,7 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    rafId = frame(() => draw());
+    rafId = frame2(() => draw());
   };
   const listen = () => {
     if (off) return;
@@ -18606,7 +23293,7 @@ function installRegionLanding({ doc, win = doc?.defaultView, api, host, getSetti
       return null;
     }
   };
-  const frame = () => new Promise((resolve) => {
+  const frame2 = () => new Promise((resolve) => {
     const raf = win?.requestAnimationFrame;
     if (typeof raf === "function") raf.call(win, () => resolve());
     else setTimeout(resolve, 16);
@@ -18623,8 +23310,8 @@ function installRegionLanding({ doc, win = doc?.defaultView, api, host, getSetti
       }
       if (disposed) return false;
       if (open6 === uid) {
-        await frame();
-        await frame();
+        await frame2();
+        await frame2();
         return true;
       }
       await new Promise((resolve) => setTimeout(resolve, SETTLE_STEP_MS));
@@ -18808,9 +23495,9 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     }
     for (const [page, drawings] of pages) {
       nodes.push(el("div", "plexus-audit-page", page));
-      for (const [uid, group2] of drawings) {
+      for (const [uid, group9] of drawings) {
         if (uid) nodes.push(el("div", "plexus-legacy-uid plexus-audit-drawing", `Drawing ${uid}`));
-        for (const row of group2) nodes.push(rowNode(row));
+        for (const row of group9) nodes.push(rowNode(row));
       }
     }
     if (current8.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current8.length - MAX_ROWS} more`));
@@ -18850,7 +23537,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
 var MEMO_CAP = 2e3;
 var fontString = (size) => `${size}px Excalifont, Xiaolai, sans-serif, Segoe UI Emoji`;
 function createMeasurer({ doc = globalThis.document } = {}) {
-  const memo3 = /* @__PURE__ */ new Map();
+  const memo4 = /* @__PURE__ */ new Map();
   let ctx = null;
   function context() {
     if (ctx) return ctx;
@@ -18865,10 +23552,10 @@ function createMeasurer({ doc = globalThis.document } = {}) {
     const str = String(text ?? "");
     const font = fontString(fontSize);
     const key = `${font}|${str}`;
-    if (memo3.has(key)) {
-      const hit = memo3.get(key);
-      memo3.delete(key);
-      memo3.set(key, hit);
+    if (memo4.has(key)) {
+      const hit = memo4.get(key);
+      memo4.delete(key);
+      memo4.set(key, hit);
       return hit;
     }
     const c = context();
@@ -18879,8 +23566,8 @@ function createMeasurer({ doc = globalThis.document } = {}) {
     } else {
       width = str.length * fontSize * 0.6;
     }
-    memo3.set(key, width);
-    if (memo3.size > MEMO_CAP) memo3.delete(memo3.keys().next().value);
+    memo4.set(key, width);
+    if (memo4.size > MEMO_CAP) memo4.delete(memo4.keys().next().value);
     return width;
   }
   async function ensureFonts(texts, fontSize = 20) {
@@ -18892,7 +23579,7 @@ function createMeasurer({ doc = globalThis.document } = {}) {
       const wasLoaded = typeof fonts.check === "function" ? fonts.check(font, text) : false;
       const loaded = await fonts.load(font, text);
       if (!wasLoaded && loaded && loaded.length) {
-        memo3.clear();
+        memo4.clear();
         return true;
       }
     } catch (error) {
@@ -18900,7 +23587,7 @@ function createMeasurer({ doc = globalThis.document } = {}) {
     }
     return false;
   }
-  return { measure: measure3, ensureFonts, clear: () => memo3.clear(), size: () => memo3.size };
+  return { measure: measure3, ensureFonts, clear: () => memo4.clear(), size: () => memo4.size };
 }
 
 // src/model/pagelink.js
@@ -18978,7 +23665,7 @@ function createLiveShow({
   let timer = null;
   let token2 = 0;
   let dead = false;
-  const targetOf = (frame) => fitZoom({ bbox: elementBounds(frame), viewportWidth: vw, viewportHeight: vh });
+  const targetOf = (frame2) => fitZoom({ bbox: elementBounds(frame2), viewportWidth: vw, viewportHeight: vh });
   const status = () => {
     try {
       onStatus?.(index, build, list.length);
@@ -19005,7 +23692,7 @@ function createLiveShow({
     const mine = token2;
     const from = readView?.() || to;
     const t0 = clock();
-    const frame = (t) => {
+    const frame2 = (t) => {
       if (dead || mine !== token2) return;
       const same3 = t === t0;
       const p = same3 ? 1 : Math.min(1, (t - t0) / ms);
@@ -19015,10 +23702,10 @@ function createLiveShow({
         scrollY: from.scrollY + (to.scrollY - from.scrollY) * e,
         zoom: from.zoom + (to.zoom - from.zoom) * e
       });
-      if (p < 1) timer = request2(frame);
+      if (p < 1) timer = request2(frame2);
       else timer = null;
     };
-    timer = request2(frame);
+    timer = request2(frame2);
   };
   return {
     start(i = 0) {
@@ -19065,7 +23752,7 @@ function createLiveShow({
 }
 
 // src/view/export-dialog.js
-var num4 = (value, fallback, min, max) => {
+var num6 = (value, fallback, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -19119,8 +23806,8 @@ function createExportDialog({ doc } = {}) {
       theme.value = "light";
       const read = (output) => ({
         scope: scope.value === "selection" && hasSelection2 ? "selection" : "all",
-        scale: num4(scale.value, 2, 1, 4),
-        padding: num4(padding.value, 10, 0, 80),
+        scale: num6(scale.value, 2, 1, 4),
+        padding: num6(padding.value, 10, 0, 80),
         theme: theme.value === "dark" ? "dark" : "light",
         output
       });
@@ -19166,7 +23853,7 @@ function createExportDialog({ doc } = {}) {
 
 // src/model/edn.js
 var MAX_DEPTH = 512;
-var NUMBER_RE = /^[+-]?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+var NUMBER_RE2 = /^[+-]?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
 var NUMERIC_START_RE = /^[+-]?\d/;
 var HEX4_RE = /^[0-9a-fA-F]{4}$/;
 var CLOSERS = { "[": "]", "(": ")", "{": "}", "#{": "}" };
@@ -19201,12 +23888,12 @@ function readString(text, start) {
   const n = text.length;
   let pos = start + 1;
   let out = "";
-  let chunk = pos;
+  let chunk2 = pos;
   while (pos < n) {
     const c = text[pos];
-    if (c === '"') return { value: out + text.slice(chunk, pos), end: pos + 1 };
+    if (c === '"') return { value: out + text.slice(chunk2, pos), end: pos + 1 };
     if (c === "\\") {
-      out += text.slice(chunk, pos);
+      out += text.slice(chunk2, pos);
       const e = text[pos + 1];
       switch (e) {
         case '"':
@@ -19241,7 +23928,7 @@ function readString(text, start) {
           throw fail("Bad escape", pos);
       }
       pos += 2;
-      chunk = pos;
+      chunk2 = pos;
       continue;
     }
     pos++;
@@ -19256,7 +23943,7 @@ function atom(token2, start) {
     if (token2.length === 1) throw fail("Empty keyword", start);
     return token2.slice(1);
   }
-  if (NUMBER_RE.test(token2)) return Number(token2);
+  if (NUMBER_RE2.test(token2)) return Number(token2);
   if (NUMERIC_START_RE.test(token2)) throw fail(`Invalid number "${token2}"`, start);
   if (token2 === "NaN") return NaN;
   if (token2 === "Infinity") return Infinity;
@@ -19278,9 +23965,9 @@ function readEdn(text, start = 0) {
   const n = text.length;
   const stack2 = [];
   let pos = start;
-  const push = (frame) => {
-    if (stack2.length >= MAX_DEPTH) throw fail("Nesting too deep", frame.opener);
-    stack2.push(frame);
+  const push = (frame2) => {
+    if (stack2.length >= MAX_DEPTH) throw fail("Nesting too deep", frame2.opener);
+    stack2.push(frame2);
   };
   const deliver = (value) => {
     for (; ; ) {
@@ -19380,7 +24067,7 @@ var encoder2 = new TextEncoder();
 var LEGACY_QUERY = '[:find ?u ?s ?t :where [?b :block/string ?s] [(clojure.string/includes? ?s "((ExcalDATA))")] [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?t]]';
 var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite = (v) => typeof v === "number" && Number.isFinite(v);
+var finite3 = (v) => typeof v === "number" && Number.isFinite(v);
 function rowsFromQuery(results) {
   const out = [];
   for (const r of Array.isArray(results) ? results : []) {
@@ -19430,7 +24117,7 @@ function coercePoints(points) {
   if (!Array.isArray(points)) return null;
   const out = [];
   for (const p of points) {
-    if (!Array.isArray(p) || p.length < 2 || !finite(p[0]) || !finite(p[1])) return null;
+    if (!Array.isArray(p) || p.length < 2 || !finite3(p[0]) || !finite3(p[1])) return null;
     out.push([p[0], p[1]]);
   }
   return out;
@@ -19441,7 +24128,7 @@ function legacyToElements(ednElements, { migratedFrom } = {}) {
   let invisible2 = 0;
   for (const src of Array.isArray(ednElements) ? ednElements : []) {
     if (isObj(src) && src.isDeleted === true) continue;
-    if (!isObj(src) || typeof src.type !== "string" || !finite(src.x) || !finite(src.y) || !finite(src.width) || !finite(src.height) || src.angle !== void 0 && src.angle !== null && !finite(src.angle)) {
+    if (!isObj(src) || typeof src.type !== "string" || !finite3(src.x) || !finite3(src.y) || !finite3(src.width) || !finite3(src.height) || src.angle !== void 0 && src.angle !== null && !finite3(src.angle)) {
       invalid++;
       continue;
     }
@@ -19606,9 +24293,9 @@ function captionRefsInfo(elements, ids, { frameName, words = true } = {}) {
     const isText = el.type === "text";
     if (!wanted.has(el.id) && !(isText && el.containerId && wanted.has(el.containerId))) continue;
     const container = isText && el.containerId ? byId.get(el.containerId) : null;
-    const live3 = container && !container.isDeleted ? container : null;
-    const box = boxOf(live3 || el);
-    const ref = live3 && sourceRefOf(live3) || sourceRefOf(el);
+    const live4 = container && !container.isDeleted ? container : null;
+    const box = boxOf(live4 || el);
+    const ref = live4 && sourceRefOf(live4) || sourceRefOf(el);
     if (ref) {
       if (!seenRefs.has(ref)) {
         seenRefs.add(ref);
@@ -19618,7 +24305,7 @@ function captionRefsInfo(elements, ids, { frameName, words = true } = {}) {
     }
     if (!isText || !words) continue;
     const text = firstSentence(cleanText2(el.originalText ?? el.text));
-    if (text) (live3 ? bound : free).push({ value: text, box, seq: seq2++ });
+    if (text) (live4 ? bound : free).push({ value: text, box, seq: seq2++ });
   }
   const name = words ? cleanText2(frameName) : "";
   let wordParts;
@@ -19759,8 +24446,8 @@ function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle =
       if (!start || finished) return;
       moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
       if (lasso) {
-        const last = lasso[lasso.length - 1];
-        if (Math.hypot(e.clientX - last.x, e.clientY - last.y) >= LASSO_STEP_PX) {
+        const last3 = lasso[lasso.length - 1];
+        if (Math.hypot(e.clientX - last3.x, e.clientY - last3.y) >= LASSO_STEP_PX) {
           lasso.push({ x: e.clientX, y: e.clientY });
           lassoPath?.setAttribute("d", `M${lasso.map((pt2) => `${pt2.x - imageRect.left},${pt2.y - imageRect.top}`).join(" L")}`);
         }
@@ -19904,7 +24591,7 @@ function printPages({
   margin,
   print,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id2) => clearTimeout(id2),
+  clearTimer = (id9) => clearTimeout(id9),
   readyMs = READY_MS,
   fallbackMs = FALLBACK_MS
 } = {}) {
@@ -19925,17 +24612,17 @@ function printPages({
   done2.catch(() => {
   });
   const timer = (fn, ms) => {
-    const id2 = setTimer(() => {
-      timers.delete(id2);
+    const id9 = setTimer(() => {
+      timers.delete(id9);
       fn();
     }, ms);
-    timers.add(id2);
-    return id2;
+    timers.add(id9);
+    return id9;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id2 of timers) clearTimer(id2);
+    for (const id9 of timers) clearTimer(id9);
     timers.clear();
     for (const fn of cleanups.splice(0)) {
       try {
@@ -20025,8 +24712,8 @@ var safeName = (s) => String(s ?? "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")
 function pngFileName(drawing, index, total, name) {
   const width = String(total).length;
   const nn = String(index + 1).padStart(width, "0");
-  const frame = String(name ?? "").trim() || `Frame ${index + 1}`;
-  const base2 = safeName(`${String(drawing ?? "").trim() || "Drawing"} - ${nn} ${frame}`);
+  const frame2 = String(name ?? "").trim() || `Frame ${index + 1}`;
+  const base2 = safeName(`${String(drawing ?? "").trim() || "Drawing"} - ${nn} ${frame2}`);
   return `${base2.slice(0, NAME_CAP2 - 4)}.png`;
 }
 function downloadPngs({
@@ -20037,7 +24724,7 @@ function downloadPngs({
   createUrl = (blob) => URL.createObjectURL(blob),
   revokeUrl = (url) => URL.revokeObjectURL(url),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id2) => clearTimeout(id2),
+  clearTimer = (id9) => clearTimeout(id9),
   gapMs = CLICK_GAP_MS,
   revokeMs = REVOKE_MS
 } = {}) {
@@ -20051,11 +24738,11 @@ function downloadPngs({
     settle = resolve;
   });
   const timer = (fn, ms) => {
-    const id2 = setTimer(() => {
-      timers.delete(id2);
+    const id9 = setTimer(() => {
+      timers.delete(id9);
       fn();
     }, ms);
-    timers.add(id2);
+    timers.add(id9);
   };
   const revoke = (url) => {
     if (!urls.delete(url)) return;
@@ -20068,7 +24755,7 @@ function downloadPngs({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id2 of timers) clearTimer(id2);
+    for (const id9 of timers) clearTimer(id9);
     timers.clear();
     for (const url of [...urls]) revoke(url);
     settle(clicked);
@@ -20079,13 +24766,13 @@ function downloadPngs({
       settle(clicked);
       return;
     }
-    const frame = frames[i];
+    const frame2 = frames[i];
     try {
-      const url = createUrl(frame.blob);
+      const url = createUrl(frame2.blob);
       urls.add(url);
       const a = doc.createElement("a");
       a.href = url;
-      a.download = pngFileName(drawing, frame.index ?? i, total ?? frames.length, frame.name);
+      a.download = pngFileName(drawing, frame2.index ?? i, total ?? frames.length, frame2.name);
       a.style.display = "none";
       doc.body.append(a);
       a.click();
@@ -20579,7 +25266,7 @@ function rebindScene(elements, fromIds, toEl) {
     const have = new Set(existing.map((b) => b.id));
     toEl.boundElements = [
       ...existing,
-      ...arrowIds.filter((id2) => !have.has(id2)).map((id2) => ({ id: id2, type: "arrow" }))
+      ...arrowIds.filter((id9) => !have.has(id9)).map((id9) => ({ id: id9, type: "arrow" }))
     ];
   }
   return next;
@@ -20689,7 +25376,7 @@ function dropElement(elements, fromId) {
     return el;
   });
 }
-function sourceText(el) {
+function sourceText2(el) {
   return elementText(el);
 }
 
@@ -20828,96 +25515,6 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
   return handle;
 }
 
-// src/model/stamps.js
-var STICKY_FILL = "#fff3bf";
-var STACK_GAP = 16;
-function nextStampNumber(elements) {
-  let max = 0;
-  for (const el of Array.isArray(elements) ? elements : []) {
-    if (!el || el.isDeleted || el.type !== "text") continue;
-    const raw = String(el.originalText ?? el.text ?? "").trim();
-    if (!/^[1-9]\d*$/.test(raw)) continue;
-    const n = Number(raw);
-    if (!Number.isSafeInteger(n) || n > max) max = Number.isSafeInteger(n) ? n : max;
-  }
-  return (Number.isSafeInteger(max) ? max : 0) + 1;
-}
-function leavesSelection(el, ids) {
-  if (!el || el.type !== "arrow") return false;
-  const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-  return ends.some((id2) => !ids.has(id2));
-}
-function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
-  if (typeof newId !== "function") return null;
-  const ids = new Set(Array.isArray(selectedIds) ? selectedIds : []);
-  const live3 = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted && ids.has(el.id));
-  const keep = live3.filter((el) => !leavesSelection(el, ids));
-  if (!keep.length) return null;
-  const b = commonBounds(keep);
-  if (!b) return null;
-  const dy = b[3] - b[1] + gap;
-  const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
-  const fresh2 = () => {
-    for (let i = 0; i < 8; i += 1) {
-      const id3 = String(newId() ?? "");
-      if (id3 && !used.has(id3)) {
-        used.add(id3);
-        return id3;
-      }
-    }
-    const id2 = `plxstack${used.size}`;
-    used.add(id2);
-    return id2;
-  };
-  const idMap2 = /* @__PURE__ */ new Map();
-  const groups = /* @__PURE__ */ new Map();
-  for (const el of keep) idMap2.set(el.id, fresh2());
-  const mapGroup = (g) => {
-    if (!groups.has(g)) groups.set(g, fresh2());
-    return groups.get(g);
-  };
-  return keep.map((el) => {
-    const copy = structuredClone(el);
-    copy.id = idMap2.get(el.id);
-    copy.y = (Number(copy.y) || 0) + dy;
-    if (copy.containerId) copy.containerId = idMap2.get(copy.containerId) ?? null;
-    if (Array.isArray(copy.boundElements)) {
-      copy.boundElements = copy.boundElements.filter((entry) => entry && idMap2.has(entry.id)).map((entry) => ({ ...entry, id: idMap2.get(entry.id) }));
-    }
-    for (const key of ["startBinding", "endBinding"]) {
-      if (copy[key]?.elementId) {
-        const nid2 = idMap2.get(copy[key].elementId);
-        copy[key] = nid2 ? { ...copy[key], elementId: nid2 } : null;
-      }
-    }
-    if (Array.isArray(copy.groupIds) && copy.groupIds.length) copy.groupIds = copy.groupIds.map(mapGroup);
-    copy.version = (Number(copy.version) || 1) + 1;
-    return copy;
-  });
-}
-function stickyElements({ x = 0, y = 0, newId, measure: measure3 } = {}) {
-  const b = createBuilder({
-    newId,
-    measure: measure3,
-    style: { backgroundColor: STICKY_FILL, fillStyle: "solid", strokeColor: "#1e1e1e", roughness: 0 }
-  });
-  b.box("Note", {
-    x,
-    y,
-    backgroundColor: STICKY_FILL,
-    strokeColor: "#1e1e1e",
-    roughness: 0,
-    minWidth: 200,
-    minHeight: 140
-  });
-  return b.elements();
-}
-function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure3 } = {}) {
-  const b = createBuilder({ newId, measure: measure3, style: { strokeColor: "#1e1e1e" } });
-  b.text(x, y, String(n));
-  return b.elements();
-}
-
 // src/model/neighbours.js
 var CARD_W2 = 200;
 var CARD_H2 = 72;
@@ -20960,8 +25557,8 @@ function selectedCard(elements, selectedIds) {
   const ids = selectedIds || [];
   if (!ids.length) return null;
   let element = null;
-  for (const id2 of ids) {
-    const resolved = cardElement(byId.get(id2), byId);
+  for (const id9 of ids) {
+    const resolved = cardElement(byId.get(id9), byId);
     if (!resolved) return null;
     if (!element) element = resolved;
     else if (element.id !== resolved.id) return null;
@@ -21112,14 +25709,14 @@ var ID = "([A-Za-z][A-Za-z0-9_]*)";
 var NODE = `${ID}(?:\\[([^\\]\\n]+)\\])?`;
 var NODE_ONLY = new RegExp(`^${ID}\\[([^\\]\\n]+)\\]$`);
 var EDGE2 = new RegExp(`^${NODE}\\s*-->\\s*(?:\\|([^|\\n]+)\\|\\s*)?${NODE}$`);
-function addNode(nodes, order, id2, label) {
-  if (!id2) return;
-  if (!nodes.has(id2)) {
-    nodes.set(id2, label || id2);
-    order.push(id2);
+function addNode(nodes, order, id9, label) {
+  if (!id9) return;
+  if (!nodes.has(id9)) {
+    nodes.set(id9, label || id9);
+    order.push(id9);
     return;
   }
-  if (label && nodes.get(id2) === id2) nodes.set(id2, label);
+  if (label && nodes.get(id9) === id9) nodes.set(id9, label);
 }
 function parseLine(line) {
   const edge = EDGE2.exec(line);
@@ -21160,14 +25757,14 @@ function parseFlowchart(text) {
   return {
     dir,
     layout: dir === "LR" ? "right" : "down",
-    nodes: order.map((id2) => ({ id: id2, label: nodes.get(id2) })),
+    nodes: order.map((id9) => ({ id: id9, label: nodes.get(id9) })),
     edges
   };
 }
 function flowchartTree(parsed) {
   const ids = parsed.nodes.map((node) => node.id);
-  const kids2 = new Map(ids.map((id2) => [id2, []]));
-  const incoming = new Map(ids.map((id2) => [id2, 0]));
+  const kids2 = new Map(ids.map((id9) => [id9, []]));
+  const incoming = new Map(ids.map((id9) => [id9, 0]));
   for (const edge of parsed.edges) {
     if (!kids2.has(edge.from) || !kids2.has(edge.to) || edge.from === edge.to) continue;
     if (kids2.get(edge.from).includes(edge.to)) continue;
@@ -21175,19 +25772,19 @@ function flowchartTree(parsed) {
     incoming.set(edge.to, incoming.get(edge.to) + 1);
   }
   const seen = /* @__PURE__ */ new Set();
-  const build = (id2) => {
-    if (seen.has(id2)) return { uid: id2, open: true, children: [] };
-    seen.add(id2);
-    const node = { uid: id2, open: true, children: [] };
-    for (const child of kids2.get(id2)) {
+  const build = (id9) => {
+    if (seen.has(id9)) return { uid: id9, open: true, children: [] };
+    seen.add(id9);
+    const node = { uid: id9, open: true, children: [] };
+    for (const child of kids2.get(id9)) {
       if (seen.has(child)) continue;
       node.children.push(build(child));
     }
     return node;
   };
-  const roots = ids.filter((id2) => incoming.get(id2) === 0);
+  const roots = ids.filter((id9) => incoming.get(id9) === 0);
   const tree = build(roots[0] || ids[0]);
-  for (const id2 of ids) if (!seen.has(id2)) tree.children.push(build(id2));
+  for (const id9 of ids) if (!seen.has(id9)) tree.children.push(build(id9));
   return tree;
 }
 function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
@@ -21214,7 +25811,7 @@ function cleanLabel(value, fallback) {
   const text = String(value ?? "").replace(/[\r\n|[\]]/g, " ").replace(/\s+/g, " ").trim();
   return text || fallback;
 }
-function cardLabel(el, byId) {
+function cardLabel2(el, byId) {
   for (const child of byId.values()) {
     if (!child || child.isDeleted || child.type !== "text" || child.containerId !== el.id) continue;
     const text = child.originalText || child.text;
@@ -21226,13 +25823,13 @@ function cardLabel(el, byId) {
   return "card";
 }
 function pickCards(elements, selectedIds) {
-  const live3 = (elements || []).filter((el) => el && !el.isDeleted);
-  const byId = new Map(live3.map((el) => [el.id, el]));
+  const live4 = (elements || []).filter((el) => el && !el.isDeleted);
+  const byId = new Map(live4.map((el) => [el.id, el]));
   const selected = new Set(selectedIds || []);
   const take = (ids) => {
     const out = [];
     const seen = /* @__PURE__ */ new Set();
-    for (const el of live3) {
+    for (const el of live4) {
       if (ids && !ids.has(el.id)) continue;
       const card = cardElement(el, byId);
       if (!card || seen.has(card.id)) continue;
@@ -21273,7 +25870,7 @@ function flowchartFromCards(elements, selectedIds) {
   cards.forEach((card, i) => {
     const nodeId2 = `n${i + 1}`;
     index.set(card.id, nodeId2);
-    lines.push(`${nodeId2}[${cleanLabel(cardLabel(card, byId), "card")}]`);
+    lines.push(`${nodeId2}[${cleanLabel(cardLabel2(card, byId), "card")}]`);
   });
   const seen = /* @__PURE__ */ new Set();
   for (const el of byId.values()) {
@@ -21456,11 +26053,11 @@ function mountBreadcrumb({ doc, container, rows = [], onOpen } = {}) {
       sep.textContent = "/";
       root.append(sep);
     }
-    const last = index === rows.length - 1;
-    const el = doc.createElement(last ? "span" : "button");
-    el.className = last ? "plexus-crumb plexus-crumb-current" : "plexus-crumb";
+    const last3 = index === rows.length - 1;
+    const el = doc.createElement(last3 ? "span" : "button");
+    el.className = last3 ? "plexus-crumb plexus-crumb-current" : "plexus-crumb";
     el.textContent = row.label;
-    if (!last) {
+    if (!last3) {
       el.type = "button";
       el.addEventListener?.("click", (event) => {
         stop(event);
@@ -21662,18 +26259,18 @@ var validCrop2 = (c) => !!c && c.width > 0 && c.height > 0 && c.naturalWidth > 0
 var isFrame2 = (el) => el.type === "frame" || el.type === "magicframe";
 var DRAWING_STRING_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 function detectRegionKind({ elements, ids, selectedGroupIds }) {
-  const live3 = (elements || []).filter((el) => el && !el.isDeleted);
-  const byId = new Map(live3.map((el) => [el.id, el]));
-  const selected = ids.map((id2) => byId.get(id2)).filter(Boolean);
+  const live4 = (elements || []).filter((el) => el && !el.isDeleted);
+  const byId = new Map(live4.map((el) => [el.id, el]));
+  const selected = ids.map((id9) => byId.get(id9)).filter(Boolean);
   const frames = selected.filter(isFrame2);
   if (frames.length === 1 && selected.every((el) => el === frames[0] || el.frameId === frames[0].id)) {
-    const frame = frames[0];
-    return { kind: "cframe", frame, children: live3.filter((el) => el.frameId === frame.id) };
+    const frame2 = frames[0];
+    return { kind: "cframe", frame: frame2, children: live4.filter((el) => el.frameId === frame2.id) };
   }
   const groupIds = Object.keys(selectedGroupIds || {}).filter((g) => selectedGroupIds[g]);
   if (groupIds.length === 1) {
     const g = groupIds[0];
-    const members = live3.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
+    const members = live4.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
     const sel = new Set(ids);
     if (members.length && members.length === sel.size && members.every((el) => sel.has(el.id))) {
       return { kind: "group", groupId: g, members };
@@ -21682,29 +26279,29 @@ function detectRegionKind({ elements, ids, selectedGroupIds }) {
   return { kind: "area" };
 }
 function regionKindCandidates({ elements, ids, selectedGroupIds }) {
-  const live3 = (elements || []).filter((el) => el && !el.isDeleted);
-  const byId = new Map(live3.map((el) => [el.id, el]));
+  const live4 = (elements || []).filter((el) => el && !el.isDeleted);
+  const byId = new Map(live4.map((el) => [el.id, el]));
   const selectedIds = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id2 of ids || []) {
-    if (!byId.has(id2) || seen.has(id2)) continue;
-    seen.add(id2);
-    selectedIds.push(id2);
+  for (const id9 of ids || []) {
+    if (!byId.has(id9) || seen.has(id9)) continue;
+    seen.add(id9);
+    selectedIds.push(id9);
   }
   const candidates = [];
   const covered = /* @__PURE__ */ new Set();
-  const frames = selectedIds.map((id2) => byId.get(id2)).filter(isFrame2);
+  const frames = selectedIds.map((id9) => byId.get(id9)).filter(isFrame2);
   if (frames.length === 1) {
-    const frame = frames[0];
-    const children = live3.filter((el) => el.frameId === frame.id);
-    candidates.push({ kind: "cframe", frame, children });
-    covered.add(frame.id);
+    const frame2 = frames[0];
+    const children = live4.filter((el) => el.frameId === frame2.id);
+    candidates.push({ kind: "cframe", frame: frame2, children });
+    covered.add(frame2.id);
     for (const el of children) covered.add(el.id);
   }
   const fullGroups = [];
   for (const groupId of Object.keys(selectedGroupIds || {})) {
     if (!selectedGroupIds[groupId]) continue;
-    const members = live3.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(groupId));
+    const members = live4.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(groupId));
     if (members.length && members.every((el) => seen.has(el.id))) fullGroups.push({ groupId, members });
   }
   if (fullGroups.length === 1) {
@@ -21713,7 +26310,7 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
     for (const el of members) covered.add(el.id);
   }
   if (candidates.length) {
-    const loose = selectedIds.filter((id2) => !covered.has(id2));
+    const loose = selectedIds.filter((id9) => !covered.has(id9));
     if (loose.length) candidates.push({ kind: "area", ids: loose });
     return candidates;
   }
@@ -21807,7 +26404,7 @@ function createActions({
   revokeDelayMs = 1e3,
   confirm = (message) => globalThis.confirm?.(message),
   withLockFn = withLock,
-  frame = () => new Promise((resolve) => typeof globalThis.requestAnimationFrame === "function" ? globalThis.requestAnimationFrame(() => resolve()) : setTimeout(resolve, 16)),
+  frame: frame2 = () => new Promise((resolve) => typeof globalThis.requestAnimationFrame === "function" ? globalThis.requestAnimationFrame(() => resolve()) : setTimeout(resolve, 16)),
   verifyPollMs = 100,
   verifyTimeoutMs = 3e3,
   guard: guard2 = directGuard,
@@ -21819,7 +26416,7 @@ function createActions({
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
   setTimer = (fn, ms) => globalThis.setTimeout(fn, ms),
-  clearTimer = (id2) => globalThis.clearTimeout(id2),
+  clearTimer = (id9) => globalThis.clearTimeout(id9),
   chooseKind = null,
   onDrawingName = () => {
   },
@@ -21907,8 +26504,8 @@ function createActions({
       console.warn("[plexus] change emit failed", error);
     }
     try {
-      const write = () => clipboard.writeText(`((${uid}))`);
-      await (native.withClipboard ? native.withClipboard(write) : write());
+      const write2 = () => clipboard.writeText(`((${uid}))`);
+      await (native.withClipboard ? native.withClipboard(write2) : write2());
       toaster2.show(`Region ((${uid})) copied`);
     } catch (error) {
       console.warn("[plexus] clipboard failed", error);
@@ -21925,10 +26522,10 @@ function createActions({
     }
   }
   const membersOf = (region, elements) => {
-    const live3 = elements.filter((el) => el && !el.isDeleted);
-    if (region.kind === "group") return live3.filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
+    const live4 = elements.filter((el) => el && !el.isDeleted);
+    if (region.kind === "group") return live4.filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
     const frameId2 = region.frameId ?? region.fr;
-    const children = live3.filter((el) => el.frameId === frameId2).map((el) => el.id);
+    const children = live4.filter((el) => el.frameId === frameId2).map((el) => el.id);
     return region.kind === "cframe" ? [frameId2] : [frameId2, ...children];
   };
   const hotIds = (region, elements) => {
@@ -21957,10 +26554,10 @@ function createActions({
     }
   }
   const captionIds = (region, elements) => {
-    const live3 = elements.filter((el) => el && !el.isDeleted);
+    const live4 = elements.filter((el) => el && !el.isDeleted);
     if (region.kind === "area") return region.ids;
-    if (region.kind === "group") return live3.filter((el) => el.groupIds?.includes(region.groupId)).map((el) => el.id);
-    return live3.filter((el) => el.frameId === region.frameId).map((el) => el.id);
+    if (region.kind === "group") return live4.filter((el) => el.groupIds?.includes(region.groupId)).map((el) => el.id);
+    return live4.filter((el) => el.frameId === region.frameId).map((el) => el.id);
   };
   const RELINK_KINDS = /* @__PURE__ */ new Set(["area", "group", "frame", "cframe"]);
   function relinkPlan(regionUid) {
@@ -22801,8 +27398,8 @@ function createActions({
       }
       const text = rewriteSvgTitles(normalizeSvgSize(svg), pageUrl);
       try {
-        const write = () => clipboard.writeText(text);
-        await (native.withClipboard ? native.withClipboard(write) : write());
+        const write2 = () => clipboard.writeText(text);
+        await (native.withClipboard ? native.withClipboard(write2) : write2());
       } catch (error) {
         console.warn("[plexus] export copy failed", error);
         toaster2.show("Clipboard access was blocked", { kind: "error" });
@@ -23088,11 +27685,11 @@ function createActions({
     }
     if (parsed?.kind === "page" && parsed.title) return parsed.title;
     const bound = (elements || []).find((item) => item && !item.isDeleted && item.type === "text" && item.containerId === el.id);
-    const label = bound ? sourceText(bound) : "";
+    const label = bound ? sourceText2(bound) : "";
     return label || embedLabel(raw);
   }
   async function turnPage(editor, el, embed) {
-    const split = splitTitleBody(sourceText(el));
+    const split = splitTitleBody(sourceText2(el));
     const confirmed = await askCaption({ initial: split.title, select: true, escape: "cancel", rect: null, drawing: true });
     if (confirmed == null) return null;
     const title = splitTitleBody(confirmed).title;
@@ -23131,7 +27728,7 @@ function createActions({
     return ref;
   }
   async function turnBlock(editor, el, embed) {
-    const text = sourceText(el);
+    const text = sourceText2(el);
     if (!String(text ?? "").trim()) {
       toaster2.show("Select a free text element", { kind: "error" });
       return null;
@@ -23845,9 +28442,9 @@ function createActions({
       let words;
       let anchorIds = ids;
       if (detected.kind === "cframe") {
-        const { frame: frame2, children } = detected;
-        words = drawingCaptions(elements, children.map((el) => el.id), frame2.name);
-        region = { kind: "cframe", drawingUid, frameId: frame2.id };
+        const { frame: frame3, children } = detected;
+        words = drawingCaptions(elements, children.map((el) => el.id), frame3.name);
+        region = { kind: "cframe", drawingUid, frameId: frame3.id };
       } else if (detected.kind === "group") {
         words = drawingCaptions(elements, detected.members.map((el) => el.id));
         region = { kind: "group", drawingUid, groupId: detected.groupId, pad: DEFAULT_PAD };
@@ -23932,11 +28529,11 @@ function createActions({
         return null;
       }
       if (badTarget(drawingUid, [detected.frame.id])) return null;
-      const { frame: frame2, children } = detected;
-      const words = drawingCaptions(elements, children.map((el) => el.id), frame2.name);
+      const { frame: frame3, children } = detected;
+      const words = drawingCaptions(elements, children.map((el) => el.id), frame3.name);
       const caption = await chooseCaption({ ...words, rect: anchorRect(app, [detected.frame.x, detected.frame.y, detected.frame.x + detected.frame.width, detected.frame.y + detected.frame.height]), drawing: true });
       if (caption == null || disposed) return null;
-      const region = { kind: "frame", drawingUid, frameId: frame2.id, pad: DEFAULT_PAD, caption };
+      const region = { kind: "frame", drawingUid, frameId: frame3.id, pad: DEFAULT_PAD, caption };
       return finishCreate(region, await hotSvg(app, region));
     }),
     createImageRegion: () => once("image", async () => {
@@ -24106,7 +28703,7 @@ function createActions({
         },
         now: () => view2?.performance?.now?.() ?? Date.now(),
         raf: (fn) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16),
-        caf: (id2) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id2) : clearTimeout(id2)
+        caf: (id9) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id9) : clearTimeout(id9)
       });
       const onKey = (e) => {
         if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -24217,13 +28814,13 @@ function createActions({
       const editor = native.activeEditor(doc);
       const uid = drawingUid || editor?.drawingUid;
       const scene = editor && editor.drawingUid === uid ? sceneElements(editor.app) : safe2(() => host.drawing(uid)?.elements) ?? [];
-      const frame2 = scene.find((el) => el && !el.isDeleted && isFrameEl(el) && el.id === frameId2);
-      if (!isId(uid) || !frame2) {
+      const frame3 = scene.find((el) => el && !el.isDeleted && isFrameEl(el) && el.id === frameId2);
+      if (!isId(uid) || !frame3) {
         toaster2.show("Select a frame first", { kind: "error" });
         return null;
       }
       const added = [];
-      const out = await addNotesForFrame(uid, frame2, added);
+      const out = await addNotesForFrame(uid, frame3, added);
       afterPresent(added);
       if (!out) toaster2.show("Could not add notes", { kind: "error" });
       else if (!added.length) toaster2.show("Notes already exist: Outline › regions");
@@ -24265,8 +28862,8 @@ function createActions({
         const anchor = { left: imageRect.left, top: imageRect.top, width: imageRect.width, height: imageRect.height };
         if (picked.kind === "rect" && !picked.altKey && picked.f[2] * picked.f[3] >= WHOLE_IMAGE_AREA) {
           try {
-            const write = () => clipboard.writeText(`((${blockUid}))`);
-            await (native.withClipboard ? native.withClipboard(write) : write());
+            const write2 = () => clipboard.writeText(`((${blockUid}))`);
+            await (native.withClipboard ? native.withClipboard(write2) : write2());
             toaster2.show("Whole image: copied the image block ref. Hold Alt while releasing to make a region.");
           } catch (error) {
             console.warn("[plexus] clipboard failed", error);
@@ -24436,9 +29033,9 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id2 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
-      if (id2) toaster2.show(String(n));
-      return id2;
+      const id9 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      if (id9) toaster2.show(String(n));
+      return id9;
     }),
     stackSelection: () => once("stack", () => {
       const editor = native.activeEditor(doc);
@@ -24773,8 +29370,8 @@ function createActions({
   function copyText2(text, done2) {
     let pending2;
     try {
-      const write = () => clipboard.writeText(text);
-      pending2 = native.withClipboard ? native.withClipboard(write) : write();
+      const write2 = () => clipboard.writeText(text);
+      pending2 = native.withClipboard ? native.withClipboard(write2) : write2();
     } catch (error) {
       pending2 = Promise.reject(error);
     }
@@ -24954,19 +29551,19 @@ function createActions({
     return ok;
   }
   function selectionFor(region, elements) {
-    const live3 = elements.filter((e) => e && !e.isDeleted);
-    const has2 = (id2) => live3.some((e) => e.id === id2);
+    const live4 = elements.filter((e) => e && !e.isDeleted);
+    const has2 = (id9) => live4.some((e) => e.id === id9);
     let ids = [];
     let groups = {};
     if (region.kind === "area") ids = (region.ids || []).filter(has2);
     else if (region.kind === "group") {
-      ids = live3.filter((e) => Array.isArray(e.groupIds) && e.groupIds.includes(region.groupId)).map((e) => e.id);
+      ids = live4.filter((e) => Array.isArray(e.groupIds) && e.groupIds.includes(region.groupId)).map((e) => e.id);
       if (ids.length) groups = { [region.groupId]: true };
     } else if (region.kind === "frame" || region.kind === "cframe") ids = has2(region.frameId) ? [region.frameId] : [];
     else if (region.kind === "rect" || region.kind === "poly") ids = has2(region.el) ? [region.el] : [];
     if (!ids.length) return null;
     const selectedElementIds2 = {};
-    for (const id2 of ids) selectedElementIds2[id2] = true;
+    for (const id9 of ids) selectedElementIds2[id9] = true;
     return { selectedElementIds: selectedElementIds2, selectedGroupIds: groups };
   }
   async function selectRegionInner(regionUid, { quiet = false } = {}) {
@@ -25013,7 +29610,7 @@ function createActions({
     }
     if (region.kind === "area" && !box.error && box.missing.length) {
       const gone = new Set(box.missing);
-      const value = region.ids.filter((id2) => !gone.has(id2)).join(",");
+      const value = region.ids.filter((id9) => !gone.has(id9)).join(",");
       const next = tokenReplaced(block.string, "ids", value);
       const check = next ? parseRegion(next) : null;
       if (!check?.supported || check.kind !== "area" || check.caption !== region.caption || check.drawingUid !== region.drawingUid) {
@@ -25135,7 +29732,7 @@ function createActions({
       toaster2.show("Could not scan for regions", { kind: "error" });
       return null;
     }
-    const containerOf = new Map(containers.map((c) => [c.uid, c]));
+    const containerOf2 = new Map(containers.map((c) => [c.uid, c]));
     const byDrawing = /* @__PURE__ */ new Map();
     for (const row of blocks) {
       const region = parseRegion(row.string);
@@ -25185,7 +29782,7 @@ function createActions({
           push(row, region, "outside-container");
           continue;
         }
-        const container = containerOf.get(row.parentUid);
+        const container = containerOf2.get(row.parentUid);
         if (container && container.ownerUid !== region.drawingUid) {
           push(row, region, "owner-mismatch", `container is under ${container.ownerUid}`);
           continue;
@@ -25412,9 +30009,9 @@ function createActions({
           if (result) cleanupDialog?.close();
         },
         onCopy: async (r) => {
-          const write = () => clipboard.writeText(JSON.stringify(r, null, 2));
+          const write2 = () => clipboard.writeText(JSON.stringify(r, null, 2));
           try {
-            await (native.withClipboard ? native.withClipboard(write) : write());
+            await (native.withClipboard ? native.withClipboard(write2) : write2());
             toaster2.show("Report copied");
           } catch (error) {
             console.warn("[plexus] clipboard failed", error);
@@ -25790,8 +30387,8 @@ function createActions({
     }
     const label = stripBrackets(labelOf(region)) || "Region";
     try {
-      const write = () => clipboard.writeText(`[${label}](((${regionUid})))`);
-      await (native.withClipboard ? native.withClipboard(write) : write());
+      const write2 = () => clipboard.writeText(`[${label}](((${regionUid})))`);
+      await (native.withClipboard ? native.withClipboard(write2) : write2());
     } catch (error) {
       console.warn("[plexus] clipboard failed", error);
       toaster2.show("Clipboard access was blocked", { kind: "error" });
@@ -25804,19 +30401,19 @@ function createActions({
     if (!isId(drawingUid) || disposed) return 0;
     const token2 = {};
     closePolls.set(drawingUid, token2);
-    const live3 = () => !disposed && closePolls.get(drawingUid) === token2;
+    const live4 = () => !disposed && closePolls.get(drawingUid) === token2;
     const end = Date.now() + closeWindowMs;
-    let last = mountHash ?? "";
+    let last3 = mountHash ?? "";
     let count = 0;
     try {
       for (; ; ) {
-        if (!live3()) return count;
+        if (!live4()) return count;
         if (native.activeEditor(doc)?.drawingUid === drawingUid) return count;
         const hash = safe2(() => host.drawing(drawingUid)?.hash) ?? "";
-        if (hash !== last) {
-          last = hash;
+        if (hash !== last3) {
+          last3 = hash;
           for (const { uid } of safe2(() => host.regionsOf(drawingUid)) || []) {
-            if (!live3()) break;
+            if (!live4()) break;
             try {
               await refreshRegion?.(uid, { purge: false });
               count += 1;
@@ -25932,8 +30529,8 @@ function createActions({
       }
       if (!labelReady.has(app)) {
         await native.waitNotLoading?.(app, 5e3, { doc });
-        await frame();
-        await frame();
+        await frame2();
+        await frame2();
         if (!current8() || native.activeEditor(doc)?.app !== app) return;
         labelReady.add(app);
         if (editorBusy(app)) {
@@ -25979,7 +30576,7 @@ function createActions({
   function insertFrames(editor, rects, preset, label) {
     const ids = rects.map(() => frameId());
     const selectedElementIds2 = {};
-    for (const id2 of ids) selectedElementIds2[id2] = true;
+    for (const id9 of ids) selectedElementIds2[id9] = true;
     let created = [];
     const ok = guard2.guardedWrite(editor.app, {
       drawingUid: editor.drawingUid,
@@ -26033,8 +30630,8 @@ function createActions({
     const editor = requireEditor();
     if (!editor) return null;
     const scene = sceneElements(editor.app);
-    const id2 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
-    const target = id2 ? scene.find((el) => el?.id === id2 && !el.isDeleted) : null;
+    const id9 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
+    const target = id9 ? scene.find((el) => el?.id === id9 && !el.isDeleted) : null;
     if (!target) {
       toaster2.show("Select a frame first", { kind: "error" });
       return null;
@@ -26051,7 +30648,7 @@ function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current8) => current8.map((el) => {
         if (!el) return el;
-        if (el.id === id2) return bumped(el, rect);
+        if (el.id === id9) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
         return el;
       })
@@ -26061,7 +30658,7 @@ function createActions({
       return null;
     }
     if (released.size) toaster2.show(`${released.size} element${released.size === 1 ? "" : "s"} left the frame`);
-    return id2;
+    return id9;
   }
   function makeSlideOnce() {
     const editor = requireEditor();
@@ -26070,7 +30667,7 @@ function createActions({
     const scene = sceneElements(app);
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
-    const picked = ids.map((id2) => byId.get(id2)).filter((el) => el && !el.isDeleted);
+    const picked = ids.map((id9) => byId.get(id9)).filter((el) => el && !el.isDeleted);
     if (!picked.length || picked.some(isFrameEl)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
@@ -26160,10 +30757,10 @@ function createActions({
       if (!coldState) out.renderFailed = true;
       return coldState;
     };
-    const cropFrame = async (frame2, covers) => {
+    const cropFrame = async (frame3, covers) => {
       const rendered = await ensureCold();
       if (!rendered || !alive()) return null;
-      const region = { kind: "cframe", drawingUid: uid, frameId: frame2.id, caption: frame2.name || "" };
+      const region = { kind: "cframe", drawingUid: uid, frameId: frame3.id, caption: frame3.name || "" };
       const box = regionSceneBBox(region, drawing.elements, drawing.appState);
       if (box.error) return null;
       const crop = viewPngCropRect({ elements: drawing.elements, appState: drawing.appState, bbox: box.bbox, naturalWidth: rendered.naturalWidth, naturalHeight: rendered.naturalHeight });
@@ -26171,13 +30768,13 @@ function createActions({
       const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, covers });
       return { type: "png", blob, w: crop.sw, h: crop.sh, persist: rendered.settled !== false };
     };
-    const native2x = async (frame2) => {
+    const native2x = async (frame3) => {
       if (typeof native.captureSelectionPng !== "function") return null;
       try {
-        const blob = await native.captureSelectionPng(mounted.app, [frame2.id], { scale: 2, dark: false });
+        const blob = await native.captureSelectionPng(mounted.app, [frame3.id], { scale: 2, dark: false });
         if (!blob) return null;
         const size = await pngSizeOf(blob);
-        if (!size || Math.abs(size.w - 2 * frame2.width) > 4 || Math.abs(size.h - 2 * frame2.height) > 4) return null;
+        if (!size || Math.abs(size.w - 2 * frame3.width) > 4 || Math.abs(size.h - 2 * frame3.height) > 4) return null;
         return { type: "png", blob, w: size.w / 2, h: size.h / 2, persist: false };
       } catch (error) {
         console.warn("[plexus] frame png2x failed", error);
@@ -26185,19 +30782,19 @@ function createActions({
       }
     };
     for (const item of items) {
-      const { frame: frame2, i } = item;
+      const { frame: frame3, i } = item;
       if (!alive()) break;
       let result = null;
-      const live3 = mounted && native.activeEditor(doc)?.app === mounted.app;
+      const live4 = mounted && native.activeEditor(doc)?.app === mounted.app;
       try {
-        if (live3 && format === "svg" && item.ids?.length !== 0) {
-          const ids = item.ids?.length ? item.ids : [frame2.id];
+        if (live4 && format === "svg" && item.ids?.length !== 0) {
+          const ids = item.ids?.length ? item.ids : [frame3.id];
           const svg = await captureSafe(mounted.app, ids);
           result = svg ? { type: "svg", svg: normalizeSvgSize(svg) } : null;
-        } else if (live3 && item.ids?.length !== 0 && !item.covers?.length) {
-          result = await native2x(frame2) ?? await cropFrame(frame2, item.covers);
+        } else if (live4 && item.ids?.length !== 0 && !item.covers?.length) {
+          result = await native2x(frame3) ?? await cropFrame(frame3, item.covers);
         } else {
-          result = await cropFrame(frame2, item.covers);
+          result = await cropFrame(frame3, item.covers);
         }
       } catch (error) {
         console.warn("[plexus] frame render failed", error);
@@ -26239,17 +30836,17 @@ function createActions({
     const kids2 = (r) => safe2(() => host.pullBlock?.(r.uid)?.children?.length) || 0;
     return cands.find((r) => kids2(r) > 0) ?? cands[0] ?? null;
   }
-  function addNotesForFrame(drawingUid, frame2, added) {
-    return once(`notes:${drawingUid}:${frame2.id}`, async () => {
+  function addNotesForFrame(drawingUid, frame3, added) {
+    return once(`notes:${drawingUid}:${frame3.id}`, async () => {
       try {
         const regions = safe2(() => host.regionsOf?.(drawingUid)) ?? [];
-        const found = notesFor(regions, frame2.id);
+        const found = notesFor(regions, frame3.id);
         let regionUid = found?.uid ?? null;
         if (regionUid) {
           const kids2 = safe2(() => host.pullBlock?.(regionUid)?.children) ?? [];
           if (kids2.length) return { regionUid, childUid: kids2[0].uid };
         } else {
-          regionUid = await host.createRegion(drawingUid, serializeRegion({ kind: "cframe", drawingUid, frameId: frame2.id, caption: String(frame2.name ?? "").trim() }));
+          regionUid = await host.createRegion(drawingUid, serializeRegion({ kind: "cframe", drawingUid, frameId: frame3.id, caption: String(frame3.name ?? "").trim() }));
         }
         const childUid2 = await host.createBlock({ parentUid: regionUid, string: "" });
         emitChange(regionUid);
@@ -26305,29 +30902,29 @@ function createActions({
     const regions = safe2(() => host.regionsOf?.(uid)) ?? [];
     const added = [];
     const slides = [];
-    frames.forEach((frame2, idx) => {
-      const top = maxBuild(elements, frame2);
+    frames.forEach((frame3, idx) => {
+      const top = maxBuild(elements, frame3);
       const stepped = top > 0;
-      const region = { kind: "cframe", drawingUid: uid, frameId: frame2.id, caption: frame2.name || "" };
+      const region = { kind: "cframe", drawingUid: uid, frameId: frame3.id, caption: frame3.name || "" };
       const gk = geometryKey(region);
-      const found = notesFor(regions, frame2.id);
+      const found = notesFor(regions, frame3.id);
       const hasKids = !!found && (safe2(() => host.pullBlock?.(found.uid)?.children?.length) || 0) > 0;
-      const box = elementBounds(frame2);
-      const base2 = frame2.name || `Frame ${idx + 1}`;
+      const box = elementBounds(frame3);
+      const base2 = frame3.name || `Frame ${idx + 1}`;
       for (let build = 0; build <= top; build++) {
         slides.push({
-          frame: frame2,
+          frame: frame3,
           build,
-          ids: stepped ? idsForBuild(elements, frame2, build) : null,
-          covers: stepped ? coverBoxes(elements, hiddenIds(elements, frame2, build), box) : null,
+          ids: stepped ? idsForBuild(elements, frame3, build) : null,
+          covers: stepped ? coverBoxes(elements, hiddenIds(elements, frame3, build), box) : null,
           name: stepped ? `${base2} ${build + 1}/${top + 1}` : base2,
           url: null,
           notes: {
             rootUid: found?.uid ?? null,
-            ...build === 0 && !hasKids ? { onAdd: () => addNotesForFrame(uid, frame2, added) } : {}
+            ...build === 0 && !hasKids ? { onAdd: () => addNotesForFrame(uid, frame3, added) } : {}
           },
-          svgKey: cropKey({ regionUid: `slide:${uid}:${frame2.id}`, geometryKey: gk, drawingHash: slideHash, tier: buildTier(build, stepped, "svg") }),
-          pngKey: cropKey({ regionUid: `slide:${uid}:${frame2.id}`, geometryKey: gk, drawingHash: slideHash, tier: buildTier(build, stepped, "png") })
+          svgKey: cropKey({ regionUid: `slide:${uid}:${frame3.id}`, geometryKey: gk, drawingHash: slideHash, tier: buildTier(build, stepped, "svg") }),
+          pngKey: cropKey({ regionUid: `slide:${uid}:${frame3.id}`, geometryKey: gk, drawingHash: slideHash, tier: buildTier(build, stepped, "png") })
         });
       }
     });
@@ -26514,7 +31111,7 @@ function createActions({
         drawing,
         mounted,
         format: "png",
-        items: frames.map((frame2, i) => ({ frame: frame2, i })),
+        items: frames.map((frame3, i) => ({ frame: frame3, i })),
         alive: () => !disposed && printJob === job,
         sink: async (i, r) => {
           if (!r || r.type !== "png") return;
@@ -26553,15 +31150,15 @@ function createActions({
     return null;
   }
   function thumbnailOnce(uid, { maxWidth, render }) {
-    const id2 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
-    const existing = thumbPending.get(id2);
+    const id9 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
+    const existing = thumbPending.get(id9);
     if (existing) return existing;
     const p = thumbnailRun(uid, { maxWidth, render }).catch((error) => {
       console.warn("[plexus] thumbnail failed", uid, error);
       return null;
     });
-    thumbPending.set(id2, p);
-    p.then(() => thumbPending.delete(id2));
+    thumbPending.set(id9, p);
+    p.then(() => thumbPending.delete(id9));
     return p;
   }
   async function thumbnailRun(uid, { maxWidth, render }) {
@@ -26670,7 +31267,7 @@ function createActions({
   function selectedAnchor(app) {
     const all = sceneElements(app);
     const ids = native.selectedElementIds(app);
-    const picked = ids.map((id2) => all.find((e) => e.id === id2)).filter((e) => e && !(e.type === "text" && e.containerId));
+    const picked = ids.map((id9) => all.find((e) => e.id === id9)).filter((e) => e && !(e.type === "text" && e.containerId));
     if (picked.length !== 1) return null;
     return embedAnchors(picked)[0] ?? null;
   }
@@ -26715,7 +31312,7 @@ function createActions({
     const current8 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
     for (const el of current8) if (el && el.containerId === anchor.id) ids.add(el.id);
-    for (const id2 of ids) leaveSilenced.add(id2);
+    for (const id9 of ids) leaveSilenced.add(id9);
     let ok = false;
     try {
       ok = guard2.guardedWrite(editor.app, {
@@ -26729,7 +31326,7 @@ function createActions({
       ok = false;
     }
     if (!ok) {
-      for (const id2 of ids) leaveSilenced.delete(id2);
+      for (const id9 of ids) leaveSilenced.delete(id9);
       return false;
     }
     toaster2.show(REMOVED_TOAST);
@@ -26813,32 +31410,32 @@ function createActions({
       const liveEmbed = new Set(embedAnchors(elements).map((el) => el.id));
       const listed = listedFrameIds();
       const liveFrame = /* @__PURE__ */ new Set();
-      for (const id2 of listed) {
-        const el = byId.get(id2);
-        if (el && !el.isDeleted) liveFrame.add(id2);
+      for (const id9 of listed) {
+        const el = byId.get(id9);
+        if (el && !el.isDeleted) liveFrame.add(id9);
       }
       if (!started) {
-        for (const id2 of liveEmbed) seenEmbed.add(id2);
-        for (const id2 of liveFrame) seenFrame.add(id2);
+        for (const id9 of liveEmbed) seenEmbed.add(id9);
+        for (const id9 of liveFrame) seenFrame.add(id9);
         started = true;
         return;
       }
-      for (const id2 of liveEmbed) seenEmbed.add(id2);
-      for (const id2 of liveFrame) seenFrame.add(id2);
+      for (const id9 of liveEmbed) seenEmbed.add(id9);
+      for (const id9 of liveFrame) seenFrame.add(id9);
       let hit = false;
-      const depart = (id2) => {
-        if (toasted.has(id2) || leaveSilenced.has(id2)) return;
-        toasted.add(id2);
+      const depart = (id9) => {
+        if (toasted.has(id9) || leaveSilenced.has(id9)) return;
+        toasted.add(id9);
         hit = true;
       };
-      for (const id2 of seenEmbed) {
-        const el = byId.get(id2);
-        if (!el || el.isDeleted) depart(id2);
+      for (const id9 of seenEmbed) {
+        const el = byId.get(id9);
+        if (!el || el.isDeleted) depart(id9);
       }
-      for (const id2 of seenFrame) {
-        if (!listed.has(id2)) continue;
-        const el = byId.get(id2);
-        if (!el || el.isDeleted) depart(id2);
+      for (const id9 of seenFrame) {
+        if (!listed.has(id9)) continue;
+        const el = byId.get(id9);
+        if (!el || el.isDeleted) depart(id9);
       }
       if (!hit) return;
       try {
@@ -26890,9 +31487,9 @@ function createActions({
         doc,
         onMigrate: (uid) => migrateLegacyOnce(uid),
         onCopy: async ({ summary: sum, rows: list }) => {
-          const write = () => clipboard.writeText(JSON.stringify({ summary: sum, rows: list }, null, 2));
+          const write2 = () => clipboard.writeText(JSON.stringify({ summary: sum, rows: list }, null, 2));
           try {
-            await (native.withClipboard ? native.withClipboard(write) : write());
+            await (native.withClipboard ? native.withClipboard(write2) : write2());
             toaster2.show("Report copied");
           } catch (error) {
             console.warn("[plexus] clipboard failed", error);
@@ -27025,8 +31622,8 @@ function createActions({
       return !!now && now.app === app && now.drawingUid === targetUid && app.state?.width > 0 && app.state?.height > 0;
     };
     const loaded = await native.waitNotLoading(app, 5e3, { doc });
-    await frame();
-    await frame();
+    await frame2();
+    await frame2();
     if (disposed) return null;
     if (!stillHere()) {
       toaster2.show("Drawing closed before migration finished; run Migrate again", { kind: "error" });
@@ -27206,8 +31803,8 @@ function createActions({
     }
     const { app } = editor;
     await native.waitNotLoading?.(app, 5e3, { doc });
-    await frame();
-    await frame();
+    await frame2();
+    await frame2();
     if (disposed || native.activeEditor(doc)?.app !== app) return null;
     const box = regionSceneBBox(region, sceneElements(app), app.state);
     if (box.error) {
@@ -27413,8 +32010,8 @@ function ranges(label, tokens2) {
   out.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const merged = [];
   for (const r of out) {
-    const last = merged[merged.length - 1];
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    const last3 = merged[merged.length - 1];
+    if (last3 && r[0] <= last3[1]) last3[1] = Math.max(last3[1], r[1]);
     else merged.push([...r]);
   }
   return merged;
@@ -28234,15 +32831,15 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     for (const m of memos) m.clear();
   };
   const memoize = (compute) => {
-    const memo3 = /* @__PURE__ */ new Map();
-    memos.push(memo3);
+    const memo4 = /* @__PURE__ */ new Map();
+    memos.push(memo4);
     return (key, ...args) => {
       const t = now();
-      const hit = memo3.get(key);
+      const hit = memo4.get(key);
       if (hit && t - hit.t < MEMO_MS2) return hit.data;
       const data = compute(...args);
-      memo3.set(key, { t, data });
-      if (memo3.size > 50) memo3.delete(memo3.keys().next().value);
+      memo4.set(key, { t, data });
+      if (memo4.size > 50) memo4.delete(memo4.keys().next().value);
       return data;
     };
   };
@@ -28583,8 +33180,8 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     }
     return actions.newDrawing({ where: "here", uid, order: "last" });
   });
-  const nodeOf = (uid, memo3) => {
-    if (memo3.has(uid)) return memo3.get(uid);
+  const nodeOf = (uid, memo4) => {
+    if (memo4.has(uid)) return memo4.get(uid);
     let value;
     try {
       const raw = api.data.pull("[:block/order :block/string {:block/_children [:block/uid]}]", [":block/uid", uid]);
@@ -28593,35 +33190,35 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     } catch {
       value = { order: 0, string: "", parent: null };
     }
-    memo3.set(uid, value);
+    memo4.set(uid, value);
     return value;
   };
-  const orderPath = (uid, memo3) => {
+  const orderPath = (uid, memo4) => {
     const path = [];
     let cur = uid;
     for (let i = 0; cur && i < 100; i++) {
-      const n = nodeOf(cur, memo3);
+      const n = nodeOf(cur, memo4);
       path.unshift(n.order);
       cur = n.parent;
     }
     return path;
   };
-  const inOutlineOrder = (uids, memo3) => {
-    const keyed = uids.map((uid, i) => ({ uid, i, path: orderPath(uid, memo3) }));
+  const inOutlineOrder = (uids, memo4) => {
+    const keyed = uids.map((uid, i) => ({ uid, i, path: orderPath(uid, memo4) }));
     keyed.sort((a, b) => {
       for (let k = 0; k < Math.min(a.path.length, b.path.length); k++) if (a.path[k] !== b.path[k]) return a.path[k] - b.path[k];
       return a.path.length - b.path.length || a.i - b.i;
     });
     return keyed.map((x) => x.uid);
   };
-  const topMost = (uids, memo3) => {
+  const topMost = (uids, memo4) => {
     const set = new Set(uids);
     return uids.filter((uid) => {
-      if (INFRA_START.test(nodeOf(uid, memo3).string)) return false;
-      let cur = nodeOf(uid, memo3).parent;
+      if (INFRA_START.test(nodeOf(uid, memo4).string)) return false;
+      let cur = nodeOf(uid, memo4).parent;
       for (let i = 0; cur && i < 100; i++) {
         if (set.has(cur)) return false;
-        cur = nodeOf(cur, memo3).parent;
+        cur = nodeOf(cur, memo4).parent;
       }
       return true;
     });
@@ -28644,8 +33241,8 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     }
     const uids = [...new Set((rows || []).map((r) => typeof r === "string" ? r : r?.["block-uid"]).filter(Boolean))];
     if (!uids.length) return;
-    const memo3 = /* @__PURE__ */ new Map();
-    const ordered = inOutlineOrder(topMost(uids, memo3), memo3);
+    const memo4 = /* @__PURE__ */ new Map();
+    const ordered = inOutlineOrder(topMost(uids, memo4), memo4);
     if (!ordered.length) {
       console.warn("[plexus] place: nothing left to place after dropping descendants and Plexus containers");
       return;
@@ -28667,7 +33264,7 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
 function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
-  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id2) => clearTimeout(id2));
+  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id9) => clearTimeout(id9));
   let pending = null;
   let disposed = false;
   let point = null;
@@ -28775,9 +33372,9 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
       li.append(entry(item));
       ul.append(li);
     }
-    clamp2(ul);
+    clamp4(ul);
   };
-  const clamp2 = (ul) => {
+  const clamp4 = (ul) => {
     try {
       const popover = ul.closest?.(".popover") ?? ul.parentNode;
       if (!popover?.getBoundingClientRect) return;
@@ -28824,7 +33421,7 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   };
 }
 function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard: guard2, point, tools, mindmap, arrange: arrange2, openPicker, noteAt, toScene, showTag, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
-  const kbd = (id2) => hotkeyFor(id2, { mac });
+  const kbd = (id9) => hotkeyFor(id9, { mac });
   const can = (fn) => {
     try {
       return !!fn();
@@ -28979,7 +33576,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
   const handle = { el: null, done: false, openedAt: 0, listeners: [], frame: null, cancelFrame: null };
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 0));
-  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id2) => clearTimeout(id2));
+  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id9) => clearTimeout(id9));
   const finish = (value) => {
     if (handle.done) return;
     handle.done = true;
@@ -29300,7 +33897,7 @@ function openEmbedPicker({
     return existing.handle;
   }
   const view2 = doc.defaultView;
-  const frame = requestFrame || ((fn) => view2?.requestAnimationFrame ? view2.requestAnimationFrame(fn) : setT(fn, 0));
+  const frame2 = requestFrame || ((fn) => view2?.requestAnimationFrame ? view2.requestAnimationFrame(fn) : setT(fn, 0));
   let items = [];
   let status = "hint";
   let active = 0;
@@ -29661,7 +34258,7 @@ function openEmbedPicker({
     } catch {
     }
   } });
-  frame(() => {
+  frame2(() => {
     if (dead) return;
     try {
       doc.body.append(root);
@@ -29691,17 +34288,17 @@ var ACTIVE_BG3 = "rgb(213, 218, 223)";
 var MIN_Z3 = 100003;
 var warn5 = (what, ...rest) => console.warn(`[plexus] ${what}`, ...rest);
 var open5 = /* @__PURE__ */ new WeakMap();
-function filterCommands(commands2, query) {
+function filterCommands(commands9, query) {
   const tokens2 = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens2.length) return [...commands2];
-  return commands2.filter((c) => {
+  if (!tokens2.length) return [...commands9];
+  return commands9.filter((c) => {
     const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
     return tokens2.every((t) => hay.includes(t));
   });
 }
 function openCommandList({
   doc,
-  commands: commands2 = [],
+  commands: commands9 = [],
   ctx = {},
   zIndex = 0,
   onClose,
@@ -29790,7 +34387,7 @@ function openCommandList({
     if (dead) return;
     scroll.replaceChildren?.();
     rows = [];
-    matches = filterCommands(commands2, input.value);
+    matches = filterCommands(commands9, input.value);
     if (!matches.length) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -30152,40 +34749,40 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       return [];
     }
   }
-  function dropCover(id2) {
-    const cover = covers.get(id2);
+  function dropCover(id9) {
+    const cover = covers.get(id9);
     if (!cover) return;
     try {
       cover.remove();
     } catch {
     }
-    covers.delete(id2);
+    covers.delete(id9);
   }
   function placeCovers() {
     if (dead) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
-    for (const id2 of [...covers.keys()]) {
-      if (!hidden.has(id2) || !byId.has(id2)) dropCover(id2);
+    for (const id9 of [...covers.keys()]) {
+      if (!hidden.has(id9) || !byId.has(id9)) dropCover(id9);
     }
     const bg = app.state?.viewBackgroundColor;
     const background = bg ? String(bg) : "Canvas";
-    for (const id2 of hidden) {
-      const el = byId.get(id2);
+    for (const id9 of hidden) {
+      const el = byId.get(id9);
       if (!el) continue;
       const x = Number(el.x) || 0;
       const y = Number(el.y) || 0;
       const w = Number(el.width) || 0;
       const h = Number(el.height) || 0;
       const rect = viewportRectOf(app, [x, y, x + w, y + h]);
-      let cover = covers.get(id2);
+      let cover = covers.get(id9);
       if (!cover) {
         cover = doc.createElement("div");
         cover.className = "plexus-frame-cover";
         cover.style.position = "absolute";
         cover.style.pointerEvents = "none";
         parent.append(cover);
-        covers.set(id2, cover);
+        covers.set(id9, cover);
       }
       cover.style.left = `${rect.left}px`;
       cover.style.top = `${rect.top}px`;
@@ -30204,7 +34801,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     }
     unsubscribe2 = () => {
     };
-    for (const id2 of [...covers.keys()]) dropCover(id2);
+    for (const id9 of [...covers.keys()]) dropCover(id9);
     hidden.clear();
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
@@ -30234,17 +34831,17 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       scroll.append(empty);
       return;
     }
-    for (const frame of rows) {
+    for (const frame2 of rows) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-framelist-row";
       const jump = doc.createElement("button");
       jump.type = "button";
       jump.className = "plexus-framelist-jump";
-      jump.textContent = frame.label;
-      jump.setAttribute("data-testid", `plexus-frame-${frame.id}`);
+      jump.textContent = frame2.label;
+      jump.setAttribute("data-testid", `plexus-frame-${frame2.id}`);
       jump.addEventListener("click", (e) => {
         stop2(e);
-        const el = sceneElements().find((item) => item.id === frame.id);
+        const el = sceneElements().find((item) => item.id === frame2.id);
         if (!el || typeof app.scrollToContent !== "function") {
           try {
             toast?.("Could not scroll to that frame");
@@ -30265,12 +34862,12 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       const hide = doc.createElement("button");
       hide.type = "button";
       hide.className = "plexus-framelist-hide";
-      hide.textContent = hidden.has(frame.id) ? "Show" : "Hide";
-      hide.setAttribute("data-testid", `plexus-hide-${frame.id}`);
+      hide.textContent = hidden.has(frame2.id) ? "Show" : "Hide";
+      hide.setAttribute("data-testid", `plexus-hide-${frame2.id}`);
       hide.addEventListener("click", (e) => {
         stop2(e);
-        if (hidden.has(frame.id)) hidden.delete(frame.id);
-        else hidden.add(frame.id);
+        if (hidden.has(frame2.id)) hidden.delete(frame2.id);
+        else hidden.add(frame2.id);
         placeCovers();
         render();
       });
@@ -30318,10 +34915,10 @@ function pastedRef(text) {
   return parsed && (parsed.kind === "block" || parsed.kind === "page") ? parsed : null;
 }
 function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, now = () => Date.now() }) {
-  let last = null;
+  let last3 = null;
   let plainAt = -Infinity;
   const onMove = (e) => {
-    last = { x: e.clientX, y: e.clientY };
+    last3 = { x: e.clientX, y: e.clientY };
   };
   const onKey = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.code === "KeyV" || String(e.key).toLowerCase() === "v")) plainAt = now();
@@ -30337,8 +34934,8 @@ function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, no
       if (mode === "text" || mode !== "embed" && mode !== "link") return;
       if (isEditable(e.target) || app?.state?.editingTextElement) return;
       if (now() - plainAt <= PLAIN_WINDOW_MS) return;
-      if (!last) return;
-      const under = doc.elementFromPoint?.(last.x, last.y);
+      if (!last3) return;
+      const under = doc.elementFromPoint?.(last3.x, last3.y);
       if (!under || String(under.tagName ?? "").toUpperCase() !== "CANVAS" || !within3(under, containerEl)) return;
       const cd = e.clipboardData;
       if (!cd || cd.files?.length || [...cd.types ?? []].includes("Files")) return;
@@ -30347,7 +34944,7 @@ function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, no
       e.preventDefault?.();
       e.stopPropagation?.();
       const st = app?.state ?? {};
-      const scenePoint = viewportToScene({ x: last.x, y: last.y, appState: st });
+      const scenePoint = viewportToScene({ x: last3.x, y: last3.y, appState: st });
       Promise.resolve(onRef({ kind: parsed.kind, ref: parsed.ref, scenePoint })).catch((error) => console.warn("[plexus] ref paste failed", error));
     } catch (error) {
       console.warn("[plexus] ref paste failed", error);
@@ -30459,10 +35056,10 @@ var isTextTarget = (el) => {
 };
 function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalThis.document, now = () => Date.now(), dedupeMs = DEDUPE_MS } = {}) {
   const lastAt = /* @__PURE__ */ new Map();
-  return function runOnce(id2) {
+  return function runOnce(id9) {
     try {
       const t = now();
-      const prev = lastAt.get(id2);
+      const prev = lastAt.get(id9);
       if (prev != null && t - prev < dedupeMs) return void 0;
       const app = getApp();
       if (app) {
@@ -30471,17 +35068,17 @@ function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalT
         const guarded = isTextTarget(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
         if (app.state?.editingTextElement || guarded) return void 0;
       }
-      lastAt.set(id2, t);
-      const handler = handlers?.[id2];
+      lastAt.set(id9, t);
+      const handler = handlers?.[id9];
       if (!handler) {
-        console.warn("[plexus] unavailable outside Roam:", id2);
+        console.warn("[plexus] unavailable outside Roam:", id9);
         return void 0;
       }
       const out = handler();
-      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id2, "failed", error));
+      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id9, "failed", error));
       return out;
     } catch (error) {
-      console.warn("[plexus] hotkey", id2, "failed", error);
+      console.warn("[plexus] hotkey", id9, "failed", error);
       return void 0;
     }
   };
@@ -30493,14 +35090,14 @@ function installHotkeyGuard({ containerEl, run, doc } = {}) {
   const onKey = (e) => {
     try {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-      const id2 = HOTKEY_CODES[e.code];
-      if (!id2) return;
+      const id9 = HOTKEY_CODES[e.code];
+      if (!id9) return;
       const t = e.target;
       const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
-      run(id2);
+      run(id9);
     } catch (error) {
       console.warn("[plexus] hotkey guard failed", error);
     }
@@ -30523,9 +35120,9 @@ function lowestRegionUid(regions) {
   for (const row of regions) {
     const uid = row?.uid;
     if (typeof uid !== "string") continue;
-    for (const id2 of namedIds(row.region)) {
-      const prev = byId.get(id2);
-      if (prev === void 0 || uid < prev) byId.set(id2, uid);
+    for (const id9 of namedIds(row.region)) {
+      const prev = byId.get(id9);
+      if (prev === void 0 || uid < prev) byId.set(id9, uid);
     }
   }
   return byId;
@@ -30559,20 +35156,20 @@ function collectAnchors(elements, regions) {
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function nextAnchorId(anchors, id2, dir) {
+function nextAnchorId(anchors, id9, dir) {
   if (!Array.isArray(anchors)) return null;
-  const from = anchors.find((a) => a && a.id === id2);
+  const from = anchors.find((a) => a && a.id === id9);
   if (!from) return null;
   return nearestInDirection(from, anchors, dir);
 }
-function parentAnchorId(anchors, elements, id2) {
-  const live3 = liveElements(elements);
-  const el = live3.find((e) => e.id === id2);
+function parentAnchorId(anchors, elements, id9) {
+  const live4 = liveElements(elements);
+  const el = live4.find((e) => e.id === id9);
   if (!el || el.frameId == null) return null;
-  const frame = live3.find((e) => e.id === el.frameId);
-  if (!frame) return null;
+  const frame2 = live4.find((e) => e.id === el.frameId);
+  if (!frame2) return null;
   const ids = new Set(Array.isArray(anchors) ? anchors.map((a) => a && a.id) : []);
-  return ids.has(frame.id) ? frame.id : null;
+  return ids.has(frame2.id) ? frame2.id : null;
 }
 
 // src/view/cardkeys.js
@@ -30593,9 +35190,9 @@ function oneAnchor(sel, anchors) {
   for (const a of anchors) if (a?.id) byId.set(a.id, a);
   const ids = [];
   if (Array.isArray(sel)) {
-    for (const id2 of sel) if (id2) ids.push(id2);
+    for (const id9 of sel) if (id9) ids.push(id9);
   } else if (sel && typeof sel === "object") {
-    for (const id2 of Object.keys(sel)) if (id2 && sel[id2]) ids.push(id2);
+    for (const id9 of Object.keys(sel)) if (id9 && sel[id9]) ids.push(id9);
   }
   if (ids.length !== 1) return null;
   return byId.get(ids[0]) ?? null;
@@ -30701,8 +35298,8 @@ var removeClass = (n, name) => {
   if (n?.classList) n.classList.remove(name);
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
-var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var uidOfId = (id2) => String(id2 ?? "").slice(-9);
+var clamp3 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var uidOfId = (id9) => String(id9 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
   const kb = Object.keys(b).filter((k) => b[k]);
@@ -30751,7 +35348,7 @@ function createDock({
   let lastCaret = null;
   let lastKeyAt = 0;
   let strayLogged = false;
-  let requestedWidth = clamp(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+  let requestedWidth = clamp3(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
   let applyQueued = false;
   let drag = null;
   let narrowMode = "narrowed";
@@ -30855,7 +35452,7 @@ function createDock({
   if (!hasParent) parentBtn.setAttribute?.("hidden", "");
   const effectiveWidth = () => {
     const inner2 = Number(view2?.innerWidth) || DOCK_MAX_WIDTH * 2;
-    return clamp(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
+    return clamp3(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
   };
   let theme = null;
   let themeBg = null;
@@ -30935,8 +35532,8 @@ function createDock({
     if (!snap || !app) return;
     const st = app.state || {};
     if (sameKeys(st.selectedElementIds, snap.ids) && sameKeys(st.selectedGroupIds, snap.groups)) return;
-    const live3 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
-    if (!Object.keys(snap.ids).every((id2) => live3.has(id2))) return;
+    const live4 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
+    if (!Object.keys(snap.ids).every((id9) => live4.has(id9))) return;
     app.updateScene({ appState: { selectedElementIds: snap.ids, selectedGroupIds: snap.groups } });
   });
   async function ownsSelection() {
@@ -30946,8 +35543,8 @@ function createDock({
       const list = await get.call(api.ui.multiselect);
       const prefixes = [rootUid, ...childUids].map((u) => `render-block-path-${u}`);
       return Array.isArray(list) && list.some((x) => {
-        const id2 = String(x?.["window-id"] ?? "");
-        return prefixes.some((p) => id2.startsWith(p));
+        const id9 = String(x?.["window-id"] ?? "");
+        return prefixes.some((p) => id9.startsWith(p));
       });
     } catch (error) {
       warn9("selection read failed", error);
@@ -31135,8 +35732,8 @@ function createDock({
     const before = prev[prev.indexOf(goneUid) - 1];
     const host = hosts.get(before && uids.includes(before) ? before : uids[0]);
     const inputs = host?.querySelectorAll?.(".rm-block__input") ?? [];
-    const last = inputs[inputs.length - 1];
-    return last ? uidOfId(last.id) : null;
+    const last3 = inputs[inputs.length - 1];
+    return last3 ? uidOfId(last3.id) : null;
   }
   function onChildren(uids) {
     if (!open6) return;
@@ -31438,7 +36035,7 @@ function createDock({
     }));
     on(handle, "pointermove", safe2("resize", (e) => {
       if (!drag) return;
-      requestedWidth = clamp(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+      requestedWidth = clamp3(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
       scheduleApply();
     }));
     on(handle, "pointerup", finishDrag);
@@ -31721,40 +36318,6 @@ function installRoamDrop({ doc, containerEl, app, zIndex = 1e3, resolve, exclude
   };
 }
 
-// src/model/compass.js
-function uidOf(value) {
-  if (typeof value !== "string") return null;
-  const uid = value.trim();
-  return uid || null;
-}
-function compassApi(win) {
-  const api = win?.RoamCompass;
-  if (!api || typeof api.open !== "function") return null;
-  try {
-    if (api.isAvailable?.() !== true) return null;
-  } catch {
-    return null;
-  }
-  return api;
-}
-function compassTarget({ drawingUid = null, focusedUid = null, pageUid = null } = {}) {
-  return uidOf(drawingUid) || uidOf(focusedUid) || uidOf(pageUid);
-}
-function textLinkAction({ alt = false, shift = false, compass = false } = {}) {
-  if (alt && compass) return "compass";
-  return shift ? "sidebar" : "open";
-}
-function chooserRows(tokens2, { compass = false } = {}) {
-  if (!Array.isArray(tokens2)) return [];
-  const show = compass === true;
-  return tokens2.map((token2) => ({ token: token2, compass: show }));
-}
-function commandsWithCompass(commands2, compass) {
-  const list = Array.isArray(commands2) ? commands2 : [];
-  if (compass) return list;
-  return list.filter((command) => command?.id !== "showInCompass");
-}
-
 // src/view/text-links.js
 var MAX_MOVE_PX2 = 6;
 var MAX_HOLD_MS2 = 400;
@@ -31777,7 +36340,7 @@ var FAMILY = {
 var warn8 = (what, ...rest) => console.warn(`[plexus] ${what}`, ...rest);
 var fontFor = (element) => `${element.fontSize ?? 20}px ${FAMILY[element.fontFamily] ?? "Excalifont"}, Xiaolai, sans-serif, Segoe UI Emoji`;
 function createFontMeasurer({ doc = globalThis.document } = {}) {
-  const memo3 = /* @__PURE__ */ new Map();
+  const memo4 = /* @__PURE__ */ new Map();
   let ctx = null;
   const context = () => {
     if (ctx) return ctx;
@@ -31791,10 +36354,10 @@ function createFontMeasurer({ doc = globalThis.document } = {}) {
   return function measure3(text, font) {
     const str = String(text ?? "");
     const key = `${font}|${str}`;
-    if (memo3.has(key)) {
-      const hit = memo3.get(key);
-      memo3.delete(key);
-      memo3.set(key, hit);
+    if (memo4.has(key)) {
+      const hit = memo4.get(key);
+      memo4.delete(key);
+      memo4.set(key, hit);
       return hit;
     }
     const c = context();
@@ -31805,8 +36368,8 @@ function createFontMeasurer({ doc = globalThis.document } = {}) {
     } else {
       width = str.length * (parseFloat(font) || 20) * 0.6;
     }
-    memo3.set(key, width);
-    if (memo3.size > MEASURE_CAP) memo3.delete(memo3.keys().next().value);
+    memo4.set(key, width);
+    if (memo4.size > MEASURE_CAP) memo4.delete(memo4.keys().next().value);
     return width;
   };
 }
@@ -31881,7 +36444,7 @@ function layoutOf(element, measure3) {
   if (byId.size > LAYOUT_CAP) byId.delete(byId.keys().next().value);
   return entry;
 }
-function toLocal(element, point) {
+function toLocal2(element, point) {
   const angle = element.angle || 0;
   if (!angle) return point;
   const cx = element.x + element.width / 2;
@@ -31896,7 +36459,7 @@ var inBox = (el, p) => p.x >= el.x && p.x <= el.x + el.width && p.y >= el.y && p
 function hitToken({ element, point, measure: measure3 } = {}) {
   if (!element || element.type !== "text" || !point) return null;
   measure3 = measure3 || (defaultMeasure || (defaultMeasure = createFontMeasurer()));
-  const p = toLocal(element, point);
+  const p = toLocal2(element, point);
   let best = null;
   for (const tok of layoutOf(element, measure3).nested) {
     if (!tok.segs.some((s) => p.x >= s.x1 && p.x <= s.x2 && p.y >= s.y1 && p.y <= s.y2)) continue;
@@ -31917,7 +36480,7 @@ function topmostText(elements, point) {
   for (let i = elements.length - 1; i >= 0; i--) {
     const el = elements[i];
     if (!el || el.isDeleted || FRAME_TYPES.has(el.type)) continue;
-    if (!inBox(el, toLocal(el, point))) continue;
+    if (!inBox(el, toLocal2(el, point))) continue;
     if (el.type === "text") return { text: el, container: el.containerId ? byId.get(el.containerId) ?? null : null };
     if (LINEAR_TYPES.has(el.type)) return null;
     const bound = (el.boundElements || []).find((b) => b?.type === "text");
@@ -31938,7 +36501,7 @@ function installTextLinks({
   measure: measure3,
   now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
-  caf = (id2) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id2),
+  caf = (id9) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id9),
   compassOn = () => false,
   openCompass
 } = {}) {
@@ -31949,8 +36512,8 @@ function installTextLinks({
   let down = null;
   let chooser = null;
   let hoverOn = false;
-  let frame = null;
-  let last = null;
+  let frame2 = null;
+  let last3 = null;
   let disposed = false;
   const modifier = (e) => mac ? !!e.metaKey && !e.ctrlKey : !!e.ctrlKey && !e.metaKey;
   const isModifierKey = (e) => mac ? e.key === "Meta" : e.key === "Control";
@@ -32199,12 +36762,12 @@ function installTextLinks({
     else containerEl.classList?.remove("plexus-token-hover");
   }
   function evaluate() {
-    frame = null;
-    if (disposed || !last) return;
+    frame2 = null;
+    if (disposed || !last3) return;
     let over = false;
     try {
-      if (last.mod && isCanvasEvent(last)) {
-        const hit = locate(last);
+      if (last3.mod && isCanvasEvent(last3)) {
+        const hit = locate(last3);
         over = !!(hit && hitToken({ element: hit.text, point: hit.point, measure: measurer }));
       }
     } catch (error) {
@@ -32213,25 +36776,25 @@ function installTextLinks({
     setHover(over);
   }
   const schedule = () => {
-    if (frame == null) frame = raf(evaluate);
+    if (frame2 == null) frame2 = raf(evaluate);
   };
   const onMove = (e) => {
     if (!modifier(e)) {
-      last = null;
+      last3 = null;
       if (hoverOn) setHover(false);
       return;
     }
-    last = { clientX: e.clientX, clientY: e.clientY, target: e.target, mod: true };
+    last3 = { clientX: e.clientX, clientY: e.clientY, target: e.target, mod: true };
     schedule();
   };
   const onKeyUp = (e) => {
     if (isModifierKey(e)) {
-      last = null;
+      last3 = null;
       setHover(false);
     }
   };
   const onOff = () => {
-    last = null;
+    last3 = null;
     setHover(false);
   };
   containerEl.addEventListener("pointerdown", onDown, true);
@@ -32246,13 +36809,13 @@ function installTextLinks({
     if (disposed) return;
     disposed = true;
     down = null;
-    last = null;
-    if (frame != null) {
+    last3 = null;
+    if (frame2 != null) {
       try {
-        caf(frame);
+        caf(frame2);
       } catch {
       }
-      frame = null;
+      frame2 = null;
     }
     closeChooser(false);
     setHover(false);
@@ -32397,7 +36960,7 @@ var REFRESH_DEBOUNCE_MS = 300;
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
-var presetOf = (id2) => TOOLBAR_PRESETS[id2] ?? id2;
+var presetOf = (id9) => TOOLBAR_PRESETS[id9] ?? id9;
 var LAYOUT_KINDS2 = { "2x2": "grid", strip: "strip" };
 var EMIT_TYPES = new Set(API_EVENTS);
 function createEmitter() {
@@ -32495,13 +37058,13 @@ function holdMinimizeClose({ outer, sync, timeoutMs = 8e3 } = {}) {
     for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) outer.removeEventListener(type, onEvent, true);
   };
 }
-function attachLazyPalette({ doc, palette, lifecycle, commands: commands2, onMindMap }) {
+function attachLazyPalette({ doc, palette, lifecycle, commands: commands9, onMindMap }) {
   if (!palette?.addCommand || !palette?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
-    return commands2.map((command) => {
+    return commands9.map((command) => {
       try {
         const added = palette.addCommand(command);
         if (added?.then) added.catch((error) => console.warn("[plexus] command", error));
@@ -32515,7 +37078,7 @@ function attachLazyPalette({ doc, palette, lifecycle, commands: commands2, onMin
   const disable = () => {
     if (!paletteOn) return;
     paletteOn = false;
-    for (const command of commands2) {
+    for (const command of commands9) {
       try {
         palette.removeCommand({ label: command.label });
       } catch {
@@ -33181,7 +37744,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       };
       const restoreEntry = async (editor, entry) => {
         const { app, drawingUid } = editor;
-        const live3 = () => activeEditor(doc)?.app === app && activeEditor(doc)?.drawingUid === drawingUid;
+        const live4 = () => activeEditor(doc)?.app === app && activeEditor(doc)?.drawingUid === drawingUid;
         const st = app.state ?? {};
         if (st.editingTextElement || st.newElement || st.cursorButton === "down") return void toaster2.show("Finish the current edit first", { kind: "error" });
         const scheduler = mounted?.app === app ? mounted.scheduler : null;
@@ -33192,7 +37755,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
         const snapshot = await snapshotStore.get(entry.key);
         if (!snapshot) return void toaster2.show("That version could not be read", { kind: "error" });
-        if (!live3()) return void toaster2.show("Drawing is no longer open", { kind: "error" });
+        if (!live4()) return void toaster2.show("Drawing is no longer open", { kind: "error" });
         scheduler?.snapshotNow("before restore");
         const plan = planRestore({ current: app.getSceneElementsIncludingDeleted?.() ?? [], snapshot, files: app.files ?? app.getFiles?.() });
         const ok = guard2.guardedWrite(app, {
@@ -33378,8 +37941,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => settingsHandle?.close());
       openSettings = () => settingsHandle = openSettingsDialog({
         doc,
-        get: (id2) => extensionAPI.settings.get(id2),
-        set: (id2, value) => writeSetting(extensionAPI, id2, value),
+        get: (id9) => extensionAPI.settings.get(id9),
+        set: (id9, value) => writeSetting(extensionAPI, id9, value),
         onChanged: () => {
           try {
             regionref.refreshAll();
@@ -33468,8 +38031,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const holesFor = (app, ids) => {
         const byId = indexScene(sceneElements(app));
         const holes = [];
-        for (const id2 of ids) {
-          const el = byId.get(id2);
+        for (const id9 of ids) {
+          const el = byId.get(id9);
           if (!el || el.isDeleted) continue;
           try {
             const rect = viewportRectOf(app, elementBounds(el));
@@ -33557,8 +38120,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             doc,
             elements: sceneElements(app),
             textOf: todoText,
-            rectOf: (id2) => {
-              const el = indexScene(sceneElements(app)).get(id2);
+            rectOf: (id9) => {
+              const el = indexScene(sceneElements(app)).get(id9);
               if (!el || el.isDeleted) return null;
               try {
                 return viewportRectOf(app, elementBounds(el));
@@ -33626,7 +38189,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         const editor = activeEditor(doc);
         if (!editor?.app) return void toaster2.show("Open a drawing first", { kind: "error" });
         const byId = indexScene(sceneElements(editor.app));
-        const selected = selectedElementIds(editor.app).map((id2) => byId.get(id2)).filter((el) => el && !el.isDeleted);
+        const selected = selectedElementIds(editor.app).map((id9) => byId.get(id9)).filter((el) => el && !el.isDeleted);
         const arrow = selected.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
         let sourceUid = "";
         let destUid = "";
@@ -34044,10 +38607,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             }
             return null;
           };
-          const selectCard = (id2) => {
+          const selectCard = (id9) => {
             try {
-              app.updateScene({ appState: { selectedElementIds: { [id2]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
-              const found = sceneElements(app).find((item) => item && item.id === id2 && !item.isDeleted);
+              app.updateScene({ appState: { selectedElementIds: { [id9]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+              const found = sceneElements(app).find((item) => item && item.id === id9 && !item.isDeleted);
               if (!found) return;
               const b = elementBounds(found);
               const st = app.state || {};
@@ -34081,11 +38644,11 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             onSelect: selectCard,
             onCopy: (text) => {
               const clip2 = globalThis.navigator?.clipboard;
-              const write = () => {
+              const write2 = () => {
                 if (!clip2?.writeText) throw new Error("[plexus] clipboard unavailable");
                 return clip2.writeText(text);
               };
-              Promise.resolve(withClipboard(write)).then(
+              Promise.resolve(withClipboard(write2)).then(
                 () => toaster2.show("Link copied"),
                 (error) => {
                   console.warn("[plexus] card copy failed", error);
@@ -34403,14 +38966,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const drawingUid = activeEditor(doc)?.drawingUid ?? ctx?.focusedUid;
       return Promise.resolve(actions.printFrames({ drawingUid, mode })).catch((error) => console.warn("[plexus] print failed", error));
     };
-    const specOf = (id2) => HOTKEYS.find((h) => h.id === id2)?.spec;
+    const specOf = (id9) => HOTKEYS.find((h) => h.id === id9)?.spec;
     const newDrawing = (where, useFocus) => (ctx) => {
       if (!actions) return unavailable("newDrawing");
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
-    const hk = (id2) => hotkeyFor(id2, { mac: isMac });
+    const hk = (id9) => hotkeyFor(id9, { mac: isMac });
     const coreCommands = [
       { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
@@ -34593,8 +39156,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           callback: () => {
             try {
               const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-              const commands2 = commandsWithCompass(commandList, !!compassReady());
-              commandListHandle = openList({ doc, commands: commands2, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
+              const commands9 = commandsWithCompass(commandList, !!compassReady());
+              commandListHandle = openList({ doc, commands: commands9, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
             } catch (error) {
               console.warn("[plexus] command list failed", error);
             }
