@@ -130,8 +130,10 @@ export function setup(env) {
 
   const onDown = (e) => {
     if (!onCanvas(e.target) || !e.altKey) { down = null; return; }
-    if (!env.editor()) return;
-    down = { x: e.clientX, y: e.clientY };
+    const ed = env.editor();
+    if (!ed) return;
+    // The editor reselects the top element on this same click, so the stack is walked from what was selected before it.
+    down = { x: e.clientX, y: e.clientY, selected: [...(env.selectedIds(ed.app) ?? [])] };
   };
 
   const onUp = (e) => {
@@ -151,7 +153,7 @@ export function setup(env) {
       const p = viewportToScene({ x: clientX, y: clientY, appState: state });
       const elements = env.live(ed.app);
       const hits = elementsAtPoint(elements, [p.x, p.y], PICK_TOLERANCE_PX / zoomOf(state));
-      const ids = cycleTarget(elements, hits, env.selectedIds(ed.app));
+      const ids = cycleTarget(elements, hits, start.selected);
       if (ids) env.select(ed, ids);
     }, 0);
   };

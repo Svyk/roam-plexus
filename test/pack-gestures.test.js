@@ -347,3 +347,14 @@ test("a click with no drag selects nothing", async () => {
   await done;
   assert.equal(s.updates.length, 0);
 });
+
+test("Alt-click walks down from what was selected before the click, even when the editor reselects the top", () => {
+  const els = [rect("a", 0, 0, 100, 100), rect("b", 0, 0, 100, 100), rect("c", 0, 0, 100, 100)];
+  const s = setup({ elements: els, selection: ["b"] });
+  gestures.setup(s.env);
+  fire(s, "pointerdown", ev("pointerdown", canvas, { altKey: true }));
+  s.app.state.selectedElementIds = { c: true }; // the editor's own click handling picks the top element
+  fire(s, "pointerup", ev("pointerup", canvas, { altKey: true }));
+  s.timers.splice(0).forEach((fn) => fn?.());
+  assert.deepEqual(selectedOf(s.updates), ["a"]);
+});

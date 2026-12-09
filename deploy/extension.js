@@ -21398,8 +21398,9 @@ function setup(env) {
       down = null;
       return;
     }
-    if (!env.editor()) return;
-    down = { x: e.clientX, y: e.clientY };
+    const ed = env.editor();
+    if (!ed) return;
+    down = { x: e.clientX, y: e.clientY, selected: [...env.selectedIds(ed.app) ?? []] };
   };
   const onUp = (e) => {
     if (!down || !e.altKey || e.button !== 0 || !onCanvas(e.target)) {
@@ -21421,7 +21422,7 @@ function setup(env) {
       const p = viewportToScene({ x: clientX, y: clientY, appState: state });
       const elements = env.live(ed.app);
       const hits = elementsAtPoint(elements, [p.x, p.y], PICK_TOLERANCE_PX / zoomOf(state));
-      const ids = cycleTarget(elements, hits, env.selectedIds(ed.app));
+      const ids = cycleTarget(elements, hits, start.selected);
       if (ids) env.select(ed, ids);
     }, 0);
   };
