@@ -5,7 +5,7 @@
 
 const T = (description, args = "") => Object.freeze({ description, args });
 
-export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color"]);
+export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color", "selectionActions"]);
 
 export const METHODS = Object.freeze({
   // ---- RoamPlexus ----
@@ -41,6 +41,8 @@ export const METHODS = Object.freeze({
   validate: T("Checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).", "name:string, value?:any"),
   addEventListener: T("Listen for change, editor-open, editor-close, scene, paste, drop or link-click.", "type:string, handler:function"),
   removeEventListener: T("Stops a listener added with addEventListener.", "type:string, handler:function"),
+  // ---- selection bar ----
+  "selectionActions.add": T("Adds a provider(ctx) that returns { id, label, title, run } actions for the selection bar; returns a remove function.", "provider:function"),
   // ---- geometry ----
   "geometry.bounds": T("Bounding box { x, y, width, height } of elements.", "elements:array"),
   "geometry.largest": T("The element with the largest bounding box.", "elements:array"),
@@ -152,7 +154,7 @@ const groupOf = (name) => (name.includes(".") ? name.slice(0, name.indexOf("."))
 
 export const methodNames = () => entries.map(([name]) => name);
 
-// { api: [{ name, description }], scene: [...], builder: [...], geometry: [...], color: [...] }
+// { api: [{ name, description }], scene: [...], builder: [...], geometry: [...], color: [...], selectionActions: [...] }
 export function listMethods() {
   const out = Object.fromEntries(METHOD_GROUPS.map((g) => [g, []]));
   for (const [name, def] of entries) out[groupOf(name)].push({ name, description: def.description });

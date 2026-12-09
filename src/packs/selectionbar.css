@@ -1,7 +1,7 @@
-.plexus-portal.plexus-embed-bar {
+.plexus-portal.plexus-sbar {
   position: fixed;
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 4px;
   font-size: 12px;
   line-height: 16px;
@@ -12,44 +12,47 @@
   box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
   opacity: 1;
   transition: opacity 120ms;
+  user-select: none;
 }
 
-.plexus-portal.plexus-embed-bar.plexus-faded {
+.plexus-portal.plexus-sbar.plexus-faded {
   opacity: 0.35;
 }
 
-.plexus-portal.plexus-embed-bar:hover,
-.plexus-portal.plexus-embed-bar:focus-within {
+.plexus-portal.plexus-sbar:hover {
   opacity: 1;
 }
 
-.plexus-portal.plexus-embed-bar .plexus-embed-bar-button {
-  padding: 4px 8px;
+.plexus-portal.plexus-sbar .plexus-sbar-button {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
   font: inherit;
   color: inherit;
+  white-space: nowrap;
   background: transparent;
   border: 0;
   border-radius: 4px;
   cursor: pointer;
 }
 
-.plexus-portal.plexus-embed-bar .plexus-embed-bar-button:hover {
+.plexus-portal.plexus-sbar .plexus-sbar-button:hover {
   background: rgba(138, 155, 168, 0.2);
 }
 
-.plexus-portal.plexus-embed-bar .plexus-embed-bar-button:focus-visible {
-  outline: 2px solid var(--plexus-accent, #2d72d2);
-  outline-offset: 1px;
+.plexus-portal.plexus-sbar .plexus-sbar-more {
+  padding: 0 6px;
+  font-size: 14px;
 }
 
-:root.bp3-dark .plexus-portal.plexus-embed-bar {
+:root.bp3-dark .plexus-portal.plexus-sbar {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plexus-portal.plexus-embed-bar {
+  .plexus-portal.plexus-sbar {
     transition: none;
   }
 }

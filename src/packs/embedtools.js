@@ -1,12 +1,10 @@
 // Embed actions: details, natural size, fit to view, narrow a card to a block or heading, reload, open, copy source,
-// and a small action bar above one selected embed. Pure logic lives in src/model/embed-tools.js.
-// Nothing here writes to the Roam graph. The bar (setup) listens to the editor's own change and scroll emitters, so it
-// costs nothing while no embed is selected and never listens to pointermove.
+// and the four actions the selection bar offers for one selected embed. Pure logic lives in src/model/embed-tools.js.
+// Nothing here writes to the Roam graph.
 import { bump, replaceById } from "../model/elements.js";
 import { embedCardLabel, parseEmbedRef } from "../model/embeds.js";
-import { boundsOf } from "../model/select-tools.js";
 import {
-  ROW_CAP, TREE_DEPTH, applyNarrow, barPlace, detailsPatch, embedSource, embedsOf, fitEmbedView, flattenBlocks, isRoamCard,
+  ROW_CAP, TREE_DEPTH, applyNarrow, detailsPatch, embedSource, embedsOf, fitEmbedView, flattenBlocks, isRoamCard,
   isWebEmbed, narrowPatch, natural100, openableUrl, readTree, reloadPatch, rowLabel, treePattern, widenPatch, zoomOf,
 } from "../model/embed-tools.js";
 
@@ -180,114 +178,25 @@ export function commands(env) {
   ];
 }
 
-// ---- action bar ---------------------------------------------------------------------------------------------------
+// ---- selection bar provider ---------------------------------------------------------------------------------------
 
-const FADE_MS = 5000;
-
+// The selection bar (src/packs/selectionbar.js) shows these four actions when exactly one unlocked embed is selected.
 export function setup(env) {
-  const doc = env.doc;
-  const win = env.win;
-  if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {};
+  if (typeof env.selectionActions?.add !== "function") return () => {};
   const runners = makeRunners(env);
-
-  let bar = null;
-  let timer = null;
-  let unsubChange = null;
-  let unsubScroll = null;
-  let current = null; // { id, el, embed }
-  let editor = null;
-
-  const stopTimer = () => { if (timer != null) { try { win.clearTimeout(timer); } catch { /* gone */ } timer = null; } };
-  const startTimer = () => {
-    stopTimer();
-    timer = win.setTimeout(() => { timer = null; bar?.classList?.add("plexus-faded"); }, FADE_MS);
-  };
-  const hide = () => {
-    stopTimer();
-    if (bar) { bar.remove?.(); bar = null; }
-  };
-  const button = (label, title, handler) => {
-    const b = doc.createElement("button");
-    b.className = "plexus-embed-bar-button";
-    b.type = "button";
-    b.textContent = label;
-    b.setAttribute?.("title", title);
-    b.addEventListener("click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); Promise.resolve(handler()).catch((error) => console.warn("[plexus] embed bar failed", error)); });
-    return b;
-  };
-  const build = (embed) => {
-    const root = doc.createElement("div");
-    root.className = "plexus-portal plexus-embed-bar";
-    root.setAttribute?.("role", "toolbar");
-    root.setAttribute?.("aria-label", "Embed actions");
-    root.style.zIndex = "100002";
-    root.append(button("Fit", "Fit embed to view", runners.fit), button("100%", "Embed at 100%", runners.at100), button("Details", "Embed details", runners.details));
-    root.append(isRoamCard(embed) ? button("Narrow", "Narrow to block", runners.narrowBlock) : button("Open", "Open embed in browser", runners.open));
-    root.addEventListener("pointerdown", (e) => e.preventDefault?.());
-    root.addEventListener("pointerenter", () => { stopTimer(); root.classList.remove("plexus-faded"); });
-    root.addEventListener("pointerleave", startTimer);
-    return root;
-  };
-  const place = () => {
-    if (!bar || !current?.embed || !editor) return;
-    const st = editor.app?.state ?? {};
-    const spot = barPlace(boundsOf([current.embed]), st, { width: win?.innerWidth, height: win?.innerHeight });
-    if (!spot) { bar.style.display = "none"; return; }
-    bar.style.display = "";
-    bar.style.left = `${spot.x}px`;
-    bar.style.top = `${spot.y}px`;
-    bar.style.transform = spot.above ? "translate(-50%, -100%)" : "translate(-50%, 0)";
-  };
-  const show = (embed) => {
-    if (env.settings?.()?.selectionBar === false) return hide();
-    if (!bar) {
-      bar = build(embed);
-      doc.body.append(bar);
-      startTimer();
-    }
-    place();
-  };
-
-  const onChange = () => {
-    if (!editor) return;
-    const st = editor.app?.state;
-    const ids = st?.selectedElementIds ? Object.keys(st.selectedElementIds).filter((k) => st.selectedElementIds[k]) : [];
-    if (ids.length !== 1) { current = null; return hide(); }
-    if (current && current.id === ids[0]) {
-      if (!current.embed) return;
-      const fresh = env.live(editor.app).find((el) => el.id === ids[0]);
-      if (!fresh || !(isWebEmbed(fresh) || fresh.type === "rectangle")) { current = null; return hide(); }
-      current.embed = fresh;
-      return place();
-    }
-    hide();
-    const el = env.live(editor.app).find((e) => e.id === ids[0]);
-    const embed = el && embedsOf([el]).length && !el.locked ? el : null;
-    current = { id: ids[0], embed };
-    if (embed) show(embed);
-  };
-
-  const detach = () => {
-    try { unsubChange?.(); } catch { /* gone */ }
-    try { unsubScroll?.(); } catch { /* gone */ }
-    unsubChange = null;
-    unsubScroll = null;
-    current = null;
-    editor = null;
-    hide();
-  };
-  const offOpen = env.onEditorOpen((ed) => {
-    detach();
-    editor = ed;
-    try { unsubChange = ed?.app?.onChangeEmitter?.on?.(onChange) ?? null; } catch { unsubChange = null; }
-    try { unsubScroll = ed?.app?.onScrollChangeEmitter?.on?.(() => { if (bar) place(); }) ?? null; } catch { unsubScroll = null; }
-    onChange();
+  const remove = env.selectionActions.add((ctx) => {
+    const list = ctx?.elements ?? [];
+    if (list.length !== 1) return null;
+    const [el] = list;
+    if (el.locked || !embedsOf([el]).length) return null;
+    return [
+      { id: "pack.embedtools.fit", label: "Fit", title: "Fit embed to view", run: runners.fit },
+      { id: "pack.embedtools.at100", label: "100%", title: "Embed at 100%", run: runners.at100 },
+      { id: "pack.embedtools.details", label: "Details", title: "Embed details", run: runners.details },
+      isRoamCard(el)
+        ? { id: "pack.embedtools.narrow-block", label: "Narrow", title: "Narrow to block", run: runners.narrowBlock }
+        : { id: "pack.embedtools.open-browser", label: "Open", title: "Open embed in browser", run: runners.open },
+    ];
   });
-  const offClose = env.onEditorClose?.(() => detach());
-
-  return () => {
-    try { offOpen?.(); } catch { /* gone */ }
-    try { offClose?.(); } catch { /* gone */ }
-    detach();
-  };
+  return () => { try { remove?.(); } catch { /* gone */ } };
 }

@@ -79,10 +79,10 @@ test("apiVersion is 10 and the new methods are described in spec()", () => {
 test("listMethods describes every public method, and every method is in the table", () => {
   const { api, scene } = fixture();
   const listed = api.listMethods();
-  assert.deepEqual(Object.keys(listed), ["api", "scene", "builder", "geometry", "color"]);
+  assert.deepEqual(Object.keys(listed), ["api", "scene", "builder", "geometry", "color", "selectionActions"]);
   const names = new Set(Object.values(listed).flat().map((m) => m.name));
   for (const rows of Object.values(listed)) for (const row of rows) assert.ok(row.description.length > 8, row.name);
-  const owners = { api, scene: scene(), builder: api.build(), geometry: api.geometry, color: api.color };
+  const owners = { api, scene: scene(), builder: api.build(), geometry: api.geometry, color: api.color, selectionActions: api.selectionActions };
   for (const [group, owner] of Object.entries(owners)) {
     for (const key of Object.keys(owner)) {
       if (typeof owner[key] !== "function" || key === "seal") continue;

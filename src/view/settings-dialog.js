@@ -32,6 +32,7 @@ const FIELDS = [
   { section: "Canvas", id: SETTING_IDS.zoomMax, label: "Largest zoom (%)", type: "number", fallback: 3000, min: 100, max: 3000, help: "Highest zoom allowed, 100 to 3000." },
   { section: "Canvas", id: SETTING_IDS.dynamicStyle, label: "Tint the toolbar from the canvas colour", type: "select", options: [["none", "Off"], ["colourful", "Colourful"], ["grey", "Grey"]], help: "Colours the toolbar from the canvas background." },
   { section: "Canvas", id: SETTING_IDS.selectionBar, label: "Show the selection bar", type: "checkbox", fallback: true, help: "A small bar of quick actions above a selection." },
+  { section: "Canvas", id: SETTING_IDS.toolsDock, label: "Show the tools dock", type: "select", options: [["auto", "When a command is pinned"], ["always", "Always"], ["off", "Never"]], help: "Pinned commands and pens in a small island on the canvas." },
   { section: "Canvas", id: SETTING_IDS.autoShape, label: "Turn rough shapes into clean ones", type: "checkbox", fallback: false, help: "Redraws a freehand shape as a clean one when you lift the pen." },
   { section: "Canvas", id: SETTING_IDS.animation, label: "Animation", type: "select", options: [["system", "Follow system"], ["on", "On"], ["off", "Off"]], help: "Follow system respects the reduced-motion setting." },
   { section: "Canvas", id: SETTING_IDS.minimap, label: "Minimap", type: "checkbox", fallback: true, help: "A small map in the corner of a large drawing." },

@@ -1,0 +1,168 @@
+// Pure logic for the tools dock: pin glyphs, which pins show and dim, pen click rules, pen swatches, position.
+// No DOM, no editor. The pack (src/packs/toolsdock.js) and the view (src/view/tools-dock.js) call these.
+import { applies, whyNot } from "./command-rank.js";
+
+export const DOCK_STORAGE_KEY = "plexus-tools-dock";
+export const DOCK_MODES = Object.freeze(["auto", "always", "off"]);
+export const DOUBLE_MS = 500;
+export const PEN_STRIP = 6;
+export const MARGIN = 8;
+
+const SKIP_WORDS = new Set(["the", "a", "an", "to", "of", "and"]);
+
+export const dockModeOf = (value) => (DOCK_MODES.includes(value) ? value : "auto");
+
+// Shown when the setting is "always", or "auto" and at least one command is pinned. Never in view or zen mode.
+export function dockVisible(mode, pinCount, state) {
+  if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
+  if (mode === "always") return true;
+  if (mode === "off") return false;
+  return pinCount > 0;
+}
+
+// The command that flips the dock stores "always" when it is hidden now and "off" when it is shown.
+export const nextDockMode = (mode, pinCount) => (dockVisible(mode, pinCount, null) ? "off" : "always");
+
+const lettersOf =(text) => String(text ?? "").replace(/[….]+$/u, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+// Two letters for one row: its own `icon` string, else the first letters of the first two words that are not filler.
+export function glyphOf(row) {
+  const icon = typeof row?.icon === "string" ? row.icon.trim() : "";
+  if (icon) return icon.slice(0, 2);
+  const words = lettersOf(row?.label);
+  const keep = words.filter((w) => !SKIP_WORDS.has(w.toLowerCase()));
+  const use = keep.length ? keep : words;
+  if (!use.length) return "?";
+  if (use.length === 1) return use[0].charAt(0).toUpperCase() + use[0].charAt(1).toLowerCase();
+  return (use[0].charAt(0) + use[1].charAt(0)).toUpperCase();
+}
+
+// Glyphs for a list of rows. A second row with the same glyph gets the first and third letters of its label, then the
+// first and fourth, and so on, until it is unique.
+export function assignGlyphs(rows) {
+  const taken = new Set();
+  return rows.map((row) => {
+    let g = glyphOf(row);
+    if (taken.has(g)) {
+      const letters = lettersOf(row?.label).join("");
+      for (let k = 2; k < letters.length; k += 1) {
+        const alt = (letters.charAt(0) + letters.charAt(k)).toUpperCase();
+        if (!taken.has(alt)) { g = alt; break; }
+      }
+    }
+    taken.add(g);
+    return g;
+  });
+}
+
+// The pinned ids that still name a command, in pin order. An unknown id is dropped from the view (not from the stored list).
+export function pinRows(pins, commands) {
+  const byId = new Map((commands ?? []).map((c) => [c.id, c]));
+  const out = [];
+  for (const id of pins ?? []) {
+    const row = byId.get(id);
+    if (row) out.push(row);
+  }
+  return out;
+}
+
+// { dim, why }: a pin whose `when` does not fit the selection is dimmed and says why.
+export function pinState(row, selection) {
+  if (applies(row?.when, selection) === "no") return { dim: true, why: whyNot(row.when, selection) };
+  return { dim: false, why: "" };
+}
+
+export function pinTitle(row, state) {
+  const hint = typeof row?.hint === "string" ? row.hint.trim() : "";
+  const key = typeof row?.hotkey === "string" ? row.hotkey.trim() : "";
+  const base = String(row?.label ?? "").replace(/[….]+$/u, "").trim();
+  const text = hint ? `${base}. ${hint}` : base;
+  const withKey = key ? `${text} (${key})` : text;
+  return state?.dim ? `${withKey}. Needs: ${state.why}` : withKey;
+}
+
+// Unpin one id; returns { next, index } so an undo can put it back at the same place.
+export function unpin(pins, id) {
+  const list = Array.isArray(pins) ? pins : [];
+  const index = list.indexOf(id);
+  if (index === -1) return { next: [...list], index: -1 };
+  return { next: list.filter((x) => x !== id), index };
+}
+
+export function repin(pins, id, index, cap = 12) {
+  const list = (Array.isArray(pins) ? pins : []).filter((x) => x !== id);
+  const at = Math.min(Math.max(0, Number.isInteger(index) ? index : list.length), list.length);
+  list.splice(at, 0, id);
+  return list.slice(0, cap);
+}
+
+// First click applies the pen, a click on the active pen puts the style back, a second click on the same pen within
+// 500 ms opens its settings. `last` is { id, at } of the previous click or null. Returns { action, last }.
+export function penClick({ penId, activeId, last, now }) {
+  if (last && last.id === penId && now - last.at >= 0 && now - last.at <= DOUBLE_MS) return { action: "settings", last: null };
+  return { action: activeId === penId ? "restore" : "apply", last: { id: penId, at: now } };
+}
+
+// The pens on the strip: the saved (custom) pens first, then the built-in ones, `cap` in all. Without this a saved pen
+// would never show, because the built-in pens already fill the strip.
+export function penStrip(all, builtinIds, cap = PEN_STRIP) {
+  const builtin = new Set(builtinIds ?? []);
+  const list = Array.isArray(all) ? all : [];
+  return [...list.filter((p) => !builtin.has(p.id)), ...list.filter((p) => builtin.has(p.id))].slice(0, cap);
+}
+
+// A swatch drawn with CSS: a line as thick as the stroke, in the pen's colour at its opacity.
+export function penSwatch(pen) {
+  const width = Number(pen?.strokeWidth);
+  const opacity = Number(pen?.opacity);
+  return {
+    thickness: Math.round(Math.min(10, Math.max(2, Number.isFinite(width) ? width : 2))),
+    opacity: Number.isFinite(opacity) ? Math.min(1, Math.max(0.1, opacity / 100)) : 1,
+    color: typeof pen?.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(pen.color) ? pen.color : "currentColor",
+  };
+}
+
+export function penTitle(pen) {
+  const w = Number(pen?.strokeWidth);
+  const o = Number(pen?.opacity);
+  const bits = [Number.isFinite(w) ? `width ${w}` : "", Number.isFinite(o) && o < 100 ? `${Math.round(o)}% opacity` : ""].filter(Boolean);
+  return `${pen?.label ?? "Pen"}${bits.length ? ` (${bits.join(", ")})` : ""}`;
+}
+
+const finite = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+// Keeps the dock inside the viewport with an 8 px margin. Without a size it only moves the corner in.
+export function clampPosition(pos, size, view) {
+  const vw = finite(view?.width) ?? 0;
+  const vh = finite(view?.height) ?? 0;
+  const w = finite(size?.width) ?? 0;
+  const h = finite(size?.height) ?? 0;
+  const maxX = Math.max(MARGIN, vw - w - MARGIN);
+  const maxY = Math.max(MARGIN, vh - h - MARGIN);
+  const x = finite(pos?.x) ?? MARGIN;
+  const y = finite(pos?.y) ?? MARGIN;
+  return { x: Math.round(Math.min(Math.max(x, MARGIN), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN), maxY)) };
+}
+
+// Left edge, vertically centred; `clearLeft` is the right edge of Excalidraw's own side panel when it is on screen.
+export function defaultPosition(size, view, clearLeft = 0) {
+  const h = finite(size?.height) ?? 0;
+  const vh = finite(view?.height) ?? 0;
+  const x = Math.max(MARGIN, (finite(clearLeft) ?? 0) + MARGIN);
+  return clampPosition({ x, y: (vh - h) / 2 }, size, view);
+}
+
+// { x, y, min }: a bad or missing value gives null, so the caller uses the default place.
+export function parseStored(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const x = finite(data.x);
+  const y = finite(data.y);
+  const min = data.min === true;
+  if (x === null && y === null) return min ? { x: null, y: null, min } : null;
+  if (x === null || y === null) return null;
+  return { x, y, min };
+}
+
+export const serializeStored = (value) => JSON.stringify({ x: finite(value?.x), y: finite(value?.y), min: value?.min === true });

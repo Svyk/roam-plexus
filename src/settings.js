@@ -58,6 +58,7 @@ export const SETTING_IDS = Object.freeze({
   pasteMultiline: "paste-multiline",
   autoShape: "auto-shape",
   selectionBar: "selection-bar",
+  toolsDock: "tools-dock",
   toolbarPins: "toolbar-pins",
   fitZoomMax: "fit-zoom-max",
   penOnOpen: "pen-on-open",
@@ -127,6 +128,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.pasteMultiline]: "ask",
   [SETTING_IDS.autoShape]: false,
   [SETTING_IDS.selectionBar]: true,
+  [SETTING_IDS.toolsDock]: "auto",
   [SETTING_IDS.toolbarPins]: "[]",
   [SETTING_IDS.fitZoomMax]: "100",
   [SETTING_IDS.penOnOpen]: "never",
@@ -154,6 +156,7 @@ export const THUMB_RENAMES = Object.freeze(["always", "ask", "never"]);
 export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
 export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
 export const PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
+export const TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
 export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
@@ -236,6 +239,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.zoomMax, name: "Largest zoom (%)", description: "Highest zoom allowed, 100 to 3000.", action: { type: "input", placeholder: "3000" } },
       { id: SETTING_IDS.dynamicStyle, name: "Tint the toolbar from the canvas colour", description: "none: leave the toolbar alone. colourful: take the canvas hue. grey: take only its lightness.", action: { type: "select", items: ["none", "colourful", "grey"] } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
+      { id: SETTING_IDS.toolsDock, name: "Show the tools dock", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
       { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
@@ -391,6 +395,7 @@ export function readSettings(extensionAPI) {
     pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline) === "each" ? "lines" : get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),
     autoShape: onlyTrue(get(SETTING_IDS.autoShape)),
     selectionBar: on(get(SETTING_IDS.selectionBar)),
+    toolsDock: oneOf(get(SETTING_IDS.toolsDock), TOOLS_DOCKS, "auto"),
     toolbarPins: toolbarPinsOf(get(SETTING_IDS.toolbarPins)),
     fitZoomMax: String(clampNumber(get(SETTING_IDS.fitZoomMax), 100, 10, 3000)),
     penOnOpen: oneOf(get(SETTING_IDS.penOnOpen), PEN_ON_OPEN, "never"),

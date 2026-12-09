@@ -3,6 +3,8 @@ import { expandSelection } from "../model/elements.js";
 import { healRefs } from "../model/ref-heal.js";
 import { followBound } from "../model/arrow-follow.js";
 import { viewportToScene } from "../model/scene.js";
+import { SETTING_IDS } from "../settings.js";
+import { defaultSelectionActions } from "../model/selection-actions.js";
 
 // A tiny hub the extension fires from its mount and unmount work; the env turns it into onEditorOpen and onEditorClose.
 export function createEditorEvents() {
@@ -27,6 +29,7 @@ export function createEditorEvents() {
 export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
+  setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions,
 } = {}) {
   const toast = (message, opts) => {
     try {
@@ -211,6 +214,34 @@ export function createPackEnv({
     const unsub = editorEvents.onClose((detail) => safe({ drawingUid: detail?.drawingUid ?? null }));
     return () => { try { unsub?.(); } catch { /* already gone */ } };
   };
+  // `id` is the key env.settings() uses (toolbarPins); the stored id (toolbar-pins) is accepted too.
+  const storedIds = new Set(Object.values(SETTING_IDS));
+  const settingListeners = new Set();
+  // Returns false at once when the host injected no writer or the id is unknown, else a promise that resolves true once
+  // stored (false when the write failed). Callers that need the answer await it.
+  const writeSetting = (id, value) => {
+    if (typeof setSetting !== "function") return false;
+    const stored = Object.hasOwn(SETTING_IDS, id) ? SETTING_IDS[id] : storedIds.has(id) ? id : null;
+    if (!stored) return false;
+    return (async () => {
+      try { await setSetting(stored, value); } catch (error) { console.warn("[plexus] pack setting write failed", error); return false; }
+      for (const cb of [...settingListeners]) {
+        try { cb(id, value); } catch (error) { console.warn("[plexus] pack setting listener failed", error); }
+      }
+      return true;
+    })();
+  };
+  const onSettingChange = (cb) => {
+    if (typeof cb !== "function") return () => {};
+    settingListeners.add(cb);
+    return () => { settingListeners.delete(cb); };
+  };
+  const commands = () => {
+    try {
+      const rows = getCommands?.();
+      return Array.isArray(rows) ? rows : [];
+    } catch { return []; }
+  };
   let counter = 0;
   const part = () => Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0");
   const newId = () => `plx${part()}${part()}${(++counter).toString(36)}`;
@@ -225,6 +256,8 @@ export function createPackEnv({
     settings: () => getSettings?.() ?? {},
     editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose,
+    setSetting: writeSetting, onSettingChange, commands, selectionActions,
+    ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),
     measure: measureText, newId, center,
   });
 }

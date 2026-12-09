@@ -3,14 +3,9 @@ import test from "node:test";
 
 import { baseElement, makeEmbedAnchor } from "../src/model/embeds.js";
 import * as pack from "../src/packs/embedtools.js";
-
-class El extends EventTarget {
-  constructor(tag) { super(); this.tag = tag; this.children = []; this.style = {}; this.attrs = {}; this.classes = new Set(); this.className = ""; }
-  append(...n) { this.children.push(...n); }
-  remove() { this.removed = true; }
-  setAttribute(k, v) { this.attrs[k] = v; }
-  get classList() { return { add: (c) => this.classes.add(c), remove: (c) => this.classes.delete(c) }; }
-}
+import * as bar from "../src/packs/selectionbar.js";
+import { createSelectionActions } from "../src/model/selection-actions.js";
+import { makeWorld } from "./sbar-world.js";
 
 const web = (id, extra = {}) => ({ ...baseElement(id, "embeddable", 100, 200, 400, 300), link: "https://example.com/a", ...extra });
 const rect = (id) => baseElement(id, "rectangle", 0, 0, 10, 10);
@@ -228,122 +223,72 @@ test("narrow: cancelled pick, missing page, no children and a web embed write no
   assert.deepEqual(d.toasts, ["Select a page or block card first"]);
 });
 
-// ---- action bar ----
+// ---- selection bar provider ----
 
-function barSetup({ elements, selected, settings = {} }) {
-  const s = setup({ elements, selection: selected, state: { selectedElementIds: Object.fromEntries(selected.map((i) => [i, true])) }, settings });
-  const body = new El("body");
-  const doc = { createElement: (t) => new El(t), body };
-  let openHandler = null;
-  let closeHandler = null;
-  const changeHandlers = [];
-  const scrollHandlers = [];
-  s.app.onChangeEmitter = { on: (fn) => { changeHandlers.push(fn); return () => changeHandlers.splice(changeHandlers.indexOf(fn), 1); } };
-  s.app.onScrollChangeEmitter = { on: (fn) => { scrollHandlers.push(fn); return () => scrollHandlers.splice(scrollHandlers.indexOf(fn), 1); } };
-  const env = { ...s.env, doc, win: { ...s.env.win }, editor: () => ({ app: s.app }), onEditorOpen: (fn) => { openHandler = fn; return () => { openHandler = null; }; }, onEditorClose: (fn) => { closeHandler = fn; return () => { closeHandler = null; }; } };
-  env.timers = s.env.timers;
-  env.win.setTimeout = (fn) => { env.timers.push(fn); return env.timers.length; };
-  const live = () => elements.filter((el) => !el.isDeleted);
-  env.live = live;
-  return { ...s, env, body, changeHandlers, scrollHandlers, open: () => openHandler({ app: s.app, drawingUid: "uid000001" }), close: () => closeHandler?.({}), hasOpen: () => !!openHandler, hasClose: () => !!closeHandler };
-}
+const provide = (elements, extra = {}) => {
+  const s = setup({ elements, ...extra });
+  const registry = createSelectionActions({ warn() {} });
+  const env = { ...s.env, selectionActions: registry };
+  const off = pack.setup(env);
+  return { ...s, env, registry, off, list: (els) => registry.list({ selection: { open: true, count: els.length, byType: {} }, elements: els, editor: {} }) };
+};
 
-const bars = (body) => body.children.filter((c) => !c.removed);
-
-test("bar: appears above one selected embed after the editor opens, with four buttons", () => {
-  const b = barSetup({ elements: [web("w")], selected: ["w"] });
-  const off = pack.setup(b.env);
-  b.open();
-  const [bar] = bars(b.body);
-  assert.ok(bar);
-  assert.equal(bar.children.length, 4);
-  assert.deepEqual(bar.children.map((c) => c.textContent), ["Fit", "100%", "Details", "Open"]);
-  assert.equal(bar.style.transform, "translate(-50%, -100%)");
-  assert.equal(b.changeHandlers.length, 1);
-  off();
-  assert.equal(bars(b.body).length, 0);
-  assert.equal(b.changeHandlers.length, 0);
-  assert.equal(b.scrollHandlers.length, 0);
-  assert.equal(b.hasOpen(), false);
-  assert.equal(b.hasClose(), false);
+test("provider: one unlocked web embed gets Fit, 100%, Details and Open", () => {
+  const w = web("w");
+  const p = provide([w]);
+  const list = p.list([w]);
+  assert.deepEqual(list.map((a) => a.label), ["Fit", "100%", "Details", "Open"]);
+  assert.deepEqual(list.map((a) => a.id), ["pack.embedtools.fit", "pack.embedtools.at100", "pack.embedtools.details", "pack.embedtools.open-browser"]);
+  assert.deepEqual(list.map((a) => a.title), ["Fit embed to view", "Embed at 100%", "Embed details", "Open embed in browser"]);
 });
 
-test("bar: a page card gets Narrow instead of Open", () => {
+test("provider: a page card gets Narrow instead of Open", () => {
   const [anchor] = makeEmbedAnchor({ ref: "((abcdefghi))", label: "x", x: 100, y: 200, width: 300, height: 200 });
-  const b = barSetup({ elements: [anchor], selected: [anchor.id] });
-  pack.setup(b.env);
-  b.open();
-  assert.equal(bars(b.body)[0].children[3].textContent, "Narrow");
+  const p = provide([anchor]);
+  assert.deepEqual(p.list([anchor]).map((a) => a.label), ["Fit", "100%", "Details", "Narrow"]);
 });
 
-test("bar: nothing for a plain shape, a locked embed, two selected, or when the setting is off", () => {
-  for (const cfg of [
-    { elements: [rect("r")], selected: ["r"] },
-    { elements: [web("w", { locked: true })], selected: ["w"] },
-    { elements: [web("w"), web("v")], selected: ["w", "v"] },
-    { elements: [web("w")], selected: ["w"], settings: { selectionBar: false } },
-  ]) {
-    const b = barSetup(cfg);
-    const off = pack.setup(b.env);
-    b.open();
-    assert.equal(bars(b.body).length, 0);
-    off();
-  }
+test("provider: nothing for a plain shape, a locked embed or two selected", () => {
+  const p = provide([rect("r"), web("w", { locked: true }), web("v")]);
+  assert.deepEqual(p.list([rect("r")]), []);
+  assert.deepEqual(p.list([web("w", { locked: true })]), []);
+  assert.deepEqual(p.list([web("w"), web("v")]), []);
+  assert.deepEqual(p.list([]), []);
 });
 
-test("bar: disappears when the selection changes and fades after five seconds", () => {
-  const b = barSetup({ elements: [web("w"), rect("r")], selected: ["w"] });
-  pack.setup(b.env);
-  b.open();
-  const [bar] = bars(b.body);
-  assert.equal(b.env.timers.length, 1);
-  b.env.timers[0]();
-  assert.ok(bar.classes.has("plexus-faded"));
-  b.app.state.selectedElementIds = { r: true };
-  b.changeHandlers[0]();
-  assert.equal(bars(b.body).length, 0);
-  b.app.state.selectedElementIds = { w: true };
-  b.changeHandlers[0]();
-  assert.equal(bars(b.body).length, 1);
-  b.app.state.selectedElementIds = {};
-  b.changeHandlers[0]();
-  assert.equal(bars(b.body).length, 0);
+test("provider: the buttons run the same commands as the rows", async () => {
+  const w = web("w");
+  const p = provide([w], { selection: ["w"] });
+  const [fit, at100] = p.list([w]);
+  fit.run();
+  assert.equal(p.views.length, 1);
+  at100.run();
+  assert.equal(p.writes.length, 1);
+  assert.equal(p.writes[0].label, "Embed at 100%");
 });
 
-test("bar: pointer over it keeps it solid; a scroll moves it; closing the editor removes it", () => {
-  const b = barSetup({ elements: [web("w")], selected: ["w"] });
-  pack.setup(b.env);
-  b.open();
-  const [bar] = bars(b.body);
-  bar.classList.add("plexus-faded");
-  bar.dispatchEvent(new Event("pointerenter"));
-  assert.ok(!bar.classes.has("plexus-faded"));
-  bar.dispatchEvent(new Event("pointerleave"));
-  const top = bar.style.top;
-  b.app.state.scrollY = -100;
-  b.scrollHandlers[0]();
-  assert.notEqual(bar.style.top, top);
-  b.close();
-  assert.equal(bars(b.body).length, 0);
-  assert.equal(b.changeHandlers.length, 0);
-});
-
-test("bar: a button runs its command, and an element off screen hides the bar", async () => {
-  const b = barSetup({ elements: [web("w")], selected: ["w"] });
-  pack.setup(b.env);
-  b.open();
-  const [bar] = bars(b.body);
-  bar.children[0].dispatchEvent(new Event("click"));
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(b.views.length, 1);
-  b.app.state.scrollX = -5000;
-  b.scrollHandlers[0]();
-  assert.equal(bar.style.display, "none");
-});
-
-test("setup without onEditorOpen does nothing and still returns a cleanup", () => {
+test("provider: cleanup removes it, and without selectionActions setup does nothing", () => {
+  const w = web("w");
+  const p = provide([w]);
+  p.off();
+  assert.deepEqual(p.list([w]), []);
   const { env } = setup();
-  const off = pack.setup({ ...env, doc: { createElement: () => new El("div"), body: new El("body") } });
-  assert.equal(typeof off, "function");
-  off();
+  assert.equal(typeof pack.setup(env), "function");
 });
+
+test("the selection bar shows the same four embed buttons as before, plus More", async () => {
+  const w = makeWorld({ elements: [web("w")], selected: ["w"], commands: [] });
+  const offEmbed = pack.setup(w.env);
+  const offBar = bar.setup(w.env);
+  w.open();
+  w.runTimers();
+  const [node] = w.bars();
+  assert.deepEqual(node.children.map((c) => c.textContent), ["Fit", "100%", "Details", "Open", "\u22EF"]);
+  assert.equal(node.style.transform, "translate(-50%, -100%)");
+  offBar();
+  offEmbed();
+  assert.equal(w.body.children.length, 0);
+  assert.equal(w.env.selectionActions.list({}).length, 0);
+});
+
+

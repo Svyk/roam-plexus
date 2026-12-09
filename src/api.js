@@ -14,6 +14,7 @@ import { measureTextBlock, refreshTextSize, wrapTextTo } from "./model/text-api.
 import { STARTERS } from "./model/templates.js";
 import { plainText } from "./model/mindmap.js";
 import { METHODS, listMethods as listApiMethods, validateCall } from "./model/api-docs.js";
+import { defaultSelectionActions } from "./model/selection-actions.js";
 import {
   checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
   isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
@@ -1179,6 +1180,14 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         return row;
       });
     },
+    // Extra actions for the selection bar: add(provider) where provider({ selection, elements, editor }) returns
+    // [{ id, label, title, run }] or nothing. Returns a function that removes the provider.
+    selectionActions: Object.freeze({
+      add(provider) {
+        if (typeof provider !== "function") throw new Error("provider must be a function");
+        return defaultSelectionActions.add(provider);
+      },
+    }),
     async run(id, { answers, timeoutMs } = {}) {
       let list = [];
       try { list = getCommands?.() ?? []; } catch { list = []; }
@@ -1205,7 +1214,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         described: { ...API9_DOCS, ...API10_DOCS },
       };
     },
-    // Every method by group (api, scene, builder, geometry, color) with its one-line description.
+    // Every method by group (api, scene, builder, geometry, color, selectionActions) with its one-line description.
     listMethods() { return listApiMethods(); },
     // The names of the built-in icons that match the query (a starter set when it is empty).
     icons(query, options) {
@@ -1265,6 +1274,7 @@ export function installPublicApi(api, { win = globalThis.window ?? globalThis, C
 export function uninstallPublicApi(api, { win = globalThis.window ?? globalThis, CustomEventCtor } = {}) {
   const ours = win.RoamPlexus === api;
   if (ours) delete win.RoamPlexus;
+  defaultSelectionActions.clear();
   fire(win, "roam-plexus:unload", { apiVersion: API_VERSION }, CustomEventCtor);
   return ours;
 }

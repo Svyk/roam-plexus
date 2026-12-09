@@ -61,6 +61,102 @@ export function setup(env) {
   };
 }
 
+// Applies a preset and switches to the freehand tool. Keeps the pre-pen values in the per-env state so the pen can be undone.
+function usePen(env, editor, preset, { quiet = false } = {}) {
+  const st = stateFor(env);
+  const same = st.stash && (!st.stashUid || st.stashUid === editor.drawingUid);
+  const stash = same ? st.stash : takeStash(editor.app?.state);
+  if (!env.setAppState(editor, appStatePatch(preset, stash))) return env.toast("Could not change the pen");
+  if (!same) st.stashUid = editor.drawingUid ?? null;
+  st.stash = stash;
+  try { editor.app?.setActiveTool?.({ type: "freedraw" }); } catch { /* the style is set; the tool stays */ }
+  if (st.current && st.current !== preset.id) st.previous = st.current;
+  st.current = preset.id;
+  if (!quiet) env.toast(`Pen: ${preset.label}`);
+  return undefined;
+}
+
+// Puts the style back to what it was before the first pen. The tool stays as it is.
+function restorePen(env, editor) {
+  const st = stateFor(env);
+  if (!st.stash || (st.stashUid && st.stashUid !== editor?.drawingUid)) return false;
+  if (!env.setAppState(editor, st.stash)) return false;
+  if (st.current) st.previous = st.current;
+  st.current = null;
+  st.stash = null;
+  st.stashUid = null;
+  return true;
+}
+
+// What the tools dock needs from this pack: the pen list, the active pen, apply, undo and the settings of one pen.
+export function penControls(env, deps = {}) {
+  const st = stateFor(env);
+  const storage = () => { try { return deps.storage ?? env.win?.localStorage ?? null; } catch { return null; } };
+  const customList = () => {
+    if (typeof st.getCustom === "function") return st.getCustom();
+    try { const raw = storage()?.getItem(STORAGE_KEY); return raw ? parseStored(raw) : []; } catch { return []; }
+  };
+  const saveCustom = (next) => {
+    if (typeof st.setCustom === "function") { st.setCustom(next); return; }
+    try { storage()?.setItem(STORAGE_KEY, serialize(next)); } catch { /* memory only */ }
+  };
+  const pickItems = (first) => {
+    const all = allPens(customList()).map((p) => ({ id: p.id, label: p.label }));
+    const at = all.findIndex((p) => p.id === first);
+    return at > 0 ? [all[at], ...all.slice(0, at), ...all.slice(at + 1)] : all;
+  };
+  const active = (editor) => {
+    if (!st.stash || !st.current) return null;
+    if (editor?.app?.state?.activeTool?.type !== "freedraw") return null;
+    if (st.stashUid && editor.drawingUid && st.stashUid !== editor.drawingUid) return null;
+    return st.current;
+  };
+  const openPicker = async (editor, preselect) => {
+    const chosen = await env.pick({ title: "Pen preset", items: pickItems(preselect) });
+    const preset = chosen ? findPen(chosen.id, customList()) : null;
+    if (preset && editor) usePen(env, editor, preset);
+  };
+  return {
+    pens: () => allPens(customList()),
+    active,
+    openPicker,
+    apply(editor, penId, opts) {
+      const preset = findPen(penId, customList());
+      if (!preset || !editor) return false;
+      usePen(env, editor, preset, { quiet: true, ...opts });
+      return true;
+    },
+    restore: (editor) => restorePen(env, editor),
+    // A custom pen opens its own form; a built-in pen opens the pen list with that pen first.
+    async settings(editor, penId) {
+      const custom = customList();
+      const mine = custom.find((p) => p.id === penId);
+      if (!mine) return openPicker(editor, penId);
+      const values = await env.form({
+        title: "Pen settings",
+        submitLabel: "Save",
+        fields: [
+          { key: "name", label: "Name", type: "text", value: mine.label },
+          { key: "width", label: "Stroke width", type: "number", value: mine.strokeWidth, min: 0.5, max: 40, step: 0.5 },
+          { key: "opacity", label: "Opacity (percent)", type: "number", value: mine.opacity, min: 0, max: 100, step: 5 },
+          { key: "colour", label: "Colour", type: "text", value: mine.color ?? "", hint: "Blank keeps the current ink, or a colour like #e03131" },
+        ],
+      });
+      if (!values) return;
+      const name = String(values.name ?? "").trim();
+      if (!name) return env.toast("Give the pen a name");
+      if (name.toLowerCase() !== mine.label.toLowerCase() && clashesBuiltin(name)) return env.toast("That name belongs to a built-in pen");
+      const colourText = String(values.colour ?? "").trim();
+      if (colourText && !/^#[0-9a-fA-F]{3,8}$/.test(colourText)) return env.toast("Use a colour like #e03131, or leave it blank");
+      const next = { ...mine, label: name, strokeWidth: Number(values.width), opacity: Number(values.opacity), color: colourText || null };
+      saveCustom(mergeCustom(custom, next));
+      const fresh = findPen(penId, customList());
+      if (fresh && editor && active(editor) === penId) usePen(env, editor, fresh, { quiet: true });
+      env.toast(`Saved pen ${name}`);
+    },
+  };
+}
+
 export function commands(env, deps = {}) {
   const storage = () => { try { return deps.storage ?? env.win?.localStorage ?? null; } catch { return null; } };
   let custom = [];
@@ -70,18 +166,9 @@ export function commands(env, deps = {}) {
   const persist = () => { try { storage()?.setItem(STORAGE_KEY, serialize(custom)); } catch { /* memory only */ } };
   const items = () => allPens(custom).map((p) => ({ id: p.id, label: p.label }));
 
-  const use = (editor, preset) => {
-    const same = st.stash && (!st.stashUid || st.stashUid === editor.drawingUid);
-    const stash = same ? st.stash : takeStash(editor.app?.state);
-    if (!env.setAppState(editor, appStatePatch(preset, stash))) return env.toast("Could not change the pen");
-    if (!same) st.stashUid = editor.drawingUid ?? null;
-    st.stash = stash;
-    try { editor.app?.setActiveTool?.({ type: "freedraw" }); } catch { /* the style is set; the tool stays */ }
-    if (st.current && st.current !== preset.id) st.previous = st.current;
-    st.current = preset.id;
-    env.toast(`Pen: ${preset.label}`);
-    return undefined;
-  };
+  const use = (editor, preset) => usePen(env, editor, preset);
+  st.getCustom = () => custom;
+  st.setCustom = (next) => { custom = next; persist(); };
   const direct = (rowId, label, presetId, keywords, hint) => ({
     id: rowId, label, keywords, when: "any", hint,
     run: () => {

@@ -1,4 +1,5 @@
 import { createLifecycle, sweepExtensionDom } from "./lifecycle.js";
+import { parsePins } from "./model/selection-bar-tools.js";
 import { HOTKEYS, SETTING_IDS, createSettingsPanel, hotkeyFor, initializeSettings, readSettings, setRefOverride, setRegionGallery, writeSetting } from "./settings.js";
 import { createRoamHost } from "./host/roam.js";
 import * as native from "./host/native.js";
@@ -1887,6 +1888,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       doc, native, api, getSettings,
       guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
       openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
+      setSetting: (id, value) => writeSetting(extensionAPI, id, value),
+      getCommands: () => commandList,
+      openCommands: () => openCommandList(),
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
@@ -1900,6 +1904,42 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       galleryHandle = null;
       frameListHandle = null;
     });
+    const openCommandList = () => {
+      try {
+        const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
+        const commands = commandsWithCompass(commandList, !!compassReady());
+        const app = native.activeEditor(doc)?.app;
+        let selection = { open: false, count: 0, byType: {} };
+        if (app) {
+          const ids = new Set(native.selectedElementIds(app));
+          const byType = {};
+          let count = 0;
+          for (const el of app.getSceneElementsIncludingDeleted?.() ?? []) {
+            if (!el || el.isDeleted || !ids.has(el.id)) continue;
+            count++;
+            byType[el.type] = (byType[el.type] ?? 0) + 1;
+          }
+          selection = { open: true, count, byType };
+        }
+        let pinned = parsePins(getSettings().toolbarPins);
+        if (!pinned.length) pinned = parsePins(extensionAPI.settings.get("toolbarPins"));
+        const onPin = (id, nowPinned) => {
+          try {
+            const next = pinned.filter((x) => x !== id);
+            if (nowPinned) next.push(id);
+            pinned = next.slice(-12);
+            packEnv.setSetting("toolbarPins", JSON.stringify(pinned));
+          } catch (error) { console.warn("[plexus] pin failed", error); }
+        };
+        const groupOrder = [
+          "Drawing", "Regions", "Cards", "Mind map", "Present", "Select and view", "Arrange", "Layout", "Style", "Text",
+          "Lines", "Arrows", "Shapes", "Frames", "Links", "Images", "Pens", "Paste", "Import", "Files", "Generate",
+          "Sketch", "Mermaid", "Slides", "Shape library", "Frameworks", "Boards", "Compass", "Canvas", "Viewer",
+          "Browse", "Options", "Agent", "Maintenance",
+        ];
+        commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
+      } catch (error) { console.warn("[plexus] command list failed", error); }
+    };
     attachLazyPalette({
       doc,
       palette: extensionAPI.ui.commandPalette,
@@ -1916,45 +1956,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       commands: [
         {
           label: "Plexus: Commands\u2026",
-          callback: () => {
-            try {
-              const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-              const commands = commandsWithCompass(commandList, !!compassReady());
-              const app = native.activeEditor(doc)?.app;
-              let selection = { open: false, count: 0, byType: {} };
-              if (app) {
-                const ids = new Set(native.selectedElementIds(app));
-                const byType = {};
-                let count = 0;
-                for (const el of app.getSceneElementsIncludingDeleted?.() ?? []) {
-                  if (!el || el.isDeleted || !ids.has(el.id)) continue;
-                  count++;
-                  byType[el.type] = (byType[el.type] ?? 0) + 1;
-                }
-                selection = { open: true, count, byType };
-              }
-              let pinned = [];
-              try {
-                const parsed = JSON.parse(extensionAPI.settings.get("toolbarPins") ?? "[]");
-                if (Array.isArray(parsed)) pinned = parsed.filter((id) => typeof id === "string");
-              } catch { pinned = []; }
-              const onPin = (id, nowPinned) => {
-                try {
-                  const next = pinned.filter((x) => x !== id);
-                  if (nowPinned) next.push(id);
-                  pinned = next.slice(-12);
-                  extensionAPI.settings.set("toolbarPins", JSON.stringify(pinned));
-                } catch (error) { console.warn("[plexus] pin failed", error); }
-              };
-              const groupOrder = [
-                "Drawing", "Regions", "Cards", "Mind map", "Present", "Select and view", "Arrange", "Layout", "Style", "Text",
-                "Lines", "Arrows", "Shapes", "Frames", "Links", "Images", "Pens", "Paste", "Import", "Files", "Generate",
-                "Sketch", "Mermaid", "Slides", "Shape library", "Frameworks", "Boards", "Compass", "Canvas", "Viewer",
-                "Browse", "Options", "Agent", "Maintenance",
-              ];
-              commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
-            } catch (error) { console.warn("[plexus] command list failed", error); }
-          },
+          callback: openCommandList,
         },
         { label: "Plexus: Mind map", callback: () => runHotkey("mindmap"), "default-hotkey": specOf("mindmap") },
       ],
