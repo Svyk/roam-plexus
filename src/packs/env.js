@@ -4,10 +4,29 @@ import { healRefs } from "../model/ref-heal.js";
 import { followBound } from "../model/arrow-follow.js";
 import { viewportToScene } from "../model/scene.js";
 
+// A tiny hub the extension fires from its mount and unmount work; the env turns it into onEditorOpen and onEditorClose.
+export function createEditorEvents() {
+  const opens = new Set();
+  const closes = new Set();
+  const sub = (set, cb) => {
+    if (typeof cb !== "function") return () => {};
+    set.add(cb);
+    return () => { set.delete(cb); };
+  };
+  const fire = (set, arg) => { for (const cb of [...set]) cb(arg); };
+  return {
+    onOpen: (cb) => sub(opens, cb),
+    onClose: (cb) => sub(closes, cb),
+    fireOpen: (arg) => fire(opens, arg),
+    fireClose: (arg) => fire(closes, arg),
+    clear: () => { opens.clear(); closes.clear(); },
+  };
+}
+
 // The only door a pack command has to the host. Everything is injected, so tests run it with fakes.
 export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
-  openForm = openFormPrompt, openList, zIndex = () => 100003, rnd = Math.random,
+  openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
 } = {}) {
   const toast = (message, opts) => {
     try {
@@ -166,6 +185,32 @@ export function createPackEnv({
     } catch { /* fall through to the estimate */ }
     return String(text).length * fontSize * 0.6;
   };
+  const safeHandler = (handler, what) => (arg) => {
+    try { handler(arg); } catch (error) { console.warn(`[plexus] pack ${what} handler failed`, error); }
+  };
+  const onEditorOpen = (handler) => {
+    if (typeof handler !== "function" || !editorEvents?.onOpen) return () => {};
+    const safe = safeHandler(handler, "editor-open");
+    let off = false;
+    const unsub = editorEvents.onOpen(() => {
+      const ed = editor();
+      if (ed) safe(ed);
+    });
+    if (editor()) {
+      setTimeout(() => {
+        if (off) return;
+        const ed = editor();
+        if (ed) safe(ed);
+      }, 0);
+    }
+    return () => { off = true; try { unsub?.(); } catch { /* already gone */ } };
+  };
+  const onEditorClose = (handler) => {
+    if (typeof handler !== "function" || !editorEvents?.onClose) return () => {};
+    const safe = safeHandler(handler, "editor-close");
+    const unsub = editorEvents.onClose((detail) => safe({ drawingUid: detail?.drawingUid ?? null }));
+    return () => { try { unsub?.(); } catch { /* already gone */ } };
+  };
   let counter = 0;
   const part = () => Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0");
   const newId = () => `plx${part()}${part()}${(++counter).toString(36)}`;
@@ -179,7 +224,7 @@ export function createPackEnv({
     plexus,
     settings: () => getSettings?.() ?? {},
     editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
-    runScripted, scripted, select, setAppState, addFiles, listen,
+    runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose,
     measure: measureText, newId, center,
   });
 }

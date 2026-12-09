@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createPackEnv } from "../src/packs/env.js";
+import { createPackEnv, createEditorEvents } from "../src/packs/env.js";
 import { baseElement } from "../src/model/embeds.js";
 
 const rect = (id, extra = {}) => ({ ...baseElement(id, "rectangle", 0, 0, 10, 10), ...extra });
@@ -168,4 +168,83 @@ test("plexus() prefers the getter, falls back to the window, else null, and neve
   assert.deepEqual(setup({ extra: { getPublicApi: () => null, doc: { defaultView: win } } }).env.plexus(), { w: 1 });
   assert.equal(setup().env.plexus(), null);
   assert.equal(setup({ extra: { getPublicApi: () => { throw new Error("x"); } } }).env.plexus(), null);
+});
+
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const quiet = (fn) => {
+  const orig = console.warn;
+  console.warn = () => {};
+  try { return fn(); } finally { console.warn = orig; }
+};
+
+test("onEditorOpen fires with the editor, unsubscribes, and a throwing handler does not stop the next", () => {
+  const editorEvents = createEditorEvents();
+  const { env, ed } = setup({ extra: { editorEvents } });
+  const seen = [];
+  quiet(() => {
+    env.onEditorOpen(() => { throw new Error("boom"); });
+    const off = env.onEditorOpen((e) => seen.push(e));
+    editorEvents.fireOpen({ drawingUid: "uid000001" });
+    assert.deepEqual(seen, [ed]);
+    off();
+    editorEvents.fireOpen({});
+    assert.equal(seen.length, 1);
+  });
+});
+
+test("onEditorOpen with an editor already open fires once next tick, unless unsubscribed first", async () => {
+  const editorEvents = createEditorEvents();
+  const { env, ed } = setup({ extra: { editorEvents } });
+  const seen = [];
+  env.onEditorOpen((e) => seen.push(e));
+  assert.equal(seen.length, 0);
+  await tick();
+  assert.deepEqual(seen, [ed]);
+  const off = env.onEditorOpen((e) => seen.push(e));
+  off();
+  await tick();
+  assert.equal(seen.length, 1);
+  const none = setup({ editor: "none", extra: { editorEvents } });
+  const got = [];
+  none.env.onEditorOpen((e) => got.push(e));
+  await tick();
+  assert.equal(got.length, 0);
+});
+
+test("onEditorClose passes the drawing uid, unsubscribes, and survives a throwing handler", () => {
+  const editorEvents = createEditorEvents();
+  const { env } = setup({ extra: { editorEvents } });
+  const seen = [];
+  quiet(() => {
+    env.onEditorClose(() => { throw new Error("boom"); });
+    const off = env.onEditorClose((d) => seen.push(d));
+    editorEvents.fireClose({ drawingUid: "abc" });
+    editorEvents.fireClose({});
+    assert.deepEqual(seen, [{ drawingUid: "abc" }, { drawingUid: null }]);
+    off();
+    editorEvents.fireClose({ drawingUid: "z" });
+    assert.equal(seen.length, 2);
+  });
+});
+
+test("without an event source both subscriptions are no-ops that return a function", async () => {
+  const { env } = setup();
+  let called = 0;
+  const a = env.onEditorOpen(() => { called++; });
+  const b = env.onEditorClose(() => { called++; });
+  assert.equal(typeof a, "function");
+  assert.equal(typeof b, "function");
+  a(); b();
+  await tick();
+  assert.equal(called, 0);
+});
+
+test("editorEvents.clear drops every subscriber", () => {
+  const editorEvents = createEditorEvents();
+  const { env } = setup({ extra: { editorEvents } });
+  const seen = [];
+  env.onEditorClose((d) => seen.push(d));
+  editorEvents.clear();
+  editorEvents.fireClose({ drawingUid: "a" });
+  assert.equal(seen.length, 0);
 });

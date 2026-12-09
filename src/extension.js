@@ -27,7 +27,7 @@ import { createPlexusExtensionTools, installPlexusExtensionTools } from "./exten
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
-import { createPackEnv } from "./packs/env.js";
+import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { packCommands, packSetups } from "./packs/registry.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
 import { openRestoreDialog } from "./view/restore-dialog.js";
@@ -268,6 +268,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let showDockParent = null;
     let tools = null;
     let mountedApp = null;
+    const packEditorEvents = createEditorEvents();
     const hotkeyHandlers = {};
     const runHotkey = createHotkeyRunner({ handlers: hotkeyHandlers, getApp: () => mountedApp?.() ?? null });
     let commandZ = () => 0;
@@ -1242,6 +1243,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           if (current.app && mounted?.app !== current.app) scenes.release(current.app);
           try { emitter.emit("editor-close", { uid: current.uid ?? null }); }
           catch (error) { console.warn("[plexus] editor-close failed", error); }
+          try { packEditorEvents.fireClose({ drawingUid: current.uid ?? null }); }
+          catch (error) { console.warn("[plexus] pack editor-close failed", error); }
           if (current.uid) {
             emitter.emit({ uid: current.uid, kind: "drawing" });
             warmThumbnails(current.uid);
@@ -1346,6 +1349,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               });
             }
           } catch (error) { console.warn("[plexus] canvas prefs failed", error); }
+          try { packEditorEvents.fireOpen({ drawingUid: mountUid }); }
+          catch (error) { console.warn("[plexus] pack editor-open failed", error); }
           if (outer && mountUid) {
             const releaseClose = holdMinimizeClose({
               outer,
@@ -1881,11 +1886,12 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
       guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
-      openList, zIndex: () => Math.max(commandZ() + 2, 100003),
+      openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
+    lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });
     lifecycle.add(() => {

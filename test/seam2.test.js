@@ -137,6 +137,17 @@ test("renderCss appends pack css by file name and is unchanged without any", asy
   assert.equal(await readFile(join(root, "src/extension.css"), "utf8"), ".a{}\n");
 });
 
+test("api commands() carries when and hint when present", () => {
+  const api = createPublicApi({ getCommands: () => [
+    { id: "a", label: "A", when: { min: 1 }, hint: "Does a", run() {} },
+    { id: "b", label: "B", run() {} },
+  ] });
+  assert.deepEqual(api.commands(), [
+    { id: "a", label: "A", group: "", when: { min: 1 }, hint: "Does a" },
+    { id: "b", label: "B", group: "" },
+  ]);
+});
+
 test("api commands() copies the list and run() handles ok, unknown, throwing and scripted rows", async () => {
   const seen = [];
   const list = [

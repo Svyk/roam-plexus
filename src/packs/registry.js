@@ -1,5 +1,26 @@
 import { PACKS } from "./index.js";
 
+function cleanWhen(when) {
+  if (when === "any") return "any";
+  if (!when || typeof when !== "object" || Array.isArray(when)) return undefined;
+  const out = {};
+  for (const [key, value] of Object.entries(when)) {
+    if (key === "types") {
+      if (!Array.isArray(value) || !value.every((t) => typeof t === "string")) return undefined;
+      out.types = [...value];
+    } else if (key === "min" || key === "max") {
+      if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+function cleanHint(hint) {
+  if (typeof hint !== "string") return undefined;
+  return hint.trim().slice(0, 60).trim() || undefined;
+}
+
 // Flat command rows from every pack. A broken pack or row is skipped with a warning; a run that throws never escapes.
 export function packCommands(env, { warn = console.warn, taken = [], packs = PACKS } = {}) {
   const labels = new Set([...taken].map((l) => String(l).toLowerCase()));
@@ -27,7 +48,13 @@ export function packCommands(env, { warn = console.warn, taken = [], packs = PAC
           return result;
         } catch (error) { warn("[plexus]", id, "failed", error); return undefined; }
       };
-      out.push({ id, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
+      const entry = { id, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run };
+      const when = cleanWhen(row.when);
+      const hint = cleanHint(row.hint);
+      if (when !== undefined) entry.when = when;
+      if (hint !== undefined) entry.hint = hint;
+      if (row.interactive === true) entry.interactive = true;
+      out.push(entry);
     }
   }
   return out;

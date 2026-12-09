@@ -72,3 +72,26 @@ test("the real packs are well formed with unique ids and labels", () => {
   assert.equal(new Set(out.map((c) => c.label.toLowerCase())).size, out.length);
   assert.ok(out.some((c) => c.id === "pack.arrows.reverse"));
 });
+
+test("when, hint and interactive pass through; bad values are dropped and the row stays", () => {
+  const rows = [
+    { ...row("a", "A"), when: "any", hint: "  Does a thing  ", interactive: true },
+    { ...row("b", "B"), when: { min: 2, types: ["arrow", "line"], junk: 1 } },
+    { ...row("c", "C"), when: { min: "2" }, hint: 5, interactive: "yes" },
+    { ...row("d", "D"), when: { types: [1] }, hint: "x".repeat(80) },
+    { ...row("e", "E"), when: "later", hint: "   " },
+    { ...row("f", "F"), when: { min: 1, max: 3 } },
+  ];
+  const out = packCommands({}, { warn() {}, packs: [pack("w", rows)] });
+  assert.equal(out.length, 6);
+  const by = Object.fromEntries(out.map((c) => [c.id.split(".")[2], c]));
+  assert.equal(by.a.when, "any");
+  assert.equal(by.a.hint, "Does a thing");
+  assert.equal(by.a.interactive, true);
+  assert.deepEqual(by.b.when, { min: 2, types: ["arrow", "line"] });
+  for (const k of ["when", "hint", "interactive"]) assert.ok(!(k in by.c), k);
+  assert.ok(!("when" in by.d));
+  assert.equal(by.d.hint.length, 60);
+  assert.ok(!("when" in by.e) && !("hint" in by.e));
+  assert.deepEqual(by.f.when, { min: 1, max: 3 });
+});

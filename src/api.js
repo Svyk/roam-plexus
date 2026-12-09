@@ -432,7 +432,12 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
     commands() {
       let list = [];
       try { list = getCommands?.() ?? []; } catch { list = []; }
-      return list.map((c) => (c.interactive ? { id: c.id, label: c.label, group: c.group ?? "", interactive: true } : { id: c.id, label: c.label, group: c.group ?? "" }));
+      return list.map((c) => {
+        const row = c.interactive ? { id: c.id, label: c.label, group: c.group ?? "", interactive: true } : { id: c.id, label: c.label, group: c.group ?? "" };
+        if (c.when !== undefined) row.when = c.when;
+        if (c.hint !== undefined) row.hint = c.hint;
+        return row;
+      });
     },
     async run(id, { answers, timeoutMs } = {}) {
       let list = [];
