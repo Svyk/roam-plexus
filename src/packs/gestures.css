@@ -1,0 +1,11 @@
+.plexus-portal.plexus-lasso-tool {
+  position: fixed;
+  cursor: crosshair;
+  touch-action: none;
+  background: transparent;
+}
+
+.plexus-portal.plexus-lasso-tool .plexus-lasso path {
+  fill: rgba(45, 114, 210, 0.08);
+  stroke-dasharray: 6 4;
+}

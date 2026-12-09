@@ -3,17 +3,23 @@ import * as arrows from "./arrows.js";
 import * as boards from "./boards.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
+import * as generate from "./generate.js";
+import * as gestures from "./gestures.js";
 import * as lines from "./lines.js";
 import * as spacing from "./spacing.js";
 import * as style from "./style.js";
 import * as text from "./text.js";
+import * as view from "./view.js";
 export const PACKS = [
   arrows,
   boards,
   compass,
   connectors,
+  generate,
+  gestures,
   lines,
   spacing,
   style,
   text,
+  view,
 ];
