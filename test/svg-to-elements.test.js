@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { decodeEntities } from "../src/model/svg-parse.js";
 import { flattenSubpath, svgFromDataURL, svgToDataURL, svgToElements, MAX_ELEMENTS } from "../src/model/svg-to-elements.js";
 
 let n = 0;
@@ -195,4 +196,40 @@ test("data URLs: base64 and percent-encoded, round trip", () => {
   assert.equal(svgFromDataURL("data:image/png;base64,AAAA"), null);
   assert.equal(svgFromDataURL("nonsense"), null);
   assert.equal(svgFromDataURL("data:image/svg+xml,%E0%A4%A"), null);
+});
+
+test("nested <use> expansion is capped and reports an error quickly", () => {
+  let defs = `<g id="g0"><rect width="1" height="1"/><rect width="1" height="1"/><rect width="1" height="1"/><rect width="1" height="1"/></g>`;
+  for (let k = 1; k <= 7; k++) defs += `<g id="g${k}">${`<use href="#g${k - 1}"/>`.repeat(10)}</g>`;
+  const t0 = Date.now();
+  const r = svgToElements(svg(`<defs>${defs}</defs><use href="#g7"/>`), { newId });
+  assert.ok(r.error && /too detailed/.test(r.error), JSON.stringify(r.error));
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test("named colours and entities ignore prototype names", () => {
+  for (const name of ["constructor", "__proto__", "toString"]) {
+    const r = svgToElements(svg(`<rect width="10" height="10" fill="${name}" stroke="${name}"/>`), { newId });
+    for (const el of r.elements ?? []) {
+      assert.equal(typeof el.backgroundColor, "string");
+      assert.equal(typeof el.strokeColor, "string");
+    }
+  }
+  const r = svgToElements(svg(`<rect width="10" height="10" fill="constructor"/>`), { newId });
+  assert.doesNotThrow(() => structuredClone(r.elements));
+  assert.equal(decodeEntities("&constructor; &toString; &amp;"), "&constructor; &toString; &");
+});
+
+test("shapes with non-finite geometry are dropped", () => {
+  const cases = [
+    `<line x1="0" y1="0" x2="1e308" y2="0" stroke="black"/><rect width="10" height="10"/>`,
+    `<path d="M0 0 C 0 1e308 1e308 0 10 0" stroke="black"/><rect width="10" height="10"/>`,
+  ];
+  for (const body of cases) {
+    const t0 = Date.now();
+    const r = svgToElements(svg(body), { newId });
+    assert.ok(Date.now() - t0 < 1000);
+    if (r.error) continue;
+    finite(r.elements);
+  }
 });

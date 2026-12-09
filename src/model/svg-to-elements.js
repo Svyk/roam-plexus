@@ -9,6 +9,7 @@ import {
 
 export const DEFAULT_COLOR = "#1e1e1e";
 export const MAX_ELEMENTS = 1500;
+const MAX_VISITS = 25000;
 export const MAX_POINTS = 60000;
 export const MAX_INPUT = 2000000;
 const TOLERANCE = 0.25;
@@ -146,6 +147,7 @@ function lineDist([px, py], [ax, ay], [bx, by]) {
 }
 
 function flattenCubic(p0, p1, p2, p3, tol, out, depth = 0) {
+  if (![p0, p1, p2, p3].every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))) { out.push(p3); return; }
   if (depth >= 18 || Math.max(lineDist(p1, p0, p3), lineDist(p2, p0, p3)) <= tol) { out.push(p3); return; }
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const p01 = mid(p0, p1), p12 = mid(p1, p2), p23 = mid(p2, p3);
@@ -235,7 +237,11 @@ function collect(root) {
     }
   };
 
+  let visits = 0;
+  let overflow = false;
   const walk = (node, m, parentStyle, depth) => {
+    if (overflow) return;
+    if (++visits > MAX_VISITS || items.length > MAX_ELEMENTS * 4) { overflow = true; return; }
     if (depth > 64) return;
     const name = localName(node.name);
     if (SILENT.has(name)) return;
@@ -279,6 +285,7 @@ function collect(root) {
   const rootStyle = inherit(ROOT_STYLE, root);
   const rootM = parseTransform(root.attrs.transform).matrix;
   for (const c of root.children) walk(c, rootM, rootStyle, 1);
+  if (overflow) return { error: `This SVG is too detailed to import (over ${MAX_ELEMENTS.toLocaleString("en-US")} shapes)` };
   return { items, skipped: stats.skipped };
 }
 
@@ -371,7 +378,9 @@ export function svgToElements(source, opts = {}) {
   const parsed = parseXml(text);
   if (parsed.error) return { error: `Not a readable SVG: ${parsed.error}` };
   const root = parsed.root;
-  const { items, skipped } = collect(root);
+  const collected = collect(root);
+  if (collected.error) return { error: collected.error };
+  const { items, skipped } = collected;
   const stats = { skipped };
   const current = opts.currentColor || DEFAULT_COLOR;
   const title = root.children.find((c) => localName(c.name) === "title")?.text?.trim() || null;
@@ -425,7 +434,10 @@ export function svgToElements(source, opts = {}) {
       el.y = round(el.y + ny - c[1]);
       el.angle = angle;
     }
+    const vals = [el.x, el.y, el.width, el.height, ...(el.points ? el.points.flat() : [])];
+    if (!vals.every(Number.isFinite)) { stats.skipped++; return false; }
     elements.push(el);
+    return true;
   };
 
   for (const it of items) {

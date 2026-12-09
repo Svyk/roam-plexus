@@ -9,7 +9,7 @@ export function decodeEntities(s) {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
       return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
     }
-    return ENTITIES[body.toLowerCase()] ?? m;
+    return Object.hasOwn(ENTITIES, body.toLowerCase()) ? ENTITIES[body.toLowerCase()] : m;
   });
 }
 
@@ -328,7 +328,7 @@ export function parseColor(str) {
     const rest = s.slice(s.indexOf(")") + 1).trim();
     return { url: true, fallback: rest ? parseColor(rest) : null };
   }
-  if (NAMED[low]) return { color: NAMED[low], alpha: 1 };
+  if (Object.hasOwn(NAMED, low)) return { color: NAMED[low], alpha: 1 };
   let m = /^#([0-9a-f]{3,8})$/i.exec(s);
   if (m) {
     let h = m[1];
