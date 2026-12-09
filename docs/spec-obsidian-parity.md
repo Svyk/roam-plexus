@@ -910,7 +910,7 @@ Commands and tools with no inventory row. These are Roam-side improvements.
 - Pens: "Previous pen", "Pen preset to selection…", "Pen from current style…", "Remove custom pen…".
 - Seam: bound arrows follow shapes that a pack command moved or resized; SVG capture keeps the canvas theme, view mode and zen mode.
 - Agent tools: px_list_drawings, px_read_scene, px_revision, px_apply, px_get_selection, px_list_commands, px_run_command, px_export_image. px_apply adds an arrow from start and end ids alone; px_list_commands filters by query, group and limit.
-- Public API 8: `commands()` lists the command list and `run(id, { answers })` runs one command with scripted answers, so a script or agent can drive a command that asks questions.
+- Public API 8: `commands()` lists the command list and `run(id, { answers })` runs one command with scripted answers, so a script or agent can drive a command that asks questions. Commands that need a person are marked `interactive: true` and refuse a scripted run.
 - Command packs: a new group of commands is one file in `src/packs/`, with its own optional setup and CSS.
 
 ## Largest remaining gaps
@@ -937,6 +937,7 @@ The ten `Not yet` rows that would matter most to a Roam user, apart from the def
 - Link variants for group, frame and area (CMD-054 to CMD-058).
 - URL drop gesture (VIEW-14), favicon and embed link cards (VIEW-17): they need a network fetch.
 - Pressure and easing options for pens (SET-45, FORK-29): the bundled Excalidraw does not expose them. It ignores stroke style and roughness on freehand strokes.
+- Elbow arrows after a command moves one of their two shapes: the arrow keeps its route until the shape is next dragged, because the bundled Excalidraw does not expose its elbow router. An elbow arrow whose two shapes move together moves with them.
 
 Other `Not yet` clusters of five or more rows:
 

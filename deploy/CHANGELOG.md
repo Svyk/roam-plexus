@@ -16,8 +16,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - Frames: go to, next, previous, rename, number, fit to contents, arrange in a grid. Images: duplicate, original size, restore proportions, invert colours, replace, fit to frame. Shape library: save, add, import and insert library files.
 - Import SVG as shapes, turn an image into shapes, and insert icons (Lucide, ISC licence).
 - Keys while a drawing is open: Escape clears the selection. Enter on a selected line edits its points. Alt-click walks down a stack of shapes.
-- Arrows bound to shapes follow when a command moves or resizes those shapes.
-- Agent tools read scenes, apply revision-checked edits, add arrows by endpoint ids, run commands and export images. `window.RoamPlexus.commands()` and `run(id, { answers })` are API 8.
+- Arrows bound to shapes follow when a command moves or resizes those shapes. A curved or bent arrow moves whole when both its shapes move together.
+- Agent tools read scenes, apply revision-checked edits, add arrows by endpoint ids, run commands and export images. `window.RoamPlexus.commands()` and `run(id, { answers })` are API 8. A run with answers opens nothing: the 51 commands that need a person are marked `interactive: true` and refuse it, and `px_run_command` always runs this way. `px_apply` takes page, block and http(s) links only.
 - Fixed: copying a drawing as SVG no longer switches the canvas to the light theme or out of view and zen mode.
 - docs/spec-obsidian-parity.md lists every Obsidian Excalidraw behaviour and where Plexus stands on it.
 - The palette stays two entries. The command list is 242.

@@ -10916,7 +10916,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       } catch {
         list2 = [];
       }
-      return list2.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
+      return list2.map((c) => c.interactive ? { id: c.id, label: c.label, group: c.group ?? "", interactive: true } : { id: c.id, label: c.label, group: c.group ?? "" });
     },
     async run(id22, { answers, timeoutMs } = {}) {
       let list2 = [];
@@ -10927,6 +10927,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       }
       const row = list2.find((c) => c.id === id22);
       if (!row) return { ok: false, error: "Unknown command" };
+      if (Array.isArray(answers) && row.interactive) return { ok: false, error: "This command needs a person" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
         if (Array.isArray(answers) && runScripted) await runScripted(call, answers, { timeoutMs: Math.min(12e4, Math.max(1e3, Number.isFinite(Number(timeoutMs)) && timeoutMs != null ? Number(timeoutMs) : 2e4)) });
@@ -11689,6 +11690,1342 @@ function newElement(type, props = {}, { newId = randomId } = {}) {
   return el;
 }
 
+// src/model/connector-tools.js
+var BINDING_GAP = 4;
+var TIDY_GAP = 8;
+var EPS = 1e-6;
+var num4 = (v) => Number.isFinite(v) ? v : 0;
+var fin = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
+var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
+var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
+var area = (el) => Math.abs(num4(el.width) * num4(el.height));
+function representative(unit2) {
+  let best = null;
+  for (const el of unit2?.elements ?? []) {
+    if (!isConnectable(el) || el.locked) continue;
+    if (!best || area(el) > area(best)) best = el;
+  }
+  return best;
+}
+function outlinePoint(el, toward, gap = 0) {
+  if (!el || !fin(toward)) return null;
+  const c = centerOf(el);
+  const angle = num4(el.angle);
+  const t = angle ? rotatePoint(toward, c, -angle) : toward;
+  let dx = t[0] - c[0];
+  let dy = t[1] - c[1];
+  const len = Math.hypot(dx, dy);
+  if (len < EPS) {
+    dx = 1;
+    dy = 0;
+  } else {
+    dx /= len;
+    dy /= len;
+  }
+  const a = Math.abs(num4(el.width)) / 2;
+  const b = Math.abs(num4(el.height)) / 2;
+  let reach;
+  if (a < EPS || b < EPS) reach = 0;
+  else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
+  else if (el.type === "diamond") reach = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
+  else reach = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
+  if (!Number.isFinite(reach)) return null;
+  const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
+  const out = angle ? rotatePoint(local, c, angle) : local;
+  return fin(out) ? out : null;
+}
+var SIDES = [
+  { side: "right", normal: [1, 0], fixed: [1, 0.5] },
+  { side: "bottom", normal: [0, 1], fixed: [0.5, 1] },
+  { side: "left", normal: [-1, 0], fixed: [0, 0.5] },
+  { side: "top", normal: [0, -1], fixed: [0.5, 0] }
+];
+var worldNormal = (el, normal) => {
+  const angle = num4(el.angle);
+  return angle ? rotatePoint(normal, [0, 0], angle) : normal;
+};
+function sidePoint(el, dir, gap = 0) {
+  let best = null;
+  for (const s of SIDES) {
+    const n = worldNormal(el, s.normal);
+    const score = n[0] * dir[0] + n[1] * dir[1];
+    if (!best || score > best.score) best = { ...s, n, score };
+  }
+  const c = centerOf(el);
+  const local = [num4(el.x) + best.fixed[0] * num4(el.width), num4(el.y) + best.fixed[1] * num4(el.height)];
+  const onEdge = num4(el.angle) ? rotatePoint(local, c, num4(el.angle)) : local;
+  return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
+}
+var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
+function fixedPointOf(el, point) {
+  const c = centerOf(el);
+  const p = num4(el.angle) ? rotatePoint(point, c, -num4(el.angle)) : point;
+  const w = Math.abs(num4(el.width)) || 1;
+  const h = Math.abs(num4(el.height)) || 1;
+  const clamp6 = (v) => Math.min(1, Math.max(0, v));
+  return [clamp6((p[0] - num4(el.x)) / w), clamp6((p[1] - num4(el.y)) / h)];
+}
+function headingAtPoint(el, point) {
+  const [fx, fy] = fixedPointOf(el, point);
+  const edges = [[fx, [-1, 0]], [1 - fx, [1, 0]], [fy, [0, -1]], [1 - fy, [0, 1]]];
+  edges.sort((p, q) => p[0] - q[0]);
+  return axisOf(worldNormal(el, edges[0][1]));
+}
+function orthogonalRoute(p0, ax0, p1, ax1) {
+  let pts;
+  if (ax0 === ax1) {
+    if (ax0 === "h") {
+      if (Math.abs(p0[1] - p1[1]) < 0.5) pts = [p0, [p1[0], p0[1]]];
+      else {
+        const mx = (p0[0] + p1[0]) / 2;
+        pts = [p0, [mx, p0[1]], [mx, p1[1]], p1];
+      }
+    } else if (Math.abs(p0[0] - p1[0]) < 0.5) pts = [p0, [p0[0], p1[1]]];
+    else {
+      const my = (p0[1] + p1[1]) / 2;
+      pts = [p0, [p0[0], my], [p1[0], my], p1];
+    }
+  } else {
+    pts = ax0 === "h" ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
+  }
+  const out = [];
+  for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > 0.01) out.push([p[0], p[1]]);
+  if (out.length < 2) out.push([p1[0], p1[1]]);
+  return out;
+}
+function styleOf(el) {
+  return {
+    strokeColor: el?.strokeColor || "#1e1e1e",
+    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num4(el?.strokeWidth) || 1),
+    strokeStyle: el?.strokeStyle || "solid",
+    roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
+    opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
+  };
+}
+var withBound = (el, arrowId) => [...el.boundElements ?? [], { id: arrowId, type: "arrow" }];
+function headsFor(mode) {
+  if (mode === "both") return { startArrowhead: "arrow", endArrowhead: "arrow" };
+  if (mode === "none") return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: "arrow" };
+}
+var ARROW_KINDS = /* @__PURE__ */ new Set(["straight", "curved", "elbow"]);
+function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {}) {
+  if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
+  const ca = centerOf(a);
+  const cb = centerOf(b);
+  if (!fin(ca) || !fin(cb)) return null;
+  const k = ARROW_KINDS.has(kind) ? kind : "straight";
+  const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
+  if (k === "elbow") {
+    const dx = cb[0] - ca[0];
+    const dy = cb[1] - ca[1];
+    const dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+    const sa = sidePoint(a, dir, gap);
+    const sb = sidePoint(b, [-dir[0], -dir[1]], gap);
+    if (dist(sa.point, sb.point) < 1) return null;
+    const pts2 = orthogonalRoute(sa.point, axisOf(sa.normal), sb.point, axisOf(sb.normal));
+    return { points: pts2, startBinding: bind(a, sa.fixedPoint), endBinding: bind(b, sb.fixedPoint), elbowed: true, roundness: null };
+  }
+  const p0 = outlinePoint(a, cb, gap);
+  const p1 = outlinePoint(b, ca, gap);
+  if (!p0 || !p1) return null;
+  const len = dist(p0, p1);
+  const forward = (p1[0] - p0[0]) * (cb[0] - ca[0]) + (p1[1] - p0[1]) * (cb[1] - ca[1]);
+  if (len < 1 || forward <= 0) return null;
+  let pts = [p0, p1];
+  if (k === "curved") {
+    const bow = Math.min(60, len * 0.2);
+    const mid = [(p0[0] + p1[0]) / 2 + -(p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow];
+    pts = [p0, mid, p1];
+  }
+  return { points: pts, startBinding: bind(a), endBinding: bind(b), elbowed: false, roundness: k === "curved" ? { type: 2 } : null };
+}
+var elbowFlags = (on) => on ? { elbowed: true, roundness: null, fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : { elbowed: false };
+function buildConnection(a, b, { kind = "straight", heads = "end", gap = BINDING_GAP } = {}, newId) {
+  const geo = connectionGeometry(a, b, { kind, gap });
+  if (!geo) return null;
+  const patch = withAbsPoints({}, geo.points);
+  return newElement("arrow", {
+    ...styleOf(a),
+    ...patch,
+    points: patch.points,
+    startBinding: geo.startBinding,
+    endBinding: geo.endBinding,
+    ...headsFor(heads),
+    ...geo.elbowed ? elbowFlags(true) : { elbowed: false, roundness: geo.roundness },
+    frameId: a.frameId && a.frameId === b.frameId ? a.frameId : null
+  }, { newId });
+}
+function buildConnections(shapes, pairs, opts, newId) {
+  const arrows = [];
+  const bound = /* @__PURE__ */ new Map();
+  let skipped2 = 0;
+  for (const [i, j] of pairs) {
+    const arrow = buildConnection(shapes[i], shapes[j], opts, newId);
+    if (!arrow) {
+      skipped2 += 1;
+      continue;
+    }
+    arrows.push(arrow);
+    for (const s of [shapes[i], shapes[j]]) bound.set(s.id, withBound({ ...s, boundElements: bound.get(s.id) ?? s.boundElements }, arrow.id));
+  }
+  return { arrows, bound, skipped: skipped2 };
+}
+var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
+var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
+function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
+  const rank = new Map((selectionIds2 || []).map((id22, i) => [id22, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id22) => rank.get(id22) ?? Infinity)) })).filter((it) => it.el);
+  const cx = (el) => centerOf(el)[0];
+  const cy = (el) => centerOf(el)[1];
+  if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  else if (order === "y") items.sort((p, q) => cy(p.el) - cy(q.el) || cx(p.el) - cx(q.el));
+  else if (items.some((it) => Number.isFinite(it.at))) items.sort((p, q) => p.at - q.at);
+  else items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  return items.map((it) => it.el);
+}
+function connectionPoint(text, groupId, newId) {
+  if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
+  const size = Math.max(2, num4(text.fontSize) / 2 || 10);
+  const lineH = num4(text.fontSize) * (num4(text.lineHeight) || 1.25);
+  const tc = centerOf(text);
+  const raw = [num4(text.x) - 10 - size / 2, num4(text.y) + lineH / 2];
+  const c = num4(text.angle) ? rotatePoint(raw, tc, num4(text.angle)) : raw;
+  if (!fin(c)) return null;
+  const groupIds = [groupId, ...text.groupIds ?? []];
+  const bullet = newElement("ellipse", {
+    x: c[0] - size / 2,
+    y: c[1] - size / 2,
+    width: size,
+    height: size,
+    strokeColor: text.strokeColor || "#1e1e1e",
+    backgroundColor: text.strokeColor || "#1e1e1e",
+    fillStyle: "solid",
+    strokeWidth: 1,
+    opacity: Number.isFinite(text.opacity) ? text.opacity : 100,
+    groupIds,
+    frameId: text.frameId ?? null
+  }, { newId });
+  return { textPatch: { groupIds }, bullet };
+}
+var stripFixed = (b) => {
+  if (!b) return b ?? null;
+  const { fixedPoint: _f, ...rest } = b;
+  return rest;
+};
+var endpoints = (el) => {
+  const abs = absPoints(el);
+  return abs.length >= 2 && abs.every(fin) ? abs : null;
+};
+function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
+  if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  const p0 = abs[0];
+  const p1 = abs[abs.length - 1];
+  const isArrow = el.type === "arrow";
+  const sShape = isArrow ? byId.get(el.startBinding?.elementId) : null;
+  const eShape = isArrow ? byId.get(el.endBinding?.elementId) : null;
+  const dominant = Math.abs(p1[0] - p0[0]) >= Math.abs(p1[1] - p0[1]) ? "h" : "v";
+  const ax0 = sShape ? headingAtPoint(sShape, p0) : dominant;
+  const ax1 = eShape ? headingAtPoint(eShape, p1) : dominant;
+  const pts = orthogonalRoute(p0, ax0, p1, ax1);
+  const patch = { ...withAbsPoints(el, pts), roundness: null };
+  if (!isArrow) return patch;
+  const bind = (b, shape, pt2) => b && shape ? { ...b, focus: 0, fixedPoint: fixedPointOf(shape, pt2) } : b ?? null;
+  return { ...patch, ...elbowFlags(true), startBinding: bind(el.startBinding, sShape, p0), endBinding: bind(el.endBinding, eShape, p1) };
+}
+function straightPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  if (abs.length === 2 && !el.elbowed && el.roundness == null) return null;
+  const patch = { ...withAbsPoints(el, [abs[0], abs[abs.length - 1]]), roundness: null };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function curvedPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  let pts = abs;
+  if (abs.length === 2) {
+    const [p0, p1] = abs;
+    const len = dist(p0, p1);
+    if (len < 1) return null;
+    const bow = Math.min(60, len * 0.2);
+    pts = [p0, [(p0[0] + p1[0]) / 2 - (p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow], p1];
+  } else if (el.roundness && !el.elbowed) return null;
+  const patch = { ...withAbsPoints(el, pts), roundness: { type: 2 } };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
+  if (!el || el.type !== "arrow" || el.elbowed || num4(el.angle)) return null;
+  const abs = endpoints(el);
+  if (!abs || !multi && abs.length !== 2) return null;
+  const n = abs.length;
+  const sShape = el.startBinding ? byId.get(el.startBinding.elementId) : null;
+  const eShape = el.endBinding ? byId.get(el.endBinding.elementId) : null;
+  const sOk = sShape && isConnectable(sShape);
+  const eOk = eShape && isConnectable(eShape);
+  if (!sOk && !eOk) return null;
+  const g = (b) => gap == null ? num4(b?.gap) : gap;
+  const next = abs.map((p) => [p[0], p[1]]);
+  const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
+  const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
+  if (sOk) {
+    const p = outlinePoint(sShape, sTarget, g(el.startBinding));
+    if (p) next[0] = p;
+  }
+  if (eOk) {
+    const p = outlinePoint(eShape, eTarget, g(el.endBinding));
+    if (p) next[n - 1] = p;
+  }
+  if (n === 2) {
+    const before = [abs[1][0] - abs[0][0], abs[1][1] - abs[0][1]];
+    const after = [next[1][0] - next[0][0], next[1][1] - next[0][1]];
+    if (Math.hypot(...after) < 1 || before[0] * after[0] + before[1] * after[1] < 0 && Math.hypot(...before) > 1) return null;
+  }
+  const moved = next.some((p, i) => Math.abs(p[0] - abs[i][0]) > 0.01 || Math.abs(p[1] - abs[i][1]) > 0.01);
+  const rebind = (b, ok) => b && ok ? { ...b, focus: 0, ...gap == null ? {} : { gap } } : b ?? null;
+  const startBinding = rebind(el.startBinding, sOk);
+  const endBinding = rebind(el.endBinding, eOk);
+  const bindChanged = (b, o) => (b?.focus ?? 0) !== (o?.focus ?? 0) || (b?.gap ?? 0) !== (o?.gap ?? 0);
+  if (!moved && !bindChanged(startBinding, el.startBinding) && !bindChanged(endBinding, el.endBinding)) return null;
+  return { ...withAbsPoints(el, next), startBinding, endBinding };
+}
+function cycleHeads(el) {
+  if (!el || el.type !== "arrow") return null;
+  const head = el.endArrowhead ?? el.startArrowhead ?? "arrow";
+  const s = !!el.startArrowhead;
+  const e = !!el.endArrowhead;
+  if (!s && e) return { startArrowhead: head, endArrowhead: head };
+  if (s && e) return { startArrowhead: head, endArrowhead: null };
+  if (s) return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: head };
+}
+function arrowLabelPosition(arrow, text) {
+  const abs = endpoints(arrow);
+  if (!abs) return null;
+  let total = 0;
+  for (let i = 1; i < abs.length; i += 1) total += dist(abs[i - 1], abs[i]);
+  let left = total / 2;
+  let at = abs[0];
+  for (let i = 1; i < abs.length; i += 1) {
+    const seg = dist(abs[i - 1], abs[i]);
+    if (left <= seg || i === abs.length - 1) {
+      const f = seg ? Math.min(1, left / seg) : 0;
+      at = [abs[i - 1][0] + (abs[i][0] - abs[i - 1][0]) * f, abs[i - 1][1] + (abs[i][1] - abs[i - 1][1]) * f];
+      break;
+    }
+    left -= seg;
+  }
+  const pos = { x: at[0] - num4(text.width) / 2, y: at[1] - num4(text.height) / 2 };
+  return fin([pos.x, pos.y]) ? pos : null;
+}
+var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
+var innerWidth2 = (box) => {
+  const w = Math.abs(num4(box.width));
+  if (box.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
+  if (box.type === "diamond") return Math.max(10, w / 2 - 10);
+  return Math.max(10, w - 10);
+};
+function wrapLines3(text, maxWidth, measure3, fontSize) {
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    let cur = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const trial = cur ? `${cur} ${word}` : word;
+      if (cur && measure3(trial, fontSize) > maxWidth) {
+        out.push(cur);
+        cur = word;
+      } else cur = trial;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, measure: measure3 }, newId) {
+  const dir = DIRECTIONS[direction];
+  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
+  const g = Math.max(0, gap);
+  const fontSrc = src.type === "text" ? src : srcText;
+  const fontSize = num4(fontSrc?.fontSize) || 20;
+  const fontFamily = fontSrc?.fontFamily ?? 5;
+  const lineHeight = num4(fontSrc?.lineHeight) || 1.25;
+  const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
+  const container = isContainer(src);
+  const style = styleOf(src);
+  let width = Math.abs(num4(src.width));
+  let height = Math.abs(num4(src.height));
+  if (src.type === "text") {
+    width = Math.max(120, width + 40);
+    height = Math.max(60, height + 24);
+  }
+  if (width < 1 || height < 1) return null;
+  const proto = { type: container ? src.type : "rectangle", width, height };
+  let lines = [];
+  let textW = 0;
+  let textH = 0;
+  if (String(text).trim()) {
+    lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
+    textW = Math.max(...lines.map((l) => num4(measure3(l, fontSize))));
+    textH = lines.length * fontSize * lineHeight;
+    if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
+    if (textH > height - 10) height = textH + 10;
+  }
+  const sc = centerOf(src);
+  const cx = sc[0] + dir[0] * (Math.abs(num4(src.width)) / 2 + g + width / 2);
+  const cy = sc[1] + dir[1] * (Math.abs(num4(src.height)) / 2 + g + height / 2);
+  const boxX = (dir[0] ? cx : sc[0]) - width / 2;
+  const boxY = (dir[1] ? cy : sc[1]) - height / 2;
+  const box = newElement(proto.type, {
+    ...style,
+    x: boxX,
+    y: boxY,
+    width,
+    height,
+    backgroundColor: container ? src.backgroundColor ?? "transparent" : "transparent",
+    fillStyle: container ? src.fillStyle ?? "solid" : "solid",
+    roundness: container ? src.roundness ?? null : { type: 3 },
+    frameId: src.frameId ?? null
+  }, { newId });
+  if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
+  const arrow = buildConnection(src, box, { kind: "straight", heads: "end", gap: BINDING_GAP }, newId);
+  if (!arrow) return null;
+  let textEl = null;
+  const boundRefs = [];
+  if (lines.length) {
+    textEl = newElement("text", {
+      x: 0,
+      y: 0,
+      width: textW,
+      height: textH,
+      text: lines.join("\n"),
+      originalText: String(text).trim(),
+      fontSize,
+      fontFamily,
+      strokeColor: textColor,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: box.id,
+      lineHeight,
+      frameId: box.frameId
+    }, { newId });
+    Object.assign(textEl, computeBoundTextPosition(box, textEl));
+    boundRefs.push({ id: textEl.id, type: "text" });
+  }
+  boundRefs.push({ id: arrow.id, type: "arrow" });
+  box.boundElements = boundRefs;
+  return { box, textEl, arrow, srcBound: withBound(src, arrow.id) };
+}
+function branchLines(parent, children, newId) {
+  const kids2 = (children || []).filter((k) => isConnectable(k) && k.id !== parent?.id);
+  if (!isConnectable(parent) || !kids2.length) return { error: "Select a parent and at least one more shape" };
+  const pb = elementBounds(parent);
+  const kb = kids2.map((k) => elementBounds(k));
+  const pc = centerOf(parent);
+  const mean = (i) => kids2.reduce((s, k) => s + centerOf(k)[i], 0) / kids2.length;
+  const dx = mean(0) - pc[0];
+  const dy = mean(1) - pc[1];
+  const down = dy > 0 && dy >= Math.abs(dx);
+  if (!down && dx <= 0) return { error: "Put the other shapes to the right of or below the first" };
+  const a = down ? 1 : 0;
+  const c = 1 - a;
+  const edgeEnd = pb[a + 2];
+  const nearest = Math.min(...kb.map((b) => b[a]));
+  if (nearest - edgeEnd < 16) return { error: "Leave some space between the first shape and the others" };
+  const trunk = edgeEnd + (nearest - edgeEnd) / 2;
+  const real = (along, across) => down ? [across, along] : [along, across];
+  const style = styleOf(parent);
+  const elements = [];
+  const bound = /* @__PURE__ */ new Map();
+  const bind = (shape, arrowId) => bound.set(shape.id, withBound({ ...shape, boundElements: bound.get(shape.id) ?? shape.boundElements }, arrowId));
+  const arrowFrom = (p0, p1, extra) => {
+    const patch = withAbsPoints({}, [p0, p1]);
+    return newElement("arrow", { ...style, ...patch, points: patch.points, elbowed: false, startArrowhead: null, endArrowhead: null, ...extra }, { newId });
+  };
+  const parentStart = outlinePoint(parent, real(trunk, pc[c]), BINDING_GAP);
+  if (!parentStart) return { error: "Could not place the branch" };
+  const lead = arrowFrom(parentStart, real(trunk, pc[c]), { endArrowhead: "dot", startBinding: { elementId: parent.id, focus: 0, gap: BINDING_GAP } });
+  elements.push(lead);
+  bind(parent, lead.id);
+  const crosses = [pc[c]];
+  for (const k of kids2) {
+    const kc = centerOf(k);
+    const from = real(trunk, kc[c]);
+    const end = outlinePoint(k, from, BINDING_GAP);
+    if (!end) continue;
+    const stub = arrowFrom(from, end, { endBinding: { elementId: k.id, focus: 0, gap: BINDING_GAP } });
+    elements.push(stub);
+    bind(k, stub.id);
+    crosses.push(kc[c]);
+  }
+  if (elements.length < 2) return { error: "Could not place the branch" };
+  const lo = Math.min(...crosses);
+  const hi = Math.max(...crosses);
+  if (hi - lo > 0.5) {
+    const patch = withAbsPoints({}, [real(trunk, lo), real(trunk, hi)]);
+    elements.push(newElement("line", { ...style, ...patch, points: patch.points }, { newId }));
+  }
+  return { elements, bound, direction: down ? "down" : "right" };
+}
+
+// src/model/arrow-follow.js
+var num5 = (v) => Number.isFinite(v) ? v : 0;
+var GEOM = ["x", "y", "width", "height", "angle"];
+var TOL = 1e-6;
+function reroute(el, byId, prev, sId, eId) {
+  const abs = absPoints(el);
+  if (abs.length < 2 || !abs.every(([px, py]) => Number.isFinite(px) && Number.isFinite(py))) return null;
+  const s = sId ? byId.get(sId) : null;
+  const e = eId ? byId.get(eId) : null;
+  const sOk = isConnectable(s);
+  const eOk = isConnectable(e);
+  if (abs.length === 2 && sOk && eOk && !num5(el.angle) && !num5(s.angle) && !num5(e.angle)) {
+    const routed = routeArrow(el, s, e);
+    if (routed) return routed;
+  }
+  const next = abs.map((p) => [...p]);
+  const shift = (target, index) => {
+    const old = prev.get(target.id);
+    if (!old) return;
+    const [ax, ay] = centerOf(target);
+    const [bx, by] = centerOf(old);
+    next[index][0] += ax - bx;
+    next[index][1] += ay - by;
+  };
+  if (sOk) shift(s, 0);
+  if (eOk) shift(e, next.length - 1);
+  if (next.every((p, i) => p[0] === abs[i][0] && p[1] === abs[i][1])) return null;
+  return withAbsPoints(el, next);
+}
+function followBound(before, after) {
+  if (!Array.isArray(before) || !Array.isArray(after) || before === after) return after;
+  const prev = /* @__PURE__ */ new Map();
+  for (const el of before) if (el) prev.set(el.id, el);
+  const byId = /* @__PURE__ */ new Map();
+  const deltas = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (!el) continue;
+    byId.set(el.id, el);
+    if (el.isDeleted || el.type === "arrow") continue;
+    const old = prev.get(el.id);
+    if (!old || old === el) continue;
+    if (!GEOM.some((k) => Math.abs(num5(el[k]) - num5(old[k])) > TOL)) continue;
+    const pure = Math.abs(num5(el.width) - num5(old.width)) <= TOL && Math.abs(num5(el.height) - num5(old.height)) <= TOL && Math.abs(num5(el.angle) - num5(old.angle)) <= TOL;
+    deltas.set(el.id, { dx: num5(el.x) - num5(old.x), dy: num5(el.y) - num5(old.y), pure });
+  }
+  if (!deltas.size) return after;
+  const labels = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (el && !el.isDeleted && el.type === "text" && el.containerId) {
+      const list2 = labels.get(el.containerId);
+      if (list2) list2.push(el);
+      else labels.set(el.containerId, [el]);
+    }
+  }
+  const patches = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (!el || el.isDeleted || el.type !== "arrow") continue;
+    const sId = el.startBinding?.elementId;
+    const eId = el.endBinding?.elementId;
+    const sd = sId ? deltas.get(sId) : null;
+    const ed = eId ? deltas.get(eId) : null;
+    if (!sd && !ed) continue;
+    const old = prev.get(el.id);
+    if (old && old !== el && old.version !== el.version) continue;
+    if (sId && eId && sd?.pure && ed?.pure && Math.abs(sd.dx - ed.dx) < TOL && Math.abs(sd.dy - ed.dy) < TOL) {
+      patches.set(el.id, translate(el, sd.dx, sd.dy));
+      for (const t of labels.get(el.id) ?? []) patches.set(t.id, translate(t, sd.dx, sd.dy));
+      continue;
+    }
+    const patch = reaimArrow(el, byId, { multi: true }) ?? (el.elbowed ? null : reroute(el, byId, prev, sId, eId));
+    if (patch) {
+      const arrow = bump2(el, patch);
+      patches.set(el.id, arrow);
+      for (const t of labels.get(el.id) ?? []) {
+        const pos = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num5(t.width), num5(t.height));
+        if (Number.isFinite(pos.x) && Number.isFinite(pos.y)) patches.set(t.id, bump2(t, pos));
+      }
+    }
+  }
+  if (!patches.size) return after;
+  return after.map((el) => el && patches.has(el.id) ? patches.get(el.id) : el);
+}
+
+// src/model/compass-tools.js
+var NEIGHBOUR_CAP = 24;
+var TRAIL_CAP = 20;
+var TEXT_REF_RE = /^(?:\[\[[^\][]+\]\]|\(\([A-Za-z0-9_-]{9}\)\))$/;
+var GAP5 = 60;
+var PAD_X3 = 16;
+var PAD_Y3 = 10;
+var FONT2 = 20;
+var LINE = 1.25;
+var BIND_GAP2 = 4;
+var num6 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var usable = (ref) => ref && (ref.kind === "block" || ref.kind === "page") ? ref : null;
+function refOfElement(el) {
+  if (!el || el.isDeleted) return null;
+  const embed = usable(parseEmbedRef(el.customData?.plexus?.embed));
+  if (embed) return embed;
+  if (typeof el.link === "string" && TEXT_REF_RE.test(el.link.trim())) {
+    const ref = usable(parseEmbedRef(el.link));
+    if (ref) return ref;
+  }
+  if (el.type === "text" && typeof el.text === "string" && TEXT_REF_RE.test(el.text.trim())) return usable(parseEmbedRef(el.text));
+  return null;
+}
+function resolveElementRef(el, elements) {
+  const own = refOfElement(el);
+  if (own) return own;
+  if (!el || !Array.isArray(elements)) return null;
+  if (isTextEl(el)) return refOfElement(containerOf(elements, el));
+  return refOfElement(boundTextOf(elements, el));
+}
+function refKey(ref) {
+  return ref ? ref.kind === "block" ? `b:${ref.uid}` : `p:${ref.title}` : "";
+}
+function firstRef(selected, elements) {
+  for (const el of selected || []) {
+    const ref = resolveElementRef(el, elements);
+    if (ref) return { el, ref };
+  }
+  return null;
+}
+function uidOfRef(ref, pageUid) {
+  if (!ref) return null;
+  if (ref.kind === "block") return ref.uid || null;
+  if (ref.kind !== "page" || typeof pageUid !== "function") return null;
+  try {
+    return pageUid(ref.title) || null;
+  } catch {
+    return null;
+  }
+}
+var FILTERS = Object.freeze([
+  { id: "all", label: "All" },
+  { id: "parent", label: "Parents" },
+  { id: "child", label: "Children" },
+  { id: "friend", label: "Friends" },
+  { id: "challenger", label: "Challengers" },
+  { id: "linked", label: "Linked" }
+]);
+var hasLooseEvidence = (node) => (node.evidence || []).some((e) => e?.kind === "link" || e?.kind === "mention");
+function nodeMatches(node, filter) {
+  if (!node) return false;
+  switch (filter) {
+    case "all":
+      return true;
+    case "parent":
+      return node.role === "parent";
+    case "child":
+      return node.role === "child";
+    case "friend":
+      return node.role === "friend" || node.role === "previous";
+    case "challenger":
+      return node.role === "challenger" || node.role === "next";
+    case "linked":
+      return node.role === "sibling" || node.zone === "siblings" || hasLooseEvidence(node);
+    default:
+      return false;
+  }
+}
+function neighbourNodes(hood, filter = "all") {
+  const centre = hood?.center?.uid;
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const node of Array.isArray(hood?.nodes) ? hood.nodes : []) {
+    if (!node || typeof node.uid !== "string" || !node.uid || node.uid === centre || seen.has(node.uid)) continue;
+    if (typeof node.title !== "string" || !node.title.trim()) continue;
+    if (!nodeMatches(node, filter)) continue;
+    seen.add(node.uid);
+    out.push(node);
+  }
+  return out;
+}
+function trailEntries(trail, cap = TRAIL_CAP) {
+  const out = [];
+  for (const row of Array.isArray(trail) ? trail : []) {
+    const uid = typeof row?.uid === "string" ? row.uid : "";
+    const title = typeof row?.title === "string" && row.title.trim() ? row.title.trim() : uid;
+    if (!uid || !title) continue;
+    if (out.length && out[out.length - 1].uid === uid) continue;
+    out.push({ uid, title, kind: typeof row.kind === "string" ? row.kind : "page" });
+  }
+  return out.slice(Math.max(0, out.length - Math.max(0, cap)));
+}
+var linkOf = (entry) => entry.kind === "block" ? `((${entry.uid}))` : `[[${entry.title}]]`;
+function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+  if (!Array.isArray(entries) || !entries.length) return [];
+  const mk = (type, props) => newElement(type, props, newId ? { newId } : void 0);
+  const width = (line) => {
+    const w = measure3 ? measure3(line, FONT2) : line.length * FONT2 * 0.6;
+    return Math.max(1, Math.ceil(num6(w, line.length * FONT2 * 0.6)));
+  };
+  const rows = entries.map((entry) => {
+    const lines = String(entry.title).split("\n");
+    const tw = Math.max(1, ...lines.map(width));
+    const th = Math.ceil(lines.length * FONT2 * LINE);
+    return { entry, text: lines.join("\n"), tw, th, w: tw + PAD_X3 * 2, h: th + PAD_Y3 * 2 };
+  });
+  const total = rows.reduce((s, r) => s + r.w, 0) + GAP5 * (rows.length - 1);
+  let x = num6(origin.x) - total / 2;
+  const cy = num6(origin.y);
+  const out = [];
+  const boxes = [];
+  for (const r of rows) {
+    const y = cy - r.h / 2;
+    const rect = mk("rectangle", { x, y, width: r.w, height: r.h, link: linkOf(r.entry), strokeWidth: 2, roughness: 1 });
+    const text = mk("text", {
+      x: x + PAD_X3,
+      y: y + PAD_Y3,
+      width: r.tw,
+      height: r.th,
+      text: r.text,
+      originalText: r.text,
+      fontSize: FONT2,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: rect.id
+    });
+    rect.boundElements = [{ id: text.id, type: "text" }];
+    boxes.push(rect);
+    out.push(rect, text);
+    x += r.w + GAP5;
+  }
+  for (let i = 0; i + 1 < boxes.length; i++) {
+    const a = boxes[i];
+    const b = boxes[i + 1];
+    const x0 = a.x + a.width + BIND_GAP2;
+    const x1 = b.x - BIND_GAP2;
+    const dx = Math.max(0, x1 - x0);
+    const arrow = mk("arrow", {
+      x: x0,
+      y: cy,
+      width: dx,
+      height: 0,
+      points: [[0, 0], [dx, 0]],
+      strokeWidth: 2,
+      roughness: 1,
+      startBinding: { elementId: a.id, focus: 0, gap: BIND_GAP2 },
+      endBinding: { elementId: b.id, focus: 0, gap: BIND_GAP2 }
+    });
+    a.boundElements.push({ id: arrow.id, type: "arrow" });
+    b.boundElements.push({ id: arrow.id, type: "arrow" });
+    out.push(arrow);
+  }
+  return out;
+}
+function isWritableRelation(name) {
+  if (typeof name !== "string") return false;
+  const clean2 = name.trim();
+  return !!clean2 && !/^BT_attr/i.test(clean2) && !clean2.includes("::") && !/[[\]\n]/.test(clean2);
+}
+function relationNames(ontology) {
+  const roles = ontology && typeof ontology.roles === "object" && ontology.roles ? ontology.roles : {};
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const add = (name, role) => {
+    if (!isWritableRelation(name)) return;
+    const clean2 = name.trim();
+    const key = clean2.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: clean2, label: role ? `${clean2} (${role})` : clean2 });
+  };
+  for (const [role, list2] of Object.entries(roles)) for (const name of Array.isArray(list2) ? list2 : []) add(name, role);
+  for (const pair of Array.isArray(ontology?.pairs) ? ontology.pairs : []) for (const name of Array.isArray(pair) ? pair : []) add(name, "");
+  return out;
+}
+function relationEnds(selected, elements) {
+  const sel = (selected || []).filter((el) => el && !el.isDeleted);
+  const live5 = liveElements(elements || []);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const arrow = sel.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
+  if (arrow) {
+    const a = byId.get(arrow.startBinding.elementId);
+    const b = byId.get(arrow.endBinding.elementId);
+    const ra = a && resolveElementRef(a, live5);
+    const rb = b && resolveElementRef(b, live5);
+    if (!ra || !rb || refKey(ra) === refKey(rb)) return null;
+    return { arrow, from: { el: a, ref: ra }, to: { el: b, ref: rb } };
+  }
+  const found = [];
+  const keys = /* @__PURE__ */ new Set();
+  for (const el of sel) {
+    if (el.type === "arrow") continue;
+    const ref = resolveElementRef(el, live5);
+    if (!ref) continue;
+    const key = refKey(ref);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    const holder = isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el;
+    found.push({ el: holder, ref });
+  }
+  if (found.length !== 2) return null;
+  const [p, q] = found;
+  const left = num6(p.el.x) + num6(p.el.width) / 2 <= num6(q.el.x) + num6(q.el.width) / 2;
+  return left ? { arrow: null, from: p, to: q } : { arrow: null, from: q, to: p };
+}
+function relationStringsFor(block, name) {
+  const strings = [];
+  if (typeof block?.string === "string") strings.push(block.string);
+  const want = `${name}::`.toLowerCase();
+  for (const child of Array.isArray(block?.children) ? block.children : []) {
+    if (typeof child?.string === "string") strings.push(child.string);
+    if (typeof child?.string === "string" && child.string.trim().toLowerCase() === want) {
+      for (const grand of Array.isArray(child.children) ? child.children : []) if (typeof grand?.string === "string") strings.push(grand.string);
+    }
+  }
+  return strings;
+}
+function attributeChild(block, name) {
+  const want = `${name}::`.toLowerCase();
+  return (Array.isArray(block?.children) ? block.children : []).find((c) => typeof c?.string === "string" && c.uid && c.string.trim().toLowerCase() === want) || null;
+}
+function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = {}) {
+  const label = String(name ?? "").trim();
+  if (!arrow || arrow.type !== "arrow" || !label) return null;
+  const w = Math.max(1, Math.ceil(num6(measure3 ? measure3(label, FONT2) : label.length * FONT2 * 0.6, label.length * FONT2 * 0.6)));
+  const h = Math.ceil(FONT2 * LINE);
+  const live5 = liveElements(elements || []);
+  const current8 = live5.find((el) => el.id === arrow.id) || arrow;
+  const pts = Array.isArray(current8.points) && current8.points.length ? current8.points : [[0, 0]];
+  const mid = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[Math.floor(pts.length / 2)];
+  const cx = num6(current8.x) + num6(mid[0]);
+  const cy = num6(current8.y) + num6(mid[1]);
+  const place2 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+  const existing = boundTextOf(live5, current8);
+  if (existing) {
+    return { changed: /* @__PURE__ */ new Map([[existing.id, bump2(existing, { ...place2, text: label, originalText: label })]]), added: [] };
+  }
+  const text = newElement("text", {
+    ...place2,
+    text: label,
+    originalText: label,
+    fontSize: FONT2,
+    textAlign: "center",
+    verticalAlign: "middle",
+    containerId: current8.id
+  }, newId ? { newId } : void 0);
+  const arrowNext = bump2(current8, { boundElements: [...current8.boundElements || [], { id: text.id, type: "text" }] });
+  return { changed: /* @__PURE__ */ new Map([[current8.id, arrowNext]]), added: [text] };
+}
+var CENTRE_GAP = 80;
+var CARD_GAP = 24;
+var PUSH_STEP = 40;
+var PUSH_MAX = 40;
+var ZONES = ["north", "south", "west", "east", "siblings"];
+function capNodes(hood, filter = "all", cap = NEIGHBOUR_CAP) {
+  const all = neighbourNodes(hood, filter);
+  const nodes = all.slice(0, Math.max(0, cap));
+  return { nodes, left: all.length - nodes.length };
+}
+function nodeRef(node) {
+  const link = cardLink(node);
+  return link ? usable(parseEmbedRef(link)) : null;
+}
+var holderOf = (el, byId) => isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el;
+function cardIndex(elements) {
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const out = /* @__PURE__ */ new Map();
+  for (const el of live5) {
+    if (el.type === "arrow" || el.type === "line" || isTextEl(el) && el.containerId && byId.has(el.containerId)) continue;
+    const key = refKey(resolveElementRef(el, live5));
+    if (key && !out.has(key)) out.set(key, el);
+  }
+  return out;
+}
+function areConnected(elements, aId, bId) {
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const idOf = (id22) => byId.has(id22) ? holderOf(byId.get(id22), byId).id : id22;
+  for (const el of live5) {
+    if (el.type !== "arrow" || !el.startBinding?.elementId || !el.endBinding?.elementId) continue;
+    const s = idOf(el.startBinding.elementId);
+    const e = idOf(el.endBinding.elementId);
+    if (s === aId && e === bId || s === bId && e === aId) return true;
+  }
+  return false;
+}
+function cardSize(title, measure3) {
+  const lines = String(title ?? "").split("\n");
+  const widest = Math.max(1, ...lines.map((line) => {
+    const fallback = line.length * FONT_SIZE * 0.6;
+    return Math.max(1, Math.ceil(num6(measure3 ? measure3(line, FONT_SIZE) : fallback, fallback)));
+  }));
+  const textHeight = Math.max(1, Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT3));
+  return { lines, textWidth: widest, textHeight, width: widest + PAD_X2 * 2, height: textHeight + PAD_Y2 * 2 };
+}
+function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, newId } = {}) {
+  const size = cardSize(node?.title, measure3);
+  const opts = newId ? { newId } : void 0;
+  const rect = newElement("rectangle", {
+    x: num6(x),
+    y: num6(y),
+    width: size.width,
+    height: size.height,
+    strokeWidth: 2,
+    roughness: 1,
+    fillStyle: "solid",
+    roundness: null,
+    backgroundColor: FILLS[Object.hasOwn(FILLS, zone) ? zone : "siblings"],
+    link: cardLink(node)
+  }, opts);
+  const body = size.lines.join("\n");
+  const text = newElement("text", {
+    x: num6(x) + (size.width - size.textWidth) / 2,
+    y: num6(y) + (size.height - size.textHeight) / 2,
+    width: size.textWidth,
+    height: size.textHeight,
+    text: body,
+    originalText: body,
+    fontSize: FONT_SIZE,
+    textAlign: "center",
+    verticalAlign: "middle",
+    containerId: rect.id,
+    lineHeight: LINE_HEIGHT3
+  }, opts);
+  rect.boundElements = [{ id: text.id, type: "text" }];
+  return { rect, text };
+}
+function singleCard(node, at, { measure: measure3, newId } = {}) {
+  const size = cardSize(node?.title, measure3);
+  const { rect, text } = cardElements({ node, zone: "center", x: num6(at?.x) - size.width / 2, y: num6(at?.y) - size.height / 2, measure: measure3, newId });
+  return [rect, text];
+}
+var boxOf = (el) => ({ x: num6(el.x), y: num6(el.y), width: Math.max(0, num6(el.width)), height: Math.max(0, num6(el.height)) });
+var overlaps2 = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+function layoutZone(items, zone, centre, push, right) {
+  const total = (key) => items.reduce((sum2, item) => sum2 + item[key], 0) + CARD_GAP * Math.max(0, items.length - 1);
+  const out = [];
+  if (zone === "north" || zone === "south") {
+    let x = centre.x + centre.width / 2 - total("width") / 2;
+    for (const item of items) {
+      const y2 = zone === "north" ? centre.y - CENTRE_GAP - push - item.height : centre.y + centre.height + CENTRE_GAP + push;
+      out.push({ x, y: y2, width: item.width, height: item.height });
+      x += item.width + CARD_GAP;
+    }
+    return out;
+  }
+  let y = centre.y + centre.height / 2 - total("height") / 2;
+  for (const item of items) {
+    const x = zone === "west" ? centre.x - CENTRE_GAP - push - item.width : right + CENTRE_GAP + push;
+    out.push({ x, y, width: item.width, height: item.height });
+    y += item.height + CARD_GAP;
+  }
+  return out;
+}
+function neighbourElements({ centre, nodes = [], elements = [], viewportCentre = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+  const none = { changed: /* @__PURE__ */ new Map(), added: [], select: [], counts: { cards: 0, existing: 0, arrows: 0 } };
+  if (!centre?.node) return none;
+  const opts = newId ? { newId } : void 0;
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const index = cardIndex(live5);
+  const centreKey = refKey(nodeRef(centre.node));
+  const centreFound = centre.el ? holderOf(centre.el, byId) : centreKey ? index.get(centreKey) ?? null : null;
+  const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure: measure3, newId });
+  const centreCard = centreFound ?? madeCentre[0];
+  const centreBox = boxOf(centreCard);
+  const centreText = centreFound ? boundTextOf(live5, centreFound) : null;
+  const entries = /* @__PURE__ */ new Map();
+  const arrows = [];
+  const connect = (other, label) => {
+    const geom = arrowGeometry(centreBox, boxOf(other));
+    const arrow = newElement("arrow", {
+      x: geom.x,
+      y: geom.y,
+      width: geom.width,
+      height: geom.height,
+      points: geom.points,
+      strokeWidth: 2,
+      roughness: 1,
+      startBinding: { elementId: centreCard.id, focus: 0, gap: BIND_GAP },
+      endBinding: { elementId: other.id, focus: 0, gap: BIND_GAP }
+    }, opts);
+    const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure3, newId }) : null;
+    arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...labelled?.added ?? []);
+    for (const id22 of [centreCard.id, other.id]) entries.set(id22, [...entries.get(id22) ?? [], { id: arrow.id, type: "arrow" }]);
+  };
+  const planned = Object.fromEntries(ZONES.map((zone) => [zone, []]));
+  let existing = 0;
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!node || typeof node.title !== "string" || !node.title.trim()) continue;
+    const key = refKey(nodeRef(node));
+    if (key && key === centreKey) continue;
+    const found = key ? index.get(key) : null;
+    if (found && found.id !== centreCard.id) {
+      existing += 1;
+      if (!found.locked && !areConnected(live5, centreCard.id, found.id)) connect(found, node.label);
+      continue;
+    }
+    planned[ZONES.includes(node.zone) ? node.zone : "siblings"].push({ node, ...cardSize(node.title, measure3) });
+  }
+  const obstacles = live5.filter((el) => el.type !== "arrow" && el.id !== centreCard.id && el.id !== centreText?.id).map(boxOf);
+  const cards = [];
+  let right = centreBox.x + centreBox.width;
+  for (const zone of ZONES) {
+    const items = planned[zone];
+    if (!items.length) continue;
+    let boxes = [];
+    for (let step = 0; step <= PUSH_MAX; step++) {
+      boxes = layoutZone(items, zone, centreBox, step * PUSH_STEP, zone === "siblings" ? right : centreBox.x + centreBox.width);
+      if (!boxes.some((box) => obstacles.some((o) => overlaps2(box, o)))) break;
+    }
+    if (zone === "east") right = Math.max(right, ...boxes.map((box) => box.x + box.width));
+    obstacles.push(...boxes);
+    items.forEach((item, i) => cards.push({ ...cardElements({ node: item.node, zone, x: boxes[i].x, y: boxes[i].y, measure: measure3, newId }), node: item.node }));
+  }
+  for (const card of cards) connect(card.rect, card.node.label);
+  const arrowCount = arrows.filter((el) => el.type === "arrow").length;
+  if (!cards.length && !arrowCount) return none;
+  const fresh2 = new Set([...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text])].map((el) => el.id));
+  const changed = /* @__PURE__ */ new Map();
+  for (const [id22, list2] of entries) {
+    if (fresh2.has(id22)) continue;
+    const el = id22 === centreCard.id ? centreCard : byId.get(id22);
+    if (el) changed.set(id22, bump2(el, { boundElements: [...el.boundElements || [], ...list2] }));
+  }
+  for (const el of [...madeCentre ?? [], ...cards.map((card) => card.rect)]) {
+    if (el.type === "rectangle") el.boundElements = [...el.boundElements || [], ...entries.get(el.id) ?? []];
+  }
+  const added = [...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text]), ...arrows];
+  return {
+    changed,
+    added,
+    select: cards.length ? cards.map((card) => card.rect.id) : [centreCard.id],
+    counts: { cards: cards.length, existing, arrows: arrowCount }
+  };
+}
+
+// src/model/select-tools.js
+var MIN_ZOOM = 0.1;
+var MAX_ZOOM = 30;
+var num7 = (v, fallback) => Number.isFinite(v) ? v : fallback;
+var clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, num7(z, 1)));
+var pickable = (elements) => liveElements(elements).filter((el) => !el.locked && !(el.type === "text" && el.containerId));
+var PLURAL = {
+  rectangle: "Rectangles",
+  ellipse: "Ellipses",
+  diamond: "Diamonds",
+  arrow: "Arrows",
+  line: "Lines",
+  freedraw: "Drawings",
+  text: "Text",
+  image: "Images",
+  frame: "Frames",
+  magicframe: "Magic frames",
+  embeddable: "Embeds",
+  iframe: "Embeds"
+};
+var typeLabel = (type) => PLURAL[type] ?? `${String(type)}s`;
+function typeCounts(elements, scopeIds = null) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const el of pickable(elements)) {
+    if (scopeIds && !scopeIds.has(el.id)) continue;
+    counts.set(el.type, (counts.get(el.type) ?? 0) + 1);
+  }
+  return [...counts].map(([type, count]) => ({ type, count, label: `${typeLabel(type)} (${count})` })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+}
+function idsOfType(elements, type, scopeIds = null) {
+  return pickable(elements).filter((el) => el.type === type && (!scopeIds || scopeIds.has(el.id))).map((el) => el.id);
+}
+var SIMILAR_PROPS = [
+  { key: "type", label: "Same type" },
+  { key: "stroke", label: "Same stroke colour" },
+  { key: "background", label: "Same background colour" },
+  { key: "strokeWidth", label: "Same stroke width" },
+  { key: "strokeStyle", label: "Same stroke style" },
+  { key: "fill", label: "Same fill pattern" },
+  { key: "fontSize", label: "Same font size" },
+  { key: "frame", label: "In the same frame" }
+];
+var DEFAULT_SIMILAR = ["type", "stroke", "background"];
+var colour = (v) => String(v ?? "").toLowerCase();
+var SAME = {
+  type: (a, b) => a.type === b.type,
+  stroke: (a, b) => colour(a.strokeColor) === colour(b.strokeColor),
+  background: (a, b) => colour(a.backgroundColor) === colour(b.backgroundColor),
+  strokeWidth: (a, b) => a.strokeWidth === b.strokeWidth,
+  strokeStyle: (a, b) => a.strokeStyle === b.strokeStyle,
+  fill: (a, b) => a.fillStyle === b.fillStyle,
+  fontSize: (a, b) => a.fontSize === b.fontSize,
+  frame: (a, b) => (a.frameId ?? null) === (b.frameId ?? null)
+};
+function similarIds(elements, ref, props = DEFAULT_SIMILAR, scopeIds = null) {
+  if (!ref) return [];
+  const checks = (props ?? []).map((p) => SAME[p]).filter(Boolean);
+  return pickable(elements).filter((el) => (!scopeIds || scopeIds.has(el.id)) && checks.every((fn) => fn(ref, el))).map((el) => el.id);
+}
+function invertIds(elements, selected) {
+  const sel = new Set(selected ?? []);
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  for (const id22 of [...sel]) {
+    const el = byId.get(id22);
+    if (el?.type === "text" && el.containerId) sel.add(el.containerId);
+  }
+  return pickable(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
+}
+var bindingIds2 = (el) => [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
+function connectedIds(elements, startIds) {
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const arrows = live5.filter((el) => el.type === "arrow" || el.type === "line");
+  const seen = /* @__PURE__ */ new Set();
+  const queue = [];
+  const visit = (id22) => {
+    const el = byId.get(id22);
+    if (!el || seen.has(id22)) return;
+    if (el.type === "text" && el.containerId) return visit(el.containerId);
+    seen.add(id22);
+    queue.push(el);
+  };
+  for (const id22 of startIds ?? []) visit(id22);
+  while (queue.length) {
+    const el = queue.shift();
+    if (el.type === "arrow" || el.type === "line") bindingIds2(el).forEach(visit);
+    else for (const a of arrows) if (bindingIds2(a).includes(el.id)) visit(a.id);
+  }
+  return [...seen].filter((id22) => !byId.get(id22).locked);
+}
+function frameChildIds(elements, frameIds) {
+  const wanted = new Set(frameIds ?? []);
+  return pickable(elements).filter((el) => wanted.has(el.frameId)).map((el) => el.id);
+}
+function textIds(elements) {
+  const live5 = liveElements(elements);
+  const out = /* @__PURE__ */ new Set();
+  for (const el of live5) {
+    if (el.type !== "text" || el.locked) continue;
+    const container = el.containerId ? live5.find((c) => c.id === el.containerId) : null;
+    if (container) {
+      if (!container.locked) out.add(container.id);
+    } else out.add(el.id);
+  }
+  return [...out];
+}
+function fitView(bounds, canvas, padding = 40) {
+  const w = num7(canvas?.width, 0);
+  const h = num7(canvas?.height, 0);
+  if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  const pad2 = Math.max(0, num7(padding, 0));
+  const bw = Math.max(0, bounds.maxX - bounds.minX);
+  const bh = Math.max(0, bounds.maxY - bounds.minY);
+  const fits = [];
+  if (bw > 0) fits.push(Math.max(1, w - 2 * pad2) / bw);
+  if (bh > 0) fits.push(Math.max(1, h - 2 * pad2) / bh);
+  const zoom = clampZoom(fits.length ? Math.min(...fits) : 1);
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
+}
+function boundsOf2(elements) {
+  const b = commonBounds(elements);
+  return b ? { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] } : null;
+}
+function zoomAboutCenter(state, newZoom) {
+  const old = clampZoom(state?.zoom?.value);
+  const zoom = clampZoom(newZoom);
+  const w = num7(state?.width, 0);
+  const h = num7(state?.height, 0);
+  const sx = num7(state?.scrollX, 0);
+  const sy = num7(state?.scrollY, 0);
+  const cx = w / 2 / old - sx;
+  const cy = h / 2 / old - sy;
+  return { zoom: { value: zoom }, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
+}
+function gridPatch({ size, step, show }) {
+  const s = Math.round(num7(size, 20));
+  const t = Math.round(num7(step, 5));
+  if (s < 1 || s > 1e3 || t < 1 || t > 50) return null;
+  return { gridSize: s, gridStep: t, gridModeEnabled: !!show };
+}
+function stylePatch(el) {
+  if (!el) return null;
+  const out = {
+    currentItemStrokeColor: el.strokeColor,
+    currentItemBackgroundColor: el.backgroundColor,
+    currentItemFillStyle: el.fillStyle,
+    currentItemStrokeWidth: el.strokeWidth,
+    currentItemStrokeStyle: el.strokeStyle,
+    currentItemRoughness: el.roughness,
+    currentItemOpacity: el.opacity
+  };
+  if (el.type === "text") {
+    out.currentItemFontFamily = el.fontFamily;
+    out.currentItemFontSize = el.fontSize;
+    out.currentItemTextAlign = el.textAlign;
+  } else if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse" || el.type === "line" || el.type === "arrow") {
+    out.currentItemRoundness = el.roundness ? "round" : "sharp";
+  }
+  if (el.type === "arrow") {
+    out.currentItemStartArrowhead = el.startArrowhead ?? null;
+    out.currentItemEndArrowhead = el.endArrowhead ?? null;
+  }
+  for (const k of Object.keys(out)) if (out[k] === void 0) delete out[k];
+  return out;
+}
+
+// src/model/link-tools.js
+var LIST_CAP = 200;
+var TITLE_MAX = 300;
+var TEXT_CUT = 60;
+var CARRIERS = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "embeddable", "iframe", "frame", "magicframe"]);
+var UID_RE3 = /^[A-Za-z0-9_-]{9,10}$/;
+var num8 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var canCarry = (el) => !!el && !el.isDeleted && (CARRIERS.has(el.type) || el.type === "text" && !el.containerId);
+var hasLink = (el) => typeof el?.link === "string" && el.link.trim() !== "";
+function targetsOf(elements, selection) {
+  const all = Array.isArray(elements) ? elements : [];
+  const targets = [];
+  let locked = 0;
+  const seen = /* @__PURE__ */ new Set();
+  for (const picked of liveElements(selection)) {
+    const el = picked.type === "text" && picked.containerId ? containerOf(all, picked) : picked;
+    if (!el || seen.has(el.id) || !canCarry(el)) continue;
+    seen.add(el.id);
+    if (el.locked) {
+      locked += 1;
+      continue;
+    }
+    targets.push(el);
+  }
+  return { targets, locked };
+}
+function readableTargets(elements, selection) {
+  const all = Array.isArray(elements) ? elements : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const picked of liveElements(selection)) {
+    const el = picked.type === "text" && picked.containerId ? containerOf(all, picked) : picked;
+    if (!el || seen.has(el.id) || !canCarry(el)) continue;
+    seen.add(el.id);
+    out.push(el);
+  }
+  return out;
+}
+var cut2 = (value, max = TEXT_CUT) => [...String(value ?? "").replace(/\s+/g, " ").trim()].slice(0, max).join("");
+function textOfShape(elements, el) {
+  if (!el) return "";
+  if (el.type === "text") return cut2(el.originalText ?? el.text);
+  const bound = boundTextOf(Array.isArray(elements) ? elements : [], el);
+  return bound ? cut2(bound.originalText ?? bound.text) : "";
+}
+function normalisePage(text) {
+  let t = String(text ?? "").trim();
+  const wrapped = /^\[\[([\s\S]*)\]\]$/.exec(t);
+  if (wrapped) t = wrapped[1].trim();
+  t = t.replace(/\s+/g, " ");
+  if (!t || t.length > TITLE_MAX || /[[\]]/.test(t)) return null;
+  return { title: t, link: `[[${t}]]` };
+}
+function normaliseBlock(text) {
+  const t = String(text ?? "").trim();
+  const wrapped = /^\(\(([^()]*)\)\)$/.exec(t);
+  const uid = wrapped ? wrapped[1].trim() : t;
+  if (!UID_RE3.test(uid)) return null;
+  return { uid, link: `((${uid}))` };
+}
+function normaliseUrl(text) {
+  const t = String(text ?? "").trim();
+  if (!t || /\s/.test(t)) return null;
+  let url;
+  try {
+    url = new URL(t);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (!url.hostname) return null;
+  return { url: url.href, link: url.href };
+}
+function classifyLink(link) {
+  if (typeof link !== "string" || !link.trim()) return null;
+  const t = link.trim();
+  const page = /^\[\[([^[\]]+)\]\]$/.exec(t);
+  if (page && page[1].trim()) return { kind: "page", title: page[1].trim(), ref: `[[${page[1].trim()}]]` };
+  const block = normaliseBlock(t);
+  if (block && t.startsWith("((")) return { kind: "block", uid: block.uid, ref: block.link };
+  const url = normaliseUrl(t);
+  if (url) return { kind: "url", url: url.url, ref: t };
+  return { kind: "other", ref: t };
+}
+function referenceOf(elements, el) {
+  const own = classifyLink(el?.link);
+  if (own) return own;
+  const ref = resolveElementRef(el, Array.isArray(elements) ? elements : []);
+  if (!ref) return null;
+  return ref.kind === "block" ? { kind: "block", uid: ref.uid, ref: ref.ref } : { kind: "page", title: ref.title, ref: ref.ref };
+}
+function firstReference(elements, targets) {
+  for (const el of targets ?? []) {
+    const ref = referenceOf(elements, el);
+    if (ref) return { el, ref };
+  }
+  return null;
+}
+function referenceLines(elements, targets) {
+  const out = [];
+  for (const el of targets ?? []) {
+    const ref = referenceOf(elements, el);
+    if (ref && !out.includes(ref.ref)) out.push(ref.ref);
+  }
+  return out;
+}
+function linkPatches(elements, ids, link) {
+  const want = new Set(ids);
+  const out = /* @__PURE__ */ new Map();
+  const value = link == null ? null : String(link);
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.locked || !want.has(el.id) || !canCarry(el)) continue;
+    if ((el.link ?? null) === value) continue;
+    out.set(el.id, bump2(el, { link: value }));
+  }
+  return out;
+}
+function carriersByLink(elements, linked) {
+  return liveElements(elements).filter((el) => {
+    if (el.locked || !canCarry(el)) return false;
+    if (hasLink(el)) return linked;
+    return !linked && !isFrameLike3(el);
+  });
+}
+var readingOrder3 = (a, b) => num8(a.y) - num8(b.y) || num8(a.x) - num8(b.x) || String(a.id).localeCompare(String(b.id));
+function listRows(elements) {
+  const rows = [];
+  for (const el of liveElements(elements).filter((e) => !e.locked && canCarry(e) && hasLink(e)).sort(readingOrder3)) {
+    const ref = classifyLink(el.link);
+    const text = textOfShape(elements, el);
+    rows.push({ id: el.id, label: text && text !== ref.ref ? `${ref.ref} · ${text}` : ref.ref, el });
+    if (rows.length >= LIST_CAP) break;
+  }
+  return rows;
+}
+function revealPatch(el, state, margin = 80) {
+  const w = num8(el?.width);
+  const h = num8(el?.height);
+  const x = num8(el?.x);
+  const y = num8(el?.y);
+  const view2 = fitView({ minX: x, minY: y, maxX: x + Math.abs(w), maxY: y + Math.abs(h) }, state, margin);
+  if (!view2 || ![view2.zoom, view2.scrollX, view2.scrollY].every(Number.isFinite)) return null;
+  const current8 = num8(state?.zoom?.value, 1) || 1;
+  if (view2.zoom <= current8) return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  return {
+    zoom: { value: current8 },
+    scrollX: num8(state?.width) / 2 / current8 - cx,
+    scrollY: num8(state?.height) / 2 / current8 - cy
+  };
+}
+
 // src/model/agent-ops.js
 var MAX_OPS = 500;
 var MAX_READ = 2e3;
@@ -11757,7 +13094,7 @@ var LABEL_FONT2 = 16;
 var MAX_POINTS = 1e3;
 var MAX_TEXT = 1e4;
 var TAU = Math.PI * 2;
-var fin = (v) => typeof v === "number" && Number.isFinite(v);
+var fin2 = (v) => typeof v === "number" && Number.isFinite(v);
 var r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
 var isPlain2 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 var nonce4 = () => Math.floor(Math.random() * 2 ** 31);
@@ -11808,7 +13145,7 @@ function summarizeElement(el, { labels = /* @__PURE__ */ new Map(), includeText 
   if (el.locked) out.locked = true;
   return out;
 }
-var boundsOf2 = (elements) => {
+var boundsOf3 = (elements) => {
   const b = commonBounds(elements);
   return b ? { x: r1(b[0]), y: r1(b[1]), width: r1(b[2] - b[0]), height: r1(b[3] - b[1]) } : null;
 };
@@ -11820,7 +13157,7 @@ function summarizeScene(elements, { only = null, includeText = true, max = MAX_R
     elements: slice.map((el) => summarizeElement(el, { labels, includeText })),
     total: live5.length,
     truncated: live5.length > slice.length,
-    bounds: boundsOf2(live5)
+    bounds: boundsOf3(live5)
   };
 }
 function textSize(text, fontSize, measure3) {
@@ -11833,7 +13170,7 @@ function textSize(text, fontSize, measure3) {
     } catch {
       w = void 0;
     }
-    width = Math.max(width, fin(w) ? w : line.length * fontSize * 0.6);
+    width = Math.max(width, fin2(w) ? w : line.length * fontSize * 0.6);
   }
   return { width: Math.ceil(width), height: lines.length * fontSize * LINE_HEIGHT5 };
 }
@@ -11849,18 +13186,18 @@ function checkField(key, value) {
     case "x":
     case "y":
     case "angle":
-      return fin(value) ? null : `${key} must be a finite number`;
+      return fin2(value) ? null : `${key} must be a finite number`;
     case "width":
     case "height":
-      return fin(value) && value >= 0 ? null : `${key} must be a finite number >= 0`;
+      return fin2(value) && value >= 0 ? null : `${key} must be a finite number >= 0`;
     case "strokeWidth":
-      return fin(value) && value > 0 && value <= 100 ? null : "strokeWidth must be a finite number between 0 and 100";
+      return fin2(value) && value > 0 && value <= 100 ? null : "strokeWidth must be a finite number between 0 and 100";
     case "roughness":
-      return fin(value) && value >= 0 && value <= 2 ? null : "roughness must be 0, 1 or 2";
+      return fin2(value) && value >= 0 && value <= 2 ? null : "roughness must be 0, 1 or 2";
     case "opacity":
-      return fin(value) && value >= 0 && value <= 100 ? null : "opacity must be 0 to 100";
+      return fin2(value) && value >= 0 && value <= 100 ? null : "opacity must be 0 to 100";
     case "fontSize":
-      return fin(value) && value >= 4 && value <= 400 ? null : "fontSize must be 4 to 400";
+      return fin2(value) && value >= 4 && value <= 400 ? null : "fontSize must be 4 to 400";
     case "strokeColor":
     case "backgroundColor":
       return typeof value === "string" && value.length > 0 && value.length <= 64 ? null : `${key} must be a colour string`;
@@ -11872,14 +13209,16 @@ function checkField(key, value) {
     case "label":
       return typeof value === "string" && value.length <= MAX_TEXT ? null : `${key} must be a string of at most ${MAX_TEXT} characters`;
     case "link":
-      return value === null || typeof value === "string" && value.length <= 2e3 ? null : "link must be a string or null";
+      if (value === null) return null;
+      if (typeof value !== "string" || value.length > 2e3) return "link must be null, [[Page]], ((block uid)) or an http(s) address";
+      return ["page", "block", "url"].includes(classifyLink(value)?.kind) ? null : "link must be null, [[Page]], ((block uid)) or an http(s) address";
     case "locked":
       return typeof value === "boolean" ? null : "locked must be true or false";
     case "groupIds":
       return Array.isArray(value) && value.length <= 20 && value.every((g) => typeof g === "string" && g.length > 0 && g.length <= 80) ? null : "groupIds must be a list of strings";
     case "points":
       if (!Array.isArray(value) || value.length < 2 || value.length > MAX_POINTS) return `points must hold 2 to ${MAX_POINTS} [x, y] pairs`;
-      return value.every((p) => Array.isArray(p) && p.length === 2 && fin(p[0]) && fin(p[1])) ? null : "points must be finite [x, y] pairs";
+      return value.every((p) => Array.isArray(p) && p.length === 2 && fin2(p[0]) && fin2(p[1])) ? null : "points must be finite [x, y] pairs";
     default:
       return null;
   }
@@ -11938,7 +13277,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const label = labelOf(owner.id);
     if (!label) return;
     const pos = owner.type === "arrow" ? arrowLabelRect(owner, label.width, label.height) : computeBoundTextPosition(owner, label);
-    if (fin(pos.x) && fin(pos.y)) edit(label.id, { x: pos.x, y: pos.y });
+    if (fin2(pos.x) && fin2(pos.y)) edit(label.id, { x: pos.x, y: pos.y });
   };
   const frameFor = (ref, fail2) => {
     if (ref === null) return null;
@@ -11962,10 +13301,10 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
     const linear = type === "arrow" || type === "line";
     const ended = linear && spec.start !== void 0 && spec.end !== void 0;
-    if (!ended && (!fin(spec.x) || !fin(spec.y))) return fail2(linear && (spec.start !== void 0 || spec.end !== void 0) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
-    if (ended && (spec.x !== void 0 && !fin(spec.x) || spec.y !== void 0 && !fin(spec.y))) return fail2("x and y must be finite numbers");
-    const ox = fin(spec.x) ? spec.x : 0;
-    const oy = fin(spec.y) ? spec.y : 0;
+    if (!ended && (!fin2(spec.x) || !fin2(spec.y))) return fail2(linear && (spec.start !== void 0 || spec.end !== void 0) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
+    if (ended && (spec.x !== void 0 && !fin2(spec.x) || spec.y !== void 0 && !fin2(spec.y))) return fail2("x and y must be finite numbers");
+    const ox = fin2(spec.x) ? spec.x : 0;
+    const oy = fin2(spec.y) ? spec.y : 0;
     if (spec.id !== void 0 && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail2("id must be a short string");
     if (spec.id !== void 0 && (clientIds.has(spec.id) || work.has(spec.id))) return fail2(`id ${spec.id} is already used`);
     if ((spec.start !== void 0 || spec.end !== void 0) && !linear) return fail2("start and end are for arrows and lines only");
@@ -12049,7 +13388,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
         if (spec.points === void 0 && cur.points.length === 2) {
           const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
           if (patch) edit(el.id, patch);
-          else if (!fin(spec.x) && !fin(spec.y)) return fail2("start and end are too close to draw an arrow between them; give x, y and points");
+          else if (!fin2(spec.x) && !fin2(spec.y)) return fail2("start and end are too close to draw an arrow between them; give x, y and points");
         }
       }
     } else if (ended) {
@@ -12065,7 +13404,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       if (spec.points === void 0) {
         const patch = routeArrow(work.get(el.id), ends[0], ends[1]);
         if (patch) edit(el.id, patch);
-        else if (!fin(spec.x) && !fin(spec.y)) return fail2("start and end are too close to draw a line between them; give x, y and points");
+        else if (!fin2(spec.x) && !fin2(spec.y)) return fail2("start and end are too close to draw a line between them; give x, y and points");
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
@@ -12163,9 +13502,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const doomed = [el.id];
     const label = el.type !== "text" ? labelOf(el.id) : null;
     if (label) doomed.push(label.id);
-    for (const gone of doomed) {
-      edit(gone, { isDeleted: true });
-      deletedIds.add(gone);
+    for (const gone2 of doomed) {
+      edit(gone2, { isDeleted: true });
+      deletedIds.add(gone2);
     }
     if (el.type === "text" && el.containerId) dropBound(el.containerId, el.id);
     if (el.type === "arrow") {
@@ -12186,7 +13525,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const id22 = resolve(op.id);
     const el = id22 && get(id22);
     if (!el) return fail2(`No element ${op.id}`);
-    if (!fin(op.dx) || !fin(op.dy)) return fail2("dx and dy must be finite numbers");
+    if (!fin2(op.dx) || !fin2(op.dy)) return fail2("dx and dy must be finite numbers");
     if (el.locked) return fail2(`Element ${op.id} is locked; set locked to false first`);
     if (el.type === "text" && el.containerId) return fail2("a label follows its container; move the container");
     const ids = /* @__PURE__ */ new Set([el.id]);
@@ -12241,28 +13580,21 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   });
   if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
-  for (const el of [...work.values()]) {
-    if (el.isDeleted || el.type !== "arrow" || el.points?.length !== 2 || !el.startBinding || !el.endBinding) continue;
-    if (!moved.has(el.startBinding.elementId) && !moved.has(el.endBinding.elementId)) continue;
-    if (el.locked) continue;
-    const a = get(el.startBinding.elementId);
-    const b = get(el.endBinding.elementId);
-    if (!a || !b) continue;
-    const patch = routeArrow(el, a, b);
-    if (!patch) continue;
-    edit(el.id, patch);
-    placeLabel(work.get(el.id));
-  }
   const now = Date.now();
-  const next = order.map((id22) => {
+  const stamped = order.filter((id22) => !(createdIds.has(id22) && deletedIds.has(id22))).map((id22) => {
     const el = work.get(id22);
     if (!touched.has(id22) || createdIds.has(id22)) return el;
     const old = original.get(id22);
     return { ...el, version: (old.version || 0) + 1, versionNonce: nonce4(), updated: now };
   });
-  const updated = [...touched].filter((id22) => !createdIds.has(id22) && !deletedIds.has(id22));
+  const next = followBound(source, stamped);
+  const followed = next === stamped ? [] : next.filter((el, i) => el !== stamped[i]).map((el) => el.id);
+  const gone = (id22) => createdIds.has(id22) && deletedIds.has(id22);
+  const updated = [.../* @__PURE__ */ new Set([...touched, ...followed])].filter((id22) => !createdIds.has(id22) && !deletedIds.has(id22));
   const deleted = [...deletedIds].filter((id22) => !createdIds.has(id22));
-  return { next, created, updated, deleted, selection, errors: [] };
+  const made = created.filter((c) => !gone(c.id));
+  const chosen = selection ? selection.filter((id22) => !deletedIds.has(id22)) : selection;
+  return { next, created: made, updated, deleted, selection: chosen, errors: [] };
 }
 var MAX_SELECTION = 500;
 function selectionPacket({ elements, selectedIds, drawingUid = null, pageTitle = null, includeText = true } = {}) {
@@ -12284,7 +13616,7 @@ function selectionPacket({ elements, selectedIds, drawingUid = null, pageTitle =
 // src/agent-tools.js
 var RECEIPT_CAP = 50;
 var REQUEST_ID = /^[A-Za-z0-9_.-]{1,80}$/;
-var LIST_CAP = 200;
+var LIST_CAP2 = 200;
 var PNG_CHARS_CAP = 4e6;
 var SVG_CHARS_CAP = 1e6;
 var DRAWINGS_QUERY = `[:find ?u ?pu ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :block/uid ?pu] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`;
@@ -12353,12 +13685,12 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
       type: "object",
       properties: {
         page: { type: "string", description: "Optional page title or page uid to scope the list (element counts are given then)." },
-        limit: { type: "integer", minimum: 1, maximum: LIST_CAP, description: "Max drawings (default 50, max 200)." }
+        limit: { type: "integer", minimum: 1, maximum: LIST_CAP2, description: "Max drawings (default 50, max 200)." }
       },
       additionalProperties: false
     },
     execute({ page, limit } = {}) {
-      const cap = clamp(limit, 1, LIST_CAP, 50);
+      const cap = clamp(limit, 1, LIST_CAP2, 50);
       const want = clean(page);
       if (want) {
         let pageUid = null;
@@ -12470,7 +13802,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
     },
     execute({ uid, expectedRevision, requestId, ops } = {}) {
       if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return { ok: false, error: "requestId must be 1-80 characters of letters, digits, _ . -" };
-      const fingerprint = JSON.stringify({ uid: clean(uid) || null, ops: ops ?? null });
+      const fingerprint = JSON.stringify({ uid: clean(uid) || openEditor()?.uid || null, ops: ops ?? null });
       const prior = receipts.get(requestId);
       if (prior) {
         if (prior.fingerprint !== fingerprint) return { ok: false, error: "requestId was already used for different ops; use a new requestId" };
@@ -12530,7 +13862,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
   const listCommands = {
     name: "px_list_commands",
     readOnly: true,
-    description: "List Plexus commands (id, label, group) that px_run_command can run. Pass query to filter, for example query 'align'.",
+    description: "List Plexus commands (id, label, group). Rows with interactive: true need a person; px_run_command refuses them. Pass query to filter, e.g. 'align'.",
     parameters: {
       type: "object",
       properties: {
@@ -12562,7 +13894,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
   const runCommand = {
     name: "px_run_command",
     readOnly: false,
-    description: "Run one Plexus command by id. answers fills its prompts in order (an object per form, an id or index per pick).",
+    description: "Run one Plexus command by id. A command that needs input takes it from answers (an object per form, an id or index per pick); nothing opens.",
     parameters: {
       type: "object",
       required: ["id"],
@@ -12576,7 +13908,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
       const want = clean(id22);
       if (!want) return { ok: false, error: "id is required" };
       if (!publicApi?.run) return { ok: false, error: "Commands are unavailable" };
-      return publicApi.run(want, Array.isArray(answers) ? { answers } : {});
+      return publicApi.run(want, { answers: Array.isArray(answers) ? answers : [] });
     }
   };
   const exportImage = {
@@ -12969,7 +14301,7 @@ var EDGE_GAP = 4;
 var LABEL_FONT3 = 16;
 var CAUSE_LABEL = "caused by";
 var CAUSE_FILLS = Object.freeze(["#ffc9c9", "#ffd8a8", "#ffec99", "#e9ecef"]);
-var TOL = 0.5;
+var TOL2 = 0.5;
 var idPrefix = (root) => `pmm-${root}-`;
 var nodeId = (root, uid) => `pmm-${root}-${uid}`;
 var textId = (root, uid) => `pmm-${root}-${uid}-t`;
@@ -13219,7 +14551,7 @@ function containerDimension(dimension, type) {
   return d + 10;
 }
 var makeSizer = (measure3) => (text, fontSize, _uid, maxWidth) => nodeSize(text, fontSize, measure3, maxWidth);
-var close = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) <= TOL;
+var close = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) <= TOL2;
 function stable(v) {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
   if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
@@ -16060,576 +17392,6 @@ function healRefs(elements) {
   return out ?? elements;
 }
 
-// src/model/connector-tools.js
-var BINDING_GAP = 4;
-var TIDY_GAP = 8;
-var EPS = 1e-6;
-var num4 = (v) => Number.isFinite(v) ? v : 0;
-var fin2 = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
-var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
-var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
-var area = (el) => Math.abs(num4(el.width) * num4(el.height));
-function representative(unit2) {
-  let best = null;
-  for (const el of unit2?.elements ?? []) {
-    if (!isConnectable(el) || el.locked) continue;
-    if (!best || area(el) > area(best)) best = el;
-  }
-  return best;
-}
-function outlinePoint(el, toward, gap = 0) {
-  if (!el || !fin2(toward)) return null;
-  const c = centerOf(el);
-  const angle = num4(el.angle);
-  const t = angle ? rotatePoint(toward, c, -angle) : toward;
-  let dx = t[0] - c[0];
-  let dy = t[1] - c[1];
-  const len = Math.hypot(dx, dy);
-  if (len < EPS) {
-    dx = 1;
-    dy = 0;
-  } else {
-    dx /= len;
-    dy /= len;
-  }
-  const a = Math.abs(num4(el.width)) / 2;
-  const b = Math.abs(num4(el.height)) / 2;
-  let reach;
-  if (a < EPS || b < EPS) reach = 0;
-  else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
-  else if (el.type === "diamond") reach = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
-  else reach = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
-  if (!Number.isFinite(reach)) return null;
-  const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
-  const out = angle ? rotatePoint(local, c, angle) : local;
-  return fin2(out) ? out : null;
-}
-var SIDES = [
-  { side: "right", normal: [1, 0], fixed: [1, 0.5] },
-  { side: "bottom", normal: [0, 1], fixed: [0.5, 1] },
-  { side: "left", normal: [-1, 0], fixed: [0, 0.5] },
-  { side: "top", normal: [0, -1], fixed: [0.5, 0] }
-];
-var worldNormal = (el, normal) => {
-  const angle = num4(el.angle);
-  return angle ? rotatePoint(normal, [0, 0], angle) : normal;
-};
-function sidePoint(el, dir, gap = 0) {
-  let best = null;
-  for (const s of SIDES) {
-    const n = worldNormal(el, s.normal);
-    const score = n[0] * dir[0] + n[1] * dir[1];
-    if (!best || score > best.score) best = { ...s, n, score };
-  }
-  const c = centerOf(el);
-  const local = [num4(el.x) + best.fixed[0] * num4(el.width), num4(el.y) + best.fixed[1] * num4(el.height)];
-  const onEdge = num4(el.angle) ? rotatePoint(local, c, num4(el.angle)) : local;
-  return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
-}
-var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
-function fixedPointOf(el, point) {
-  const c = centerOf(el);
-  const p = num4(el.angle) ? rotatePoint(point, c, -num4(el.angle)) : point;
-  const w = Math.abs(num4(el.width)) || 1;
-  const h = Math.abs(num4(el.height)) || 1;
-  const clamp6 = (v) => Math.min(1, Math.max(0, v));
-  return [clamp6((p[0] - num4(el.x)) / w), clamp6((p[1] - num4(el.y)) / h)];
-}
-function headingAtPoint(el, point) {
-  const [fx, fy] = fixedPointOf(el, point);
-  const edges = [[fx, [-1, 0]], [1 - fx, [1, 0]], [fy, [0, -1]], [1 - fy, [0, 1]]];
-  edges.sort((p, q) => p[0] - q[0]);
-  return axisOf(worldNormal(el, edges[0][1]));
-}
-function orthogonalRoute(p0, ax0, p1, ax1) {
-  let pts;
-  if (ax0 === ax1) {
-    if (ax0 === "h") {
-      if (Math.abs(p0[1] - p1[1]) < 0.5) pts = [p0, [p1[0], p0[1]]];
-      else {
-        const mx = (p0[0] + p1[0]) / 2;
-        pts = [p0, [mx, p0[1]], [mx, p1[1]], p1];
-      }
-    } else if (Math.abs(p0[0] - p1[0]) < 0.5) pts = [p0, [p0[0], p1[1]]];
-    else {
-      const my = (p0[1] + p1[1]) / 2;
-      pts = [p0, [p0[0], my], [p1[0], my], p1];
-    }
-  } else {
-    pts = ax0 === "h" ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
-  }
-  const out = [];
-  for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > 0.01) out.push([p[0], p[1]]);
-  if (out.length < 2) out.push([p1[0], p1[1]]);
-  return out;
-}
-function styleOf(el) {
-  return {
-    strokeColor: el?.strokeColor || "#1e1e1e",
-    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num4(el?.strokeWidth) || 1),
-    strokeStyle: el?.strokeStyle || "solid",
-    roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
-    opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
-  };
-}
-var withBound = (el, arrowId) => [...el.boundElements ?? [], { id: arrowId, type: "arrow" }];
-function headsFor(mode) {
-  if (mode === "both") return { startArrowhead: "arrow", endArrowhead: "arrow" };
-  if (mode === "none") return { startArrowhead: null, endArrowhead: null };
-  return { startArrowhead: null, endArrowhead: "arrow" };
-}
-var ARROW_KINDS = /* @__PURE__ */ new Set(["straight", "curved", "elbow"]);
-function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {}) {
-  if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
-  const ca = centerOf(a);
-  const cb = centerOf(b);
-  if (!fin2(ca) || !fin2(cb)) return null;
-  const k = ARROW_KINDS.has(kind) ? kind : "straight";
-  const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
-  if (k === "elbow") {
-    const dx = cb[0] - ca[0];
-    const dy = cb[1] - ca[1];
-    const dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
-    const sa = sidePoint(a, dir, gap);
-    const sb = sidePoint(b, [-dir[0], -dir[1]], gap);
-    if (dist(sa.point, sb.point) < 1) return null;
-    const pts2 = orthogonalRoute(sa.point, axisOf(sa.normal), sb.point, axisOf(sb.normal));
-    return { points: pts2, startBinding: bind(a, sa.fixedPoint), endBinding: bind(b, sb.fixedPoint), elbowed: true, roundness: null };
-  }
-  const p0 = outlinePoint(a, cb, gap);
-  const p1 = outlinePoint(b, ca, gap);
-  if (!p0 || !p1) return null;
-  const len = dist(p0, p1);
-  const forward = (p1[0] - p0[0]) * (cb[0] - ca[0]) + (p1[1] - p0[1]) * (cb[1] - ca[1]);
-  if (len < 1 || forward <= 0) return null;
-  let pts = [p0, p1];
-  if (k === "curved") {
-    const bow = Math.min(60, len * 0.2);
-    const mid = [(p0[0] + p1[0]) / 2 + -(p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow];
-    pts = [p0, mid, p1];
-  }
-  return { points: pts, startBinding: bind(a), endBinding: bind(b), elbowed: false, roundness: k === "curved" ? { type: 2 } : null };
-}
-var elbowFlags = (on) => on ? { elbowed: true, roundness: null, fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : { elbowed: false };
-function buildConnection(a, b, { kind = "straight", heads = "end", gap = BINDING_GAP } = {}, newId) {
-  const geo = connectionGeometry(a, b, { kind, gap });
-  if (!geo) return null;
-  const patch = withAbsPoints({}, geo.points);
-  return newElement("arrow", {
-    ...styleOf(a),
-    ...patch,
-    points: patch.points,
-    startBinding: geo.startBinding,
-    endBinding: geo.endBinding,
-    ...headsFor(heads),
-    ...geo.elbowed ? elbowFlags(true) : { elbowed: false, roundness: geo.roundness },
-    frameId: a.frameId && a.frameId === b.frameId ? a.frameId : null
-  }, { newId });
-}
-function buildConnections(shapes, pairs, opts, newId) {
-  const arrows = [];
-  const bound = /* @__PURE__ */ new Map();
-  let skipped2 = 0;
-  for (const [i, j] of pairs) {
-    const arrow = buildConnection(shapes[i], shapes[j], opts, newId);
-    if (!arrow) {
-      skipped2 += 1;
-      continue;
-    }
-    arrows.push(arrow);
-    for (const s of [shapes[i], shapes[j]]) bound.set(s.id, withBound({ ...s, boundElements: bound.get(s.id) ?? s.boundElements }, arrow.id));
-  }
-  return { arrows, bound, skipped: skipped2 };
-}
-var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
-var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
-function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id22, i) => [id22, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id22) => rank.get(id22) ?? Infinity)) })).filter((it) => it.el);
-  const cx = (el) => centerOf(el)[0];
-  const cy = (el) => centerOf(el)[1];
-  if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
-  else if (order === "y") items.sort((p, q) => cy(p.el) - cy(q.el) || cx(p.el) - cx(q.el));
-  else if (items.some((it) => Number.isFinite(it.at))) items.sort((p, q) => p.at - q.at);
-  else items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
-  return items.map((it) => it.el);
-}
-function connectionPoint(text, groupId, newId) {
-  if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
-  const size = Math.max(2, num4(text.fontSize) / 2 || 10);
-  const lineH = num4(text.fontSize) * (num4(text.lineHeight) || 1.25);
-  const tc = centerOf(text);
-  const raw = [num4(text.x) - 10 - size / 2, num4(text.y) + lineH / 2];
-  const c = num4(text.angle) ? rotatePoint(raw, tc, num4(text.angle)) : raw;
-  if (!fin2(c)) return null;
-  const groupIds = [groupId, ...text.groupIds ?? []];
-  const bullet = newElement("ellipse", {
-    x: c[0] - size / 2,
-    y: c[1] - size / 2,
-    width: size,
-    height: size,
-    strokeColor: text.strokeColor || "#1e1e1e",
-    backgroundColor: text.strokeColor || "#1e1e1e",
-    fillStyle: "solid",
-    strokeWidth: 1,
-    opacity: Number.isFinite(text.opacity) ? text.opacity : 100,
-    groupIds,
-    frameId: text.frameId ?? null
-  }, { newId });
-  return { textPatch: { groupIds }, bullet };
-}
-var stripFixed = (b) => {
-  if (!b) return b ?? null;
-  const { fixedPoint: _f, ...rest } = b;
-  return rest;
-};
-var endpoints = (el) => {
-  const abs = absPoints(el);
-  return abs.length >= 2 && abs.every(fin2) ? abs : null;
-};
-function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
-  if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  const p0 = abs[0];
-  const p1 = abs[abs.length - 1];
-  const isArrow = el.type === "arrow";
-  const sShape = isArrow ? byId.get(el.startBinding?.elementId) : null;
-  const eShape = isArrow ? byId.get(el.endBinding?.elementId) : null;
-  const dominant = Math.abs(p1[0] - p0[0]) >= Math.abs(p1[1] - p0[1]) ? "h" : "v";
-  const ax0 = sShape ? headingAtPoint(sShape, p0) : dominant;
-  const ax1 = eShape ? headingAtPoint(eShape, p1) : dominant;
-  const pts = orthogonalRoute(p0, ax0, p1, ax1);
-  const patch = { ...withAbsPoints(el, pts), roundness: null };
-  if (!isArrow) return patch;
-  const bind = (b, shape, pt2) => b && shape ? { ...b, focus: 0, fixedPoint: fixedPointOf(shape, pt2) } : b ?? null;
-  return { ...patch, ...elbowFlags(true), startBinding: bind(el.startBinding, sShape, p0), endBinding: bind(el.endBinding, eShape, p1) };
-}
-function straightPatch(el) {
-  if (!el || el.type !== "arrow" && el.type !== "line") return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  if (abs.length === 2 && !el.elbowed && el.roundness == null) return null;
-  const patch = { ...withAbsPoints(el, [abs[0], abs[abs.length - 1]]), roundness: null };
-  if (el.type !== "arrow") return patch;
-  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
-}
-function curvedPatch(el) {
-  if (!el || el.type !== "arrow" && el.type !== "line") return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  let pts = abs;
-  if (abs.length === 2) {
-    const [p0, p1] = abs;
-    const len = dist(p0, p1);
-    if (len < 1) return null;
-    const bow = Math.min(60, len * 0.2);
-    pts = [p0, [(p0[0] + p1[0]) / 2 - (p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow], p1];
-  } else if (el.roundness && !el.elbowed) return null;
-  const patch = { ...withAbsPoints(el, pts), roundness: { type: 2 } };
-  if (el.type !== "arrow") return patch;
-  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
-}
-function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
-  if (!el || el.type !== "arrow" || el.elbowed || num4(el.angle)) return null;
-  const abs = endpoints(el);
-  if (!abs || !multi && abs.length !== 2) return null;
-  const n = abs.length;
-  const sShape = el.startBinding ? byId.get(el.startBinding.elementId) : null;
-  const eShape = el.endBinding ? byId.get(el.endBinding.elementId) : null;
-  const sOk = sShape && isConnectable(sShape);
-  const eOk = eShape && isConnectable(eShape);
-  if (!sOk && !eOk) return null;
-  const g = (b) => gap == null ? num4(b?.gap) : gap;
-  const next = abs.map((p) => [p[0], p[1]]);
-  const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
-  const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
-  if (sOk) {
-    const p = outlinePoint(sShape, sTarget, g(el.startBinding));
-    if (p) next[0] = p;
-  }
-  if (eOk) {
-    const p = outlinePoint(eShape, eTarget, g(el.endBinding));
-    if (p) next[n - 1] = p;
-  }
-  if (n === 2) {
-    const before = [abs[1][0] - abs[0][0], abs[1][1] - abs[0][1]];
-    const after = [next[1][0] - next[0][0], next[1][1] - next[0][1]];
-    if (Math.hypot(...after) < 1 || before[0] * after[0] + before[1] * after[1] < 0 && Math.hypot(...before) > 1) return null;
-  }
-  const moved = next.some((p, i) => Math.abs(p[0] - abs[i][0]) > 0.01 || Math.abs(p[1] - abs[i][1]) > 0.01);
-  const rebind = (b, ok) => b && ok ? { ...b, focus: 0, ...gap == null ? {} : { gap } } : b ?? null;
-  const startBinding = rebind(el.startBinding, sOk);
-  const endBinding = rebind(el.endBinding, eOk);
-  const bindChanged = (b, o) => (b?.focus ?? 0) !== (o?.focus ?? 0) || (b?.gap ?? 0) !== (o?.gap ?? 0);
-  if (!moved && !bindChanged(startBinding, el.startBinding) && !bindChanged(endBinding, el.endBinding)) return null;
-  return { ...withAbsPoints(el, next), startBinding, endBinding };
-}
-function cycleHeads(el) {
-  if (!el || el.type !== "arrow") return null;
-  const head = el.endArrowhead ?? el.startArrowhead ?? "arrow";
-  const s = !!el.startArrowhead;
-  const e = !!el.endArrowhead;
-  if (!s && e) return { startArrowhead: head, endArrowhead: head };
-  if (s && e) return { startArrowhead: head, endArrowhead: null };
-  if (s) return { startArrowhead: null, endArrowhead: null };
-  return { startArrowhead: null, endArrowhead: head };
-}
-function arrowLabelPosition(arrow, text) {
-  const abs = endpoints(arrow);
-  if (!abs) return null;
-  let total = 0;
-  for (let i = 1; i < abs.length; i += 1) total += dist(abs[i - 1], abs[i]);
-  let left = total / 2;
-  let at = abs[0];
-  for (let i = 1; i < abs.length; i += 1) {
-    const seg = dist(abs[i - 1], abs[i]);
-    if (left <= seg || i === abs.length - 1) {
-      const f = seg ? Math.min(1, left / seg) : 0;
-      at = [abs[i - 1][0] + (abs[i][0] - abs[i - 1][0]) * f, abs[i - 1][1] + (abs[i][1] - abs[i - 1][1]) * f];
-      break;
-    }
-    left -= seg;
-  }
-  const pos = { x: at[0] - num4(text.width) / 2, y: at[1] - num4(text.height) / 2 };
-  return fin2([pos.x, pos.y]) ? pos : null;
-}
-var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
-var innerWidth2 = (box) => {
-  const w = Math.abs(num4(box.width));
-  if (box.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
-  if (box.type === "diamond") return Math.max(10, w / 2 - 10);
-  return Math.max(10, w - 10);
-};
-function wrapLines3(text, maxWidth, measure3, fontSize) {
-  const out = [];
-  for (const para of String(text).split("\n")) {
-    let cur = "";
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      const trial = cur ? `${cur} ${word}` : word;
-      if (cur && measure3(trial, fontSize) > maxWidth) {
-        out.push(cur);
-        cur = word;
-      } else cur = trial;
-    }
-    out.push(cur);
-  }
-  return out;
-}
-function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, measure: measure3 }, newId) {
-  const dir = DIRECTIONS[direction];
-  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
-  const g = Math.max(0, gap);
-  const fontSrc = src.type === "text" ? src : srcText;
-  const fontSize = num4(fontSrc?.fontSize) || 20;
-  const fontFamily = fontSrc?.fontFamily ?? 5;
-  const lineHeight = num4(fontSrc?.lineHeight) || 1.25;
-  const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
-  const container = isContainer(src);
-  const style = styleOf(src);
-  let width = Math.abs(num4(src.width));
-  let height = Math.abs(num4(src.height));
-  if (src.type === "text") {
-    width = Math.max(120, width + 40);
-    height = Math.max(60, height + 24);
-  }
-  if (width < 1 || height < 1) return null;
-  const proto = { type: container ? src.type : "rectangle", width, height };
-  let lines = [];
-  let textW = 0;
-  let textH = 0;
-  if (String(text).trim()) {
-    lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
-    textW = Math.max(...lines.map((l) => num4(measure3(l, fontSize))));
-    textH = lines.length * fontSize * lineHeight;
-    if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
-    if (textH > height - 10) height = textH + 10;
-  }
-  const sc = centerOf(src);
-  const cx = sc[0] + dir[0] * (Math.abs(num4(src.width)) / 2 + g + width / 2);
-  const cy = sc[1] + dir[1] * (Math.abs(num4(src.height)) / 2 + g + height / 2);
-  const boxX = (dir[0] ? cx : sc[0]) - width / 2;
-  const boxY = (dir[1] ? cy : sc[1]) - height / 2;
-  const box = newElement(proto.type, {
-    ...style,
-    x: boxX,
-    y: boxY,
-    width,
-    height,
-    backgroundColor: container ? src.backgroundColor ?? "transparent" : "transparent",
-    fillStyle: container ? src.fillStyle ?? "solid" : "solid",
-    roundness: container ? src.roundness ?? null : { type: 3 },
-    frameId: src.frameId ?? null
-  }, { newId });
-  if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
-  const arrow = buildConnection(src, box, { kind: "straight", heads: "end", gap: BINDING_GAP }, newId);
-  if (!arrow) return null;
-  let textEl = null;
-  const boundRefs = [];
-  if (lines.length) {
-    textEl = newElement("text", {
-      x: 0,
-      y: 0,
-      width: textW,
-      height: textH,
-      text: lines.join("\n"),
-      originalText: String(text).trim(),
-      fontSize,
-      fontFamily,
-      strokeColor: textColor,
-      textAlign: "center",
-      verticalAlign: "middle",
-      containerId: box.id,
-      lineHeight,
-      frameId: box.frameId
-    }, { newId });
-    Object.assign(textEl, computeBoundTextPosition(box, textEl));
-    boundRefs.push({ id: textEl.id, type: "text" });
-  }
-  boundRefs.push({ id: arrow.id, type: "arrow" });
-  box.boundElements = boundRefs;
-  return { box, textEl, arrow, srcBound: withBound(src, arrow.id) };
-}
-function branchLines(parent, children, newId) {
-  const kids2 = (children || []).filter((k) => isConnectable(k) && k.id !== parent?.id);
-  if (!isConnectable(parent) || !kids2.length) return { error: "Select a parent and at least one more shape" };
-  const pb = elementBounds(parent);
-  const kb = kids2.map((k) => elementBounds(k));
-  const pc = centerOf(parent);
-  const mean = (i) => kids2.reduce((s, k) => s + centerOf(k)[i], 0) / kids2.length;
-  const dx = mean(0) - pc[0];
-  const dy = mean(1) - pc[1];
-  const down = dy > 0 && dy >= Math.abs(dx);
-  if (!down && dx <= 0) return { error: "Put the other shapes to the right of or below the first" };
-  const a = down ? 1 : 0;
-  const c = 1 - a;
-  const edgeEnd = pb[a + 2];
-  const nearest = Math.min(...kb.map((b) => b[a]));
-  if (nearest - edgeEnd < 16) return { error: "Leave some space between the first shape and the others" };
-  const trunk = edgeEnd + (nearest - edgeEnd) / 2;
-  const real = (along, across) => down ? [across, along] : [along, across];
-  const style = styleOf(parent);
-  const elements = [];
-  const bound = /* @__PURE__ */ new Map();
-  const bind = (shape, arrowId) => bound.set(shape.id, withBound({ ...shape, boundElements: bound.get(shape.id) ?? shape.boundElements }, arrowId));
-  const arrowFrom = (p0, p1, extra) => {
-    const patch = withAbsPoints({}, [p0, p1]);
-    return newElement("arrow", { ...style, ...patch, points: patch.points, elbowed: false, startArrowhead: null, endArrowhead: null, ...extra }, { newId });
-  };
-  const parentStart = outlinePoint(parent, real(trunk, pc[c]), BINDING_GAP);
-  if (!parentStart) return { error: "Could not place the branch" };
-  const lead = arrowFrom(parentStart, real(trunk, pc[c]), { endArrowhead: "dot", startBinding: { elementId: parent.id, focus: 0, gap: BINDING_GAP } });
-  elements.push(lead);
-  bind(parent, lead.id);
-  const crosses = [pc[c]];
-  for (const k of kids2) {
-    const kc = centerOf(k);
-    const from = real(trunk, kc[c]);
-    const end = outlinePoint(k, from, BINDING_GAP);
-    if (!end) continue;
-    const stub = arrowFrom(from, end, { endBinding: { elementId: k.id, focus: 0, gap: BINDING_GAP } });
-    elements.push(stub);
-    bind(k, stub.id);
-    crosses.push(kc[c]);
-  }
-  if (elements.length < 2) return { error: "Could not place the branch" };
-  const lo = Math.min(...crosses);
-  const hi = Math.max(...crosses);
-  if (hi - lo > 0.5) {
-    const patch = withAbsPoints({}, [real(trunk, lo), real(trunk, hi)]);
-    elements.push(newElement("line", { ...style, ...patch, points: patch.points }, { newId }));
-  }
-  return { elements, bound, direction: down ? "down" : "right" };
-}
-
-// src/model/arrow-follow.js
-var num5 = (v) => Number.isFinite(v) ? v : 0;
-var GEOM = ["x", "y", "width", "height", "angle"];
-var TOL2 = 1e-6;
-function reroute(el, byId, prev, sId, eId) {
-  const abs = absPoints(el);
-  if (abs.length < 2 || !abs.every(([px, py]) => Number.isFinite(px) && Number.isFinite(py))) return null;
-  const s = sId ? byId.get(sId) : null;
-  const e = eId ? byId.get(eId) : null;
-  const sOk = isConnectable(s);
-  const eOk = isConnectable(e);
-  if (abs.length === 2 && sOk && eOk && !num5(el.angle) && !num5(s.angle) && !num5(e.angle)) {
-    const routed = routeArrow(el, s, e);
-    if (routed) return routed;
-  }
-  const next = abs.map((p) => [...p]);
-  const shift = (target, index) => {
-    const old = prev.get(target.id);
-    if (!old) return;
-    const [ax, ay] = centerOf(target);
-    const [bx, by] = centerOf(old);
-    next[index][0] += ax - bx;
-    next[index][1] += ay - by;
-  };
-  if (sOk) shift(s, 0);
-  if (eOk) shift(e, next.length - 1);
-  if (next.every((p, i) => p[0] === abs[i][0] && p[1] === abs[i][1])) return null;
-  return withAbsPoints(el, next);
-}
-function followBound(before, after) {
-  if (!Array.isArray(before) || !Array.isArray(after) || before === after) return after;
-  const prev = /* @__PURE__ */ new Map();
-  for (const el of before) if (el) prev.set(el.id, el);
-  const byId = /* @__PURE__ */ new Map();
-  const deltas = /* @__PURE__ */ new Map();
-  for (const el of after) {
-    if (!el) continue;
-    byId.set(el.id, el);
-    if (el.isDeleted || el.type === "arrow") continue;
-    const old = prev.get(el.id);
-    if (!old || old === el) continue;
-    if (!GEOM.some((k) => Math.abs(num5(el[k]) - num5(old[k])) > TOL2)) continue;
-    const pure = Math.abs(num5(el.width) - num5(old.width)) <= TOL2 && Math.abs(num5(el.height) - num5(old.height)) <= TOL2 && Math.abs(num5(el.angle) - num5(old.angle)) <= TOL2;
-    deltas.set(el.id, { dx: num5(el.x) - num5(old.x), dy: num5(el.y) - num5(old.y), pure });
-  }
-  if (!deltas.size) return after;
-  const labels = /* @__PURE__ */ new Map();
-  for (const el of after) {
-    if (el && !el.isDeleted && el.type === "text" && el.containerId) {
-      const list2 = labels.get(el.containerId);
-      if (list2) list2.push(el);
-      else labels.set(el.containerId, [el]);
-    }
-  }
-  const patches = /* @__PURE__ */ new Map();
-  for (const el of after) {
-    if (!el || el.isDeleted || el.type !== "arrow") continue;
-    const sId = el.startBinding?.elementId;
-    const eId = el.endBinding?.elementId;
-    const sd = sId ? deltas.get(sId) : null;
-    const ed = eId ? deltas.get(eId) : null;
-    if (!sd && !ed) continue;
-    const old = prev.get(el.id);
-    if (old && old !== el && old.version !== el.version) continue;
-    const patch = reaimArrow(el, byId, { multi: true }) ?? (el.elbowed ? null : reroute(el, byId, prev, sId, eId));
-    if (patch) {
-      const arrow = bump2(el, patch);
-      patches.set(el.id, arrow);
-      for (const t of labels.get(el.id) ?? []) {
-        const pos = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num5(t.width), num5(t.height));
-        if (Number.isFinite(pos.x) && Number.isFinite(pos.y)) patches.set(t.id, bump2(t, pos));
-      }
-      continue;
-    }
-    const ends = [];
-    if (sId) ends.push(sd);
-    if (eId) ends.push(ed);
-    const first = ends[0];
-    if (!first || !first.pure) continue;
-    if (!ends.every((d) => d && d.pure && Math.abs(d.dx - first.dx) < TOL2 && Math.abs(d.dy - first.dy) < TOL2)) continue;
-    patches.set(el.id, translate(el, first.dx, first.dy));
-    for (const t of labels.get(el.id) ?? []) patches.set(t.id, translate(t, first.dx, first.dy));
-  }
-  if (!patches.size) return after;
-  return after.map((el) => el && patches.has(el.id) ? patches.get(el.id) : el);
-}
-
 // src/packs/env.js
 function createPackEnv({
   doc,
@@ -16742,7 +17504,7 @@ function createPackEnv({
   const scripted = () => !!script;
   const scriptedForm = (spec) => {
     const answer = script.queue.shift();
-    if (answer == null || typeof answer !== "object") return null;
+    if (answer == null || typeof answer !== "object" || Array.isArray(answer)) return null;
     const values = {};
     for (const f of spec.fields ?? []) {
       if (f.type === "checkbox") values[f.key] = !!f.value;
@@ -16790,7 +17552,7 @@ function createPackEnv({
         finish2(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands22, ctx: {}, zIndex: zIndex(), title, onClose: () => {
+        const handle = openList({ doc, commands: commands22, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => {
           setTimeout(() => finish2(chosen), 20);
         } });
         if (!handle) finish2(null);
@@ -17002,7 +17764,8 @@ function reverseArrow(el) {
     startBinding: el.endBinding ?? null,
     endBinding: el.startBinding ?? null,
     startArrowhead: el.endArrowhead ?? null,
-    endArrowhead: el.startArrowhead ?? null
+    endArrowhead: el.startArrowhead ?? null,
+    ...el.elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}
   };
 }
 
@@ -17050,9 +17813,9 @@ function roamRefOf(text) {
   if (m && m[1].trim()) return `[[${m[1].trim()}]]`;
   return null;
 }
-var uidOfRef = (ref) => BLOCK_REF.exec(String(ref ?? ""))?.[1] ?? null;
+var uidOfRef2 = (ref) => BLOCK_REF.exec(String(ref ?? ""))?.[1] ?? null;
 var pageTitleOfRef = (ref) => PAGE_REF.exec(String(ref ?? ""))?.[1] ?? null;
-function refOfElement(el) {
+function refOfElement2(el) {
   if (!el || el.isDeleted) return null;
   const embed = parseEmbedRef(el.customData?.plexus?.embed);
   if (embed && (embed.kind === "block" || embed.kind === "page")) return embed.ref;
@@ -17070,7 +17833,7 @@ function collectRefs(elements, selection) {
   for (const el of liveElements(selection)) {
     if (el.type === "text" && el.containerId) continue;
     const bound = boundTextOf(all, el);
-    const ref = refOfElement(el) ?? (bound ? refOfElement(bound) : null);
+    const ref = refOfElement2(el) ?? (bound ? refOfElement2(bound) : null);
     if (!ref) {
       if (!SKIP_MISSING.has(el.type)) missing += 1;
       continue;
@@ -17288,7 +18051,7 @@ function commands3(env) {
         let fresh2 = refs;
         if (typeof pd.boardsWith === "function") {
           fresh2 = refs.filter((row) => {
-            let uid = uidOfRef(row.ref);
+            let uid = uidOfRef2(row.ref);
             if (!uid) {
               try {
                 uid = env.host?.pageUidByTitle?.(pageTitleOfRef(row.ref)) ?? null;
@@ -17380,7 +18143,7 @@ function commands3(env) {
         const { refs } = collectRefs(env.all(editor.app), selection);
         const ref = refs[0]?.ref;
         if (!ref) return env.toast("Select a shape with a Roam link first");
-        let uid = uidOfRef(ref);
+        let uid = uidOfRef2(ref);
         if (!uid) {
           const title = pageTitleOfRef(ref);
           try {
@@ -17555,454 +18318,6 @@ function commandsWithCompass(commands22, compass) {
   return list2.filter((command) => command?.id !== "showInCompass");
 }
 
-// src/model/compass-tools.js
-var NEIGHBOUR_CAP = 24;
-var TRAIL_CAP = 20;
-var TEXT_REF_RE = /^(?:\[\[[^\][]+\]\]|\(\([A-Za-z0-9_-]{9}\)\))$/;
-var GAP5 = 60;
-var PAD_X3 = 16;
-var PAD_Y3 = 10;
-var FONT2 = 20;
-var LINE = 1.25;
-var BIND_GAP2 = 4;
-var num6 = (v, d = 0) => Number.isFinite(v) ? v : d;
-var usable = (ref) => ref && (ref.kind === "block" || ref.kind === "page") ? ref : null;
-function refOfElement2(el) {
-  if (!el || el.isDeleted) return null;
-  const embed = usable(parseEmbedRef(el.customData?.plexus?.embed));
-  if (embed) return embed;
-  if (typeof el.link === "string" && TEXT_REF_RE.test(el.link.trim())) {
-    const ref = usable(parseEmbedRef(el.link));
-    if (ref) return ref;
-  }
-  if (el.type === "text" && typeof el.text === "string" && TEXT_REF_RE.test(el.text.trim())) return usable(parseEmbedRef(el.text));
-  return null;
-}
-function resolveElementRef(el, elements) {
-  const own = refOfElement2(el);
-  if (own) return own;
-  if (!el || !Array.isArray(elements)) return null;
-  if (isTextEl(el)) return refOfElement2(containerOf(elements, el));
-  return refOfElement2(boundTextOf(elements, el));
-}
-function refKey(ref) {
-  return ref ? ref.kind === "block" ? `b:${ref.uid}` : `p:${ref.title}` : "";
-}
-function firstRef(selected, elements) {
-  for (const el of selected || []) {
-    const ref = resolveElementRef(el, elements);
-    if (ref) return { el, ref };
-  }
-  return null;
-}
-function uidOfRef2(ref, pageUid) {
-  if (!ref) return null;
-  if (ref.kind === "block") return ref.uid || null;
-  if (ref.kind !== "page" || typeof pageUid !== "function") return null;
-  try {
-    return pageUid(ref.title) || null;
-  } catch {
-    return null;
-  }
-}
-var FILTERS = Object.freeze([
-  { id: "all", label: "All" },
-  { id: "parent", label: "Parents" },
-  { id: "child", label: "Children" },
-  { id: "friend", label: "Friends" },
-  { id: "challenger", label: "Challengers" },
-  { id: "linked", label: "Linked" }
-]);
-var hasLooseEvidence = (node) => (node.evidence || []).some((e) => e?.kind === "link" || e?.kind === "mention");
-function nodeMatches(node, filter) {
-  if (!node) return false;
-  switch (filter) {
-    case "all":
-      return true;
-    case "parent":
-      return node.role === "parent";
-    case "child":
-      return node.role === "child";
-    case "friend":
-      return node.role === "friend" || node.role === "previous";
-    case "challenger":
-      return node.role === "challenger" || node.role === "next";
-    case "linked":
-      return node.role === "sibling" || node.zone === "siblings" || hasLooseEvidence(node);
-    default:
-      return false;
-  }
-}
-function neighbourNodes(hood, filter = "all") {
-  const centre = hood?.center?.uid;
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  for (const node of Array.isArray(hood?.nodes) ? hood.nodes : []) {
-    if (!node || typeof node.uid !== "string" || !node.uid || node.uid === centre || seen.has(node.uid)) continue;
-    if (typeof node.title !== "string" || !node.title.trim()) continue;
-    if (!nodeMatches(node, filter)) continue;
-    seen.add(node.uid);
-    out.push(node);
-  }
-  return out;
-}
-function trailEntries(trail, cap = TRAIL_CAP) {
-  const out = [];
-  for (const row of Array.isArray(trail) ? trail : []) {
-    const uid = typeof row?.uid === "string" ? row.uid : "";
-    const title = typeof row?.title === "string" && row.title.trim() ? row.title.trim() : uid;
-    if (!uid || !title) continue;
-    if (out.length && out[out.length - 1].uid === uid) continue;
-    out.push({ uid, title, kind: typeof row.kind === "string" ? row.kind : "page" });
-  }
-  return out.slice(Math.max(0, out.length - Math.max(0, cap)));
-}
-var linkOf = (entry) => entry.kind === "block" ? `((${entry.uid}))` : `[[${entry.title}]]`;
-function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
-  if (!Array.isArray(entries) || !entries.length) return [];
-  const mk = (type, props) => newElement(type, props, newId ? { newId } : void 0);
-  const width = (line) => {
-    const w = measure3 ? measure3(line, FONT2) : line.length * FONT2 * 0.6;
-    return Math.max(1, Math.ceil(num6(w, line.length * FONT2 * 0.6)));
-  };
-  const rows = entries.map((entry) => {
-    const lines = String(entry.title).split("\n");
-    const tw = Math.max(1, ...lines.map(width));
-    const th = Math.ceil(lines.length * FONT2 * LINE);
-    return { entry, text: lines.join("\n"), tw, th, w: tw + PAD_X3 * 2, h: th + PAD_Y3 * 2 };
-  });
-  const total = rows.reduce((s, r) => s + r.w, 0) + GAP5 * (rows.length - 1);
-  let x = num6(origin.x) - total / 2;
-  const cy = num6(origin.y);
-  const out = [];
-  const boxes = [];
-  for (const r of rows) {
-    const y = cy - r.h / 2;
-    const rect = mk("rectangle", { x, y, width: r.w, height: r.h, link: linkOf(r.entry), strokeWidth: 2, roughness: 1 });
-    const text = mk("text", {
-      x: x + PAD_X3,
-      y: y + PAD_Y3,
-      width: r.tw,
-      height: r.th,
-      text: r.text,
-      originalText: r.text,
-      fontSize: FONT2,
-      textAlign: "center",
-      verticalAlign: "middle",
-      containerId: rect.id
-    });
-    rect.boundElements = [{ id: text.id, type: "text" }];
-    boxes.push(rect);
-    out.push(rect, text);
-    x += r.w + GAP5;
-  }
-  for (let i = 0; i + 1 < boxes.length; i++) {
-    const a = boxes[i];
-    const b = boxes[i + 1];
-    const x0 = a.x + a.width + BIND_GAP2;
-    const x1 = b.x - BIND_GAP2;
-    const dx = Math.max(0, x1 - x0);
-    const arrow = mk("arrow", {
-      x: x0,
-      y: cy,
-      width: dx,
-      height: 0,
-      points: [[0, 0], [dx, 0]],
-      strokeWidth: 2,
-      roughness: 1,
-      startBinding: { elementId: a.id, focus: 0, gap: BIND_GAP2 },
-      endBinding: { elementId: b.id, focus: 0, gap: BIND_GAP2 }
-    });
-    a.boundElements.push({ id: arrow.id, type: "arrow" });
-    b.boundElements.push({ id: arrow.id, type: "arrow" });
-    out.push(arrow);
-  }
-  return out;
-}
-function isWritableRelation(name) {
-  if (typeof name !== "string") return false;
-  const clean2 = name.trim();
-  return !!clean2 && !/^BT_attr/i.test(clean2) && !clean2.includes("::") && !/[[\]\n]/.test(clean2);
-}
-function relationNames(ontology) {
-  const roles = ontology && typeof ontology.roles === "object" && ontology.roles ? ontology.roles : {};
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  const add = (name, role) => {
-    if (!isWritableRelation(name)) return;
-    const clean2 = name.trim();
-    const key = clean2.toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ id: clean2, label: role ? `${clean2} (${role})` : clean2 });
-  };
-  for (const [role, list2] of Object.entries(roles)) for (const name of Array.isArray(list2) ? list2 : []) add(name, role);
-  for (const pair of Array.isArray(ontology?.pairs) ? ontology.pairs : []) for (const name of Array.isArray(pair) ? pair : []) add(name, "");
-  return out;
-}
-function relationEnds(selected, elements) {
-  const sel = (selected || []).filter((el) => el && !el.isDeleted);
-  const live5 = liveElements(elements || []);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const arrow = sel.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
-  if (arrow) {
-    const a = byId.get(arrow.startBinding.elementId);
-    const b = byId.get(arrow.endBinding.elementId);
-    const ra = a && resolveElementRef(a, live5);
-    const rb = b && resolveElementRef(b, live5);
-    if (!ra || !rb || refKey(ra) === refKey(rb)) return null;
-    return { arrow, from: { el: a, ref: ra }, to: { el: b, ref: rb } };
-  }
-  const found = [];
-  const keys = /* @__PURE__ */ new Set();
-  for (const el of sel) {
-    if (el.type === "arrow") continue;
-    const ref = resolveElementRef(el, live5);
-    if (!ref) continue;
-    const key = refKey(ref);
-    if (keys.has(key)) continue;
-    keys.add(key);
-    const holder = isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el;
-    found.push({ el: holder, ref });
-  }
-  if (found.length !== 2) return null;
-  const [p, q] = found;
-  const left = num6(p.el.x) + num6(p.el.width) / 2 <= num6(q.el.x) + num6(q.el.width) / 2;
-  return left ? { arrow: null, from: p, to: q } : { arrow: null, from: q, to: p };
-}
-function relationStringsFor(block, name) {
-  const strings = [];
-  if (typeof block?.string === "string") strings.push(block.string);
-  const want = `${name}::`.toLowerCase();
-  for (const child of Array.isArray(block?.children) ? block.children : []) {
-    if (typeof child?.string === "string") strings.push(child.string);
-    if (typeof child?.string === "string" && child.string.trim().toLowerCase() === want) {
-      for (const grand of Array.isArray(child.children) ? child.children : []) if (typeof grand?.string === "string") strings.push(grand.string);
-    }
-  }
-  return strings;
-}
-function attributeChild(block, name) {
-  const want = `${name}::`.toLowerCase();
-  return (Array.isArray(block?.children) ? block.children : []).find((c) => typeof c?.string === "string" && c.uid && c.string.trim().toLowerCase() === want) || null;
-}
-function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = {}) {
-  const label = String(name ?? "").trim();
-  if (!arrow || arrow.type !== "arrow" || !label) return null;
-  const w = Math.max(1, Math.ceil(num6(measure3 ? measure3(label, FONT2) : label.length * FONT2 * 0.6, label.length * FONT2 * 0.6)));
-  const h = Math.ceil(FONT2 * LINE);
-  const live5 = liveElements(elements || []);
-  const current8 = live5.find((el) => el.id === arrow.id) || arrow;
-  const pts = Array.isArray(current8.points) && current8.points.length ? current8.points : [[0, 0]];
-  const mid = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[Math.floor(pts.length / 2)];
-  const cx = num6(current8.x) + num6(mid[0]);
-  const cy = num6(current8.y) + num6(mid[1]);
-  const place2 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
-  const existing = boundTextOf(live5, current8);
-  if (existing) {
-    return { changed: /* @__PURE__ */ new Map([[existing.id, bump2(existing, { ...place2, text: label, originalText: label })]]), added: [] };
-  }
-  const text = newElement("text", {
-    ...place2,
-    text: label,
-    originalText: label,
-    fontSize: FONT2,
-    textAlign: "center",
-    verticalAlign: "middle",
-    containerId: current8.id
-  }, newId ? { newId } : void 0);
-  const arrowNext = bump2(current8, { boundElements: [...current8.boundElements || [], { id: text.id, type: "text" }] });
-  return { changed: /* @__PURE__ */ new Map([[current8.id, arrowNext]]), added: [text] };
-}
-var CENTRE_GAP = 80;
-var CARD_GAP = 24;
-var PUSH_STEP = 40;
-var PUSH_MAX = 40;
-var ZONES = ["north", "south", "west", "east", "siblings"];
-function capNodes(hood, filter = "all", cap = NEIGHBOUR_CAP) {
-  const all = neighbourNodes(hood, filter);
-  const nodes = all.slice(0, Math.max(0, cap));
-  return { nodes, left: all.length - nodes.length };
-}
-function nodeRef(node) {
-  const link = cardLink(node);
-  return link ? usable(parseEmbedRef(link)) : null;
-}
-var holderOf = (el, byId) => isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el;
-function cardIndex(elements) {
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const out = /* @__PURE__ */ new Map();
-  for (const el of live5) {
-    if (el.type === "arrow" || el.type === "line" || isTextEl(el) && el.containerId && byId.has(el.containerId)) continue;
-    const key = refKey(resolveElementRef(el, live5));
-    if (key && !out.has(key)) out.set(key, el);
-  }
-  return out;
-}
-function areConnected(elements, aId, bId) {
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const idOf = (id22) => byId.has(id22) ? holderOf(byId.get(id22), byId).id : id22;
-  for (const el of live5) {
-    if (el.type !== "arrow" || !el.startBinding?.elementId || !el.endBinding?.elementId) continue;
-    const s = idOf(el.startBinding.elementId);
-    const e = idOf(el.endBinding.elementId);
-    if (s === aId && e === bId || s === bId && e === aId) return true;
-  }
-  return false;
-}
-function cardSize(title, measure3) {
-  const lines = String(title ?? "").split("\n");
-  const widest = Math.max(1, ...lines.map((line) => {
-    const fallback = line.length * FONT_SIZE * 0.6;
-    return Math.max(1, Math.ceil(num6(measure3 ? measure3(line, FONT_SIZE) : fallback, fallback)));
-  }));
-  const textHeight = Math.max(1, Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT3));
-  return { lines, textWidth: widest, textHeight, width: widest + PAD_X2 * 2, height: textHeight + PAD_Y2 * 2 };
-}
-function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, newId } = {}) {
-  const size = cardSize(node?.title, measure3);
-  const opts = newId ? { newId } : void 0;
-  const rect = newElement("rectangle", {
-    x: num6(x),
-    y: num6(y),
-    width: size.width,
-    height: size.height,
-    strokeWidth: 2,
-    roughness: 1,
-    fillStyle: "solid",
-    roundness: null,
-    backgroundColor: FILLS[Object.hasOwn(FILLS, zone) ? zone : "siblings"],
-    link: cardLink(node)
-  }, opts);
-  const body = size.lines.join("\n");
-  const text = newElement("text", {
-    x: num6(x) + (size.width - size.textWidth) / 2,
-    y: num6(y) + (size.height - size.textHeight) / 2,
-    width: size.textWidth,
-    height: size.textHeight,
-    text: body,
-    originalText: body,
-    fontSize: FONT_SIZE,
-    textAlign: "center",
-    verticalAlign: "middle",
-    containerId: rect.id,
-    lineHeight: LINE_HEIGHT3
-  }, opts);
-  rect.boundElements = [{ id: text.id, type: "text" }];
-  return { rect, text };
-}
-function singleCard(node, at, { measure: measure3, newId } = {}) {
-  const size = cardSize(node?.title, measure3);
-  const { rect, text } = cardElements({ node, zone: "center", x: num6(at?.x) - size.width / 2, y: num6(at?.y) - size.height / 2, measure: measure3, newId });
-  return [rect, text];
-}
-var boxOf = (el) => ({ x: num6(el.x), y: num6(el.y), width: Math.max(0, num6(el.width)), height: Math.max(0, num6(el.height)) });
-var overlaps2 = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-function layoutZone(items, zone, centre, push, right) {
-  const total = (key) => items.reduce((sum2, item) => sum2 + item[key], 0) + CARD_GAP * Math.max(0, items.length - 1);
-  const out = [];
-  if (zone === "north" || zone === "south") {
-    let x = centre.x + centre.width / 2 - total("width") / 2;
-    for (const item of items) {
-      const y2 = zone === "north" ? centre.y - CENTRE_GAP - push - item.height : centre.y + centre.height + CENTRE_GAP + push;
-      out.push({ x, y: y2, width: item.width, height: item.height });
-      x += item.width + CARD_GAP;
-    }
-    return out;
-  }
-  let y = centre.y + centre.height / 2 - total("height") / 2;
-  for (const item of items) {
-    const x = zone === "west" ? centre.x - CENTRE_GAP - push - item.width : right + CENTRE_GAP + push;
-    out.push({ x, y, width: item.width, height: item.height });
-    y += item.height + CARD_GAP;
-  }
-  return out;
-}
-function neighbourElements({ centre, nodes = [], elements = [], viewportCentre = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
-  const none = { changed: /* @__PURE__ */ new Map(), added: [], select: [], counts: { cards: 0, existing: 0, arrows: 0 } };
-  if (!centre?.node) return none;
-  const opts = newId ? { newId } : void 0;
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const index = cardIndex(live5);
-  const centreKey = refKey(nodeRef(centre.node));
-  const centreFound = centre.el ? holderOf(centre.el, byId) : centreKey ? index.get(centreKey) ?? null : null;
-  const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure: measure3, newId });
-  const centreCard = centreFound ?? madeCentre[0];
-  const centreBox = boxOf(centreCard);
-  const centreText = centreFound ? boundTextOf(live5, centreFound) : null;
-  const entries = /* @__PURE__ */ new Map();
-  const arrows = [];
-  const connect = (other, label) => {
-    const geom = arrowGeometry(centreBox, boxOf(other));
-    const arrow = newElement("arrow", {
-      x: geom.x,
-      y: geom.y,
-      width: geom.width,
-      height: geom.height,
-      points: geom.points,
-      strokeWidth: 2,
-      roughness: 1,
-      startBinding: { elementId: centreCard.id, focus: 0, gap: BIND_GAP },
-      endBinding: { elementId: other.id, focus: 0, gap: BIND_GAP }
-    }, opts);
-    const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure3, newId }) : null;
-    arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...labelled?.added ?? []);
-    for (const id22 of [centreCard.id, other.id]) entries.set(id22, [...entries.get(id22) ?? [], { id: arrow.id, type: "arrow" }]);
-  };
-  const planned = Object.fromEntries(ZONES.map((zone) => [zone, []]));
-  let existing = 0;
-  for (const node of Array.isArray(nodes) ? nodes : []) {
-    if (!node || typeof node.title !== "string" || !node.title.trim()) continue;
-    const key = refKey(nodeRef(node));
-    if (key && key === centreKey) continue;
-    const found = key ? index.get(key) : null;
-    if (found && found.id !== centreCard.id) {
-      existing += 1;
-      if (!found.locked && !areConnected(live5, centreCard.id, found.id)) connect(found, node.label);
-      continue;
-    }
-    planned[ZONES.includes(node.zone) ? node.zone : "siblings"].push({ node, ...cardSize(node.title, measure3) });
-  }
-  const obstacles = live5.filter((el) => el.type !== "arrow" && el.id !== centreCard.id && el.id !== centreText?.id).map(boxOf);
-  const cards = [];
-  let right = centreBox.x + centreBox.width;
-  for (const zone of ZONES) {
-    const items = planned[zone];
-    if (!items.length) continue;
-    let boxes = [];
-    for (let step = 0; step <= PUSH_MAX; step++) {
-      boxes = layoutZone(items, zone, centreBox, step * PUSH_STEP, zone === "siblings" ? right : centreBox.x + centreBox.width);
-      if (!boxes.some((box) => obstacles.some((o) => overlaps2(box, o)))) break;
-    }
-    if (zone === "east") right = Math.max(right, ...boxes.map((box) => box.x + box.width));
-    obstacles.push(...boxes);
-    items.forEach((item, i) => cards.push({ ...cardElements({ node: item.node, zone, x: boxes[i].x, y: boxes[i].y, measure: measure3, newId }), node: item.node }));
-  }
-  for (const card of cards) connect(card.rect, card.node.label);
-  const arrowCount = arrows.filter((el) => el.type === "arrow").length;
-  if (!cards.length && !arrowCount) return none;
-  const fresh2 = new Set([...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text])].map((el) => el.id));
-  const changed = /* @__PURE__ */ new Map();
-  for (const [id22, list2] of entries) {
-    if (fresh2.has(id22)) continue;
-    const el = id22 === centreCard.id ? centreCard : byId.get(id22);
-    if (el) changed.set(id22, bump2(el, { boundElements: [...el.boundElements || [], ...list2] }));
-  }
-  for (const el of [...madeCentre ?? [], ...cards.map((card) => card.rect)]) {
-    if (el.type === "rectangle") el.boundElements = [...el.boundElements || [], ...entries.get(el.id) ?? []];
-  }
-  const added = [...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text]), ...arrows];
-  return {
-    changed,
-    added,
-    select: cards.length ? cards.map((card) => card.rect.id) : [centreCard.id],
-    counts: { cards: cards.length, existing, arrows: arrowCount }
-  };
-}
-
 // src/packs/compass.js
 var id4 = "compass";
 var group4 = "Compass";
@@ -18019,7 +18334,7 @@ function commands4(env) {
     const sel = env.selected(editor.app, { groups: true });
     const hit = firstRef(sel, env.live(editor.app));
     if (hit) {
-      const uid2 = uidOfRef2(hit.ref, pageUid);
+      const uid2 = uidOfRef(hit.ref, pageUid);
       if (!uid2) {
         env.toast("Could not find that page");
         return null;
@@ -18132,8 +18447,8 @@ function commands4(env) {
     if (!editor) return;
     const ends = relationEnds(env.selected(editor.app, { groups: false }), env.all(editor.app));
     if (!ends) return env.toast("Select two cards, or an arrow between them");
-    const sourceUid = uidOfRef2(ends.from.ref, pageUid);
-    const destUid = uidOfRef2(ends.to.ref, pageUid);
+    const sourceUid = uidOfRef(ends.from.ref, pageUid);
+    const destUid = uidOfRef(ends.to.ref, pageUid);
     if (!sourceUid || !destUid || sourceUid === destUid) return env.toast("Could not find both pages");
     let ontology = null;
     try {
@@ -18599,183 +18914,14 @@ __export(frames_exports, {
   id: () => id6
 });
 
-// src/model/select-tools.js
-var MIN_ZOOM = 0.1;
-var MAX_ZOOM = 30;
-var num7 = (v, fallback) => Number.isFinite(v) ? v : fallback;
-var clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, num7(z, 1)));
-var pickable = (elements) => liveElements(elements).filter((el) => !el.locked && !(el.type === "text" && el.containerId));
-var PLURAL = {
-  rectangle: "Rectangles",
-  ellipse: "Ellipses",
-  diamond: "Diamonds",
-  arrow: "Arrows",
-  line: "Lines",
-  freedraw: "Drawings",
-  text: "Text",
-  image: "Images",
-  frame: "Frames",
-  magicframe: "Magic frames",
-  embeddable: "Embeds",
-  iframe: "Embeds"
-};
-var typeLabel = (type) => PLURAL[type] ?? `${String(type)}s`;
-function typeCounts(elements, scopeIds = null) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const el of pickable(elements)) {
-    if (scopeIds && !scopeIds.has(el.id)) continue;
-    counts.set(el.type, (counts.get(el.type) ?? 0) + 1);
-  }
-  return [...counts].map(([type, count]) => ({ type, count, label: `${typeLabel(type)} (${count})` })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
-}
-function idsOfType(elements, type, scopeIds = null) {
-  return pickable(elements).filter((el) => el.type === type && (!scopeIds || scopeIds.has(el.id))).map((el) => el.id);
-}
-var SIMILAR_PROPS = [
-  { key: "type", label: "Same type" },
-  { key: "stroke", label: "Same stroke colour" },
-  { key: "background", label: "Same background colour" },
-  { key: "strokeWidth", label: "Same stroke width" },
-  { key: "strokeStyle", label: "Same stroke style" },
-  { key: "fill", label: "Same fill pattern" },
-  { key: "fontSize", label: "Same font size" },
-  { key: "frame", label: "In the same frame" }
-];
-var DEFAULT_SIMILAR = ["type", "stroke", "background"];
-var colour = (v) => String(v ?? "").toLowerCase();
-var SAME = {
-  type: (a, b) => a.type === b.type,
-  stroke: (a, b) => colour(a.strokeColor) === colour(b.strokeColor),
-  background: (a, b) => colour(a.backgroundColor) === colour(b.backgroundColor),
-  strokeWidth: (a, b) => a.strokeWidth === b.strokeWidth,
-  strokeStyle: (a, b) => a.strokeStyle === b.strokeStyle,
-  fill: (a, b) => a.fillStyle === b.fillStyle,
-  fontSize: (a, b) => a.fontSize === b.fontSize,
-  frame: (a, b) => (a.frameId ?? null) === (b.frameId ?? null)
-};
-function similarIds(elements, ref, props = DEFAULT_SIMILAR, scopeIds = null) {
-  if (!ref) return [];
-  const checks = (props ?? []).map((p) => SAME[p]).filter(Boolean);
-  return pickable(elements).filter((el) => (!scopeIds || scopeIds.has(el.id)) && checks.every((fn) => fn(ref, el))).map((el) => el.id);
-}
-function invertIds(elements, selected) {
-  const sel = new Set(selected ?? []);
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  for (const id22 of [...sel]) {
-    const el = byId.get(id22);
-    if (el?.type === "text" && el.containerId) sel.add(el.containerId);
-  }
-  return pickable(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
-}
-var bindingIds2 = (el) => [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-function connectedIds(elements, startIds) {
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const arrows = live5.filter((el) => el.type === "arrow" || el.type === "line");
-  const seen = /* @__PURE__ */ new Set();
-  const queue = [];
-  const visit = (id22) => {
-    const el = byId.get(id22);
-    if (!el || seen.has(id22)) return;
-    if (el.type === "text" && el.containerId) return visit(el.containerId);
-    seen.add(id22);
-    queue.push(el);
-  };
-  for (const id22 of startIds ?? []) visit(id22);
-  while (queue.length) {
-    const el = queue.shift();
-    if (el.type === "arrow" || el.type === "line") bindingIds2(el).forEach(visit);
-    else for (const a of arrows) if (bindingIds2(a).includes(el.id)) visit(a.id);
-  }
-  return [...seen].filter((id22) => !byId.get(id22).locked);
-}
-function frameChildIds(elements, frameIds) {
-  const wanted = new Set(frameIds ?? []);
-  return pickable(elements).filter((el) => wanted.has(el.frameId)).map((el) => el.id);
-}
-function textIds(elements) {
-  const live5 = liveElements(elements);
-  const out = /* @__PURE__ */ new Set();
-  for (const el of live5) {
-    if (el.type !== "text" || el.locked) continue;
-    const container = el.containerId ? live5.find((c) => c.id === el.containerId) : null;
-    if (container) {
-      if (!container.locked) out.add(container.id);
-    } else out.add(el.id);
-  }
-  return [...out];
-}
-function fitView(bounds, canvas, padding = 40) {
-  const w = num7(canvas?.width, 0);
-  const h = num7(canvas?.height, 0);
-  if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].every(Number.isFinite) || w <= 0 || h <= 0) return null;
-  const pad2 = Math.max(0, num7(padding, 0));
-  const bw = Math.max(0, bounds.maxX - bounds.minX);
-  const bh = Math.max(0, bounds.maxY - bounds.minY);
-  const fits = [];
-  if (bw > 0) fits.push(Math.max(1, w - 2 * pad2) / bw);
-  if (bh > 0) fits.push(Math.max(1, h - 2 * pad2) / bh);
-  const zoom = clampZoom(fits.length ? Math.min(...fits) : 1);
-  const cx = (bounds.minX + bounds.maxX) / 2;
-  const cy = (bounds.minY + bounds.maxY) / 2;
-  return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
-}
-function boundsOf3(elements) {
-  const b = commonBounds(elements);
-  return b ? { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] } : null;
-}
-function zoomAboutCenter(state, newZoom) {
-  const old = clampZoom(state?.zoom?.value);
-  const zoom = clampZoom(newZoom);
-  const w = num7(state?.width, 0);
-  const h = num7(state?.height, 0);
-  const sx = num7(state?.scrollX, 0);
-  const sy = num7(state?.scrollY, 0);
-  const cx = w / 2 / old - sx;
-  const cy = h / 2 / old - sy;
-  return { zoom: { value: zoom }, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
-}
-function gridPatch({ size, step, show }) {
-  const s = Math.round(num7(size, 20));
-  const t = Math.round(num7(step, 5));
-  if (s < 1 || s > 1e3 || t < 1 || t > 50) return null;
-  return { gridSize: s, gridStep: t, gridModeEnabled: !!show };
-}
-function stylePatch(el) {
-  if (!el) return null;
-  const out = {
-    currentItemStrokeColor: el.strokeColor,
-    currentItemBackgroundColor: el.backgroundColor,
-    currentItemFillStyle: el.fillStyle,
-    currentItemStrokeWidth: el.strokeWidth,
-    currentItemStrokeStyle: el.strokeStyle,
-    currentItemRoughness: el.roughness,
-    currentItemOpacity: el.opacity
-  };
-  if (el.type === "text") {
-    out.currentItemFontFamily = el.fontFamily;
-    out.currentItemFontSize = el.fontSize;
-    out.currentItemTextAlign = el.textAlign;
-  } else if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse" || el.type === "line" || el.type === "arrow") {
-    out.currentItemRoundness = el.roundness ? "round" : "sharp";
-  }
-  if (el.type === "arrow") {
-    out.currentItemStartArrowhead = el.startArrowhead ?? null;
-    out.currentItemEndArrowhead = el.endArrowhead ?? null;
-  }
-  for (const k of Object.keys(out)) if (out[k] === void 0) delete out[k];
-  return out;
-}
-
 // src/model/frame-tools.js
 var collator2 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num8 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num9 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var isFrame = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 var nameOf = (el) => String(el?.name ?? "").trim();
 var liveFrames = (elements) => liveElements(elements).filter(isFrame);
-var byPosition = (a, b) => num8(a.y) - num8(b.y) || num8(a.x) - num8(b.x) || String(a.id).localeCompare(String(b.id));
-function readingOrder3(frames) {
+var byPosition = (a, b) => num9(a.y) - num9(b.y) || num9(a.x) - num9(b.x) || String(a.id).localeCompare(String(b.id));
+function readingOrder4(frames) {
   const list2 = (Array.isArray(frames) ? frames : []).filter(isFrame);
   if (!list2.length) return [];
   if (list2.every((f) => nameOf(f))) {
@@ -18783,8 +18929,8 @@ function readingOrder3(frames) {
   }
   const rows = [];
   for (const f of [...list2].sort(byPosition)) {
-    const top = num8(f.y);
-    const height = Math.max(0, num8(f.height));
+    const top = num9(f.y);
+    const height = Math.max(0, num9(f.height));
     const bottom = top + height;
     const row = rows.find((r) => {
       const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
@@ -18794,10 +18940,10 @@ function readingOrder3(frames) {
     if (row) row.items.push(f);
     else rows.push({ top, bottom, items: [f] });
   }
-  return rows.flatMap((r) => r.items.sort((a, b) => num8(a.x) - num8(b.x) || byPosition(a, b)));
+  return rows.flatMap((r) => r.items.sort((a, b) => num9(a.x) - num9(b.x) || byPosition(a, b)));
 }
 function frameChoices(frames) {
-  return readingOrder3(frames).map((frame2, i) => ({ id: frame2.id, label: nameOf(frame2) || `Frame ${i + 1}`, frame: frame2 }));
+  return readingOrder4(frames).map((frame2, i) => ({ id: frame2.id, label: nameOf(frame2) || `Frame ${i + 1}`, frame: frame2 }));
 }
 var childrenOf2 = (elements, frame2) => liveElements(elements).filter((el) => el.frameId === frame2.id && el.id !== frame2.id);
 function unitIds(elements, frame2) {
@@ -18807,8 +18953,8 @@ function unitIds(elements, frame2) {
 }
 var emptyFrames = (elements) => liveFrames(elements).filter((f) => !childrenOf2(elements, f).length);
 function viewCentre(state) {
-  const zoom = num8(state?.zoom?.value, 1) || 1;
-  return { x: num8(state?.width) / 2 / zoom - num8(state?.scrollX), y: num8(state?.height) / 2 / zoom - num8(state?.scrollY) };
+  const zoom = num9(state?.zoom?.value, 1) || 1;
+  return { x: num9(state?.width) / 2 / zoom - num9(state?.scrollX), y: num9(state?.height) / 2 / zoom - num9(state?.scrollY) };
 }
 function zoomPatch(frame2, state, margin = 48) {
   const [minX, minY, maxX, maxY] = elementBounds(frame2);
@@ -18828,7 +18974,7 @@ function stepFrame(ordered, start, dir) {
   return ordered[(at + (dir < 0 ? -1 : 1) + ordered.length) % ordered.length];
 }
 function numberedNames(ordered, prefix = "", start = 1) {
-  const first = Math.trunc(num8(start, 1));
+  const first = Math.trunc(num9(start, 1));
   const p = String(prefix ?? "").trim();
   return new Map(ordered.map((f, i) => [f.id, p ? `${p} ${first + i}` : `${first + i}`]));
 }
@@ -18843,14 +18989,14 @@ function renamePatches(elements, names) {
   return out;
 }
 function fitPatches(elements, frames, padding = 24) {
-  const pad2 = Math.max(0, num8(padding, 24));
+  const pad2 = Math.max(0, num9(padding, 24));
   const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
   const changed = /* @__PURE__ */ new Map();
   let skipped2 = 0;
   for (const f of frames) {
     const current8 = byId.get(f.id);
     if (!current8 || !isFrame(current8) || current8.locked) continue;
-    const box = boundsOf3([...unitIds(elements, current8)].map((id22) => byId.get(id22)).filter(Boolean));
+    const box = boundsOf2([...unitIds(elements, current8)].map((id22) => byId.get(id22)).filter(Boolean));
     if (!box) {
       skipped2 += 1;
       continue;
@@ -18866,18 +19012,18 @@ function fitPatches(elements, frames, padding = 24) {
 }
 function gridSlots(ordered, columns = 3, gap = 80) {
   if (!ordered.length) return /* @__PURE__ */ new Map();
-  const cols = Math.min(Math.max(1, Math.trunc(num8(columns, 3))), ordered.length);
-  const g = Math.max(0, num8(gap, 80));
+  const cols = Math.min(Math.max(1, Math.trunc(num9(columns, 3))), ordered.length);
+  const g = Math.max(0, num9(gap, 80));
   const colW = Array(cols).fill(0);
   const rowH = [];
   ordered.forEach((f, i) => {
     const c = i % cols;
     const r = Math.floor(i / cols);
-    colW[c] = Math.max(colW[c], Math.max(0, num8(f.width)));
-    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num8(f.height)));
+    colW[c] = Math.max(colW[c], Math.max(0, num9(f.width)));
+    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num9(f.height)));
   });
-  const x0 = Math.min(...ordered.map((f) => num8(f.x)));
-  const y0 = Math.min(...ordered.map((f) => num8(f.y)));
+  const x0 = Math.min(...ordered.map((f) => num9(f.x)));
+  const y0 = Math.min(...ordered.map((f) => num9(f.y)));
   const colX = colW.map((_, c) => x0 + colW.slice(0, c).reduce((s, w) => s + w + g, 0));
   const rowY = rowH.map((_, r) => y0 + rowH.slice(0, r).reduce((s, h) => s + h + g, 0));
   return new Map(ordered.map((f, i) => [f.id, { x: colX[i % cols], y: rowY[Math.floor(i / cols)] }]));
@@ -18889,8 +19035,8 @@ function tidyPatches(elements, ordered, columns = 3, gap = 80) {
   for (const f of ordered) {
     if (f.locked) continue;
     const slot = slots.get(f.id);
-    const dx = slot.x - num8(f.x);
-    const dy = slot.y - num8(f.y);
+    const dx = slot.x - num9(f.x);
+    const dy = slot.y - num9(f.y);
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx === 0 && dy === 0) continue;
     out.set(f.id, translate(f, dx, dy));
     for (const id22 of unitIds(elements, f)) {
@@ -18922,7 +19068,7 @@ function commands6(env) {
   const frames = (ed) => liveFrames(env.live(ed.app));
   const selectedFrames = (ed) => {
     const ids = idSet(ed.app);
-    return readingOrder3(frames(ed).filter((f) => ids.has(f.id)));
+    return readingOrder4(frames(ed).filter((f) => ids.has(f.id)));
   };
   const show = (ed, frame2) => {
     const patch = zoomPatch(frame2, stateOf(ed));
@@ -18934,7 +19080,7 @@ function commands6(env) {
   const step = (dir) => () => {
     const ed = env.need();
     if (!ed) return;
-    const ordered = readingOrder3(frames(ed));
+    const ordered = readingOrder4(frames(ed));
     if (!ordered.length) return noFrames();
     const next = stepFrame(ordered, stepStart(ordered, idSet(ed.app), stateOf(ed), dir), dir);
     if (next) show(ed, next);
@@ -18992,7 +19138,7 @@ function commands6(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
-        const all = readingOrder3(frames(ed));
+        const all = readingOrder4(frames(ed));
         if (!all.length) return noFrames();
         const chosen = selectedFrames(ed);
         const target = chosen.length >= 2 ? chosen : all;
@@ -19046,7 +19192,7 @@ function commands6(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
-        const all = readingOrder3(frames(ed));
+        const all = readingOrder4(frames(ed));
         if (!all.length) return noFrames();
         const chosen = selectedFrames(ed);
         const target = chosen.length >= 2 ? chosen : all;
@@ -19067,7 +19213,7 @@ function commands6(env) {
         last.set("tidy", { columns: Math.trunc(columns), gap });
         if (!tidyPatches(env.all(ed.app), target, columns, gap).size) return env.toast("The frames are already in place");
         const ids = new Set(target.map((f) => f.id));
-        env.apply(ed, "Frames in a grid", (current8) => replaceById(current8, tidyPatches(current8, readingOrder3(liveFrames(current8).filter((f) => ids.has(f.id))), columns, gap)), { select: [...ids] });
+        env.apply(ed, "Frames in a grid", (current8) => replaceById(current8, tidyPatches(current8, readingOrder4(liveFrames(current8).filter((f) => ids.has(f.id))), columns, gap)), { select: [...ids] });
       }
     },
     {
@@ -19969,11 +20115,11 @@ var PAD = 12;
 var HEADER_FILL = "#e9ecef";
 var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "#e3fafc", "#f8f9fa"];
 var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
-var num9 = (v, d) => Number.isFinite(v) ? v : d;
+var num10 = (v, d) => Number.isFinite(v) ? v : d;
 var sum = (arr) => arr.reduce((a, b) => a + b, 0);
 function wrapWords(text, size, maxW, measure3) {
   const lines = [];
-  const limit = Math.max(size, num9(maxW, 1e9));
+  const limit = Math.max(size, num10(maxW, 1e9));
   for (const para of String(text ?? "").split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
@@ -20116,8 +20262,8 @@ function makeKit({ measure: measure3, newId }) {
     backgroundColor: o.fill ?? "transparent"
   }, { newId }));
   const finish2 = (origin) => {
-    const ox = num9(origin?.x, 0);
-    const oy = num9(origin?.y, 0);
+    const ox = num10(origin?.x, 0);
+    const oy = num10(origin?.y, 0);
     if (ox || oy) {
       for (const el of els) {
         el.x += ox;
@@ -20536,8 +20682,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   for (const [id22, b] of fits) fits.set(id22, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box = commonBounds(elements);
-  const fx = num9(origin.x, 0);
-  const fy = num9(origin.y, 0);
+  const fx = num10(origin.x, 0);
+  const fy = num10(origin.y, 0);
   const dx = fx + FRAME_PAD2 - box[0];
   const dy = fy + FRAME_PAD2 - box[1];
   translateElements2(elements, dx, dy);
@@ -20555,8 +20701,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
 var buildFramework = (fw2, ctx) => buildFrameworkDetailed(fw2, ctx).elements;
 function placeFramework(elements, centre, size, gap = 80) {
   const live5 = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted);
-  const cx = num9(centre?.x, 0);
-  const cy = num9(centre?.y, 0);
+  const cx = num10(centre?.x, 0);
+  const cy = num10(centre?.y, 0);
   const x = cx - size.width / 2;
   const y = cy - size.height / 2;
   const all = commonBounds(live5);
@@ -20579,8 +20725,8 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   const body = lines.join("\n");
   const w = Math.max(...lines.map((l) => measure3(l, 16)));
   return newElement("text", {
-    x: num9(origin.x, 0) - w / 2,
-    y: num9(origin.y, 0) - lines.length * 16 * LH / 2,
+    x: num10(origin.x, 0) - w / 2,
+    y: num10(origin.y, 0) - lines.length * 16 * LH / 2,
     width: w,
     height: lines.length * 16 * LH,
     text: body,
@@ -21293,7 +21439,7 @@ function parseExpression(src) {
 function integerTicks(lo, hi, max = 12) {
   const a = Math.ceil(lo - 1e-9);
   const b = Math.floor(hi + 1e-9);
-  if (!(b >= a)) return [];
+  if (!(b >= a) || Math.abs(a) > 1e9 || Math.abs(b) > 1e9) return [];
   const count = (st) => Math.floor(b / st) - Math.ceil(a / st) + 1;
   let step = 1;
   search: for (let mag = 1; mag <= 1e9; mag *= 10) {
@@ -21303,7 +21449,9 @@ function integerTicks(lo, hi, max = 12) {
     }
   }
   const out = [];
-  for (let v = Math.ceil(a / step) * step; v <= b; v += step) if (v !== 0) out.push(v);
+  const last9 = Math.floor(b / step);
+  if (last9 - Math.ceil(a / step) + 1 > max * 2) return out;
+  for (let k = Math.ceil(a / step); k <= last9; k++) if (k !== 0) out.push(k * step);
   return out;
 }
 var CLIP_PX = 400;
@@ -21311,6 +21459,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   const fn = parseExpression(expression);
   if (![xFrom, xTo, xScale, yScale, samples].every(isNum2)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
+  if (Math.abs(xFrom) > 1e9 || Math.abs(xTo) > 1e9) throw new GenError("x values must be between -1,000,000,000 and 1,000,000,000");
   const xs = clamp2(xScale, 1, 1e3);
   const ys = clamp2(yScale, 1, 1e3);
   const n = clamp2(Math.trunc(samples), 20, 1e3);
@@ -21811,11 +21960,26 @@ __export(gestures_exports, {
 
 // src/model/hit-tools.js
 var live2 = (el) => !!el && !el.isDeleted;
-var num10 = (v) => Number.isFinite(v) ? v : 0;
+var num11 = (v) => Number.isFinite(v) ? v : 0;
 var isBoundText = (el) => el.type === "text" && !!el.containerId;
 var isLinearLike = (el) => el.type === "line" || el.type === "arrow" || el.type === "freedraw";
 var isTransparent = (el) => !el.backgroundColor || el.backgroundColor === "transparent";
-var centerPt = (el) => [num10(el.x) + num10(el.width) / 2, num10(el.y) + num10(el.height) / 2];
+function frameOf2(el) {
+  const x = num11(el.x);
+  const y = num11(el.y);
+  const pts = isLinearLike(el) && Array.isArray(el.points) ? el.points.filter((p) => Array.isArray(p) && p.length >= 2) : [];
+  let box = [x, y, x + num11(el.width), y + num11(el.height)];
+  if (pts.length) {
+    box = [
+      x + Math.min(...pts.map((p) => num11(p[0]))),
+      y + Math.min(...pts.map((p) => num11(p[1]))),
+      x + Math.max(...pts.map((p) => num11(p[0]))),
+      y + Math.max(...pts.map((p) => num11(p[1])))
+    ];
+  }
+  return { box, center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+}
+var centerPt = (el) => frameOf2(el).center;
 function rotate2([x, y], [cx, cy], angle) {
   if (!angle) return [x, y];
   const cos = Math.cos(angle);
@@ -21855,23 +22019,23 @@ function segmentsIntersect(a, b, c, d) {
   return false;
 }
 function boxCorners(el) {
-  const x = num10(el.x);
-  const y = num10(el.y);
-  const w = num10(el.width);
-  const h = num10(el.height);
+  const x = num11(el.x);
+  const y = num11(el.y);
+  const w = num11(el.width);
+  const h = num11(el.height);
   return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 }
 function diamondVerts(el) {
-  const x = num10(el.x);
-  const y = num10(el.y);
-  const w = num10(el.width);
-  const h = num10(el.height);
+  const x = num11(el.x);
+  const y = num11(el.y);
+  const w = num11(el.width);
+  const h = num11(el.height);
   return [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
 }
 function ellipsePoints(el, count = 16) {
   const [cx, cy] = centerPt(el);
-  const rx = num10(el.width) / 2;
-  const ry = num10(el.height) / 2;
+  const rx = num11(el.width) / 2;
+  const ry = num11(el.height) / 2;
   const out = [];
   for (let i = 0; i < count; i++) {
     const t = 2 * Math.PI * i / count;
@@ -21885,7 +22049,7 @@ var midpoints = (poly) => poly.map((p, i) => {
 });
 function linearPoints(el) {
   if (!Array.isArray(el.points) || !el.points.length) return boxCorners(el);
-  return el.points.map(([px, py]) => [num10(el.x) + num10(px), num10(el.y) + num10(py)]);
+  return el.points.map(([px, py]) => [num11(el.x) + num11(px), num11(el.y) + num11(py)]);
 }
 function rotatedRing(el) {
   let pts;
@@ -21897,13 +22061,13 @@ function rotatedRing(el) {
     closed = false;
   } else pts = boxCorners(el);
   const c = centerPt(el);
-  const angle = num10(el.angle);
+  const angle = num11(el.angle);
   return { pts: pts.map((p) => rotate2(p, c, angle)), closed };
 }
 function outlinePoints(el) {
   if (!el) return [];
   const c = centerPt(el);
-  const angle = num10(el.angle);
+  const angle = num11(el.angle);
   let pts;
   if (el.type === "ellipse") pts = ellipsePoints(el);
   else if (el.type === "diamond") {
@@ -21975,9 +22139,9 @@ function outlineDistance(el, p) {
 }
 function insideShape(el, p) {
   const c = centerPt(el);
-  const [lx, ly] = rotate2(p, c, -num10(el.angle));
-  const w = num10(el.width);
-  const h = num10(el.height);
+  const [lx, ly] = rotate2(p, c, -num11(el.angle));
+  const w = num11(el.width);
+  const h = num11(el.height);
   if (el.type === "ellipse") {
     if (w <= 0 || h <= 0) return false;
     return ((lx - c[0]) / (w / 2)) ** 2 + ((ly - c[1]) / (h / 2)) ** 2 <= 1;
@@ -21986,14 +22150,15 @@ function insideShape(el, p) {
     if (w <= 0 || h <= 0) return false;
     return Math.abs(lx - c[0]) / (w / 2) + Math.abs(ly - c[1]) / (h / 2) <= 1;
   }
-  return lx >= num10(el.x) && lx <= num10(el.x) + w && ly >= num10(el.y) && ly <= num10(el.y) + h;
+  return lx >= num11(el.x) && lx <= num11(el.x) + w && ly >= num11(el.y) && ly <= num11(el.y) + h;
 }
 function inBoundingBox(el, p, margin) {
-  const [lx, ly] = rotate2(p, centerPt(el), -num10(el.angle));
-  return lx >= num10(el.x) - margin && lx <= num10(el.x) + num10(el.width) + margin && ly >= num10(el.y) - margin && ly <= num10(el.y) + num10(el.height) + margin;
+  const { box, center } = frameOf2(el);
+  const [lx, ly] = rotate2(p, center, -num11(el.angle));
+  return lx >= box[0] - margin && lx <= box[2] + margin && ly >= box[1] - margin && ly <= box[3] + margin;
 }
 function strictHit(el, p, tolerance) {
-  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num10(el.strokeWidth) / 2;
+  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num11(el.strokeWidth) / 2;
   if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse") {
     if (!isTransparent(el) && insideShape(el, p)) return true;
     return outlineDistance(el, p) <= tolerance;
@@ -22042,12 +22207,12 @@ var MIN_ZOOM2 = 0.1;
 var MAX_ZOOM2 = 30;
 function zoomAtPoint(state, clientX, clientY, deltaY) {
   const zoom = (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
-  const scrollX = num10(state?.scrollX);
-  const scrollY = num10(state?.scrollY);
-  const left = num10(state?.offsetLeft);
-  const top = num10(state?.offsetTop);
+  const scrollX = num11(state?.scrollX);
+  const scrollY = num11(state?.scrollY);
+  const left = num11(state?.offsetLeft);
+  const top = num11(state?.offsetTop);
   if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return { zoom, scrollX, scrollY };
-  const next = Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, zoom * (1 - num10(deltaY) * 15e-4)));
+  const next = Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, zoom * (1 - num11(deltaY) * 15e-4)));
   const sceneX = (clientX - left) / zoom - scrollX;
   const sceneY = (clientY - top) / zoom - scrollY;
   return { zoom: next, scrollX: (clientX - left) / next - sceneX, scrollY: (clientY - top) / next - sceneY };
@@ -22197,6 +22362,10 @@ function toggleWheel(env) {
   env.toast("Wheel zooms: on");
 }
 async function runLasso(env, repeat) {
+  if (env.scripted()) {
+    env.toast("Lasso needs the pointer");
+    return;
+  }
   const ed = env.need();
   if (!ed) return;
   activeLasso?.cancel();
@@ -22221,7 +22390,7 @@ async function runLasso(env, repeat) {
 }
 var overlayOpen = (doc) => {
   try {
-    return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker");
+    return !!doc?.querySelector?.('.plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker, .plexus-focus-veil, .plexus-portal[role="dialog"]');
   } catch {
     return false;
   }
@@ -22286,7 +22455,14 @@ function setup(env) {
   let pending = null;
   let swallowP = false;
   const win = env.win ?? globalThis;
+  const dropOrphanLasso = () => {
+    if (activeLasso && !env.editor()) {
+      activeLasso.cancel();
+      activeLasso = null;
+    }
+  };
   const onDown = (e) => {
+    dropOrphanLasso();
     if (!onCanvas(e.target) || !e.altKey) {
       down = null;
       return;
@@ -22349,6 +22525,10 @@ function setup(env) {
     const inside2 = t === doc.body || t && typeof ed.el?.contains === "function" && ed.el.contains(t);
     if (!inside2) return null;
     if (textFocused(doc, t)) return null;
+    try {
+      if (t?.closest?.("button, a, [role='button']")) return null;
+    } catch {
+    }
     const st = ed.app?.state ?? {};
     if (st.editingTextElement || st.editingLinearElement) return null;
     if (st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return null;
@@ -22383,6 +22563,7 @@ function setup(env) {
     e.preventDefault();
   };
   const onKeyAll = (e) => {
+    dropOrphanLasso();
     onKey(e);
     onEscape(e);
     onEnter(e);
@@ -22424,7 +22605,7 @@ __export(images_exports, {
 var COPY_OFFSET = 24;
 var FRAME_PADDING = 16;
 var MAX_REPLACE_BYTES = 4 * 1024 * 1024;
-var num11 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var num12 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive = (v) => Number.isFinite(v) && v > 0;
 var isEditableImage = (el) => el?.type === "image" && !el.locked && !el.isDeleted;
 function naturalSizeOf(el, loaded) {
@@ -22434,8 +22615,8 @@ function naturalSizeOf(el, loaded) {
   return null;
 }
 function resizedAroundCentre(el, width, height) {
-  const cx = num11(el.x) + num11(el.width) / 2;
-  const cy = num11(el.y) + num11(el.height) / 2;
+  const cx = num12(el.x) + num12(el.width) / 2;
+  const cy = num12(el.y) + num12(el.height) / 2;
   return { x: cx - width / 2, y: cy - height / 2, width, height };
 }
 function originalSizePatch(el, loaded) {
@@ -22445,7 +22626,7 @@ function originalSizePatch(el, loaded) {
 }
 function restoreRatioPatch(el, loaded) {
   const nat = naturalSizeOf(el, loaded);
-  const width = num11(el?.width);
+  const width = num12(el?.width);
   if (!nat || !positive(width)) return null;
   return resizedAroundCentre(el, width, width * nat.height / nat.width);
 }
@@ -22454,8 +22635,8 @@ function duplicateImage(el, { id: id22, fileId, now = Date.now(), seed = Math.fl
     ...el,
     id: id22,
     fileId,
-    x: num11(el.x) + COPY_OFFSET,
-    y: num11(el.y) + COPY_OFFSET,
+    x: num12(el.x) + COPY_OFFSET,
+    y: num12(el.y) + COPY_OFFSET,
     boundElements: null,
     isDeleted: false,
     version: 1,
@@ -22466,21 +22647,21 @@ function duplicateImage(el, { id: id22, fileId, now = Date.now(), seed = Math.fl
   };
 }
 function fitIntoFramePatch(el, frame2, padding = FRAME_PADDING) {
-  const w = num11(el?.width);
-  const h = num11(el?.height);
-  const availW = num11(frame2?.width) - padding * 2;
-  const availH = num11(frame2?.height) - padding * 2;
+  const w = num12(el?.width);
+  const h = num12(el?.height);
+  const availW = num12(frame2?.width) - padding * 2;
+  const availH = num12(frame2?.height) - padding * 2;
   if (!positive(w) || !positive(h) || !positive(availW) || !positive(availH)) return null;
-  const cos = Math.abs(Math.cos(num11(el.angle)));
-  const sin = Math.abs(Math.sin(num11(el.angle)));
+  const cos = Math.abs(Math.cos(num12(el.angle)));
+  const sin = Math.abs(Math.sin(num12(el.angle)));
   const boxW = w * cos + h * sin;
   const boxH = w * sin + h * cos;
   if (!positive(boxW) || !positive(boxH)) return null;
   const scale = Math.min(availW / boxW, availH / boxH);
   const width = w * scale;
   const height = h * scale;
-  const cx = num11(frame2.x) + num11(frame2.width) / 2;
-  const cy = num11(frame2.y) + num11(frame2.height) / 2;
+  const cx = num12(frame2.x) + num12(frame2.width) / 2;
+  const cy = num12(frame2.y) + num12(frame2.height) / 2;
   return { x: cx - width / 2, y: cy - height / 2, width, height };
 }
 function replacePatch(el, { fileId, width, height }) {
@@ -22869,16 +23050,20 @@ var nameOf2 = (elements) => {
   return t ? t.text.replace(/\s+/g, " ").trim().slice(0, NAME_LIMIT).trim() : "";
 };
 function cloneElements(elements, { newId = randomId2, now = Date.now() } = {}) {
-  const idMap2 = new Map(elements.map((el) => [el.id, String(newId())]));
+  const fresh2 = elements.map(() => String(newId()));
+  const idMap2 = /* @__PURE__ */ new Map();
+  elements.forEach((el, i) => {
+    if (!idMap2.has(el.id)) idMap2.set(el.id, fresh2[i]);
+  });
   const groupMap = /* @__PURE__ */ new Map();
   const mapGroup = (g) => {
     if (!groupMap.has(g)) groupMap.set(g, String(newId()));
     return groupMap.get(g);
   };
   const binding = (b) => b && idMap2.has(b.elementId) ? { ...b, elementId: idMap2.get(b.elementId) } : null;
-  return elements.map((el) => {
+  return elements.map((el, i) => {
     const copy2 = JSON.parse(JSON.stringify(el));
-    copy2.id = idMap2.get(el.id);
+    copy2.id = fresh2[i];
     copy2.frameId = null;
     copy2.isDeleted = false;
     copy2.locked = false;
@@ -22918,7 +23103,14 @@ function libraryItems(elements, selectedIds, { newId = randomId2, now = Date.now
 function libraryFile(items, { source = "plexus" } = {}) {
   return JSON.stringify({ type: LIBRARY_TYPE, version: 2, source: String(source), libraryItems: items });
 }
-var validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite2(el.x) && finite2(el.y);
+var validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite2(el.x) && finite2(el.y) && (el.width === void 0 || finite2(el.width)) && (el.height === void 0 || finite2(el.height));
+var SAFE_LINK = /* @__PURE__ */ new Set(["page", "block", "url"]);
+function sanitizeElement(el) {
+  const out = {};
+  for (const key of Object.keys(el)) if (key !== "__proto__") out[key] = el[key];
+  if (out.link != null && !SAFE_LINK.has(classifyLink(out.link)?.kind)) out.link = null;
+  return out;
+}
 function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
   if (typeof text !== "string" || !text.trim()) return { items: [], error: "The file is empty" };
   if (text.length > MAX_BYTES) return { items: [], error: "The library file is too large (5 MB limit)" };
@@ -22938,7 +23130,7 @@ function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
   for (const entry of raw) {
     const list2 = Array.isArray(entry) ? entry : Array.isArray(entry?.elements) ? entry.elements : null;
     if (!list2) continue;
-    const elements = list2.filter(validElement);
+    const elements = list2.filter(validElement).map(sanitizeElement);
     if (!elements.length) continue;
     let id22 = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
     if (seen.has(id22)) id22 = String(newId());
@@ -23126,6 +23318,10 @@ function commands11(env) {
         });
         if (!values) return;
         const name = fileName(values.name);
+        if (env.scripted()) {
+          env.toast(`Would save ${plural3(got.items.length, "shape")} as ${name}.excalidrawlib`);
+          return;
+        }
         last3.set("save", name);
         const ok = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(got.items, { source: "plexus" }));
         if (ok === false) {
@@ -23938,161 +24134,6 @@ __export(links_exports, {
   group: () => group13,
   id: () => id13
 });
-
-// src/model/link-tools.js
-var LIST_CAP2 = 200;
-var TITLE_MAX = 300;
-var TEXT_CUT = 60;
-var CARRIERS = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "embeddable", "iframe", "frame", "magicframe"]);
-var UID_RE3 = /^[A-Za-z0-9_-]{9,10}$/;
-var num12 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
-var canCarry = (el) => !!el && !el.isDeleted && (CARRIERS.has(el.type) || el.type === "text" && !el.containerId);
-var hasLink = (el) => typeof el?.link === "string" && el.link.trim() !== "";
-function targetsOf(elements, selection) {
-  const all = Array.isArray(elements) ? elements : [];
-  const targets = [];
-  let locked = 0;
-  const seen = /* @__PURE__ */ new Set();
-  for (const picked of liveElements(selection)) {
-    const el = picked.type === "text" && picked.containerId ? containerOf(all, picked) : picked;
-    if (!el || seen.has(el.id) || !canCarry(el)) continue;
-    seen.add(el.id);
-    if (el.locked) {
-      locked += 1;
-      continue;
-    }
-    targets.push(el);
-  }
-  return { targets, locked };
-}
-function readableTargets(elements, selection) {
-  const all = Array.isArray(elements) ? elements : [];
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const picked of liveElements(selection)) {
-    const el = picked.type === "text" && picked.containerId ? containerOf(all, picked) : picked;
-    if (!el || seen.has(el.id) || !canCarry(el)) continue;
-    seen.add(el.id);
-    out.push(el);
-  }
-  return out;
-}
-var cut2 = (value, max = TEXT_CUT) => [...String(value ?? "").replace(/\s+/g, " ").trim()].slice(0, max).join("");
-function textOfShape(elements, el) {
-  if (!el) return "";
-  if (el.type === "text") return cut2(el.originalText ?? el.text);
-  const bound = boundTextOf(Array.isArray(elements) ? elements : [], el);
-  return bound ? cut2(bound.originalText ?? bound.text) : "";
-}
-function normalisePage(text) {
-  let t = String(text ?? "").trim();
-  const wrapped = /^\[\[([\s\S]*)\]\]$/.exec(t);
-  if (wrapped) t = wrapped[1].trim();
-  t = t.replace(/\s+/g, " ");
-  if (!t || t.length > TITLE_MAX || /[[\]]/.test(t)) return null;
-  return { title: t, link: `[[${t}]]` };
-}
-function normaliseBlock(text) {
-  const t = String(text ?? "").trim();
-  const wrapped = /^\(\(([^()]*)\)\)$/.exec(t);
-  const uid = wrapped ? wrapped[1].trim() : t;
-  if (!UID_RE3.test(uid)) return null;
-  return { uid, link: `((${uid}))` };
-}
-function normaliseUrl(text) {
-  const t = String(text ?? "").trim();
-  if (!t || /\s/.test(t)) return null;
-  let url;
-  try {
-    url = new URL(t);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  if (!url.hostname) return null;
-  return { url: url.href, link: url.href };
-}
-function classifyLink(link) {
-  if (typeof link !== "string" || !link.trim()) return null;
-  const t = link.trim();
-  const page = /^\[\[([^[\]]+)\]\]$/.exec(t);
-  if (page && page[1].trim()) return { kind: "page", title: page[1].trim(), ref: `[[${page[1].trim()}]]` };
-  const block = normaliseBlock(t);
-  if (block && t.startsWith("((")) return { kind: "block", uid: block.uid, ref: block.link };
-  const url = normaliseUrl(t);
-  if (url) return { kind: "url", url: url.url, ref: t };
-  return { kind: "other", ref: t };
-}
-function referenceOf(elements, el) {
-  const own = classifyLink(el?.link);
-  if (own) return own;
-  const ref = resolveElementRef(el, Array.isArray(elements) ? elements : []);
-  if (!ref) return null;
-  return ref.kind === "block" ? { kind: "block", uid: ref.uid, ref: ref.ref } : { kind: "page", title: ref.title, ref: ref.ref };
-}
-function firstReference(elements, targets) {
-  for (const el of targets ?? []) {
-    const ref = referenceOf(elements, el);
-    if (ref) return { el, ref };
-  }
-  return null;
-}
-function referenceLines(elements, targets) {
-  const out = [];
-  for (const el of targets ?? []) {
-    const ref = referenceOf(elements, el);
-    if (ref && !out.includes(ref.ref)) out.push(ref.ref);
-  }
-  return out;
-}
-function linkPatches(elements, ids, link) {
-  const want = new Set(ids);
-  const out = /* @__PURE__ */ new Map();
-  const value = link == null ? null : String(link);
-  for (const el of Array.isArray(elements) ? elements : []) {
-    if (!el || el.isDeleted || el.locked || !want.has(el.id) || !canCarry(el)) continue;
-    if ((el.link ?? null) === value) continue;
-    out.set(el.id, bump2(el, { link: value }));
-  }
-  return out;
-}
-function carriersByLink(elements, linked) {
-  return liveElements(elements).filter((el) => {
-    if (el.locked || !canCarry(el)) return false;
-    if (hasLink(el)) return linked;
-    return !linked && !isFrameLike3(el);
-  });
-}
-var readingOrder4 = (a, b) => num12(a.y) - num12(b.y) || num12(a.x) - num12(b.x) || String(a.id).localeCompare(String(b.id));
-function listRows(elements) {
-  const rows = [];
-  for (const el of liveElements(elements).filter((e) => !e.locked && canCarry(e) && hasLink(e)).sort(readingOrder4)) {
-    const ref = classifyLink(el.link);
-    const text = textOfShape(elements, el);
-    rows.push({ id: el.id, label: text && text !== ref.ref ? `${ref.ref} · ${text}` : ref.ref, el });
-    if (rows.length >= LIST_CAP2) break;
-  }
-  return rows;
-}
-function revealPatch(el, state, margin = 80) {
-  const w = num12(el?.width);
-  const h = num12(el?.height);
-  const x = num12(el?.x);
-  const y = num12(el?.y);
-  const view2 = fitView({ minX: x, minY: y, maxX: x + Math.abs(w), maxY: y + Math.abs(h) }, state, margin);
-  if (!view2 || ![view2.zoom, view2.scrollX, view2.scrollY].every(Number.isFinite)) return null;
-  const current8 = num12(state?.zoom?.value, 1) || 1;
-  if (view2.zoom <= current8) return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  return {
-    zoom: { value: current8 },
-    scrollX: num12(state?.width) / 2 / current8 - cx,
-    scrollY: num12(state?.height) / 2 / current8 - cy
-  };
-}
-
-// src/packs/links.js
 var id13 = "links";
 var group13 = "Links";
 var last5 = /* @__PURE__ */ new Map();
@@ -24942,7 +24983,7 @@ var states = /* @__PURE__ */ new WeakMap();
 var stateFor = (env) => {
   let st = states.get(env);
   if (!st) {
-    st = { stash: null, current: null, previous: null };
+    st = { stash: null, stashUid: null, current: null, previous: null };
     states.set(env, st);
   }
   return st;
@@ -24959,8 +25000,9 @@ function setup2(env) {
     } catch {
     }
     if (!editor?.app || editor.app.state?.activeTool?.type === "freedraw") return;
-    env.setAppState(editor, st.stash);
+    if (!st.stashUid || editor.drawingUid === st.stashUid) env.setAppState(editor, st.stash);
     st.stash = null;
+    st.stashUid = null;
     st.current = null;
   };
   const onEvent = () => {
@@ -25005,8 +25047,10 @@ function commands16(env, deps = {}) {
   };
   const items = () => allPens(custom).map((p) => ({ id: p.id, label: p.label }));
   const use = (editor, preset) => {
-    const stash = st.stash ?? takeStash(editor.app?.state);
+    const same3 = st.stash && (!st.stashUid || st.stashUid === editor.drawingUid);
+    const stash = same3 ? st.stash : takeStash(editor.app?.state);
     if (!env.setAppState(editor, appStatePatch(preset, stash))) return env.toast("Could not change the pen");
+    if (!same3) st.stashUid = editor.drawingUid ?? null;
     st.stash = stash;
     try {
       editor.app?.setActiveTool?.({ type: "freedraw" });
@@ -26140,7 +26184,7 @@ function decodeEntities(s) {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
       return Number.isFinite(code) && code >= 0 && code <= 1114111 ? String.fromCodePoint(code) : m;
     }
-    return ENTITIES[body.toLowerCase()] ?? m;
+    return Object.hasOwn(ENTITIES, body.toLowerCase()) ? ENTITIES[body.toLowerCase()] : m;
   });
 }
 var NAME = /[A-Za-z_:][-A-Za-z0-9_:.]*/y;
@@ -26553,7 +26597,7 @@ function parseColor3(str) {
     const rest = s.slice(s.indexOf(")") + 1).trim();
     return { url: true, fallback: rest ? parseColor3(rest) : null };
   }
-  if (NAMED[low]) return { color: NAMED[low], alpha: 1 };
+  if (Object.hasOwn(NAMED, low)) return { color: NAMED[low], alpha: 1 };
   let m = /^#([0-9a-f]{3,8})$/i.exec(s);
   if (m) {
     let h = m[1];
@@ -26591,6 +26635,7 @@ function parseStyle(str) {
 // src/model/svg-to-elements.js
 var DEFAULT_COLOR2 = "#1e1e1e";
 var MAX_ELEMENTS2 = 1500;
+var MAX_VISITS = 25e3;
 var MAX_POINTS2 = 6e4;
 var MAX_INPUT = 2e6;
 var TOLERANCE = 0.25;
@@ -26728,6 +26773,10 @@ function lineDist([px, py], [ax, ay], [bx, by]) {
   return Math.abs((px - ax) * dy - (py - ay) * dx) / len;
 }
 function flattenCubic(p0, p1, p2, p3, tol, out, depth = 0) {
+  if (![p0, p1, p2, p3].every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))) {
+    out.push(p3);
+    return;
+  }
   if (depth >= 18 || Math.max(lineDist(p1, p0, p3), lineDist(p2, p0, p3)) <= tol) {
     out.push(p3);
     return;
@@ -26821,7 +26870,14 @@ function collect(root) {
       if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num16("cx"), cy: num16("cy"), rx, ry, m, style });
     }
   };
+  let visits = 0;
+  let overflow = false;
   const walk2 = (node, m, parentStyle, depth) => {
+    if (overflow) return;
+    if (++visits > MAX_VISITS || items.length > MAX_ELEMENTS2 * 4) {
+      overflow = true;
+      return;
+    }
     if (depth > 64) return;
     const name = localName(node.name);
     if (SILENT.has(name)) return;
@@ -26867,6 +26923,7 @@ function collect(root) {
   const rootStyle = inherit(ROOT_STYLE, root);
   const rootM = parseTransform(root.attrs.transform).matrix;
   for (const c of root.children) walk2(c, rootM, rootStyle, 1);
+  if (overflow) return { error: `This SVG is too detailed to import (over ${MAX_ELEMENTS2.toLocaleString("en-US")} shapes)` };
   return { items, skipped: stats.skipped };
 }
 function paintOf(value, current8, stats) {
@@ -26924,7 +26981,7 @@ function boundsOf6(items) {
   for (const sps of all) for (const sp of sps) for (const p of flattenSubpath(sp, tol, Infinity)) grow(b, p);
   return b;
 }
-function frameOf2(root, items) {
+function frameOf3(root, items) {
   const vb = viewBoxOf(root);
   const w = parseLength(root.attrs.width, null), h = parseLength(root.attrs.height, null);
   if (vb) {
@@ -26952,12 +27009,14 @@ function svgToElements(source, opts = {}) {
   const parsed = parseXml(text);
   if (parsed.error) return { error: `Not a readable SVG: ${parsed.error}` };
   const root = parsed.root;
-  const { items, skipped: skipped2 } = collect(root);
+  const collected = collect(root);
+  if (collected.error) return { error: collected.error };
+  const { items, skipped: skipped2 } = collected;
   const stats = { skipped: skipped2 };
   const current8 = opts.currentColor || DEFAULT_COLOR2;
   const title = root.children.find((c) => localName(c.name) === "title")?.text?.trim() || null;
   if (!items.length) return { error: "The SVG has no shapes Plexus can import" };
-  const frame2 = frameOf2(root, items);
+  const frame2 = frameOf3(root, items);
   if (!frame2) return { error: "The SVG has no shapes Plexus can import" };
   let fit2;
   const box = opts.box;
@@ -27004,7 +27063,13 @@ function svgToElements(source, opts = {}) {
       el.y = round(el.y + ny - c[1]);
       el.angle = angle;
     }
+    const vals = [el.x, el.y, el.width, el.height, ...el.points ? el.points.flat() : []];
+    if (!vals.every(Number.isFinite)) {
+      stats.skipped++;
+      return false;
+    }
     elements.push(el);
+    return true;
   };
   for (const it of items) {
     const st = resolveStyle(it.style, current8, stats);
@@ -27966,6 +28031,7 @@ function innerWidthOf(c) {
   return Math.max(1, v);
 }
 function placeBound(container, text) {
+  if (container.type === "arrow" && Array.isArray(container.points) && container.points.length) return arrowLabelRect(container, text.width, text.height);
   const pos = repositionBoundText(container, text);
   if (!container.angle) return pos;
   const [ccx, ccy] = centerOf(container);
@@ -27973,6 +28039,7 @@ function placeBound(container, text) {
   return { x: rx - text.width / 2, y: ry - text.height / 2 };
 }
 function growContainerFor(container, textWidth, textHeight) {
+  if (container.type === "arrow") return null;
   const k = container.type === "ellipse" ? Math.SQRT2 : container.type === "diamond" ? 2 : 1;
   const needW = Math.ceil((textWidth + BOUND_PAD * 2) * k);
   const needH = Math.ceil((textHeight + BOUND_PAD * 2) * k);
@@ -27987,7 +28054,8 @@ function relayoutText(el, original, measure3, { container = null, fontSize = fon
   let text = String(original);
   let width;
   if (container) {
-    text = wrapLines2(original, innerWidthOf(container), fn).join("\n");
+    const wrapAt = container.type === "arrow" ? arrowLabelWrapWidth(fin4(container.width), fontSize) : innerWidthOf(container);
+    text = wrapLines2(original, wrapAt, fn).join("\n");
   } else if (el.autoResize === false && fin4(el.width) > 0) {
     text = wrapLines2(original, el.width, fn).join("\n");
     width = el.width;
@@ -28503,7 +28571,7 @@ function pathSampler(points) {
 function linePoints(el) {
   const pts = absPoints(el);
   if (!el.angle) return pts;
-  const c = centerOf(el);
+  const c = frameOf2(el).center;
   return pts.map((p) => rotatePoint(p, c, el.angle));
 }
 function textAlongLine(text, line, { newId, measure: measure3, gap = 2 }) {
@@ -28837,7 +28905,7 @@ function commands21(env) {
     if (values) zoomTo2(ed, values.percent);
   };
   const fit2 = (ed, elements, none) => {
-    const bounds = boundsOf3(elements);
+    const bounds = boundsOf2(elements);
     if (!bounds) return env.toast(none);
     const view2 = fitView(bounds, stateOf(ed), 40);
     if (!view2) return env.toast("The canvas has no size yet");
@@ -29994,10 +30062,10 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
     const string = itemString(el, textOf, today);
     if (string) items.push(makeItem(el, string));
   }
-  const frameOf3 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
+  const frameOf4 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
   const buckets = /* @__PURE__ */ new Map();
   for (const it of items) {
-    const key = frameOf3(it);
+    const key = frameOf4(it);
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(it);
   }
@@ -30009,7 +30077,7 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
     if (!s || !e) continue;
     const from = itemIdOf(s), to = itemIdOf(e);
     if (!itemById.has(from) || !itemById.has(to)) continue;
-    const bf = frameOf3(itemById.get(from)), bt = frameOf3(itemById.get(to));
+    const bf = frameOf4(itemById.get(from)), bt = frameOf4(itemById.get(to));
     if (bf !== bt) continue;
     if (!edgesByBucket.has(bf)) edgesByBucket.set(bf, []);
     edgesByBucket.get(bf).push([from, to]);
@@ -43477,6 +43545,7 @@ function openCommandList({
   zIndex = 0,
   onClose,
   storage,
+  recents = true,
   setTimeout: setT = (...a) => globalThis.setTimeout(...a)
 } = {}) {
   const existing = open5.get(doc);
@@ -43508,7 +43577,7 @@ function openCommandList({
     }
   };
   const recordRecent = (id22) => {
-    if (!id22) return;
+    if (!id22 || !recents) return;
     const next = [id22, ...readRecents().filter((x) => x !== id22)].slice(0, RECENT_CAP);
     memory4.set(doc, next);
     try {
@@ -43521,6 +43590,10 @@ function openCommandList({
     if (String(input.value ?? "").trim()) {
       recentIds = /* @__PURE__ */ new Set();
       return filterCommands(commands22, input.value);
+    }
+    if (!recents) {
+      recentIds = /* @__PURE__ */ new Set();
+      return [...commands22];
     }
     const byId = /* @__PURE__ */ new Map();
     for (const c of commands22) if (c.id && !byId.has(c.id)) byId.set(c.id, c);
@@ -46340,6 +46413,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
   activeLifecycle = lifecycle;
   try {
     const flagTarget = versionFlagTarget();
+    let installReady = null;
     flagTarget.__ROAM_PLEXUS_VERSION = extension?.version || "development";
     lifecycle.add(() => {
       delete flagTarget.__ROAM_PLEXUS_VERSION;
@@ -47073,7 +47147,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
       };
       const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
-      installPublicApi(publicApi, { win: flagTarget });
+      installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
         installPlexusExtensionTools(
@@ -48191,27 +48265,29 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id22) => hotkeyFor(id22, { mac: isMac });
     const coreCommands = [
-      { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
-      { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
-      { id: "newDrawingPage", label: "New drawing on page", run: newDrawing("page") },
-      { id: "newDrawingToday", label: "New drawing on today", run: newDrawing("today", false) },
-      { id: "region", label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
-      { id: "image", label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
+      { id: "newDrawingHere", interactive: true, label: "New drawing here", run: newDrawing("here") },
+      { id: "newDrawingBelow", interactive: true, label: "New drawing below", run: newDrawing("below") },
+      { id: "newDrawingPage", interactive: true, label: "New drawing on page", run: newDrawing("page") },
+      { id: "newDrawingToday", interactive: true, label: "New drawing on today", run: newDrawing("today", false) },
+      { id: "region", interactive: true, label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
+      { id: "image", interactive: true, label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
       { id: "framesRegions", label: "Regions for all frames", run: guarded("regionsForAllFrames", () => actions && (() => actions.regionsForAllFrames())) },
-      { id: "mindmap", label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
+      { id: "mindmap", interactive: true, label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
       {
         id: "mindMapFromOutline",
+        interactive: true,
         label: "Mind map from outline",
         run: (ctx) => {
           if (!actions) return unavailable("mindMapFromOutline");
           return actions.mindMapFromOutline(ctx?.focusedUid).catch((error) => console.warn("[plexus] mind map failed", error));
         }
       },
-      { id: "embed", label: "Embed page or block…", hotkey: hk("embed"), run: () => runHotkey("embed") },
-      { id: "note", label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
-      { id: "present", label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
+      { id: "embed", interactive: true, label: "Embed page or block…", hotkey: hk("embed"), run: () => runHotkey("embed") },
+      { id: "note", interactive: true, label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
+      { id: "present", interactive: true, label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
       {
         id: "presentHere",
+        interactive: true,
         label: "Present from here",
         run: (ctx) => {
           if (!actions) return unavailable("presentHere");
@@ -48221,35 +48297,36 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       },
       {
         id: "presentOutline",
+        interactive: true,
         label: "Present this outline",
         run: (ctx) => {
           if (!actions) return unavailable("presentOutline");
           return Promise.resolve(actions.presentOutline(ctx?.focusedUid)).catch((error) => console.warn("[plexus] present outline failed", error));
         }
       },
-      { id: "presentLive", label: "Present live", run: () => actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive") },
-      { id: "exportDrawing", label: "Export drawing…", run: () => actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing") },
-      { id: "exportScene", label: "Export scene", run: (ctx) => actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene") },
-      { id: "importScene", label: "Import scene…", run: (ctx) => actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene") },
-      { id: "tagElements", label: "Tag elements…", run: () => actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements") },
-      { id: "showTag", label: "Show only tag…", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
+      { id: "presentLive", interactive: true, label: "Present live", run: () => actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive") },
+      { id: "exportDrawing", interactive: true, label: "Export drawing…", run: () => actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing") },
+      { id: "exportScene", interactive: true, label: "Export scene", run: (ctx) => actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene") },
+      { id: "importScene", interactive: true, label: "Import scene…", run: (ctx) => actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene") },
+      { id: "tagElements", interactive: true, label: "Tag elements…", run: () => actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements") },
+      { id: "showTag", interactive: true, label: "Show only tag…", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
       { id: "keepExport", label: "Keep export image", run: () => actions ? Promise.resolve(actions.keepExportImage()).catch((error) => console.warn("[plexus] export image failed", error)) : unavailable("keepExport") },
       { id: "keepLinks", label: "Keep linked references", run: (ctx) => actions ? Promise.resolve(actions.keepLinkedReferences(ctx?.focusedUid)).catch((error) => console.warn("[plexus] linked references failed", error)) : unavailable("keepLinks") },
-      { id: "printFrames", label: "Print frames…", run: (ctx) => printMode(ctx, "print") },
-      { id: "pngFrames", label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
+      { id: "printFrames", interactive: true, label: "Print frames…", run: (ctx) => printMode(ctx, "print") },
+      { id: "pngFrames", interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
       { id: "makeSlide", label: "Make slide", run: () => actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide") },
-      { id: "back", label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
+      { id: "back", interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
       { id: "toggleLayer", label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
-      { id: "dock", label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
-      { id: "dockParent", label: "Outline dock: show parent", run: () => showDockParent ? showDockParent() : unavailable("dockParent") },
+      { id: "dock", interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
+      { id: "dockParent", interactive: true, label: "Outline dock: show parent", run: () => showDockParent ? showDockParent() : unavailable("dockParent") },
       { id: "refreshCrops", label: "Refresh crops for open drawing", run: run("refreshCropsForOpenDrawing") },
       { id: "clearCache", label: "Clear crop cache", run: run("clearCache") },
-      { id: "auditPage", label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
-      { id: "auditGraph", label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
+      { id: "auditPage", interactive: true, label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
+      { id: "auditGraph", interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
       { id: "restore", label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
-      { id: "restoreVersion", label: "Restore an earlier version…", run: () => tools ? tools.restore() : unavailable("restoreVersion") },
-      { id: "chartFromJson", label: "Cause-and-effect from JSON…", run: () => tools ? tools.chart() : unavailable("chartFromJson") },
-      { id: "drawingToOutline", label: "Drawing to outline…", run: (ctx) => tools ? tools.outline(ctx) : unavailable("drawingToOutline") },
+      { id: "restoreVersion", interactive: true, label: "Restore an earlier version…", run: () => tools ? tools.restore() : unavailable("restoreVersion") },
+      { id: "chartFromJson", interactive: true, label: "Cause-and-effect from JSON…", run: () => tools ? tools.chart() : unavailable("chartFromJson") },
+      { id: "drawingToOutline", interactive: true, label: "Drawing to outline…", run: (ctx) => tools ? tools.outline(ctx) : unavailable("drawingToOutline") },
       { id: "copyMarkdown", label: "Copy as Roam markdown", run: (ctx) => tools ? tools.copyMarkdown(ctx) : unavailable("copyMarkdown") },
       { id: "mmLayoutRight", label: "Mind map layout: Right", run: () => tools ? tools.setLayout("right") : unavailable("mmLayout") },
       { id: "mmLayoutCause", label: "Mind map layout: Cause", run: () => tools ? tools.setLayout("cause") : unavailable("mmLayout") },
@@ -48257,21 +48334,21 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       { id: "mmLayoutFlow", label: "Mind map layout: Flow", run: () => tools ? tools.setLayout("flow") : unavailable("mmLayout") },
       { id: "mmLayoutBoth", label: "Mind map layout: Both sides", run: () => tools ? tools.setLayout("both") : unavailable("mmLayout") },
       { id: "mmLayoutOrg", label: "Mind map layout: Org chart", run: () => tools ? tools.setLayout("org") : unavailable("mmLayout") },
-      { id: "insertTemplate", label: "Insert template…", run: () => tools ? tools.insertTemplate() : unavailable("insertTemplate") },
-      { id: "newFromTemplate", label: "New drawing from template…", run: (ctx) => tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate") },
-      { id: "saveTemplate", label: "Save selection as template…", run: () => tools ? tools.saveTemplate() : unavailable("saveTemplate") },
+      { id: "insertTemplate", interactive: true, label: "Insert template…", run: () => tools ? tools.insertTemplate() : unavailable("insertTemplate") },
+      { id: "newFromTemplate", interactive: true, label: "New drawing from template…", run: (ctx) => tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate") },
+      { id: "saveTemplate", interactive: true, label: "Save selection as template…", run: () => tools ? tools.saveTemplate() : unavailable("saveTemplate") },
       { id: "mmAttrEdges", label: "Mind map: attribute blocks as edges", run: () => tools ? tools.toggleAttrEdges() : unavailable("mmAttrEdges") },
-      { id: "mmPasteOutline", label: "Paste outline as branch…", run: () => tools ? tools.pasteOutline() : unavailable("mmPasteOutline") },
-      { id: "mmSubmap", label: "Submap from link", run: () => tools ? tools.openLinked() : unavailable("mmSubmap") },
+      { id: "mmPasteOutline", interactive: true, label: "Paste outline as branch…", run: () => tools ? tools.pasteOutline() : unavailable("mmPasteOutline") },
+      { id: "mmSubmap", interactive: true, label: "Submap from link", run: () => tools ? tools.openLinked() : unavailable("mmSubmap") },
       { id: "mmShape", label: "Mind map shape", run: () => tools ? tools.cycleStyle("shape") : unavailable("mmShape") },
       { id: "mmConnector", label: "Mind map connector", run: () => tools ? tools.cycleStyle("connector") : unavailable("mmConnector") },
       { id: "mmPalette", label: "Mind map palette", run: () => tools ? tools.cycleStyle("palette") : unavailable("mmPalette") },
       { id: "mmContrast", label: "Mind map contrast", run: () => tools ? tools.cycleStyle("contrast") : unavailable("mmContrast") },
-      { id: "captionCleanupDryRun", label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
+      { id: "captionCleanupDryRun", interactive: true, label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
       { id: "undoCaptionCleanup", label: "Undo caption cleanup", run: run("undoCaptionCleanup") },
-      { id: "legacyDryRun", label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
-      { id: "focusMode", label: "Focus mode", run: () => runFocusMode() },
-      { id: "todoMode", label: "Todo mode", run: () => runTodoMode() },
+      { id: "legacyDryRun", interactive: true, label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
+      { id: "focusMode", interactive: true, label: "Focus mode", run: () => runFocusMode() },
+      { id: "todoMode", interactive: true, label: "Todo mode", run: () => runTodoMode() },
       { id: "embedQuery", label: "Embed query results", run: (ctx) => runEmbedQuery(ctx) },
       { id: "embedChildren", label: "Embed page children", run: (ctx) => runEmbedChildren(ctx) },
       { id: "linkSelected", label: "Link selected", run: () => runLinkSelected() },
@@ -48279,46 +48356,46 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       { id: "lockSelection", label: "Lock or unlock selection", run: () => runLockAction("toggleElementLock") },
       { id: "unlockAll", label: "Unlock all", run: () => runLockAction("unlockAllElements") },
       { id: "copyDiagnostics", label: "Copy diagnostics", run: () => Promise.resolve(runDiagnostics()).catch((error) => console.warn("[plexus] diagnostics failed", error)) },
-      { id: "whereCited", label: "Where is this cited?", run: () => {
+      { id: "whereCited", interactive: true, label: "Where is this cited?", run: () => {
         const editor = activeEditor(doc);
         const ids = editor?.app ? selectedElementIds(editor.app) : [];
         if (citeBacklinks?.cite?.(ids)) return;
         toaster.show("Select a page link, region, or mind-map node");
       } },
-      { id: "showInCompass", label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
+      { id: "showInCompass", interactive: true, label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
       { id: "turnIntoPage", label: "Turn into page", run: () => {
         if (!actions) return unavailable("turnIntoPage");
         return Promise.resolve(actions.turnInto("page-embed")).catch((error) => console.warn("[plexus] turn into page failed", error));
       } },
-      { id: "insertImage", label: "Insert image or drawing…", run: run("insertImageOrDrawing") },
-      { id: "drawingName", label: "Drawing name…", run: (ctx) => {
+      { id: "insertImage", interactive: true, label: "Insert image or drawing…", run: run("insertImageOrDrawing") },
+      { id: "drawingName", interactive: true, label: "Drawing name…", run: (ctx) => {
         if (!actions) return unavailable("drawingName");
         return Promise.resolve(actions.setDrawingName(ctx?.focusedUid)).catch((error) => console.warn("[plexus] drawing name failed", error));
       } },
-      { id: "taskCard", label: "Task card…", run: (ctx) => {
+      { id: "taskCard", interactive: true, label: "Task card…", run: (ctx) => {
         if (!actions) return unavailable("taskCard");
         return Promise.resolve(actions.taskCard(ctx?.focusedUid)).catch((error) => console.warn("[plexus] task card failed", error));
       } },
-      { id: "pageCard", label: "Page card…", run: () => {
+      { id: "pageCard", interactive: true, label: "Page card…", run: () => {
         if (!actions) return unavailable("pageCard");
         return Promise.resolve(actions.pageCard()).catch((error) => console.warn("[plexus] page card failed", error));
       } },
-      { id: "liveQuery", label: "Live query…", run: () => {
+      { id: "liveQuery", interactive: true, label: "Live query…", run: () => {
         if (!actions) return unavailable("liveQuery");
         return Promise.resolve(actions.liveQuery()).catch((error) => console.warn("[plexus] live query failed", error));
       } },
       { id: "stickyNote", label: "Sticky note", run: () => actions ? Promise.resolve(actions.stickyNote()).catch((error) => console.warn("[plexus] sticky note failed", error)) : unavailable("stickyNote") },
       { id: "numberStamp", label: "Number stamp", run: () => actions ? Promise.resolve(actions.numberStamp()).catch((error) => console.warn("[plexus] number stamp failed", error)) : unavailable("numberStamp") },
       { id: "stackSelection", label: "Stack", run: () => actions ? Promise.resolve(actions.stackSelection()).catch((error) => console.warn("[plexus] stack failed", error)) : unavailable("stackSelection") },
-      { id: "drawingGallery", label: "Drawing gallery", run: () => openGallery() },
-      { id: "frameList", label: "Frame list", run: () => openFrames() },
+      { id: "drawingGallery", interactive: true, label: "Drawing gallery", run: () => openGallery() },
+      { id: "frameList", interactive: true, label: "Frame list", run: () => openFrames() },
       { id: "exportMermaid", label: "Export mermaid", run: (ctx) => actions ? Promise.resolve(actions.exportMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export mermaid failed", error)) : unavailable("exportMermaid") },
       { id: "importMermaid", label: "Import mermaid", run: (ctx) => actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid") },
-      { id: "nestDrawing", label: "Nest drawing", run: () => actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing") },
-      { id: "inbox", label: "Inbox tray", run: () => actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox") },
+      { id: "nestDrawing", interactive: true, label: "Nest drawing", run: () => actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing") },
+      { id: "inbox", interactive: true, label: "Inbox tray", run: () => actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox") },
       { id: "transclude", label: "Transclude block", run: () => actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude") },
-      { id: "commentPin", label: "Comment pin", run: () => actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin") },
-      { id: "settings", label: "Region settings", run: () => openSettings() }
+      { id: "commentPin", interactive: true, label: "Comment pin", run: () => actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin") },
+      { id: "settings", interactive: true, label: "Region settings", run: () => openSettings() }
     ];
     const packEnv = createPackEnv({
       doc,
@@ -48333,6 +48410,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       zIndex: () => Math.max(commandZ() + 2, 100003)
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
+    installReady?.();
     lifecycle.add(packSetups(packEnv));
     let commandListHandle = null;
     lifecycle.add(() => {
