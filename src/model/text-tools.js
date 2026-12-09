@@ -1,6 +1,7 @@
 import {
   absPoints, bump, centerOf, containerOf, isContainer, newElement, nonce, removeElement, repositionBoundText, rotatePoint,
 } from "./elements.js";
+import { detachRemoved } from "./line-tools.js";
 import { wrapLines } from "./mindmap.js";
 import { STICKY_FILL } from "./stamps.js";
 
@@ -62,7 +63,9 @@ export function applyPlan(current, { changed = new Map(), added = [], before = n
   }
   for (const [id, list] of before) if (!used.has(id) && !ids.has(id)) for (const p of list) out.push(fresh(p));
   for (const el of added) out.push(fresh(el));
-  return out;
+  const removed = new Set();
+  for (const el of current) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
+  return detachRemoved(out, removed);
 }
 
 const emptyPlan = () => ({ changed: new Map(), added: [], before: new Map(), select: [] });

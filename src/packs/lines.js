@@ -20,8 +20,8 @@ function write(env, editor, label, { changed = new Map(), replaced = new Map(), 
   return env.apply(editor, label, (current) => {
     const ids = new Set(replaced.keys());
     const map = new Map();
-    for (const [key, el] of detachFrom(current, ids)) map.set(key, [el]);
     for (const [key, el] of changed) map.set(key, [el]);
+    for (const [key, el] of detachFrom(current.map((el) => changed.get(el.id) ?? el), ids)) map.set(key, [el]);
     for (const [key, list] of replaced) map.set(key, list);
     for (const [key, list] of expanded) map.set(key, list);
     const next = expandInPlace(current, map);

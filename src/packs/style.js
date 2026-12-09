@@ -1,4 +1,5 @@
 import { bump, boundTextOf, isContainer } from "../model/elements.js";
+import { detachRemoved } from "../model/line-tools.js";
 import {
   FILL_STYLES, SKETCHINESS, STROKE_MAX, STROKE_MIN,
   adjustPatch, fillOpacityPatch, fillStylePatch, invertPatch, labelPatch, markerFrame, roughnessPatch,
@@ -41,7 +42,9 @@ function writeChanges(env, editor, label, targets, patchOf, { reposition = false
         if (lp) changed.set(text.id, bump(text, lp));
       }
     }
-    return current.map((el) => changed.get(el.id) ?? el);
+    // An arrow that became a line no longer owns bindings or a label: free its text and clear what pointed at it.
+    const unarrowed = new Set(current.filter((el) => el.type === "arrow" && changed.get(el.id)?.type === "line").map((el) => el.id));
+    return detachRemoved(current.map((el) => changed.get(el.id) ?? el), unarrowed);
   }, select ? { select } : undefined);
   return patches.size;
 }

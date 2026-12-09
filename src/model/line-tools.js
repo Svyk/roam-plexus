@@ -136,20 +136,32 @@ export function shapeToLine(el, { newId } = {}) {
 
 // ---- scene bookkeeping ----------------------------------------------------------------------------------------------
 
-// Map(id -> bumped element) that frees the text bound to the removed ids and unbinds arrows tied to them.
+// Map(id -> bumped element) that frees the text bound to the removed ids, unbinds arrows tied to them and drops the
+// removed ids from every other live element's boundElements. Elements in `ids` are never patched.
 export function detachFrom(current, ids) {
   const out = new Map();
   for (const el of current) {
-    if (el.isDeleted) continue;
-    if (el.type === "text" && el.containerId && ids.has(el.containerId)) out.set(el.id, bump(el, { containerId: null }));
-    else if (el.type === "arrow") {
-      const patch = {};
+    if (el.isDeleted || ids.has(el.id)) continue;
+    const patch = {};
+    if (el.type === "text" && el.containerId && ids.has(el.containerId)) patch.containerId = null;
+    if (el.type === "arrow") {
       if (el.startBinding && ids.has(el.startBinding.elementId)) patch.startBinding = null;
       if (el.endBinding && ids.has(el.endBinding.elementId)) patch.endBinding = null;
-      if (Object.keys(patch).length) out.set(el.id, bump(el, patch));
     }
+    if (Array.isArray(el.boundElements) && el.boundElements.some((b) => b && ids.has(b.id))) {
+      const kept = el.boundElements.filter((b) => !(b && ids.has(b.id)));
+      patch.boundElements = kept.length ? kept : null;
+    }
+    if (Object.keys(patch).length) out.set(el.id, bump(el, patch));
   }
   return out;
+}
+
+// `list` with detachFrom applied for the ids that are removed (deleted) in it; same instance when nothing is tied to them.
+export function detachRemoved(list, ids) {
+  if (!ids.size) return list;
+  const patches = detachFrom(list, ids);
+  return patches.size ? list.map((el) => patches.get(el.id) ?? el) : list;
 }
 
 // Same order; every id in `map` becomes the array of elements it maps to (originals as removed + new ones after them).

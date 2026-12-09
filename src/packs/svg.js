@@ -1,5 +1,6 @@
 // SVG import as editable shapes, SVG image conversion, and an icon picker (Lucide icons bundled in model/icon-set.js).
 import { bump } from "../model/elements.js";
+import { detachRemoved } from "../model/line-tools.js";
 import { baseElement } from "../model/embeds.js";
 import { DEFAULT_COLOR, svgFromDataURL, svgToDataURL, svgToElements } from "../model/svg-to-elements.js";
 import { iconLabel, iconSvg, searchIcons } from "../model/icon-set.js";
@@ -177,8 +178,8 @@ export function commands(env) {
         if (failed) notes.push(`${plural(failed, "SVG")} could not be converted`);
         if (!out.size) { env.toast(notes.join("; ") || "Select an SVG image first"); return; }
         const added = [...out.values()].flat();
-        const ok = env.apply(ed, "Image to shapes", (current) => current.flatMap((el) =>
-          out.has(el.id) && !el.isDeleted ? [bump(el, { isDeleted: true }), ...out.get(el.id)] : [el]), { select: added.map((el) => el.id) });
+        const ok = env.apply(ed, "Image to shapes", (current) => detachRemoved(current.flatMap((el) =>
+          out.has(el.id) && !el.isDeleted ? [bump(el, { isDeleted: true }), ...out.get(el.id)] : [el]), new Set(out.keys())), { select: added.map((el) => el.id) });
         if (!ok) return;
         if (skipped) notes.push(`${skipped} unsupported ${skipped === 1 ? "part" : "parts"} skipped`);
         if (holes) notes.push("holes are drawn filled");

@@ -217,7 +217,7 @@ export function shapePatch(el, choice) {
     return { type: choice, roundness };
   }
   if (!plainLinear(el)) return null;
-  if (choice === "line") return el.type === "line" ? null : { type: "line", startArrowhead: null, endArrowhead: null };
+  if (choice === "line") return el.type === "line" ? null : { type: "line", startArrowhead: null, endArrowhead: null, startBinding: null, endBinding: null, boundElements: null };
   if (choice === "arrow") return el.type === "arrow" ? null : { type: "arrow", startArrowhead: el.startArrowhead ?? null, endArrowhead: el.endArrowhead ?? "arrow" };
   if (choice === "sharp") return el.roundness == null ? null : { roundness: null };
   if (choice === "curved") return el.roundness?.type === 2 ? null : { roundness: { type: 2 } };

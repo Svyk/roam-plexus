@@ -15971,6 +15971,39 @@ function openFormPrompt({ doc, zIndex = 1e3, title = "Options", fields = [], sub
   return { el: root, close: close2, isOpen: () => !handle.done };
 }
 
+// src/model/ref-heal.js
+var dead = (el) => !el || el.isDeleted;
+function boundOk(entry, owner, target) {
+  if (dead(target)) return false;
+  if (entry.type === "arrow") return target.type === "arrow";
+  if (entry.type === "text") return target.type === "text" && target.containerId === owner.id;
+  return true;
+}
+function healRefs(elements) {
+  if (!Array.isArray(elements) || !elements.length) return elements;
+  const byId = /* @__PURE__ */ new Map();
+  for (const el of elements) if (el && el.id !== void 0) byId.set(el.id, el);
+  let out = null;
+  for (let i = 0; i < elements.length; i += 1) {
+    const el = elements[i];
+    if (!el || el.isDeleted) continue;
+    const patch = {};
+    if (Array.isArray(el.boundElements) && el.boundElements.length) {
+      const kept = el.boundElements.filter((b) => b && boundOk(b, el, byId.get(b.id)));
+      if (kept.length !== el.boundElements.length) patch.boundElements = kept.length ? kept : null;
+    }
+    if (el.type === "arrow") {
+      if (el.startBinding && dead(byId.get(el.startBinding.elementId))) patch.startBinding = null;
+      if (el.endBinding && dead(byId.get(el.endBinding.elementId))) patch.endBinding = null;
+    }
+    if (Object.keys(patch).length) {
+      if (!out) out = elements.slice();
+      out[i] = bump2(el, patch);
+    }
+  }
+  return out ?? elements;
+}
+
 // src/packs/env.js
 function createPackEnv({
   doc,
@@ -16028,10 +16061,11 @@ function createPackEnv({
     }
     return els;
   };
+  const healed = (next) => typeof next === "function" ? (current8) => healRefs(next(current8)) : healRefs(next);
   const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
       const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id15) => [id15, true])), selectedGroupIds: {} } : appState;
-      return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next, ...state ? { appState: state } : {} });
+      return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(next), ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
       toast("Could not change the drawing", { kind: "error" });
@@ -21545,16 +21579,25 @@ function shapeToLine(el, { newId } = {}) {
 function detachFrom(current8, ids) {
   const out = /* @__PURE__ */ new Map();
   for (const el of current8) {
-    if (el.isDeleted) continue;
-    if (el.type === "text" && el.containerId && ids.has(el.containerId)) out.set(el.id, bump2(el, { containerId: null }));
-    else if (el.type === "arrow") {
-      const patch = {};
+    if (el.isDeleted || ids.has(el.id)) continue;
+    const patch = {};
+    if (el.type === "text" && el.containerId && ids.has(el.containerId)) patch.containerId = null;
+    if (el.type === "arrow") {
       if (el.startBinding && ids.has(el.startBinding.elementId)) patch.startBinding = null;
       if (el.endBinding && ids.has(el.endBinding.elementId)) patch.endBinding = null;
-      if (Object.keys(patch).length) out.set(el.id, bump2(el, patch));
     }
+    if (Array.isArray(el.boundElements) && el.boundElements.some((b) => b && ids.has(b.id))) {
+      const kept = el.boundElements.filter((b) => !(b && ids.has(b.id)));
+      patch.boundElements = kept.length ? kept : null;
+    }
+    if (Object.keys(patch).length) out.set(el.id, bump2(el, patch));
   }
   return out;
+}
+function detachRemoved(list2, ids) {
+  if (!ids.size) return list2;
+  const patches = detachFrom(list2, ids);
+  return patches.size ? list2.map((el) => patches.get(el.id) ?? el) : list2;
 }
 function expandInPlace(current8, map) {
   const out = [];
@@ -21886,8 +21929,8 @@ function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replac
   return env.apply(editor, label, (current8) => {
     const ids = new Set(replaced.keys());
     const map = /* @__PURE__ */ new Map();
-    for (const [key, el] of detachFrom(current8, ids)) map.set(key, [el]);
     for (const [key, el] of changed) map.set(key, [el]);
+    for (const [key, el] of detachFrom(current8.map((el2) => changed.get(el2.id) ?? el2), ids)) map.set(key, [el]);
     for (const [key, list2] of replaced) map.set(key, list2);
     for (const [key, list2] of expanded) map.set(key, list2);
     const next = expandInPlace(current8, map);
@@ -22828,7 +22871,7 @@ function shapePatch(el, choice) {
     return { type: choice, roundness };
   }
   if (!plainLinear(el)) return null;
-  if (choice === "line") return el.type === "line" ? null : { type: "line", startArrowhead: null, endArrowhead: null };
+  if (choice === "line") return el.type === "line" ? null : { type: "line", startArrowhead: null, endArrowhead: null, startBinding: null, endBinding: null, boundElements: null };
   if (choice === "arrow") return el.type === "arrow" ? null : { type: "arrow", startArrowhead: el.startArrowhead ?? null, endArrowhead: el.endArrowhead ?? "arrow" };
   if (choice === "sharp") return el.roundness == null ? null : { roundness: null };
   if (choice === "curved") return el.roundness?.type === 2 ? null : { roundness: { type: 2 } };
@@ -22937,7 +22980,8 @@ function writeChanges(env, editor, label, targets, patchOf, { reposition = false
         if (lp) changed.set(text.id, bump2(text, lp));
       }
     }
-    return current8.map((el) => changed.get(el.id) ?? el);
+    const unarrowed = new Set(current8.filter((el) => el.type === "arrow" && changed.get(el.id)?.type === "line").map((el) => el.id));
+    return detachRemoved(current8.map((el) => changed.get(el.id) ?? el), unarrowed);
   }, select ? { select } : void 0);
   return patches.size;
 }
@@ -24739,7 +24783,7 @@ function commands12(env) {
           return;
         }
         const added = [...out.values()].flat();
-        const ok = env.apply(ed, "Image to shapes", (current8) => current8.flatMap((el) => out.has(el.id) && !el.isDeleted ? [bump2(el, { isDeleted: true }), ...out.get(el.id)] : [el]), { select: added.map((el) => el.id) });
+        const ok = env.apply(ed, "Image to shapes", (current8) => detachRemoved(current8.flatMap((el) => out.has(el.id) && !el.isDeleted ? [bump2(el, { isDeleted: true }), ...out.get(el.id)] : [el]), new Set(out.keys())), { select: added.map((el) => el.id) });
         if (!ok) return;
         if (skipped2) notes.push(`${skipped2} unsupported ${skipped2 === 1 ? "part" : "parts"} skipped`);
         if (holes) notes.push("holes are drawn filled");
@@ -24948,7 +24992,9 @@ function applyPlan(current8, { changed = /* @__PURE__ */ new Map(), added = [], 
   }
   for (const [id15, list2] of before) if (!used.has(id15) && !ids.has(id15)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
-  return out;
+  const removed = /* @__PURE__ */ new Set();
+  for (const el of current8) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
+  return detachRemoved(out, removed);
 }
 var emptyPlan = () => ({ changed: /* @__PURE__ */ new Map(), added: [], before: /* @__PURE__ */ new Map(), select: [] });
 var isEmptyPlan = (plan) => !plan.changed.size && !plan.added.length && !plan.before.size;
@@ -30002,7 +30048,7 @@ function createLiveShow({
   let build = 0;
   let timer = null;
   let token2 = 0;
-  let dead = false;
+  let dead2 = false;
   const targetOf = (frame2) => fitZoom({ bbox: elementBounds(frame2), viewportWidth: vw, viewportHeight: vh });
   const status = () => {
     try {
@@ -30016,7 +30062,7 @@ function createLiveShow({
     timer = null;
   };
   const place2 = (i, b, animate) => {
-    if (!list2.length || dead) return;
+    if (!list2.length || dead2) return;
     const to = targetOf(list2[i]);
     index = i;
     build = b;
@@ -30031,7 +30077,7 @@ function createLiveShow({
     const from = readView?.() || to;
     const t0 = clock();
     const frame2 = (t) => {
-      if (dead || mine !== token2) return;
+      if (dead2 || mine !== token2) return;
       const same3 = t === t0;
       const p = same3 ? 1 : Math.min(1, (t - t0) / ms);
       const e = ease(p);
@@ -30047,7 +30093,7 @@ function createLiveShow({
   };
   return {
     start(i = 0) {
-      if (!list2.length || dead) return;
+      if (!list2.length || dead2) return;
       saved = readView?.() || { scrollX: 0, scrollY: 0, zoom: 1 };
       try {
         onChrome?.(true);
@@ -30056,7 +30102,7 @@ function createLiveShow({
       place2(Math.min(Math.max(0, i), list2.length - 1), 0, false);
     },
     next() {
-      if (dead || !list2.length) return;
+      if (dead2 || !list2.length) return;
       const top = maxBuild(els, list2[index]);
       if (build < top) {
         build += 1;
@@ -30066,7 +30112,7 @@ function createLiveShow({
       if (index < list2.length - 1) place2(index + 1, 0, true);
     },
     prev() {
-      if (dead || !list2.length) return;
+      if (dead2 || !list2.length) return;
       if (build > 0) {
         build -= 1;
         status();
@@ -30075,8 +30121,8 @@ function createLiveShow({
       if (index > 0) place2(index - 1, maxBuild(els, list2[index - 1]), true);
     },
     exit() {
-      if (dead) return;
-      dead = true;
+      if (dead2) return;
+      dead2 = true;
       stop2();
       if (saved) writeView2?.(saved);
       try {
@@ -31738,7 +31784,7 @@ var open2 = /* @__PURE__ */ new WeakMap();
 function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
   const existing = open2.get(doc);
   if (existing) existing.close();
-  let dead = false;
+  let dead2 = false;
   let active = 0;
   let lastMouse = null;
   const root = doc.createElement("div");
@@ -31756,8 +31802,8 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
   scroll.className = "rm-autocomplete__results-scroll";
   root.append(input, hint, scroll);
   const finish2 = (value) => {
-    if (dead) return;
-    dead = true;
+    if (dead2) return;
+    dead2 = true;
     open2.delete(doc);
     try {
       root.remove();
@@ -31770,7 +31816,7 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
     }
   };
   const paint = () => {
-    if (dead) return;
+    if (dead2) return;
     const matches = filterInsertRows(rows, input.value);
     if (matches.length) active = Math.max(0, Math.min(active, matches.length - 1));
     scroll.replaceChildren?.();
@@ -31815,7 +31861,7 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
   });
   input.addEventListener("keydown", (event) => {
     event.stopPropagation();
-    if (dead || event.isComposing) return;
+    if (dead2 || event.isComposing) return;
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
     if (plain && event.key === "ArrowDown") {
       event.preventDefault();
@@ -32461,7 +32507,7 @@ function openTray({ doc, rows = [], onPick, zIndex = 0 } = {}) {
 function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
   if (!doc?.createElement || !thread) return { close() {
   } };
-  let dead = false;
+  let dead2 = false;
   const root = mountRoot(doc, "rm-autocomplete__results bp3-elevation-3 plexus-portal plexus-picker plexus-thread", zIndex);
   const title = doc.createElement("div");
   title.className = "plexus-picker-header";
@@ -32492,7 +32538,7 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
   button.textContent = "Reply";
   const send = () => {
     const text = String(input.value ?? "").trim();
-    if (!text || dead) return;
+    if (!text || dead2) return;
     Promise.resolve(onReply?.(text)).then((next) => {
       input.value = "";
       if (next && Array.isArray(next.replies)) paint(next);
@@ -32520,7 +32566,7 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
   return {
     root,
     close() {
-      dead = true;
+      dead2 = true;
       try {
         root.remove?.();
       } catch {
@@ -38503,7 +38549,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
     let stash = "";
     let stashArmed = false;
     let semanticOn = null;
-    let dead = false;
+    let dead2 = false;
     const safe2 = (what, fn) => (e) => {
       try {
         return fn(e);
@@ -38601,7 +38647,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
       }
     }
     function render() {
-      if (dead || !trigger) return;
+      if (dead2 || !trigger) return;
       const kind = trigger.kind;
       const created = !root;
       if (created) {
@@ -38726,7 +38772,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
     function scheduleLive() {
       liveTimer = setT(() => {
         liveTimer = null;
-        if (dead || !root) return;
+        if (dead2 || !root) return;
         if (!connected()) {
           detach();
           return;
@@ -38786,7 +38832,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
           found = (res || []).map((r) => ({ kind: "page", title: r[":node/title"] ?? r.title, uid: r[":block/uid"] ?? r.uid }));
           found = await pageRows(q, found);
         }
-        if (mine !== seq2 || dead) return;
+        if (mine !== seq2 || dead2) return;
         if (!connected()) {
           detach();
           return;
@@ -38796,7 +38842,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
         active = 0;
         render();
       } catch (error) {
-        if (mine !== seq2 || dead) return;
+        if (mine !== seq2 || dead2) return;
         warn3("search", error);
         items = [];
         status = "error";
@@ -38833,7 +38879,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
         const fn = api.data?.async?.semanticSearch;
         if (typeof fn !== "function") return;
         const res = await fn.call(api.data.async, { "search-str": q, limit: 5 });
-        if (mine !== seq2 || dead) return;
+        if (mine !== seq2 || dead2) return;
         if (!connected()) {
           detach();
           return;
@@ -38890,7 +38936,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
       status = "loading";
       timer = setT(() => {
         timer = null;
-        if (mine !== seq2 || dead) return;
+        if (mine !== seq2 || dead2) return;
         if (!connected()) {
           detach();
           return;
@@ -38899,10 +38945,10 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
       }, delay);
       if (next.kind === "page") {
         const arm = (on) => {
-          if (!on || mine !== seq2 || dead || relatedTimer != null) return;
+          if (!on || mine !== seq2 || dead2 || relatedTimer != null) return;
           relatedTimer = setT(() => {
             relatedTimer = null;
-            if (mine !== seq2 || dead) return;
+            if (mine !== seq2 || dead2) return;
             relatedSearch(trimmed, mine);
           }, RELATED_MS);
         };
@@ -38912,7 +38958,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
       }
     }
     function recheck(canOpen) {
-      if (dead) return;
+      if (dead2) return;
       const trig = findTrigger(el.value ?? "", el.selectionStart);
       if (!trig) {
         close2();
@@ -39065,9 +39111,9 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => /* @
     el.addEventListener("click", onRecheck);
     el.addEventListener("blur", onBlur);
     function detach() {
-      if (dead) return;
+      if (dead2) return;
       close2();
-      dead = true;
+      dead2 = true;
       el.removeEventListener("input", onInput);
       el.removeEventListener("keydown", onKeydown, true);
       el.removeEventListener("keyup", onRecheck);
@@ -40246,7 +40292,7 @@ function openEmbedPicker({
   let query = "";
   let lastMouse = null;
   let rows = [];
-  let dead = false;
+  let dead2 = false;
   let retaken = false;
   let picked = false;
   const root = doc.createElement("div");
@@ -40300,8 +40346,8 @@ function openEmbedPicker({
     }
   };
   function close2() {
-    if (dead) return;
-    dead = true;
+    if (dead2) return;
+    dead2 = true;
     seq2++;
     if (timer != null) clearT(timer);
     if (retakeTimer != null) clearT(retakeTimer);
@@ -40333,7 +40379,7 @@ function openEmbedPicker({
     }
   }
   function render() {
-    if (dead) return;
+    if (dead2) return;
     scroll.replaceChildren?.();
     rows = [];
     const message = (text) => {
@@ -40397,7 +40443,7 @@ function openEmbedPicker({
     place2();
   }
   function commit(item) {
-    if (dead || !item) return;
+    if (dead2 || !item) return;
     picked = true;
     close2();
     try {
@@ -40480,7 +40526,7 @@ function openEmbedPicker({
         } catch {
         }
       }
-      if (mine !== seq2 || dead) return;
+      if (mine !== seq2 || dead2) return;
       const pageRows = wantPages ? buildPageRows({ query: q, results: foundPages, dateTitle, canCreate: false, exists }) : [];
       const list2 = [];
       if (wantPages && todayRow(q)) list2.push({ kind: "today" });
@@ -40497,7 +40543,7 @@ function openEmbedPicker({
       render();
       if (semantic === true && wantBlocks) semanticSection(q, mine, /* @__PURE__ */ new Set([...seen, ...foundBlocks.map((b) => b.uid)]));
     } catch (error) {
-      if (mine !== seq2 || dead) return;
+      if (mine !== seq2 || dead2) return;
       warn4("search", error);
       items = [];
       related = [];
@@ -40510,7 +40556,7 @@ function openEmbedPicker({
       const fn = api.data?.async?.semanticSearch;
       if (typeof fn !== "function") return;
       const res = await withTimeout(Promise.resolve(fn.call(api.data.async, { "search-str": q, limit: 5 })));
-      if (mine !== seq2 || dead) return;
+      if (mine !== seq2 || dead2) return;
       const out = [];
       for (const r of res || []) {
         const uid = r[":block/uid"] ?? r.uid;
@@ -40524,7 +40570,7 @@ function openEmbedPicker({
     }
   }
   function onInput() {
-    if (dead) return;
+    if (dead2) return;
     const raw = String(input.value ?? "").trim();
     const q = raw.replace(/^\(\(|^\[\[/, "").replace(/\)\)$|\]\]$/, "").trim();
     seq2++;
@@ -40547,13 +40593,13 @@ function openEmbedPicker({
     const mine = seq2;
     timer = setT(() => {
       timer = null;
-      if (mine !== seq2 || dead) return;
+      if (mine !== seq2 || dead2) return;
       search(raw, mine);
     }, raw.startsWith("[[") ? debounce.page ?? 60 : debounce.block ?? 150);
   }
   function onKeydown(e) {
     e.stopPropagation();
-    if (dead || e.isComposing || e.keyCode === 229) return;
+    if (dead2 || e.isComposing || e.keyCode === 229) return;
     const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
     const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
     const bare = plain && !e.shiftKey;
@@ -40579,7 +40625,7 @@ function openEmbedPicker({
     }
   }
   function onBlur() {
-    if (dead) return;
+    if (dead2) return;
     if (retakeTimer != null && !retaken) {
       retaken = true;
       input.focus?.({ preventScroll: true });
@@ -40597,7 +40643,7 @@ function openEmbedPicker({
     }
   } });
   frame2(() => {
-    if (dead) return;
+    if (dead2) return;
     try {
       doc.body.append(root);
       view2?.addEventListener?.("pointerdown", onWinPointer, true);
@@ -40607,7 +40653,7 @@ function openEmbedPicker({
       input.focus?.({ preventScroll: true });
       retakeTimer = setT(() => {
         retakeTimer = null;
-        if (dead) return;
+        if (dead2) return;
         if (!retaken && doc.activeElement !== input) {
           retaken = true;
           input.focus?.({ preventScroll: true });
@@ -40647,7 +40693,7 @@ function openCommandList({
     existing.focus();
     return existing.handle;
   }
-  let dead = false;
+  let dead2 = false;
   let active = 0;
   let rows = [];
   let matches = [];
@@ -40684,8 +40730,8 @@ function openCommandList({
     if (!(e?.target && root.contains?.(e.target))) close2();
   };
   function close2() {
-    if (dead) return;
-    dead = true;
+    if (dead2) return;
+    dead2 = true;
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     root.remove();
     if (open5.get(doc)?.handle === handle) open5.delete(doc);
@@ -40710,7 +40756,7 @@ function openCommandList({
     if (scrollTo) rows[i]?.scrollIntoView?.({ block: "nearest" });
   }
   function run(cmd) {
-    if (dead || !cmd) return;
+    if (dead2 || !cmd) return;
     close2();
     setT(() => {
       try {
@@ -40722,7 +40768,7 @@ function openCommandList({
     }, 0);
   }
   function render() {
-    if (dead) return;
+    if (dead2) return;
     scroll.replaceChildren?.();
     rows = [];
     matches = filterCommands(commands15, input.value);
@@ -40774,13 +40820,13 @@ function openCommandList({
     setActive(Math.min(active, Math.max(rows.length - 1, 0)), false);
   }
   function onInput() {
-    if (dead) return;
+    if (dead2) return;
     active = 0;
     render();
   }
   function onKeydown(e) {
     e.stopPropagation();
-    if (dead || e.isComposing || e.keyCode === 229) return;
+    if (dead2 || e.isComposing || e.keyCode === 229) return;
     const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
     const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
     const bare = plain && !e.shiftKey;
@@ -40802,9 +40848,9 @@ function openCommandList({
     } else if (doRun) run(matches[active]);
   }
   function onBlur() {
-    if (dead) return;
+    if (dead2) return;
     setT(() => {
-      if (dead) return;
+      if (dead2) return;
       const a = doc.activeElement;
       if (!a || !root.contains?.(a)) close2();
     }, 0);
@@ -40820,7 +40866,7 @@ function openCommandList({
     doc.addEventListener?.("pointerdown", onDocPointer, true);
     render();
     setT(() => {
-      if (!dead) focus();
+      if (!dead2) focus();
     }, 0);
   } catch (error) {
     warn5("command list open failed", error);
@@ -40908,7 +40954,7 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zInd
   }, ready: Promise.resolve() };
   const existing = openPanels.get(doc);
   if (existing) return existing.handle;
-  let dead = false;
+  let dead2 = false;
   const root = doc.createElement("div");
   root.className = "rm-autocomplete__results bp3-elevation-3 plexus-portal plexus-picker plexus-gallery";
   root.style.zIndex = String(Math.max(zIndex || 0, MIN_Z4));
@@ -40932,8 +40978,8 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zInd
   });
   root.addEventListener("click", stop2);
   function close2() {
-    if (dead) return;
-    dead = true;
+    if (dead2) return;
+    dead2 = true;
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
     try {
@@ -41013,7 +41059,7 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zInd
     } catch (error) {
       warn6("thumbs", error);
     }
-    if (!dead) {
+    if (!dead2) {
       try {
         paint(rows);
       } catch (error) {
@@ -41051,7 +41097,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
   } };
   const existing = openPanels2.get(doc);
   if (existing) return existing.handle;
-  let dead = false;
+  let dead2 = false;
   const hidden = /* @__PURE__ */ new Set();
   const covers = /* @__PURE__ */ new Map();
   let unsubscribe2 = () => {
@@ -41097,7 +41143,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     covers.delete(id15);
   }
   function placeCovers() {
-    if (dead) return;
+    if (dead2) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
     for (const id15 of [...covers.keys()]) {
@@ -41130,8 +41176,8 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     }
   }
   function close2() {
-    if (dead) return;
-    dead = true;
+    if (dead2) return;
+    dead2 = true;
     try {
       unsubscribe2();
     } catch (error) {
@@ -41159,7 +41205,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     }
   }
   function render() {
-    if (dead) return;
+    if (dead2) return;
     clearNode2(scroll);
     const rows = frameRows(sceneElements());
     if (!rows.length) {

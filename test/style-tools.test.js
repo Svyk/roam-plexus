@@ -191,7 +191,7 @@ test("shapePatch switches lines and arrows and sets sharp or curved", () => {
   const line = el("l", "line", { points: [[0, 0], [10, 10]], roundness: null });
   const arrow = el("a", "arrow", { points: [[0, 0], [10, 10]], roundness: { type: 2 }, endArrowhead: "triangle", startArrowhead: "dot" });
   assert.deepEqual(shapePatch(line, "arrow"), { type: "arrow", startArrowhead: null, endArrowhead: "arrow" });
-  assert.deepEqual(shapePatch(arrow, "line"), { type: "line", startArrowhead: null, endArrowhead: null });
+  assert.deepEqual(shapePatch(arrow, "line"), { type: "line", startArrowhead: null, endArrowhead: null, startBinding: null, endBinding: null, boundElements: null });
   assert.equal(shapePatch(line, "line"), null);
   assert.equal(shapePatch(arrow, "arrow"), null);
   assert.deepEqual(shapePatch(arrow, "sharp"), { roundness: null });
