@@ -144,6 +144,40 @@ export function imageMimeOf(file) {
   return MIME_BY_EXT[ext] ?? null;
 }
 
+// ---- invert in dark mode (customData.plexus.invertDark = { base, inv }: the original and the inverted file id) ----------
+
+export function invertDarkOf(el) {
+  const flag = el?.customData?.plexus?.invertDark;
+  return flag && typeof flag.base === "string" && typeof flag.inv === "string" ? flag : null;
+}
+
+// customData with the flag set, or removed when `flag` is null. Other keys stay.
+export function withInvertDark(el, flag) {
+  const data = el?.customData && typeof el.customData === "object" ? el.customData : {};
+  const plexus = { ...(data.plexus ?? {}) };
+  if (flag) plexus.invertDark = { base: flag.base, inv: flag.inv };
+  else delete plexus.invertDark;
+  return { ...data, plexus };
+}
+
+// Which file each flagged image should show for the theme. `haveFile(fileId)` says whether the drawing holds that file.
+// Returns { patches: Map(id -> { fileId }), missing: ids of flagged images whose file is not there }.
+// Call it from a theme change with the live scene; apply the patches with bump().
+export function invertDarkPlan(elements, dark, haveFile = () => true) {
+  const patches = new Map();
+  const missing = [];
+  for (const el of elements ?? []) {
+    if (!isEditableImage(el)) continue;
+    const flag = invertDarkOf(el);
+    if (!flag) continue;
+    const want = dark ? flag.inv : flag.base;
+    if (el.fileId === want) continue;
+    if (haveFile(want)) patches.set(el.id, { fileId: want });
+    else missing.push(el.id);
+  }
+  return { patches, missing };
+}
+
 // The elements of `current` that a write may still change: found, unlocked, not deleted, still images.
 export function liveTargets(current, ids) {
   const want = new Set(ids);

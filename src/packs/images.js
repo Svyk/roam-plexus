@@ -49,13 +49,16 @@ export function invertRasterIn(doc, win) {
   };
 }
 
-export function pickImageFileIn(doc) {
+const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.gif,.webp,.svg,image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
+
+// accept "" shows every file; the default is the image types.
+export function pickImageFileIn(doc, accept = IMAGE_ACCEPT) {
   const win = doc?.defaultView;
   return new Promise((resolve) => {
     if (!doc?.createElement || !doc.body) { resolve(null); return; }
     const input = doc.createElement("input");
     input.type = "file";
-    input.accept = ".png,.jpg,.jpeg,.gif,.webp,.svg,image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
+    if (accept) input.accept = accept;
     input.style.display = "none";
     let done = false;
     let timer = null;
@@ -86,7 +89,7 @@ export function readDataURLIn(win) {
   });
 }
 
-function withMime(dataURL, mime) {
+export function withMime(dataURL, mime) {
   const comma = dataURL.indexOf(",");
   if (comma < 0) return null;
   if (dataURL.slice(0, comma).toLowerCase().startsWith(`data:${mime}`)) return dataURL;
