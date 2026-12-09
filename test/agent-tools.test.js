@@ -204,3 +204,84 @@ test("px_export_image returns a PNG data URL of the saved drawing or the SVG of 
   const none = setup({ selection: [] });
   assert.equal((await none.tools.px_export_image.execute({ format: "svg", selectionOnly: true })).ok, false);
 });
+
+test("px_list_commands filters by query and group and reports total and truncated", () => {
+  const { tools } = setup();
+  const all = tools.px_list_commands.execute({});
+  assert.deepEqual([all.count, all.total, all.truncated], [1, 1, false]);
+  assert.equal(tools.px_list_commands.execute({ query: "REVERSE arr" }).count, 1);
+  assert.equal(tools.px_list_commands.execute({ query: "reverse nothing" }).count, 0);
+  assert.equal(tools.px_list_commands.execute({ query: "pack.arrows" }).count, 1);
+  assert.equal(tools.px_list_commands.execute({ group: "arrows" }).count, 1);
+  assert.equal(tools.px_list_commands.execute({ group: "Align" }).count, 0);
+});
+
+test("px_list_commands limit truncates", () => {
+  const cmds = Array.from({ length: 5 }, (_, i) => ({ id: `c${i}`, label: `Cmd ${i}`, group: "G" }));
+  const tools = Object.fromEntries(createAgentTools({ publicApi: { commands: () => cmds } }).map((t) => [t.name, t]));
+  const out = tools.px_list_commands.execute({ limit: 2 });
+  assert.deepEqual([out.count, out.total, out.truncated], [2, 5, true]);
+});
+
+test("px_apply adds an arrow from start and end alone in one write", () => {
+  const ctx = setup();
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const out = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "arrow1", ops: [{ op: "add", element: { type: "arrow", id: "AG3", start: "a", end: "b", label: "feeds" } }] });
+  assert.equal(out.ok, true);
+  assert.equal(ctx.writes.length, 1);
+  const arrow = ctx.scene.find((el) => el.id === out.created[0].id);
+  assert.equal(arrow.startBinding.elementId, "a");
+  assert.equal(arrow.endBinding.elementId, "b");
+});
+
+test("stale revision with valid ops writes nothing and returns the current revision", () => {
+  const ctx = setup();
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const out = ctx.tools.px_apply.execute({ expectedRevision: "00000000", requestId: "s1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0 } }] });
+  assert.deepEqual([out.ok, out.error, out.revision], [false, "stale", rev]);
+  assert.equal(ctx.writes.length, 0);
+  assert.equal(ctx.snaps.length, 0);
+});
+
+test("a repeated requestId returns the first receipt even after the scene changed", () => {
+  const ctx = setup();
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const ops = [{ op: "move", id: "a", dx: 5, dy: 0 }];
+  const first = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "rp", ops });
+  ctx.tools.px_apply.execute({ expectedRevision: first.revision, requestId: "other", ops: [{ op: "move", id: "b", dx: 5, dy: 0 }] });
+  assert.equal(ctx.writes.length, 2);
+  const again = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "rp", ops });
+  assert.equal(again.replayed, true);
+  assert.deepEqual(again.receipt, first.receipt);
+  assert.equal(again.revision, first.revision);
+  assert.equal(ctx.writes.length, 2);
+});
+
+test("many ops are one guarded write and one snapshot", () => {
+  const ctx = setup();
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const ops = [
+    { op: "add", element: { type: "rectangle", x: 0, y: 200 } },
+    { op: "add", element: { type: "ellipse", x: 200, y: 200 } },
+    { op: "move", id: "a", dx: 1, dy: 1 },
+    { op: "update", id: "b", set: { backgroundColor: "#a5d8ff" } },
+    { op: "delete", id: "a" },
+  ];
+  assert.equal(ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "multi", ops }).ok, true);
+  assert.equal(ctx.writes.length, 1);
+  assert.equal(ctx.snaps.length, 1);
+});
+
+test("one invalid op writes nothing and every invalid entry is reported with its index", () => {
+  const ctx = setup();
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const out = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "inv", ops: [
+    { op: "move", id: "a", dx: 1, dy: 0 },
+    { op: "delete", id: "nope" },
+    { op: "move", id: "b", dx: 1, dy: 0 },
+    { op: "add", element: { type: "blob", x: 0, y: 0 } },
+  ] });
+  assert.equal(out.ok, false);
+  assert.deepEqual(out.errors.map((e) => e.index), [1, 3]);
+  assert.equal(ctx.writes.length, 0);
+});

@@ -11942,10 +11942,15 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       const problem = checkField(key, value);
       if (problem) return fail2(problem);
     }
-    if (!fin(spec.x) || !fin(spec.y)) return fail2("x and y are required finite numbers");
+    const linear = type === "arrow" || type === "line";
+    const ended = linear && spec.start !== void 0 && spec.end !== void 0;
+    if (!ended && (!fin(spec.x) || !fin(spec.y))) return fail2(linear && (spec.start !== void 0 || spec.end !== void 0) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
+    if (ended && (spec.x !== void 0 && !fin(spec.x) || spec.y !== void 0 && !fin(spec.y))) return fail2("x and y must be finite numbers");
+    const ox = fin(spec.x) ? spec.x : 0;
+    const oy = fin(spec.y) ? spec.y : 0;
     if (spec.id !== void 0 && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail2("id must be a short string");
     if (spec.id !== void 0 && (clientIds.has(spec.id) || work.has(spec.id))) return fail2(`id ${spec.id} is already used`);
-    if ((spec.start !== void 0 || spec.end !== void 0) && type !== "arrow") return fail2("start and end are for arrows only");
+    if ((spec.start !== void 0 || spec.end !== void 0) && !linear) return fail2("start and end are for arrows and lines only");
     if (spec.points !== void 0 && type !== "line" && type !== "arrow") return fail2("points are for lines and arrows only");
     if (spec.text !== void 0 && type !== "text") return fail2("text is for text elements; use label for a shape");
     if (spec.ref !== void 0 && type !== "rectangle") return fail2("ref is for rectangles only");
@@ -11987,7 +11992,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
       if (spec.points === void 0 && checkField("points", raw)) return fail2("width and height must be finite");
       const p = normalizePoints(raw);
-      el = newElement(type, { x: spec.x + p.dx, y: spec.y + p.dy, ...common }, { newId: makeId });
+      el = newElement(type, { x: ox + p.dx, y: oy + p.dy, ...common }, { newId: makeId });
       Object.assign(el, { points: p.points, width: p.width, height: p.height });
       if (type === "line") el.endArrowhead = null;
     } else {
@@ -12026,7 +12031,23 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
         if (spec.points === void 0 && cur.points.length === 2) {
           const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
           if (patch) edit(el.id, patch);
+          else if (!fin(spec.x) && !fin(spec.y)) return fail2("start and end are too close to draw an arrow between them; give x, y and points");
         }
+      }
+    } else if (ended) {
+      const ends = [];
+      for (const end of ["start", "end"]) {
+        const targetId = resolve(spec[end]);
+        const target = targetId && get(targetId);
+        if (!target) return fail2(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE2.has(target.type) || target.containerId) return fail2(`Cannot attach a line to ${target.type === "text" ? "a label" : target.type}`);
+        ends.push(target);
+      }
+      if (ends[0].id === ends[1].id) return fail2("start and end must be different elements");
+      if (spec.points === void 0) {
+        const patch = routeArrow(work.get(el.id), ends[0], ends[1]);
+        if (patch) edit(el.id, patch);
+        else if (!fin(spec.x) && !fin(spec.y)) return fail2("start and end are too close to draw a line between them; give x, y and points");
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
@@ -12423,7 +12444,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
         ops: {
           type: "array",
           maxItems: MAX_OPS,
-          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}.",
+          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}} (an arrow or line with both start and end element ids needs no x, y or points: {type:'arrow',start:'A',end:'B',label?}), {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}.",
           items: { type: "object" }
         }
       },
@@ -12491,16 +12512,33 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
   const listCommands = {
     name: "px_list_commands",
     readOnly: true,
-    description: "List Plexus commands (id, label, group) that px_run_command can run.",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    execute() {
+    description: "List Plexus commands (id, label, group) that px_run_command can run. Pass query to filter, for example query 'align'.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Case-insensitive; every word must appear in the label, id or group." },
+        group: { type: "string", description: "Exact group name, case-insensitive." },
+        limit: { type: "integer", minimum: 1, maximum: 500, description: "Max commands to return (default 500)." }
+      },
+      additionalProperties: false
+    },
+    execute({ query, group: group15, limit } = {}) {
       let commands15 = [];
       try {
         commands15 = publicApi?.commands?.() ?? [];
       } catch {
         commands15 = [];
       }
-      return { ok: true, commands: commands15, count: commands15.length };
+      if (!Array.isArray(commands15)) commands15 = [];
+      const words = clean(query).toLowerCase().split(/\s+/).filter(Boolean);
+      const wantGroup = clean(group15).toLowerCase();
+      const matches = commands15.filter((c) => {
+        if (wantGroup && String(c?.group ?? "").toLowerCase() !== wantGroup) return false;
+        const hay = `${c?.label ?? ""} ${c?.id ?? ""} ${c?.group ?? ""}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      });
+      const slice = matches.slice(0, clamp(limit, 1, 500, 500));
+      return { ok: true, commands: slice, count: slice.length, total: matches.length, truncated: matches.length > slice.length };
     }
   };
   const runCommand = {
@@ -12526,7 +12564,7 @@ function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native,
   const exportImage = {
     name: "px_export_image",
     readOnly: true,
-    description: "Export a drawing as PNG (saved scene, data URL) or SVG (open drawing, optionally the selection only) to check a result.",
+    description: "Export a drawing as PNG (saved scene, data URL) or SVG (open drawing, or its selection). format is required: png or svg.",
     parameters: {
       type: "object",
       required: ["format"],
@@ -12593,7 +12631,7 @@ function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard
     version,
     description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, the selection, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings. This is not Plexus Diagram. px_list_drawings finds drawings; px_read_scene returns compact elements and a revision (default the drawing open full-screen; a closed one is read from its saved scene). To change a drawing, open it full-screen, read it, then call px_apply with that expectedRevision and a new requestId; error stale means read again. Ops: add {type,x,y,label?,start?,end?}, update {id,set}, delete {id}, move {id,dx,dy}, select {ids}; edit a shape's label by its labelId. Verify with px_revision or px_export_image. px_get_selection returns what the user selected. px_list_commands and px_run_command run Plexus commands. A region is a {{[[plexus-region]]}} block showing a cropped part of a drawing: px_list_regions, then px_get_region. Never hand-write region blocks or drawing props.",
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). px_list_drawings finds them; px_read_scene returns compact elements and a revision (default the open drawing; a closed one is read from its saved scene). To change one, open it full-screen, read it, then px_apply with that expectedRevision and a new requestId; stale means read again. Ops: add {type,x,y,label?}, update {id,set}, delete {id}, move {id,dx,dy}, select {ids}. An arrow needs only start and end element ids (existing or earlier in ops), no x, y or points. Edit a shape's label by its labelId. Verify with px_revision. px_get_selection reads the selection. px_list_commands (filter with query) and px_run_command run commands. px_export_image needs format png or svg. A region is a {{[[plexus-region]]}} block showing part of a drawing: px_list_regions, then px_get_region. Never hand-write region blocks.",
     keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",

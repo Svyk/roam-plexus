@@ -246,3 +246,45 @@ test("client ids cannot collide with each other or with scene ids", () => {
   ], { newId: ids(), measure });
   assert.deepEqual(plan.errors.map((e) => e.index), [0, 2]);
 });
+
+test("add arrow and line by endpoint ids alone, bound for arrows only", () => {
+  const base = [rect("a", 0, 0), rect("b", 300, 0)];
+  const out = planOps(base, [
+    { op: "add", element: { id: "ar", type: "arrow", start: "a", end: "b", label: "feeds" } },
+    { op: "add", element: { id: "ln", type: "line", start: "a", end: "b" } },
+  ], { newId: ids(), measure });
+  assert.deepEqual(out.errors, []);
+  const byId = new Map(out.next.map((el) => [el.id, el]));
+  const arrow = byId.get(out.created[0].id);
+  assert.equal(arrow.startBinding.elementId, "a");
+  assert.equal(arrow.endBinding.elementId, "b");
+  assert.ok(arrow.x > 100 && arrow.x < 150 && arrow.width > 100 && arrow.width < 200);
+  assert.ok(out.created[0].labelId);
+  assert.deepEqual(byId.get("a").boundElements.filter((b) => b.type === "arrow").map((b) => b.id), [arrow.id]);
+  const line = byId.get(out.created[1].id);
+  assert.equal(line.startBinding ?? null, null);
+  assert.equal(line.endBinding ?? null, null);
+  assert.ok(line.width > 100);
+});
+
+test("add arrow between shapes added earlier in the same ops", () => {
+  const out = planOps([], [
+    { op: "add", element: { id: "p", type: "rectangle", x: 0, y: 0 } },
+    { op: "add", element: { id: "q", type: "rectangle", x: 0, y: 300 } },
+    { op: "add", element: { type: "arrow", start: "p", end: "q" } },
+  ], { newId: ids(), measure });
+  assert.deepEqual(out.errors, []);
+  const arrow = out.next.find((el) => el.type === "arrow");
+  assert.ok(arrow.height > 100);
+});
+
+test("add arrow endpoint errors", () => {
+  const base = [rect("a", 0, 0), rect("b", 300, 0)];
+  const err = (element) => planOps(base, [{ op: "add", element }], { newId: ids(), measure }).errors[0]?.error;
+  assert.equal(err({ type: "arrow", start: "a" }), "x and y are required unless both start and end are given");
+  assert.equal(err({ type: "arrow", end: "b" }), "x and y are required unless both start and end are given");
+  assert.match(err({ type: "arrow", start: "a", end: "zz" }), /zz/);
+  assert.match(err({ type: "arrow", start: "a", end: "a" }), /different/);
+  assert.match(err({ type: "line", start: "a", end: "a" }), /different/);
+  assert.equal(err({ type: "arrow" }), "x and y are required finite numbers");
+});

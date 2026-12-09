@@ -161,7 +161,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
         ops: {
           type: "array",
           maxItems: MAX_OPS,
-          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}.",
+          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}} (an arrow or line with both start and end element ids needs no x, y or points: {type:'arrow',start:'A',end:'B',label?}), {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}.",
           items: { type: "object" },
         },
       },
@@ -228,12 +228,29 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
   const listCommands = {
     name: "px_list_commands",
     readOnly: true,
-    description: "List Plexus commands (id, label, group) that px_run_command can run.",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    execute() {
+    description: "List Plexus commands (id, label, group) that px_run_command can run. Pass query to filter, for example query 'align'.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Case-insensitive; every word must appear in the label, id or group." },
+        group: { type: "string", description: "Exact group name, case-insensitive." },
+        limit: { type: "integer", minimum: 1, maximum: 500, description: "Max commands to return (default 500)." },
+      },
+      additionalProperties: false,
+    },
+    execute({ query, group, limit } = {}) {
       let commands = [];
       try { commands = publicApi?.commands?.() ?? []; } catch { commands = []; }
-      return { ok: true, commands, count: commands.length };
+      if (!Array.isArray(commands)) commands = [];
+      const words = clean(query).toLowerCase().split(/\s+/).filter(Boolean);
+      const wantGroup = clean(group).toLowerCase();
+      const matches = commands.filter((c) => {
+        if (wantGroup && String(c?.group ?? "").toLowerCase() !== wantGroup) return false;
+        const hay = `${c?.label ?? ""} ${c?.id ?? ""} ${c?.group ?? ""}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      });
+      const slice = matches.slice(0, clamp(limit, 1, 500, 500));
+      return { ok: true, commands: slice, count: slice.length, total: matches.length, truncated: matches.length > slice.length };
     },
   };
 
@@ -261,7 +278,7 @@ export function createAgentTools({ host, publicApi, api, scenes, guard, native, 
   const exportImage = {
     name: "px_export_image",
     readOnly: true,
-    description: "Export a drawing as PNG (saved scene, data URL) or SVG (open drawing, optionally the selection only) to check a result.",
+    description: "Export a drawing as PNG (saved scene, data URL) or SVG (open drawing, or its selection). format is required: png or svg.",
     parameters: {
       type: "object",
       required: ["format"],

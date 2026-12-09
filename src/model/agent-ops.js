@@ -228,10 +228,15 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       const problem = checkField(key, value);
       if (problem) return fail(problem);
     }
-    if (!fin(spec.x) || !fin(spec.y)) return fail("x and y are required finite numbers");
+    const linear = type === "arrow" || type === "line";
+    const ended = linear && spec.start !== undefined && spec.end !== undefined;
+    if (!ended && (!fin(spec.x) || !fin(spec.y))) return fail(linear && (spec.start !== undefined || spec.end !== undefined) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
+    if (ended && ((spec.x !== undefined && !fin(spec.x)) || (spec.y !== undefined && !fin(spec.y)))) return fail("x and y must be finite numbers");
+    const ox = fin(spec.x) ? spec.x : 0;
+    const oy = fin(spec.y) ? spec.y : 0;
     if (spec.id !== undefined && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail("id must be a short string");
     if (spec.id !== undefined && (clientIds.has(spec.id) || work.has(spec.id))) return fail(`id ${spec.id} is already used`);
-    if ((spec.start !== undefined || spec.end !== undefined) && type !== "arrow") return fail("start and end are for arrows only");
+    if ((spec.start !== undefined || spec.end !== undefined) && !linear) return fail("start and end are for arrows and lines only");
     if (spec.points !== undefined && type !== "line" && type !== "arrow") return fail("points are for lines and arrows only");
     if (spec.text !== undefined && type !== "text") return fail("text is for text elements; use label for a shape");
     if (spec.ref !== undefined && type !== "rectangle") return fail("ref is for rectangles only");
@@ -273,7 +278,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
       if (spec.points === undefined && checkField("points", raw)) return fail("width and height must be finite");
       const p = normalizePoints(raw);
-      el = newElement(type, { x: spec.x + p.dx, y: spec.y + p.dy, ...common }, { newId: makeId });
+      el = newElement(type, { x: ox + p.dx, y: oy + p.dy, ...common }, { newId: makeId });
       Object.assign(el, { points: p.points, width: p.width, height: p.height });
       if (type === "line") el.endArrowhead = null;
     } else {
@@ -312,7 +317,23 @@ export function planOps(elements, ops, { newId, measure } = {}) {
         if (spec.points === undefined && cur.points.length === 2) {
           const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
           if (patch) edit(el.id, patch);
+          else if (!fin(spec.x) && !fin(spec.y)) return fail("start and end are too close to draw an arrow between them; give x, y and points");
         }
+      }
+    } else if (ended) {
+      const ends = [];
+      for (const end of ["start", "end"]) {
+        const targetId = resolve(spec[end]);
+        const target = targetId && get(targetId);
+        if (!target) return fail(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE.has(target.type) || target.containerId) return fail(`Cannot attach a line to ${target.type === "text" ? "a label" : target.type}`);
+        ends.push(target);
+      }
+      if (ends[0].id === ends[1].id) return fail("start and end must be different elements");
+      if (spec.points === undefined) {
+        const patch = routeArrow(work.get(el.id), ends[0], ends[1]);
+        if (patch) edit(el.id, patch);
+        else if (!fin(spec.x) && !fin(spec.y)) return fail("start and end are too close to draw a line between them; give x, y and points");
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
