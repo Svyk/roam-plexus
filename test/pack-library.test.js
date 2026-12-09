@@ -169,3 +169,10 @@ test("insert: cancelled pick, no file and scripted runs write nothing", async ()
   assert.deepEqual(scripted.writes, []);
   assert.equal(scripted.toasts.length, 1);
 });
+
+test("save in a scripted run downloads nothing and toasts what it would save", async () => {
+  const f = fakeEnv({ live: [rect("a", 0, 0)], forms: [{ name: "my shapes" }], scripted: true });
+  await row(f.env, "save").run();
+  assert.deepEqual(f.downloads, []);
+  assert.match(f.toasts.at(-1), /^Would save 1 shape as my shapes\.excalidrawlib$/);
+});

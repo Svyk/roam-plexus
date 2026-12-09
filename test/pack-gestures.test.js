@@ -50,11 +50,12 @@ function setup({ elements = [], selection = [], tool = "selection", editor = tru
   };
   app.getAppState = () => app.state;
   const ed = { app, el: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) }, drawingUid: "uid000001" };
-  const native = { activeEditor: () => (editor ? ed : null), selectedElementIds: (a) => Object.keys(a.state.selectedElementIds).filter((k) => a.state.selectedElementIds[k]) };
+  let editorOpen = editor;
+  const native = { activeEditor: () => (editorOpen ? ed : null), selectedElementIds: (a) => Object.keys(a.state.selectedElementIds).filter((k) => a.state.selectedElementIds[k]) };
   const toasts = [];
   const writes = [];
   const env = createPackEnv({ doc, native, guard: { guardedWrite: (a, o) => { writes.push(o); return true; } }, toaster: { show: (m) => toasts.push(m) }, measure: (t, s) => t.length * s, openList: () => null });
-  return { env, doc, win, app, listeners, timers, updates, tools, toasts, writes, ed };
+  return { env, doc, win, app, listeners, timers, updates, tools, toasts, writes, ed, setEditor: (v) => { editorOpen = v; } };
 }
 
 const ev = (type, target, extra = {}) => ({
@@ -450,4 +451,45 @@ test("Find on canvas runs the native search action, or says it is not available"
   const none = keys({ editor: false });
   gestures.commands(none.env).find((r) => r.id === "find").run();
   assert.deepEqual(none.calls, []);
+});
+
+const present = (...classes) => (sel) => (sel.split(",").map((x) => x.trim()).some((x) => classes.includes(x)) ? {} : null);
+
+test("a scripted lasso mounts no overlay and says it needs the pointer", async () => {
+  for (const id of ["lasso", "lasso-repeat"]) {
+    const s = setup({ elements: lassoEls() });
+    await s.env.runScripted(() => row(s, id).run(), []);
+    assert.equal(s.doc.body.children.length, 0, id);
+    assert.equal(s.toasts.at(-1), "Lasso needs the pointer", id);
+  }
+});
+
+test("an active lasso is cancelled by the next key event once the drawing is closed", async () => {
+  const s = setup({ elements: lassoEls() });
+  const stop = gestures.setup(s.env);
+  const done = row(s, "lasso").run();
+  const overlay = s.doc.body.children[0];
+  s.setEditor(false);
+  fire(s, "keydown", ev("keydown", s.doc.body, { key: "a" }));
+  await done;
+  assert.equal(overlay.removed, true);
+  stop();
+});
+
+test("Escape leaves the selection alone while the focus veil or a Plexus dialog is open", () => {
+  for (const sel of [".plexus-focus-veil", '.plexus-portal[role="dialog"]']) {
+    const s = keys({ elements: [rect("a", 0, 0, 10, 10)], selection: ["a"] });
+    s.doc.querySelector = present(sel);
+    fire(s, "keydown", ev("keydown", inside, { key: "Escape" }));
+    assert.equal(s.updates.length, 0, sel);
+  }
+});
+
+test("Enter on a button or link inside the editor is not swallowed", () => {
+  const s = keys({ elements: [line("l")], selection: ["l"] });
+  const button = { tagName: "BUTTON", matches: () => false, closest: (sel) => (/button/.test(sel) ? button : null) };
+  s.ed.el.contains = (t) => t === button;
+  const e = fire(s, "keydown", ev("keydown", button, { key: "Enter" }));
+  assert.deepEqual(s.calls, []);
+  assert.equal(e.defaultPrevented, false);
 });

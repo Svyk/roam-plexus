@@ -168,3 +168,30 @@ test("api commands() copies the list and run() handles ok, unknown, throwing and
   assert.equal(api.spec().methods.includes("commands"), true);
   assert.equal(api.spec().methods.includes("run"), true);
 });
+
+test("a scripted form answered with an array is a cancel", async () => {
+  const { env } = mk();
+  const out = await env.runScripted(async () => [await env.form(spec), await env.form(spec)], [["x"], { n: 2 }]);
+  assert.deepEqual(out, [null, { name: "x", n: 2, on: true, c: "a" }]);
+});
+
+test("pick opens its list without recording recents", async () => {
+  const { env, lists } = mk();
+  env.pick({ items: [{ id: "image", label: "Images" }] });
+  assert.equal(lists[0].recents, false);
+});
+
+test("api: interactive rows are listed as such and refuse scripted answers; plain rows are unchanged", async () => {
+  const ran = [];
+  const list = [
+    { id: "dlg", label: "Dialog", interactive: true, run: () => { ran.push("dlg"); } },
+    { id: "plain", label: "Plain", run: () => { ran.push("plain"); } },
+  ];
+  const api = createPublicApi({ getCommands: () => list, runScripted: async (fn) => fn() });
+  assert.deepEqual(api.commands(), [{ id: "dlg", label: "Dialog", group: "", interactive: true }, { id: "plain", label: "Plain", group: "" }]);
+  assert.deepEqual(await api.run("dlg", { answers: [{}] }), { ok: false, error: "This command needs a person" });
+  assert.deepEqual(ran, []);
+  assert.deepEqual(await api.run("dlg"), { ok: true });
+  assert.deepEqual(await api.run("plain", { answers: [] }), { ok: true });
+  assert.deepEqual(ran, ["dlg", "plain"]);
+});

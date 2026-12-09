@@ -80,7 +80,7 @@ export function createPackEnv({
   const scripted = () => !!script;
   const scriptedForm = (spec) => {
     const answer = script.queue.shift();
-    if (answer == null || typeof answer !== "object") return null;
+    if (answer == null || typeof answer !== "object" || Array.isArray(answer)) return null;
     const values = {};
     for (const f of spec.fields ?? []) {
       if (f.type === "checkbox") values[f.key] = !!f.value;
@@ -117,7 +117,7 @@ export function createPackEnv({
       // The list closes before it runs the chosen row, so a close without a choice resolves null a moment later.
       const commands = items.map((item) => ({ id: item.id, label: item.label, run: () => { chosen = item; finish(item); } }));
       try {
-        const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, onClose: () => { setTimeout(() => finish(chosen), 20); } });
+        const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => { setTimeout(() => finish(chosen), 20); } });
         if (!handle) finish(null);
       } catch (error) {
         console.warn("[plexus] pack list failed", error);

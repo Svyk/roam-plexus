@@ -131,6 +131,7 @@ export function commands(env) {
         });
         if (!values) return;
         const name = fileName(values.name);
+        if (env.scripted()) { env.toast(`Would save ${plural(got.items.length, "shape")} as ${name}.excalidrawlib`); return; }
         last.set("save", name);
         const ok = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(got.items, { source: "plexus" }));
         if (ok === false) { env.toast("Could not download the file"); return; }

@@ -1083,3 +1083,37 @@ test("filter regions by tag calls setTagFilter and does not write the scene", as
     assert.equal(undos.length, 0);
   });
 });
+
+test("commands() inside a roam-plexus:ready handler returns the full list", async () => {
+  const g = globalThis;
+  const saved = { doc: g.document, api: g.roamAlphaAPI, mo: g.MutationObserver, dispatch: g.dispatchEvent };
+  g.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
+  const noop = () => {};
+  g.document = {
+    body: { append: noop },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, append: noop, addEventListener: noop, removeEventListener: noop, setAttribute: noop }),
+    addEventListener: noop,
+    removeEventListener: noop,
+    defaultView: { addEventListener: noop, removeEventListener: noop, getComputedStyle: () => ({}) },
+  };
+  g.roamAlphaAPI = {
+    graph: { name: "g" },
+    data: { pull: () => null, q: () => [], addPullWatch: noop, removePullWatch: noop },
+    ui: { blockContextMenu: { addCommand: noop, removeCommand: noop } },
+  };
+  let seen = null;
+  g.dispatchEvent = (e) => { if (e.type === "roam-plexus:ready") seen = g.RoamPlexus.commands(); };
+  try {
+    const cleanup = await extension.onload({ extensionAPI: fakeExtensionApi(), extension: { version: "t" } });
+    assert.ok(seen && seen.length > 50, "ready handler saw the command list");
+    assert.ok(seen.some((c) => c.id === "showTag" && c.interactive === true));
+    await cleanup();
+  } finally {
+    if (saved.doc === undefined) delete g.document; else g.document = saved.doc;
+    if (saved.mo === undefined) delete g.MutationObserver; else g.MutationObserver = saved.mo;
+    if (saved.api === undefined) delete g.roamAlphaAPI; else g.roamAlphaAPI = saved.api;
+    if (saved.dispatch === undefined) delete g.dispatchEvent; else g.dispatchEvent = saved.dispatch;
+  }
+});

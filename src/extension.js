@@ -234,6 +234,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
   activeLifecycle = lifecycle;
   try {
     const flagTarget = versionFlagTarget();
+    let installReady = null;
     flagTarget.__ROAM_PLEXUS_VERSION = extension?.version || "development";
     lifecycle.add(() => { delete flagTarget.__ROAM_PLEXUS_VERSION; });
 
@@ -726,7 +727,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       };
 
       const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
-      installPublicApi(publicApi, { win: flagTarget });
+      installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
         installPlexusExtensionTools(
@@ -1745,27 +1746,29 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id) => hotkeyFor(id, { mac: isMac });
     const coreCommands = [
-      { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
-      { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
-      { id: "newDrawingPage", label: "New drawing on page", run: newDrawing("page") },
-      { id: "newDrawingToday", label: "New drawing on today", run: newDrawing("today", false) },
-      { id: "region", label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
-      { id: "image", label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
+      { id: "newDrawingHere", interactive: true, label: "New drawing here", run: newDrawing("here") },
+      { id: "newDrawingBelow", interactive: true, label: "New drawing below", run: newDrawing("below") },
+      { id: "newDrawingPage", interactive: true, label: "New drawing on page", run: newDrawing("page") },
+      { id: "newDrawingToday", interactive: true, label: "New drawing on today", run: newDrawing("today", false) },
+      { id: "region", interactive: true, label: "Create region from selection", hotkey: hk("region"), run: () => runHotkey("region") },
+      { id: "image", interactive: true, label: "Create image region", hotkey: hk("image"), run: () => runHotkey("image") },
       { id: "framesRegions", label: "Regions for all frames", run: guarded("regionsForAllFrames", () => actions && (() => actions.regionsForAllFrames())) },
-      { id: "mindmap", label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
+      { id: "mindmap", interactive: true, label: "Mind map", hotkey: hk("mindmap"), run: () => runHotkey("mindmap") },
       {
         id: "mindMapFromOutline",
+        interactive: true,
         label: "Mind map from outline",
         run: (ctx) => {
           if (!actions) return unavailable("mindMapFromOutline");
           return actions.mindMapFromOutline(ctx?.focusedUid).catch((error) => console.warn("[plexus] mind map failed", error));
         },
       },
-      { id: "embed", label: "Embed page or block\u2026", hotkey: hk("embed"), run: () => runHotkey("embed") },
-      { id: "note", label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
-      { id: "present", label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
+      { id: "embed", interactive: true, label: "Embed page or block\u2026", hotkey: hk("embed"), run: () => runHotkey("embed") },
+      { id: "note", interactive: true, label: "New note card", hotkey: hk("note"), run: () => runHotkey("note") },
+      { id: "present", interactive: true, label: "Present open drawing", hotkey: hk("present"), run: () => runHotkey("present") },
       {
         id: "presentHere",
+        interactive: true,
         label: "Present from here",
         run: (ctx) => {
           if (!actions) return unavailable("presentHere");
@@ -1775,35 +1778,36 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       },
       {
         id: "presentOutline",
+        interactive: true,
         label: "Present this outline",
         run: (ctx) => {
           if (!actions) return unavailable("presentOutline");
           return Promise.resolve(actions.presentOutline(ctx?.focusedUid)).catch((error) => console.warn("[plexus] present outline failed", error));
         },
       },
-      { id: "presentLive", label: "Present live", run: () => (actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive")) },
-      { id: "exportDrawing", label: "Export drawing\u2026", run: () => (actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing")) },
-      { id: "exportScene", label: "Export scene", run: (ctx) => (actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene")) },
-      { id: "importScene", label: "Import scene\u2026", run: (ctx) => (actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene")) },
-      { id: "tagElements", label: "Tag elements\u2026", run: () => (actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements")) },
-      { id: "showTag", label: "Show only tag\u2026", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
+      { id: "presentLive", interactive: true, label: "Present live", run: () => (actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive")) },
+      { id: "exportDrawing", interactive: true, label: "Export drawing\u2026", run: () => (actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing")) },
+      { id: "exportScene", interactive: true, label: "Export scene", run: (ctx) => (actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene")) },
+      { id: "importScene", interactive: true, label: "Import scene\u2026", run: (ctx) => (actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene")) },
+      { id: "tagElements", interactive: true, label: "Tag elements\u2026", run: () => (actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements")) },
+      { id: "showTag", interactive: true, label: "Show only tag\u2026", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
       { id: "keepExport", label: "Keep export image", run: () => (actions ? Promise.resolve(actions.keepExportImage()).catch((error) => console.warn("[plexus] export image failed", error)) : unavailable("keepExport")) },
       { id: "keepLinks", label: "Keep linked references", run: (ctx) => (actions ? Promise.resolve(actions.keepLinkedReferences(ctx?.focusedUid)).catch((error) => console.warn("[plexus] linked references failed", error)) : unavailable("keepLinks")) },
-      { id: "printFrames", label: "Print frames\u2026", run: (ctx) => printMode(ctx, "print") },
-      { id: "pngFrames", label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
+      { id: "printFrames", interactive: true, label: "Print frames\u2026", run: (ctx) => printMode(ctx, "print") },
+      { id: "pngFrames", interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
       { id: "makeSlide", label: "Make slide", run: () => (actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide")) },
-      { id: "back", label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
+      { id: "back", interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
       { id: "toggleLayer", label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
-      { id: "dock", label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
-      { id: "dockParent", label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
+      { id: "dock", interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
+      { id: "dockParent", interactive: true, label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
       { id: "refreshCrops", label: "Refresh crops for open drawing", run: run("refreshCropsForOpenDrawing") },
       { id: "clearCache", label: "Clear crop cache", run: run("clearCache") },
-      { id: "auditPage", label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
-      { id: "auditGraph", label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
+      { id: "auditPage", interactive: true, label: "Audit regions on this page", run: guarded("auditPage", () => audit && (() => audit("page"))) },
+      { id: "auditGraph", interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
       { id: "restore", label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
-      { id: "restoreVersion", label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
-      { id: "chartFromJson", label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
-      { id: "drawingToOutline", label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },
+      { id: "restoreVersion", interactive: true, label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
+      { id: "chartFromJson", interactive: true, label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
+      { id: "drawingToOutline", interactive: true, label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },
       { id: "copyMarkdown", label: "Copy as Roam markdown", run: (ctx) => (tools ? tools.copyMarkdown(ctx) : unavailable("copyMarkdown")) },
       { id: "mmLayoutRight", label: "Mind map layout: Right", run: () => (tools ? tools.setLayout("right") : unavailable("mmLayout")) },
       { id: "mmLayoutCause", label: "Mind map layout: Cause", run: () => (tools ? tools.setLayout("cause") : unavailable("mmLayout")) },
@@ -1811,21 +1815,21 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "mmLayoutFlow", label: "Mind map layout: Flow", run: () => (tools ? tools.setLayout("flow") : unavailable("mmLayout")) },
       { id: "mmLayoutBoth", label: "Mind map layout: Both sides", run: () => (tools ? tools.setLayout("both") : unavailable("mmLayout")) },
       { id: "mmLayoutOrg", label: "Mind map layout: Org chart", run: () => (tools ? tools.setLayout("org") : unavailable("mmLayout")) },
-      { id: "insertTemplate", label: "Insert template\u2026", run: () => (tools ? tools.insertTemplate() : unavailable("insertTemplate")) },
-      { id: "newFromTemplate", label: "New drawing from template\u2026", run: (ctx) => (tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate")) },
-      { id: "saveTemplate", label: "Save selection as template\u2026", run: () => (tools ? tools.saveTemplate() : unavailable("saveTemplate")) },
+      { id: "insertTemplate", interactive: true, label: "Insert template\u2026", run: () => (tools ? tools.insertTemplate() : unavailable("insertTemplate")) },
+      { id: "newFromTemplate", interactive: true, label: "New drawing from template\u2026", run: (ctx) => (tools ? tools.newFromTemplate(ctx) : unavailable("newFromTemplate")) },
+      { id: "saveTemplate", interactive: true, label: "Save selection as template\u2026", run: () => (tools ? tools.saveTemplate() : unavailable("saveTemplate")) },
       { id: "mmAttrEdges", label: "Mind map: attribute blocks as edges", run: () => (tools ? tools.toggleAttrEdges() : unavailable("mmAttrEdges")) },
-      { id: "mmPasteOutline", label: "Paste outline as branch\u2026", run: () => (tools ? tools.pasteOutline() : unavailable("mmPasteOutline")) },
-      { id: "mmSubmap", label: "Submap from link", run: () => (tools ? tools.openLinked() : unavailable("mmSubmap")) },
+      { id: "mmPasteOutline", interactive: true, label: "Paste outline as branch\u2026", run: () => (tools ? tools.pasteOutline() : unavailable("mmPasteOutline")) },
+      { id: "mmSubmap", interactive: true, label: "Submap from link", run: () => (tools ? tools.openLinked() : unavailable("mmSubmap")) },
       { id: "mmShape", label: "Mind map shape", run: () => (tools ? tools.cycleStyle("shape") : unavailable("mmShape")) },
       { id: "mmConnector", label: "Mind map connector", run: () => (tools ? tools.cycleStyle("connector") : unavailable("mmConnector")) },
       { id: "mmPalette", label: "Mind map palette", run: () => (tools ? tools.cycleStyle("palette") : unavailable("mmPalette")) },
       { id: "mmContrast", label: "Mind map contrast", run: () => (tools ? tools.cycleStyle("contrast") : unavailable("mmContrast")) },
-      { id: "captionCleanupDryRun", label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
+      { id: "captionCleanupDryRun", interactive: true, label: "Clear placeholder captions (dry run)", run: run("captionCleanupDryRun") },
       { id: "undoCaptionCleanup", label: "Undo caption cleanup", run: run("undoCaptionCleanup") },
-      { id: "legacyDryRun", label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
-      { id: "focusMode", label: "Focus mode", run: () => runFocusMode() },
-      { id: "todoMode", label: "Todo mode", run: () => runTodoMode() },
+      { id: "legacyDryRun", interactive: true, label: "Legacy drawings (dry run)", run: run("legacyDryRun") },
+      { id: "focusMode", interactive: true, label: "Focus mode", run: () => runFocusMode() },
+      { id: "todoMode", interactive: true, label: "Todo mode", run: () => runTodoMode() },
       { id: "embedQuery", label: "Embed query results", run: (ctx) => runEmbedQuery(ctx) },
       { id: "embedChildren", label: "Embed page children", run: (ctx) => runEmbedChildren(ctx) },
       { id: "linkSelected", label: "Link selected", run: () => runLinkSelected() },
@@ -1833,46 +1837,46 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "lockSelection", label: "Lock or unlock selection", run: () => runLockAction("toggleElementLock") },
       { id: "unlockAll", label: "Unlock all", run: () => runLockAction("unlockAllElements") },
       { id: "copyDiagnostics", label: "Copy diagnostics", run: () => Promise.resolve(runDiagnostics()).catch((error) => console.warn("[plexus] diagnostics failed", error)) },
-      { id: "whereCited", label: "Where is this cited?", run: () => {
+      { id: "whereCited", interactive: true, label: "Where is this cited?", run: () => {
         const editor = native.activeEditor(doc);
         const ids = editor?.app ? native.selectedElementIds(editor.app) : [];
         if (citeBacklinks?.cite?.(ids)) return;
         toaster.show("Select a page link, region, or mind-map node");
       } },
-      { id: "showInCompass", label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
+      { id: "showInCompass", interactive: true, label: "Show in Compass", run: (ctx) => showInCompass(ctx) },
       { id: "turnIntoPage", label: "Turn into page", run: () => {
         if (!actions) return unavailable("turnIntoPage");
         return Promise.resolve(actions.turnInto("page-embed")).catch((error) => console.warn("[plexus] turn into page failed", error));
       } },
-      { id: "insertImage", label: "Insert image or drawing\u2026", run: run("insertImageOrDrawing") },
-      { id: "drawingName", label: "Drawing name\u2026", run: (ctx) => {
+      { id: "insertImage", interactive: true, label: "Insert image or drawing\u2026", run: run("insertImageOrDrawing") },
+      { id: "drawingName", interactive: true, label: "Drawing name\u2026", run: (ctx) => {
         if (!actions) return unavailable("drawingName");
         return Promise.resolve(actions.setDrawingName(ctx?.focusedUid)).catch((error) => console.warn("[plexus] drawing name failed", error));
       } },
-      { id: "taskCard", label: "Task card\u2026", run: (ctx) => {
+      { id: "taskCard", interactive: true, label: "Task card\u2026", run: (ctx) => {
         if (!actions) return unavailable("taskCard");
         return Promise.resolve(actions.taskCard(ctx?.focusedUid)).catch((error) => console.warn("[plexus] task card failed", error));
       } },
-      { id: "pageCard", label: "Page card\u2026", run: () => {
+      { id: "pageCard", interactive: true, label: "Page card\u2026", run: () => {
         if (!actions) return unavailable("pageCard");
         return Promise.resolve(actions.pageCard()).catch((error) => console.warn("[plexus] page card failed", error));
       } },
-      { id: "liveQuery", label: "Live query\u2026", run: () => {
+      { id: "liveQuery", interactive: true, label: "Live query\u2026", run: () => {
         if (!actions) return unavailable("liveQuery");
         return Promise.resolve(actions.liveQuery()).catch((error) => console.warn("[plexus] live query failed", error));
       } },
       { id: "stickyNote", label: "Sticky note", run: () => (actions ? Promise.resolve(actions.stickyNote()).catch((error) => console.warn("[plexus] sticky note failed", error)) : unavailable("stickyNote")) },
       { id: "numberStamp", label: "Number stamp", run: () => (actions ? Promise.resolve(actions.numberStamp()).catch((error) => console.warn("[plexus] number stamp failed", error)) : unavailable("numberStamp")) },
       { id: "stackSelection", label: "Stack", run: () => (actions ? Promise.resolve(actions.stackSelection()).catch((error) => console.warn("[plexus] stack failed", error)) : unavailable("stackSelection")) },
-      { id: "drawingGallery", label: "Drawing gallery", run: () => openGallery() },
-      { id: "frameList", label: "Frame list", run: () => openFrames() },
+      { id: "drawingGallery", interactive: true, label: "Drawing gallery", run: () => openGallery() },
+      { id: "frameList", interactive: true, label: "Frame list", run: () => openFrames() },
       { id: "exportMermaid", label: "Export mermaid", run: (ctx) => (actions ? Promise.resolve(actions.exportMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export mermaid failed", error)) : unavailable("exportMermaid")) },
       { id: "importMermaid", label: "Import mermaid", run: (ctx) => (actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid")) },
-      { id: "nestDrawing", label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
-      { id: "inbox", label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
+      { id: "nestDrawing", interactive: true, label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
+      { id: "inbox", interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
       { id: "transclude", label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
-      { id: "commentPin", label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
-      { id: "settings", label: "Region settings", run: () => openSettings() },
+      { id: "commentPin", interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
+      { id: "settings", interactive: true, label: "Region settings", run: () => openSettings() },
     ];
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
@@ -1880,6 +1884,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       openList, zIndex: () => Math.max(commandZ() + 2, 100003),
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
+    installReady?.();
     lifecycle.add(packSetups(packEnv));
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });

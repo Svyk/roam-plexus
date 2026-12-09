@@ -362,3 +362,14 @@ test("ranking: every token must start a word for rank 1", () => {
   const cmds = [C("Xdraw region"), C("Region draw"), C("Draw x")];
   assert.deepEqual(names(filterCommands(cmds, "reg dr")), ["Region draw", "Xdraw region"]);
 });
+
+test("recents: false neither records a run nor reorders or labels rows", () => {
+  const cmds = many(5);
+  const s = setup();
+  const storage = memStore(JSON.stringify(["c3"]));
+  s.open({ storage, commands: cmds, recents: false });
+  assert.deepEqual(s.labels(), cmds.map((c) => c.label));
+  assert.equal(hints(s).includes("Recent"), false);
+  runRow(s, "Command 1");
+  assert.deepEqual(JSON.parse(storage.data.get(KEY)), ["c3"]);
+});

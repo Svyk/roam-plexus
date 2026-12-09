@@ -65,6 +65,7 @@ function toggleWheel(env) {
 }
 
 async function runLasso(env, repeat) {
+  if (env.scripted()) { env.toast("Lasso needs the pointer"); return; }
   const ed = env.need();
   if (!ed) return;
   activeLasso?.cancel();
@@ -86,7 +87,7 @@ async function runLasso(env, repeat) {
 }
 
 const overlayOpen = (doc) => {
-  try { return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker"); } catch { return false; }
+  try { return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker, .plexus-focus-veil, .plexus-portal[role=\"dialog\"]"); } catch { return false; }
 };
 
 export function commands(env) {
@@ -146,7 +147,13 @@ export function setup(env) {
   let swallowP = false;
   const win = env.win ?? globalThis;
 
+  // A lasso overlay outlives a closed drawing otherwise; the next pointer or key event drops it.
+  const dropOrphanLasso = () => {
+    if (activeLasso && !env.editor()) { activeLasso.cancel(); activeLasso = null; }
+  };
+
   const onDown = (e) => {
+    dropOrphanLasso();
     if (!onCanvas(e.target) || !e.altKey) { down = null; return; }
     const ed = env.editor();
     if (!ed) return;
@@ -199,6 +206,7 @@ export function setup(env) {
     const inside = t === doc.body || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
     if (!inside) return null;
     if (textFocused(doc, t)) return null;
+    try { if (t?.closest?.("button, a, [role='button']")) return null; } catch { /* no closest on this target */ }
     const st = ed.app?.state ?? {};
     if (st.editingTextElement || st.editingLinearElement) return null;
     if (st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return null;
@@ -230,7 +238,7 @@ export function setup(env) {
     e.preventDefault();
   };
 
-  const onKeyAll = (e) => { onKey(e); onEscape(e); onEnter(e); };
+  const onKeyAll = (e) => { dropOrphanLasso(); onKey(e); onEscape(e); onEnter(e); };
 
   const offs = [
     env.listen(doc, "pointerdown", onDown, { capture: true }),

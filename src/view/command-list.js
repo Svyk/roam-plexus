@@ -40,7 +40,7 @@ export function filterCommands(commands, query) {
 
 // The single Plexus palette entry opens this list, so Roam's keydown handler pays for two palette commands instead of 23.
 export function openCommandList({
-  doc, commands = [], ctx = {}, zIndex = 0, onClose, storage,
+  doc, commands = [], ctx = {}, zIndex = 0, onClose, storage, recents = true,
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
 } = {}) {
   const existing = open.get(doc);
@@ -65,7 +65,7 @@ export function openCommandList({
     } catch { return memory.get(doc) ?? []; }
   };
   const recordRecent = (id) => {
-    if (!id) return;
+    if (!id || !recents) return;
     const next = [id, ...readRecents().filter((x) => x !== id)].slice(0, RECENT_CAP);
     memory.set(doc, next);
     try { store()?.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage is best effort */ }
@@ -73,6 +73,7 @@ export function openCommandList({
   let recentIds = new Set();
   const ordered = () => {
     if (String(input.value ?? "").trim()) { recentIds = new Set(); return filterCommands(commands, input.value); }
+    if (!recents) { recentIds = new Set(); return [...commands]; }
     const byId = new Map();
     for (const c of commands) if (c.id && !byId.has(c.id)) byId.set(c.id, c);
     const recent = readRecents().filter((id) => byId.has(id)).slice(0, RECENT_SHOWN).map((id) => byId.get(id));
