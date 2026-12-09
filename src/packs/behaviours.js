@@ -1,0 +1,333 @@
+// Behaviours pack: small canvas habits. Unlocked shapes win a click that a locked one covers, multi-line paste makes one
+// text, Alt+Arrow walks between shapes, a dropped web address becomes a link card, plus relation ends, newest/age
+// selection, a link-text toggle and a blob.
+// setup(env) installs capture listeners on the document (pointerdown, pointerup, keydown, paste, drop). Each one tests the
+// event first and calls env.editor() last, so nothing costs anything while a drawing is closed. Alt+Click cycling,
+// Escape and Enter belong to the gestures pack and card Alt+Arrow to cardkeys: this pack stays out of their way.
+import {
+  RELATION_KINDS, RELATION_LABELS, blobElement, idsByAge, isExcalidrawPayload, isMultiline, linkedTextElement, multilineText,
+  newestIds, nextShapeInDirection, planRelationEnds, scrollToReveal, toggleReadable, unlockedUnderPoint, urlFromTransfer,
+} from "../model/behaviour-tools.js";
+import { expandSelection, replaceById } from "../model/elements.js";
+import { urlCardElements } from "../model/paste-tools.js";
+import { elementBounds, viewportToScene } from "../model/scene.js";
+import { applyPlan, joinTexts, splitTextLines } from "../model/text-tools.js";
+
+export const id = "behaviours";
+export const group = "Canvas";
+
+const CANVAS = "canvas.excalidraw__canvas.interactive";
+const CLICK_SLOP_PX = 4;
+const PICK_TOLERANCE_PX = 8;
+const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+
+const memory = new Map();
+const recall = (key, defaults) => ({ ...defaults, ...(memory.get(key) ?? {}) });
+let pasteChoice = null; // "lines" once Split was chosen from the paste toast; memory only
+
+const zoomOf = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
+const onCanvas = (target) => { try { return !!target?.matches?.(CANVAS); } catch { return false; } };
+const toolOf = (app) => { try { return (app.getAppState?.() ?? app.state)?.activeTool?.type; } catch { return undefined; } };
+
+function editable(doc, target) {
+  const hit = (el) => {
+    if (!el) return false;
+    const tag = String(el.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!el.isContentEditable || !!el.classList?.contains?.("excalidraw-wysiwyg");
+  };
+  return hit(target) || hit(doc?.activeElement);
+}
+
+const isCard = (el) => el?.type === "rectangle" && typeof el.customData?.plexus?.embed === "string";
+
+export function commands(env) {
+  const gen = () => ({ newId: env.newId, measure: env.measure });
+  const kindOptions = (withKeep) => [
+    ...(withKeep ? [{ value: "keep", label: "Leave as it is" }] : []),
+    { value: "none", label: "None" },
+    ...RELATION_KINDS.map((k) => ({ value: k, label: RELATION_LABELS[k] })),
+  ];
+
+  return [
+    {
+      id: "relation-ends",
+      label: "Relation ends…",
+      keywords: ["crow", "foot", "cardinality", "erd", "entity", "one", "many", "arrowhead"],
+      when: { min: 1, types: ["arrow", "line"] },
+      hint: "Crow's foot and bar ends for entity diagrams",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const arrows = env.selected(editor.app, { groups: true, boundText: false }).filter((el) => (el.type === "arrow" || el.type === "line") && !el.locked);
+        if (!arrows.length) return env.toast("Select an arrow first");
+        const d = recall("ends", { start: "one", end: "many" });
+        const v = await env.form({
+          title: "Relation ends",
+          submitLabel: "Apply",
+          fields: [
+            { key: "start", label: "Start", type: "select", value: d.start, options: kindOptions(true) },
+            { key: "end", label: "End", type: "select", value: d.end, options: kindOptions(true) },
+          ],
+        });
+        if (!v) return;
+        const choices = { start: String(v.start ?? "keep"), end: String(v.end ?? "keep") };
+        memory.set("ends", choices);
+        const plan = planRelationEnds(env.all(editor.app), arrows, choices, { newId: env.newId });
+        if (!plan) return env.toast("Choose a start or an end");
+        env.apply(editor, "Relation ends", (current) => replaceById(current, plan.changed, plan.added), { select: plan.select });
+      },
+    },
+    {
+      id: "select-newest",
+      label: "Select newest",
+      keywords: ["latest", "recent", "last", "changed"],
+      when: "any",
+      hint: "Selects what was changed last",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const ids = newestIds(env.live(editor.app));
+        if (!ids.length) return env.toast("Nothing to select");
+        env.select(editor, ids);
+      },
+    },
+    {
+      id: "select-by-age",
+      label: "Select by age…",
+      keywords: ["recent", "minutes", "changed", "time", "old"],
+      when: "any",
+      hint: "Selects what changed in the last few minutes",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const d = recall("age", { minutes: 10 });
+        const v = await env.form({
+          title: "Select by age",
+          submitLabel: "Select",
+          fields: [{ key: "minutes", label: "Changed in the last (minutes)", type: "number", min: 1, max: 100000, step: 1, value: d.minutes }],
+        });
+        if (!v) return;
+        const minutes = Number(v.minutes);
+        if (!Number.isFinite(minutes) || minutes <= 0) return env.toast("Enter a number of minutes");
+        memory.set("age", { minutes });
+        const ids = idsByAge(env.live(editor.app), Date.now(), minutes);
+        if (!ids.length) return env.toast("Nothing changed in that time");
+        env.select(editor, ids);
+      },
+    },
+    {
+      id: "toggle-link-text",
+      label: "Toggle link text",
+      keywords: ["raw", "readable", "links", "refs", "brackets", "show"],
+      when: { min: 1, types: ["text"] },
+      hint: "Shows [[links]] and ((refs)) as plain words, and back",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const all = env.all(editor.app);
+        const byId = new Map(all.map((el) => [el.id, el]));
+        const texts = env.selected(editor.app, { groups: true, boundText: true }).filter((el) => el.type === "text" && !el.locked);
+        if (!texts.length) return env.toast("Select a text first");
+        const blockText = (uid) => env.host?.blockInfo?.(uid)?.string ?? null;
+        const changed = new Map();
+        for (const t of texts) {
+          const container = t.containerId ? byId.get(t.containerId) ?? null : null;
+          if (container?.locked) continue;
+          const part = toggleReadable(t, container, { blockText, measure: env.measure });
+          if (part) for (const [k, el] of part) changed.set(k, el);
+        }
+        if (!changed.size) return env.toast("No links in that text");
+        env.apply(editor, "Toggle link text", (current) => replaceById(current, changed));
+      },
+    },
+    {
+      id: "blob",
+      label: "Blob",
+      keywords: ["shape", "organic", "freeform", "cloud", "wobble"],
+      when: "any",
+      hint: "Adds a rounded freeform shape",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const d = recall("blob", { size: 160, wobble: 15 });
+        const v = await env.form({
+          title: "Blob",
+          submitLabel: "Add",
+          fields: [
+            { key: "size", label: "Size (px)", type: "number", min: 20, max: 2000, step: 10, value: d.size },
+            { key: "wobble", label: "Wobble (%)", type: "number", min: 0, max: 50, step: 1, value: d.wobble },
+            { key: "seed", label: "Seed", type: "number", min: 1, max: 999999, step: 1, value: d.seed ?? 1 + Math.floor(Math.random() * 999998) },
+          ],
+        });
+        if (!v) return;
+        const size = Math.min(2000, Math.max(20, Number(v.size ?? d.size)));
+        const wobble = Math.min(50, Math.max(0, Number(v.wobble ?? d.wobble)));
+        const seed = Math.floor(Number(v.seed ?? 1 + Math.floor(Math.random() * 999998)));
+        if (![size, wobble, seed].every(Number.isFinite)) return env.toast("Enter numbers for size, wobble and seed");
+        memory.set("blob", { size, wobble });
+        const c = env.center(editor.app);
+        const el = blobElement({ center: { x: Number.isFinite(c?.x) ? c.x : 0, y: Number.isFinite(c?.y) ? c.y : 0 }, size, wobble: wobble / 100, seed, newId: env.newId });
+        env.insert(editor, "Blob", [el]);
+      },
+    },
+  ];
+}
+
+export function setup(env) {
+  const doc = env.doc;
+  const win = env.win ?? globalThis;
+  const gen = () => ({ newId: env.newId, measure: env.measure });
+  let down = null;
+  let pending = null;
+
+  const sceneAt = (ed, clientX, clientY) => {
+    const rect = ed.el?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    return viewportToScene({ x: clientX, y: clientY, appState: { ...(ed.app?.state ?? {}), offsetLeft: rect.left, offsetTop: rect.top } });
+  };
+
+  // FORK-04: a click that lands on a locked shape above an unlocked one selects the unlocked one.
+  const onDown = (e) => {
+    if (e.button !== 0 || e.altKey || e.shiftKey || e.ctrlKey || e.metaKey || !onCanvas(e.target)) { down = null; return; }
+    down = { x: e.clientX, y: e.clientY };
+  };
+  const onUp = (e) => {
+    if (!down) return;
+    const start = down;
+    down = null;
+    if (e.button !== 0 || !onCanvas(e.target) || Math.hypot(e.clientX - start.x, e.clientY - start.y) >= CLICK_SLOP_PX) return;
+    const ed = env.editor();
+    if (!ed || toolOf(ed.app) !== "selection") return;
+    const { clientX, clientY } = e;
+    if (pending != null) win.clearTimeout?.(pending);
+    pending = win.setTimeout?.(() => {
+      pending = null;
+      const cur = env.editor();
+      if (!cur || cur.app !== ed.app) return;
+      const state = ed.app.state ?? {};
+      const p = sceneAt(ed, clientX, clientY);
+      const hit = unlockedUnderPoint(env.all(ed.app), [p.x, p.y], PICK_TOLERANCE_PX / zoomOf(state));
+      if (hit) env.select(ed, [...expandSelection(env.all(ed.app), [hit.id])]);
+    }, 0);
+  };
+
+  // NEW-39: Alt+Arrow moves the selection to the next shape in that direction.
+  const onKey = (e) => {
+    if (!e.altKey || e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
+    const dir = ARROWS[e.key];
+    if (!dir) return;
+    const ed = env.editor();
+    if (!ed) return;
+    const t = e.target;
+    const inside = t === doc.body || t === doc.documentElement || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
+    if (!inside || editable(doc, t)) return;
+    const st = ed.app?.state ?? {};
+    if (st.editingTextElement || st.editingLinearElement || st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return;
+    const sel = env.selectedIds(ed.app) ?? [];
+    if (sel.length !== 1) return;
+    const elements = env.live(ed.app);
+    const from = elements.find((el) => el.id === sel[0]);
+    if (!from) return;
+    if (isCard(from) && env.settings().cardAltArrows !== false) return;
+    const next = nextShapeInDirection(elements, from.id, dir);
+    if (!next) return;
+    e.preventDefault();
+    e.stopImmediatePropagation?.();
+    env.select(ed, [...expandSelection(elements, [next.id])]);
+    const patch = scrollToReveal(st, elementBounds(next));
+    if (patch) env.setAppState(ed, patch);
+  };
+
+  // FORK-15: pasting several lines of plain text makes one text element.
+  const pieceIds = (ids) => {
+    const ed = env.editor();
+    return ed ? env.live(ed.app).filter((el) => ids.has(el.id)) : [];
+  };
+  const splitPasted = (ed, ids) => {
+    if (env.editor()?.app !== ed.app) return;
+    const plan = splitTextLines(pieceIds(ids), gen());
+    if (!plan) return;
+    pasteChoice = "lines";
+    env.apply(ed, "Split into lines", (current) => applyPlan(current, plan), { select: plan.select });
+  };
+  const joinPasted = (ed, ids) => {
+    if (env.editor()?.app !== ed.app) return;
+    const plan = joinTexts(pieceIds(ids), gen());
+    if (!plan) return;
+    pasteChoice = null;
+    env.apply(ed, "Paste as one text", (current) => applyPlan(current, plan), { select: plan.select });
+  };
+  const onPaste = (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    let types;
+    try { types = Array.from(cd.types ?? []); } catch { return; }
+    if (!types.includes("text/plain") || types.includes("Files") || types.some((t) => /excalidraw/i.test(t))) return;
+    const mode = env.settings().pasteMultiline ?? "ask";
+    if (mode === "lines") return;
+    const t = e.target;
+    if (editable(doc, t)) return;
+    let text = "";
+    try { text = cd.getData("text/plain") || ""; } catch { return; }
+    if (!isMultiline(text) || isExcalidrawPayload(text)) return;
+    const ed = env.editor();
+    if (!ed) return;
+    const inside = t === doc.body || t === doc.documentElement || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
+    if (!inside || ed.app?.state?.editingTextElement) return;
+    const last = ed.app.lastViewportPosition;
+    const c = Number.isFinite(last?.x) && Number.isFinite(last?.y) ? sceneAt(ed, last.x, last.y) : env.center(ed.app);
+    const el = multilineText({ text, center: { x: Number.isFinite(c?.x) ? c.x : 0, y: Number.isFinite(c?.y) ? c.y : 0 }, measure: env.measure, newId: env.newId });
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation?.();
+    if (mode === "ask" && pasteChoice === "lines") {
+      const plan = splitTextLines([el], gen());
+      if (plan) {
+        const ids = new Set(plan.select);
+        env.apply(ed, "Paste text", (current) => applyPlan([...current, el], plan), { select: plan.select });
+        env.toast("Pasted as separate lines", { action: { label: "Paste as one", run: () => joinPasted(ed, ids) } });
+        return;
+      }
+    }
+    env.insert(ed, "Paste text", [el]);
+    if (mode === "ask") env.toast("Pasted as one text", { action: { label: "Split into lines", run: () => splitPasted(ed, new Set([el.id])) } });
+  };
+
+  // VIEW-14: a web address dropped on the canvas becomes a link card (Shift: plain linked text).
+  const onDrop = (e) => {
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    let types;
+    try { types = Array.from(dt.types ?? []); } catch { return; }
+    if (types.includes("Files") || (!types.includes("text/uri-list") && !types.includes("text/plain"))) return;
+    if (types.some((x) => x.startsWith("roam/") || x === "application/x-plexus-ref")) return;
+    const ed = env.editor();
+    if (!ed || typeof ed.el?.contains !== "function" || !ed.el.contains(e.target)) return;
+    const url = urlFromTransfer(dt);
+    if (!url) return;
+    e.preventDefault();
+    e.stopImmediatePropagation?.();
+    const p = sceneAt(ed, e.clientX, e.clientY);
+    const center = { x: Number.isFinite(p?.x) ? p.x : 0, y: Number.isFinite(p?.y) ? p.y : 0 };
+    try {
+      const elements = e.shiftKey ? [linkedTextElement({ url, center, measure: env.measure, newId: env.newId })] : urlCardElements({ url, center, measure: env.measure, newId: env.newId }).elements;
+      if (elements.some((x) => !x)) return;
+      env.insert(ed, "Drop link", elements);
+    } catch (error) {
+      console.warn("[plexus] url drop failed", error);
+      env.toast("Could not add that link");
+    }
+  };
+
+  const offs = [
+    env.listen(doc, "pointerdown", onDown, { capture: true }),
+    env.listen(doc, "pointerup", onUp, { capture: true }),
+    env.listen(doc, "keydown", onKey, { capture: true }),
+    env.listen(doc, "paste", onPaste, { capture: true }),
+    env.listen(doc, "drop", onDrop, { capture: true }),
+  ];
+  return () => {
+    for (const off of offs) off();
+    if (pending != null) { win.clearTimeout?.(pending); pending = null; }
+    down = null;
+  };
+}
