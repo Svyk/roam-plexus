@@ -42,7 +42,7 @@ test("regionsOf labels img and view as Plexus Diagram · region", () => {
 test("public api is frozen and delegates", async () => {
   const { api, calls } = build();
   assert.ok(Object.isFrozen(api));
-  assert.equal(api.apiVersion, 8);
+  assert.equal(api.apiVersion, 9);
   assert.equal(api.version, "0.2.0");
   assert.equal(api.isAvailable(), true);
   assert.deepEqual(await api.create({ title: "T" }), { uid: "u", pageUid: "p" });
@@ -92,7 +92,7 @@ test("install dispatches ready; uninstall dispatches unload and deletes only whe
   assert.equal(uninstallPublicApi(api, { win, CustomEventCtor: CE }), false);
   assert.equal(win.RoamPlexus, foreign);
   assert.deepEqual(events.map((e) => e[0]), ["roam-plexus:ready", "roam-plexus:unload", "roam-plexus:unload"]);
-  assert.deepEqual(events[0][1], { apiVersion: 8 });
+  assert.deepEqual(events[0][1], { apiVersion: 9 });
 });
 
 import { createSceneRegistry } from "../src/api.js";
@@ -202,7 +202,7 @@ test("whenOpen validates, shares in-flight promise, and rejects on dispose", asy
   const host = { pullBlock: (u) => ({ string: u === "bad" ? "hello" : "{{[[excalidraw]]}}" }) };
   const opened = [];
   const api = createPublicApi({ host, actions: {}, emitter: null, version: "x", scenes: reg, openDrawing: async (u) => { opened.push(u); return { app, drawingUid: u }; } });
-  assert.equal(api.apiVersion, 8);
+  assert.equal(api.apiVersion, 9);
   assert.equal(api.scene("d1"), null);
   await assert.rejects(api.whenOpen("bad"), /Not a drawing/);
   await assert.rejects(api.whenOpen("d1"), /Another drawing is open/);

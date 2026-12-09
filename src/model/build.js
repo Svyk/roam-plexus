@@ -1,6 +1,8 @@
 import { baseElement } from "./embeds.js";
 import { arrowLabelRect, arrowLabelWrapWidth } from "./arrowlabel.js";
 import { layoutTree, wrapLines, MAX_TEXT_WIDTH, PAD_X, PAD_Y } from "./mindmap.js";
+import { blobPoints } from "./geometry-api.js";
+import { parseColor } from "./color-tools.js";
 
 // Pure element builder (P12 API-1). Shapes follow Excalidraw 0.18.0: PointBinding {elementId, focus, gap}, no fixedPoint.
 // Nothing here touches a scene; api.js commits the finished elements through the write guard.
@@ -16,6 +18,15 @@ export const DEFAULT_STYLE = Object.freeze({
 export const LAYOUT_KINDS = Object.freeze(["row", "column", "grid", "tree"]);
 
 const STYLE_KEYS = Object.keys(DEFAULT_STYLE);
+// Style that is only written to an element once a script sets it, so a plain builder gives the same elements as before.
+const EXT_KEYS = ["strokeStyle", "sharpness", "opacity", "textAlign", "angle"];
+export const FILL_STYLES = Object.freeze(["hachure", "cross-hatch", "solid", "zigzag"]);
+export const STROKE_STYLES = Object.freeze(["solid", "dashed", "dotted"]);
+export const FONT_FAMILIES = Object.freeze({ virgil: 1, helvetica: 2, cascadia: 3, excalifont: 5, nunito: 6, "lilita one": 7, "comic shanns": 8, "liberation sans": 9 });
+const FILL_BY_NUMBER = ["hachure", "cross-hatch", "solid"];
+const STROKE_BY_NUMBER = ["solid", "dashed", "dotted"];
+const ALIGNS = ["left", "center", "right"];
+const THEMES = ["light", "dark"];
 const GAP = 4;
 const LAYOUT_GAP = 40;
 const LABEL_FONT = 16;
@@ -28,13 +39,46 @@ const BOX_TYPES = new Set(["rectangle", "ellipse", "diamond"]);
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const need = (v, name) => { if (!isNum(v)) throw new Error(`${name} must be a finite number`); return v; };
 
+function oneOf(value, list, byNumber, name) {
+  if (typeof value === "string" && list.includes(value.trim().toLowerCase())) return value.trim().toLowerCase();
+  if (byNumber && Number.isInteger(value) && byNumber[value]) return byNumber[value];
+  throw new Error(`${name} must be one of ${list.join(", ")}`);
+}
+
+const NORMALISE = {
+  fillStyle: (v) => oneOf(v, FILL_STYLES, FILL_BY_NUMBER, "fill"),
+  strokeStyle: (v) => oneOf(v, STROKE_STYLES, STROKE_BY_NUMBER, "strokeStyle"),
+  sharpness: (v) => (v === 0 ? "sharp" : v === 1 ? "round" : oneOf(v, ["sharp", "round"], null, "sharpness")),
+  textAlign: (v) => oneOf(v, ALIGNS, null, "textAlign"),
+  fontFamily: (v) => {
+    if (typeof v === "string" && FONT_FAMILIES[v.trim().toLowerCase()]) return FONT_FAMILIES[v.trim().toLowerCase()];
+    if (Number.isInteger(v) && Object.values(FONT_FAMILIES).includes(v)) return v;
+    throw new Error("font must be a known family id or name");
+  },
+  fontSize: (v) => { if (!isNum(v) || v <= 0) throw new Error("fontSize must be a positive number"); return v; },
+  strokeWidth: (v) => { if (!isNum(v) || v <= 0) throw new Error("strokeWidth must be a positive number"); return v; },
+  roughness: (v) => { if (!isNum(v) || v < 0 || v > 2) throw new Error("roughness must be 0 to 2"); return v; },
+  opacity: (v) => { if (!isNum(v) || v < 0 || v > 100) throw new Error("opacity must be 0 to 100"); return v; },
+  angle: (v) => { if (!isNum(v)) throw new Error("angle must be a finite number of radians"); return v; },
+};
+
 export function createBuilder({ style: initial, measure, newId } = {}) {
   const st = { ...DEFAULT_STYLE };
+  const ext = {};
+  const canvasState = { theme: null, background: null, gridSize: null };
   const setStyle = (patch) => {
     if (!patch || typeof patch !== "object") return;
-    for (const k of STYLE_KEYS) if (patch[k] !== undefined) st[k] = patch[k];
+    const next = {};
+    for (const k of [...STYLE_KEYS, ...EXT_KEYS]) if (patch[k] !== undefined) next[k] = NORMALISE[k] ? NORMALISE[k](patch[k]) : patch[k];
+    for (const k of STYLE_KEYS) if (k in next) st[k] = next[k];
+    for (const k of EXT_KEYS) if (k in next) ext[k] = next[k];
   };
   setStyle(initial);
+  const setOne = (key, value) => {
+    open();
+    setStyle({ [key]: value });
+    return key in ext ? ext[key] : st[key];
+  };
   const genId = typeof newId === "function" ? newId : () => `b${Math.random().toString(36).slice(2, 12)}`;
   const list = [];
   const byId = new Map();
@@ -66,8 +110,10 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
     el.fillStyle = o.fillStyle ?? st.fillStyle;
     el.strokeWidth = o.strokeWidth ?? st.strokeWidth;
     el.roughness = o.roughness ?? st.roughness;
-    if (o.strokeStyle) el.strokeStyle = o.strokeStyle;
-    if (isNum(o.opacity)) el.opacity = o.opacity;
+    const strokeStyle = o.strokeStyle ?? ext.strokeStyle;
+    if (strokeStyle) el.strokeStyle = strokeStyle;
+    const opacity = isNum(o.opacity) ? o.opacity : ext.opacity;
+    if (isNum(opacity)) el.opacity = opacity;
     if (Array.isArray(o.groupIds)) el.groupIds = [...o.groupIds];
     if (typeof o.link === "string") el.link = o.link;
     if (o.customData && typeof o.customData === "object") el.customData = structuredClone(o.customData);
@@ -84,7 +130,7 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
     el.backgroundColor = "transparent";
     Object.assign(el, {
       text: f.text, originalText: String(str), fontSize, fontFamily,
-      textAlign: container ? "center" : o.textAlign ?? "left",
+      textAlign: container ? "center" : o.textAlign ?? ext.textAlign ?? "left",
       verticalAlign: container ? "middle" : "top",
       containerId: container ?? null, autoResize: true, lineHeight: LINE_HEIGHT,
     });
@@ -99,9 +145,19 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
   };
   const bindTo = (container, entry) => { container.boundElements = [...(container.boundElements || []), entry]; };
 
+  const roundnessFor = (type) => {
+    if (ext.sharpness === "sharp") return null;
+    return type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
+  };
+  const turn = (el, o) => {
+    const angle = isNum(o.angle) ? o.angle : ext.angle;
+    if (isNum(angle)) el.angle = angle;
+  };
+
   function shape(type, x, y, w, h, o = {}) {
     const el = make(type, x, y, need(w, "width"), need(h, "height"), o);
-    el.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
+    el.roundness = roundnessFor(type);
+    turn(el, o);
     return el.id;
   }
 
@@ -109,12 +165,57 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
     style(patch) {
       open();
       setStyle(patch);
-      return { ...st };
+      return { ...st, ...ext };
+    },
+    fill: (v) => setOne("fillStyle", v),
+    strokeStyle: (v) => setOne("strokeStyle", v),
+    sharpness: (v) => setOne("sharpness", v),
+    font: (v) => setOne("fontFamily", v),
+    fontSize: (v) => setOne("fontSize", v),
+    textAlign: (v) => setOne("textAlign", v),
+    opacity: (v) => setOne("opacity", v),
+    roughness: (v) => setOne("roughness", v),
+    strokeWidth: (v) => setOne("strokeWidth", v),
+    angle: (v) => setOne("angle", v),
+    // Canvas look for exports of what this builder makes (scene.exportSvg(ids, builder.canvas())). Never written into the drawing.
+    canvas(patch) {
+      open();
+      if (patch && typeof patch === "object") {
+        if (patch.theme !== undefined) canvasState.theme = patch.theme === null ? null : oneOf(patch.theme, THEMES, null, "theme");
+        if (patch.background !== undefined) {
+          if (patch.background !== null && !parseColor(patch.background)) throw new Error("background must be a colour");
+          canvasState.background = patch.background;
+        }
+        if (patch.gridSize !== undefined) {
+          if (patch.gridSize !== null && (!isNum(patch.gridSize) || patch.gridSize < 0)) throw new Error("gridSize must be 0 or more");
+          canvasState.gridSize = patch.gridSize;
+        }
+      }
+      return { ...canvasState };
+    },
+    // A closed, slightly wobbly outline in the box (seeded, so the same input gives the same shape).
+    blob(x, y, w, h, o = {}) {
+      open();
+      need(x, "x"); need(y, "y"); need(w, "width"); need(h, "height");
+      const pts = blobPoints({ x, y, width: w, height: h, seed: o.seed, count: o.count, wobble: o.wobble });
+      if (!pts.length) throw new Error("blob needs a box with a positive width and height");
+      const [fx, fy] = pts[0];
+      const local = pts.map((p) => [p[0] - fx, p[1] - fy]);
+      const xs = local.map((p) => p[0]);
+      const ys = local.map((p) => p[1]);
+      const el = make("line", fx, fy, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), o);
+      Object.assign(el, { points: local, lastCommittedPoint: null, startBinding: null, endBinding: null, startArrowhead: null, endArrowhead: null, roundness: { type: 2 }, polygon: true });
+      turn(el, o);
+      return el.id;
     },
     rect: (x, y, w, h, o) => shape("rectangle", x, y, w, h, o),
     ellipse: (x, y, w, h, o) => shape("ellipse", x, y, w, h, o),
     diamond: (x, y, w, h, o) => shape("diamond", x, y, w, h, o),
-    text: (x, y, str, o = {}) => makeText(x, y, String(str ?? ""), o, null).id,
+    text(x, y, str, o = {}) {
+      const el = makeText(x, y, String(str ?? ""), o, null);
+      turn(el, o);
+      return el.id;
+    },
     box(str, o = {}) {
       const type = o.type ?? "rectangle";
       if (!BOX_TYPES.has(type)) throw new Error(`Unknown box type ${type}`);
@@ -136,9 +237,11 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
       const x = o.x ?? 0;
       const y = o.y ?? 0;
       const c = make(type, x, y, W, H, o);
-      c.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
+      c.roundness = roundnessFor(type);
+      turn(c, o);
       const t = makeText(x + W / 2 - f.width / 2, y + H / 2 - f.height / 2, str, { ...o, maxWidth: o.width != null ? Math.max(1, o.width - 10) : MAX_TEXT_WIDTH, textColor: o.textColor ?? st.strokeColor, fontSize, fontFamily }, c.id);
       t.groupIds = [...c.groupIds];
+      t.angle = c.angle;
       textOf.set(c.id, t.id);
       c.boundElements = [{ id: t.id, type: "text" }];
       return c.id;

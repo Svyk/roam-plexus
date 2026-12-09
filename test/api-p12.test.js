@@ -23,9 +23,9 @@ function fixture({ open = true } = {}) {
   return { app, reg, api, bulk };
 }
 
-test("API_VERSION is 8", () => {
-  assert.equal(API_VERSION, 8);
-  assert.equal(fixture().api.apiVersion, 8);
+test("API_VERSION is 9", () => {
+  assert.equal(API_VERSION, 9);
+  assert.equal(fixture().api.apiVersion, 9);
 });
 
 test("build().commit writes once through the guard with IMMEDIATELY and never through paste", () => {
