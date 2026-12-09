@@ -43,10 +43,10 @@ function fixture({ elements, host = {}, native: nativeExtra = {}, win } = {}) {
   return { app, ctx, reg, api, emitter, captures, changeListeners, scene: () => reg.sceneFor(app, "d1") };
 }
 
-test("apiVersion is 9 and every addition is described by spec()", () => {
+test("apiVersion is 10 and every addition is described by spec()", () => {
   const { api } = fixture();
-  assert.equal(API_VERSION, 9);
-  assert.equal(api.apiVersion, 9);
+  assert.equal(API_VERSION, 10);
+  assert.equal(api.apiVersion, 10);
   const spec = api.spec();
   assert.deepEqual(spec.hooks, ["viewmode", "linkhover", "canvascolor"]);
   for (const name of ["cloneElements", "boundText", "newId", "measureText", "wrapText", "refreshTextSize", "templates", "readDrawing", "on", "hook", "execute"]) {
@@ -59,7 +59,7 @@ test("apiVersion is 9 and every addition is described by spec()", () => {
   assert.equal(api.validate("method", "geometry.nope").ok, false);
   assert.deepEqual(api.validate("apiVersion", 9), { ok: true, data: 9 });
   assert.deepEqual(api.validate("apiVersion", 8), { ok: true, data: 8 });
-  assert.match(api.help(), /apiVersion 9/);
+  assert.match(api.help(), /apiVersion 10/);
   assert.ok(Object.isFrozen(api.geometry) && Object.isFrozen(api.color));
 });
 

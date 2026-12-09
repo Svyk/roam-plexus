@@ -13,8 +13,19 @@ import { boundTextFor, cloneElements, makeId, reorderElements } from "./model/cl
 import { measureTextBlock, refreshTextSize, wrapTextTo } from "./model/text-api.js";
 import { STARTERS } from "./model/templates.js";
 import { plainText } from "./model/mindmap.js";
+import { METHODS, listMethods as listApiMethods, validateCall } from "./model/api-docs.js";
+import {
+  checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
+  isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
+} from "./model/api-tools.js";
+import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
+import { svgToElements } from "./model/svg-to-elements.js";
+import { flowchartElements, parseFlowchart } from "./model/flowchart.js";
+import { naturalSizeOf, restoreRatioPatch } from "./model/image-tools.js";
+import { dataURLToBytes, parseUploadResult } from "./model/file-tools.js";
+import { buildStarter, remapForInsert } from "./model/templates.js";
 
-export const API_VERSION = 9;
+export const API_VERSION = 10;
 export const API_HOOKS = Object.freeze(["viewmode", "linkhover", "canvascolor"]);
 const TEMPLATES_PAGE = "Plexus/Templates";
 const EXTENSION_TOOLS_KEY = "roam-plexus";
@@ -113,6 +124,16 @@ const API9_DOCS = Object.freeze({
   "color.cm": "Chainable colour object: lighten, darken, mix, alphaTo, contrast, stringHEX.",
 });
 
+// Everything new or changed in apiVersion 10. The lines come from the one method table in model/api-docs.js.
+const API10_NAMES = Object.freeze([
+  "create", "on", "icons", "listMethods",
+  "scene.group", "scene.ungroup", "scene.addMermaid", "scene.addIcon", "scene.importSvg", "scene.addImage", "scene.imageOriginalSize",
+  "scene.resetImageRatio", "scene.selected", "scene.inView", "scene.zoomTo", "scene.zoomToFit", "scene.exportSvg", "scene.exportPng",
+  "builder.sticky", "builder.arrowThrough", "builder.connect", "builder.label", "builder.group", "builder.embed", "builder.text", "builder.box",
+  "builder.arrow", "builder.line", "builder.style",
+]);
+const API10_DOCS = Object.freeze(Object.fromEntries(API10_NAMES.map((name) => [name, METHODS[name].description])));
+
 const GONE = "Scene is no longer open";
 const NOT_OPEN = "Drawing is not open; call RoamPlexus.whenOpen(uid) first";
 const FORBIDDEN_PATCH_KEYS = ["id", "type", "version", "versionNonce", "isDeleted", "index"];
@@ -129,12 +150,48 @@ function invisible(el) {
   return el.width === 0 && el.height === 0;
 }
 
+// Browser helpers for scene.addImage and the image size methods. Each can be replaced through createSceneRegistry({ imageTools }).
+function defaultImageTools(win) {
+  return {
+    loadSize: (dataURL) => new Promise((resolve, reject) => {
+      const Img = win?.Image;
+      if (!Img) { reject(new Error("No image loader")); return; }
+      const img = new Img();
+      img.onload = () => (img.naturalWidth > 0 && img.naturalHeight > 0 ? resolve({ width: img.naturalWidth, height: img.naturalHeight }) : reject(new Error("Empty image")));
+      img.onerror = () => reject(new Error("Image failed to load"));
+      img.src = dataURL;
+    }),
+    readDataURL: (file) => new Promise((resolve, reject) => {
+      const Reader = win?.FileReader;
+      if (!Reader) { reject(new Error("No file reader")); return; }
+      const reader = new Reader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Could not read the file"));
+      reader.readAsDataURL(file);
+    }),
+    fetchBlob: async (url) => {
+      if (typeof win?.fetch !== "function") throw new Error("No fetch");
+      const res = await win.fetch(url);
+      if (!res.ok) throw new Error(`Could not fetch the image (${res.status})`);
+      return res.blob();
+    },
+    makeFile: (bytes, name, type) => new (win?.File ?? globalThis.File)([bytes], name, { type }),
+    // Roam's own upload, so the picture persists with the graph. Resolves { url } or null when it is not available.
+    upload: async (file) => {
+      const files = win?.roamAlphaAPI?.file;
+      if (typeof files?.upload !== "function") return null;
+      return parseUploadResult(await files.upload.call(files, { file, toast: { hide: true } }));
+    },
+  };
+}
+
 // Per-editor scene objects for window.RoamPlexus.scene(uid). native supplies activeEditor, addViaPaste,
 // waitNotLoading, captureSelectionSvg and zoomTo. guard supplies guardedWrite (the shrink guard; default: a direct write).
 // beforeBulk(app, uid, label) runs before every bulk write (builder commit, addChart); setBeforeBulk rebinds it later.
 // measure(text, fontSize) sizes text for builders and charts (Excalifont only; other families are estimated).
-export function createSceneRegistry({ native, doc = globalThis.document, raf = globalThis.requestAnimationFrame, guard: writeGuard = directGuard, beforeBulk: initialBeforeBulk, measure } = {}) {
+export function createSceneRegistry({ native, doc = globalThis.document, raf = globalThis.requestAnimationFrame, guard: writeGuard = directGuard, beforeBulk: initialBeforeBulk, measure, imageTools } = {}) {
   let disposed = false;
+  const tools = { ...defaultImageTools(doc?.defaultView ?? globalThis), ...(imageTools || {}) };
   let beforeBulk = typeof initialBeforeBulk === "function" ? initialBeforeBulk : null;
   const runBeforeBulk = (app, uid, label) => {
     try { beforeBulk?.(app, uid, label); } catch (error) { console.warn("[plexus] beforeBulk failed", error); }
@@ -178,6 +235,31 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       if (!moved) return 0;
       if (!write(elements, label)) throw new Error(`Not applied: ${label.toLowerCase()} was refused`);
       return moved;
+    }
+    // The ids to export: the given ones (all when none), narrowed to what touches opts.rect when that is set.
+    function exportIds(ids, opts) {
+      const list = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+      const o = isPlain(opts) ? opts : {};
+      if (o.rect === undefined) return list;
+      checkRect(o.rect);
+      if (o.margin !== undefined && !(Number.isFinite(o.margin) && o.margin >= 0)) throw new Error("margin must be 0 or more");
+      const inside = new Set(geometry.inArea(liveElements(all()), o.rect, { margin: o.margin ?? 0 }).map((e) => e.id));
+      const kept = list.filter((id) => inside.has(id));
+      if (!kept.length) throw new Error("Nothing in that area");
+      return kept;
+    }
+    const centreOf = (at) => {
+      const given = checkAt(at);
+      if (given) return given;
+      const st = app.state || {};
+      const out = viewportToScene({ x: (st.offsetLeft || 0) + (st.width || 0) / 2, y: (st.offsetTop || 0) + (st.height || 0) / 2, appState: st });
+      return Number.isFinite(out.x) && Number.isFinite(out.y) ? out : { x: 0, y: 0 };
+    };
+    const filesOf = () => app.files ?? app.getFiles?.() ?? {};
+    async function loadedSizeOf(el) {
+      const dataURL = filesOf()[el.fileId]?.dataURL;
+      if (!dataURL) return null;
+      try { return await tools.loadSize(dataURL); } catch { return null; }
     }
     // Export keys set for one capture and put back after, even when the capture fails.
     async function withExportState(opts, run) {
@@ -315,18 +397,40 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         for (const id of ids || []) selection[id] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
-      zoomTo(ids) {
+      // Fits the view to the elements (the whole drawing when ids is empty). margin is extra room in scene units; select
+      // selects the elements afterwards.
+      zoomTo(ids, options) {
         guard();
-        const set = new Set(ids || []);
-        const els = liveElements(all()).filter((e) => set.has(e.id));
+        const o = isPlain(options) ? options : {};
+        if (o.margin !== undefined && !(Number.isFinite(o.margin) && o.margin >= 0)) throw new Error("margin must be 0 or more");
+        if (ids !== undefined && ids !== null && !Array.isArray(ids)) throw new Error("ids must be an array");
+        const wanted = Array.isArray(ids) && ids.length ? new Set(ids) : null;
+        let els = liveElements(all());
+        if (wanted) els = els.filter((e) => wanted.has(e.id));
         if (!els.length) throw new Error("No elements to zoom to");
-        native.zoomTo(app, commonBounds(els));
+        native.zoomTo(app, growBounds(commonBounds(els), o.margin));
+        if (o.select && wanted) {
+          const selection = {};
+          for (const el of els) if (!el.containerId) selection[el.id] = true;
+          app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
+        }
       },
-      // opts { theme: "light" | "dark", background: colour | "transparent" | null, padding, gridSize }: set for the capture
-      // only and put back after. The grid is never part of an export, so gridSize is checked and otherwise ignored.
+      // Fits the view to the whole drawing, never zooming in past 100%.
+      zoomToFit(options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        if (o.margin !== undefined && !(Number.isFinite(o.margin) && o.margin >= 0)) throw new Error("margin must be 0 or more");
+        const els = liveElements(all());
+        if (!els.length) throw new Error("Nothing to zoom to");
+        native.zoomTo(app, growBounds(commonBounds(els), o.margin), { maxZoom: 1 });
+      },
+      // opts { theme: "light" | "dark", background: colour | "transparent" | null, padding, gridSize, rect, margin }: set for
+      // the capture only and put back after. The grid is never part of an export, so gridSize is checked and otherwise
+      // ignored. rect { x, y, width, height } exports only what touches that area (margin grows the area); the output
+      // is as large as those elements, not cropped to the rectangle.
       async exportSvg(ids, opts) {
         guard();
-        const list = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+        const list = exportIds(ids, opts);
         const svg = await withExportState(opts, () => native.captureSelectionSvg(app, list));
         guard();
         return normalizeSvgSize(svg);
@@ -335,7 +439,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       async exportPng(ids, opts) {
         guard();
         if (typeof native.captureSelectionPng !== "function") throw new Error("PNG export is not available");
-        const list = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+        const list = exportIds(ids, opts);
         const o = isPlain(opts) ? opts : {};
         if (o.scale !== undefined && !(Number.isFinite(o.scale) && o.scale >= 1 && o.scale <= 4)) throw new Error("scale must be 1 to 4");
         const blob = await withExportState(o, () => native.captureSelectionPng(app, list, { scale: o.scale ?? 2, dark: o.theme === "dark", padding: Number.isFinite(o.padding) ? o.padding : null }));
@@ -409,6 +513,161 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         if (!next) throw new Error(`No text element ${id}`);
         if (!write(els.map((e) => (e.id === id ? next : e)), "Refresh text")) throw new Error("Not applied: refresh was refused");
         return structuredClone(next);
+      },
+      // Puts the elements (and the bound text of each) in one new group. Returns the group id.
+      group(ids) {
+        guard();
+        if (!Array.isArray(ids)) throw new Error("group needs an array of ids");
+        const plan = groupPlan(all(), ids, `g${makeId()}`);
+        if (plan.error) throw new Error(plan.error);
+        if (!write(all().map((e) => plan.next.get(e.id) ?? e), "Group")) throw new Error("Not applied: group was refused");
+        return plan.groupId;
+      },
+      // Dissolves the outermost group of each listed element. Returns how many groups went.
+      ungroup(ids) {
+        guard();
+        if (!Array.isArray(ids)) throw new Error("ungroup needs an array of ids");
+        const plan = ungroupPlan(all(), ids);
+        if (!plan.removed) return 0;
+        if (!write(all().map((e) => plan.next.get(e.id) ?? e), "Ungroup")) throw new Error("Not applied: ungroup was refused");
+        return plan.removed;
+      },
+      // A mermaid flowchart as shapes and arrows centred on at (the view centre by default). Returns the new ids.
+      addMermaid(text, options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        if (typeof text !== "string" || !text.trim()) throw new Error("addMermaid needs the mermaid text");
+        const parsed = parseFlowchart(text);
+        if (!parsed) throw new Error("Only a flowchart (flowchart TD or LR) can be added");
+        const elements = flowchartElements(parsed, { measure, newId: makeId, origin: centreOf(o.at) });
+        if (!elements.length) throw new Error("Only a flowchart (flowchart TD or LR) can be added");
+        commitNew(app, uid, elements, "Mermaid");
+        return elements.map((e) => e.id);
+      },
+      // A built-in icon as one group of lines, size on its longer side (default 96), centred on at.
+      addIcon(name, options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        if (typeof name !== "string" || !name.trim()) throw new Error("addIcon needs an icon name");
+        const icon = ICONS.find((i) => i.n === name.trim().toLowerCase());
+        if (!icon) throw new Error(`Unknown icon "${name.trim()}"; icons(query) lists the names`);
+        const size = checkIconSize(o.size);
+        const at = centreOf(o.at);
+        let color = "#1e1e1e";
+        if (o.color !== undefined && o.color !== null) {
+          color = colorTools.toHex(o.color);
+          if (!color) throw new Error("color must be a colour");
+        }
+        const made = svgToElements(iconSvg(icon, { color }), { size, center: [at.x, at.y], newId: makeId, currentColor: color });
+        if (made.error) throw new Error(made.error);
+        commitNew(app, uid, made.elements, "Icon");
+        return { icon: icon.n, groupId: made.groupId, ids: made.elements.map((e) => e.id), skipped: made.skipped };
+      },
+      // SVG source as editable lines and shapes. scale 1 keeps the SVG's own size; at is the centre.
+      importSvg(text, options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        if (typeof text !== "string" || !text.trim()) throw new Error("importSvg needs the SVG text");
+        if (o.scale !== undefined && !(Number.isFinite(o.scale) && o.scale > 0 && o.scale <= 100)) throw new Error("scale must be more than 0 and at most 100");
+        const size = (svgNaturalLongSide(text) ?? 400) * (o.scale ?? 1);
+        if (!(size > 0 && size <= 20000)) throw new Error("The imported SVG would be larger than 20,000 units");
+        const at = centreOf(o.at);
+        const made = svgToElements(text, { size, center: [at.x, at.y], newId: makeId });
+        if (made.error) throw new Error(made.error);
+        commitNew(app, uid, made.elements, "Import SVG");
+        return { groupId: made.groupId, ids: made.elements.map((e) => e.id), skipped: made.skipped, title: made.title };
+      },
+      // An image from { dataUrl | url | file }. A data URL or file is registered with the editor (and uploaded to the
+      // graph when Roam's upload is there). A url is used as given, with no fetch, unless fetch is true.
+      async addImage(options) {
+        guard();
+        if (!isPlain(options)) throw new Error("addImage needs { dataUrl | url | file }");
+        const given = ["dataUrl", "url", "file"].filter((k) => options[k] !== undefined && options[k] !== null);
+        if (given.length !== 1) throw new Error("addImage needs exactly one of dataUrl, url or file");
+        for (const k of ["width", "height"]) if (options[k] !== undefined && !(Number.isFinite(options[k]) && options[k] > 0)) throw new Error(`${k} must be more than 0`);
+        const at = checkAt(options.at);
+        let dataURL = null;
+        let mime = null;
+        let url = null;
+        if (given[0] === "dataUrl") {
+          const info = imageDataInfo(options.dataUrl);
+          if (info.error) throw new Error(info.error);
+          checkImageBytes(info.bytes);
+          dataURL = String(options.dataUrl);
+          mime = info.mime;
+        } else if (given[0] === "file") {
+          const file = options.file;
+          if (!file || typeof file.size !== "number" || typeof file.type !== "string") throw new Error("file must be a File or Blob");
+          if (!isImageMime(file.type)) throw new Error("file must be an image (png, jpeg, gif, webp, svg, bmp or avif)");
+          checkImageBytes(file.size);
+          dataURL = await tools.readDataURL(file);
+          mime = file.type.toLowerCase();
+        } else {
+          url = String(options.url).trim();
+          if (!/^https?:\/\/[^\s/]+/i.test(url)) throw new Error("url must start with http:// or https://");
+          if (options.fetch === true) {
+            const blob = await tools.fetchBlob(url);
+            if (!blob || !isImageMime(blob.type)) throw new Error("The url did not return an image");
+            checkImageBytes(blob.size);
+            dataURL = await tools.readDataURL(blob);
+            mime = blob.type.toLowerCase();
+          }
+        }
+        guard();
+        const natural = dataURL ? await Promise.resolve().then(() => tools.loadSize(dataURL)).catch(() => null) : null;
+        guard();
+        const box = imageBox(natural, options);
+        const fileId = `plximg${makeId()}`;
+        let remote = url;
+        if (dataURL) {
+          const decoded = dataURLToBytes(dataURL);
+          if (decoded && typeof tools.upload === "function") {
+            const ext = (mime.split("/")[1] || "png").replace("svg+xml", "svg").replace("jpeg", "jpg");
+            try { remote = (await tools.upload(tools.makeFile(decoded.bytes, `image.${ext}`, mime)))?.url ?? remote; } catch (error) { console.warn("[plexus] image upload failed", error); }
+            guard();
+          }
+          if (typeof app.addFiles !== "function") throw new Error("This editor cannot take image files");
+          app.addFiles([{ id: fileId, dataURL, mimeType: mime, created: Date.now() }]);
+        }
+        const el = newImageElement({ id: `plximg${makeId()}`, fileId, url: remote, center: centreOf(at), box });
+        commitNew(app, uid, [el], "Image");
+        return { id: el.id, fileId, width: box.width, height: box.height };
+      },
+      // Natural pixel size of an image element (its crop when it has one), read from the loaded file.
+      async imageOriginalSize(id) {
+        guard();
+        const el = liveElements(all()).find((e) => e.id === id && e.type === "image");
+        if (!el) throw new Error(`No image ${id}`);
+        const size = naturalSizeOf(el, el.crop ? null : await loadedSizeOf(el));
+        guard();
+        if (!size) throw new Error("The image file is not loaded");
+        return { width: size.width, height: size.height };
+      },
+      // Gives an image its natural proportions: same width and centre, height from the picture.
+      async resetImageRatio(id) {
+        guard();
+        const els = all();
+        const el = els.find((e) => e.id === id && !e.isDeleted && e.type === "image");
+        if (!el) throw new Error(`No image ${id}`);
+        if (el.locked) throw new Error("The image is locked");
+        const patch = restoreRatioPatch(el, el.crop ? null : await loadedSizeOf(el));
+        guard();
+        if (!patch) throw new Error("The image file is not loaded");
+        const updated = bump(el, patch);
+        if (!write(all().map((e) => (e.id === id ? updated : e)), "Reset image ratio")) throw new Error("Not applied: reset was refused");
+        return structuredClone(updated);
+      },
+      // The selected elements; a selected frame brings its children unless frameChildren is false.
+      selected(options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        return structuredClone(selectedElements(all(), app.state?.selectedElementIds, { frameChildren: o.frameChildren !== false }));
+      },
+      // The elements that touch the visible part of the canvas.
+      inView() {
+        guard();
+        const rect = viewRect(app.state);
+        return rect ? geometry.inArea(liveElements(all()), rect, { includeFrames: true }).map((e) => structuredClone(e)) : [];
       },
       onChange(cb) {
         guard();
@@ -560,16 +819,130 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
   }
   scenes?.onDispose?.(() => { stopWatch(); while (emitterOffs.length) emitterOffs.pop()(); for (const bag of hookBags.values()) bag.clear(); });
 
+  // ---- on("create", handler): fires when Plexus creates a drawing, through the API or a command ----
+  // Commands reach the host's createDrawing directly, so it is wrapped here (and put back on dispose).
+  const createBag = new Set();
+  const fireCreate = (detail) => {
+    for (const handler of [...createBag]) {
+      try { handler(detail); } catch (error) { console.error("[plexus] create handler failed", error); }
+    }
+  };
+  let hostWrapped = false;
+  let restoreHost = () => {};
+  if (typeof host?.createDrawing === "function") {
+    const original = host.createDrawing;
+    const wrapper = async function createDrawing(...args) {
+      const result = await original.apply(this, args);
+      if (result?.uid) fireCreate({ uid: result.uid, pageUid: result.pageUid ?? null });
+      return result;
+    };
+    try {
+      host.createDrawing = wrapper;
+      hostWrapped = host.createDrawing === wrapper;
+      restoreHost = () => { try { if (host.createDrawing === wrapper) host.createDrawing = original; } catch { /* frozen host */ } };
+    } catch { hostWrapped = false; }
+  }
+  scenes?.onDispose?.(() => { createBag.clear(); restoreHost(); });
+
+  // ---- on("scene", handler, { keys, track }) ----
+  // keys: app-state keys to watch; track: element ids to watch. Handlers get { uid, keys, ids } (what changed).
+  const sceneWatchers = new Set();
+  const sceneOffs = [];
+  let sceneApp = null;
+  let sceneAppOff = null;
+  const detachScene = () => {
+    try { sceneAppOff?.(); } catch (error) { console.warn("[plexus] scene unwatch failed", error); }
+    sceneApp = null;
+    sceneAppOff = null;
+  };
+  function syncSceneWatch() {
+    if (!sceneWatchers.size) {
+      detachScene();
+      while (sceneOffs.length) sceneOffs.pop()();
+      return;
+    }
+    if (!sceneOffs.length && emitter) {
+      for (const type of ["editor-open", "editor-close"]) {
+        const cb = () => syncSceneWatch();
+        subscribe(emitter, type, cb);
+        sceneOffs.push(() => unsubscribe(emitter, type, cb));
+      }
+    }
+    const app = scenes?.activeApp?.() ?? null;
+    if (!app) { detachScene(); return; }
+    if (sceneApp === app) return;
+    detachScene();
+    sceneApp = app;
+    const uid = scenes.activeUid?.() ?? null;
+    const elementsOf = () => app.getSceneElementsIncludingDeleted?.() ?? [];
+    for (const w of sceneWatchers) w.watch.prime(app.state, elementsOf());
+    sceneAppOff = app.onChangeEmitter?.on?.(() => {
+      if (scenes?.activeApp?.() !== app) return;
+      const elements = elementsOf();
+      for (const w of [...sceneWatchers]) {
+        const changed = w.watch.check(app.state, elements);
+        if (!changed) continue;
+        try { w.handler({ uid, keys: changed.keys, ids: changed.ids }); } catch (error) { console.error("[plexus] scene handler failed", error); }
+      }
+    });
+  }
+  scenes?.onDispose?.(() => { sceneWatchers.clear(); detachScene(); while (sceneOffs.length) sceneOffs.pop()(); });
+
+  // Elements of a template by name: a starter first, then a saved one on the Plexus/Templates page.
+  function templateElements(name) {
+    const want = name.trim().toLowerCase();
+    const row = api.templates().find((t) => t.id.toLowerCase() === want || String(t.name).toLowerCase() === want);
+    if (!row) throw new Error(`Unknown template "${name}"; templates() lists them`);
+    if (row.kind === "starter") {
+      const starter = STARTERS.find((s) => s.id === row.id);
+      return buildStarter(starter, { measure: measureFn(), origin: { x: 0, y: 0 } });
+    }
+    const drawingUid = host.firstDrawingChild?.(row.id);
+    const saved = drawingUid ? host.drawing?.(drawingUid) : null;
+    const elements = saved ? liveElements(saved.elements) : [];
+    if (!elements.length) throw new Error(`The template "${name}" has no drawing`);
+    return remapForInsert(elements, { newId: makeId });
+  }
+
   const api = {
     apiVersion: API_VERSION,
     version: String(version ?? ""),
     isAvailable() {
       try { return !!host?.graphName?.(); } catch { return false; }
     },
+    // create({ uid | pageUid | parentUid, name | title, where, template, elements }): the drawing goes under uid (a page or
+    // block; by default under the page Drawings/<name>) at where ("last" default, "first" or a position). template is a
+    // starter or saved template by name; elements are copied in. Either one opens the new drawing to fill it.
     async create(args) {
-      const result = await host.createDrawing(args || {});
+      const o = args === undefined || args === null ? {} : args;
+      if (!isPlain(o)) throw new Error("create needs an options object");
+      for (const key of ["uid", "pageUid", "parentUid", "name", "title", "template"]) if (o[key] !== undefined && o[key] !== null && typeof o[key] !== "string") throw new Error(`${key} must be a string`);
+      if (o.where !== undefined && o.where !== "last" && o.where !== "first" && !(Number.isInteger(o.where) && o.where >= 0)) throw new Error("where must be last, first or a position");
+      if (o.elements !== undefined && (!Array.isArray(o.elements) || o.elements.some((e) => !isPlain(e)))) throw new Error("elements must be an array of elements");
+      if (o.template && o.elements) throw new Error("Use template or elements, not both");
+      let initial = null;
+      if (o.template) initial = templateElements(String(o.template));
+      else if (Array.isArray(o.elements) && o.elements.length) initial = cloneElements(o.elements);
+      if (initial && !scenes?.commit) throw new Error("Scenes unavailable");
+      const hostArgs = {};
+      const parent = o.uid ?? o.parentUid;
+      if (o.pageUid) hostArgs.pageUid = o.pageUid;
+      if (parent) hostArgs.parentUid = parent;
+      const title = o.name ?? o.title;
+      if (title) hostArgs.title = title;
+      const order = o.where === "first" ? 0 : o.where === "last" ? "last" : o.where ?? o.order;
+      if (order !== undefined) hostArgs.order = order;
+      const result = await host.createDrawing(hostArgs);
+      if (!hostWrapped && result?.uid) fireCreate({ uid: result.uid, pageUid: result.pageUid ?? null });
       try { emitter?.emit?.({ uid: result?.uid, kind: "drawing" }); } catch (error) { console.warn("[plexus] change emit failed", error); }
-      return result;
+      if (!initial?.length) return result;
+      try {
+        await api.whenOpen(result.uid);
+        scenes.commit(initial, { uid: result.uid, label: o.template ? "Template" : "Elements" });
+      } catch (error) {
+        throw new Error(`Created the drawing ${result.uid} but could not fill it: ${error?.message || error}`);
+      }
+      return { ...result, ids: initial.filter((e) => !e.containerId).map((e) => e.id) };
     },
     dropSubgraph(payload) {
       const elements = snapshotElements(payload || {});
@@ -749,7 +1122,28 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
     }),
     // Subscribe to "viewmode" ({ uid, enabled }), "linkhover" ({ uid, element, link }; return false to stop the Plexus
     // hover preview) or "canvascolor" ({ uid, color, previous }). Returns the unsubscribe function.
-    on(name, handler) {
+    // "scene" calls back after the open drawing changed: { uid, count } as the scene event does; with options { keys, track }
+    // it calls only when one of those app-state keys or tracked element ids changed, with { uid, keys, ids }.
+    // "create" calls back with { uid, pageUid } when Plexus creates a drawing, through the API or a command.
+    on(name, handler, options) {
+      if (name === "scene" || name === "create") {
+        if (typeof handler !== "function") throw new Error("handler required");
+        if (name === "create") {
+          createBag.add(handler);
+          return () => { createBag.delete(handler); };
+        }
+        const { keys, track } = checkWatchOptions(options);
+        if (!keys && !track) {
+          api.addEventListener("scene", handler);
+          return () => api.removeEventListener("scene", handler);
+        }
+        const w = { handler, watch: createSceneWatch({ keys, track }) };
+        sceneWatchers.add(w);
+        syncSceneWatch();
+        const app = scenes?.activeApp?.() ?? null;
+        if (app && sceneApp === app) w.watch.prime(app.state, app.getSceneElementsIncludingDeleted?.() ?? []);
+        return () => { sceneWatchers.delete(w); syncSceneWatch(); };
+      }
       if (!API_HOOKS.includes(name)) throw new Error(`Unknown hook ${name}`);
       if (typeof handler !== "function") throw new Error("handler required");
       hookBags.get(name).add(handler);
@@ -806,18 +1200,29 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         events: [...API_EVENTS],
         methods: Object.keys(api).filter((key) => typeof api[key] === "function").sort(),
         hooks: [...API_HOOKS],
-        // Every addition of apiVersion 9 with one line on what it does. Dotted names live on a namespace, a scene or a builder.
-        described: { ...API9_DOCS },
+        // Every addition of apiVersion 9 and 10 with one line on what it does. Dotted names live on a namespace, a scene or a
+        // builder. listMethods() has every method, not only the new ones.
+        described: { ...API9_DOCS, ...API10_DOCS },
       };
     },
+    // Every method by group (api, scene, builder, geometry, color) with its one-line description.
+    listMethods() { return listApiMethods(); },
+    // The names of the built-in icons that match the query (a starter set when it is empty).
+    icons(query, options) {
+      const o = isPlain(options) ? options : {};
+      if (query !== undefined && query !== null && typeof query !== "string") throw new Error("query must be a string");
+      if (o.limit !== undefined && !(Number.isInteger(o.limit) && o.limit >= 1 && o.limit <= 500)) throw new Error("limit must be 1 to 500");
+      return searchIcons(query ?? "", { limit: o.limit ?? 60 }).map((icon) => icon.n);
+    },
     help() {
-      return "RoamPlexus apiVersion 9. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. Hooks: on(viewmode | linkhover | canvascolor, handler). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones. validate(name, value) checks apiVersion, event, or method.";
+      return "RoamPlexus apiVersion 10. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
     },
     validate(name, value) {
-      // 6, 7 and 8 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 9.
-      if (name === "apiVersion") return value === 6 || value === 7 || value === 8 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 9" };
+      // 6 to 9 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 10.
+      if (name === "apiVersion") return value === 6 || value === 7 || value === 8 || value === 9 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 10" };
       if (name === "event") return EVENT_TYPES.has(value) ? { ok: true, data: value } : { ok: false, error: "Unknown event" };
-      if (name === "method") return typeof api[value] === "function" || (typeof value === "string" && Object.hasOwn(API9_DOCS, value)) ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
+      if (name === "method") return typeof api[value] === "function" || (typeof value === "string" && (Object.hasOwn(API9_DOCS, value) || Object.hasOwn(METHODS, value))) ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
+      if (name === "call") return validateCall(value);
       return { ok: false, error: "Unknown name" };
     },
     addEventListener(type, cb) {
