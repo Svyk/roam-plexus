@@ -579,20 +579,27 @@ export function buildFrameworkDetailed(fw, { measure, newId, origin = { x: 0, y:
 
 export const buildFramework = (fw, ctx) => buildFrameworkDetailed(fw, ctx).elements;
 
-// Where a frame of `size` goes: centred on `centre`, or to the right of the existing content when that spot is taken.
+// Where a frame of `size` goes: centred on `centre`, shifted right past whatever is in the way until the spot is free.
 export function placeFramework(elements, centre, size, gap = 80) {
-  const live = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted);
   const cx = num(centre?.x, 0);
   const cy = num(centre?.y, 0);
-  const x = cx - size.width / 2;
   const y = cy - size.height / 2;
-  const all = commonBounds(live);
-  if (!all) return { x, y };
-  const hit = live.some((el) => {
+  let x = cx - size.width / 2;
+  const boxes = [];
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted) continue;
     const b = commonBounds([el]);
-    return b && b[0] < x + size.width && b[2] > x && b[1] < y + size.height && b[3] > y;
-  });
-  return hit ? { x: all[2] + gap, y: all[1] } : { x, y };
+    if (b && b.every(Number.isFinite)) boxes.push(b);
+  }
+  for (let round = 0; round < 200; round += 1) {
+    let edge = null;
+    for (const b of boxes) {
+      if (b[0] < x + size.width + gap / 2 && b[2] > x - gap / 2 && b[1] < y + size.height && b[3] > y) edge = edge === null ? b[2] : Math.max(edge, b[2]);
+    }
+    if (edge === null) return { x, y };
+    x = edge + gap;
+  }
+  return { x, y };
 }
 
 // A text element listing every group and framework: a quick reference card.

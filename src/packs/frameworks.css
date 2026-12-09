@@ -1,0 +1,71 @@
+.plexus-portal.plexus-framework-chip {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  height: 28px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--plexus-fg, #394b59);
+  background: var(--plexus-bg, #fff);
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.15));
+  border-radius: 14px;
+  opacity: 0.92;
+  transition: opacity 0.12s;
+}
+
+.plexus-portal.plexus-framework-chip:hover,
+.plexus-portal.plexus-framework-chip:focus-within {
+  opacity: 1;
+}
+
+.plexus-framework-chip button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.plexus-framework-chip-open {
+  padding: 4px 4px 4px 0;
+}
+
+.plexus-framework-chip-open:hover {
+  color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-framework-chip-close {
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.plexus-framework-chip-close:hover {
+  opacity: 1;
+}
+
+.plexus-framework-chip button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-framework-chip {
+  color: var(--plexus-fg, #e5e8eb);
+  background: var(--plexus-bg, #30404d);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-framework-chip {
+    transition: none;
+  }
+}

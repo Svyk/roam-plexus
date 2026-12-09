@@ -4,6 +4,7 @@ import test from "node:test";
 import { baseElement } from "../src/model/embeds.js";
 import { FRAMEWORKS, frameworksByGroup } from "../src/model/framework-catalog.js";
 import * as frameworks from "../src/packs/frameworks.js";
+import { makeDom } from "./viewer-dom.js";
 
 function setup({ live = [], picks = [], editor = true } = {}) {
   const toasts = [];
@@ -24,7 +25,7 @@ function setup({ live = [], picks = [], editor = true } = {}) {
     apply: (ed, label, next, opts) => { writes.push({ label, next: next(live), opts }); return true; },
     insert: (ed, label, els, opts) => { inserts.push({ label, els, opts }); return true; },
   };
-  return { env, toasts, writes, inserts, asked, rows: frameworks.commands(env) };
+  return { env, app, toasts, writes, inserts, asked, rows: frameworks.commands(env) };
 }
 const row = (rows, id) => rows.find((r) => r.id === id);
 
@@ -44,17 +45,22 @@ test("no editor: nothing is asked and nothing is written", async () => {
   assert.equal(s.inserts.length, 0);
 });
 
-test("Thinking framework: group then framework, one write, frame selected, centred on the view", async () => {
+test("Thinking framework: one list of every framework with groups and details, one write, frame selected, centred", async () => {
   const groups = frameworksByGroup();
-  const g = groups[3];
-  const f = g.items[0];
-  const s = setup({ picks: [{ id: g.id }, { id: f.id }] });
+  const f = groups[3].items[0];
+  const s = setup({ picks: [{ id: f.id }] });
   await row(s.rows, "framework").run({});
-  assert.equal(s.asked.length, 2);
-  assert.equal(s.asked[0].items.length, 8);
-  assert.match(s.asked[0].items[3].label, new RegExp(`^${g.name} \\(${g.items.length}\\)$`));
-  assert.equal(s.asked[1].items.length, g.items.length);
+  assert.equal(s.asked.length, 1);
+  const items = s.asked[0].items;
+  assert.equal(items.length, FRAMEWORKS.length);
+  assert.deepEqual([...new Set(items.map((i) => i.group))], groups.map((g) => g.name));
+  for (const i of items) {
+    assert.ok(i.label && i.detail, i.id);
+    const words = i.detail.split(/\s+/).length;
+    assert.ok(words >= 6 && words <= 10, i.id);
+  }
   assert.equal(s.writes.length, 1);
+  assert.equal(s.writes.length + s.inserts.length, 1);
   const out = s.writes[0].next;
   const frame = out.filter((e) => e.type === "frame");
   assert.equal(frame.length, 1);
@@ -66,38 +72,173 @@ test("Thinking framework: group then framework, one write, frame selected, centr
   assert.ok(out.every((e) => Object.values(e).every((v) => typeof v !== "number" || Number.isFinite(v))));
 });
 
+test("the picked framework is fitted in view after the write", async () => {
+  const s = setup({ picks: [{ id: "swot" }] });
+  const fitted = [];
+  s.app.scrollToContent = (target, opts) => fitted.push({ target, opts });
+  await row(s.rows, "framework").run({});
+  assert.equal(fitted.length, 1);
+  assert.equal(fitted[0].target.type, "frame");
+  assert.equal(fitted[0].opts.fitToContent, true);
+  const t = setup({ picks: [{ id: "swot" }] });
+  t.app.scrollToContent = () => { throw new Error("boom"); };
+  await row(t.rows, "framework").run({});
+  assert.equal(t.writes.length, 1);
+});
+
 test("Thinking framework: occupied centre puts the frame right of the existing content", async () => {
   const busy = [{ ...baseElement("a", "rectangle", 0, 0, 300, 300) }];
-  const s = setup({ live: busy, picks: [{ id: "futures" }, { id: "futures-wheel" }] });
+  const s = setup({ live: busy, picks: [{ id: "futures-wheel" }] });
   await row(s.rows, "framework").run({});
   const out = s.writes[0].next;
   const frame = out.find((e) => e.type === "frame");
   assert.equal(frame.x, 380);
-  assert.equal(frame.y, 0);
+  assert.ok(Math.abs(frame.y + frame.height / 2 - 100) < 1);
   assert.equal(out[0], busy[0]);
 });
 
-test("Thinking framework: cancelling either list writes nothing", async () => {
+test("Thinking framework: cancelling the list writes nothing and says nothing", async () => {
   const a = setup({ picks: [] });
   await row(a.rows, "framework").run({});
   assert.equal(a.writes.length, 0);
-  const b = setup({ picks: [{ id: "futures" }] });
-  await row(b.rows, "framework").run({});
-  assert.equal(b.writes.length, 0);
-  assert.equal(b.toasts.length, 0);
+  assert.equal(a.toasts.length, 0);
 });
 
-test("Find framework: one flat list of every framework, labelled Group · Name", async () => {
+test("Find framework: the same list under its own title", async () => {
   const s = setup({ picks: [{ id: "swot" }] });
   await row(s.rows, "find-framework").run({});
-  const items = s.asked[0].items;
-  assert.equal(items.length, FRAMEWORKS.length);
-  assert.ok(items.some((i) => i.label === "Strategy and business · SWOT"));
+  assert.equal(s.asked[0].title, "Find framework");
+  assert.equal(s.asked[0].items.length, FRAMEWORKS.length);
   assert.equal(s.writes.length, 1);
   assert.equal(s.writes[0].next.find((e) => e.type === "frame").name, "SWOT");
   const c = setup({ picks: [] });
   await row(c.rows, "find-framework").run({});
   assert.equal(c.writes.length, 0);
+});
+
+test("every row has when and a short hint", () => {
+  const { rows } = setup();
+  for (const r of rows) {
+    assert.equal(r.when, "any");
+    assert.ok(r.hint && r.hint.length <= 60, r.id);
+  }
+});
+
+test("every framework inserts as one write that does not overlap what is there", async () => {
+  const busy = [baseElement("a", "rectangle", -200, -200, 500, 500)];
+  for (const f of FRAMEWORKS) {
+    const s = setup({ live: busy, picks: [{ id: f.id }] });
+    await row(s.rows, "framework").run({});
+    assert.equal(s.writes.length, 1, f.id);
+    const frame = s.writes[0].next.find((e) => e.type === "frame");
+    assert.ok(frame.x >= 300, `${f.id} overlaps the existing shape`);
+  }
+});
+
+function chipSetup({ live = [], state = {}, settings = {} } = {}) {
+  const { doc, win, makeEl, fire } = makeDom();
+  const outer = makeEl("div");
+  doc.body.append(outer);
+  const opens = new Set();
+  const closes = new Set();
+  const app = { state: { viewModeEnabled: false, isLoading: false, ...state } };
+  const toasts = [];
+  const writes = [];
+  let liveNow = live;
+  const picks = [];
+  const env = {
+    doc,
+    settings: () => settings,
+    live: () => liveNow,
+    editor: () => ({ app, el: outer, outer, drawingUid: "uid000001" }),
+    need: () => ({ app, el: outer, outer, drawingUid: "uid000001" }),
+    center: () => ({ x: 0, y: 0 }),
+    measure: (t, s2) => String(t).length * s2 * 0.55,
+    newId: (() => { let n = 0; return () => `k${(n += 1)}`; })(),
+    toast: (m) => toasts.push(m),
+    pick: async (spec) => { picks.push(spec); return null; },
+    apply: (ed, label, next) => { writes.push(next(liveNow)); liveNow = writes[writes.length - 1]; return true; },
+    insert: () => true,
+    listen: (target, type, handler, options) => { target.addEventListener(type, handler, options); return () => target.removeEventListener(type, handler, options); },
+    onEditorOpen: (h) => { opens.add(h); return () => opens.delete(h); },
+    onEditorClose: (h) => { closes.add(h); return () => closes.delete(h); },
+  };
+  const cleanup = frameworks.setup(env);
+  const open = () => { for (const h of [...opens]) h({ app, el: outer, outer, drawingUid: "uid000001" }); };
+  const close = () => { for (const h of [...closes]) h({ drawingUid: "uid000001" }); };
+  return { env, doc, outer, app, open, close, cleanup, picks, writes, toasts, opens, closes, setLive: (v) => { liveNow = v; }, fire };
+}
+const chipOf = (o) => o.querySelector(".plexus-framework-chip");
+
+test("chip: an empty drawing gets one quiet chip, a drawing with content or in view mode does not", () => {
+  const a = chipSetup();
+  a.open();
+  const chip = chipOf(a.outer);
+  assert.ok(chip);
+  assert.match(chip.querySelector(".plexus-framework-chip-open").textContent, /Start from a framework/);
+  a.open();
+  assert.equal(a.outer.children.length, 1);
+  assert.equal(a.writes.length, 0);
+  const b = chipSetup({ live: [baseElement("a", "rectangle", 0, 0, 10, 10)] });
+  b.open();
+  assert.equal(chipOf(b.outer), null);
+  const c = chipSetup({ state: { viewModeEnabled: true } });
+  c.open();
+  assert.equal(chipOf(c.outer), null);
+  const d = chipSetup({ settings: { offerFrameworks: false } });
+  d.open();
+  assert.equal(chipOf(d.outer), null);
+});
+
+test("chip: clicking it opens the picker; a cancelled picker leaves the chip and the drawing alone", async () => {
+  const a = chipSetup();
+  a.open();
+  a.fire(chipOf(a.outer).querySelector(".plexus-framework-chip-open"), "click");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(a.picks.length, 1);
+  assert.equal(a.writes.length, 0);
+  assert.ok(chipOf(a.outer));
+});
+
+test("chip: it goes away on the first element, on Escape, on the close button and on editor close", () => {
+  const a = chipSetup();
+  a.open();
+  a.setLive([baseElement("a", "rectangle", 0, 0, 10, 10)]);
+  a.fire(a.outer, "pointerup");
+  assert.equal(chipOf(a.outer), null);
+
+  const b = chipSetup();
+  b.open();
+  b.fire(b.outer, "keydown", { key: "Escape" });
+  assert.equal(chipOf(b.outer), null);
+  b.open();
+  assert.equal(chipOf(b.outer), null, "dismissed for the session");
+
+  const c = chipSetup();
+  c.open();
+  c.fire(chipOf(c.outer).querySelector(".plexus-framework-chip-close"), "click");
+  assert.equal(chipOf(c.outer), null);
+  c.open();
+  assert.equal(chipOf(c.outer), null);
+
+  const d = chipSetup();
+  d.open();
+  d.close();
+  assert.equal(chipOf(d.outer), null);
+  d.open();
+  assert.ok(chipOf(d.outer), "closing is not dismissing");
+});
+
+test("chip: cleanup removes the chip and every subscription", () => {
+  const a = chipSetup();
+  a.open();
+  a.cleanup();
+  assert.equal(chipOf(a.outer), null);
+  assert.equal(a.opens.size, 0);
+  assert.equal(a.closes.size, 0);
+  a.fire(a.outer, "keydown", { key: "Escape" });
+  assert.equal(Object.values(a.outer.listeners).flat().length, 0);
+  assert.equal(Object.values(a.doc.listeners).flat().length, 0);
 });
 
 test("Framework list as text: one text element with every group and name, one insert", () => {

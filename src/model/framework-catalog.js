@@ -1,5 +1,7 @@
 // Catalog of thinking frameworks. Each entry is data for a layout kind in framework-layouts.js.
 // Names of the methods are public knowledge; every layout and every prompt below is written for Plexus.
+import { USE_WHEN } from "./framework-use.js";
+
 export const GROUPS = Object.freeze([
   { id: "futures", name: "Futures and risk" },
   { id: "ideas", name: "Ideas and brainstorming" },
@@ -13,7 +15,7 @@ export const GROUPS = Object.freeze([
 
 const cell = (title, hint, col, row, extra = {}) => ({ title, hint, col, row, ...extra });
 const list = (rows) => rows.map(([title, hint]) => ({ title, hint }));
-const fw = (id, group, name, summary, layout) => ({ id, group, name, summary, layout });
+const fw = (id, group, name, summary, layout) => ({ id, group, name, summary, use: USE_WHEN[id] ?? "", layout });
 const quad = (axes, cells) => ({ kind: "grid", cols: 2, cellW: 300, cellH: 170, axes, cells });
 const blank = (n) => Array.from({ length: n }, () => ({ title: "", hint: "" }));
 
@@ -131,6 +133,19 @@ export const FRAMEWORKS = Object.freeze([
     kind: "radial", heads: false, centre: { title: "Topic", hint: "The subject you are exploring" },
     items: list(Array.from({ length: 6 }, (_, i) => [`Theme ${i + 1}`, "A main branch of the topic"])),
   }),
+  fw("squid", "ideas", "SQUID", "Turn a topic into questions, answers and sharper follow-up questions.", {
+    kind: "grid", cols: 4, cellW: 230, cellH: 90,
+    colHeaders: ["Question", "Answer", "How sure are we", "Follow-up question"],
+    cells: blank(12).map((c, i) => ({ ...c, hint: i < 4 ? ["Ask it in one line", "Our best answer so far", "Strong, shaky or a guess", "What this makes us ask next"][i] : "" })),
+  }),
+  fw("product-pinocchio", "ideas", "Product Pinocchio", "Turn a rough wooden prototype into something real.", {
+    kind: "grid", cols: 3, cellW: 260, cellH: 140,
+    cells: [
+      cell("The puppet", "What the rough idea is today", 0, 0, { tone: 5 }), cell("The strings", "What keeps it from moving on its own", 1, 0, { tone: 3 }),
+      cell("The real thing", "What it looks like once it works", 2, 0, { tone: 2 }), cell("Who it is for", "The person who would use it", 0, 1, { tone: 0 }),
+      cell("What must be true", "Conditions for it to come alive", 1, 1, { tone: 1 }), cell("First step", "The smallest move that makes it more real", 2, 1, { tone: 4 }),
+    ],
+  }),
 
   // ------------------------------------------------------------ meetings and workshops
   fw("working-agreement", "meetings", "Team working agreement", "Write down how the team will work together.", {
@@ -181,6 +196,13 @@ export const FRAMEWORKS = Object.freeze([
       { title: "Mad", hint: "What frustrated us", tone: 3 },
       { title: "Sad", hint: "What let us down", tone: 0 },
       { title: "Glad", hint: "What made us happy", tone: 2 },
+    ],
+  }),
+  fw("campfire", "meetings", "Campfire", "Gather around a theme and swap stories.", {
+    kind: "steps", direction: "row", boxW: 220, gap: 50, boxH: 170,
+    items: [
+      { title: "Light the fire", hint: "Name the theme for tonight" }, { title: "Tell stories", hint: "One short story each, no comments yet" },
+      { title: "What stuck", hint: "Pick out the lines people remember" }, { title: "Carry it forward", hint: "What we will do with what we heard" },
     ],
   }),
   fw("cover-story", "meetings", "Cover story", "Imagine the magazine cover that tells the story of your success.", {
@@ -420,6 +442,26 @@ export const FRAMEWORKS = Object.freeze([
       children: [1, 2, 3].map((n) => ({ title: `Key result ${n}`, hint: "A number that shows we got there" })),
     },
   }),
+  fw("planning-radar", "roadmaps", "Planning radar", "Place work on rings by how soon it needs attention.", {
+    kind: "radial", heads: false, boxW: 200, centre: { title: "Our focus", hint: "The one thing everything circles" },
+    items: list([
+      ["This week", "Work that cannot wait"], ["This month", "Work being lined up"], ["This quarter", "Work we have agreed to"],
+      ["This year", "Bets we intend to place"], ["Watching", "Signals that could change the plan"], ["Parked", "Good ideas with no date"],
+    ]),
+  }),
+  fw("goal-momentum", "roadmaps", "Goal momentum matrix", "See which goals are moving and which are stuck.", quad(
+    { x: "Momentum (low to high)", y: "Importance (low to high)" },
+    [
+      cell("Revive", "Important but stalled: what is blocking it?", 0, 0, { tone: 3 }), cell("Protect", "Important and moving: keep it safe", 1, 0, { tone: 2 }),
+      cell("Let go", "Stalled and minor: stop or park it", 0, 1, { tone: 7 }), cell("Ride along", "Moving but minor: do not over-invest", 1, 1, { tone: 0 }),
+    ],
+  )),
+  fw("outcome-story-map", "roadmaps", "Outcome story map", "Organise a plan around the changes you want to see.", {
+    kind: "grid", cols: 4, cellW: 220, cellH: 110, rowHeaderW: 140,
+    colHeaders: ["Outcome 1", "Outcome 2", "Outcome 3", "Outcome 4"],
+    rowHeaders: ["Who changes", "What changes", "Work that gets us there"],
+    cells: blank(12).map((c, i) => ({ ...c, hint: i % 4 === 0 ? ["The people who will notice", "What they do differently", "The pieces of work behind it"][i / 4] : "" })),
+  }),
 
   // ------------------------------------------------------------ story and writing
   fw("simple-story", "story", "Simple story", "Four beats that carry a short story.", {
@@ -506,6 +548,15 @@ export const FRAMEWORKS = Object.freeze([
       cell("Unfair advantage", "What others cannot copy", 3, 0, { tone: 4 }), cell("Channels", "How we reach customers", 3, 1, { tone: 4 }),
       cell("Customers", "Who has the problem", 4, 0, { rowSpan: 2, tone: 2 }),
       cell("Costs", "What it takes to run", 0, 2, { colSpan: 3, tone: 5 }), cell("Revenue", "How we earn", 3, 2, { colSpan: 2, tone: 6 }),
+    ],
+  }),
+  fw("opportunity-canvas", "strategy", "Business opportunity canvas", "Check an opportunity from need to next step.", {
+    kind: "grid", cols: 4, cellW: 230, cellH: 130,
+    cells: [
+      cell("The need", "What problem is worth solving", 0, 0, { tone: 3 }), cell("Who has it", "The people who feel it most", 1, 0, { tone: 2 }),
+      cell("How big", "Rough size of the market or gain", 2, 0, { tone: 1 }), cell("Our idea", "How we would meet the need", 3, 0, { tone: 0 }),
+      cell("Alternatives", "What people do today instead", 0, 1, { tone: 4 }), cell("Why now", "What has changed to make this possible", 1, 1, { tone: 6 }),
+      cell("Risks", "What could make it fail", 2, 1, { tone: 5 }), cell("Next step", "The cheapest way to learn more", 3, 1, { tone: 7 }),
     ],
   }),
   fw("wardley-map", "strategy", "Wardley map", "Place parts of a service by how visible they are and how mature.", {

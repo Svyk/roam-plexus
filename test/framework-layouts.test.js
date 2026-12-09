@@ -112,6 +112,27 @@ test("placeFramework centres on an empty scene and moves right of busy content",
   assert.equal(placeFramework(busy, { x: NaN, y: 0 }, size).x, 380);
 });
 
+test("placeFramework keeps shifting right past every blocker until the spot is free", () => {
+  const size = { width: 400, height: 200 };
+  const box = (id, x) => ({ id, type: "rectangle", x, y: 0, width: 300, height: 300, angle: 0, isDeleted: false });
+  const row = [box("a", 0), box("b", 380), box("c", 760)];
+  const at = placeFramework(row, { x: 100, y: 100 }, size);
+  assert.deepEqual(at, { x: 760 + 300 + 80, y: 0 });
+  for (const el of row) assert.ok(el.x + 300 <= at.x || el.x >= at.x + size.width);
+});
+
+test("placeFramework on 5,000 elements is fast", () => {
+  const els = Array.from({ length: 5000 }, (_, i) => ({ id: `e${i}`, type: "rectangle", x: (i % 100) * 40, y: Math.floor(i / 100) * 40, width: 30, height: 30, angle: 0, isDeleted: false }));
+  let best = Infinity;
+  for (let run = 0; run < 3; run += 1) {
+    const t0 = performance.now();
+    const at = placeFramework(els, { x: 200, y: 200 }, { width: 400, height: 300 });
+    best = Math.min(best, performance.now() - t0);
+    assert.ok(Number.isFinite(at.x) && Number.isFinite(at.y));
+  }
+  assert.ok(best < 50, `took ${best.toFixed(1)} ms`);
+});
+
 test("referenceCard lists every group with its names", () => {
   const el = referenceCard([{ name: "G1", items: [{ name: "A" }, { name: "B" }] }, { name: "G2", items: [{ name: "C" }] }], { measure, newId });
   assert.equal(el.type, "text");
