@@ -1,4 +1,4 @@
-import { newElement } from "./elements.js";
+import { newElement, removeElement, replaceById } from "./elements.js";
 import { parseEmbedRef } from "./embeds.js";
 import { detectDelimiter } from "./chart-tools.js";
 import { FILLS, FONT_SIZE, LINE_HEIGHT, PAD_X, PAD_Y } from "./snapshot.js";
@@ -127,6 +127,30 @@ export function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, meas
     geo, rounded: true, fill: FILLS.center, newId,
   });
   return { elements };
+}
+
+export const URL_PASTE_MODES = Object.freeze(["card", "text", "ask"]);
+
+// The pasteUrl setting as one of card, text or ask; anything else means ask.
+export const urlPasteMode = (value) => (URL_PASTE_MODES.includes(value) ? value : "ask");
+
+// Swaps a link card (the ids of its box and label) for another element built at the card's centre. Returns the next
+// scene and the id to select, or null when the card is gone (undone or deleted) or locked. Nothing is mutated.
+export function swapCardForElement(current, ids, build) {
+  const want = new Set(ids ?? []);
+  const list = Array.isArray(current) ? current : [];
+  const gone = new Map();
+  let box = null;
+  for (const el of list) {
+    if (!el || !want.has(el.id)) continue;
+    if (el.isDeleted || el.locked) return null;
+    gone.set(el.id, removeElement(el));
+    if (!el.containerId) box = el;
+  }
+  if (!box || gone.size !== want.size) return null;
+  const replacement = build({ x: num(box.x) + num(box.width) / 2, y: num(box.y) + num(box.height) / 2 });
+  if (!replacement) return null;
+  return { next: replaceById(list, gone, [replacement]), select: [replacement.id] };
 }
 
 // One line -> { title, link }. List markers go first; an exact [[Page]] or ((uid)) becomes a link.

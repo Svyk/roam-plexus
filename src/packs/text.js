@@ -1,5 +1,5 @@
 import {
-  aliasTargets, applyAliases, applyPlan, cleanGridOptions, fitTextWidth, fontSizeStep, invertColor, isFreeText, isHexColor, joinTexts,
+  FONT_STEPS, FONT_STEP_DEFAULT, aliasTargets, applyAliases, applyPlan, cleanGridOptions, fitTextWidth, fontSizeSet, fontSizeStep, invertColor, sizeForZoom, stepFontLadder, isFreeText, isHexColor, joinTexts,
   linesToStickyGrid, parseWidth, repeatTexts, repeatUnits, splitTextLines, textAlongLine, textOnArc, textOutline, textsToSticky,
   unwrapBoxes, wrapInBoxes, MAX_LETTERS,
 } from "../model/text-tools.js";
@@ -38,6 +38,18 @@ export function commands(env) {
     const texts = env.selected(editor.app, ALL).filter((el) => el.type === "text" && !el.locked);
     if (!texts.length) return env.toast("Select a text first");
     const plan = fontSizeStep(texts, env.live(editor.app), dir, { measure: env.measure });
+    if (!plan) return env.toast(hint);
+    return commit(editor, label, plan);
+  };
+
+  const selectedTexts = (editor) => env.selected(editor.app, ALL).filter((el) => el.type === "text" && !el.locked);
+
+  const stepCommand = (label, dir, hint) => () => {
+    const editor = env.need();
+    if (!editor) return undefined;
+    const texts = selectedTexts(editor);
+    if (!texts.length) return env.toast("Select a text first");
+    const plan = fontSizeSet(texts, env.live(editor.app), (el) => stepFontLadder(el.fontSize, dir), { measure: env.measure });
     if (!plan) return env.toast(hint);
     return commit(editor, label, plan);
   };
@@ -147,6 +159,73 @@ export function commands(env) {
       label: "Font size down",
       keywords: ["smaller", "decrease", "shrink", "text size"],
       run: fontCommand("Font size down", -1, "Already at the smallest size"),
+    },
+    {
+      id: "font-step",
+      label: "Font size step…",
+      keywords: ["xs", "small", "medium", "large", "xl", "text size", "fibonacci", "set size"],
+      when: { min: 1, types: ["text"] },
+      hint: "Sets the text to XS, S, M, L, XL or a larger step",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return undefined;
+        const texts = selectedTexts(editor);
+        if (!texts.length) return env.toast("Select a text first");
+        const d = recall("font-step", { size: String(FONT_STEP_DEFAULT) });
+        const values = await env.form({
+          title: "Font size step",
+          submitLabel: "Apply",
+          fields: [{
+            key: "size", label: "Size", type: "select", value: d.size,
+            options: FONT_STEPS.map((s) => ({ value: String(s.size), label: `${s.label}${/^\d+$/.test(s.label) ? "" : ` (${s.size})`}` })),
+          }],
+        });
+        if (!values) return undefined;
+        const size = Number(values.size);
+        if (!FONT_STEPS.some((s) => s.size === size)) return env.toast("Choose a size from the list");
+        remember("font-step", { size: String(size) });
+        const plan = fontSizeSet(texts, env.live(editor.app), () => size, { measure: env.measure });
+        if (!plan) return env.toast("Already that size");
+        return commit(editor, "Font size step", plan);
+      },
+    },
+    {
+      id: "font-next-step",
+      label: "Font size: next step",
+      keywords: ["bigger", "larger", "fibonacci", "text size", "step up"],
+      when: { min: 1, types: ["text"] },
+      hint: "Moves the text to the next size on the step ladder",
+      run: stepCommand("Font size: next step", 1, "Already at the largest step"),
+    },
+    {
+      id: "font-prev-step",
+      label: "Font size: previous step",
+      keywords: ["smaller", "fibonacci", "text size", "step down"],
+      when: { min: 1, types: ["text"] },
+      hint: "Moves the text to the previous size on the step ladder",
+      run: stepCommand("Font size: previous step", -1, "Already at the smallest step"),
+    },
+    {
+      id: "font-match-zoom",
+      label: "Font size to match zoom",
+      keywords: ["zoom", "screen", "readable", "text size", "scale"],
+      when: { min: 1, types: ["text"] },
+      hint: "Sizes the text so it reads as M at this zoom",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return undefined;
+        const texts = selectedTexts(editor);
+        if (!texts.length) return env.toast("Select a text first");
+        let zoom = 1;
+        try {
+          const st = editor.app?.getAppState?.() ?? editor.app?.state;
+          zoom = typeof st?.zoom === "number" ? st.zoom : st?.zoom?.value;
+        } catch { zoom = 1; }
+        const size = sizeForZoom(zoom);
+        const plan = fontSizeSet(texts, env.live(editor.app), () => size, { measure: env.measure });
+        if (!plan) return env.toast("Already that size");
+        return commit(editor, "Font size to match zoom", plan);
+      },
     },
     {
       id: "fit-width",

@@ -10,6 +10,54 @@ export const CRUMB_CAP = 8;
 const DRAWING_RE = /^(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 const SKIP_EXACT = new Set(["{{[[mermaid]]}}", "{{[[plexus-cards]]}}", "{{[[plexus-regions]]}}"]);
 
+// VIEWB-55: a drawing shown inside a drawing must never show itself again. `chain` is the uids from the open drawing down
+// to the level being drawn (the open drawing first, the current level last). A drawing already in the chain is refused
+// by identity, and no drawing may sit more than NEST_MAX_DEPTH levels below the open one, cycle or not.
+export const NEST_MAX_DEPTH = 5;
+export const ALREADY_SHOWN = "Already shown above";
+export const NEST_MAX_NODES = 500;
+
+// May `uid` be drawn one level below the last drawing of `chain`? { ok: true, chain } with the longer chain, or
+// { ok: false, reason: "cycle" | "depth" | "invalid", label } where `label` is the words for the small card.
+export function nestStep(chain, uid, max = NEST_MAX_DEPTH) {
+  const list = Array.isArray(chain) ? chain.filter((u) => typeof u === "string" && u) : [];
+  if (typeof uid !== "string" || !uid) return { ok: false, reason: "invalid", label: ALREADY_SHOWN };
+  if (list.includes(uid)) return { ok: false, reason: "cycle", label: ALREADY_SHOWN };
+  if (list.length > max) return { ok: false, reason: "depth", label: ALREADY_SHOWN };
+  return { ok: true, chain: [...list, uid] };
+}
+
+// Walks the drawings nested under `rootUid`. childrenOf(uid) returns the uids of the drawings shown inside that drawing.
+// Returns { shown, refused, capped }: shown are { uid, depth, chain } (the root excluded), refused are
+// { uid, depth, parent, reason, chain } for each level that was cut. A drawing shown twice side by side (a diamond) is
+// not a cycle; only the path from the root counts. The walk stops after NEST_MAX_NODES entries.
+export function walkNesting(rootUid, childrenOf, { max = NEST_MAX_DEPTH, maxNodes = NEST_MAX_NODES } = {}) {
+  const shown = [];
+  const refused = [];
+  let capped = false;
+  const stack = [{ uid: rootUid, chain: [rootUid] }];
+  while (stack.length) {
+    const { uid: parent, chain } = stack.pop();
+    let kids = [];
+    try { kids = childrenOf(parent) ?? []; } catch { kids = []; }
+    const pending = [];
+    for (const kid of kids) {
+      if (shown.length + refused.length >= maxNodes) { capped = true; break; }
+      const step = nestStep(chain, kid, max);
+      const depth = chain.length;
+      if (!step.ok) {
+        refused.push({ uid: kid, depth, parent, reason: step.reason, chain: [...chain] });
+        continue;
+      }
+      shown.push({ uid: kid, depth, chain: step.chain });
+      pending.push({ uid: kid, chain: step.chain });
+    }
+    for (let i = pending.length - 1; i >= 0; i -= 1) stack.push(pending[i]);
+    if (capped) break;
+  }
+  return { shown, refused, capped };
+}
+
 export function isDrawingString(value) {
   return DRAWING_RE.test(String(value ?? "").trim());
 }

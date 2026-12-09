@@ -36,7 +36,7 @@ function setup({ scene = [], selection = scene, editor = true, form = null } = {
   return { rows, toasts, writes, forms };
 }
 
-const ALL = ["split-lines", "join-texts", "text-to-sticky", "lines-to-sticky-grid", "repeat-text", "text-outline", "font-up", "font-down", "fit-width", "wrap-boxes", "unwrap-boxes", "link-alias", "text-on-arc", "text-along-line"];
+const ALL = ["split-lines", "join-texts", "text-to-sticky", "lines-to-sticky-grid", "repeat-text", "text-outline", "font-up", "font-down", "font-step", "font-next-step", "font-prev-step", "font-match-zoom", "fit-width", "wrap-boxes", "unwrap-boxes", "link-alias", "text-on-arc", "text-along-line"];
 
 test("pack identity and row shape", () => {
   assert.equal(pack.id, "text");

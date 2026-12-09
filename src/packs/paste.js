@@ -1,9 +1,12 @@
 // Paste pack: clipboard text as a code block, a link card, linked cards or a grid. Every command opens one form
 // whose text field is prefilled from the clipboard when it can be read. Pure logic lives in model/paste-tools.js.
+// setup(env) adds one capture listener: a single web address pasted on the canvas follows the pasteUrl setting.
 import {
   CARDS_MAX, CODE_MAX_CHARS, CODE_MAX_LINES, TABLE_MAX_COLS, TABLE_MAX_ROWS, cardsGrid, clampColumns, codeBlockElements,
-  parseHttpUrl, tableElements, urlCardElements,
+  parseHttpUrl, swapCardForElement, tableElements, urlCardElements, urlPasteMode,
 } from "../model/paste-tools.js";
+import { linkedTextElement } from "../model/behaviour-tools.js";
+import { viewportToScene } from "../model/scene.js";
 
 export const id = "paste";
 export const group = "Paste";
@@ -108,4 +111,76 @@ export function commands(env, deps = {}) {
         ]),
     },
   ];
+}
+
+function editing(doc, target) {
+  const hit = (el) => {
+    if (!el) return false;
+    const tag = String(el.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!el.isContentEditable || !!el.classList?.contains?.("excalidraw-wysiwyg");
+  };
+  return hit(target) || hit(doc?.activeElement);
+}
+
+// VIEW-17: a single web address pasted on the canvas. The listener tests the clipboard first and asks for the editor last,
+// so it costs nothing while no drawing is open. Several lines of text belong to the behaviours pack and never reach this.
+export function setup(env) {
+  const doc = env.doc;
+
+  const swap = (ed, ids, url) => {
+    const cur = env.editor?.();
+    if (!cur || cur.app !== ed.app) return;
+    const textId = env.newId();
+    const build = (center) => linkedTextElement({ url, center, measure: env.measure, newId: () => textId });
+    const plan = swapCardForElement(env.all(cur.app), ids, build);
+    if (!plan) return env.toast("That card is gone");
+    env.apply(cur, "Paste URL as text", (current) => swapCardForElement(current, ids, build)?.next ?? current, { select: plan.select });
+  };
+
+  const onPaste = (e) => {
+    if (e.defaultPrevented) return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    let types;
+    try { types = Array.from(cd.types ?? []); } catch { return; }
+    if (!types.includes("text/plain") || types.includes("Files") || types.some((t) => /excalidraw/i.test(t))) return;
+    let raw = "";
+    try { raw = cd.getData("text/plain") || ""; } catch { return; }
+    const url = parseHttpUrl(raw);
+    if (!url) return;
+    const target = e.target;
+    if (editing(doc, target)) return;
+    const ed = env.editor();
+    if (!ed) return;
+    const inside = target === doc.body || target === doc.documentElement || (target && typeof ed.el?.contains === "function" && ed.el.contains(target));
+    if (!inside || ed.app?.state?.editingTextElement) return;
+    const mode = urlPasteMode(env.settings?.().pasteUrl);
+    const last = ed.app.lastViewportPosition;
+    let c = null;
+    if (Number.isFinite(last?.x) && Number.isFinite(last?.y)) {
+      const rect = ed.el?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+      c = viewportToScene({ x: last.x, y: last.y, appState: { ...(ed.app.state ?? {}), offsetLeft: rect.left, offsetTop: rect.top } });
+    }
+    if (!Number.isFinite(c?.x) || !Number.isFinite(c?.y)) c = env.center(ed.app);
+    const center = { x: Number.isFinite(c?.x) ? c.x : 0, y: Number.isFinite(c?.y) ? c.y : 0 };
+    let made;
+    try {
+      made = mode === "text"
+        ? [linkedTextElement({ url, center, measure: env.measure, newId: env.newId })]
+        : urlCardElements({ url, center, measure: env.measure, newId: env.newId }).elements;
+    } catch (error) {
+      console.warn("[plexus] url paste failed", error);
+      return;
+    }
+    if (made.some((x) => !x)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation?.();
+    if (!env.insert(ed, "Paste URL", made)) return;
+    if (mode === "ask") {
+      const ids = made.map((x) => x.id);
+      env.toast("Pasted as a link card", { action: { label: "Make it text instead", run: () => swap(ed, ids, url) } });
+    }
+  };
+
+  return env.listen(doc, "paste", onPaste, { capture: true });
 }

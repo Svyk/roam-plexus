@@ -46,7 +46,7 @@ function setup({ elements = [], selection = [], editor = true, answers = [], scr
   return { env, toasts, writes, states, selects, opened, cmd };
 }
 
-const ALL = ["link-page", "link-block", "link-url", "unlink", "open", "open-sidebar", "select-linked", "select-unlinked", "copy", "list"];
+const ALL = ["insert-page-link", "link-page", "link-block", "link-url", "unlink", "open", "open-sidebar", "select-linked", "select-unlinked", "copy", "list"];
 
 test("rows have ids, unique labels, and do not repeat frames labels", () => {
   const { env } = setup();

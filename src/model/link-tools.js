@@ -1,6 +1,6 @@
 // Pure helpers for the "links" command pack: which shapes can carry a link, how a link is read and checked, the rows
 // of the link list and the view that reveals a shape. No DOM, no Roam, nothing here mutates its input.
-import { bump, boundTextOf, containerOf, isFrameLike } from "./elements.js";
+import { bump, boundTextOf, containerOf, isFrameLike, newElement } from "./elements.js";
 import { resolveElementRef } from "./compass-tools.js";
 import { liveElements } from "./scene.js";
 import { fitView } from "./select-tools.js";
@@ -85,6 +85,21 @@ export function normaliseUrl(text) {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   if (!url.hostname) return null;
   return { url: url.href, link: url.href };
+}
+
+// A free text element reading "[[Title]]", centred on `center`. Null when the title is not usable. Nothing is written to the graph.
+export function pageLinkText({ title, center = { x: 0, y: 0 }, measure, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
+  const page = normalisePage(title);
+  if (!page) return null;
+  const text = page.link;
+  let w = NaN;
+  try { w = measure ? measure(text, fontSize) : NaN; } catch { /* estimate below */ }
+  const width = Math.max(1, Math.ceil(Number.isFinite(w) ? w : text.length * fontSize * 0.6));
+  const height = fontSize * lineHeight;
+  return newElement("text", {
+    x: num(center.x) - width / 2, y: num(center.y) - height / 2, width, height,
+    text, originalText: text, fontSize, lineHeight,
+  }, { newId });
 }
 
 // What a link string points at: { kind: "page", title, ref } | { kind: "block", uid, ref } | { kind: "url", url, ref } |

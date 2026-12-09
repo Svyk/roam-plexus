@@ -38,7 +38,7 @@ test("labels are unique and every row has an id, label and run", () => {
   const rows = [...frames.commands(env), ...modes.commands(env)];
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   assert.equal(frames.commands(env).length, 8);
-  assert.equal(modes.commands(env).length, 7);
+  assert.equal(modes.commands(env).length, 8);
   for (const r of rows) assert.ok(r.id && r.label && typeof r.run === "function");
 });
 

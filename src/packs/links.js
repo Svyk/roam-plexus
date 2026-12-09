@@ -2,7 +2,7 @@
 import { replaceById } from "../model/elements.js";
 import { relationField, storeRelation } from "../host/link-relation.js";
 import {
-  canCarry, carriersByLink, firstReference, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl,
+  canCarry, carriersByLink, firstReference, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
   readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
 } from "../model/link-tools.js";
 
@@ -114,7 +114,56 @@ export function commands(env) {
     env.toast(plural(picked.length, "shape selected", "shapes selected"));
   };
 
+  const pageKnown = (title) => {
+    if (typeof env.host?.pageUidByTitle !== "function") return true;
+    try { return !!env.host.pageUidByTitle(title); } catch { return true; }
+  };
+  const createPage = async (title) => {
+    try { await env.host.ensurePage(title); return true; } catch (error) {
+      console.warn("[plexus] create page failed", error);
+      env.toast("Could not create that page", { kind: "error" });
+      return false;
+    }
+  };
+
+  const insertPageLink = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const picked = env.selected(ed.app).find((el) => el.type === "text" && !el.containerId);
+    const fromText = picked ? normalisePage(picked.originalText ?? picked.text) : null;
+    const values = await env.form({
+      title: "Insert page link text",
+      submitLabel: "Insert",
+      fields: [
+        { key: "title", label: "Page title", type: "text", value: fromText?.title ?? last.get("insert") ?? "", hint: "Adds a text that reads [[Page]]" },
+        { key: "create", label: "Create the page if it does not exist", type: "checkbox", value: false },
+      ],
+    });
+    if (!values) return;
+    const raw = String(values.title ?? "");
+    const parsed = normalisePage(raw);
+    if (!parsed) return env.toast(raw.trim() ? "A page title cannot contain brackets" : "Enter a page title");
+    last.set("insert", parsed.title);
+    const known = pageKnown(parsed.title);
+    if (!known && values.create === true && typeof env.host?.ensurePage === "function" && !(await createPage(parsed.title))) return;
+    const c = env.center(ed.app);
+    const el = pageLinkText({ title: parsed.title, center: { x: Number.isFinite(c?.x) ? c.x : 0, y: Number.isFinite(c?.y) ? c.y : 0 }, measure: env.measure, newId: env.newId });
+    if (!el) return env.toast("Could not build that");
+    if (env.insert(ed, "Insert page link text", [el]) === false) return;
+    if (!known && values.create !== true && typeof env.host?.ensurePage === "function") {
+      env.toast(`No page called ${parsed.title} yet`, { action: { label: "Create page", run: async () => { if (await createPage(parsed.title)) env.toast("Page created"); } } });
+    }
+  };
+
   return [
+    {
+      id: "insert-page-link",
+      label: "Insert page link text…",
+      keywords: ["page", "reference", "roam", "text", "add", "link"],
+      when: "any",
+      hint: "Adds a text that reads [[Page]] at the centre",
+      run: insertPageLink,
+    },
     {
       id: "link-page",
       label: "Link shapes to page…",

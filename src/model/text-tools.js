@@ -403,15 +403,50 @@ export function stepFontSize(size, dir) {
   return smaller.length ? smaller[smaller.length - 1] : FONT_LADDER[0];
 }
 
+// The step ladder of FORK-28: five named sizes, then a Fibonacci-like tail.
+export const FONT_STEPS = Object.freeze([
+  Object.freeze({ id: "xs", label: "XS", size: 12 }),
+  Object.freeze({ id: "s", label: "S", size: 16 }),
+  Object.freeze({ id: "m", label: "M", size: 20 }),
+  Object.freeze({ id: "l", label: "L", size: 28 }),
+  Object.freeze({ id: "xl", label: "XL", size: 36 }),
+  ...[44, 56, 72, 92, 116, 148].map((size) => Object.freeze({ id: `s${size}`, label: String(size), size })),
+]);
+export const FONT_STEP_DEFAULT = 20;
+export const FONT_MIN = 6;
+export const FONT_MAX = 400;
+
+// The next (dir > 0) or previous (dir < 0) size of FONT_STEPS. A size between two steps goes to the nearer one in that
+// direction; at either end it stays.
+export function stepFontLadder(size, dir) {
+  const sizes = FONT_STEPS.map((s) => s.size);
+  const s = Number.isFinite(size) && size > 0 ? size : FONT_STEP_DEFAULT;
+  if (dir > 0) return sizes.find((v) => v > s + 1e-9) ?? sizes[sizes.length - 1];
+  const smaller = sizes.filter((v) => v < s - 1e-9);
+  return smaller.length ? smaller[smaller.length - 1] : sizes[0];
+}
+
+// The size at which a text reads as M (20) on screen at this zoom. Clamped; a bad zoom counts as 1.
+export function sizeForZoom(zoom, readAs = FONT_STEP_DEFAULT) {
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  return Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round((readAs / z) * 10) / 10));
+}
+
 // selection: texts (free or bound); scene: every live element, so a bound label can find its container.
 export function fontSizeStep(selection, scene, dir, { measure }) {
+  return fontSizeSet(selection, scene, (el) => stepFontSize(el.fontSize, dir), { measure });
+}
+
+// Sets each selected text to `sizeOf(el)`; bound texts re-wrap and their container grows when the text needs it.
+export function fontSizeSet(selection, scene, sizeOf, { measure }) {
   const plan = emptyPlan();
   const done = new Set();
   const containers = new Map();
   for (const el of selection) {
     if (!el || el.type !== "text" || el.isDeleted || el.locked || done.has(el.id)) continue;
     done.add(el.id);
-    const next = stepFontSize(el.fontSize, dir);
+    const next = sizeOf(el);
+    if (!Number.isFinite(next) || next <= 0) continue;
     if (next === fontSizeOf(el) && Number.isFinite(el.fontSize)) continue;
     if (el.containerId) {
       const c = containers.get(el.containerId) ?? containerOf(scene, el);

@@ -1,6 +1,25 @@
 // View toggles that flip one appState flag on the open drawing. No scene write, so no undo step.
+// "Marker frames" (CMD-050) hides or shows every frame: Excalidraw draws all frames or none, and the frames Plexus uses
+// as print pages and slides are the ones with a numeric customData.plexus.order. The markerFrames setting is read each
+// time a drawing opens; a toggle in this session wins over it.
+import { countFrames, markersShownBySetting } from "../model/marker-frames.js";
+
 export const id = "modes";
 export const group = "Select and view";
+
+let markersOverride = null;
+
+export function setup(env) {
+  const hideAtOpen = (ed) => {
+    const want = markersOverride ?? markersShownBySetting(env.settings?.().markerFrames);
+    if (want) return;
+    let current;
+    try { current = ed.app?.state?.frameRendering; } catch { return; }
+    if (!current || typeof current !== "object" || current.enabled === false) return;
+    env.setAppState(ed, { frameRendering: { ...current, enabled: false } });
+  };
+  return env.onEditorOpen?.(hideAtOpen) ?? (() => {});
+}
 
 export function commands(env) {
   const stateOf = (ed) => {
@@ -22,7 +41,28 @@ export function commands(env) {
     if (env.setAppState(ed, { frameRendering: { ...current, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
   };
 
+  const markerFrames = () => {
+    const ed = env.need();
+    if (!ed) return;
+    const current = stateOf(ed).frameRendering;
+    if (!current || typeof current !== "object") return env.toast("Not available here");
+    const found = countFrames(env.all?.(ed.app) ?? []);
+    if (!found.markers && !found.others) return env.toast("No frames in this drawing");
+    const next = current.enabled === false;
+    if (!env.setAppState(ed, { frameRendering: { ...current, enabled: next } })) return;
+    markersOverride = next;
+    env.toast(next ? "Frames shown" : "Frames hidden");
+  };
+
   return [
+    {
+      id: "marker-frames",
+      label: "Marker frames",
+      keywords: ["frames", "slides", "print", "pages", "show", "hide", "markers"],
+      when: "any",
+      hint: "Shows or hides the frames; this session only",
+      run: markerFrames,
+    },
     { id: "view-mode", label: "View mode", keywords: ["read only", "present", "lock editing"], run: flag("viewModeEnabled", "View mode on", "View mode off") },
     { id: "zen-mode", label: "Zen mode", keywords: ["focus", "hide toolbar", "distraction"], run: flag("zenModeEnabled", "Zen mode on", "Zen mode off") },
     { id: "grid-snap", label: "Snap to objects", keywords: ["snapping", "align", "guides"], run: flag("objectsSnapModeEnabled", "Snap to objects on", "Snap to objects off") },
