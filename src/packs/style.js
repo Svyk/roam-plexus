@@ -5,6 +5,10 @@ import {
   adjustPatch, fillOpacityPatch, fillStylePatch, invertPatch, labelPatch, markerFrame, roughnessPatch,
   shapeChoices, shapePatch, stepPatch, strokeWidthPatch,
 } from "../model/style-tools.js";
+import {
+  SCHEME_STORAGE_KEY, addSaved, allSchemes, captureColours, cleanName, clashesBuiltin, findScheme, parseSaved, removeSaved,
+  schemePatches, schemeSlots, serializeSaved,
+} from "../model/scheme-tools.js";
 
 export const id = "style";
 export const group = "Style";
@@ -80,7 +84,12 @@ const widthRow = (env, rowId, label, width, keywords) => ({
   },
 });
 
-export function commands(env) {
+export function commands(env, deps = {}) {
+  const storage = () => { try { return deps.storage ?? env.win?.localStorage ?? null; } catch { return null; } };
+  const loadSaved = () => { try { const raw = storage()?.getItem(SCHEME_STORAGE_KEY); return raw ? parseSaved(raw) : []; } catch { return []; } };
+  const persist = (list) => { try { const st = storage(); if (!st) return false; st.setItem(SCHEME_STORAGE_KEY, serializeSaved(list)); return true; } catch { return false; } };
+  const isDark = (editor) => editor.app?.state?.theme === "dark";
+  const previewOf = (scheme, dark) => schemeSlots(scheme, dark).join(" ");
   return [
     {
       id: "adjust",
@@ -224,6 +233,95 @@ export function commands(env) {
         if (!choice) return;
         const value = SKETCHINESS.find((s) => s.id === choice.id)?.value;
         if (!writeChanges(env, editor, "Sketchiness", els, (el) => roughnessPatch(el, value))) env.toast("Nothing to change");
+      },
+    },
+    {
+      id: "colour-scheme",
+      label: "Colour scheme…",
+      keywords: ["palette", "theme", "recolour", "repaint", "blueprint", "sepia", "mono", "forest", "sunset", "ink"],
+      when: "any",
+      hint: "Repaints the selection or drawing with a named palette",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app).filter(unlocked);
+        const everything = env.live(editor.app).filter(unlocked);
+        if (!everything.length) return env.toast("The drawing is empty");
+        const dark = isDark(editor);
+        const schemes = allSchemes(loadSaved());
+        const wanted = remembered("scheme", "scheme", "roam");
+        const first = schemes.find((s) => s.id === wanted) ?? schemes[0];
+        const values = await env.form({
+          title: "Colour scheme",
+          submitLabel: "Apply",
+          fields: [
+            { key: "scheme", label: "Scheme", type: "select", value: first.id, swatches: schemeSlots(first, dark),
+              options: schemes.map((s) => ({ value: s.id, label: s.label })), hint: `Colours: ${previewOf(first, dark)}` },
+            { key: "scope", label: "Apply to", type: "select", value: selection.length ? remembered("scheme", "scope", "selection") : "drawing",
+              options: [{ value: "selection", label: "Selection" }, { value: "drawing", label: "Whole drawing" }] },
+            { key: "keepLightness", label: "Keep relative lightness", type: "checkbox", value: remembered("scheme", "keepLightness", false) },
+          ],
+        });
+        if (!values) return;
+        const scheme = findScheme(loadSaved(), String(values.scheme));
+        if (!scheme) return env.toast("That scheme is not available");
+        const scope = values.scope === "selection" ? "selection" : "drawing";
+        const keepLightness = !!values.keepLightness;
+        remember("scheme", { scheme: scheme.id, scope, keepLightness });
+        const targets = scope === "selection" ? selection : everything;
+        if (!targets.length) return env.toast("Select something first, or apply to the whole drawing");
+        const canvas = editor.app?.state?.viewBackgroundColor ?? "#ffffff";
+        const patches = schemePatches(targets, scheme, { dark, keepLightness, canvas, all: env.live(editor.app) });
+        if (!writeChanges(env, editor, "Colour scheme", targets, (el) => patches.get(el.id) ?? null)) env.toast("Nothing to change");
+      },
+    },
+    {
+      id: "save-scheme",
+      label: "Save colours as scheme…",
+      keywords: ["palette", "store", "keep", "colours", "scheme"],
+      when: "any",
+      hint: "Keeps the colours in use as a named scheme on this device",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const selection = env.selected(editor.app).filter(unlocked);
+        const source = selection.length ? selection : env.live(editor.app).filter(unlocked);
+        const colours = captureColours(source);
+        if (!colours.length) return env.toast("No colours to save");
+        const saved = loadSaved();
+        const values = await env.form({
+          title: selection.length ? "Save colours as scheme" : "Save colours as scheme: whole drawing",
+          submitLabel: "Save",
+          fields: [{ key: "name", label: "Name", type: "text", value: remembered("save-scheme", "name", `Scheme ${saved.length + 1}`), hint: `Colours: ${colours.join(" ")}` }],
+        });
+        if (!values) return;
+        const name = cleanName(values.name);
+        if (!name) return env.toast("Give the scheme a name");
+        if (clashesBuiltin(name)) return env.toast("That name belongs to a built-in scheme");
+        const next = addSaved(saved, name, colours);
+        if (!next) return env.toast(`You can keep up to 40 schemes: remove one first`);
+        remember("save-scheme", { name });
+        if (!persist(next)) return env.toast("This device would not store the scheme");
+        env.toast(`Saved scheme ${name}`);
+      },
+    },
+    {
+      id: "remove-scheme",
+      label: "Remove colour scheme…",
+      keywords: ["delete", "forget", "palette", "scheme"],
+      when: "any",
+      hint: "Forgets one of your saved colour schemes",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const saved = loadSaved();
+        if (!saved.length) return env.toast("No saved schemes");
+        const choice = await env.pick({ title: "Remove colour scheme", items: saved.map((s) => ({ id: s.id, label: s.label })) });
+        if (!choice) return;
+        const target = saved.find((s) => s.id === choice.id);
+        if (!target) return;
+        if (!persist(removeSaved(saved, target.id))) return env.toast("This device would not change the scheme list");
+        env.toast(`Removed scheme ${target.label}`);
       },
     },
     {

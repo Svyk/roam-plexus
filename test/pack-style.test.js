@@ -39,7 +39,7 @@ test("the pack exposes its id, group and unique plain labels", () => {
   assert.equal(new Set(labels.map((l) => l.toLowerCase())).size, labels.length);
   assert.deepEqual(labels, [
     "Adjust colours…", "Darken fill", "Lighten fill", "Darken stroke", "Lighten stroke", "Fill opacity…", "Invert colours",
-    "Stroke width…", "Hairline stroke", "Heavy stroke", "Change shape…", "Fill pattern…", "Sketchiness…", "Marker frame",
+    "Stroke width…", "Hairline stroke", "Heavy stroke", "Change shape…", "Fill pattern…", "Sketchiness…", "Colour scheme…", "Save colours as scheme…", "Remove colour scheme…", "Marker frame",
   ]);
   for (const l of labels) assert.ok(l.length <= 30);
 });
