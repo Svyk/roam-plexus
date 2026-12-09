@@ -7,7 +7,11 @@ import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
 import { cropCanvasToBlob } from "../host/cold-render.js";
 import { cropToBlob, loadImageBitmap } from "../host/image-source.js";
 import { hostDarkMarker, isHostDark } from "../host/theme.js";
-import { cardScale, overrideKey, refContext, resolveCaption, resolveDisplay } from "../model/refdisplay.js";
+import { cardScale, clampWidth, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, showPatch, withOverride } from "../model/refdisplay.js";
+import { frameChoices, viewKey, viewRegion } from "../model/embeds.js";
+import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
+import { createLightbox } from "./lightbox.js";
+import { openFormPrompt } from "./form-prompt.js";
 import { KIND_WORDS, drawingTitleOf, imageAltAt, regionLabel } from "../model/label.js";
 import { createCropPopover } from "./crop-popover.js";
 import { captionLinks } from "../model/links.js";
@@ -166,7 +170,13 @@ const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Num
 
 const overlaps = (bbox, el) => el.x < bbox[2] && el.x + el.width > bbox[0] && el.y < bbox[3] && el.y + el.height > bbox[1];
 
-export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap }) {
+const TOOL_SEL = ".plexus-qtools, .plexus-resize";
+const RESIZE_WRITE_MS = 400;
+const PAD_DEFAULT = 10;
+const COPY_CAP = 50;
+
+// setRefOverride(blockUid, refUid, patch) persists a display choice. Without it a choice lasts for this session only.
+export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, openForm = openFormPrompt }) {
   const roots = new Map();
   const aliases = new Map();
   const notRegions = new WeakSet();
@@ -175,6 +185,9 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
   let pruneAt = PRUNE_FLOOR;
   let popover = null;
   const getPopover = () => popover || (popover = createCropPopover({ doc }));
+  let lightbox = null;
+  const getLightbox = () => lightbox || (lightbox = createLightbox({ doc }));
+  let sessionOverrides = {};
 
   let chooser = null;
   const closeChooser = () => {
@@ -270,6 +283,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     };
   }
 
+  // Persisted choices plus the ones made this session when nothing could persist them.
+  function mergedOverrides(persisted) {
+    const base = persisted && typeof persisted === "object" ? persisted : {};
+    return Object.keys(sessionOverrides).length ? { ...base, ...sessionOverrides } : base;
+  }
+
   const settings = () => {
     const s = getSettings() || {};
     return {
@@ -277,7 +296,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       thumbHeight: num(s.thumbHeight, 72),
       inlineDisplay: s.inlineDisplay === "link" ? "link" : "thumbnail",
       captionDisplay: s.captionDisplay === "always" || s.captionDisplay === "never" ? s.captionDisplay : "written",
-      refOverrides: s.refOverrides && typeof s.refOverrides === "object" ? s.refOverrides : {},
+      refOverrides: mergedOverrides(s.refOverrides),
       darkCrops: s.darkCrops !== false,
       openInSidebar: s.openInSidebar,
     };
@@ -369,7 +388,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       if (root.isConnected) finishChip(root, region);
     };
     const scale = cardScale(info.size);
-    if (info.mode === "thumbnail") {
+    if (info.w) {
+      img.style.width = `${info.w}px`;
+      img.style.height = "auto";
+      img.style.maxHeight = "none";
+      img.style.maxWidth = "100%";
+    } else if (info.mode === "thumbnail") {
       const h = Math.round(s.thumbHeight * scale);
       img.style.height = `${h}px`;
       img.style.maxHeight = "none";
@@ -388,6 +412,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     }
     root.textContent = "";
     root.append(img);
+    if (info.mode !== "link" && info.tools) info.tools(root, img);
     for (const box of boxes) {
       const span = doc.createElement("span");
       span.className = "plexus-occlude";
@@ -431,8 +456,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     return !target.drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId) && overlaps(bbox, el));
   }
 
-  const keysFor = (uid, region, target) => {
-    const gk = geometryKey(region);
+  const keysFor = (uid, region, target, suffix = "") => {
+    const gk = `${geometryKey(region)}${suffix}`;
     const drawing = !target.url;
     return {
       png: cropKey({ regionUid: uid, geometryKey: gk, drawingHash: target.hash, tier: "png" }),
@@ -581,7 +606,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       .map((e) => (typeof e === "string" ? { mode: e } : e))
       .filter((e) => e && typeof e === "object");
     const pick = (field) => entries.find((e) => e[field] != null)?.[field];
-    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), pad: pick("pad") };
+    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), pad: pick("pad"), show: pick("show"), frame: pick("frame"), vpad: pick("vpad"), w: pick("w") };
   };
 
   const captionOf = (ctx, override, s) => resolveCaption({ captionDisplay: s.captionDisplay, override: { caption: override.caption }, context: ctx.context });
@@ -650,6 +675,85 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     }
   };
 
+  // The region to render for a reference given its "Show" choice, and the suffix that keeps each choice's crop apart.
+  const viewOf = (region, ov) => {
+    if (!(ov?.show || ov?.vpad != null) || isImageKind(region.kind)) return { shown: region, suffix: "" };
+    let elements = [];
+    if (ov.show) {
+      try { elements = host.drawing(region.drawingUid)?.elements ?? []; } catch { elements = []; }
+    }
+    const shown = viewRegion({ region, show: ov.show, frame: ov.frame, vpad: ov.vpad, elements });
+    return { shown, suffix: shown === region ? "" : viewKey(ov) };
+  };
+
+  async function writeOverride(blockUid, refUid, patch) {
+    if (!blockUid) return;
+    if (typeof setRefOverride === "function") {
+      await setRefOverride(blockUid, refUid, patch);
+      return;
+    }
+    const persisted = parseOverrides(getSettings()?.refOverrides);
+    sessionOverrides = withOverride({ ...persisted, ...sessionOverrides }, blockUid, refUid, patch);
+  }
+
+  const scopeOf = (info) => info.refEl?.closest?.(".roam-article, .rm-sidebar-window") ?? doc.body;
+
+  // Other blocks on this page that show the same reference.
+  const copiesOf = (info) => {
+    const scope = scopeOf(info);
+    const seen = new Set([info.blockUid]);
+    const out = [];
+    for (const [root, other] of roots) {
+      if (out.length >= COPY_CAP) break;
+      if (other === info || other.refUid !== info.refUid || !other.blockUid || seen.has(other.blockUid)) continue;
+      if (!root.isConnected || !(scope?.contains?.(root) ?? true)) continue;
+      seen.add(other.blockUid);
+      out.push(other.blockUid);
+    }
+    return out;
+  };
+
+  const focusRef = (blockUid, refUid) => {
+    for (const [root, other] of roots) {
+      if (root.isConnected && other.refUid === refUid && other.blockUid === blockUid) {
+        try { root.focus?.({ preventScroll: true }); } catch { /* focus is best effort */ }
+        return;
+      }
+    }
+  };
+
+  const freshOverride = (info) => overrideOf({ blockUid: info.blockUid, outerUid: info.outerUid }, info.refUid, settings());
+
+  // One small form: what to show, the padding around it, and whether other copies on the page follow.
+  function openOptions(info, region) {
+    if (!region || isImageKind(region.kind) || !info.blockUid) return null;
+    let drawing = null;
+    try { drawing = host.drawing(region.drawingUid); } catch { drawing = null; }
+    const frames = frameChoices(drawing?.elements ?? []).slice(0, 200);
+    const ov = freshOverride(info);
+    const base = Number.isInteger(region.pad) ? region.pad : PAD_DEFAULT;
+    const copies = copiesOf(info);
+    const current = ov.show === "frame" && frames.some((f) => f.id === ov.frame) ? `frame:${ov.frame}` : ov.show === "whole" ? "whole" : "region";
+    const fields = [
+      { key: "show", type: "select", label: "Show", value: current, options: [{ value: "region", label: "Saved region" }, { value: "whole", label: "Whole drawing" }, ...frames.map((f) => ({ value: `frame:${f.id}`, label: `Frame: ${f.name}` }))] },
+      { key: "vpad", type: "number", label: "Padding", min: 0, max: 200, step: 1, value: Number.isInteger(ov.vpad) ? ov.vpad : base },
+    ];
+    if (copies.length) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: [{ value: "this", label: "This one" }, { value: "all", label: `All ${copies.length + 1} copies on this page` }] });
+    return openForm({
+      doc, zIndex: 100003, title: "Embed display", fields, submitLabel: "Apply",
+      onSubmit: async (values) => {
+        const raw = String(values.show ?? "region");
+        const show = raw.startsWith("frame:") ? "frame" : raw === "whole" ? "whole" : "region";
+        const vpad = Math.round(Number(values.vpad));
+        const patch = showPatch({ show, frame: show === "frame" ? raw.slice(6) : null, vpad: Number.isFinite(vpad) && vpad !== base ? vpad : null });
+        const targets = values.scope === "all" ? [info.blockUid, ...copies] : [info.blockUid];
+        for (const blockUid of targets) await writeOverride(blockUid, info.refUid, patch);
+        for (const blockUid of targets) reclaim((i) => i.blockUid === blockUid || i.outerUid === blockUid);
+      },
+      onClose: () => focusRef(info.blockUid, info.refUid),
+    });
+  }
+
   const claim = (btn) => {
     try {
       if (btn.closest?.(".plexus-offscreen")) return;
@@ -679,7 +783,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       root.title = label;
       btn.parentNode.insertBefore(root, btn.nextSibling);
       prune();
-      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, disposers: [], hosts: [], extras: [] };
+      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, disposers: [], hosts: [], extras: [] };
       roots.set(root, info);
       if (ctx.refEl && mode !== "link") {
         ctx.refEl.classList.add("plexus-ref-card");
@@ -719,12 +823,165 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         } catch { /* the region captured at claim still answers */ }
         return manyLinks(region);
       };
+      // Quick look: the picture in a read-only viewer. whole shows the entire drawing instead of the saved region.
+      let quickBusy = false;
+      const quickLook = async ({ whole = false } = {}) => {
+        if (quickBusy || region.supported !== true || isImageKind(region.kind) && whole) return;
+        quickBusy = true;
+        try {
+          const ov = whole ? { ...freshOverride(info), show: "whole", frame: undefined } : freshOverride(info);
+          const v = viewOf(region, ov);
+          const tgt = resolveRegionTarget(host, v.shown);
+          if (tgt.error) return;
+          const ks = keysFor(uid, region, tgt, v.suffix);
+          const cfg = settings();
+          const hotNow = hotEntry(v.shown, tgt, ks, cfg);
+          let entry = hotNow?.entry;
+          let entryKey = hotNow?.key;
+          if (!entry?.url) {
+            const res = await fetchEntry(v.shown, tgt, ks, () => true, occludeCovers(tgt, uid));
+            entry = res?.entry;
+            entryKey = res?.entryKey;
+          }
+          if (!entry?.url) return;
+          const invert = !isDarkTier(entryKey) && invertible(v.shown, tgt, cfg) && isHostDark(doc) && !hostDarkMarker(doc);
+          getLightbox().open({
+            url: entry.url, w: entry.w, h: entry.h, title: label, invert,
+            onEdit: () => onOpen(uid, { sidebar: !!getSettings().openInSidebar }),
+            loadSharp: () => {
+              const sharp = ks.png2x ? cache.peek?.(ks.png2x) : null;
+              return sharp?.url && sharp.url !== entry.url ? { url: sharp.url, w: sharp.w, h: sharp.h } : null;
+            },
+            onClose: () => { try { root.focus?.({ preventScroll: true }); } catch { /* focus is best effort */ } },
+          });
+        } catch (error) {
+          console.warn("[plexus] quick look failed", error);
+        } finally {
+          quickBusy = false;
+        }
+      };
+      const press = createLongPress({ onFire: () => { void quickLook(); } });
+      const touchLike = (e) => e.pointerType === "touch" || e.pointerType === "pen";
+      root.addEventListener("pointerdown", (e) => { if (touchLike(e) && !e.target?.closest?.(TOOL_SEL)) press.start(e.clientX, e.clientY); });
+      root.addEventListener("pointermove", (e) => { if (press.active()) press.move(e.clientX, e.clientY); });
+      root.addEventListener("pointerup", () => press.end());
+      root.addEventListener("pointercancel", () => press.end());
+      root.addEventListener("pointerleave", () => press.end());
+      info.disposers.push(() => press.end());
+      const onQuick = (e) => { void quickLook({ whole: !!e.detail?.whole }); };
+      const onOptions = () => { openOptions(info, region); };
+      root.addEventListener("plexus:quicklook", onQuick);
+      root.addEventListener("plexus:embedoptions", onOptions);
+
+      // Width writes: one per drag, and one after the last Alt+Arrow press.
+      let widthTimer = null;
+      let keyPending = null;
+      const writePending = () => {
+        if (widthTimer != null) clearTimeout(widthTimer);
+        widthTimer = null;
+        const w = keyPending;
+        keyPending = null;
+        if (w == null || !info.blockUid) return;
+        Promise.resolve(writeOverride(info.blockUid, uid, { w })).catch((error) => console.warn("[plexus] resize failed", error));
+      };
+      info.disposers.push(writePending);
+      const commitWidth = async (w) => {
+        if (!info.blockUid) return;
+        try {
+          await writeOverride(info.blockUid, uid, { w });
+          reclaim((i) => i.blockUid === info.blockUid);
+          focusRef(info.blockUid, uid);
+        } catch (error) { console.warn("[plexus] resize failed", error); }
+      };
+      const nudgeWidth = (img, key, shift) => {
+        const current = img?.getBoundingClientRect?.().width || info.w;
+        const next = keyWidth(current, key, { shift });
+        if (next == null || !img) return false;
+        img.style.width = `${next}px`;
+        img.style.height = "auto";
+        img.style.maxHeight = "none";
+        img.style.maxWidth = "100%";
+        info.w = next;
+        keyPending = next;
+        if (widthTimer != null) clearTimeout(widthTimer);
+        widthTimer = setTimeout(writePending, RESIZE_WRITE_MS);
+        return true;
+      };
+      const paintedImg = () => root.querySelector?.("img.plexus-crop") ?? null;
+
+      // Hover tools and the resize handle live inside the painted card; CSS shows them on hover or focus.
+      info.tools = (card, img) => {
+        if (region.supported !== true) return;
+        const mkBtn = (cls, text, aria, fn) => {
+          const b = doc.createElement("button");
+          b.type = "button";
+          b.className = `plexus-qbtn ${cls}`;
+          b.textContent = text;
+          b.setAttribute("aria-label", aria);
+          b.title = aria;
+          b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); });
+          return b;
+        };
+        const bar = doc.createElement("span");
+        bar.className = "plexus-qtools";
+        bar.append(mkBtn("plexus-qbtn--look", "⤢", "Quick look (Space)", () => { void quickLook(); }));
+        if (!isImageKind(region.kind) && info.blockUid) bar.append(mkBtn("plexus-qbtn--show", "⋯", "Embed display options", () => { openOptions(info, region); }));
+        card.append(bar);
+        if (!info.blockUid) return;
+        const handle = doc.createElement("span");
+        handle.className = "plexus-resize";
+        handle.setAttribute("aria-hidden", "true");
+        handle.title = "Drag to resize (double-click to reset)";
+        let drag = null;
+        handle.addEventListener("pointerdown", (ev) => {
+          if ((ev.button ?? 0) !== 0) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const start = img.getBoundingClientRect?.().width || 0;
+          if (!(start > 0)) return;
+          drag = { x: ev.clientX, start, id: ev.pointerId, last: start };
+          try { handle.setPointerCapture?.(ev.pointerId); } catch { /* capture is best effort */ }
+        });
+        handle.addEventListener("pointermove", (ev) => {
+          if (!drag || ev.pointerId !== drag.id) return;
+          const w = dragWidth(drag.start, ev.clientX - drag.x);
+          if (w == null) return;
+          drag.last = w;
+          img.style.width = `${w}px`;
+          img.style.height = "auto";
+          img.style.maxHeight = "none";
+          img.style.maxWidth = "100%";
+        });
+        const finish = (ev) => {
+          if (!drag || ev.pointerId !== drag.id) return;
+          const { last, start } = drag;
+          drag = null;
+          if (ev.type === "pointerup" && Math.round(last) !== Math.round(start)) void commitWidth(last);
+          else if (ev.type === "pointercancel") { img.style.width = `${start}px`; }
+        };
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+        handle.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+        handle.addEventListener("dblclick", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          void commitWidth(null);
+        });
+        card.append(handle);
+      };
+
       root.addEventListener("keydown", (e) => {
         try {
+          if (e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing && e.key.startsWith("Arrow")) {
+            const img = paintedImg();
+            if (img && nudgeWidth(img, e.key, e.shiftKey)) { e.preventDefault(); e.stopPropagation(); }
+            return;
+          }
           if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
           e.stopPropagation();
+          if (e.key === " " && !e.shiftKey) { void quickLook(); return; }
           const links = linksNow();
           if (links && !e.shiftKey) openCaptionChooser(links, atOf(root, e));
           else openFrom(e);
@@ -737,6 +994,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         e.preventDefault();
       }, true);
       root.addEventListener("click", (e) => {
+        if (press.consumeFired()) {
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        if (e.target?.closest?.(TOOL_SEL)) return;
         const links = linksNow();
         if (links && (e.ctrlKey || e.metaKey || e.altKey)) return;
         e.stopPropagation();
@@ -749,12 +1012,14 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         }
       }, true);
 
-      const target = resolveRegionTarget(host, region);
+      const view = viewOf(region, override);
+      const shown = view.shown;
+      const target = resolveRegionTarget(host, shown);
       sceneTarget = target.error ? null : target;
       if (target.error) return chip(root, target.error);
-      const keys = keysFor(uid, region, target);
+      const keys = keysFor(uid, region, target, view.suffix);
 
-      const hoverEntry = () => hoverEntryOf(region, target, keys, uid);
+      const hoverEntry = () => hoverEntryOf(shown, target, keys, uid);
 
       if (mode === "link") {
         root.className = "plexus-root plexus-regionref plexus-regionref--link plexus-ref-glyph";
@@ -770,8 +1035,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         stopHover(root, info);
       }
 
-      const hot = hotEntry(region, target, keys, s);
-      if (hot) return paint(root, hot.entry, hot.key, region, info, target);
+      const hot = hotEntry(shown, target, keys, s);
+      if (hot) return paint(root, hot.entry, hot.key, shown, info, target);
 
       let bw = 4;
       let bh = 3;
@@ -787,14 +1052,14 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
 
       void (async () => {
         try {
-          const res = await fetchEntry(region, target, keys, () => root.isConnected, occludeCovers(target, uid));
+          const res = await fetchEntry(shown, target, keys, () => root.isConnected, occludeCovers(target, uid));
           if (res.gone) return;
           if (res.error) return finishChip(root, region);
           if (!root.isConnected) return;
           if (!res.entry) return finishChip(root, region);
           root.style.height = "";
           root.style.width = "";
-          paint(root, res.entry, res.entryKey, region, info, target);
+          paint(root, res.entry, res.entryKey, shown, info, target);
         } catch (error) {
           console.warn("[plexus] crop failed", error);
           finishChip(root, region);
@@ -971,6 +1236,9 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     },
     releaseAll() {
       closeChooser();
+      lightbox?.dispose();
+      lightbox = null;
+      sessionOverrides = {};
       for (const [root, info] of [...roots]) unclaim(root, info);
       roots.clear();
       for (const [anchor, info] of [...aliases]) unalias(anchor, info);

@@ -584,7 +584,7 @@ test("an occluded region reveals on click and still opens on shift-click", async
     cacheGet: async () => null,
   });
   cold.r.claim(cold.btn);
-  cold.parent.children[1].listeners.keydown({ key: " ", shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, stopPropagation() {} });
+  cold.parent.children[1].listeners.keydown({ key: "Enter", shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, stopPropagation() {} });
   await flush();
   assert.deepEqual(missed, [regionUid]);
   assert.ok(!cold.parent.children[1].classes.has("plexus-revealed"));

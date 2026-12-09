@@ -1,5 +1,7 @@
 import { liveElements } from "./scene.js";
+import { framesIn } from "./frames.js";
 
+const EXPORT_MARK = "{{[[plexus-export]]}}";
 const REF_RE = /^\(\(([A-Za-z0-9_-]{9})\)\)$/;
 const PAGE_RE = /^\[\[([^\]]+)\]\]$/;
 const UID_RE = /^[A-Za-z0-9_-]{9}$/;
@@ -69,9 +71,10 @@ function wrapLines(text, perLine) {
 
 // Wrapped, centred label for an anchor box. x/y/width/height in the result are the bound text element's.
 // Shared by creation and refresh so the two cannot drift; long labels are cut to the lines that fit, ending in "...".
-export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200, fontSize = 16, lineHeight = 1.25 } = {}) {
+export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, height = 200, fontSize = 16, lineHeight = 1.25, wrapAt = 0 } = {}) {
   const text = embedLabel(label);
-  const perLine = Math.max(4, Math.floor((width - 16) / (fontSize * 0.6)));
+  const fits = Math.max(4, Math.floor((width - 16) / (fontSize * 0.6)));
+  const perLine = Number.isInteger(wrapAt) && wrapAt >= 4 ? Math.min(fits, wrapAt) : fits;
   let lines = wrapLines(text, perLine);
   const maxLines = Math.max(1, Math.floor((height - 8) / (fontSize * lineHeight)));
   if (lines.length > maxLines) {
@@ -85,12 +88,12 @@ export function layoutAnchorLabel({ label = "", x = 0, y = 0, width = 360, heigh
   return { text: lines.join("\n"), originalText: text, x: x + (width - tw) / 2, y: y + (height - th) / 2, width: tw, height: th };
 }
 
-export function makeEmbedAnchor({ ref, link = ref, label = "", x = 0, y = 0, width = 360, height = 200, idPrefix = "plexus-embed-" } = {}) {
+export function makeEmbedAnchor({ ref, link = ref, label = "", x = 0, y = 0, width = 360, height = 200, idPrefix = "plexus-embed-", wrapAt = 0 } = {}) {
   const rectId = rid(idPrefix);
   const textId = rid(idPrefix);
   const fontSize = 16;
   const lineHeight = 1.25;
-  const laid = layoutAnchorLabel({ label: embedLabel(label) || embedLabel(ref), x, y, width, height, fontSize, lineHeight });
+  const laid = layoutAnchorLabel({ label: embedLabel(label) || embedLabel(ref), x, y, width, height, fontSize, lineHeight, wrapAt });
   const rect = {
     ...baseElement(rectId, "rectangle", x, y, width, height),
     strokeStyle: "dashed",
@@ -109,4 +112,89 @@ export function makeEmbedAnchor({ ref, link = ref, label = "", x = 0, y = 0, wid
 
 export function embedAnchors(elements) {
   return liveElements(elements).filter((el) => el.type === "rectangle" && typeof el.customData?.plexus?.embed === "string");
+}
+
+// Settings for the text a block or page gives a card on the canvas: embedWrap ("0" = off), embedLimit (characters of
+// page text, "0" = no limit) and embedStripQuote. Bad values fall back to the defaults.
+export function embedTextOptions(input = {}) {
+  const settings = input && typeof input === "object" ? input : {};
+  const whole = (v, d, max) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 0 && n <= max ? n : d;
+  };
+  return {
+    wrap: whole(settings.embedWrap, 0, 200),
+    limit: whole(settings.embedLimit, 200, 10000),
+    stripQuote: settings.embedStripQuote === true,
+  };
+}
+
+// The text a card shows for a block or page: optional leading ">" removed, page text cut at the limit, and the
+// wrap column to hand to makeEmbedAnchor / layoutAnchorLabel as wrapAt.
+export function formatEmbedText(text, { wrap = 0, limit = 0, stripQuote = false, isPage = false } = {}) {
+  let out = String(text ?? "");
+  if (stripQuote) out = out.split("\n").map((line) => line.replace(/^\s*>+\s?/, "")).join("\n");
+  out = out.replace(/\s+$/, "");
+  if (isPage && Number.isInteger(limit) && limit > 0 && out.length > limit) out = `${out.slice(0, limit).trimEnd()}\u2026`;
+  return { text: out, wrapAt: Number.isInteger(wrap) && wrap >= 4 ? wrap : 0 };
+}
+
+const isFrame = (el) => el && !el.isDeleted && (el.type === "frame" || el.type === "magicframe");
+
+// Frames of a drawing for the "Show" list: [{ id, name }] in frame order, unnamed ones as "Frame N".
+export function frameChoices(elements) {
+  const live = (elements ?? []).filter(isFrame);
+  const byId = new Map(live.map((el) => [el.id, el]));
+  return framesIn(live).filter((f) => byId.has(f.elementId)).map((f, i) => ({ id: f.elementId, name: f.name.trim() || `Frame ${i + 1}` }));
+}
+
+// The region to render for a reference with a "Show" choice. "whole" is every live element, "frame" one frame;
+// anything else (or a frame that is gone) returns the saved region. pad is the view padding in scene units.
+export function viewRegion({ region, show, frame, vpad, elements } = {}) {
+  if (!region || region.kind === "imgrect" || region.kind === "imgpoly") return region;
+  const pad = Number.isInteger(vpad) && vpad >= 0 ? vpad : null;
+  const live = (elements ?? []).filter((el) => el && !el.isDeleted);
+  if (show === "frame") {
+    const found = live.find((el) => el.id === frame && isFrame(el));
+    if (found) return { ...region, kind: "frame", frameId: found.id, pad: pad ?? 10, supported: true, viewOverride: true };
+    return region;
+  }
+  if (show === "whole") {
+    const ids = live.filter((el) => !isFrame(el)).map((el) => el.id);
+    const all = ids.length ? ids : live.map((el) => el.id);
+    if (!all.length) return region;
+    return { ...region, kind: "area", ids: all, pad: pad ?? 10, supported: true, viewOverride: true };
+  }
+  if (pad != null && (region.kind === "area" || region.kind === "group" || region.kind === "frame")) return { ...region, pad };
+  return region;
+}
+
+// A short cache suffix for a viewRegion result so each Show choice keeps its own crop.
+export function viewKey({ show, frame, vpad } = {}) {
+  if (show !== "whole" && show !== "frame" && !(Number.isInteger(vpad) && vpad >= 0)) return "";
+  return `|view:${show ?? "region"}:${show === "frame" ? frame : ""}:${Number.isInteger(vpad) ? vpad : ""}`;
+}
+
+// Drawings newest edit first: rows are [uid, editTime] pairs (an api.data.q result). At most n, never a duplicate uid.
+export function latestDrawings(rows, n = 5) {
+  const seen = new Set();
+  const list = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const uid = Array.isArray(row) ? row[0] : row?.uid;
+    const time = Number(Array.isArray(row) ? row[1] : row?.time);
+    if (typeof uid !== "string" || !uid || seen.has(uid)) continue;
+    seen.add(uid);
+    list.push({ uid, time: Number.isFinite(time) ? time : 0 });
+  }
+  list.sort((a, b) => b.time - a.time);
+  return list.slice(0, Math.max(0, n));
+}
+
+// The drawing an exported image block belongs to. chain is [imageBlockString, parentString, parentUid, grandparentString,
+// grandparentUid] style data from the caller: parent must be the export mark and the grandparent a drawing block.
+export function exportSourceUid({ imageString, parentString, grandparentString, grandparentUid } = {}) {
+  if (!/!\[[^\]]*\]\([^)]+\)/.test(String(imageString ?? ""))) return null;
+  if (String(parentString ?? "").trim() !== EXPORT_MARK) return null;
+  if (!/^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/.test(String(grandparentString ?? ""))) return null;
+  return typeof grandparentUid === "string" && /^[A-Za-z0-9_-]{9}$/.test(grandparentUid) ? grandparentUid : null;
 }

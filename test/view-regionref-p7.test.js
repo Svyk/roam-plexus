@@ -192,7 +192,7 @@ test("UX-4: chips get no role, tabindex or aria-label", () => {
   assert.equal(root.attrs["aria-label"], undefined);
 });
 
-test("UX-4: Enter and Space open with the click XOR; modified and other keys pass", () => {
+test("UX-4: Enter and Shift+Space open with the click XOR; plain Space is quick look; modified and other keys pass", () => {
   const { r, btn, parent, calls } = cardSetup({ settings: { openInSidebar: false } });
   r.claim(btn);
   const keydown = rootOf(parent).listeners.keydown;
@@ -200,14 +200,15 @@ test("UX-4: Enter and Space open with the click XOR; modified and other keys pas
   const ev = (o) => ({ preventDefault() { prevented += 1; }, stopPropagation() {}, ...o });
   keydown(ev({ key: "Enter" }));
   keydown(ev({ key: " " }));
+  keydown(ev({ key: " ", shiftKey: true }));
   keydown(ev({ key: "Enter", shiftKey: true }));
   keydown(ev({ key: "Enter", ctrlKey: true }));
   keydown(ev({ key: "Enter", metaKey: true }));
   keydown(ev({ key: "Enter", altKey: true }));
   keydown(ev({ key: "Enter", isComposing: true }));
   keydown(ev({ key: "a" }));
-  assert.deepEqual(calls, [[regionUid, { sidebar: false }], [regionUid, { sidebar: false }], [regionUid, { sidebar: true }]]);
-  assert.equal(prevented, 3);
+  assert.deepEqual(calls, [[regionUid, { sidebar: false }], [regionUid, { sidebar: true }], [regionUid, { sidebar: true }]]);
+  assert.equal(prevented, 4);
 });
 
 function aliasSetup({ region = true, settings = {}, uid = regionUid, pull } = {}) {

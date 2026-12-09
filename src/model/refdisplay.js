@@ -4,6 +4,11 @@ export const CAPTION_DISPLAYS = ["written", "always", "never"];
 export const CARD_SIZES = ["s", "m", "l"];
 export const CARD_ALIGNS = ["left", "center", "right"];
 export const CARD_PAD_MAX = 48;
+export const SHOW_MODES = ["whole", "frame"];
+export const WIDTH_MIN = 40;
+export const WIDTH_MAX = 4000;
+export const VIEW_PAD_MAX = 200;
+const FRAME_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const MAX_OVERRIDES = 500;
 
 export function cardScale(size) {
@@ -39,7 +44,15 @@ function cleanEntry(value) {
   if (value.bare === true) entry.bare = true;
   const pad = Number(value.pad);
   if (value.pad != null && Number.isInteger(pad) && pad >= 0 && pad <= CARD_PAD_MAX) entry.pad = pad;
-  return entry.mode || entry.caption || entry.size || entry.align || entry.bare || entry.pad != null ? entry : null;
+  if (SHOW_MODES.includes(value.show) && (value.show !== "frame" || FRAME_ID_RE.test(String(value.frame ?? "")))) {
+    entry.show = value.show;
+    if (value.show === "frame") entry.frame = String(value.frame);
+  }
+  const vpad = Number(value.vpad);
+  if (value.vpad != null && Number.isInteger(vpad) && vpad >= 0 && vpad <= VIEW_PAD_MAX) entry.vpad = vpad;
+  const w = Number(value.w);
+  if (value.w != null && Number.isInteger(w) && w >= WIDTH_MIN && w <= WIDTH_MAX) entry.w = w;
+  return entry.mode || entry.caption || entry.size || entry.align || entry.bare || entry.pad != null || entry.show || entry.vpad != null || entry.w != null ? entry : null;
 }
 
 // Accepts the 0.6.x form ({key: "link"}) and the object form ({mode?, caption?, size?, align?, bare?, pad?}); invalid entries are dropped.
@@ -72,11 +85,12 @@ export function withOverride(map, blockUid, refUid, patch) {
   const fields = typeof patch === "string" ? { mode: patch } : patch;
   if (typeof fields !== "object" || Array.isArray(fields)) return out;
   const next = { ...prev };
-  for (const field of ["mode", "caption", "size", "align", "bare", "pad"]) {
+  for (const field of ["mode", "caption", "size", "align", "bare", "pad", "show", "frame", "vpad", "w"]) {
     if (!(field in fields)) continue;
     if (fields[field] == null) delete next[field];
     else next[field] = fields[field];
   }
+  if (next.show !== "frame") delete next.frame;
   const clean = cleanEntry(next);
   if (!clean) return out;
   out[key] = clean;
@@ -86,7 +100,8 @@ export function withOverride(map, blockUid, refUid, patch) {
 }
 
 function hasExtra(entry) {
-  return entry.caption != null || entry.size != null || entry.align != null || entry.bare === true || entry.pad != null;
+  return entry.caption != null || entry.size != null || entry.align != null || entry.bare === true || entry.pad != null
+    || entry.show != null || entry.vpad != null || entry.w != null;
 }
 
 // Persisted shape: a mode-only entry stays a bare string so a 0.6.x rollback keeps it.
@@ -106,4 +121,19 @@ export function resolveCaption({ captionDisplay, override, context } = {}) {
   if (captionDisplay === "never") return "hide";
   if (captionDisplay === "always") return "show";
   return "written";
+}
+
+// Whole-number width in pixels inside the allowed range, or null when the value is not a number.
+export function clampWidth(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return null;
+  return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, n));
+}
+
+// The patch a "Show" choice writes: show is "region" (clears the choice), "whole" or "frame" with the frame id.
+export function showPatch({ show, frame, vpad } = {}) {
+  const patch = { vpad: Number.isInteger(vpad) && vpad >= 0 && vpad <= VIEW_PAD_MAX && vpad > 0 ? vpad : null };
+  if (show === "whole") return { ...patch, show: "whole", frame: null };
+  if (show === "frame" && FRAME_ID_RE.test(String(frame ?? ""))) return { ...patch, show: "frame", frame: String(frame) };
+  return { ...patch, show: null, frame: null };
 }

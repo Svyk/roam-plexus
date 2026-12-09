@@ -1,0 +1,155 @@
+/* Quick look viewer, hover tools and resize handle for drawing embeds on the page. */
+.plexus-root.plexus-regionref--image,
+.plexus-root.plexus-regionref--thumbnail {
+  position: relative;
+}
+
+.plexus-root .plexus-qtools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plexus-root:hover .plexus-qtools,
+.plexus-root:focus-visible .plexus-qtools,
+.plexus-root:focus-within .plexus-qtools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .plexus-root .plexus-qtools {
+    opacity: 0.85;
+    pointer-events: auto;
+  }
+}
+
+.plexus-qbtn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.plexus-qbtn:hover {
+  border-color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-qbtn:focus-visible,
+.plexus-lightbox-btn:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+:root.bp3-dark .plexus-qbtn {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
+}
+
+.plexus-root .plexus-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px 0 4px 0;
+  background: var(--plexus-accent, #2d72d2);
+  opacity: 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.plexus-root:hover .plexus-resize,
+.plexus-root:focus-within .plexus-resize {
+  opacity: 0.75;
+}
+
+.plexus-root .plexus-resize:hover {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-lightbox {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(16, 22, 26, 0.82);
+  outline: none;
+}
+
+.plexus-lightbox .plexus-lightbox-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.plexus-lightbox .plexus-lightbox-stage:active {
+  cursor: grabbing;
+}
+
+.plexus-lightbox .plexus-lightbox-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  background: #fff;
+  border-radius: 4px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.plexus-lightbox .plexus-lightbox-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 12px;
+}
+
+:root.bp3-dark .plexus-lightbox .plexus-lightbox-bar {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
+}
+
+.plexus-lightbox .plexus-lightbox-zoom {
+  min-width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plexus-lightbox .plexus-lightbox-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.plexus-lightbox .plexus-lightbox-btn:hover {
+  border-color: var(--plexus-accent, #2d72d2);
+}
