@@ -1,0 +1,210 @@
+// Link commands: set, remove, open, copy, select and list the links on shapes. Pure logic lives in src/model/link-tools.js.
+import { replaceById } from "../model/elements.js";
+import {
+  canCarry, carriersByLink, firstReference, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl,
+  readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
+} from "../model/link-tools.js";
+
+export const id = "links";
+export const group = "Links";
+
+const last = new Map();
+
+export function commands(env) {
+  const stateOf = (ed) => {
+    try { return ed.app?.getAppState?.() ?? ed.app?.state ?? {}; } catch { return {}; }
+  };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const clipboardText = async () => {
+    if (env.scripted?.()) return "";
+    try { return String((await env.win?.navigator?.clipboard?.readText?.()) ?? ""); } catch { return ""; }
+  };
+
+  // Selected shapes that can carry a link, or null after a toast.
+  const targets = (ed, { writes = true } = {}) => {
+    const selection = env.selected(ed.app);
+    if (writes) {
+      const found = targetsOf(env.all(ed.app), selection);
+      if (!found.targets.length) {
+        env.toast(found.locked ? "Those shapes are locked" : "Select a shape first");
+        return null;
+      }
+      return found;
+    }
+    const list = readableTargets(env.all(ed.app), selection);
+    if (!list.length) { env.toast("Select a shape first"); return null; }
+    return { targets: list, locked: 0 };
+  };
+
+  const write = (ed, label, found, link, done) => {
+    const ids = found.targets.map((el) => el.id);
+    const preview = linkPatches(env.all(ed.app), ids, link);
+    if (!preview.size) return env.toast(link == null ? "No links on the selection" : "Those shapes already have that link");
+    const ok = env.apply(ed, label, (current) => replaceById(current, linkPatches(current, ids, link)), { select: [...preview.keys()] });
+    if (ok === false) return;
+    env.toast(`${done(preview.size)}${found.locked ? `, ${found.locked} locked skipped` : ""}`);
+  };
+
+  const setLink = (spec) => async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const found = targets(ed);
+    if (!found) return;
+    const first = textOfShape(env.all(ed.app), found.targets[0]);
+    const prefill = await spec.prefill(first);
+    const values = await env.form({
+      title: spec.title,
+      submitLabel: "Link",
+      fields: [{ key: spec.key, label: spec.field, type: "text", value: prefill }],
+    });
+    if (!values) return;
+    const raw = String(values[spec.key] ?? "");
+    const parsed = spec.parse(raw);
+    if (!parsed) return env.toast(spec.bad(raw));
+    if (parsed.link && spec.check && !spec.check(parsed)) return env.toast(spec.missing);
+    last.set(spec.key, raw.trim());
+    write(ed, spec.title, found, parsed.link, (n) => `Linked ${plural(n, "shape", "shapes")}`);
+  };
+
+  const blockExists = (uid) => {
+    if (typeof env.host?.blockInfo !== "function") return true;
+    try { return !!env.host.blockInfo(uid); } catch { return true; }
+  };
+
+  const openTarget = (sidebar) => async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const found = targets(ed, { writes: false });
+    if (!found) return;
+    const hit = firstReference(env.all(ed.app), found.targets);
+    if (!hit) return env.toast("No link on the selection");
+    const { ref } = hit;
+    if (sidebar && ref.kind === "url") return env.toast("Only pages and blocks open in the sidebar");
+    if (ref.kind === "other") return env.toast("That link cannot be opened");
+    if (env.scripted?.()) return env.toast(`Would open ${ref.ref}${sidebar ? " in the sidebar" : ""}`);
+    try {
+      if (ref.kind === "url") {
+        env.win.open(ref.url, "_blank", "noopener");
+      } else if (sidebar) {
+        let uid = ref.uid ?? null;
+        if (ref.kind === "page") uid = env.host?.pageUidByTitle?.(ref.title) ?? null;
+        if (!uid) return env.toast("That page was not found");
+        env.api.ui.rightSidebar.addWindow({ window: { type: ref.kind === "page" ? "outline" : "block", "block-uid": uid } });
+      } else if (ref.kind === "page") {
+        env.api.ui.mainWindow.openPage({ page: { title: ref.title } });
+      } else {
+        env.api.ui.mainWindow.openBlock({ block: { uid: ref.uid } });
+      }
+    } catch (error) {
+      console.warn("[plexus] open link failed", error);
+      env.toast("Could not open that link", { kind: "error" });
+    }
+  };
+
+  const selectBy = (linked) => () => {
+    const ed = env.need();
+    if (!ed) return;
+    const picked = carriersByLink(env.live(ed.app), linked);
+    if (!picked.length) return env.toast(linked ? "No shapes with links" : "Every shape has a link");
+    env.select(ed, picked.map((el) => el.id));
+    env.toast(plural(picked.length, "shape selected", "shapes selected"));
+  };
+
+  return [
+    {
+      id: "link-page",
+      label: "Link shapes to page…",
+      keywords: ["roam", "reference", "attach", "page link"],
+      run: setLink({
+        key: "title", title: "Link shapes to page", field: "Page title",
+        prefill: (text) => text || last.get("title") || "",
+        parse: normalisePage,
+        bad: (raw) => (raw.trim() ? "A page title cannot contain brackets" : "Enter a page title"),
+      }),
+    },
+    {
+      id: "link-block",
+      label: "Link shapes to block…",
+      keywords: ["roam", "reference", "attach", "uid", "block ref"],
+      run: setLink({
+        key: "ref", title: "Link shapes to block", field: "Block reference",
+        prefill: async () => {
+          const clip = normaliseBlock((await clipboardText()).trim());
+          return clip ? clip.link : last.get("ref") || "";
+        },
+        parse: normaliseBlock,
+        bad: () => "Enter ((uid)) or a 9 character block uid",
+        check: (parsed) => blockExists(parsed.uid),
+        missing: "That block was not found",
+      }),
+    },
+    {
+      id: "link-url",
+      label: "Link shapes to URL…",
+      keywords: ["web", "http", "address", "attach", "website"],
+      run: setLink({
+        key: "url", title: "Link shapes to URL", field: "Web address",
+        prefill: async () => {
+          const clip = normaliseUrl((await clipboardText()).trim());
+          return clip ? clip.url : last.get("url") || "";
+        },
+        parse: normaliseUrl,
+        bad: () => "Enter an http or https address",
+      }),
+    },
+    {
+      id: "unlink",
+      label: "Remove links",
+      keywords: ["clear", "detach", "delete link", "unlink"],
+      run: () => {
+        const ed = env.need();
+        if (!ed) return;
+        const found = targets(ed);
+        if (!found) return;
+        write(ed, "Remove links", { ...found, targets: found.targets.filter((el) => typeof el.link === "string" && el.link.trim()) }, null,
+          (n) => `Removed ${plural(n, "link", "links")}`);
+      },
+    },
+    { id: "open", label: "Open link", keywords: ["follow", "go to", "navigate", "visit"], run: openTarget(false) },
+    { id: "open-sidebar", label: "Open link in sidebar", keywords: ["right sidebar", "side", "follow", "pane"], run: openTarget(true) },
+    { id: "select-linked", label: "Select shapes with links", keywords: ["find", "linked", "has link"], run: selectBy(true) },
+    { id: "select-unlinked", label: "Select shapes without links", keywords: ["find", "unlinked", "no link", "missing"], run: selectBy(false) },
+    {
+      id: "copy",
+      label: "Copy links",
+      keywords: ["clipboard", "references", "export", "lines"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const found = targets(ed, { writes: false });
+        if (!found) return;
+        const lines = referenceLines(env.all(ed.app), found.targets);
+        if (!lines.length) return env.toast("No links on the selection");
+        try {
+          await env.win.navigator.clipboard.writeText(lines.join("\n"));
+          env.toast(`Copied ${plural(lines.length, "link", "links")}`);
+        } catch (error) {
+          console.warn("[plexus] copy links failed", error);
+          env.toast("Could not copy to the clipboard", { kind: "error" });
+        }
+      },
+    },
+    {
+      id: "list",
+      label: "List links…",
+      keywords: ["find", "jump", "go to", "linked shapes", "index"],
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const rows = listRows(env.live(ed.app));
+        if (!rows.length) return env.toast("No linked shapes in this drawing");
+        const item = await env.pick({ title: "Links in this drawing", items: rows.map((r) => ({ id: r.id, label: r.label })) });
+        const hit = item && rows.find((r) => r.id === item.id);
+        if (!hit || !canCarry(hit.el)) return;
+        const patch = revealPatch(hit.el, stateOf(ed));
+        if (patch) env.setAppState(ed, patch);
+        env.select(ed, [hit.id]);
+      },
+    },
+  ];
+}

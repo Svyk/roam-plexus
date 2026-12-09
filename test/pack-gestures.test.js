@@ -405,13 +405,11 @@ test("Escape is ignored when a guard applies", () => {
   assert.equal(s.updates.length, 0, "overlay open");
 });
 
-test("Enter on one selected line or arrow opens point editing and prevents the default", () => {
-  for (const type of ["line", "arrow"]) {
-    const s = keys({ elements: [line("l", { type })], selection: ["l"] });
-    const e = fire(s, "keydown", ev("keydown", inside, { key: "Enter" }));
-    assert.deepEqual(s.calls, [["toggleLinearEditor", "api"]]);
-    assert.equal(e.defaultPrevented, true);
-  }
+test("Enter on one selected line opens point editing and prevents the default", () => {
+  const s = keys({ elements: [line("l")], selection: ["l"] });
+  const e = fire(s, "keydown", ev("keydown", inside, { key: "Enter" }));
+  assert.deepEqual(s.calls, [["toggleLinearEditor", "api"]]);
+  assert.equal(e.defaultPrevented, true);
 });
 
 test("Enter is ignored for other selections, modifiers and guards", () => {
@@ -419,6 +417,8 @@ test("Enter is ignored for other selections, modifiers and guards", () => {
   const rc = keys({ elements: [rect("r", 0, 0, 10, 10)], selection: ["r"] });
   const none = keys({ elements: [line("l")], selection: [] });
   const elbow = keys({ elements: [line("l", { type: "arrow", elbowed: true })], selection: ["l"] });
+  const arrow = keys({ elements: [line("l", { type: "arrow" })], selection: ["l"] });
+  const locked = keys({ elements: [line("l", { locked: true })], selection: ["l"] });
   const mod = keys({ elements: [line("l")], selection: ["l"] });
   const text = keys({ elements: [line("l")], selection: ["l"], state: { editingTextElement: {} } });
   const tool = keys({ elements: [line("l")], selection: ["l"], tool: "line" });
@@ -426,7 +426,7 @@ test("Enter is ignored for other selections, modifiers and guards", () => {
   const overlay = keys({ elements: [line("l")], selection: ["l"] });
   overlay.doc.querySelector = () => ({});
   const pe = keys({ elements: [line("l")], selection: ["l"], state: { editingLinearElement: {} } });
-  const cases = [[two, inside], [rc, inside], [none, inside], [elbow, inside], [text, inside], [tool, inside], [outside, other], [overlay, inside], [pe, inside]];
+  const cases = [[two, inside], [rc, inside], [none, inside], [elbow, inside], [arrow, inside], [locked, inside], [text, inside], [tool, inside], [outside, other], [overlay, inside], [pe, inside]];
   for (const [s, target] of cases) {
     const e = fire(s, "keydown", ev("keydown", target, { key: "Enter" }));
     assert.deepEqual(s.calls, []);

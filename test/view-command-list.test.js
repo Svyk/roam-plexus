@@ -248,3 +248,117 @@ test("a row with a group shows it as a hint span", () => {
   assert.equal(hints.length, 1);
   assert.equal(hints[0].textContent, "Arrows");
 });
+
+function memStore(initial) {
+  const data = new Map(initial === undefined ? [] : [["plexus-recent-commands", initial]]);
+  return { data, getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => { data.set(k, String(v)); } };
+}
+const KEY = "plexus-recent-commands";
+function many(n) {
+  return Array.from({ length: n }, (_, i) => ({ id: `c${i}`, label: `Command ${i}`, group: "G", run() {} }));
+}
+function runRow(s, label) {
+  s.type(label);
+  s.key("Enter");
+  s.runTimers();
+}
+const hints = (s) => s.rows().map((r) => r.children[0].children.find((n) => n.className === "plexus-cmd-group")?.textContent);
+
+test("running a command records it most recent first without duplicates and persists to storage", () => {
+  const s = setup();
+  const storage = memStore();
+  for (const label of ["New drawing", "Clear crop", "New drawing"]) {
+    s.open({ storage });
+    runRow(s, label);
+  }
+  assert.deepEqual(JSON.parse(storage.data.get(KEY)), ["a", "b"]);
+});
+
+test("recent list is capped at 12 stored and 8 shown, recents first then the rest in order", () => {
+  const cmds = many(20);
+  const s = setup();
+  const storage = memStore();
+  for (let i = 0; i < 14; i++) {
+    s.open({ storage, commands: cmds });
+    runRow(s, `Command ${i}`);
+    s.timers.clear();
+  }
+  assert.equal(JSON.parse(storage.data.get(KEY)).length, 12);
+  s.open({ storage, commands: cmds });
+  const ls = s.labels();
+  assert.deepEqual(ls.slice(0, 8), [13, 12, 11, 10, 9, 8, 7, 6].map((n) => `Command ${n}`));
+  assert.equal(ls.length, 20);
+  assert.equal(new Set(ls).size, 20);
+  assert.deepEqual(ls.slice(8, 11), ["Command 0", "Command 1", "Command 2"]);
+});
+
+test("recent rows show Recent in the group hint element; later rows keep their group", () => {
+  const s = setup();
+  s.open({ storage: memStore(JSON.stringify(["c1", "c0"])), commands: many(3) });
+  assert.deepEqual(s.labels(), ["Command 1", "Command 0", "Command 2"]);
+  assert.deepEqual(hints(s), ["Recent", "Recent", "G"]);
+});
+
+test("unknown ids are dropped and a query ignores recents", () => {
+  const s = setup();
+  s.open({ storage: memStore(JSON.stringify(["zzz", "c2"])), commands: many(3) });
+  assert.deepEqual(s.labels(), ["Command 2", "Command 0", "Command 1"]);
+  s.type("command");
+  assert.deepEqual(s.labels(), ["Command 0", "Command 1", "Command 2"]);
+  assert.deepEqual(hints(s), ["G", "G", "G"]);
+});
+
+test("bad JSON and non-array values read as empty", () => {
+  for (const raw of ["{not json", "{\"a\":1}", "\"x\"", "5"]) {
+    const s = setup();
+    s.open({ storage: memStore(raw) });
+    assert.deepEqual(s.labels(), ["New drawing here", "Clear crop cache", "Audit regions in graph"], raw);
+  }
+});
+
+test("storage that throws on get or set does not break the list; memory still tracks recents", () => {
+  const s = setup();
+  const bad = { getItem() { throw new Error("get"); }, setItem() { throw new Error("set"); } };
+  s.open({ storage: bad });
+  runRow(s, "Audit regions");
+  s.timers.clear();
+  s.open({ storage: bad });
+  assert.deepEqual(s.labels(), ["Audit regions in graph", "New drawing here", "Clear crop cache"]);
+});
+
+test("commands without an id are never recorded", () => {
+  const s = setup();
+  const storage = memStore();
+  const ran = [];
+  s.open({ storage, commands: [{ label: "No id", run: () => ran.push(1) }] });
+  runRow(s, "No id");
+  assert.equal(ran.length, 1);
+  assert.equal(storage.data.has(KEY), false);
+});
+
+const C = (label, extra = {}) => ({ label, run() {}, ...extra });
+const names = (list) => list.map((c) => c.label);
+
+test("ranking: prefix of the whole query, then word starts, then label contains, then group or keyword only", () => {
+  const cmds = [
+    C("Zeta", { group: "draw" }),
+    C("Redraw all"),
+    C("Quick draw map"),
+    C("Draw region"),
+    C("Alpha", { keywords: ["draw"] }),
+  ];
+  assert.deepEqual(names(filterCommands(cmds, "draw")), ["Draw region", "Quick draw map", "Redraw all", "Zeta", "Alpha"]);
+});
+
+test("ranking is stable inside a rank and handles multi-token queries", () => {
+  const cmds = [C("Open map"), C("Map open"), C("Reopen mapping"), C("Other", { group: "open map" })];
+  assert.deepEqual(names(filterCommands(cmds, "open map")), ["Open map", "Map open", "Reopen mapping", "Other"]);
+  const same = [C("B tool"), C("A tool"), C("C tool")];
+  assert.deepEqual(names(filterCommands(same, "tool")), ["B tool", "A tool", "C tool"]);
+  assert.deepEqual(names(filterCommands(cmds, "map open")), ["Map open", "Open map", "Reopen mapping", "Other"]);
+});
+
+test("ranking: every token must start a word for rank 1", () => {
+  const cmds = [C("Xdraw region"), C("Region draw"), C("Draw x")];
+  assert.deepEqual(names(filterCommands(cmds, "reg dr")), ["Region draw", "Xdraw region"]);
+});

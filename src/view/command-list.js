@@ -4,18 +4,43 @@ const MIN_Z = 100003;
 const warn = (what, ...rest) => console.warn(`[plexus] ${what}`, ...rest);
 const open = new WeakMap();
 
+const RECENT_KEY = "plexus-recent-commands";
+const RECENT_CAP = 12;
+const RECENT_SHOWN = 8;
+const memory = new WeakMap();
+
+function startsWord(label, token) {
+  for (let i = label.indexOf(token); i !== -1; i = label.indexOf(token, i + 1)) {
+    if (i === 0 || !/[a-z0-9]/.test(label[i - 1])) return true;
+  }
+  return false;
+}
+
+function rankOf(c, query, tokens) {
+  const label = String(c.label ?? "").toLowerCase();
+  if (label.startsWith(query)) return 0;
+  if (tokens.every((t) => startsWord(label, t))) return 1;
+  if (tokens.every((t) => label.includes(t))) return 2;
+  return 3;
+}
+
 export function filterCommands(commands, query) {
-  const tokens = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const text = String(query ?? "").toLowerCase().trim().split(/\s+/).join(" ");
+  const tokens = text.split(" ").filter(Boolean);
   if (!tokens.length) return [...commands];
-  return commands.filter((c) => {
-    const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
-    return tokens.every((t) => hay.includes(t));
-  });
+  return commands
+    .filter((c) => {
+      const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    })
+    .map((c, i) => ({ c, i, r: rankOf(c, text, tokens) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.c);
 }
 
 // The single Plexus palette entry opens this list, so Roam's keydown handler pays for two palette commands instead of 23.
 export function openCommandList({
-  doc, commands = [], ctx = {}, zIndex = 0, onClose,
+  doc, commands = [], ctx = {}, zIndex = 0, onClose, storage,
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
 } = {}) {
   const existing = open.get(doc);
@@ -26,6 +51,34 @@ export function openCommandList({
   let rows = [];
   let matches = [];
   let lastMouse = null;
+
+  const store = () => {
+    if (storage) return storage;
+    try { return doc.defaultView?.localStorage ?? null; } catch { return null; }
+  };
+  const readRecents = () => {
+    try {
+      const raw = store()?.getItem(RECENT_KEY);
+      if (raw == null) return memory.get(doc) ?? [];
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list.filter((id) => typeof id === "string" && id) : [];
+    } catch { return memory.get(doc) ?? []; }
+  };
+  const recordRecent = (id) => {
+    if (!id) return;
+    const next = [id, ...readRecents().filter((x) => x !== id)].slice(0, RECENT_CAP);
+    memory.set(doc, next);
+    try { store()?.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage is best effort */ }
+  };
+  let recentIds = new Set();
+  const ordered = () => {
+    if (String(input.value ?? "").trim()) { recentIds = new Set(); return filterCommands(commands, input.value); }
+    const byId = new Map();
+    for (const c of commands) if (c.id && !byId.has(c.id)) byId.set(c.id, c);
+    const recent = readRecents().filter((id) => byId.has(id)).slice(0, RECENT_SHOWN).map((id) => byId.get(id));
+    recentIds = new Set(recent);
+    return [...recent, ...commands.filter((c) => !recentIds.has(c))];
+  };
 
   const root = doc.createElement("div");
   root.className = "rm-autocomplete__results bp3-elevation-3 plexus-portal plexus-picker plexus-cmdlist";
@@ -76,6 +129,7 @@ export function openCommandList({
   function run(cmd) {
     if (dead || !cmd) return;
     close();
+    recordRecent(cmd.id);
     setT(() => {
       try {
         const out = cmd.run(ctx);
@@ -88,7 +142,7 @@ export function openCommandList({
     if (dead) return;
     scroll.replaceChildren?.();
     rows = [];
-    matches = filterCommands(commands, input.value);
+    matches = ordered();
     if (!matches.length) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -109,10 +163,11 @@ export function openCommandList({
       const label = doc.createElement("span");
       label.textContent = cmd.label;
       inner.append(label);
-      if (cmd.group) {
+      const recent = recentIds.has(cmd);
+      if (recent || cmd.group) {
         const hint = doc.createElement("span");
         hint.className = "plexus-cmd-group";
-        hint.textContent = cmd.group;
+        hint.textContent = recent ? "Recent" : cmd.group;
         inner.append(hint);
       }
       if (cmd.hotkey) {

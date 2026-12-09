@@ -11,7 +11,10 @@ import * as gestures from "./gestures.js";
 import * as images from "./images.js";
 import * as library from "./library.js";
 import * as lines from "./lines.js";
+import * as links from "./links.js";
 import * as modes from "./modes.js";
+import * as paste from "./paste.js";
+import * as pens from "./pens.js";
 import * as spacing from "./spacing.js";
 import * as style from "./style.js";
 import * as svg from "./svg.js";
@@ -30,7 +33,10 @@ export const PACKS = [
   images,
   library,
   lines,
+  links,
   modes,
+  paste,
+  pens,
   spacing,
   style,
   svg,

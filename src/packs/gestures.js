@@ -222,7 +222,7 @@ export function setup(env) {
     const ids = env.selectedIds(ed.app) ?? [];
     if (ids.length !== 1) return;
     const el = env.live(ed.app).find((x) => x.id === ids[0]);
-    if (!el || (el.type !== "line" && el.type !== "arrow") || el.elbowed || el.locked) return;
+    if (!el || el.type !== "line" || el.locked) return;
     const manager = ed.app.actionManager;
     const action = manager?.actions?.toggleLinearEditor;
     if (!action || typeof manager.executeAction !== "function") return;
