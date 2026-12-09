@@ -32,6 +32,7 @@ export function setup(env) {
     st.current = null;
   };
   const onEvent = () => {
+    if (!st.stash) return;
     const t = later(() => { timers.delete(t); try { check(); } catch (error) { console.warn("[plexus] pens restore failed", error); } });
     timers.add(t);
   };

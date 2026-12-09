@@ -21,6 +21,7 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - Fixed: copying a drawing as SVG no longer switches the canvas to the light theme or out of view and zen mode.
 - docs/spec-obsidian-parity.md lists every Obsidian Excalidraw behaviour and where Plexus stands on it.
 - The palette stays two entries. The command list is 242.
+- Key handlers with no drawing open: +0.001 ms per key. Synthetic key events on the capture path, three rounds, loaded 0.029, unloaded 0.028.
 
 ## [0.34.0]
 

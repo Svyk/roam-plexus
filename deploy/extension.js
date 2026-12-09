@@ -24964,6 +24964,7 @@ function setup2(env) {
     st.current = null;
   };
   const onEvent = () => {
+    if (!st.stash) return;
     const t = later(() => {
       timers.delete(t);
       try {

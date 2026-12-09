@@ -2,21 +2,21 @@
 
 This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-08. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
-Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built). Rows marked (0.35) are in the pending images, frames, modes and library packs of the same release.
+Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
 ## Summary
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 16 | 10 | 9 | 46 | 63 |
-| Settings (SET) | 104 | 11 | 0 | 19 | 23 | 51 |
-| View interactions (VIEW) | 47 | 11 | 0 | 15 | 12 | 9 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 16 | 12 | 14 | 40 | 62 |
+| Settings (SET) | 104 | 11 | 0 | 22 | 20 | 51 |
+| View interactions (VIEW) | 47 | 11 | 0 | 17 | 10 | 9 |
 | View interactions, rest (VIEWB) | 67 | 14 | 0 | 19 | 14 | 20 |
 | Script library (SCR) | 151 | 9 | 56 | 30 | 18 | 38 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 16 | 12 | 46 | 43 | 48 |
-| New since 2.28 (NEW, REL) | 77 | 7 | 9 | 21 | 13 | 27 |
-| Excalidraw fork canvas features (FORK) | 78 | 3 | 15 | 16 | 8 | 36 |
-| Total | 833 | 87 | 102 | 175 | 177 | 292 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 16 | 11 | 47 | 43 | 48 |
+| New since 2.28 (NEW, REL) | 77 | 7 | 10 | 21 | 12 | 27 |
+| Excalidraw fork canvas features (FORK) | 78 | 3 | 16 | 17 | 6 | 36 |
+| Total | 833 | 87 | 105 | 187 | 163 | 291 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -24,7 +24,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 
 | ID | Feature | Status | Where in Plexus / why not |
 |---|---|---|---|
-| CMD-001 | Create new drawing in a new pane | Had | "New drawing page" / "New drawing today" |
+| CMD-001 | Create new drawing in a new pane | Had | "New drawing on page" / "New drawing on today" |
 | CMD-002 | Create new drawing in a new tab | Left out | Native in Roam: has no tabs; shift-click opens the sidebar |
 | CMD-003 | Create new drawing in the active pane | Had | "New drawing here" |
 | CMD-004 | Create new drawing in a popout window | Left out | Not applicable: no popout windows in Roam |
@@ -35,7 +35,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-009 | Open existing drawing (fuzzy picker, new pane) | Left out | Native in Roam: search and `[[` navigation |
 | CMD-010 | Open existing drawing in the current pane | Left out | Native in Roam: same |
 | CMD-011 | Typing an unknown name in the picker offers to create it | Left out | Native in Roam: `[[new page]]` creates a page |
-| CMD-012 | Embed a drawing | Had | "Embed page or block", "Transclude block" |
+| CMD-012 | Embed a drawing | Had | "Embed page or block…", "Transclude block" |
 | CMD-013 | Embed the most recently edited drawing | Not yet | Size S; needs an edit-time lookup |
 | CMD-014 | Template picker (blank, templates, auto-use of a single one) | Had | templates in 0.2x |
 | CMD-015 | Create drawing with a Thinking Framework | Shipped | Frameworks: "Thinking framework…" |
@@ -55,7 +55,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-029 | Ctrl/Cmd+Shift+S swallowed (blocks Save As) | Left out | Not applicable: no Save As in Roam |
 | CMD-030 | Disable autosave for the session | Left out | Not applicable: Roam owns saving |
 | CMD-031 | Enable autosave for the session | Left out | Not applicable: same |
-| CMD-032 | Toggle view mode for all drawings until restart | Partial | Select and view: "View mode" toggles the open drawing; no all-drawings switch (0.35) |
+| CMD-032 | Toggle view mode for all drawings until restart | Partial | Select and view: "View mode" toggles the open drawing; no all-drawings switch |
 | CMD-033 | Toggle raw/preview text mode ("toggle-lock") | Left out | Not applicable: markdown file mode |
 | CMD-034 | Fullscreen command | Left out | Native in Roam: Roam's expand control |
 | CMD-035 | Esc exits fullscreen | Left out | Native in Roam: handles it |
@@ -64,17 +64,17 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-038 | Toggle left-handed tray mode | Left out | Not applicable: same |
 | CMD-039 | Toggle enable-context-menu | Left out | Not applicable: Roam context menu not switchable here |
 | CMD-040 | Modifier-key override list (HotkeyEditor) | Left out | Not applicable: Obsidian hotkey scope |
-| CMD-041 | Mod+F opens in-drawing search | Not yet | Size S; unsure: Roam may claim Cmd+F first |
+| CMD-041 | Mod+F opens in-drawing search | Partial | Select and view: "Find on canvas" opens the native search; no Mod+F key |
 | CMD-042 | Alt+Arrow flowchart navigation | Left out | Native in Roam: native flowchart actions |
 | CMD-043 | P key leaves freedraw back to selection | Shipped | Select and view gestures: P leaves freedraw back to selection |
 | CMD-044 | Search for text in drawing | Left out | Native in Roam: native searchMenu |
-| CMD-045 | Navigate to frame (fuzzy frame picker) | Had | "Frame list" |
-| CMD-046 | Frame settings dialog (enable, name, outline, clip) | Left out | Too deep for an extension: per-frame flags need renderer support |
+| CMD-045 | Navigate to frame (fuzzy frame picker) | Had | "Frame list", Frames: "Go to frame…" |
+| CMD-046 | Frame settings dialog (enable, name, outline, clip) | Partial | Select and view: "Frame names", "Frame outlines", "Clip frame contents" switch these for all frames; no per-frame dialog and no enable switch |
 | CMD-047 | Toggle inverted binding behavior | Left out | Native in Roam: native binding toggle |
 | CMD-048 | Toggle frame rendering | Left out | Native in Roam: native |
 | CMD-049 | Toggle frame clipping | Left out | Native in Roam: native |
 | CMD-050 | Marker frames visible toggle (empty-canvas menu) | Partial | Style: "Marker frame" adds one; no show or hide toggle |
-| CMD-051 | Marker frame titles visible toggle | Not yet | Size S; no command yet |
+| CMD-051 | Marker frame titles visible toggle | Partial | Select and view: "Frame names" shows or hides the names of all frames; no marker-only switch |
 | CMD-052 | Set or clear drawing thumbnail frame | Not yet | Size M; no command yet |
 | CMD-053 | Copy element link (plain) | Left out | Native in Roam: native copyElementLink / linkToElement |
 | CMD-054 | Copy link, group variant | Not yet | Size M; no command yet |
@@ -82,16 +82,16 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-056 | Copy link, clipped-frame variant | Not yet | Size M; no command yet |
 | CMD-057 | Copy link, area variant | Not yet | Size M; no command yet |
 | CMD-058 | Copy-link prompt (alias, anchor 100%, frame by name) | Not yet | Size M; no command yet |
-| CMD-059 | Open link under selection (pane modifiers) | Partial | Alt+Cmd-click opens in Compass; no pane modifiers |
+| CMD-059 | Open link under selection (pane modifiers) | Partial | Links: "Open link", "Open link in sidebar"; Alt+Cmd-click opens in Compass; no new tab, split or popout target |
 | CMD-060 | Open selected text as link | Not yet | Size S; no command yet |
-| CMD-061 | Insert link to a file | Not yet | Size S; no file picker row; `[[` autocomplete elsewhere |
+| CMD-061 | Insert link to a file | Partial | Links: "Link shapes to page…" puts a page link on the selected shapes; no command makes a new text element for a link |
 | CMD-062 | Insert Obsidian command as link (cmd://) | Left out | Not applicable: Obsidian command ids |
 | CMD-063 | Remove text element link | Had | canvas menu row |
 | CMD-064 | Select text element only | Had | canvas menu row |
 | CMD-065 | Open link properties | Not yet | Size M; with CMD-094 |
 | CMD-066 | Insert image or drawing | Had | AUTH-14 |
 | CMD-067 | Insert image dialog: Shift+Enter inserts at full size | Not yet | Size S; unsure |
-| CMD-068 | Insert markdown file | Had | "Embed page or block" |
+| CMD-068 | Insert markdown file | Had | "Embed page or block…" |
 | CMD-069 | Insert PDF with page-range modal | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | CMD-070 | PDF modal options (frame/border, group, lock, layout, scale) | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | CMD-071 | Insert last active PDF page | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
@@ -108,15 +108,15 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-082 | Insert editable markdown image | Not yet | Size L; no command yet |
 | CMD-083 | Edit selected markdown image | Not yet | Size L; no command yet |
 | CMD-084 | Convert markdown image to embeddable (and back) | Not yet | Size M; no command yet |
-| CMD-085 | Paste code block | Not yet | Size S; no command yet |
+| CMD-085 | Paste code block | Shipped | Paste: "Paste as code block" makes a monospace text card; no syntax colouring |
 | CMD-086 | Add back-of-note card | Not yet | Size M; no command yet |
 | CMD-087 | Back-of-note section picker (SelectCard) | Not yet | Size S; no command yet |
 | CMD-088 | Flip image (open the back-of-note) | Not yet | Size M; no command yet |
 | CMD-089 | Move back-of-note card to file | Not yet | Size M; no command yet |
 | CMD-090 | Convert text element to file | Not yet | Size M; no command yet |
 | CMD-091 | Save image from URL to local file | Not yet | Size M; no command yet |
-| CMD-092 | Duplicate image (new file id) | Shipped | Images: "Duplicate image as copy" (0.35) |
-| CMD-093 | Reset image to 100% / reset aspect ratio | Shipped | Images: "Image to original size", "Restore image proportions" (0.35) |
+| CMD-092 | Duplicate image (new file id) | Shipped | Images: "Duplicate image as copy" |
+| CMD-093 | Reset image to 100% / reset aspect ratio | Shipped | Images: "Image to original size", "Restore image proportions" |
 | CMD-094 | Embeddable properties | Not yet | Size M; no command yet |
 | CMD-095 | Scale selected embeddables to 100% of zoom | Not yet | Size S; no command yet |
 | CMD-096 | Embeddable action menu (floating, fades after 5 s) | Not yet | Size M; no command yet |
@@ -130,7 +130,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-104 | Web embed: open current link in browser | Not yet | Size S; no command yet |
 | CMD-105 | Web embed: copy source of data:text/html | Not yet | Size S; no command yet |
 | CMD-106 | Configure drawing preview (selected element) | Not yet | Size S; no command yet |
-| CMD-107 | Invert image(s) in dark mode | Partial | Images: "Invert image colours" inverts once; no dark-mode-only flag (0.35) |
+| CMD-107 | Invert image(s) in dark mode | Partial | Images: "Invert image colours" inverts once; no dark-mode-only flag |
 | CMD-108 | Crop and mask image | Left out | Native in Roam: native cropEditor; region crops shipped |
 | CMD-109 | PDF crop, save page position, capture page | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | CMD-110 | Annotate image in Excalidraw | Not yet | Size L; AUTH-15 (P16 pool) |
@@ -146,7 +146,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-120 | PDF export tab | Not yet | Size M; no command yet |
 | CMD-121 | Screenshot export tab | Left out | Not applicable: main-workspace window capture |
 | CMD-122 | Export settings: padding, scale, theme, background, links, embed scene, selected-only, remember | Partial | Part of it exists; detail not recorded |
-| CMD-123 | Export stencil library (.excalidrawlib) | Shipped | Shape library: "Save selection as library…" (0.35) |
+| CMD-123 | Export stencil library (.excalidrawlib) | Shipped | Shape library: "Save selection as library…" |
 | CMD-124 | Copy selection for agent | Shipped | Agent: "Copy selection for agent" |
 | CMD-125 | Show CLI and agent instructions | Shipped | Agent: "Agent instructions" |
 | CMD-126 | Run OCR / Rerun OCR / OCR selected elements (3 commands) | Left out | OCR needs an external service |
@@ -156,10 +156,10 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-130 | Selected-element action provider registry for scripts | Left out | Needs a script engine that runs arbitrary code |
 | CMD-131 | View autostart scripts | Left out | Not applicable: script engine |
 | CMD-132 | Obsidian Tools Panel (draggable, minimizable island) | Not yet | Size M; no command yet |
-| CMD-133 | Custom pens in toolbar: click activates and enters freedraw | Not yet | Size M; taper, highlighter and even-width commands exist, but no toolbar pens |
+| CMD-133 | Custom pens in toolbar: click activates and enters freedraw | Partial | Pens: "Pen preset…", "Highlighter pen", "Fine liner pen", "Marker pen" switch to the freehand tool with that pen; no toolbar buttons |
 | CMD-134 | Custom pen: second click resets the pen | Not yet | Size M; with CMD-133 |
 | CMD-135 | Custom pen: double-click within 500 ms opens pen settings | Not yet | Size M; with CMD-133 |
-| CMD-136 | Custom pen: freedrawOnly resets stroke outside freedraw | Not yet | Size M; with CMD-133 |
+| CMD-136 | Custom pen: freedrawOnly resets stroke outside freedraw | Shipped | Pens: a pen preset restores the earlier width, opacity and colour when the freehand tool is left |
 | CMD-137 | Release notes | Left out | Not applicable: Plexus has CHANGELOG |
 | CMD-138 | About Excalidraw / Learn Excalidraw | Left out | Not applicable: Obsidian menu entries |
 | CMD-139 | Delete selected image or markdown file from the vault | Left out | Not applicable: vault files |
@@ -202,7 +202,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-27 | New drawing matches theme | Had | `theme-follow` (0.16.0) |
 | SET-28 | Existing drawing matches theme | Had | `theme-follow` |
 | SET-29 | Follow theme changes while open | Partial | applied at open; live switch unsure |
-| SET-30 | Default open mode (normal, zen, view) | Partial | Select and view: "View mode", "Zen mode" toggle the open drawing; no default-mode setting (0.35) |
+| SET-30 | Default open mode (normal, zen, view) | Partial | Select and view: "View mode", "Zen mode" toggle the open drawing; no default-mode setting |
 | SET-31 | Phone/tablet footer padding | Left out | Not applicable: mobile toolbar |
 | SET-32 | Pinch zoom in pen mode | Left out | Touch gestures not workable in an extension |
 | SET-33 | Invert wheel zoom | Not yet | Size S; no command yet |
@@ -212,12 +212,12 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-37 | Zoom step | Partial | Select and view gestures: "Wheel zooms" toggle; zoom step is fixed |
 | SET-38 | Zoom minimum and maximum | Not yet | Size S; no command yet |
 | SET-39 | Max image zoom-in resolution | Left out | Not applicable: fork renderer |
-| SET-40 | Pen mode on open (never / mobile / always) | Not yet | Size S; `penMode` appState |
+| SET-40 | Pen mode on open (never / mobile / always) | Partial | Pens: "Pen mode" toggles pen mode; no open-in-pen-mode setting |
 | SET-41 | Double-tap eraser | Left out | Too deep for an extension: fork touch handling |
 | SET-42 | Single-finger panning in pen mode | Left out | Too deep for an extension: fork touch handling |
 | SET-43 | Crosshair cursor | Left out | Too deep for an extension: fork |
-| SET-44 | Custom pen presets (style) | Partial | Lines: "Taper stroke…", "Highlighter stroke", "Even-width stroke"; no saved presets |
-| SET-45 | Freehand shape options (taper, easing, streamline) | Partial | Lines: "Taper stroke…" fakes taper with pressure; no streamline or easing options |
+| SET-44 | Custom pen presets (style) | Partial | Pens: "Pen preset…", "Pen from current style…", "Remove custom pen…" keep up to 12 saved pens; Lines: "Taper stroke…", "Highlighter stroke", "Even-width stroke"; no toolbar slots and no settings dialog |
+| SET-45 | Freehand shape options (taper, easing, streamline) | Partial | Lines: "Taper stroke…" fakes taper with pressure; no streamline or easing options (the bundled Excalidraw does not expose them) |
 | SET-46 | Grid direction | Left out | Grid lines are drawn by Roam's renderer, not reachable |
 | SET-47 | Grid color, dynamic color, opacity | Left out | Grid lines are drawn by Roam's renderer, not reachable |
 | SET-48 | Native grid and snap toggles | Left out | Native in Roam: Roam's 0.18.0 |
@@ -228,7 +228,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-53 | Hover preview without Ctrl | Had | `preview-modifier` (0.21.0, inverse) |
 | SET-54 | Allow Ctrl-click to open links | Not yet | Size S; no command yet |
 | SET-55 | oEmbed title for URLs | Left out | Needs a network fetch |
-| SET-56 | Default link target (adjacent pane / main / new tab) | Not yet | Size S; link target setting |
+| SET-56 | Default link target (adjacent pane / main / new tab) | Partial | Links: "Open link" opens in the main window, "Open link in sidebar" in the sidebar; no default-target setting |
 | SET-57 | Focus existing tab | Left out | Not applicable: Obsidian tabs |
 | SET-58 | Link brackets | Left out | Not applicable: Roam shows brackets |
 | SET-59 | Link prefix, URL prefix | Not yet | Size M; overlay glyphs |
@@ -261,7 +261,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-86 | PDF import (scale, border, frame, gap, columns, lock) | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | SET-87 | Embeddable appearance defaults and per-element dialog | Left out | Roam's Excalidraw has no embeddable renderer |
 | SET-88 | Markdown-as-image defaults (width, height, font, colors, CSS) | Left out | Needs a note-to-image renderer; note cards cover the use |
-| SET-89 | Paste code block as | Not yet | Size S; no command yet |
+| SET-89 | Paste code block as | Partial | Paste: "Paste as code block" makes a monospace text card; no choice of text or image |
 | SET-90 | Image deletion preference | Had | fixed: block untouched |
 | SET-91 | Font download policy, Google fonts catalogue, setup wizard | Left out | Too deep for an extension: custom font registry |
 | SET-92 | Vault and local fonts, CJK packs, favorites | Left out | Too deep for an extension |
@@ -295,11 +295,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-11 | Drop internal Roam block/page onto canvas as embed, link or label | Had | drop.js, 0.10.0 (default embed, Alt link, Shift label) |
 | VIEW-12 | Drop modifier map is configurable, with hint chip | Partial | modifiers exist, no setting and no chip in drop.js (unverified) |
 | VIEW-13 | Drop local file (image, PDF, md) onto canvas | Partial | Roam image drop is native Excalidraw; PDF, note or other file types handled only through Roam upload (unverified) |
-| VIEW-14 | Drop web URL onto canvas as link, embed, bookmark or image | Not yet | Size M; URL drop not claimed by drop.js; native Excalidraw makes an image or nothing |
+| VIEW-14 | Drop web URL onto canvas as link, embed, bookmark or image | Not yet | Size M; no drop gesture for URLs; "Paste URL as link card" covers paste only |
 | VIEW-15 | Drag an embedded-note's side drag handle | Left out | Not applicable: Obsidian file explorer drags; Roam equivalent is the block bullet drag (VIEW-11) |
 | VIEW-16 | Paste block refs / page refs as live cards | Had | canvas-paste.js, 0.9.0 |
-| VIEW-17 | Paste URL becomes embed or link card | Not yet | Size M; needs a link-card node type |
-| VIEW-18 | Paste code block as embeddable card or Markdown image (setting: ask) | Not yet | Size M; Roam code blocks lack the Obsidian section anchor; cards are the Plexus note cards |
+| VIEW-17 | Paste URL becomes embed or link card | Partial | Paste: "Paste URL as link card" makes a plain linked card; no embed, favicon or fetch, and no paste gesture |
+| VIEW-18 | Paste code block as embeddable card or Markdown image (setting: ask) | Partial | Paste: "Paste as code block" makes a monospace text card; no image option and no paste gesture |
 | VIEW-19 | Paste image and text transclusion helpers | Partial | image paste is native; text-to-image on submit absent |
 | VIEW-20 | Embeddable note card on canvas, editable | Had | embeds.js, 0.3.0/0.5.0, note cards 0.9.0 |
 | VIEW-21 | Embeddable card header menu (open, zoom, color, transparent, interaction lock) | Partial | Plexus embeds have an editing lock and fit; menu coverage is smaller |
@@ -319,7 +319,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-35 | Minimap | Had | minimap.js 0.23.0 |
 | VIEW-36 | Zoom to fit on open, max zoom level, search | Left out | Native in Roam: Excalidraw native |
 | VIEW-37 | Theme following (dark/light) of the drawing | Had | 0.16.0 |
-| VIEW-38 | Per-image dark-mode invert | Partial | Images: "Invert image colours" swaps pixels once; no theme-following flag (0.35) |
+| VIEW-38 | Per-image dark-mode invert | Partial | Images: "Invert image colours" swaps pixels once; no theme-following flag |
 | VIEW-39 | LaTeX equation images on canvas | Left out | LaTeX needs a math renderer outside a Roam extension |
 | VIEW-40 | Visual Resources panel (drop folders of images) | Left out | Not applicable: Obsidian vault file browser; Roam equivalent is the insert picker (0.26.0) |
 | VIEW-41 | Image embed inserted from file chooser | Had | insert-picker.js / image-insert.js 0.26.0 |
@@ -361,7 +361,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-25 | "All copies or only this" prompt on that dialog | Not yet | Size S; depends on 24 |
 | VIEWB-26 | Frame thumbnail property, set and clear | Not yet | Size M; no command yet |
 | VIEWB-27 | Thumbnail rename policy (unset, always, ask, never) | Not yet | Size S; depends on 26 |
-| VIEWB-28 | Frame navigator fuzzy modal | Partial | frame chooser exists in present-from-here; fuzzy match unverified |
+| VIEWB-28 | Frame navigator fuzzy modal | Partial | Frames: "Go to frame…" picks from a word-matched, ranked list; not a fuzzy match |
 | VIEWB-29 | Paste Excalidraw clipboard into editor as link or text | Partial | text paste ships (one bullet per line); link form missing |
 | VIEWB-30 | `[[` suggester: file, alias, new-page modes | Had | `link-suggest.js` page search with create row |
 | VIEWB-31 | Heading and block modes, auto block id | Had | block search; Roam uids need no id |
@@ -389,7 +389,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-53 | PDF page as image with `rect=` crop and rotation, cache | Left out | Needs a PDF renderer |
 | VIEWB-54 | External http/ftp/file image links | Partial | unsure: `image-source.js` not read |
 | VIEWB-55 | Recursion guard for self-embedding | Partial | unsure |
-| VIEWB-56 | Dark/light variants and invert-in-dark flag per image | Partial | Images: "Invert image colours" swaps pixels once; no per-image dark and light variants (0.35) |
+| VIEWB-56 | Dark/light variants and invert-in-dark flag per image | Partial | Images: "Invert image colours" swaps pixels once; no per-image dark and light variants |
 | VIEWB-57 | Per-drawing export settings (transparent, dark, padding, PNG scale, embed scene) | Not yet | Size M; no command yet |
 | VIEWB-58 | onload-script frontmatter | Left out | Not applicable: dynamic scripts are barred by Plexus rules |
 | VIEWB-59 | Plugin mode, default mode, link-button opacity keys | Left out | Not applicable: file-level view options |
@@ -576,8 +576,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-12 | Connect two objects: chosen sides, break points, padding, arrowheads | Partial | bound arrows only; no side choice, no waypoints, fixed 4 px gap |
 | API-13 | Label on a line or arrow | Partial | `arrow(..., {label})` yes; plain line no |
 | API-14 | Group elements (`addToGroup`) | Partial | px_apply accepts groupIds on add and update; no builder method |
-| API-15 | Image element from vault file, URL, data URL, PDF page/rect, with scale and 100% anchor, colour map | Partial | "Insert image or drawing..." command (AUTH-14); `scene.add` rejects images; no API |
-| API-16 | Embeddable of a vault note | Partial | "Embed page or block..." command shipped; no builder method |
+| API-15 | Image element from vault file, URL, data URL, PDF page/rect, with scale and 100% anchor, colour map | Partial | "Insert image or drawing…" command (AUTH-14); `scene.add` rejects images; no API |
+| API-16 | Embeddable of a vault note | Partial | "Embed page or block…" command shipped; no builder method |
 | API-17 | Website embeddable / iframe | Left out | Roam's Excalidraw has no embeddable renderer |
 | API-18 | Mermaid text to native elements (`addMermaid`) | Partial | EXP-6 imports flowchart only; see EXT-07 |
 | API-19 | LaTeX element (`addLaTex`, `tex2dataURL`) | Left out | LaTeX needs a math renderer outside a Roam extension |
@@ -592,7 +592,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-28 | Delete elements | Had | `scene.remove` behind the shrink guard |
 | API-29 | Move element to z-index | Not yet | Size S; `update` forbids `index`; native menu does z-order by hand |
 | API-30 | Line to freedraw, freedraw to line, concatenate open lines | Shipped | Lines: "Freehand to line…", "Line to freehand", "Join lines" |
-| API-31 | Original image size and reset aspect ratio | Partial | Images: "Image to original size", "Restore image proportions"; no API method (0.35) |
+| API-31 | Original image size and reset aspect ratio | Partial | Images: "Image to original size", "Restore image proportions"; no API method |
 | API-32 | SVG image colour maps (read, derive, apply per image) | Left out | Needs a custom image renderer step |
 | API-33 | Geometry helpers: bounding box, maximum groups, largest element, line/element intersection, common group, same-group, elements in frame | Not yet | Size S; `commonBounds`, `framesIn` internal only |
 | API-34 | Elements in or intersecting an area (margin, marker frames, bound elements) | Not yet | Size S; region area crops compute this internally |
@@ -617,7 +617,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-53 | PNG and base64 PNG (`createPNG`, `createPNGBase64`, `createViewPNG` with scale) | Partial | Export dialog (EXP-2) does it by hand; no API |
 | API-54 | Export a scene rectangle (`exportArea`: margin, marker frames, bound elements) | Partial | region crops are area exports; no API parameter |
 | API-55 | Render a Markdown drawing embed (wiki or image link, frame/region refs, size, SVG/PNG, asset resolver) | Partial | `thumbnail(uid)` cache; no ref-string renderer |
-| API-56 | PDF from SVGs (`createPDF`, `getPagePDFDimensions`: scale, margin, alignment, background) | Partial | "Print frames..." via browser print; letter, a4, 16:9; no API |
+| API-56 | PDF from SVGs (`createPDF`, `getPagePDFDimensions`: scale, margin, alignment, background) | Partial | "Print frames…" via browser print; letter, a4, 16:9; no API |
 | API-57 | Export settings and embedded-files loader objects | Left out | Not applicable: Obsidian loader types |
 | API-58 | Colour conversions: hex, rgb, hsl, colour name | Not yet | Size S; contrast pick only (AUTH-13) |
 | API-59 | ColorMaster object (`getCM`): lighten, darken, mix, alpha, contrast | Not yet | Size M; write a small own colour module |
@@ -673,7 +673,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CLI-12 | `apply` add: append a skeleton batch | Shipped | px_apply op add |
 | CLI-13 | `apply` update: x, y, size, angle, colours, fill, stroke, roughness, opacity, locked, link, text and font fields | Shipped | px_apply op update |
 | CLI-14 | `apply` delete: tombstones, binding cleanup, frame children delete or detach | Shipped | px_apply op delete; bindings dropped, no detach mode |
-| CLI-15 | `apply` connect: arrow between two existing elements by side | Shipped | px_apply add arrow with start and end element ids |
+| CLI-15 | `apply` connect: arrow between two existing elements by side | Partial | px_apply add arrow with start and end element ids only (no x, y or points); the ends sit at the nearest outline points, with no choice of side |
 | CLI-16 | `apply` group and ungroup | Partial | px_apply sets groupIds on add and update; no group or ungroup op |
 | CLI-17 | `apply` image: place an image or another drawing, scale and anchor | Not yet | Size M; needs API-15 |
 | CLI-18 | `apply` imageMetadata: label and tags on an image | Not yet | Size S; `customData.plexus` merge |
@@ -752,11 +752,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-18 | Fullscreen drawing preview with zoom and pan | Had | Present / focus mode |
 | NEW-19 | Configure drawing preview in scene (view, padding, anchor, apply to copies) | Partial | "Region settings" |
 | NEW-20 | Frame as drawing thumbnail (`excalidraw-thumbnail`) | Not yet | Size S; per-drawing attribute |
-| NEW-21 | Frame anchors list and "Navigate to frame" | Partial | Frames: "Go to frame…", "Next frame", "Previous frame"; "Frame list" (0.35) |
+| NEW-21 | Frame anchors list and "Navigate to frame" | Shipped | Frames: "Go to frame…", "Next frame", "Previous frame"; "Frame list" |
 | NEW-22 | Frame rename policy (update thumbnail property) | Left out | Not applicable: follows from NEW-20; Roam refs are by uid |
 | NEW-23 | K-Plex ontology completion in link inputs | Not yet | Size M; Compass tie, see detail |
 | NEW-24 | SVG source relationship field via K-Plex ontology | Not yet | Size S; Compass tie |
-| NEW-25 | Copy canvas as Mindmap Builder Markdown / Mermaid mindmap paste | Partial | "Mind map from outline", "Paste outline as branch" |
+| NEW-25 | Copy canvas as Mindmap Builder Markdown / Mermaid mindmap paste | Partial | "Mind map from outline", "Paste outline as branch…" |
 | NEW-26 | Mindmap Builder LaTeX nodes | Left out | LaTeX needs a math renderer outside a Roam extension |
 | NEW-27 | Vault fonts, Google Fonts offline, CJK packs | Left out | Too deep for an extension: Roam 0.18.0 has no font registry hook |
 | NEW-28 | CLI for AI agents (apply ops, export, receipts) | Partial | `RoamPlexus.build` and `scene(uid)` exist |
@@ -764,15 +764,15 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-30 | Excalidraw.com features merged by fork (sticky N, wrap W, Alt-click cycle, pie, minimap) | Left out | Native in Roam: probe the 0.18.0 bundle; Plexus has sticky (AUTH-6) |
 | NEW-31 | AI reasoning effort, SecretStorage keys, provider profiles | Left out | AI features need provider keys; not in core |
 | NEW-32 | Taskbone OCR | Left out | OCR needs an external service |
-| NEW-33 | Insert Any File: single-format direct insert, named-frame choice | Partial | "Insert image or drawing" |
+| NEW-33 | Insert Any File: single-format direct insert, named-frame choice | Partial | "Insert image or drawing…" |
 | NEW-34 | New-file dialog with folder and filename | Left out | Not applicable: Roam pages have titles only |
-| NEW-35 | Paste code block as interactive embeddable or Markdown image | Not yet | Size M; Roam code blocks to card |
+| NEW-35 | Paste code block as interactive embeddable or Markdown image | Partial | Paste: "Paste as code block" makes a monospace text card; no embeddable or image form |
 | NEW-36 | Markdown image SVG copy for AI prompting | Left out | Not applicable: no Markdown-image file format |
 | NEW-37 | Sidepanel popout | Left out | Not applicable: Roam has the right sidebar |
 | NEW-38 | Pen tool: P returns to selection | Left out | Native in Roam: key handling in 0.18.0 bundle, unsure |
 | NEW-39 | Alt+arrow flowchart navigation | Not yet | Size S; Alt+arrow to the visually next node |
 | NEW-40 | Lasso respects contain/overlap mode | Left out | Native in Roam: present in Roam's Excalidraw build |
-| NEW-41 | Slideshow: print to PDF dialog (layouts, handout, page ranges, margins) | Partial | "Print frames" has size and margin only |
+| NEW-41 | Slideshow: print to PDF dialog (layouts, handout, page ranges, margins) | Partial | "Print frames…" has size and margin only |
 | NEW-42 | Slideshow: export frame slides to Markdown | Partial | Drawing to outline… writes frames as headings; no slide notes |
 | NEW-43 | Slideshow: slide sorter with exclusions and titles | Not yet | Size M; slide sorter with exclusions |
 | NEW-44 | Slideshow: animation steps with entrance/exit | Not yet | Size L; entrance and exit steps |
@@ -789,22 +789,22 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | REL-02 | Shade Master (lightness, hue, saturation, opacity of selection) | Shipped | Style: "Adjust colours…" |
 | REL-03 | Text Arch and Text to Path | Shipped | Text: "Text on arc…", "Text along line" |
 | REL-04 | Boolean operations and Split Ellipse scripts | Partial | Lines: "Split ellipse…", "Pie wedge…"; no boolean operations |
-| REL-05 | Per-image "invert in dark mode" toggle | Partial | Images: "Invert image colours" swaps pixels once; no dark-mode-only flag (0.35) |
+| REL-05 | Per-image "invert in dark mode" toggle | Partial | Images: "Invert image colours" swaps pixels once; no dark-mode-only flag |
 | REL-06 | Mind map up-facing, down-facing, up-down layouts | Partial | org chart is down; no up or up-down |
 | REL-07 | Mind map submaps with own layout | Had | "Submap from link" |
 | REL-08 | Mind map public API (`MindMapBuilderAPI`) | Had | `RoamPlexus.build`, apiVersion 7 |
-| REL-09 | Duplicate image with a new image ID | Shipped | Images: "Duplicate image as copy" (0.35) |
-| REL-10 | Excalidraw Writing Machine (document from mind map) | Partial | "Drawing to outline" |
+| REL-09 | Duplicate image with a new image ID | Shipped | Images: "Duplicate image as copy" |
+| REL-10 | Excalidraw Writing Machine (document from mind map) | Partial | "Drawing to outline…" |
 | REL-11 | Visual thinking badges and rank | Left out | Rejected by the owner |
 | REL-12 | Frame settings (`clippedframe=` reference type) | Partial | unsure whether frame refs clip |
 | REL-13 | PDF++ crop and "insert active PDF page" | Left out | Not applicable: Roam's native PDF annotator owns PDFs |
 | REL-14 | Zotero links | Left out | Not applicable in Roam |
-| REL-15 | Multi-page PDF export with tiling | Partial | "Print frames" |
+| REL-15 | Multi-page PDF export with tiling | Partial | "Print frames…" |
 | REL-16 | Screenshot export including embeds | Left out | Not applicable: browser capture, not portable |
-| REL-17 | Switch all open drawings to view mode | Partial | Select and view: "View mode" for the open drawing only (0.35) |
+| REL-17 | Switch all open drawings to view mode | Partial | Select and view: "View mode" for the open drawing only |
 | REL-18 | Grid customization (hide vertical or horizontal lines) | Left out | Native in Roam: grid mode in 0.18.0, unsure of per-axis |
 | REL-19 | Inline link suggester triggers (`#`, `![[drawing#^frame=`) | Left out | Native in Roam: `[[`, `#`, `((` autocomplete; Plexus adds closers |
-| REL-20 | Toggle link as text vs embeddable (Alt+E) | Had | "Turn into page", "Embed page or block" |
+| REL-20 | Toggle link as text vs embeddable (Alt+E) | Had | "Turn into page", "Embed page or block…" |
 | REL-21 | Mermaid chat-style TextToDiagram | Left out | AI features need provider keys; not in core |
 | REL-22 | Laser tool follows links and embeds | Not yet | Size S; pointer routing |
 | REL-23 | New crowfoot and ERD arrowheads | Left out | Native in Roam: fork feature, probe bundle |
@@ -818,12 +818,12 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-02 | Box-selection mode preference: contain vs overlap | Shipped | Select and view: "Lasso mode…" (fully inside or touching) |
 | FORK-03 | Alt-click cycles the selection through overlapping elements | Shipped | Select and view gestures: Alt-click cycles the stack under the pointer |
 | FORK-04 | Unlocked element wins over a locked one under the pointer | Not yet | Size S; fork selection rule |
-| FORK-05 | Escape clears the selection (`deselect` action) | Not yet | Size S; no command yet |
+| FORK-05 | Escape clears the selection (`deselect` action) | Shipped | Select and view gestures: Escape clears the selection while the drawing is idle |
 | FORK-06 | Right-button drag pans the canvas | Left out | macOS opens the context menu on right mouse down, so right-drag pan cannot work |
 | FORK-07 | Wheel-button zoom and input-device preference (wheel pans or zooms) | Partial | Select and view: "Wheel zooms" toggle; no wheel-button zoom |
 | FORK-08 | Keyboard zoom anchors on the caret while editing text | Left out | Too deep for an extension: needs the text editor internals |
 | FORK-09 | Shift while drawing a line keeps its angle | Left out | Too deep for an extension: pointer-gesture internals |
-| FORK-10 | Enter on a selected line opens point editing | Not yet | Size S; action `toggleLinearEditor` exists |
+| FORK-10 | Enter on a selected line opens point editing | Partial | Select and view gestures: Enter on one selected line opens point editing; arrows keep the native Enter, which edits the arrow label |
 | FORK-11 | `w` wraps / unwraps the selection (text in container, frame, bound text) | Partial | Text: "Wrap texts in boxes", "Unwrap boxes"; no W key |
 | FORK-12 | Text auto-resize: Alt+W toggle, wide wrap when zoomed out, side drag while editing | Partial | Text: "Fit text width…"; no Alt+W key or side drag |
 | FORK-13 | Text tool: click edits only the label itself, hover shows what a click does | Left out | Too deep for an extension: text tool internals |
@@ -842,8 +842,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-26 | Extra fill styles (dots, dashed, zigzag-line) | Shipped | Style: "Fill pattern…" |
 | FORK-27 | Extra stroke widths: extra thin 0.5, extra bold 8 | Shipped | Style: "Stroke width…", "Hairline stroke", "Heavy stroke" |
 | FORK-28 | Extra font sizes: XS, zoom-scaled (Shift), Fibonacci (Alt) | Partial | Text: "Font size up", "Font size down"; no XS or Fibonacci steps |
-| FORK-29 | Custom pen presets (finetip, fountain, marker, thick-thin, thin-thick-thin) | Partial | Lines: "Taper stroke…" profiles through pressure; no toolbar pens |
-| FORK-30 | Highlighter pen (translucent, behind content) | Shipped | Lines: "Highlighter stroke" |
+| FORK-29 | Custom pen presets (finetip, fountain, marker, thick-thin, thin-thick-thin) | Partial | Pens: "Pen preset…", "Fine liner pen", "Marker pen" set width, opacity and colour; Lines: "Taper stroke…" profiles through pressure; no toolbar pens and no pressure curves |
+| FORK-30 | Highlighter pen (translucent, behind content) | Shipped | Lines: "Highlighter stroke"; Pens: "Highlighter pen" |
 | FORK-31 | Constant-width freedraw mode | Shipped | Lines: "Even-width stroke" |
 | FORK-32 | Marker (outline-only) frames, `frameRole` | Shipped | Style: "Marker frame" |
 | FORK-33 | Arrows are not clipped to their frame and may cross frames | Left out | Too deep for an extension: renderer and frame membership |
@@ -874,7 +874,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-58 | Search also matches frame names; match highlight persists until selection changes | Left out | Too deep for an extension: search internals |
 | FORK-59 | Stats panel extras (Sweep/Start, canvas grid size, wrap from stats) | Left out | Too deep for an extension: React panel inside Excalidraw |
 | FORK-60 | Grid: separate horizontal/vertical lines, regular and bold colours, grid size | Left out | Too deep for an extension: static renderer |
-| FORK-61 | Command palette: recents, selection-aware commands, view-mode rules | Partial | Roam owns Cmd+P; Plexus has its own list; canvas palette unsure |
+| FORK-61 | Command palette: recents, selection-aware commands, view-mode rules | Partial | Roam owns Cmd+P; Plexus has its own list with recent commands first on an empty query and ranked search; no selection-aware commands |
 | FORK-62 | Context menu redesign with submenus and icons | Partial | Plexus injects flyout submenus (0.13.0) |
 | FORK-63 | Library: search, display names | Left out | Too deep for an extension: unsure Roam exposes the library |
 | FORK-64 | Export dialog: display's pixel scale, output size shown | Partial | Plexus export dialog (0.24.0) has scale, no display scale |
@@ -896,31 +896,58 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 
 Commands and tools with no inventory row. These are Roam-side improvements.
 
-- Arrows: "Branch lines" (connector pack).
-- Select and view: "Invert selection", "Select connected", "Select frame contents", "Select all text", "Lasso select (repeat)".
+- Arrows: "Branch lines".
+- Select and view: "Invert selection", "Select connected", "Select frame contents", "Select all text", "Lasso select (repeat)", "Zen mode", "Snap to objects", "Canvas stats".
 - Text: "Join texts", "Unwrap boxes".
-- Compass: "Add Compass neighbours", "Add Compass neighbours…", "Find page with Compass…", "Compass trail to canvas", "Show selection in Compass", "Typed relation…", "Compass commands…".
-- Boards: "Send selection to board…", "Send frame to board…", "Show on board…", "Embed card from board…", "Board to drawing…", "Open board…".
+- Compass: "Add Compass neighbours", "Add Compass neighbours…", "Find page with Compass…", "Compass trail to canvas", "Show selection in Compass", "Typed relation…", "Compass commands…". Neighbours attach to the selected card, reuse cards already on the canvas, and reuse the page card as the centre.
+- Boards: "Send selection to board…", "Send frame to board…", "Show on board…", "Embed card from board…", "Board to drawing…", "Open board…". Send skips cards already on the board.
 - Frameworks: "Framework list as text".
-- Frames (0.35): "Rename frame…", "Number frames…", "Fit frame to contents…", "Frames in a grid…", "Select empty frames".
-- Select and view (0.35): "Zen mode", "Snap to objects", "Canvas stats".
-- Images (0.35): "Replace image…", "Fit image to frame".
-- Shape library (0.35): "Add selection to library", "Import library file…", "Insert from library file…".
-- Agent tools: px_list_drawings, px_read_scene, px_revision, px_apply, px_get_selection, px_list_commands, px_run_command, px_export_image.
+- Frames: "Rename frame…", "Number frames…", "Fit frame to contents…", "Frames in a grid…", "Select empty frames".
+- Images: "Replace image…", "Fit image to frame".
+- Shape library: "Add selection to library", "Import library file…", "Insert from library file…".
+- Links: "Link shapes to block…", "Link shapes to URL…", "Remove links", "Select shapes with links", "Select shapes without links", "Copy links", "List links…".
+- Paste: "Paste lines as cards…" (also links `[[page]]` and `((uid))` lines), "Paste table as grid…" (from TSV, CSV or a Markdown table).
+- Pens: "Previous pen", "Pen preset to selection…", "Pen from current style…", "Remove custom pen…".
+- Seam: bound arrows follow shapes that a pack command moved or resized; SVG capture keeps the canvas theme, view mode and zen mode.
+- Agent tools: px_list_drawings, px_read_scene, px_revision, px_apply, px_get_selection, px_list_commands, px_run_command, px_export_image. px_apply adds an arrow from start and end ids alone; px_list_commands filters by query, group and limit.
 - Public API 8: `commands()` lists the command list and `run(id, { answers })` runs one command with scripted answers, so a script or agent can drive a command that asks questions.
 - Command packs: a new group of commands is one file in `src/packs/`, with its own optional setup and CSS.
 
 ## Largest remaining gaps
 
-The ten `Not yet` rows that would matter most to a Roam user.
+The ten `Not yet` rows that would matter most to a Roam user, apart from the deferred items below.
 
-1. VIEW-14: drop a web URL onto the canvas as a link, embed or image.
-2. VIEW-17: paste a URL as a link card.
-3. CMD-055: copy a link to a frame, group or area (CMD-054 to CMD-058 share the work).
-4. NEW-05: a browser for images, icons, drawings and frames (Visual Resource Manager).
-5. CMD-074: insert any file, with a frame choice.
-6. CMD-120: PDF export with page ranges and sizes (EXT-10 adds the page-size table).
-7. VIEWB-13: a read-only preview viewer with zoom and pan for drawing embeds.
-8. SET-102: per-drawing options stored as attributes, the base for default mode, pen mode, thumbnail and export keys.
-9. CMD-133: custom pens on the toolbar (the stroke commands exist, the toolbar entries do not).
-10. FORK-05: Escape clears the selection.
+1. NEW-05: a browser for images, icons, drawings and frames (Visual Resource Manager).
+2. CMD-074: insert any file, with a frame choice.
+3. VIEWB-13: a read-only preview viewer with zoom and pan for drawing embeds.
+4. CMD-086 to CMD-090: back-of-note cards.
+5. FORK-15: paste multi-line text as one element, with a split choice.
+6. NEW-43: a slide sorter with exclusions.
+7. NEW-44: slide animation steps with entrance and exit.
+8. CMD-052: set a frame as the drawing thumbnail.
+9. CLI-10: an agent tool that creates a drawing.
+10. API-25: clone elements with remapped ids, bindings and groups.
+
+## Deferred, with reasons
+
+- Per-drawing options stored as attribute blocks (SET-102): needs a decision on the Roam attribute layout first. SET-11, SET-82, VIEWB-57 and NEW-20 wait on it.
+- Mind map growth modes and the layout dialog (SCR-20, SCR-21, SCR-22, REL-06): the mind map core is being changed in other work.
+- PDF export (CMD-120, EXT-10; SET-83, EXT-09, NEW-41 and REL-15 stay Partial).
+- Pen mode on open (SET-40), and toolbar pins for packs (SCR-05, CMD-133 to CMD-135).
+- Link variants for group, frame and area (CMD-054 to CMD-058).
+- URL drop gesture (VIEW-14), favicon and embed link cards (VIEW-17): they need a network fetch.
+- Pressure and easing options for pens (SET-45, FORK-29): the bundled Excalidraw does not expose them. It ignores stroke style and roughness on freehand strokes.
+
+Other `Not yet` clusters of five or more rows:
+
+- Embeddable and web-embed actions: CMD-094 to CMD-099 and CMD-103 to CMD-106 (10 rows).
+- Drawing embed viewer, toolbar and size: VIEWB-6, VIEWB-13, VIEWB-18, VIEWB-19, VIEWB-22, VIEWB-24, VIEWB-25, VIEW-32, VIEW-33, VIEW-47 (10 rows).
+- Small settings: SET-19, SET-20, SET-25, SET-33, SET-34, SET-35, SET-38, SET-50, SET-54, SET-59, SET-62, SET-63, SET-64, SET-66, SET-73 (15 rows).
+- Agent tool gaps: CLI-02, CLI-04, CLI-08, CLI-10, CLI-17, CLI-18, CLI-22, CLI-29, CLI-30, CLI-34, CLI-36, CLI-39, CLI-41 to CLI-46 (18 rows).
+- Script API gaps: API-02, API-03, API-07, API-25 to API-27, API-29, API-33, API-34, API-41, API-45 to API-47, API-58 to API-60, API-65, API-66, API-70 (19 rows).
+- Visual Resource Manager and side panel: CMD-080, CMD-081, NEW-05 to NEW-08, SCR-12, API-77 (8 rows).
+- Large script ports: SCR-61, SCR-62, SCR-63, SCR-70, SCR-130, SCR-131, SCR-136 (7 rows).
+- Canvas behaviours: FORK-04, FORK-15, FORK-20, FORK-21, FORK-23, FORK-40 (6 rows).
+- Back-of-note cards and text to file: CMD-086 to CMD-090 (5 rows).
+- Markdown images: CMD-082, CMD-083, CMD-084, VIEW-24, VIEWB-46 (5 rows).
+- Drawing thumbnail frame: CMD-052, SET-11, NEW-20, VIEWB-26, VIEWB-27 (5 rows).

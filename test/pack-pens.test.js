@@ -7,12 +7,12 @@ import * as pens from "../src/packs/pens.js";
 const stroke = (id, extra = {}) => ({ ...baseElement(id, "freedraw", 0, 0, 10, 10), points: [[0, 0], [10, 10]], ...extra });
 
 function setup({ editor = true, selection = [], state = {}, answers = [], storage = memoryStorage() } = {}) {
-  const log = { toasts: [], writes: [], states: [], tools: [], timers: [] };
+  const log = { toasts: [], writes: [], states: [], tools: [], timers: [], scheduled: 0 };
   const app = { state: { ...state }, setActiveTool: (t) => log.tools.push(t) };
   const listeners = [];
   const queue = [...answers];
   const env = {
-    win: { localStorage: null, setTimeout: (fn) => { log.timers.push(fn); return log.timers.length; }, clearTimeout: () => {} },
+    win: { localStorage: null, setTimeout: (fn) => { log.scheduled += 1; log.timers.push(fn); return log.timers.length; }, clearTimeout: () => {} },
     doc: {},
     editor: () => (editor ? { app, drawingUid: "uid000001" } : null),
     listen: (_t, type, handler) => { listeners.push({ type, handler }); return () => { listeners.splice(listeners.findIndex((l) => l.handler === handler), 1); }; },
@@ -237,4 +237,15 @@ test("a pen run with no stash support in state still works", () => {
   t.app.state = { activeTool: { type: "selection" } };
   t.fire("pointerup");
   assert.deepEqual(t.log.states.at(-1), {});
+});
+
+test("with no stash, keyup and pointerup schedule no timer", () => {
+  const t = setup({ state: ink });
+  t.fire("keyup");
+  t.fire("pointerup");
+  assert.equal(t.log.scheduled, 0);
+  assert.deepEqual(t.log.states, []);
+  t.rows.fine.run({});
+  t.fire("keyup");
+  assert.equal(t.log.scheduled, 1);
 });
