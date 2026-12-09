@@ -92,6 +92,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   if (!clipboard) throw new Error("[plexus] clipboard unavailable");
   const prevIds = { ...(app.state?.selectedElementIds || {}) };
   const prevGroups = { ...(app.state?.selectedGroupIds || {}) };
+  const prevMode = { theme: app.state?.theme, viewModeEnabled: app.state?.viewModeEnabled, zenModeEnabled: app.state?.zenModeEnabled };
   const origWriteText = clipboard.writeText;
   const origWrite = clipboard.write;
   let timer = null;
@@ -157,7 +158,12 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
     clipboard.writeText = origWriteText;
     clipboard.write = origWrite;
     try {
-      app.updateScene({ appState: { selectedElementIds: prevIds, selectedGroupIds: prevGroups, toast: null } });
+      // copyAsSvg's result handler resets theme, view mode and zen mode; put back what changed.
+      const restore = { selectedElementIds: prevIds, selectedGroupIds: prevGroups, toast: null };
+      for (const key of Object.keys(prevMode)) {
+        if (prevMode[key] !== undefined && app.state?.[key] !== prevMode[key]) restore[key] = prevMode[key];
+      }
+      app.updateScene({ appState: restore });
     } catch (error) {
       console.warn("[plexus] could not restore selection", error);
     }

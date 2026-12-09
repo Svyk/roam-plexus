@@ -296,3 +296,66 @@ test("activeEditor ignores an editor rendered inside the outline dock", () => {
   const el = { "__reactFiber$q": { stateNode: app }, closest: (s) => (s === ".plexus-dock" ? {} : null) };
   assert.equal(activeEditor({ querySelector: () => el }), null);
 });
+
+function makeExcalidrawLikeApp({ state, silent = false } = {}) {
+  const app = {
+    state: { selectedElementIds: { keep: true }, selectedGroupIds: {}, ...state },
+    updates: [],
+    updateScene(u) { this.updates.push(u); Object.assign(this.state, u.appState); },
+    actionManager: {
+      updater(result) {
+        if (result && typeof result.then === "function") {
+          result.then((r) => {
+            if (!r || !r.appState) return;
+            Object.assign(app.state, r.appState, {
+              theme: r.appState.theme || "light",
+              viewModeEnabled: r.appState.viewModeEnabled || false,
+              zenModeEnabled: r.appState.zenModeEnabled || false,
+            });
+          });
+        }
+      },
+      actions: { copyAsSvg: { name: "copyAsSvg" } },
+      executeAction() {
+        const p = (async () => {
+          if (!silent) await app.clipboard.writeText("<svg>x</svg>");
+          return { appState: { toast: { message: "copied" } } };
+        })();
+        this.updater(p);
+      },
+    },
+  };
+  return app;
+}
+
+test("SVG capture keeps theme, view mode and zen mode that the action result resets", async () => {
+  const app = makeExcalidrawLikeApp({ state: { theme: "dark", viewModeEnabled: true, zenModeEnabled: true } });
+  const clipboard = makeClipboard();
+  app.clipboard = clipboard;
+  const svg = await captureSelectionSvg(app, ["a"], { clipboard, raf: (cb) => cb(), timeoutMs: 200 });
+  assert.equal(svg, "<svg>x</svg>");
+  assert.equal(app.state.theme, "dark");
+  assert.equal(app.state.viewModeEnabled, true);
+  assert.equal(app.state.zenModeEnabled, true);
+  assert.deepEqual(app.state.selectedElementIds, { keep: true });
+  assert.equal(app.state.toast, null);
+});
+
+test("SVG capture on a light canvas writes no theme, view mode or zen keys", async () => {
+  const app = makeExcalidrawLikeApp({ state: { theme: "light", viewModeEnabled: false, zenModeEnabled: false } });
+  const clipboard = makeClipboard();
+  app.clipboard = clipboard;
+  await captureSelectionSvg(app, ["a"], { clipboard, raf: (cb) => cb(), timeoutMs: 200 });
+  const last = app.updates.at(-1).appState;
+  for (const key of ["theme", "viewModeEnabled", "zenModeEnabled"]) assert.equal(key in last, false);
+});
+
+test("SVG capture that times out still restores theme, view mode and zen mode", async () => {
+  const app = makeExcalidrawLikeApp({ state: { theme: "dark", viewModeEnabled: true, zenModeEnabled: true }, silent: true });
+  const clipboard = makeClipboard();
+  app.clipboard = clipboard;
+  await assert.rejects(captureSelectionSvg(app, ["a"], { clipboard, raf: (cb) => cb(), timeoutMs: 20, graceMs: 0 }), /no SVG/);
+  assert.equal(app.state.theme, "dark");
+  assert.equal(app.state.viewModeEnabled, true);
+  assert.equal(app.state.zenModeEnabled, true);
+});
