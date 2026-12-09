@@ -1,0 +1,318 @@
+// Printing: one dialog for frames, the selection or the whole drawing (paper, orientation, margin, fit, tiling, handouts,
+// page ranges), and a "Printable layout" that lays page-sized frames over the content. The browser's print dialog does the
+// printing, and "Save as PDF" there gives the PDF. Pure logic lives in src/model/print-tools.js.
+import { baseElement } from "../model/embeds.js";
+import { commonBounds } from "../model/scene.js";
+import { liveFrames, unitIds } from "../model/frame-tools.js";
+import { orderFrames, presentFrames } from "../model/slides.js";
+import {
+  buildSheetsHtml, defaultChoice, describePlan, layoutFrames, maxMmByItem, nextPageNumber, notesLines, notesRegionFor, planPrint,
+  previewPages, printFields, readPrintChoice, renderScale, SLIDE_MM,
+} from "../model/print-tools.js";
+import { printPages } from "../view/print.js";
+import { openPrintDialog } from "../view/print-dialog.js";
+
+export const id = "print";
+export const group = "Print";
+
+const MAX_IMAGES = 100;
+const PAD = 10;
+const last = new Map();
+let dialog = null;
+let job = null;
+
+export function commands(env) {
+  const settingsChoice = () => {
+    const s = env.settings?.() ?? {};
+    const paper = String(s.printSize ?? "letter").toLowerCase();
+    const margin = Number(s.printMargin);
+    const base = { margin: Number.isFinite(margin) ? Math.min(50, Math.max(0, margin)) : 10 };
+    if (paper === "16:9") return { ...base, paper: "custom", customW: SLIDE_MM[0], customH: SLIDE_MM[1] };
+    return { ...base, paper: ["a4", "letter"].includes(paper) ? paper : "letter" };
+  };
+
+  const scene = (ed) => env.plexus?.()?.scene?.(ed.drawingUid) ?? null;
+
+  // What can be printed, built once per command run. Items are in scene pixels; ids are what the export takes.
+  const sources = (ed) => {
+    const live = env.live(ed.app);
+    const all = env.all(ed.app);
+    const frames = orderFrames(live);
+    const kept = presentFrames(live);
+    const byFrame = new Map();
+    const frameOf = new Map();
+    for (const el of live) {
+      if (!el.frameId || el.id === el.frameId) continue;
+      frameOf.set(el.id, el.frameId);
+      if (!byFrame.has(el.frameId)) byFrame.set(el.frameId, []);
+      byFrame.get(el.frameId).push(el.id);
+    }
+    for (const el of live) {
+      if (el.type === "text" && el.containerId && !el.frameId && frameOf.has(el.containerId)) byFrame.get(frameOf.get(el.containerId)).push(el.id);
+    }
+    const frameItems = (list) => list.map((f, i) => ({ key: f.id, name: String(f.name ?? "").trim() || `Frame ${i + 1}`, w: f.width, h: f.height, ids: [f.id, ...(byFrame.get(f.id) ?? [])], pad: 0, frameId: f.id }));
+    const group = (els, pad) => {
+      const b = commonBounds(els);
+      if (!b) return [];
+      const ids = new Set(els.map((e) => e.id));
+      for (const f of els) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
+      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: [...ids], pad }];
+    };
+    const picked = env.selected(ed.app, { groups: true }).filter((el) => !el.isDeleted);
+    const cache = new Map();
+    return {
+      hasFrames: frames.length > 0,
+      hasSelection: picked.length > 0,
+      items: (what, skipped) => {
+        const key = what === "frames" ? `frames${skipped ? "-kept" : ""}` : what;
+        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems(skipped ? kept : frames) : group(what === "selection" ? picked : live, PAD));
+        return cache.get(key);
+      },
+    };
+  };
+
+  const notesFor = (ed, frameIds) => {
+    const out = new Map();
+    const host = env.host;
+    if (!host?.regionsOf || !host.pullEmbedContent) return out;
+    try {
+      const regions = host.regionsOf(ed.drawingUid) ?? [];
+      const kids = (r) => host.pullBlock?.(r.uid)?.children?.length ?? 0;
+      frameIds.forEach((frameId, i) => {
+        const region = notesRegionFor(regions, frameId, kids);
+        if (!region) return;
+        const content = host.pullEmbedContent(`((${region.uid}))`);
+        const lines = notesLines(content?.children ?? []);
+        if (lines.length) out.set(i, lines);
+      });
+    } catch (error) { console.warn("[plexus] print notes failed", error); }
+    return out;
+  };
+
+  const choiceFrom = (values, ctx) => {
+    const read = readPrintChoice(values, last.get("choice") ?? {});
+    if (read.error) return read;
+    if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
+    if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
+    return read;
+  };
+
+  const resolveTheme = (choice, ed) => (choice.theme === "shown" ? (ed.app?.state?.theme === "dark" ? "dark" : "light") : choice.theme);
+
+  // Renders what the plan needs, builds the sheet and hands it to the browser. Returns { pages, summary }.
+  async function run(ed, ctx, choice) {
+    const items = ctx.items(choice.what, choice.skipped);
+    const plan = planPrint(items, choice);
+    if (!plan.ok) { env.toast(plan.error); return null; }
+    if (!plan.total) { env.toast(choice.what === "frames" ? "No frames to print" : "Nothing to print"); return null; }
+    const summary = describePlan(plan);
+    if (env.scripted?.()) {
+      env.toast(`Would print ${summary}`);
+      return { pages: plan.count, total: plan.total, summary, grid: plan.grid, items: items.length };
+    }
+    let shown = plan.shown;
+    const order = [...plan.used].sort((a, b) => a - b);
+    let allowed = new Set(order);
+    if (order.length > MAX_IMAGES) {
+      allowed = new Set(order.slice(0, MAX_IMAGES));
+      shown = shown.filter((p) => p.cells.every((cell) => allowed.has(cell.item)));
+      env.toast(`Printing the first ${MAX_IMAGES} of ${order.length} items. Use a page range for the rest.`);
+    }
+    if (!shown.length) return null;
+    const api = scene(ed);
+    if (!api?.exportPng) { env.toast("Printing is not available here", { kind: "error" }); return null; }
+    env.toast(`Preparing ${summary}…`);
+    const win = env.win;
+    const urls = new Map();
+    const revoke = () => {
+      for (const url of urls.values()) { try { win.URL.revokeObjectURL(url); } catch { /* already gone */ } }
+      urls.clear();
+    };
+    const mine = { dispose: () => { revoke(); active?.dispose?.(); } };
+    let active = null;
+    job?.dispose();
+    job = mine;
+    try {
+      const sizes = maxMmByItem(shown);
+      const theme = resolveTheme(choice, ed);
+      let failed = 0;
+      for (const i of [...allowed].filter((n) => sizes.has(n))) {
+        if (job !== mine) return null;
+        const item = items[i];
+        const opts = { scale: renderScale(item, sizes.get(i)), theme, padding: item.pad };
+        if (choice.background === "white") opts.background = "#ffffff";
+        try {
+          const blob = await api.exportPng(item.ids, opts);
+          const url = blob ? win.URL.createObjectURL(blob) : null;
+          if (url) urls.set(i, url); else failed += 1;
+        } catch (error) { console.warn("[plexus] print render failed", error); failed += 1; }
+      }
+      if (job !== mine) return null;
+      const printable = shown.filter((p) => p.cells.every((cell) => urls.has(cell.item)));
+      if (!printable.length) { env.toast("Could not render the pages", { kind: "error" }); return null; }
+      if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
+      const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
+      const names = new Map(items.map((it, i) => [i, it.name]));
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" ? "Frames" : "Drawing", texts, names });
+      active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
+      await active.done;
+      return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
+    } catch (error) {
+      console.warn("[plexus] print failed", error);
+      env.toast("Could not print", { kind: "error" });
+      return null;
+    } finally {
+      revoke();
+      if (job === mine) job = null;
+    }
+  }
+
+  async function ask(ed, ctx, preset) {
+    const prev = last.get("choice") ?? {};
+    const initial = {
+      ...defaultChoice(), ...settingsChoice(), ...prev, ...preset,
+      what: ctx.hasSelection ? "selection" : ctx.hasFrames ? "frames" : "drawing",
+      range: "",
+    };
+    if (preset?.what) initial.what = preset.what;
+    if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
+    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames });
+    if (env.scripted?.()) {
+      const values = await env.form({ title: "Print or save as PDF", submitLabel: "Print", fields });
+      if (!values) return null;
+      const read = choiceFrom(values, ctx);
+      if (read.error) { env.toast(read.error); return null; }
+      last.set("choice", { ...read.choice, range: "" });
+      return read.choice;
+    }
+    const thumbs = new Map();
+    const thumb = async (item) => {
+      const choice = thumbs.get("choice");
+      const list = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false);
+      const it = list[item];
+      const api = scene(ed);
+      if (!it || !api?.exportSvg) return null;
+      const svg = await api.exportSvg(it.ids, { padding: it.pad });
+      return typeof svg === "string" && svg ? new env.win.Blob([svg], { type: "image/svg+xml" }) : null;
+    };
+    return new Promise((resolve) => {
+      let result = null;
+      dialog?.close();
+      const handle = openPrintDialog({
+        doc: env.doc, fields, submitLabel: "Print", thumb,
+        plan: (values) => {
+          const read = choiceFrom(values, ctx);
+          if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
+          thumbs.set("choice", read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
+        },
+        onSubmit: (values) => {
+          const read = choiceFrom(values, ctx);
+          if (read.error) throw new Error(read.error);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          if (!plan.ok) throw new Error(plan.error);
+          if (!plan.total) throw new Error(read.choice.what === "frames" ? "No frames to print" : "Nothing to print");
+          result = read.choice;
+        },
+        onClose: () => { if (dialog === handle) dialog = null; resolve(result); },
+      });
+      dialog = handle;
+      if (!handle) resolve(null);
+    });
+  }
+
+  const open = (preset, noneText) => async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const ctx = sources(ed);
+    if (!ctx.hasFrames && !ctx.hasSelection && !env.live(ed.app).length) return env.toast(noneText ?? "Nothing to print");
+    if (preset?.layout && !ctx.hasFrames) return env.toast("No frames in this drawing");
+    const choice = await ask(ed, ctx, preset);
+    if (!choice) return;
+    last.set("choice", { ...choice, range: "" });
+    return run(ed, ctx, choice);
+  };
+
+  const layout = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const picked = env.selected(ed.app, { groups: true, boundText: false }).filter((el) => !el.isDeleted);
+    const live = env.live(ed.app);
+    const covered = picked.length ? picked : live;
+    if (!covered.length) return env.toast("Nothing to cover");
+    const prev = last.get("layout") ?? {};
+    const values = await env.form({
+      title: "Printable layout",
+      submitLabel: "Add pages",
+      fields: [
+        { key: "paper", type: "select", label: "Paper", value: prev.paper ?? settingsChoice().paper ?? "a4", options: [
+          { value: "a4", label: "A4" }, { value: "a3", label: "A3" }, { value: "letter", label: "Letter" }, { value: "legal", label: "Legal" },
+        ] },
+        { key: "orientation", type: "select", label: "Orientation", value: prev.orientation ?? "portrait", options: [{ value: "portrait", label: "Portrait" }, { value: "landscape", label: "Landscape" }] },
+        { key: "overlap", type: "number", label: "Overlap (mm)", value: prev.overlap ?? 0, min: 0, max: 50, step: 1 },
+        { key: "prefix", type: "text", label: "Page names", value: prev.prefix ?? "Page" },
+      ],
+    });
+    if (!values) return;
+    const paper = ["a4", "a3", "letter", "legal"].includes(String(values.paper)) ? String(values.paper) : "a4";
+    const orientation = values.orientation === "landscape" ? "landscape" : "portrait";
+    const overlap = Number(values.overlap);
+    if (!Number.isFinite(overlap) || overlap < 0 || overlap > 50) return env.toast("Overlap must be a number from 0 to 50");
+    const prefix = String(values.prefix ?? "").trim().slice(0, 60) || "Page";
+    last.set("layout", { paper, orientation, overlap, prefix });
+    const bounds = commonBounds(covered);
+    const plan = layoutFrames(bounds, { paper, orientation, overlap });
+    if (plan.error) return env.toast(plan.error);
+    const start = nextPageNumber(liveFrames(live).map((f) => f.name), prefix);
+    const made = plan.frames.map((f, i) => ({
+      ...baseElement(String(env.newId()), "frame", f.x, f.y, f.width, f.height),
+      name: `${prefix} ${start + i}`,
+    }));
+    env.insert(ed, "Printable layout", made, { select: true });
+    if (made.length > 1) env.toast(`Added ${plan.cols} × ${plan.rows} pages`);
+  };
+
+  return [
+    {
+      id: "print",
+      label: "Print or save as PDF…",
+      keywords: ["pdf", "paper", "pages", "tile", "a4", "letter", "margin", "frames", "slides"],
+      when: "any",
+      hint: "Opens the print dialog for frames or the drawing",
+      run: open(null),
+    },
+    {
+      id: "handouts",
+      label: "Print handouts…",
+      keywords: ["notes", "slides per page", "pdf", "speaker", "frames"],
+      when: "any",
+      hint: "Several slides per page, with notes if you want",
+      run: open({ what: "frames", layout: "4" }),
+    },
+    {
+      id: "layout",
+      label: "Printable layout…",
+      keywords: ["pages", "frames", "paper", "tile", "grid", "a4", "wizard"],
+      when: "any",
+      hint: "Adds page-sized frames over your content",
+      run: layout,
+    },
+  ];
+}
+
+// Forgets the answers kept for the session (tests, or a fresh start).
+export function forgetAnswers() {
+  last.clear();
+}
+
+export function setup(env) {
+  const off = env.onEditorClose?.(() => { dialog?.close(); });
+  return () => {
+    try { off?.(); } catch { /* already gone */ }
+    dialog?.close();
+    dialog = null;
+    job?.dispose();
+    job = null;
+  };
+}

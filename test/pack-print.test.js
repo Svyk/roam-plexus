@@ -1,0 +1,293 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { baseElement } from "../src/model/embeds.js";
+import * as print from "../src/packs/print.js";
+import { makeDom } from "./viewer-dom.js";
+
+const frame = (id, x, y, w = 160, h = 90, extra = {}) => ({ ...baseElement(id, "frame", x, y, w, h), name: id, ...extra });
+const rect = (id, x, y, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 40, 30), ...extra });
+const deck = () => [frame("a", 0, 0), frame("b", 300, 0), frame("c", 600, 0), rect("r1", 10, 10, { frameId: "a" }), rect("r2", 310, 10, { frameId: "b" })];
+
+function setup({ elements = deck(), selection = [], editor = true, answers = [], scripted = false, host, exportFails = false, settings = {} } = {}) {
+  print.forgetAnswers();
+  const state = { elements: [...elements], selection: [...selection], toasts: [], writes: [], inserts: [], png: [], svg: [], printed: [], urls: [], revoked: [], forms: [] };
+  const { doc, win } = makeDom();
+  const iframe = doc.createElement("iframe");
+  const written = [];
+  iframe.contentWindow = { focus() {}, print() { state.printed.push(written.at(-1)); }, addEventListener() {}, removeEventListener() {} };
+  iframe.contentDocument = { open() {}, write(h) { written.push(h); }, close() {}, images: [] };
+  const realCreate = doc.createElement;
+  doc.createElement = (tag) => (tag === "iframe" ? iframe : realCreate(tag));
+  win.Blob = class { constructor(parts, opts) { this.parts = parts; this.opts = opts; } };
+  let n = 0;
+  win.URL = { createObjectURL: () => { const u = `blob:p${++n}`; state.urls.push(u); return u; }, revokeObjectURL: (u) => state.revoked.push(u) };
+  const ed = { app: { state: { theme: "light" } }, drawingUid: "uid000001" };
+  const queue = [...answers];
+  let ids = 0;
+  const env = {
+    doc, win, host, settings: () => settings,
+    editor: () => (editor ? ed : null),
+    need: () => (editor ? ed : null),
+    all: () => state.elements,
+    live: () => state.elements.filter((e) => !e.isDeleted),
+    selectedIds: () => state.selection,
+    selected: (_app, { boundText = true } = {}) => {
+      const set = new Set(state.selection);
+      return state.elements.filter((e) => !e.isDeleted && set.has(e.id) && (boundText || !e.containerId));
+    },
+    toast: (m) => state.toasts.push(m),
+    form: async (spec) => { state.forms.push(spec); const a = queue.shift(); return a == null ? null : { ...Object.fromEntries(spec.fields.map((f) => [f.key, f.value])), ...a }; },
+    insert: (_ed, label, els, opts) => { state.inserts.push({ label, els, opts }); state.elements = [...state.elements, ...els]; return true; },
+    apply: (_ed, label, next) => { state.writes.push(label); state.elements = next(state.elements); return true; },
+    scripted: () => scripted,
+    newId: () => `new${++ids}`,
+    onEditorClose: () => () => {},
+    plexus: () => ({
+      scene: () => ({
+        exportPng: async (idsIn, opts) => { state.png.push({ ids: idsIn, opts }); if (exportFails) return null; return new win.Blob(["png"], { type: "image/png" }); },
+        exportSvg: async (idsIn) => { state.svg.push(idsIn); return "<svg/>"; },
+      }),
+    }),
+  };
+  return { env, state, ed, rows: () => print.commands(env), cmd: (id) => print.commands(env).find((r) => r.id === id), written };
+}
+
+test("exports id, group and setup; labels are plain, unique, with a when and a short hint", () => {
+  assert.equal(print.id, "print");
+  assert.equal(print.group, "Print");
+  assert.equal(typeof print.setup, "function");
+  const rows = setup().rows();
+  assert.deepEqual(rows.map((r) => r.id), ["print", "handouts", "layout"]);
+  assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
+  for (const r of rows) {
+    assert.ok(r.label && typeof r.run === "function");
+    assert.equal(r.when, "any");
+    assert.ok(r.hint && r.hint.length <= 60, r.id);
+    assert.doesNotMatch(r.label, /vault|note |file|pane|tab\b/i);
+  }
+});
+
+test("no editor: nothing happens", async () => {
+  for (const id of ["print", "handouts", "layout"]) {
+    const t = setup({ editor: false });
+    await t.cmd(id).run({});
+    assert.equal(t.state.png.length + t.state.inserts.length + t.state.printed.length, 0);
+  }
+});
+
+test("an empty drawing toasts instead of opening a dialog", async () => {
+  const t = setup({ elements: [], scripted: true });
+  await t.env.runScripted?.(() => 0);
+  await t.cmd("print").run({});
+  assert.deepEqual(t.state.toasts, ["Nothing to print"]);
+  assert.equal(t.state.forms.length, 0);
+  const h = setup({ elements: [rect("r", 0, 0)], scripted: true, answers: [{}] });
+  await h.cmd("handouts").run({});
+  assert.deepEqual(h.state.toasts, ["No frames in this drawing"]);
+});
+
+test("scripted print returns the page plan and never prints or renders", async () => {
+  const t = setup({ scripted: true, answers: [{ paper: "a4", range: "2-3" }] });
+  const out = await t.cmd("print").run({});
+  assert.equal(out.pages, 2);
+  assert.equal(out.total, 3);
+  assert.equal(out.summary, "2 of 3 pages");
+  assert.equal(t.state.png.length, 0);
+  assert.equal(t.state.printed.length, 0);
+  assert.match(t.state.toasts.at(-1), /Would print 2 of 3 pages/);
+  const spec = t.state.forms[0];
+  assert.ok(spec.fields.some((f) => f.key === "range"));
+  assert.equal(spec.fields.find((f) => f.key === "what").value, "frames");
+});
+
+test("scripted answers: defaults work with an empty answer; a bad number toasts and prints nothing", async () => {
+  const ok = setup({ scripted: true, answers: [{}] });
+  const out = await ok.cmd("print").run({});
+  assert.equal(out.total, 3);
+  const bad = setup({ scripted: true, answers: [{ margin: "x" }] });
+  assert.equal(await bad.cmd("print").run({}), undefined);
+  assert.deepEqual(bad.state.toasts, ["Margin must be a number from 0 to 50"]);
+  const range = setup({ scripted: true, answers: [{ range: "nope" }] });
+  await range.cmd("print").run({});
+  assert.match(range.state.toasts[0], /not a page/);
+});
+
+test("scripted: the selection is offered when there is one and used when asked for", async () => {
+  const t = setup({ scripted: true, selection: ["r1"], answers: [{}] });
+  const out = await t.cmd("print").run({});
+  assert.equal(t.state.forms[0].fields.find((f) => f.key === "what").value, "selection");
+  assert.equal(out.items, 1);
+  const none = setup({ scripted: true, answers: [{ what: "selection" }] });
+  await none.cmd("print").run({});
+  assert.deepEqual(none.state.toasts, ["Select something first"]);
+});
+
+test("scripted: the whole drawing as one item, tiled at actual size", async () => {
+  const wide = [rect("a", 0, 0), rect("b", 4000, 2400)];
+  const t = setup({ elements: wide, scripted: true, answers: [{ what: "drawing", fit: "actual", orientation: "landscape" }] });
+  const out = await t.cmd("print").run({});
+  assert.ok(out.grid.cols >= 3 && out.grid.rows >= 2);
+  assert.match(out.summary, /×/);
+});
+
+test("scripted handouts: layout 4 is the default, 3 frames on one page", async () => {
+  const t = setup({ scripted: true, answers: [{}] });
+  const out = await t.cmd("handouts").run({});
+  assert.equal(t.state.forms[0].fields.find((f) => f.key === "layout").value, "4");
+  assert.equal(out.total, 1);
+  const six = setup({ elements: Array.from({ length: 13 }, (_, i) => frame(`f${i}`, i * 200, 0)), scripted: true, answers: [{ layout: "6" }] });
+  assert.equal((await six.cmd("handouts").run({})).total, 3);
+});
+
+test("settings supply the paper and the margin", async () => {
+  const t = setup({ scripted: true, answers: [{}], settings: { printSize: "a4", printMargin: "15" } });
+  await t.cmd("print").run({});
+  const fields = t.state.forms[0].fields;
+  assert.equal(fields.find((f) => f.key === "paper").value, "a4");
+  assert.equal(fields.find((f) => f.key === "margin").value, 15);
+  const slide = setup({ scripted: true, answers: [{}], settings: { printSize: "16:9" } });
+  await slide.cmd("print").run({});
+  assert.equal(slide.state.forms[0].fields.find((f) => f.key === "paper").value, "custom");
+});
+
+test("the last answers are offered next time, but not the page range", async () => {
+  const t = setup({ scripted: true, answers: [{ paper: "a3", margin: 5, range: "1" }, {}] });
+  await t.cmd("print").run({});
+  await t.cmd("print").run({});
+  const second = t.state.forms[1].fields;
+  assert.equal(second.find((f) => f.key === "paper").value, "a3");
+  assert.equal(second.find((f) => f.key === "margin").value, 5);
+  assert.equal(second.find((f) => f.key === "range").value, "");
+});
+
+test("the print dialog opens, shows the count, and Print renders each frame once and prints", async () => {
+  const t = setup();
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  assert.ok(dialogNode, "dialog is in the page");
+  const count = dialogNode.querySelector("div.plexus-print-count");
+  assert.equal(count.textContent, "3 pages");
+  const button = dialogNode.querySelector("button.plexus-toolbar-button");
+  for (const fn of button.listeners.click) fn({ stopPropagation() {} });
+  const out = await run;
+  assert.equal(out.pages, 3);
+  assert.equal(t.state.png.length, 3);
+  assert.deepEqual(t.state.png[0].ids.sort(), ["a", "r1"]);
+  assert.equal(t.state.png[0].opts.theme, "light");
+  assert.equal(t.state.png[0].opts.padding, 0);
+  assert.ok(t.state.png[0].opts.scale >= 1 && t.state.png[0].opts.scale <= 4);
+  assert.equal(t.state.printed.length, 1);
+  assert.equal((t.written[0].match(/<img /g) || []).length, 3);
+  assert.ok(t.state.urls.length >= 3);
+  assert.deepEqual([...t.state.revoked].sort(), [...t.state.urls].sort());
+  assert.equal(t.env.doc.body.querySelector("div.plexus-print-dialog"), null);
+});
+
+test("Escape closes the dialog and nothing is rendered or printed", async () => {
+  const t = setup();
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  for (const fn of dialogNode.listeners.keydown) fn({ key: "Escape", target: dialogNode, stopPropagation() {}, preventDefault() {} });
+  assert.equal(await run, undefined);
+  assert.equal(t.state.png.length, 0);
+  assert.equal(t.state.printed.length, 0);
+});
+
+test("a render failure on every item prints nothing and says so", async () => {
+  const t = setup({ exportFails: true });
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  for (const fn of dialogNode.querySelector("button.plexus-toolbar-button").listeners.click) fn({ stopPropagation() {} });
+  assert.equal(await run, null);
+  assert.ok(t.state.toasts.includes("Could not render the pages"));
+  assert.equal(t.state.printed.length, 0);
+  assert.deepEqual([...t.state.revoked].sort(), [...t.state.urls].sort());
+});
+
+test("notes come from the frame's region block and print beside the slide", async () => {
+  const region = { uid: "reg000001", region: { supported: true, kind: "cframe", frameId: "a" } };
+  const host = {
+    regionsOf: () => [region],
+    pullBlock: () => ({ children: [{ uid: "n1" }] }),
+    pullEmbedContent: (ref) => (ref === "((reg000001))" ? { children: [{ string: "Say **hello** to [[everyone]]", children: [] }] } : null),
+  };
+  const t = setup({ host });
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  const selects = dialogNode.children[1].children;
+  const notesRow = selects.find((row) => row.children[0]?.textContent === "Slide notes");
+  const select = notesRow.children[1];
+  select.value = "beside";
+  for (const fn of select.listeners.change ?? []) fn({ stopPropagation() {} });
+  for (const fn of dialogNode.querySelector("button.plexus-toolbar-button").listeners.click) fn({ stopPropagation() {} });
+  await run;
+  assert.match(t.written[0], /Say hello to everyone/);
+  assert.equal(t.state.printed.length, 1);
+});
+
+test("printable layout: adds page-sized frames over the selection in one write and selects them", async () => {
+  const content = [rect("a", 0, 0), rect("b", 3000, 500)];
+  const t = setup({ elements: content, selection: ["a", "b"], answers: [{ paper: "a4", orientation: "landscape", overlap: 0 }] });
+  await t.cmd("layout").run({});
+  assert.equal(t.state.inserts.length, 1);
+  const { els, opts, label } = t.state.inserts[0];
+  assert.equal(label, "Printable layout");
+  assert.equal(opts.select, true);
+  assert.ok(els.length >= 3);
+  assert.ok(els.every((e) => e.type === "frame"));
+  assert.deepEqual(els.slice(0, 3).map((e) => e.name), ["Page 1", "Page 2", "Page 3"]);
+  assert.equal(new Set(els.map((e) => e.id)).size, els.length);
+  assert.ok(els.every((e) => Object.values({ x: e.x, y: e.y, w: e.width, h: e.height }).every(Number.isFinite)));
+  assert.match(t.state.toasts.at(-1), /Added \d+ × \d+ pages/);
+  assert.equal(content[0].x, 0);
+});
+
+test("printable layout continues the page numbers and leaves existing frames alone", async () => {
+  const els = [frame("old", 0, 0, 100, 100, { name: "Page 4" }), rect("r", 0, 0)];
+  const t = setup({ elements: els, answers: [{}] });
+  await t.cmd("layout").run({});
+  assert.equal(t.state.inserts[0].els[0].name, "Page 5");
+  assert.equal(t.state.elements.find((e) => e.id === "old").x, 0);
+});
+
+test("printable layout: nothing to cover, cancelled form, bad overlap, too many pages", async () => {
+  const empty = setup({ elements: [], answers: [{}] });
+  await empty.cmd("layout").run({});
+  assert.deepEqual(empty.state.toasts, ["Nothing to cover"]);
+  const cancel = setup({ elements: [rect("r", 0, 0)], answers: [] });
+  await cancel.cmd("layout").run({});
+  assert.equal(cancel.state.inserts.length, 0);
+  const bad = setup({ elements: [rect("r", 0, 0)], answers: [{ overlap: 999 }] });
+  await bad.cmd("layout").run({});
+  assert.equal(bad.state.inserts.length, 0);
+  assert.match(bad.state.toasts[0], /Overlap/);
+  const huge = setup({ elements: [rect("r", 0, 0), rect("s", 1e7, 1e7)], answers: [{}] });
+  await huge.cmd("layout").run({});
+  assert.equal(huge.state.inserts.length, 0);
+  assert.match(huge.state.toasts[0], /pages/);
+});
+
+test("setup returns a cleanup that closes the dialog", async () => {
+  const t = setup();
+  const off = print.setup(t.env);
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(t.env.doc.body.querySelector("div.plexus-print-dialog"));
+  off();
+  assert.equal(await run, undefined);
+  assert.equal(t.env.doc.body.querySelector("div.plexus-print-dialog"), null);
+});
+
+test("500 frames: the page count for the dialog is planned quickly", async () => {
+  const many = Array.from({ length: 500 }, (_, i) => frame(`f${i}`, (i % 25) * 200, Math.floor(i / 25) * 120));
+  const t = setup({ elements: many, scripted: true, answers: [{ layout: "6" }] });
+  const start = performance.now();
+  const out = await t.cmd("handouts").run({});
+  assert.equal(out.total, 84);
+  assert.ok(performance.now() - start < 500);
+});

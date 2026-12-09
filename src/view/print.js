@@ -45,10 +45,10 @@ export function buildPrintDocument({ drawing = "", pages = [], size = "letter", 
   return `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(`${drawing} frames`)}</title><style>\n${css}\n</style></head><body>\n${body}\n</body></html>`;
 }
 
-// Prints the pages from a hidden same-origin iframe. Resolves {printed: true} after print() returns or afterprint;
+// Prints the pages from a hidden same-origin iframe. `html` (a finished sheet document) replaces the built-in page layout. Resolves {printed: true} after print() returns or afterprint;
 // rejects (and never prints) when an image fails to load. dispose() removes everything and settles done.
 export function printPages({
-  doc, drawing = "", pages = [], size, margin, print,
+  doc, drawing = "", pages = [], size, margin, print, html,
   setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id),
   readyMs = READY_MS, fallbackMs = FALLBACK_MS,
 } = {}) {
@@ -93,7 +93,7 @@ export function printPages({
     const idoc = iframe.contentDocument ?? win?.document;
     if (!idoc) throw new Error("print frame unavailable");
     idoc.open();
-    idoc.write(buildPrintDocument({ drawing, pages, size, margin }));
+    idoc.write(typeof html === "string" ? html : buildPrintDocument({ drawing, pages, size, margin }));
     idoc.close();
     const images = [...(idoc.images ?? idoc.querySelectorAll?.("img") ?? [])];
     await new Promise((resolve, reject) => {
