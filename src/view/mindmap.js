@@ -1,9 +1,11 @@
-import { CAUSE_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, nearestInDirection } from "../model/mindmap.js";
+import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, nearestInDirection } from "../model/mindmap.js";
 import { flowStructure } from "../model/flow.js";
 import { resolveDrop } from "../model/mmdrop.js";
 import { viewportToScene } from "../model/scene.js";
 import { linkTarget, parseIndent } from "../model/mmextra.js";
-import { applyOps, boundaryId, bump, edgeId, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
+import { applyOps, boundaryId, bump, edgeId, idPrefix, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
+import { TWEEN_MAX_ELEMENTS, TWEEN_MS, branchColours, paletteIdFor, shuffleColours, tweenCount, tweenElements } from "../model/mm-look.js";
+import { applyNodeStyle, foldChanges, groupedBranchOf, isUnboxed, nodeView, setBoxed, subtreeUids, toggleBranchGroup, zoomCycleNext } from "../model/mm-edit.js";
 import { installMmChrome } from "./mm-chrome.js";
 import { openOutlinePrompt } from "./outline-prompt.js";
 
@@ -37,7 +39,17 @@ const ATTR_HINT = "Attribute blocks show as labelled edges (Plexus menu to turn 
 const GESTURE_FIELDS = ["editingTextElement", "newElement", "resizingElement", "multiElement", "editingLinearElement"];
 const INPUT_ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 const ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
-const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV"]);
+const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV", "KeyZ"]);
+const FOLD_DIGITS = { Digit0: 0, Digit1: 1, Digit2: 2, Digit3: 3 };
+
+// The mounted mind map of an editor, for command packs. Set while the editor is mounted.
+const DOORS = new WeakMap();
+export const mindMapDoor = (app) => (app && typeof app === "object" ? DOORS.get(app) ?? null : null);
+/** Register a door for an editor app; returns the function that removes it. The mount does this; tests use it too. */
+export function registerMindMapDoor(app, door) {
+  DOORS.set(app, door);
+  return () => { if (DOORS.get(app) === door) DOORS.delete(app); };
+}
 
 const defaultRaf = (fn) => (typeof globalThis.requestAnimationFrame === "function" ? globalThis.requestAnimationFrame(fn) : setTimeout(fn, 16));
 const defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
@@ -111,7 +123,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     if (disposed || !app || !containerEl) return () => {};
     const s = createSession({ app, containerEl, outerEl, zIndex, drawingUid });
     sessions.set(app, s);
-    return () => { s.dispose(); if (sessions.get(app) === s) sessions.delete(app); };
+    DOORS.set(app, s);
+    return () => { s.dispose(); if (sessions.get(app) === s) sessions.delete(app); if (DOORS.get(app) === s) DOORS.delete(app); };
   }
 
   function createSession({ app, containerEl, outerEl, zIndex, drawingUid }) {
@@ -145,6 +158,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     const createdAt = new Map();
     let pendingDrop = null;
     let drag = null;
+    let tween = null;
+    let zoomState = null;
     let dragCancelled = false;
     let labelToasted = false;
     let flowLabelToasted = false;
@@ -168,10 +183,55 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       }
     }
 
+    // A layout switch moves the boxes over TWEEN_MS: a few frames of in-between positions, then one normal commit.
+    // Never under reduced motion, never without matchMedia, never for a big map. The frames are not map edits.
+    function motionOk() {
+      try {
+        const view = doc.defaultView;
+        if (typeof view?.matchMedia !== "function") return false;
+        return !view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch { return false; }
+    }
+
+    function cancelTween() {
+      const t = tween;
+      tween = null;
+      if (t && t.frame != null) caf(t.frame);
+    }
+
+    function startTween(before, target, roots, done) {
+      const startedAt = now();
+      const prefixes = roots.map(idPrefix);
+      const t = { frame: null, done };
+      tween = t;
+      const step = () => {
+        if (tween !== t) return;
+        t.frame = null;
+        if (!alive) { tween = null; return; }
+        const k = Math.min(1, (now() - startedAt) / TWEEN_MS);
+        if (k >= 1) { tween = null; done(); return; }
+        const eased = 1 - (1 - k) * (1 - k);
+        let frame = target;
+        for (const pre of prefixes) frame = tweenElements(before, frame, eased, pre);
+        try { guardedWrite(app, { drawingUid, next: frame, label: "Mind map", captureUpdate: "NEVER" }); } catch (error) { warn("tween", error); tween = null; done(); return; }
+        t.frame = raf(step);
+      };
+      t.frame = raf(step);
+    }
+
+    function finishTween() {
+      const t = tween;
+      if (!t) return;
+      cancelTween();
+      t.done();
+    }
+
     // One updateScene per apply; read and write happen in the same synchronous task (amendment 34).
-    function commit(mutate, roots, { force = false } = {}) {
+    function commit(mutate, roots, { force = false, animate = false } = {}) {
       if (!guard()) return false;
-      let next = els();
+      if (tween) cancelTween();
+      const before = els();
+      let next = before;
       if (mutate) next = mutate(next);
       let changed = next !== els();
       const staged = [];
@@ -189,6 +249,10 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         staged.push(tree);
       }
       if (!changed) return false;
+      if (animate && motionOk() && roots.every((r) => tweenCount(before, idPrefix(r)) <= TWEEN_MAX_ELEMENTS)) {
+        startTween(before, next, roots, () => commit(mutate, roots, { force }));
+        return true;
+      }
       const marked = roots.some((r) => (forceMarks.get(r) ?? 0) > now());
       const written = guardedWrite(app, { drawingUid, next, label: "Mind map", captureUpdate: "NEVER", force: force || marked, onApplyAnyway: () => commit(mutate, roots, { force: true }) });
       if (!written) return false;
@@ -542,6 +606,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     function pass(force = false) {
       scheduled = null;
       if (!alive) return;
+      if (tween) { dirty = true; return; }
       try { chrome.refresh(); } catch (error) { warn("chrome", error); }
       force = force === true || (deferredSince != null && now() - deferredSince > MAX_WAIT_MS);
       const st = state();
@@ -570,6 +635,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     // rAF does not run in a hidden page, so a pending pass is run now and synchronously.
     function flush({ unloading = false } = {}) {
       if (!alive) return;
+      finishTween();
       if (unloading) { endDrag(); closeInput({ write: true }); }
       if (scheduled != null) { caf(scheduled); scheduled = null; }
       try { pass(true); } catch (error) { warn("flush", error); }
@@ -661,7 +727,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       }).catch((error) => { warn("write", error); failToast(); refreshRoot(root); });
     }
 
-    function newNode(root, anchorUid, kind) {
+    // before: put the sibling above the anchor. follow: scroll the new node into view (a node off screen is centred).
+    function newNode(root, anchorUid, kind, { before = false, follow = false } = {}) {
       const tree = trees.get(root);
       const found = tree ? findNode(tree, anchorUid) : null;
       if (!found) return;
@@ -669,7 +736,15 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const node = { uid, string: PLACEHOLDER_CHILD, open: true, children: [] };
       createdAt.set(uid, now());
       let job;
-      if (kind === "sibling" && found.parent) {
+      if (kind === "sibling" && found.parent && before) {
+        const at = found.parent.children.indexOf(found.node);
+        found.parent.children.splice(at, 0, node);
+        const parentUid = found.parent.uid;
+        job = at > 0
+          ? writer.createSiblingAfter(root, found.parent.children[at - 1].uid, { uid, string: PLACEHOLDER_CHILD })
+          : Promise.resolve(writer.createSiblingAfter(root, anchorUid, { uid, string: PLACEHOLDER_CHILD }))
+            .then(() => writer.moveTo(root, uid, { parentUid, beforeUid: anchorUid }));
+      } else if (kind === "sibling" && found.parent) {
         const at = found.parent.children.indexOf(found.node);
         found.parent.children.splice(at + 1, 0, node);
         job = writer.createSiblingAfter(root, anchorUid, { uid, string: PLACEHOLDER_CHILD });
@@ -680,6 +755,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       }
       commit(null, [root]);
       select(root, uid);
+      if (follow) reveal(root, uid);
       openInput({ root, uid, base: PLACEHOLDER_CHILD, placeholder: PLACEHOLDER_CHILD });
       Promise.resolve(job).catch((error) => {
         warn("create", error);
@@ -802,6 +878,11 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
           if (e.key in ARROWS && !e.shiftKey) { swallow(); if (!e.repeat) moveSelection(sel, ARROWS[e.key], { center: true }); }
           return;
         }
+        if (e.key === "Enter") {
+          swallow();
+          if (!e.repeat && !st.viewModeEnabled) newNode(sel.root, sel.uid, e.shiftKey && !sel.isRoot ? "sibling" : "child", { follow: true });
+          return;
+        }
         if (e.key in ARROWS) { swallow(); toast(GROW_HINT); }
         else if (e.code === "KeyZ") { swallow(); toast("Undo mind-map edits in the outline"); }
         return;
@@ -811,6 +892,21 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       let action = null;
       let repeatSafe = true;
       if (e.shiftKey && !e.altKey && e.key === "Tab") { swallow(); if (!e.repeat) selectParent(sel); return; }
+      if (e.shiftKey && !e.altKey && e.key === "Enter") {
+        swallow();
+        if (!e.repeat && !st.viewModeEnabled) newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling", { before: true });
+        return;
+      }
+      if (e.altKey && e.shiftKey && e.code === "KeyB") {
+        swallow();
+        if (!e.repeat && !st.viewModeEnabled) { try { toggleHull(sel); } catch (error) { warn("hotkey", error); } }
+        return;
+      }
+      if (alt && e.code in FOLD_DIGITS) {
+        swallow();
+        if (!e.repeat && !st.viewModeEnabled) { try { foldLevel(FOLD_DIGITS[e.code], sel); } catch (error) { warn("hotkey", error); } }
+        return;
+      }
       if (e.altKey && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         swallow();
         if (!e.repeat && !st.viewModeEnabled) { try { reorderSelected(sel, e.key === "ArrowUp" ? -1 : 1); } catch (error) { warn("hotkey", error); } }
@@ -826,7 +922,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       else if (alt && LETTERS.has(e.code)) {
         const letter = e.code.slice(3);
         action = () => letterAction(letter, sel);
-        repeatSafe = letter !== "V";
+        repeatSafe = letter !== "V" && letter !== "Z";
       }
       if (!action) return;
       swallow();
@@ -926,6 +1022,11 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (!target) return;
       const to = rects.find((r) => r.id === target);
       select(sel.root, target);
+      scrollTo(to, center);
+    }
+
+    // Centre the view on a scene rect when it is off screen (or always, with `center`).
+    function scrollTo(to, center = false) {
       const st = state();
       const zoom = st.zoom?.value || 1;
       const vr = native.viewportRectOf(app, [to.x, to.y, to.x + to.width, to.y + to.height]);
@@ -937,11 +1038,17 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       }
     }
 
+    function reveal(root, uid) {
+      const el = els().find((e) => e.id === nodeId(root, uid));
+      if (el && !el.isDeleted) scrollTo({ x: el.x, y: el.y, width: el.width, height: el.height });
+    }
+
     function letterAction(letter, sel) {
       if (letter === "F") return toggleFold(sel);
       if (letter === "L") return cycleLayout(sel);
       if (letter === "P") return togglePin(sel);
       if (letter === "B") return toggleBoundary(sel);
+      if (letter === "Z") return zoomCycle(sel);
       if (letter === "X" || letter === "C") return copyOrCut(letter === "X" ? "cut" : "copy", sel);
       return paste(sel);
     }
@@ -964,7 +1071,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const cur = mmOf(rootEl)?.layout || "right";
       if (cur === FLOW_LAYOUT) { toast(FLOW_LAYOUT_HINT); return null; }
       const next = LAYOUTS[(LAYOUTS.indexOf(cur) + 1) % LAYOUTS.length];
-      commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { layout: next }) : e)), [sel.root]);
+      commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { layout: next }) : e)), [sel.root], { animate: true });
       toast(`Layout: ${next}`);
       return null;
     }
@@ -980,8 +1087,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     function setLayout(layout) {
       const sel = selectedNode();
       const rootEl = sel ? rootElement(sel.root) : null;
-      if (!rootEl || ![...LAYOUTS, ...CAUSE_LAYOUTS, FLOW_LAYOUT, "both", "org"].includes(layout)) return false;
-      const done = commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { layout }) : e)), [sel.root]);
+      if (!rootEl || ![...LAYOUTS, ...CAUSE_LAYOUTS, ...EXTRA_LAYOUTS, FLOW_LAYOUT].includes(layout)) return false;
+      const done = commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { layout }) : e)), [sel.root], { animate: true });
       if (done) toast(`Layout: ${layout} (${CHANGE_BACK})`);
       return done;
     }
@@ -1096,6 +1203,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         const rootEl = rootElement(root);
         const layout = mmOf(rootEl)?.layout || "right";
         const rootCenter = rootEl ? rootEl.x + (rootEl.width || 0) / 2 : 0;
+        const rootMiddle = rootEl ? rootEl.y + (rootEl.height || 0) / 2 : 0;
         for (const v of visibleNodes(tree)) {
           const el = els().find((e) => e.id === nodeId(root, v.node.uid));
           if (!el || el.isDeleted) continue;
@@ -1108,7 +1216,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
             w: el.width || 0,
             h: el.height || 0,
             layout,
-            side: layout === "both" ? (cx < rootCenter ? "left" : "right") : null,
+            side: layout === "both" ? (cx < rootCenter ? "left" : "right") : layout === "updown" ? (el.y + (el.height || 0) / 2 < rootMiddle ? "up" : "down") : null,
             hidden: countHidden(v.node),
           });
           nodes.push({
@@ -1138,6 +1246,135 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (bounds.has(sel.uid)) bounds.delete(sel.uid); else bounds.add(sel.uid);
       commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { bounds: [...bounds] }) : e)), [sel.root]);
       return null;
+    }
+
+    // Smoothed outline behind the selected node's subtree (Alt+Shift+B): on, or off when it is already there.
+    function toggleHull(sel) {
+      const rootEl = rootElement(sel.root);
+      if (!rootEl) return null;
+      if (isFlow(sel.root)) { toast(FLOW_STEPS_HINT); return null; }
+      const hulls = new Set(mmOf(rootEl)?.hulls || []);
+      if (hulls.has(sel.uid)) hulls.delete(sel.uid); else hulls.add(sel.uid);
+      commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { hulls: hulls.size ? [...hulls] : undefined }) : e)), [sel.root]);
+      return hulls.has(sel.uid);
+    }
+
+    // Alt+1..3 fold the whole map to that depth, Alt+0 opens everything. Folding closes the subtree below as well.
+    function foldLevel(level, sel = selectedNode()) {
+      if (!sel) return false;
+      const tree = trees.get(sel.root);
+      const changes = foldChanges(tree, level);
+      if (!changes.length) { toast(level === 0 ? "Nothing is folded" : `Already folded to level ${level}`); return false; }
+      const byUid = new Map();
+      const stack = [tree];
+      while (stack.length) {
+        const n = stack.pop();
+        byUid.set(n.uid, n);
+        for (const c of n.children) stack.push(c);
+      }
+      for (const c of changes) { const n = byUid.get(c.uid); if (n) n.open = c.open; }
+      commit(null, [sel.root], { force: true });
+      Promise.all(changes.map((c) => writer.setOpen(sel.root, c.uid, c.open))).catch((error) => { warn("fold", error); failToast(); refreshRoot(sel.root); });
+      return true;
+    }
+
+    function mapBox(root) {
+      const own = els().filter((e) => !e.isDeleted && e.id.startsWith(idPrefix(root)) && !e.containerId);
+      if (!own.length) return null;
+      return [Math.min(...own.map((e) => e.x)), Math.min(...own.map((e) => e.y)), Math.max(...own.map((e) => e.x + e.width)), Math.max(...own.map((e) => e.y + e.height))];
+    }
+
+    // Alt+Z: fit the whole map, then 100% at the selected node, then the view you had before.
+    function zoomCycle(sel = selectedNode()) {
+      if (!sel) return false;
+      const st = state();
+      const view = { zoom: st.zoom?.value || 1, scrollX: st.scrollX || 0, scrollY: st.scrollY || 0 };
+      const step = zoomCycleNext(zoomState, view);
+      zoomState = step.state;
+      if (step.action === "fit") {
+        const box = mapBox(sel.root);
+        if (box) native.zoomTo(app, box);
+      } else if (step.action === "node") {
+        const v = nodeView({ x: sel.el.x, y: sel.el.y, width: sel.el.width || 0, height: sel.el.height || 0 }, st.width || 0, st.height || 0);
+        app.updateScene({ appState: { zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY }, captureUpdate: "NEVER" });
+      } else {
+        const v = step.view;
+        app.updateScene({ appState: { zoom: { value: v.zoom }, scrollX: v.scrollX, scrollY: v.scrollY }, captureUpdate: "NEVER" });
+      }
+      return true;
+    }
+
+    // ---- door for command packs ----
+
+    const rootMarker = () => {
+      const sel = selectedNode();
+      const rootEl = sel ? rootElement(sel.root) : null;
+      return rootEl ? { sel, rootEl, mm: mmOf(rootEl) || {} } : null;
+    };
+
+    // The selected map's own options (its root marker) and the selected node, or null.
+    function readOptions() {
+      const got = rootMarker();
+      if (!got) return null;
+      return { root: got.sel.root, uid: got.sel.uid, isRoot: got.sel.isRoot, flow: got.mm.layout === FLOW_LAYOUT, mm: { ...got.mm }, el: got.sel.el };
+    }
+
+    // Merge `patch` into the map's root marker (undefined clears a field). One write; a layout change animates.
+    function patchOptions(patch, { animate = false } = {}) {
+      const got = rootMarker();
+      if (!got || !patch || typeof patch !== "object") return false;
+      return commit((list) => list.map((e) => (e.id === got.rootEl.id ? patchMarker(e, patch) : e)), [got.sel.root], { animate });
+    }
+
+    function nodeStyle({ textColor, border, subtree = false } = {}) {
+      const sel = selectedNode();
+      if (!sel) return false;
+      const node = findNode(trees.get(sel.root), sel.uid)?.node;
+      if (!node) return false;
+      const uids = subtree ? subtreeUids(node) : [sel.uid];
+      return commit((list) => applyNodeStyle(list, sel.root, uids, { textColor, border }), [sel.root]);
+    }
+
+    // Box or unbox the selected node. Returns "boxed", "unboxed" or null.
+    function toggleBox() {
+      const sel = selectedNode();
+      if (!sel) return null;
+      const boxed = isUnboxed(sel.el);
+      const done = commit((list) => setBoxed(list, sel.root, sel.uid, boxed), [sel.root]);
+      return done ? (boxed ? "boxed" : "unboxed") : null;
+    }
+
+    // Group or ungroup the selected branch with native groups. Works from a selected node or from the grouped branch.
+    function toggleGroup() {
+      const sel = selectedNode();
+      const target = sel ? { root: sel.root, uid: sel.uid } : groupedBranchOf(els(), native.selectedElementIds(app));
+      const node = target && trees.get(target.root) ? findNode(trees.get(target.root), target.uid)?.node : null;
+      if (!node) return null;
+      const dry = toggleBranchGroup(els(), target.root, node);
+      if (!dry.count) return null;
+      const done = commit((list) => toggleBranchGroup(list, target.root, node).elements, [target.root]);
+      if (!done) return null;
+      if (dry.grouped) {
+        const gid = `pmm-${target.root}-${target.uid}-g`;
+        const ids = els().filter((e) => !e.isDeleted && Array.isArray(e.groupIds) && e.groupIds.includes(gid)).map((e) => e.id);
+        app.updateScene({ appState: { selectedElementIds: Object.fromEntries(ids.map((id) => [id, true])), selectedGroupIds: { [gid]: true } }, captureUpdate: "NEVER" });
+      } else select(target.root, target.uid);
+      return dry.grouped ? "grouped" : "ungrouped";
+    }
+
+    // New colours in the branch palette: the same colours in another order (a custom palette from then on).
+    function shuffleBranches(rnd = Math.random) {
+      const got = rootMarker();
+      if (!got || got.mm.layout === FLOW_LAYOUT) return null;
+      const next = shuffleColours(branchColours(got.mm.palette), rnd);
+      return patchOptions({ palette: paletteIdFor(next) }) ? next : null;
+    }
+
+    function addNode({ kind = "child", before = false, follow = false } = {}) {
+      const sel = selectedNode();
+      if (!sel) return false;
+      newNode(sel.root, sel.uid, kind === "sibling" && !sel.isRoot ? "sibling" : "child", { before, follow });
+      return true;
     }
 
     function copyOrCut(mode, sel) {
@@ -1349,10 +1586,21 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       cycleStyle,
       pasteOutline,
       openLinked,
+      readOptions,
+      patchOptions,
+      nodeStyle,
+      toggleBox,
+      toggleGroup,
+      toggleSubtreeOutline: () => { const sel = selectedNode(); return sel ? toggleHull(sel) : null; },
+      shuffleBranches,
+      addNode,
+      foldLevel: (level) => foldLevel(level),
+      zoomCycle: () => zoomCycle(),
       flush,
       dispose() {
         flush();
         alive = false;
+        cancelTween();
         if (loadedTimer != null) caf(loadedTimer);
         if (scheduled != null) caf(scheduled);
         loadedTimer = null;

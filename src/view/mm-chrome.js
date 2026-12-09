@@ -4,6 +4,8 @@ import { crossPairs } from "../model/mmextra.js";
 
 function plusPoint(box) {
   const { x, y, w, h, layout, side } = box;
+  if (side === "up") return { x: x + w / 2, y };
+  if (side === "down") return { x: x + w / 2, y: y + h };
   if (side === "left" || layout === "left") return { x, y: y + h / 2 };
   if (layout === "down" || layout === "org") return { x: x + w / 2, y: y + h };
   if (layout === "up") return { x: x + w / 2, y };

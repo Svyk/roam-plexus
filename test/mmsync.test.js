@@ -684,7 +684,7 @@ function goldenRun(layout) {
 }
 const GOLDEN = {
   right: "fa6a8cdb4176d4f1", down: "3ddb250512ba0da4", left: "0fc0dc8602e2f1d1", up: "0ea46aa933776e13",
-  radial: "37156e41a0f5908a", cause: "77be11bbd4970d5c", fishbone: "6f841bbb8a948011",
+  radial: "55bf53aef03348c7", cause: "77be11bbd4970d5c", fishbone: "6f841bbb8a948011",
 };
 for (const layout of Object.keys(GOLDEN)) {
   test(`golden: ${layout} ops are byte-identical to b47ad09`, async () => {

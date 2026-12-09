@@ -1,4 +1,5 @@
 // Batch 13 mind-map helpers. Pure. No DOM and no Roam calls.
+import { ROOT_COLOR } from "./mindmap.js";
 
 export const PASTE_CAP = 40;
 export const CROSS_CAP = 12;
@@ -12,7 +13,39 @@ const PAGE_RE = /\[\[([^\[\]\n]+)\]\]/;
 const BLOCK_RE = /\(\(([A-Za-z0-9_-]+)\)\)/g;
 const DRAWING_RE = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
 
+export const MAX_PALETTE = 12;
+const HEX_RE = /#?([0-9a-f]{6}|[0-9a-f]{3})\b/gi;
+
+/** Up to MAX_PALETTE colours from free text ("#a5d8ff, b2f2bb ..."), lowercase `#rrggbb`, in order, no repeats. */
+export function parseColours(text, cap = MAX_PALETTE) {
+  const out = [];
+  const src = Array.isArray(text) ? text.join(" ") : String(text ?? "");
+  for (const m of src.matchAll(HEX_RE)) {
+    let h = m[1].toLowerCase();
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const col = `#${h}`;
+    if (!out.includes(col)) out.push(col);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+export const customKey = (colours) => `custom:${colours.join(",")}`;
+
+/** The colour list inside a `custom:` palette id, or null. */
+export function customColours(id) {
+  if (typeof id !== "string" || !id.startsWith("custom:")) return null;
+  const list = parseColours(id.slice(7));
+  return list.length ? list : null;
+}
+
 export function paletteFill(id, depth, branchIndex) {
+  const custom = customColours(id);
+  if (custom) {
+    if (depth === 0) return ROOT_COLOR;
+    const j = Number.isFinite(branchIndex) ? branchIndex : 0;
+    return custom[((j % custom.length) + custom.length) % custom.length];
+  }
   const pal = PALETTES[id];
   if (!pal) return null;
   if (depth === 0) return pal.root;

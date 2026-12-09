@@ -14,6 +14,7 @@ export const REF_MAX = 60;
 export const ROOT_COLOR = "#ffec99";
 export const BRANCH_COLORS = Object.freeze(["#a5d8ff", "#b2f2bb", "#ffc9c9", "#d0bfff", "#ffd8a8"]);
 export const LAYOUTS = Object.freeze(["right", "down", "left", "up", "radial"]);
+export const EXTRA_LAYOUTS = Object.freeze(["both", "org", "updown"]);
 export const CAUSE_LAYOUTS = Object.freeze(["cause", "fishbone"]);
 export const isCauseLayout = (layout) => layout === "cause" || layout === "fishbone";
 // Phase 13: the flow layout is not in LAYOUTS (no Alt+L cycle) and never reaches layoutTree; flow.js owns it.
@@ -334,7 +335,9 @@ export function wrapLines(text, maxWidth, measure) {
 }
 
 /** measure(str, fontSize) -> width. Returns container and bound-text geometry. */
-export function nodeSize(text, fontSize, measure, maxWidth = MAX_TEXT_WIDTH) {
+export function nodeSize(text, fontSize, measure, maxWidth = MAX_TEXT_WIDTH, pad = PAD_Y) {
+  const padY = Number.isFinite(pad) ? pad : PAD_Y;
+  const padX = padY + (PAD_X - PAD_Y);
   const m = (s) => measure(s, fontSize);
   const lines = wrapLines(text, maxWidth, m);
   let tw = 0;
@@ -342,8 +345,8 @@ export function nodeSize(text, fontSize, measure, maxWidth = MAX_TEXT_WIDTH) {
   const textWidth = Math.max(1, Math.ceil(tw));
   const textHeight = lines.length * fontSize * LINE_HEIGHT;
   return {
-    width: textWidth + 2 * PAD_X,
-    height: textHeight + 2 * PAD_Y,
+    width: textWidth + 2 * padX,
+    height: textHeight + 2 * padY,
     textWidth,
     textHeight,
     lines,
@@ -357,15 +360,17 @@ export function nodeSize(text, fontSize, measure, maxWidth = MAX_TEXT_WIDTH) {
  * Pure O(n) layout. sizes: uid -> {width, height}; pinned: uid -> {x, y} (subtrees lay out relative to them);
  * root: top-left the root keeps. Returns uid -> {x, y} (top-left, scene coordinates) for visible nodes only.
  */
-export function layoutTree({ tree, sizes, layout = "right", pinned = {}, root = { x: 0, y: 0 }, gapOf = () => LEVEL_GAP, siblingGap = SIBLING_GAP }) {
+export function layoutTree({ tree, sizes, layout = "right", pinned = {}, root = { x: 0, y: 0 }, gapOf = () => LEVEL_GAP, siblingGap: siblingGapIn, levelGap = LEVEL_GAP }) {
   const pos = {};
   if (!tree) return pos;
+  const siblingGap = siblingGapIn ?? SIBLING_GAP;
   const sz = (n) => sizes[n.uid] || { width: 0, height: 0 };
   const isPinned = (n) => n.uid !== tree.uid && pinned[n.uid] && Number.isFinite(pinned[n.uid].x) && Number.isFinite(pinned[n.uid].y);
-  if (layout === "radial") return radial(tree, sz, isPinned, pinned, root, pos);
-  if (layout === "fishbone") return fishboneLayout({ tree, sizes, pinned, root, gapOf }).positions;
-  if (layout === "org") return layoutTree({ tree, sizes, layout: "down", pinned, root, gapOf, siblingGap: ORG_SIBLING_GAP });
-  if (layout === "both") return layoutBoth(tree, sizes, pinned, root, gapOf);
+  if (layout === "radial") return radial(tree, sz, isPinned, pinned, root, pos, levelGap);
+  if (layout === "fishbone") return fishboneLayout({ tree, sizes, pinned, root, gapOf, siblingGap: siblingGapIn }).positions;
+  if (layout === "org") return layoutTree({ tree, sizes, layout: "down", pinned, root, gapOf, siblingGap: siblingGapIn ?? ORG_SIBLING_GAP });
+  if (layout === "both") return layoutSplit(tree, sizes, pinned, root, gapOf, siblingGapIn, "right", "left");
+  if (layout === "updown") return layoutSplit(tree, sizes, pinned, root, gapOf, siblingGapIn, "down", "up");
   const dirL = layout === "cause" ? "left" : layout;
 
   const horizontal = dirL === "right" || dirL === "left";
@@ -408,20 +413,20 @@ export function layoutTree({ tree, sizes, layout = "right", pinned = {}, root = 
   return pos;
 }
 
-/** Even children go right, odd children go left. Deeper nodes follow that side. */
-function layoutBoth(tree, sizes, pinned, rootPos, gapOf) {
+/** Even children go one way (right, or down), odd children go the other (left, or up). Deeper nodes follow that side. */
+function layoutSplit(tree, sizes, pinned, rootPos, gapOf, siblingGap, evenSide, oddSide) {
   const pos = {};
   if (!tree) return pos;
-  const right = [];
-  const left = [];
-  visibleChildren(tree).forEach((k, i) => (i % 2 === 0 ? right : left).push(k));
+  const even = [];
+  const odd = [];
+  visibleChildren(tree).forEach((k, i) => (i % 2 === 0 ? even : odd).push(k));
   const merge = (list, side) => {
     if (!list.length) return;
-    const rel = layoutTree({ tree: { ...tree, children: list }, sizes, layout: side, pinned, root: rootPos, gapOf });
+    const rel = layoutTree({ tree: { ...tree, children: list }, sizes, layout: side, pinned, root: rootPos, gapOf, siblingGap });
     Object.assign(pos, rel);
   };
-  merge(right, "right");
-  merge(left, "left");
+  merge(even, evenSide);
+  merge(odd, oddSide);
   pos[tree.uid] = { x: rootPos.x, y: rootPos.y };
   return pos;
 }
@@ -435,7 +440,7 @@ export const FISH_RIB_GAP = 40;
  * causes alternate above (even) and below (odd); each subtree lays out as `left` and sits wholly on one side.
  * Returns {positions, spine: {x1, x2, y} | null, slotX: uid -> spine x of that bone}.
  */
-export function fishboneLayout({ tree, sizes, pinned = {}, root = { x: 0, y: 0 }, gapOf = () => LEVEL_GAP }) {
+export function fishboneLayout({ tree, sizes, pinned = {}, root = { x: 0, y: 0 }, gapOf = () => LEVEL_GAP, siblingGap }) {
   const positions = {};
   const slotX = {};
   if (!tree) return { positions, spine: null, slotX };
@@ -448,7 +453,7 @@ export function fishboneLayout({ tree, sizes, pinned = {}, root = { x: 0, y: 0 }
   const isPinned = (k) => pinned[k.uid] && Number.isFinite(pinned[k.uid].x) && Number.isFinite(pinned[k.uid].y);
   const free = kids.filter((k) => !isPinned(k));
   const parts = free.map((k) => {
-    const rel = layoutTree({ tree: k, sizes, layout: "left", pinned, gapOf, root: { x: 0, y: 0 } });
+    const rel = layoutTree({ tree: k, sizes, layout: "left", pinned, gapOf, siblingGap, root: { x: 0, y: 0 } });
     const abs = new Set();
     const mark = (n, inside) => {
       for (const c of visibleChildren(n)) {
@@ -486,47 +491,200 @@ export function fishboneLayout({ tree, sizes, pinned = {}, root = { x: 0, y: 0 }
   const x1 = free.length ? cursor : root.x - 80;
   for (const k of kids) {
     if (!isPinned(k)) continue;
-    const rel = layoutTree({ tree: k, sizes, layout: "left", pinned, gapOf, root: pinned[k.uid] });
+    const rel = layoutTree({ tree: k, sizes, layout: "left", pinned, gapOf, siblingGap, root: pinned[k.uid] });
     for (const uid of Object.keys(rel)) positions[uid] = rel[uid];
     slotX[k.uid] = Math.min(root.x, Math.max(x1, pinned[k.uid].x + sz(k.uid).width));
   }
   return { positions, spine: { x1, x2: root.x, y: spineY }, slotX };
 }
 
-function radial(tree, sz, isPinned, pinned, rootPos, pos) {
+const OVERLAP_PAD = 2;
+
+/** True when two boxes of a placed map overlap. Uniform grid, so linear in the node count. */
+export function anyOverlap(rects) {
+  let cell = 0;
+  for (const r of rects) cell = Math.max(cell, r.width, r.height);
+  if (!(cell > 0)) return false;
+  const grid = new Map();
+  const key = (i, j) => `${i},${j}`;
+  for (let n = 0; n < rects.length; n++) {
+    const r = rects[n];
+    const x1 = r.x + OVERLAP_PAD;
+    const y1 = r.y + OVERLAP_PAD;
+    const x2 = r.x + r.width - OVERLAP_PAD;
+    const y2 = r.y + r.height - OVERLAP_PAD;
+    if (!(x2 > x1) || !(y2 > y1)) continue;
+    const i0 = Math.floor(x1 / cell); const i1 = Math.floor(x2 / cell);
+    const j0 = Math.floor(y1 / cell); const j1 = Math.floor(y2 / cell);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const k = key(i, j);
+        let list = grid.get(k);
+        if (!list) { list = []; grid.set(k, list); }
+        for (const o of list) {
+          if (o.x1 < x2 && x1 < o.x2 && o.y1 < y2 && y1 < o.y2) return true;
+        }
+        list.push({ x1, y1, x2, y2 });
+      }
+    }
+  }
+  return false;
+}
+
+// Children of n fan out inside the wedge [angle - width/2, angle + width/2], each at `r` from its parent's centre.
+function fanSubtree(n, ncx, ncy, angle, width, c) {
+  const kids = visibleChildren(n);
+  const m = kids.length;
+  for (let i = 0; i < m; i++) {
+    const k = kids[i];
+    const ks = c.sz(k);
+    const a = angle - width / 2 + (width * (i + 0.5)) / m;
+    const w = width / m;
+    if (c.isPinned(k)) {
+      const kcx = c.pinned[k.uid].x + ks.width / 2;
+      const kcy = c.pinned[k.uid].y + ks.height / 2;
+      c.pos[k.uid] = { x: c.pinned[k.uid].x, y: c.pinned[k.uid].y };
+      fanSubtree(k, kcx, kcy, Math.atan2(kcy - c.cy, kcx - c.cx), w, c);
+      continue;
+    }
+    const kcx = ncx + c.step * Math.cos(a);
+    const kcy = ncy + c.step * Math.sin(a);
+    c.pos[k.uid] = { x: kcx - ks.width / 2, y: kcy - ks.height / 2 };
+    fanSubtree(k, kcx, kcy, a, w, c);
+  }
+}
+
+function radialFan(tree, sz, isPinned, pinned, rootPos, pos) {
   const rs = sz(tree);
   const cx = rootPos.x + rs.width / 2;
   const cy = rootPos.y + rs.height / 2;
   pos[tree.uid] = { x: rootPos.x, y: rootPos.y };
-  // n placed with center (ncx, ncy); its children fan out inside the wedge [angle - width/2, angle + width/2].
-  function fan(n, ncx, ncy, angle, width, first) {
-    const kids = visibleChildren(n);
-    const m = kids.length;
-    for (let i = 0; i < m; i++) {
-      const k = kids[i];
-      const ks = sz(k);
-      const a = first ? -Math.PI / 2 + (2 * Math.PI * i) / m : angle - width / 2 + (width * (i + 0.5)) / m;
-      const w = first ? (2 * Math.PI) / m : width / m;
-      let kcx;
-      let kcy;
-      let dirA = a;
+  const c = { sz, isPinned, pinned, pos, cx, cy, step: RADIAL_STEP };
+  const kids = visibleChildren(tree);
+  const m = kids.length;
+  for (let i = 0; i < m; i++) {
+    const k = kids[i];
+    const ks = sz(k);
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / m;
+    const w = (2 * Math.PI) / m;
+    if (isPinned(k)) {
+      const kcx = pinned[k.uid].x + ks.width / 2;
+      const kcy = pinned[k.uid].y + ks.height / 2;
+      pos[k.uid] = { x: pinned[k.uid].x, y: pinned[k.uid].y };
+      fanSubtree(k, kcx, kcy, Math.atan2(kcy - cy, kcx - cx), w, c);
+      continue;
+    }
+    const kcx = cx + RADIAL_RADIUS * Math.cos(a);
+    const kcy = cy + RADIAL_RADIUS * Math.sin(a);
+    pos[k.uid] = { x: kcx - ks.width / 2, y: kcy - ks.height / 2 };
+    fanSubtree(k, kcx, kcy, a, w, c);
+  }
+  return pos;
+}
+
+/**
+ * Rings: every node of a depth sits on one circle round the root, in a wedge as wide as its share of the leaves.
+ * Each ring is far enough out that neighbours in a wedge and nodes on the next ring cannot touch.
+ */
+function radialRings(tree, sz, isPinned, pinned, rootPos, levelGap) {
+  const pos = {};
+  const rs = sz(tree);
+  const cx = rootPos.x + rs.width / 2;
+  const cy = rootPos.y + rs.height / 2;
+  pos[tree.uid] = { x: rootPos.x, y: rootPos.y };
+  const gap = Math.max(8, levelGap / 2);
+  const diag = (n) => { const s = sz(n); return Math.hypot(s.width, s.height); };
+  const free = (n) => visibleChildren(n).filter((k) => !isPinned(k));
+  const leaves = new Map();
+  function count(n) {
+    const kids = free(n);
+    let l = 0;
+    for (const k of kids) l += count(k);
+    if (kids.length === 0) l = 1;
+    leaves.set(n, l);
+    return l;
+  }
+  count(tree);
+  const wedge = new Map();
+  const angle = new Map();
+  const depthOf = new Map();
+  const rings = [];
+  const place = (n, a, w, d) => {
+    wedge.set(n, w);
+    angle.set(n, a);
+    depthOf.set(n, d);
+    if (d > 0) (rings[d] || (rings[d] = [])).push(n);
+    const kids = free(n);
+    if (!kids.length) return;
+    const total = leaves.get(n);
+    if (d === 0) {
+      const widths = kids.map((k) => Math.min(Math.PI, (2 * Math.PI * leaves.get(k)) / total));
+      let cursor = -Math.PI / 2 - widths[0] / 2;
+      kids.forEach((k, i) => { place(k, cursor + widths[i] / 2, widths[i], 1); cursor += widths[i]; });
+      return;
+    }
+    let cursor = a - w / 2;
+    for (const k of kids) {
+      const kw = (w * leaves.get(k)) / total;
+      place(k, cursor + kw / 2, kw, d + 1);
+      cursor += kw;
+    }
+  };
+  place(tree, 0, 2 * Math.PI, 0);
+  const radius = [0];
+  let prevDiag = diag(tree);
+  for (let d = 1; d < rings.length; d++) {
+    const list = rings[d] || [];
+    let maxDiag = 0;
+    let need = 0;
+    for (const n of list) {
+      const dg = diag(n);
+      maxDiag = Math.max(maxDiag, dg);
+      const half = Math.sin(Math.max(wedge.get(n), 1e-6) / 2);
+      need = Math.max(need, (dg + gap) / (2 * half));
+    }
+    const out = radius[d - 1] + (prevDiag + maxDiag) / 2 + gap;
+    radius[d] = Math.max(d === 1 ? RADIAL_RADIUS : 0, out, need);
+    prevDiag = maxDiag;
+  }
+  const c = { sz, isPinned, pinned, pos, cx, cy, step: RADIAL_STEP };
+  for (const [n, d] of depthOf) {
+    if (d === 0) continue;
+    const s = sz(n);
+    const a = angle.get(n);
+    pos[n.uid] = { x: cx + radius[d] * Math.cos(a) - s.width / 2, y: cy + radius[d] * Math.sin(a) - s.height / 2 };
+  }
+  const pend = [tree];
+  while (pend.length) {
+    const n = pend.pop();
+    for (const k of visibleChildren(n)) {
       if (isPinned(k)) {
-        kcx = pinned[k.uid].x + ks.width / 2;
-        kcy = pinned[k.uid].y + ks.height / 2;
-        dirA = Math.atan2(kcy - cy, kcx - cx);
+        const ks = sz(k);
+        const kcx = pinned[k.uid].x + ks.width / 2;
+        const kcy = pinned[k.uid].y + ks.height / 2;
         pos[k.uid] = { x: pinned[k.uid].x, y: pinned[k.uid].y };
-        fan(k, kcx, kcy, dirA, w, false);
-        continue;
-      }
-      const r = first ? RADIAL_RADIUS : RADIAL_STEP;
-      kcx = ncx + r * Math.cos(a);
-      kcy = ncy + r * Math.sin(a);
-      pos[k.uid] = { x: kcx - ks.width / 2, y: kcy - ks.height / 2 };
-      fan(k, kcx, kcy, a, w, false);
+        const dirA = Math.atan2(kcy - cy, kcx - cx);
+        c.step = RADIAL_STEP;
+        fanSubtree(k, kcx, kcy, dirA, Math.PI / 2, c);
+      } else pend.push(k);
     }
   }
-  fan(tree, cx, cy, 0, 2 * Math.PI, true);
   return pos;
+}
+
+function radial(tree, sz, isPinned, pinned, rootPos, pos, levelGap) {
+  radialFan(tree, sz, isPinned, pinned, rootPos, pos);
+  const rects = [];
+  const stack = [tree];
+  while (stack.length) {
+    const n = stack.pop();
+    const p = pos[n.uid];
+    const s = sz(n);
+    if (p) rects.push({ x: p.x, y: p.y, width: s.width, height: s.height });
+    for (const k of visibleChildren(n)) stack.push(k);
+  }
+  if (!anyOverlap(rects)) return pos;
+  return radialRings(tree, sz, isPinned, pinned, rootPos, levelGap);
 }
 
 /**

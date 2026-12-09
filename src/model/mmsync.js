@@ -9,6 +9,8 @@ import {
 import { arrowLabelRect, arrowLabelWrapWidth } from "./arrowlabel.js";
 import { fnv1a } from "./hash.js";
 import { inkFor, paletteFill } from "./mmextra.js";
+import { curvePoints, sanitizeSpacing } from "./mm-look.js";
+import { hullOutline } from "./mm-hull.js";
 
 export const FONT_FAMILY = 5;
 export const BOUNDARY_PAD = 12;
@@ -24,6 +26,7 @@ export const nodeId = (root, uid) => `pmm-${root}-${uid}`;
 export const textId = (root, uid) => `pmm-${root}-${uid}-t`;
 export const edgeId = (root, childUid) => `pmm-${root}-${childUid}-e`;
 export const boundaryId = (root, uid) => `pmm-${root}-${uid}-b`;
+export const hullId = (root, uid) => `pmm-${root}-${uid}-h`;
 export const labelId = (root, childUid) => `${edgeId(root, childUid)}-t`;
 export const spineId = (root) => `pmm-${root}-${root}-s`;
 // Phase 13 flow ids: lane frames, chips, merge and loop arrows (never share an id with a primary edge).
@@ -121,10 +124,11 @@ export function buildText({ map, uid, x, y, width, height, text, originalText, f
   });
 }
 
-export function buildEdge({ map, parentUid, childUid, x, y, points, via, unboundStart = false, boundElements, id, mm, arrow = false, dashed = false }) {
-  const [, [dx, dy]] = points;
+export function buildEdge({ map, parentUid, childUid, x, y, points, via, unboundStart = false, boundElements, id, mm, arrow = false, dashed = false, round = false }) {
+  const [dx, dy] = points[points.length - 1];
   return base(id || edgeId(map, childUid), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
+    ...(round ? { roundness: { type: 2 } } : {}),
     ...(dashed ? { strokeStyle: "dashed" } : {}),
     lastCommittedPoint: null,
     startBinding: unboundStart ? null : { elementId: nodeId(map, parentUid), focus: 0, gap: EDGE_GAP },
@@ -205,6 +209,25 @@ export function buildSpine({ map, x, y, points }) {
   });
 }
 
+/** Smoothed outline behind a subtree: a closed line with a faint fill. `outline` comes from hullOutline. */
+export function buildHull({ map, uid, outline, fill }) {
+  return base(hullId(map, uid), "line", outline.x, outline.y, outline.width, outline.height, {
+    points: outline.points,
+    polygon: true,
+    lastCommittedPoint: null,
+    startBinding: null,
+    endBinding: null,
+    startArrowhead: null,
+    endArrowhead: null,
+    roundness: { type: 2 },
+    roughness: 0,
+    strokeColor: fill,
+    backgroundColor: fill,
+    opacity: 25,
+    customData: withMM(null, { hull: uid, map, fill }),
+  });
+}
+
 export function buildBoundary({ map, uid, x, y, width, height }) {
   return base(boundaryId(map, uid), "rectangle", x, y, width, height, {
     strokeStyle: "dashed",
@@ -215,13 +238,19 @@ export function buildBoundary({ map, uid, x, y, width, height }) {
 }
 
 /** Edge start point and 2-point polyline from parent and child rects {x,y,width,height}. */
-export function edgeGeometry(p, c, layout, start) {
+export function edgeGeometry(p, c, layout, start, curve) {
   let sx; let sy; let ex; let ey;
   if (layout === "both") {
     const pc = p.x + p.width / 2;
     const cc = c.x + c.width / 2;
     layout = cc >= pc ? "right" : "left";
   }
+  if (layout === "updown") {
+    const pc = p.y + p.height / 2;
+    const cc = c.y + c.height / 2;
+    layout = cc >= pc ? "down" : "up";
+  }
+  const axis = layout === "right" || layout === "left" ? "x" : layout === "down" || layout === "up" || layout === "org" ? "y" : null;
   if (layout === "org") layout = "down";
   if (layout === "cause" || layout === "fishbone") layout = "left";
   if (layout === "right") { sx = p.x + p.width; sy = p.y + p.height / 2; ex = c.x; ey = c.y + c.height / 2; }
@@ -230,7 +259,8 @@ export function edgeGeometry(p, c, layout, start) {
   else if (layout === "up") { sx = p.x + p.width / 2; sy = p.y; ex = c.x + c.width / 2; ey = c.y + c.height; }
   else { sx = p.x + p.width / 2; sy = p.y + p.height / 2; ex = c.x + c.width / 2; ey = c.y + c.height / 2; }
   if (start) { sx = start.x; sy = start.y; }
-  return { x: sx, y: sy, points: [[0, 0], [ex - sx, ey - sy]] };
+  const points = axis && !start ? curvePoints(ex - sx, ey - sy, curve, axis) : [[0, 0], [ex - sx, ey - sy]];
+  return { x: sx, y: sy, points };
 }
 
 /** Bound-text origin inside a container (amendment 12, Excalidraw computeBoundTextPosition; ellipse and diamond ported from v0.18.0 textElement.ts). */
@@ -256,7 +286,7 @@ export function containerDimension(dimension, type) {
 }
 
 /** Sizer from a measurer(str, fontSize) -> width: (text, fontSize) -> nodeSize. */
-export const makeSizer = (measure) => (text, fontSize, _uid, maxWidth) => nodeSize(text, fontSize, measure, maxWidth);
+export const makeSizer = (measure) => (text, fontSize, _uid, maxWidth, pad) => nodeSize(text, fontSize, measure, maxWidth, pad);
 
 // ---- reconcile ----
 
@@ -327,12 +357,15 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
   const mapShape = !flow && rootMM.nodeShape === "ellipse" ? "ellipse" : "rectangle";
   const oldScheme = rootMM.scheme === "cause" ? "cause" : rootMM.scheme === "flow" ? "flow" : "branch";
   const attrEdges = rootEl ? rootMM.attrEdges === true : !!(rootDefaults && rootDefaults.attrEdges === true);
+  const spacing = sanitizeSpacing(rootMM.spacing);
   const vtree = drawnTree(tree, { layout: dir, attrEdges });
   const fstruct = flow ? flowStructure(tree) : null;
   const nodes = visibleNodes(vtree);
   const uids = allUids(tree);
   const storedBounds = Array.isArray(rootMM.bounds) ? rootMM.bounds : [];
   const bounds = tree.truncated ? storedBounds : storedBounds.filter((u) => uids.has(u));
+  const storedHulls = Array.isArray(rootMM.hulls) ? rootMM.hulls : [];
+  const hulls = tree.truncated ? storedHulls : storedHulls.filter((u) => uids.has(u));
   const info = new Map();
   const sizeMap = {};
   const pinned = {};
@@ -348,7 +381,7 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
     if (v.depth === 0 && family === "cause") base = `★ ${base}`;
     const text = isFolded(n) ? `${base} (+${countHidden(n)})` : base;
     const wrap = flow && st.type === "decision" ? FLOW_DECISION_WRAP : undefined;
-    const raw = typeof sizes === "function" ? { ...(wrap ? sizes(text, fs, n.uid, wrap) : sizes(text, fs, n.uid)) } : { ...(sizes && sizes[n.uid]) };
+    const raw = typeof sizes === "function" ? { ...(wrap || spacing.pad !== undefined ? sizes(text, fs, n.uid, wrap, spacing.pad) : sizes(text, fs, n.uid)) } : { ...(sizes && sizes[n.uid]) };
     const s = fullSize(raw, text, fs);
     const shape = flow ? (st.type === "decision" ? "diamond" : st.type === "root" || st.type === "end" ? "ellipse" : "rectangle") : mapShape;
     if (shape !== "rectangle") {
@@ -385,12 +418,13 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
     return r;
   };
   const baseWrap = arrowLabelWrapWidth(0, LABEL_FONT);
-  const vertical = dir === "down" || dir === "up" || dir === "org";
+  const vertical = dir === "down" || dir === "up" || dir === "org" || dir === "updown";
+  const levelGap = spacing.level ?? LEVEL_GAP;
   const gapOf = (uid) => {
     const lt = labels.get(uid);
-    if (!lt) return LEVEL_GAP;
+    if (!lt) return levelGap;
     const ls = labelSize(uid, lt, baseWrap);
-    return Math.max(LEVEL_GAP, (vertical ? ls.textHeight : ls.textWidth) + 24);
+    return Math.max(levelGap, (vertical ? ls.textHeight : ls.textWidth) + 24);
   };
   const anchor = rootEl && Number.isFinite(rootEl.x) ? { x: rootEl.x, y: rootEl.y } : rootPos || { x: 0, y: 0 };
   let positions;
@@ -412,23 +446,24 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
     for (const e of edges) for (const u of [e.from, e.to]) { if (!arrows.has(u)) arrows.set(u, []); arrows.get(u).push(e.id); }
     flowInfo = { struct: fstruct, chips: lay.chips, frames: lay.frames, edges, arrows };
   } else if (dir === "fishbone") {
-    const fb = fishboneLayout({ tree: vtree, sizes: sizeMap, pinned, root: anchor, gapOf });
+    const fb = fishboneLayout({ tree: vtree, sizes: sizeMap, pinned, root: anchor, gapOf, siblingGap: spacing.sib });
     positions = fb.positions; spine = fb.spine; slotX = fb.slotX;
-  } else positions = layoutTree({ tree: vtree, sizes: sizeMap, layout: dir, pinned, root: anchor, gapOf });
+  } else positions = layoutTree({ tree: vtree, sizes: sizeMap, layout: dir, pinned, root: anchor, gapOf, siblingGap: spacing.sib, levelGap });
   const style = {
     shape: mapShape,
     connector: !flow && rootMM.connector === "arrow" ? "arrow" : "line",
     palette: !flow && family === "branch" && paletteFill(rootMM.palette, 0, 0) ? rootMM.palette : "",
     contrast: rootMM.contrast === true,
+    curve: !flow && spacing.curve ? spacing.curve : "straight",
   };
-  return { root, dir, family, oldScheme, bounds, nodes, info, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
+  return { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
 }
 
 export function reconcile({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults }) {
   const ops = { add: [], update: [], remove: [] };
   if (!tree) return ops;
   const plan = planMap({ elements, tree, sizes, layout, textOf, rootPos, tagColors, rootDefaults });
-  const { root, dir, family, oldScheme, bounds, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style } = plan;
+  const { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style } = plan;
   const flow = plan.flow;
   const fishbone = dir === "fishbone";
   const pre = idPrefix(root);
@@ -444,6 +479,7 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     if (!el || !mm || mm.map !== root) continue;
     let canon = null;
     if (mm.boundary) canon = boundaryId(root, mm.boundary);
+    else if (mm.hull) canon = hullId(root, mm.hull);
     else if (Array.isArray(mm.edge)) canon = edgeId(root, mm.edge[1]);
     else if (typeof mm.label === "string") canon = labelId(root, mm.label);
     else if (mm.spine) canon = spineId(root);
@@ -467,16 +503,17 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     finalRect.set(v.node.uid, { x: p.x, y: p.y, width: s.width, height: s.height });
   }
 
+  const fillOf = new Map();
   const addEdges = [];
   const addBodies = [];
   const addLabels = [];
 
   // One edge (tree or flow): geometry, bindings, marker, and the bound label. `spec` carries what differs per kind.
-  const doEdge = ({ eid, parentUid, childUid, g, wantEdgeMM, via, boneStart, arrow = false, dashed = false, labelUid = null }) => {
+  const doEdge = ({ eid, parentUid, childUid, g, wantEdgeMM, via, boneStart, arrow = false, dashed = false, labelUid = null, round }) => {
     const pid = nodeId(root, parentUid);
     const nid = nodeId(root, childUid);
     const e = byId.get(eid);
-    const [, [dx, dy]] = g.points;
+    const [dx, dy] = g.points[g.points.length - 1];
 
     // Bound label: attribute name, "caused by" or a flow branch label. A live bound text that is not ours (a user's label) wins.
     const lid = labelId(root, childUid);
@@ -518,7 +555,7 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     }
 
     if (!e) {
-      addEdges.push(buildEdge({ map: root, parentUid, childUid, ...g, via, unboundStart: !!boneStart, boundElements: edgeBound, id: eid, mm: wantEdgeMM, arrow, dashed }));
+      addEdges.push(buildEdge({ map: root, parentUid, childUid, ...g, via, unboundStart: !!boneStart, boundElements: edgeBound, id: eid, mm: wantEdgeMM, arrow, dashed, round: round === true }));
     } else {
       const ep = patchOf(eid);
       if (e.isDeleted) ep.isDeleted = false;
@@ -527,8 +564,9 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
       if (!close(e.width, Math.abs(dx))) ep.width = Math.abs(dx);
       if (!close(e.height, Math.abs(dy))) ep.height = Math.abs(dy);
       const pts = Array.isArray(e.points) ? e.points : [];
-      const ok = pts.length === 2 && close(pts[0][0], 0) && close(pts[0][1], 0) && close(pts[1][0], dx) && close(pts[1][1], dy);
+      const ok = pts.length === g.points.length && g.points.every((gp, i) => close(pts[i][0], gp[0]) && close(pts[i][1], gp[1]));
       if (!ok) ep.points = g.points;
+      if (round !== undefined && !!e.roundness !== round) ep.roundness = round ? { type: 2 } : null;
       if (boneStart) { if (e.startBinding) ep.startBinding = null; }
       else if (!e.startBinding || e.startBinding.elementId !== pid) ep.startBinding = { elementId: pid, focus: 0, gap: EDGE_GAP };
       if (!e.endBinding || e.endBinding.elementId !== nid) ep.endBinding = { elementId: nid, focus: 0, gap: EDGE_GAP };
@@ -575,9 +613,10 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     const curMM = i.mm || {};
     const palFill = style.palette ? paletteFill(style.palette, v.depth, v.branchIndex) : null;
     const fill = i.tag || palFill || schemeFill(v, family);
-    const ink = style.contrast ? inkFor(fill) : null;
+    fillOf.set(uid, fill);
+    const ink = typeof curMM.textColor === "string" && curMM.textColor ? curMM.textColor : style.contrast ? inkFor(fill) : null;
     const wantMM = isRoot
-      ? { ...curMM, uid, map: root, root: true, layout: curMM.layout || dir, bounds }
+      ? { ...curMM, uid, map: root, root: true, layout: curMM.layout || dir, bounds, ...(curMM.hulls !== undefined ? { hulls } : {}) }
       : { ...curMM, uid, map: root, ...(branch !== undefined ? { branch } : {}) };
     if (flow && !isRoot) delete wantMM.branch;
     if (i.tag) wantMM.tag = i.tag; else delete wantMM.tag;
@@ -611,7 +650,8 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
       if ((curMM.shape || "rectangle") !== i.shape && el.type !== i.shape) { p.type = i.shape; p.roundness = roundnessFor(i.shape); }
       if (frameWant !== undefined && el.frameId !== frameWant) p.frameId = frameWant;
       // Fill ownership (P4 amendment 10, P12 amendment 20): repaint only on an event, and only a fill Plexus set.
-      if (style.palette && (curMM.fillFrom || "") !== style.palette) p.backgroundColor = fill;
+      if (curMM.unboxed === true) { /* an unboxed node keeps its clear fill */ }
+      else if (style.palette && (curMM.fillFrom || "") !== style.palette) p.backgroundColor = fill;
       else if (!style.palette && curMM.fillFrom) p.backgroundColor = fill;
       else if (!isRoot && !flow && curMM.branch !== undefined && curMM.branch !== branch) p.backgroundColor = fill;
       else if (oldScheme !== family || curMM.tag !== i.tag) {
@@ -649,12 +689,15 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     if (!isRoot && !flow) {
       const parentUid = v.parent.uid;
       const boneStart = fishbone && v.depth === 1 && spine ? { x: slotX[uid], y: spine.y } : null;
-      const g = edgeGeometry(finalRect.get(parentUid), rect, dir, boneStart);
+      const g = edgeGeometry(finalRect.get(parentUid), rect, dir, boneStart, style.curve);
       const eid = edgeId(root, uid);
       desiredIds.add(eid);
       const wantEdgeMM = edgeMM(root, parentUid, uid, v.node.via);
       if (style.connector === "arrow") wantEdgeMM.conn = "arrow";
-      doEdge({ eid, parentUid, childUid: uid, g, wantEdgeMM, via: v.node.via, boneStart, labelUid: uid, arrow: style.connector === "arrow" });
+      if (style.curve !== "straight") wantEdgeMM.curve = style.curve;
+      // Roundness is ours only while the map says curved, or just after it did: a user's own arrow style is left alone.
+      const round = style.curve === "curved" ? g.points.length > 2 : mmOf(byId.get(eid))?.curve === "curved" ? false : undefined;
+      doEdge({ eid, parentUid, childUid: uid, g, wantEdgeMM, via: v.node.via, boneStart, labelUid: uid, arrow: style.connector === "arrow", round });
     }
   }
 
@@ -797,7 +840,39 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     if (!m || m.boundary !== uid || m.map !== root) p.customData = withMM(e.customData, { boundary: uid, map: root });
   }
 
+  // Smoothed subtree outlines: derived from root marker `hulls`, redrawn from the final boxes, drawn behind the map.
+  const addHulls = [];
+  if (hulls.length) {
+    const at = new Map();
+    nodes.forEach((v, k) => at.set(v.node.uid, k));
+    for (const uid of hulls) {
+      const k0 = at.get(uid);
+      if (k0 === undefined) continue;
+      const rects = [];
+      for (let k = k0; k < nodes.length && (k === k0 || nodes[k].depth > nodes[k0].depth); k++) rects.push(finalRect.get(nodes[k].node.uid));
+      const outline = hullOutline(rects, BOUNDARY_PAD + 6);
+      if (!outline) continue;
+      const fill = fillOf.get(uid) ?? ROOT_COLOR;
+      const id = hullId(root, uid);
+      desiredIds.add(id);
+      const e = byId.get(id);
+      if (!e) { addHulls.push(buildHull({ map: root, uid, outline, fill })); continue; }
+      const p = patchOf(id);
+      if (e.isDeleted) p.isDeleted = false;
+      for (const k of ["x", "y", "width", "height"]) if (!close(e[k], outline[k])) p[k] = outline[k];
+      const ep = Array.isArray(e.points) ? e.points : [];
+      if (!(ep.length === outline.points.length && outline.points.every((op, j) => close(ep[j][0], op[0]) && close(ep[j][1], op[1])))) p.points = outline.points;
+      if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
+      const m = mmOf(e);
+      if (!m || m.hull !== uid || m.map !== root || m.fill !== fill) {
+        if (m && m.fill !== fill) { p.strokeColor = fill; p.backgroundColor = fill; }
+        p.customData = withMM(e.customData, { hull: uid, map: root, fill });
+      }
+    }
+  }
+
   ops.add = [...addSpine, ...addEdges, ...addBodies, ...addLabels, ...addBoundaries, ...addLanes];
+  if (addHulls.length) ops.addBehind = addHulls;
 
   const removed = new Set();
   for (const el of elements || []) {
@@ -833,11 +908,19 @@ export function applyOps(elements, ops) {
     return p ? bump(el, p) : el;
   });
   const have = new Set(out.map((e) => e.id));
+  // Smoothed outlines sit behind their map: just before its first element.
+  for (const a of ops.addBehind || []) {
+    if (have.has(a.id)) continue;
+    const pre = idPrefix(mmOf(a)?.map ?? "");
+    const at = out.findIndex((e) => e && typeof e.id === "string" && e.id.startsWith(pre));
+    if (at === -1) out.push(a); else out.splice(at, 0, a);
+    have.add(a.id);
+  }
   for (const a of ops.add) if (!have.has(a.id)) out.push(a);
   return out;
 }
 
-export const isEmptyOps = (ops) => !ops.add.length && !ops.update.length && !ops.remove.length;
+export const isEmptyOps = (ops) => !ops.add.length && !ops.update.length && !ops.remove.length && !(ops.addBehind && ops.addBehind.length);
 
 /** Live projection element ids of a map (root detach, Alt+Backspace on the root). */
 export function projectionIds(elements, root) {
