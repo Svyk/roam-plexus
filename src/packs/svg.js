@@ -158,7 +158,7 @@ export function commands(env) {
         const images = env.selected(ed.app, { groups: false, boundText: false }).filter((el) => el.type === "image" && !el.locked);
         if (!images.length) { env.toast("Select an SVG image first"); return; }
         let files = {};
-        try { files = ed.app.getFiles?.() ?? {}; } catch { files = {}; }
+        try { files = ed.app.files ?? ed.app.getFiles?.() ?? {}; } catch { files = {}; }
         const color = strokeColor(ed);
         const out = new Map();
         let other = 0, failed = 0, skipped = 0, holes = 0;

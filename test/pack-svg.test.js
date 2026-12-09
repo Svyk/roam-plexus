@@ -196,3 +196,13 @@ test("Insert icon as image: registers one SVG file and inserts one image", async
   await row(cancelled.env, "insertIconImage").run({});
   assert.deepEqual(cancelled.added, []);
 });
+
+test("Image to shapes: reads files from the editor's files map (the real host has no getFiles)", () => {
+  const img = { ...baseElement("img", "image", 0, 0, 10, 10), fileId: "f1" };
+  const f = fakeEnv({ live: [img] });
+  const ed = f.env.need();
+  delete ed.app.getFiles;
+  ed.app.files = { f1: { mimeType: "image/svg+xml", dataURL: `data:image/svg+xml,${encodeURIComponent(SQUARE)}` } };
+  row(f.env, "imageToShapes").run({});
+  assert.equal(f.writes.length, 1);
+});

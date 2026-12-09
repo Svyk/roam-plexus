@@ -24708,7 +24708,7 @@ function commands12(env) {
         }
         let files = {};
         try {
-          files = ed.app.getFiles?.() ?? {};
+          files = ed.app.files ?? ed.app.getFiles?.() ?? {};
         } catch {
           files = {};
         }
