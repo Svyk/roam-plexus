@@ -1,7 +1,12 @@
 import { parseRegion } from "./model/region.js";
-import { createAgentTools } from "./agent-tools.js";
+import { createAgentTools, wrapTools } from "./agent-tools.js";
+import { coded } from "./model/agent-errors.js";
 
 export const EXTENSION_TOOLS_KEY = "roam-plexus";
+const REGION_META = {
+  px_list_regions: ["none", { limit: 20 }],
+  px_get_region: ["none", { uid: "AbC123xyZ" }],
+};
 
 function clampLimit(raw, fallback = 50, max = 200) {
   if (!Number.isInteger(raw)) return fallback;
@@ -9,13 +14,14 @@ function clampLimit(raw, fallback = 50, max = 200) {
 }
 
 export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version = "0.35.0" } = {}) {
-  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, version, extraToolCount: 2 });
+  const session = `ses${Math.floor(Math.random() * 36 ** 8).toString(36).padStart(8, "0")}`;
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, version, extraToolCount: 2, session });
   return {
     name: "Plexus",
     version,
     description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, new drawings, layout checks, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns compact elements and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To change a drawing, open it full-screen, read it, then px_apply with expectedRevision and a new requestId; stale means read again. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text. Regions are {{[[plexus-region]]}} blocks: px_list_regions, then px_get_region. Never hand-write drawing or region blocks. Failures give code and recover.",
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns pages of compact elements (limit, cursor) and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To change a drawing, open it (px_open_drawing, or ask the person), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale means read again; px_result returns a stored receipt. px_find_icons names icons for the icon op. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text. Regions are {{[[plexus-region]]}} blocks: px_list_regions, then px_get_region. Never hand-write drawing or region blocks. Failures give code and recover.",
     keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
@@ -28,6 +34,7 @@ export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard
       "export this drawing as an image",
     ],
     tools: [
+      ...wrapTools([
       {
         name: "px_list_regions",
         readOnly: true,
@@ -102,21 +109,15 @@ export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard
         },
         execute({ uid } = {}) {
           const cleanUid = String(uid ?? "").trim();
-          if (!cleanUid) return { ok: false, error: "uid is required." };
+          if (!cleanUid) return coded("BAD_INPUT", "uid is required.");
           const block = host?.pullBlock?.(cleanUid);
-          if (!block) return { ok: false, found: false, uid: cleanUid, error: `Block "${cleanUid}" not found.` };
+          if (!block) return coded("NOT_FOUND", `Block "${cleanUid}" not found.`, { found: false, uid: cleanUid });
           const region = parseRegion(block.string);
           if (!region) {
-            return { ok: false, found: true, uid: cleanUid, error: `Block "${cleanUid}" is not a Plexus region.` };
+            return coded("BAD_INPUT", `Block "${cleanUid}" is not a Plexus region.`, { found: true, uid: cleanUid, recover: "Pass the uid of a Plexus region block; px_list_regions lists them." });
           }
           if (region.error) {
-            return {
-              ok: false,
-              found: true,
-              uid: cleanUid,
-              error: `Malformed Plexus region: ${region.error}`,
-              region,
-            };
+            return coded("BAD_INPUT", `Malformed Plexus region: ${region.error}`, { found: true, uid: cleanUid, region, recover: "The region block is malformed; ask the person to recreate it." });
           }
           let backlinkUids = [];
           try {
@@ -138,6 +139,7 @@ export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard
           };
         },
       },
+      ], { publicApi, session, meta: REGION_META }),
       ...agentTools,
     ],
   };

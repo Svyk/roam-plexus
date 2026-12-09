@@ -52,13 +52,13 @@ function setup({ open = "draw00001", elements = [rect("a"), rect("b", 200)], sel
 
 test("tool list, read-only flags and JSON-schema parameters", async () => {
   const { tools } = setup();
-  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide"]);
+  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide", "px_open_drawing", "px_find_icons", "px_result"]);
   for (const tool of Object.values(tools)) {
     assert.equal(tool.parameters.type, "object");
     assert.equal(typeof tool.execute, "function");
     assert.ok(tool.description.length > 0 && tool.description.length <= 200, tool.name);
   }
-  assert.deepEqual(Object.values(tools).filter((t) => !t.readOnly).map((t) => t.name), ["px_apply", "px_run_command", "px_create_drawing"]);
+  assert.deepEqual(Object.values(tools).filter((t) => !t.readOnly).map((t) => t.name), ["px_apply", "px_run_command", "px_create_drawing", "px_open_drawing"]);
 });
 
 test("px_list_drawings lists the graph newest first, or one page with element counts", async () => {
@@ -102,7 +102,7 @@ test("px_apply writes once, snapshots first, selects what it made and returns a 
   const ctx = setup();
   const { tools } = ctx;
   const rev = tools.px_revision.execute({}).revision;
-  const out = await tools.px_apply.execute({ expectedRevision: rev, requestId: "req-1", ops: [{ op: "add", element: { id: "m", type: "rectangle", x: 0, y: 100, label: "Mixer" } }, { op: "update", id: "a", set: { backgroundColor: "#a5d8ff" } }] });
+  const out = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "req-1", ops: [{ op: "add", element: { id: "m", type: "rectangle", x: 0, y: 100, label: "Mixer" } }, { op: "update", id: "a", set: { backgroundColor: "#a5d8ff" } }] });
   assert.equal(out.ok, true);
   assert.equal(ctx.writes.length, 1);
   assert.deepEqual(ctx.snaps, [["draw00001", "before Agent apply"]]);
@@ -123,12 +123,12 @@ test("px_apply replays a duplicate requestId without writing and refuses it for 
   const { tools } = ctx;
   const rev = tools.px_revision.execute({}).revision;
   const ops = [{ op: "move", id: "a", dx: 10, dy: 0 }];
-  const first = await tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops });
-  const again = await tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops });
+  const first = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "same", ops });
+  const again = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "same", ops });
   assert.equal(ctx.writes.length, 1);
   assert.equal(again.replayed, true);
   assert.deepEqual(again.receipt, first.receipt);
-  const other = await tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const other = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "same", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
   assert.equal(other.ok, false);
   assert.equal(ctx.writes.length, 1);
 });
@@ -137,26 +137,26 @@ test("px_apply refuses a stale revision, invalid ops, bad request ids and closed
   const ctx = setup();
   const { tools } = ctx;
   const rev = tools.px_revision.execute({}).revision;
-  const stale = await tools.px_apply.execute({ expectedRevision: "deadbeef", requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  const stale = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: "deadbeef", requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
   assert.deepEqual([stale.ok, stale.error, stale.revision], [false, "stale", rev]);
-  const invalid = await tools.px_apply.execute({ expectedRevision: rev, requestId: "r2", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }, { op: "delete", id: "nope" }] });
+  const invalid = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "r2", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }, { op: "delete", id: "nope" }] });
   assert.equal(invalid.error, "invalid");
   assert.equal(invalid.errors[0].index, 1);
-  assert.equal((await tools.px_apply.execute({ expectedRevision: rev, requestId: "bad id!", ops: [] })).ok, false);
-  assert.equal((await tools.px_apply.execute({ expectedRevision: rev, requestId: "", ops: [] })).ok, false);
+  assert.equal((await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "bad id!", ops: [] })).ok, false);
+  assert.equal((await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "", ops: [] })).ok, false);
   const other = await tools.px_apply.execute({ uid: "other0001", expectedRevision: rev, requestId: "r3", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
   assert.equal(other.error, "not-open");
   assert.equal(ctx.writes.length, 0);
-  const closed = await setup({ open: null }).tools.px_apply.execute({ expectedRevision: rev, requestId: "r4", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  const closed = await setup({ open: null }).tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "r4", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
   assert.equal(closed.error, "not-open");
-  const retry = await tools.px_apply.execute({ expectedRevision: rev, requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  const retry = await tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
   assert.equal(retry.ok, true, "a refused request id can be used again");
 });
 
 test("px_apply reports a guard refusal and stores no receipt", async () => {
   const ctx = setup({ guardResult: false });
   const rev = ctx.tools.px_revision.execute({}).revision;
-  const out = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "g", ops: [{ op: "delete", id: "a" }] });
+  const out = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "g", ops: [{ op: "delete", id: "a" }] });
   assert.deepEqual([out.ok, out.error], [false, "refused"]);
   assert.equal(ctx.writes.length, 1);
 });
@@ -165,12 +165,12 @@ test("px_apply keeps at most 50 receipts", async () => {
   const ctx = setup();
   for (let i = 0; i < 51; i++) {
     const rev = ctx.tools.px_revision.execute({}).revision;
-    assert.equal((await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: `q${i}`, ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] })).ok, true);
+    assert.equal((await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: `q${i}`, ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] })).ok, true);
   }
   const rev = ctx.tools.px_revision.execute({}).revision;
-  const first = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "q0", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const first = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "q0", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
   assert.equal(first.replayed, undefined, "the oldest receipt was dropped");
-  const last = await ctx.tools.px_apply.execute({ expectedRevision: "x", requestId: "q50", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const last = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: "x", requestId: "q50", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
   assert.equal(last.replayed, true);
 });
 
@@ -188,9 +188,10 @@ test("px_get_selection returns the packet with bounds and page title", async () 
 test("px_list_commands and px_run_command wrap RoamPlexus.commands and run", async () => {
   const { tools, ran } = setup();
   assert.equal(tools.px_list_commands.execute({}).commands[0].id, "pack.arrows.reverse");
-  assert.deepEqual(await tools.px_run_command.execute({ id: "pack.arrows.reverse", answers: [{ a: 1 }] }), { ok: true });
+  const ran1 = await tools.px_run_command.execute({ uid: "draw00001", id: "pack.arrows.reverse", answers: [{ a: 1 }] });
+  assert.deepEqual([ran1.ok, ran1.uid], [true, "draw00001"]);
   assert.deepEqual(ran, [["pack.arrows.reverse", { answers: [{ a: 1 }] }]]);
-  assert.equal((await tools.px_run_command.execute({})).ok, false);
+  assert.equal((await tools.px_run_command.execute({ uid: "draw00001" })).ok, false);
 });
 
 test("px_export_image returns a PNG data URL of the saved drawing or the SVG of the open one", async () => {
@@ -224,15 +225,16 @@ test("px_list_commands carries interactive rows and px_run_command passes on the
     commands: () => cmds,
     run: async (id, opts) => (id === "ask" && Array.isArray(opts?.answers) ? { ok: false, error: "This command needs a person" } : { ok: true }),
   };
-  const tools = Object.fromEntries(createAgentTools({ publicApi }).map((t) => [t.name, t]));
+  const scenes = { activeApp: () => ({ getSceneElementsIncludingDeleted: () => [] }), activeUid: () => "draw00001" };
+  const tools = Object.fromEntries(createAgentTools({ publicApi, scenes }).map((t) => [t.name, t]));
   const rows = tools.px_list_commands.execute({}).commands;
   assert.equal(rows[0].interactive, undefined);
   assert.equal("interactive" in rows[0], false);
   assert.equal(rows[1].interactive, true);
-  const refused = await tools.px_run_command.execute({ id: "ask" });
+  const refused = await tools.px_run_command.execute({ uid: "draw00001", id: "ask" });
   assert.deepEqual([refused.ok, refused.error, refused.code], [false, "This command needs a person", "NEEDS_PERSON"]);
   assert.match(refused.recover, /person/);
-  assert.deepEqual(await tools.px_run_command.execute({ id: "plain" }), { ok: true });
+  assert.equal((await tools.px_run_command.execute({ uid: "draw00001", id: "plain" })).ok, true);
   assert.match(tools.px_list_commands.description, /interactive: true need a person/);
 });
 
@@ -246,7 +248,7 @@ test("px_list_commands limit truncates", async () => {
 test("px_apply adds an arrow from start and end alone in one write", async () => {
   const ctx = setup();
   const rev = ctx.tools.px_revision.execute({}).revision;
-  const out = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "arrow1", ops: [{ op: "add", element: { type: "arrow", id: "AG3", start: "a", end: "b", label: "feeds" } }] });
+  const out = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "arrow1", ops: [{ op: "add", element: { type: "arrow", id: "AG3", start: "a", end: "b", label: "feeds" } }] });
   assert.equal(out.ok, true);
   assert.equal(ctx.writes.length, 1);
   const arrow = ctx.scene.find((el) => el.id === out.created[0].id);
@@ -257,7 +259,7 @@ test("px_apply adds an arrow from start and end alone in one write", async () =>
 test("stale revision with valid ops writes nothing and returns the current revision", async () => {
   const ctx = setup();
   const rev = ctx.tools.px_revision.execute({}).revision;
-  const out = await ctx.tools.px_apply.execute({ expectedRevision: "00000000", requestId: "s1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0 } }] });
+  const out = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: "00000000", requestId: "s1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0 } }] });
   assert.deepEqual([out.ok, out.error, out.revision], [false, "stale", rev]);
   assert.equal(ctx.writes.length, 0);
   assert.equal(ctx.snaps.length, 0);
@@ -267,10 +269,10 @@ test("a repeated requestId returns the first receipt even after the scene change
   const ctx = setup();
   const rev = ctx.tools.px_revision.execute({}).revision;
   const ops = [{ op: "move", id: "a", dx: 5, dy: 0 }];
-  const first = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "rp", ops });
-  await ctx.tools.px_apply.execute({ expectedRevision: first.revision, requestId: "other", ops: [{ op: "move", id: "b", dx: 5, dy: 0 }] });
+  const first = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "rp", ops });
+  await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: first.revision, requestId: "other", ops: [{ op: "move", id: "b", dx: 5, dy: 0 }] });
   assert.equal(ctx.writes.length, 2);
-  const again = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "rp", ops });
+  const again = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "rp", ops });
   assert.equal(again.replayed, true);
   assert.deepEqual(again.receipt, first.receipt);
   assert.equal(again.revision, first.revision);
@@ -287,7 +289,7 @@ test("many ops are one guarded write and one snapshot", async () => {
     { op: "update", id: "b", set: { backgroundColor: "#a5d8ff" } },
     { op: "delete", id: "a" },
   ];
-  assert.equal((await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "multi", ops })).ok, true);
+  assert.equal((await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "multi", ops })).ok, true);
   assert.equal(ctx.writes.length, 1);
   assert.equal(ctx.snaps.length, 1);
 });
@@ -295,7 +297,7 @@ test("many ops are one guarded write and one snapshot", async () => {
 test("one invalid op writes nothing and every invalid entry is reported with its index", async () => {
   const ctx = setup();
   const rev = ctx.tools.px_revision.execute({}).revision;
-  const out = await ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "inv", ops: [
+  const out = await ctx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev, requestId: "inv", ops: [
     { op: "move", id: "a", dx: 1, dy: 0 },
     { op: "delete", id: "nope" },
     { op: "move", id: "b", dx: 1, dy: 0 },
@@ -308,9 +310,9 @@ test("one invalid op writes nothing and every invalid entry is reported with its
 
 test("px_run_command always passes an answers array so nothing opens", async () => {
   const { tools, ran } = setup();
-  await tools.px_run_command.execute({ id: "pack.arrows.reverse" });
+  await tools.px_run_command.execute({ uid: "draw00001", id: "pack.arrows.reverse" });
   assert.deepEqual(ran[0], ["pack.arrows.reverse", { answers: [] }]);
-  await tools.px_run_command.execute({ id: "pack.arrows.reverse", answers: "nope" });
+  await tools.px_run_command.execute({ uid: "draw00001", id: "pack.arrows.reverse", answers: "nope" });
   assert.deepEqual(ran[1][1], { answers: [] });
   assert.ok(tools.px_run_command.description.length <= 200);
 });
@@ -318,10 +320,10 @@ test("px_run_command always passes an answers array so nothing opens", async () 
 test("px_apply fingerprints the resolved drawing, so the same requestId on another drawing is not a replay", async () => {
   const s = setup({ open: "draw00001" });
   const ops = [{ op: "select", ids: ["a"] }];
-  const first = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
+  const first = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
   assert.equal(first.ok, true);
   s.setOpen("draw00002");
-  const second = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
+  const second = await s.tools.px_apply.execute({ uid: "draw00002", expectedRevision: sceneRevision(s.scene), requestId: "req-1", ops });
   assert.notEqual(second.replayed, true);
   assert.equal(second.ok, false);
   assert.match(second.error, /different/);

@@ -6,11 +6,14 @@ import { followBound } from "./arrow-follow.js";
 import { classifyLink } from "./link-tools.js";
 import { commonBounds } from "./scene.js";
 import { ANCHORS, checkImageMeta, imageElement, placedSize, withImageMeta } from "./agent-images.js";
+import { CONNECT_HEADS, CONNECT_KINDS, SIDES, buildConnectArrow } from "./agent-connect.js";
+import { isConnectable } from "./connector-tools.js";
+import { stickyPair } from "./text-tools.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
 export const MAX_OPS = 500;
 export const MAX_READ = 2000;
-export const ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame"]);
+export const ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame", "sticky"]);
 export const UPDATE_FIELDS = Object.freeze([
   "x", "y", "width", "height", "angle", "text", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth",
   "strokeStyle", "roughness", "opacity", "link", "locked", "frameId", "groupIds", "points",
@@ -98,14 +101,17 @@ const boundsOf = (elements) => {
 };
 
 // { elements, truncated, total, bounds } for the live elements (optionally only ids in `only`).
-export function summarizeScene(elements, { only = null, includeText = true, max = MAX_READ } = {}) {
+// offset skips that many live elements first (paging); truncated is true while more remain after the slice.
+export function summarizeScene(elements, { only = null, includeText = true, max = MAX_READ, offset = 0 } = {}) {
   const labels = boundTextIndex(elements);
   const live = (elements || []).filter((el) => el && !el.isDeleted && (!only || only.has(el.id)));
-  const slice = live.slice(0, max);
+  const from = Math.max(0, Math.floor(Number(offset) || 0));
+  const slice = live.slice(from, from + max);
   return {
     elements: slice.map((el) => summarizeElement(el, { labels, includeText })),
     total: live.length,
-    truncated: live.length > slice.length,
+    offset: from,
+    truncated: from + slice.length < live.length,
     bounds: boundsOf(live),
   };
 }
@@ -191,6 +197,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
   const moved = new Set();
   const clientIds = new Map();
   const created = [];
+  const groups = [];
   let selection = null;
 
   const get = (id) => { const el = work.get(id); return el && !el.isDeleted ? el : null; };
@@ -223,6 +230,44 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     return f.id;
   };
 
+  // Bound text for a new shape or arrow. Returns the label element, or null after fail().
+  const addLabel = (ownerId, label, fail) => {
+    const owner = work.get(ownerId);
+    const size = textSize(label, LABEL_FONT, measure);
+    const labelEl = newElement("text", {
+      x: 0, y: 0, ...size, text: label, originalText: label, fontSize: LABEL_FONT, textAlign: "center", verticalAlign: "middle",
+      containerId: owner.id, groupIds: [...owner.groupIds], frameId: owner.frameId, strokeColor: owner.strokeColor,
+    }, { newId: makeId });
+    if (work.has(labelEl.id)) { fail(`Generated id ${labelEl.id} is already in use`); return null; }
+    put(labelEl);
+    order.push(labelEl.id);
+    createdIds.add(labelEl.id);
+    addBound(owner.id, { id: labelEl.id, type: "text" });
+    placeLabel(work.get(owner.id));
+    return labelEl;
+  };
+
+  // A sticky note: a filled rectangle with a bound label that wraps and sizes the note to fit.
+  const addSticky = (spec, { style, frameId, common }, fail) => {
+    if (spec.text !== undefined && spec.label !== undefined) return fail("give text or label for a sticky, not both");
+    const text = spec.text ?? spec.label;
+    if (typeof text !== "string" || !text.trim()) return fail("a sticky needs text");
+    if (spec.width !== undefined || spec.height !== undefined || spec.points !== undefined) return fail("a sticky sizes itself to its text; leave out width and height");
+    const [rect0, label0] = stickyPair({ text: text.trim(), x: spec.x, y: spec.y, fontSize: spec.fontSize ?? FONT_SIZE, newId: makeId, measure });
+    const rect = { ...rect0, ...style, frameId, groupIds: common.groupIds, ...(common.link !== undefined ? { link: common.link } : {}), ...(common.angle !== undefined ? { angle: common.angle } : {}) };
+    const label = { ...label0, strokeColor: rect.strokeColor, groupIds: [...rect.groupIds], frameId, ...(common.angle !== undefined ? { angle: common.angle } : {}) };
+    if (work.has(rect.id) || work.has(label.id) || rect.id === label.id) return fail("Generated id is already in use");
+    put(rect);
+    order.push(rect.id);
+    createdIds.add(rect.id);
+    put(label);
+    order.push(label.id);
+    createdIds.add(label.id);
+    placeLabel(work.get(rect.id));
+    if (spec.id !== undefined) clientIds.set(spec.id, rect.id);
+    created.push({ ...(spec.id !== undefined ? { clientId: spec.id } : {}), id: rect.id, labelId: label.id });
+  };
+
   const doAdd = (spec, fail) => {
     if (!isPlain(spec)) return fail("add needs an element object");
     for (const key of Object.keys(spec)) if (!ADD_FIELDS.has(key)) return fail(`Unknown field ${key}`);
@@ -243,9 +288,9 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (spec.id !== undefined && (clientIds.has(spec.id) || work.has(spec.id))) return fail(`id ${spec.id} is already used`);
     if ((spec.start !== undefined || spec.end !== undefined) && !linear) return fail("start and end are for arrows and lines only");
     if (spec.points !== undefined && type !== "line" && type !== "arrow") return fail("points are for lines and arrows only");
-    if (spec.text !== undefined && type !== "text") return fail("text is for text elements; use label for a shape");
+    if (spec.text !== undefined && type !== "text" && type !== "sticky") return fail("text is for text elements; use label for a shape");
     if (spec.ref !== undefined && type !== "rectangle") return fail("ref is for rectangles only");
-    if (spec.fontSize !== undefined && type !== "text") return fail("fontSize is for text elements only");
+    if (spec.fontSize !== undefined && type !== "text" && type !== "sticky") return fail("fontSize is for text and sticky elements only");
     let frameId = null;
     if (spec.frameId !== undefined) {
       frameId = frameFor(spec.frameId, fail);
@@ -265,6 +310,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (spec.link !== undefined) common.link = spec.link;
     if (spec.angle !== undefined) common.angle = ((spec.angle % TAU) + TAU) % TAU;
     const label = typeof spec.label === "string" && spec.label !== "" ? spec.label : null;
+    if (type === "sticky") return addSticky(spec, { style, frameId, common }, fail);
     let el;
     let labelEl = null;
     if (type === "text") {
@@ -342,18 +388,8 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
-      const owner = work.get(el.id);
-      const size = textSize(label, LABEL_FONT, measure);
-      labelEl = newElement("text", {
-        x: 0, y: 0, ...size, text: label, originalText: label, fontSize: LABEL_FONT, textAlign: "center", verticalAlign: "middle",
-        containerId: owner.id, groupIds: [...owner.groupIds], frameId: owner.frameId, strokeColor: owner.strokeColor,
-      }, { newId: makeId });
-      if (work.has(labelEl.id)) return fail(`Generated id ${labelEl.id} is already in use`);
-      put(labelEl);
-      order.push(labelEl.id);
-      createdIds.add(labelEl.id);
-      addBound(owner.id, { id: labelEl.id, type: "text" });
-      placeLabel(work.get(owner.id));
+      labelEl = addLabel(el.id, label, fail);
+      if (!labelEl) return;
     } else if (label && type === "line") {
       return fail("lines cannot hold a label; use an arrow");
     }
@@ -503,6 +539,86 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     edit(el.id, { customData: withImageMeta(el.customData, { label: op.label, tags: op.tags }) });
   };
 
+  const doConnect = (op, fail) => {
+    const a = (() => { const id = resolve(op.from); return id && get(id); })();
+    const b = (() => { const id = resolve(op.to); return id && get(id); })();
+    if (!a) return fail(`No element ${op.from}`);
+    if (!b) return fail(`No element ${op.to}`);
+    if (a.id === b.id) return fail("from and to must be different elements");
+    for (const el of [a, b]) if (!isConnectable(el)) return fail(`Cannot connect ${el.type === "text" ? "a label" : el.type}`);
+    const fromSide = op.fromSide ?? "auto";
+    const toSide = op.toSide ?? "auto";
+    for (const [key, side] of [["fromSide", fromSide], ["toSide", toSide]]) if (!SIDES.includes(side)) return fail(`${key} must be one of ${SIDES.join(", ")}`);
+    const kind = op.kind ?? (fromSide !== "auto" || toSide !== "auto" ? "elbow" : "straight");
+    if (!CONNECT_KINDS.includes(kind)) return fail(`kind must be one of ${CONNECT_KINDS.join(", ")}`);
+    const heads = op.heads ?? "end";
+    if (!CONNECT_HEADS.includes(heads)) return fail(`heads must be one of ${CONNECT_HEADS.join(", ")}`);
+    if (op.id !== undefined && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail("id must be a short string");
+    if (op.id !== undefined && (clientIds.has(op.id) || work.has(op.id))) return fail(`id ${op.id} is already used`);
+    if (op.label !== undefined) { const problem = checkField("label", op.label); if (problem) return fail(problem); }
+    const arrow = buildConnectArrow(a, b, { fromSide, toSide, kind, heads }, makeId);
+    if (!arrow) return fail("from and to are too close to draw an arrow between them");
+    if (work.has(arrow.id)) return fail(`Generated id ${arrow.id} is already in use`);
+    put(arrow);
+    order.push(arrow.id);
+    createdIds.add(arrow.id);
+    addBound(a.id, { id: arrow.id, type: "arrow" });
+    addBound(b.id, { id: arrow.id, type: "arrow" });
+    if (op.id !== undefined) clientIds.set(op.id, arrow.id);
+    let labelEl = null;
+    if (typeof op.label === "string" && op.label !== "") {
+      labelEl = addLabel(arrow.id, op.label, fail);
+      if (!labelEl) return;
+    }
+    created.push({ ...(op.id !== undefined ? { clientId: op.id } : {}), id: arrow.id, ...(labelEl ? { labelId: labelEl.id } : {}) });
+  };
+
+  const doGroup = (op, fail) => {
+    if (!Array.isArray(op.ids) || op.ids.length < 2 || op.ids.length > MAX_READ) return fail("group needs a list of at least 2 ids");
+    const members = new Set();
+    for (const ref of op.ids) {
+      const id = resolve(ref);
+      const el = id && get(id);
+      if (!el) return fail(`No element ${ref}`);
+      if (el.type === "text" && el.containerId) return fail("a label follows its container; group the container");
+      if (el.locked) return fail(`Element ${ref} is locked; set locked to false first`);
+      members.add(el.id);
+    }
+    if (members.size < 2) return fail("group needs at least 2 different elements");
+    const groupId = String(makeId());
+    const all = new Set(members);
+    for (const id of members) { const label = labelOf(id); if (label) all.add(label.id); }
+    for (const id of all) edit(id, { groupIds: [...(work.get(id).groupIds || []), groupId] });
+    groups.push({ groupId, ids: [...members] });
+    selection = [...members];
+  };
+
+  const doUngroup = (op, fail) => {
+    const gids = new Set();
+    if (op.groupId !== undefined) {
+      if (typeof op.groupId !== "string" || !op.groupId || op.groupId.length > 80) return fail("groupId must be a group id string");
+      gids.add(op.groupId);
+    } else {
+      if (!Array.isArray(op.ids) || !op.ids.length || op.ids.length > MAX_READ) return fail("ungroup needs ids or a groupId");
+      for (const ref of op.ids) {
+        const id = resolve(ref);
+        const el = id && get(id);
+        if (!el) return fail(`No element ${ref}`);
+        if (!Array.isArray(el.groupIds) || !el.groupIds.length) return fail(`Element ${ref} is not in a group`);
+        gids.add(el.groupIds[el.groupIds.length - 1]);
+      }
+    }
+    const hit = [];
+    for (const el of [...work.values()]) {
+      if (el.isDeleted || !Array.isArray(el.groupIds) || !el.groupIds.some((g) => gids.has(g))) continue;
+      if (el.locked) return fail(`Element ${el.id} is locked; set locked to false first`);
+      hit.push(el.id);
+    }
+    if (!hit.length) return fail("No group with that id in this drawing");
+    for (const id of hit) edit(id, { groupIds: work.get(id).groupIds.filter((g) => !gids.has(g)) });
+    selection = hit.filter((id) => { const el = work.get(id); return !(el.type === "text" && el.containerId); });
+  };
+
   const doSelect = (op, fail) => {
     if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail("ids must be a list");
     const out = [];
@@ -527,7 +643,11 @@ export function planOps(elements, ops, { newId, measure } = {}) {
         case "select": doSelect(op, fail); break;
         case "image": doImage(op, fail); break;
         case "imageMeta": doImageMeta(op, fail); break;
-        default: fail("op must be add, update, delete, move, select, image or imageMeta");
+        case "connect": doConnect(op, fail); break;
+        case "group": doGroup(op, fail); break;
+        case "ungroup": doUngroup(op, fail); break;
+        case "icon": fail("an icon adds a picture file; send it to px_apply or px_create_drawing"); break;
+        default: fail("op must be add, update, delete, move, select, image, imageMeta, connect, group, ungroup or icon");
       }
     } catch (error) {
       if (errors.length === before) fail(String(error?.message || error));
@@ -550,7 +670,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
   const deleted = [...deletedIds].filter((id) => !createdIds.has(id));
   const made = created.filter((c) => !gone(c.id));
   const chosen = selection ? selection.filter((id) => !deletedIds.has(id)) : selection;
-  return { next, created: made, updated, deleted, selection: chosen, errors: [] };
+  return { next, created: made, updated, deleted, selection: chosen, groups, errors: [] };
 }
 
 export const MAX_SELECTION = 500;

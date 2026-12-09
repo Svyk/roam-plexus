@@ -21,9 +21,11 @@ export const ERROR_CODES = Object.freeze({
 export const ERROR_CODE_LIST = Object.freeze(Object.keys(ERROR_CODES));
 
 // A failure result. `error` keeps the plain sentence older callers read; `extra` carries ids or counts, never user text.
+// `extra.recover`, when given, replaces the stock sentence (for a failure that has one better next step).
 export function coded(code, error, extra = {}) {
   const known = Object.hasOwn(ERROR_CODES, code) ? code : "INTERNAL";
-  return { ok: false, ...extra, code: known, error: String(error), recover: ERROR_CODES[known] };
+  const { recover, ...rest } = extra;
+  return { ok: false, ...rest, code: known, error: String(error), recover: typeof recover === "string" && recover ? recover : ERROR_CODES[known] };
 }
 
 // Adds code and recover to a failure that already has an `error` string (a result from another layer).

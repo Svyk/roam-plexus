@@ -4,12 +4,15 @@ import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } 
 import { checkLayout } from "./model/agent-layout.js";
 import { inspectLibrary } from "./model/agent-library.js";
 import { guideFor, TOPIC_NAMES } from "./model/agent-guide.js";
+import { MAX_INPUT_BYTES, envelope, inputSize } from "./model/agent-envelope.js";
+import { DEFAULT_PADDING, DEFAULT_SCALE, MAX_EXPORT_IDS, MAX_PADDING, checkArea, fitScale, idsInArea } from "./model/agent-export.js";
+import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { compassApi } from "./model/compass.js";
 import { plainText } from "./model/mindmap.js";
 import { liveElements } from "./model/scene.js";
 import { STARTERS, buildStarter, remapForInsert } from "./model/templates.js";
 
-// Agent tools for drawings (CLI-06 to CLI-14, CLI-21, CLI-23, CLI-27, CLI-28, CLI-30). Registered next to the region
+// Agent tools for drawings (CLI-01 to CLI-48; see the parity spec). Every tool answers in one envelope (CLI-26). Registered next to the region
 // tools in extension-tools.js. Writes reach only the open drawing, through one guarded write per call.
 const RECEIPT_CAP = 50;
 const REQUEST_ID = /^[A-Za-z0-9_.-]{1,80}$/;
@@ -29,6 +32,12 @@ function toBase64(bytes) {
 
 const TEMPLATES_PAGE = "Plexus/Templates";
 const DRAWING_BLOCK = /^\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/;
+const OPEN_MODES = ["edit", "view", "zen"];
+const READ_DEFAULT = 50;
+const READ_MAX = 200;
+const CURSOR = /^([0-9a-f]{8})\.(\d{1,9})$/;
+const ICON_DEFAULT_SIZE = 48;
+const ICON_KEYS = new Set(["op", "name", "at", "x", "y", "size", "color", "anchor", "label", "tags", "id", "link"]);
 const SAVE_WAIT_MS = 2000;
 const SAVE_STEP_MS = 100;
 const NAME_MAX = 100;
@@ -40,6 +49,7 @@ export function createAgentTools({
   host, publicApi, api, scenes, guard, native, now = () => Date.now(), rnd = Math.random,
   win = globalThis, version = "development", extraToolCount = 0,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), saveWaitMs = SAVE_WAIT_MS, loadImageSize = null,
+  isScripted = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
 } = {}) {
   const receipts = new Map();
   const locks = new Set();
@@ -97,15 +107,40 @@ export function createAgentTools({
   // Turns image ops that carry src or a file id into planner ops with a file id and natural size.
   // Returns { ops, files, errors, tooLarge }; the new files are added to the drawing only when the plan succeeds.
   async function prepareImageOps(ops, ed) {
-    if (!Array.isArray(ops) || !ops.some((o) => isPlain(o) && o.op === "image")) return { ops, files: [], errors: [], tooLarge: false };
+    if (!Array.isArray(ops) || !ops.some((o) => isPlain(o) && (o.op === "image" || o.op === "icon"))) return { ops, files: [], errors: [], tooLarge: false };
     const files = [];
     const out = [];
     const errors = [];
     let tooLarge = false;
     const known = filesOf(ed.app);
     const placed = all(ed.app).filter((el) => el && !el.isDeleted && el.type === "image");
+    const iconFiles = new Map();
     for (let index = 0; index < ops.length; index++) {
       const op = ops[index];
+      if (isPlain(op) && op.op === "icon") {
+        const failIcon = (error) => { errors.push({ index, op: "icon", error }); };
+        const unknown = Object.keys(op).find((key) => !ICON_KEYS.has(key));
+        if (unknown) { failIcon(`Unknown field ${unknown}`); continue; }
+        const icon = typeof op.name === "string" ? ICONS.find((i) => i.n === op.name.trim().toLowerCase()) : null;
+        if (!icon) { failIcon("No icon with that name; search with px_find_icons"); continue; }
+        const at = isPlain(op.at) ? op.at : { x: op.x, y: op.y };
+        if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) { failIcon("icon needs at {x, y} as finite numbers"); continue; }
+        const size = op.size === undefined ? ICON_DEFAULT_SIZE : op.size;
+        if (!(Number.isFinite(size) && size >= 8 && size <= 2000)) { failIcon("size must be 8 to 2000"); continue; }
+        const color = op.color === undefined ? "#1e1e1e" : op.color;
+        if (typeof color !== "string" || !color || color.length > 64) { failIcon("color must be a colour string"); continue; }
+        const key = `${icon.n}|${color}|${size}`;
+        let fileId = iconFiles.get(key);
+        if (!fileId) {
+          fileId = newId();
+          iconFiles.set(key, fileId);
+          const svg = iconSvg(icon, { color, size });
+          files.push({ id: fileId, dataURL: `data:image/svg+xml;base64,${toBase64(new TextEncoder().encode(svg))}`, mimeType: "image/svg+xml", created: now() });
+        }
+        const { name: _n, at: _a, x: _x, y: _y, size: _s, color: _c, ...passed } = op;
+        out.push({ ...passed, op: "image", fileId, naturalWidth: size, naturalHeight: size, width: size, height: size, x: at.x, y: at.y });
+        continue;
+      }
       if (!isPlain(op) || op.op !== "image") { out.push(op); continue; }
       const { src, fileId: wanted, naturalWidth: _w, naturalHeight: _h, ...rest } = op;
       const fail = (error) => { errors.push({ index, op: "image", error }); };
@@ -156,7 +191,7 @@ export function createAgentTools({
   }
 
   // The one write path. base: extra elements added in the same write (a template). expectedRevision: checked when given.
-  async function writeOps(ed, { ops, base = null, expectedRevision, label, requestId }) {
+  async function writeOps(ed, { ops, base = null, expectedRevision, label, requestId, dryRun = false }) {
     const prep = await prepareImageOps(ops, ed);
     if (prep.errors.length) {
       return coded(prep.tooLarge ? "TOO_LARGE" : "BAD_INPUT", "invalid", { errors: prep.errors, revision: sceneRevision(all(ed.app)), message: "Nothing was written." });
@@ -177,6 +212,14 @@ export function createAgentTools({
     }
     const made = plan.created.length ? plan.created.map((c) => c.id) : base ? base.filter((el) => !el.containerId).map((el) => el.id) : null;
     const select = plan.selection ?? made;
+    const groups = plan.groups?.length ? { groups: plan.groups } : {};
+    const counts = { created: plan.created.length, updated: plan.updated.length, deleted: plan.deleted.length };
+    if (dryRun) {
+      return {
+        ok: true, uid: ed.uid, revision: rev, dryRun: true, applied: false, created: plan.created, updated: plan.updated, deleted: plan.deleted, ...groups,
+        receipt: { requestId, at: now(), applied: false, dryRun: true, counts },
+      };
+    }
     if (prep.files.length) {
       if (typeof ed.app.addFiles !== "function") return coded("UNAVAILABLE", "no-files", { message: "This drawing cannot take new pictures right now.", revision: rev });
       try { ed.app.addFiles(prep.files); } catch (error) { return coded("WRITE_FAILED", "write-failed", { message: String(error?.message || error), revision: rev }); }
@@ -204,9 +247,10 @@ export function createAgentTools({
       created: plan.created,
       updated: plan.updated,
       deleted: plan.deleted,
+      ...groups,
       applied: true,
       saved,
-      receipt: { requestId, at: now(), applied: true, saved, counts: { created: plan.created.length, updated: plan.updated.length, deleted: plan.deleted.length } },
+      receipt: { requestId, at: now(), applied: true, saved, counts },
     };
   }
 
@@ -259,33 +303,66 @@ export function createAgentTools({
   const readScene = {
     name: "px_read_scene",
     readOnly: true,
-    description: "Read a drawing's elements in compact form plus its revision. detail 'images' lists the pictures instead (id, fileId, MIME, size, load state, label, tags) without pixels.",
+    description: "Read a drawing's elements in compact pages (limit, cursor) plus its revision. detail 'images' lists the pictures without pixels. ids and selectedOnly narrow it; revision pins the read.",
     parameters: {
       type: "object",
       properties: {
-        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen. A closed drawing is read from its saved scene." },
-        selectionOnly: { type: "boolean", description: "Only the selected elements and their labels (open drawing only)." },
+        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen (the reply says so in target). A closed drawing is read from its saved scene." },
+        selectedOnly: { type: "boolean", description: "Only the selected elements and their labels (open drawing only). selectionOnly means the same." },
+        selectionOnly: { type: "boolean", description: "Same as selectedOnly." },
+        ids: { type: "array", maxItems: 500, items: { type: "string" }, description: "Only these element ids (unknown ids come back as missingIds)." },
+        limit: { type: "integer", minimum: 1, maximum: READ_MAX, description: "Elements per page (default 50, max 200)." },
+        cursor: { type: "string", description: "nextCursor from the previous page. It is tied to the revision it came from." },
+        revision: { type: "string", description: "Pin the read: if the drawing is no longer at this revision the call fails with STALE_REVISION." },
         includeText: { type: "boolean", description: "Include text and labels (default true)." },
         detail: { type: "string", enum: ["scene", "images"], description: "scene (default) or images. A closed drawing gives no load state or byte size." },
       },
       additionalProperties: false,
     },
-    execute({ uid, selectionOnly = false, includeText = true, detail = "scene" } = {}) {
+    execute({ uid, selectedOnly = false, selectionOnly = false, ids, limit, cursor, revision, includeText = true, detail = "scene" } = {}) {
       const s = sceneOf(uid);
       if (s.error) return coded(s.code, s.error);
       if (detail !== "scene" && detail !== "images") return coded("BAD_INPUT", "detail must be scene or images");
-      if (selectionOnly && !s.open) return coded("NOT_OPEN", "selectionOnly needs the drawing open full-screen");
+      if (ids !== undefined && !(Array.isArray(ids) && ids.length <= 500 && ids.every((id) => typeof id === "string" && id))) return coded("BAD_INPUT", "ids must be a list of at most 500 element ids");
+      if (revision !== undefined && typeof revision !== "string") return coded("BAD_INPUT", "revision must be a string from a previous read");
+      if (cursor !== undefined && (typeof cursor !== "string" || !CURSOR.test(cursor))) return coded("BAD_INPUT", "cursor must be a nextCursor from a previous page");
+      const wantSelected = selectedOnly === true || selectionOnly === true;
+      if (wantSelected && !s.open) return coded("NOT_OPEN", "selectedOnly needs the drawing open full-screen");
+      const rev = sceneRevision(s.elements);
+      if (revision !== undefined && revision !== rev) return coded("STALE_REVISION", "stale", { revision: rev, message: "The drawing changed since that revision; read it again." });
+      let offset = 0;
+      if (cursor !== undefined) {
+        const m = CURSOR.exec(cursor);
+        if (m[1] !== rev) return coded("STALE_REVISION", "stale", { revision: rev, message: "The drawing changed since that page; start again without a cursor." });
+        offset = Number(m[2]);
+      }
       if (detail === "images") {
         const images = imageInventory(s.elements, s.open ? filesOf(s.app) : null);
-        return { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open, images: images.slice(0, 500), count: images.length, truncated: images.length > 500 };
+        return { ok: true, uid: s.uid, revision: rev, open: s.open, images: images.slice(0, 500), count: images.length, truncated: images.length > 500 };
       }
       const text = includeText !== false;
-      if (selectionOnly) {
-        const packet = selectionPacket({ elements: s.elements, selectedIds: selectedOf(s.app), drawingUid: s.uid, includeText: text });
-        return { ok: true, uid: s.uid, revision: packet.revision, open: true, elements: packet.selection, count: packet.count, truncated: packet.truncated };
+      let only = null;
+      if (wantSelected) {
+        only = new Set(selectedOf(s.app));
+        for (const el of s.elements) if (el && !el.isDeleted && el.type === "text" && el.containerId && only.has(el.containerId)) only.add(el.id);
       }
-      const summary = summarizeScene(s.elements, { includeText: text });
-      return { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open, elements: summary.elements, count: summary.total, truncated: summary.truncated };
+      let missingIds;
+      if (ids !== undefined) {
+        const live = new Set();
+        for (const el of s.elements) if (el && !el.isDeleted) live.add(el.id);
+        const wanted = new Set(ids.filter((id) => live.has(id)));
+        for (const el of s.elements) if (el && !el.isDeleted && el.type === "text" && el.containerId && wanted.has(el.containerId)) wanted.add(el.id);
+        const missing = ids.filter((id) => !live.has(id));
+        if (missing.length) missingIds = missing.slice(0, 50);
+        only = only ? new Set([...wanted].filter((id) => only.has(id))) : wanted;
+      }
+      const cap = clamp(limit, 1, READ_MAX, READ_DEFAULT);
+      const summary = summarizeScene(s.elements, { includeText: text, max: cap, offset, ...(only ? { only } : {}) });
+      const next = summary.truncated ? `${rev}.${offset + summary.elements.length}` : null;
+      return {
+        ok: true, uid: s.uid, revision: rev, open: s.open, elements: summary.elements, count: summary.total, offset, returned: summary.elements.length, limit: cap,
+        truncated: summary.truncated, nextCursor: next, bounds: summary.bounds, ...(missingIds ? { missingIds } : {}),
+      };
     },
   };
 
@@ -305,29 +382,40 @@ export function createAgentTools({
     },
   };
 
+  const NEEDS_UID = "Pass uid: the drawing's block uid. px_status shows which drawing is open, px_list_drawings lists them all.";
+
   const apply = {
     name: "px_apply",
     readOnly: false,
-    description: "Change the open drawing in one undo step: add, update, delete, move or select elements, place pictures. Needs expectedRevision from px_read_scene and a unique requestId. See px_guide.",
+    description: "Change the open drawing in one undo step: add, update, delete, move, connect, group, place pictures or icons. Needs uid, expectedRevision and a unique requestId. dryRun plans only. See px_guide.",
     parameters: {
       type: "object",
-      required: ["expectedRevision", "requestId", "ops"],
+      required: ["uid", "expectedRevision", "requestId", "ops"],
       properties: {
-        uid: { type: "string", description: "Drawing block uid; must be the drawing open full-screen." },
+        uid: { type: "string", description: "Drawing block uid; must be the drawing open full-screen. Never guessed: px_status shows the open one." },
         expectedRevision: { type: "string", description: "Revision from px_read_scene or px_revision; a mismatch writes nothing." },
         requestId: { type: "string", description: "1-80 chars [A-Za-z0-9_.-]; a repeat returns the first receipt without writing again." },
+        dryRun: { type: "boolean", description: "true: check the ops and return the receipt they would produce. Nothing is written and requestId is not used up." },
         ops: {
           type: "array",
           maxItems: MAX_OPS,
-          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}} (an arrow or line with both start and end element ids needs no x, y or points: {type:'arrow',start:'A',end:'B',label?}), {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}, {op:'image',src|fileId,x,y,scale?,anchor?,label?,tags?}, {op:'imageMeta',id,label?,tags?}.",
+          description: "{op:'add',element:{type (rectangle, ellipse, diamond, text, line, arrow, frame, sticky),x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}, {op:'connect',from,to,fromSide?,toSide?,kind?,heads?,label?}, {op:'group',ids}, {op:'ungroup',ids|groupId}, {op:'icon',name,at:{x,y},size?,color?}, {op:'image',src|fileId,x,y,scale?,anchor?,label?,tags?}, {op:'imageMeta',id,label?,tags?}.",
           items: { type: "object" },
         },
       },
       additionalProperties: false,
     },
-    async execute({ uid, expectedRevision, requestId, ops } = {}) {
+    async execute({ uid, expectedRevision, requestId, ops, dryRun } = {}) {
       if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return coded("BAD_INPUT", "requestId must be 1-80 characters of letters, digits, _ . -");
-      const fingerprint = JSON.stringify({ uid: clean(uid) || openEditor()?.uid || null, ops: ops ?? null });
+      if (!clean(uid)) return coded("BAD_INPUT", "uid is required; a write never guesses the open drawing", { recover: NEEDS_UID });
+      if (dryRun !== undefined && typeof dryRun !== "boolean") return coded("BAD_INPUT", "dryRun must be true or false");
+      const fingerprint = JSON.stringify({ uid: clean(uid), ops: ops ?? null });
+      const rev = typeof expectedRevision === "string" ? expectedRevision : null;
+      if (dryRun) {
+        const target = liveTarget(uid);
+        if (target.error) return coded("NOT_OPEN", "not-open", { message: `${target.error}. px_apply never writes a closed drawing.` });
+        return writeOps(target, { ops, expectedRevision: rev, label: "Agent apply", requestId, dryRun: true });
+      }
       const prior = receipts.get(requestId);
       if (prior) {
         if (prior.fingerprint !== fingerprint) return coded("BAD_INPUT", "requestId was already used for different ops; use a new requestId");
@@ -338,7 +426,7 @@ export function createAgentTools({
       if (locks.has(ed.uid)) return coded("BUSY", "busy", { message: "A write to this drawing is still running; retry after the first call returns." });
       locks.add(ed.uid);
       try {
-        const result = await writeOps(ed, { ops, expectedRevision: typeof expectedRevision === "string" ? expectedRevision : null, label: "Agent apply", requestId });
+        const result = await writeOps(ed, { ops, expectedRevision: rev, label: "Agent apply", requestId });
         if (!result.ok) return result;
         receipts.set(requestId, { fingerprint, result: structuredClone(result) });
         while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
@@ -346,6 +434,25 @@ export function createAgentTools({
       } finally {
         locks.delete(ed.uid);
       }
+    },
+  };
+
+  const resultTool = {
+    name: "px_result",
+    readOnly: true,
+    description: "The stored receipt of an earlier px_apply by requestId (the last 50 of this session). Use it when a reply was lost; nothing is written.",
+    parameters: {
+      type: "object",
+      required: ["requestId"],
+      properties: { requestId: { type: "string", description: "The requestId you sent to px_apply." } },
+      additionalProperties: false,
+    },
+    execute({ requestId } = {}) {
+      if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return coded("BAD_INPUT", "requestId must be 1-80 characters of letters, digits, _ . -");
+      const prior = receipts.get(requestId);
+      if (!prior) return coded("NOT_FOUND", "No receipt for that requestId in this session", { recover: "The apply was not made, or this session is newer than it. Read the drawing with px_read_scene to see its state." });
+      const { ok: _ok, ...stored } = structuredClone(prior.result);
+      return { ok: true, requestId, ...stored, stored: true };
     },
   };
 
@@ -398,73 +505,131 @@ export function createAgentTools({
   const runCommand = {
     name: "px_run_command",
     readOnly: false,
-    description: "Run one Plexus command by id. A command that needs input takes it from answers (an object per form, an id or index per pick); nothing opens.",
+    description: "Run one Plexus command on the open drawing by id. Needs uid. A command that needs input takes it from answers (an object per form, an id or index per pick); nothing opens.",
     parameters: {
       type: "object",
-      required: ["id"],
+      required: ["uid", "id"],
       properties: {
+        uid: { type: "string", description: "The drawing open full-screen. Never guessed: px_status shows the open one." },
         id: { type: "string", minLength: 1, description: "Command id from px_list_commands." },
         answers: { type: "array", description: "Optional answers for the command's prompts, in order.", items: {} },
       },
       additionalProperties: false,
     },
-    async execute({ id, answers } = {}) {
+    async execute({ uid, id, answers } = {}) {
+      if (!clean(uid)) return coded("BAD_INPUT", "uid is required; a write never guesses the open drawing", { recover: NEEDS_UID });
       const want = clean(id);
       if (!want) return coded("BAD_INPUT", "id is required");
       if (!publicApi?.run) return coded("UNAVAILABLE", "Commands are unavailable");
+      const ed = liveTarget(uid);
+      if (ed.error) return coded("NOT_OPEN", "not-open", { message: ed.error });
       const result = await publicApi.run(want, { answers: Array.isArray(answers) ? answers : [] });
-      return result && result.ok === false ? withCode(result, codeForRun(result)) : result;
+      const out = result && result.ok === false ? withCode(result, codeForRun(result)) : result;
+      return isPlain(out) ? { uid: ed.uid, ...out } : out;
     },
   };
 
   const exportImage = {
     name: "px_export_image",
     readOnly: true,
-    description: "Export a drawing as PNG (saved scene) or SVG (open drawing or its selection). images placeholder or none and maxBytes keep a picture-heavy SVG small; see px_guide images.",
+    description: "Export a drawing as PNG or SVG. theme, padding, area, selection and (PNG) maxPixels apply to the open drawing. images and maxBytes keep an SVG small; see px_guide images.",
     parameters: {
       type: "object",
       required: ["format"],
       properties: {
         uid: { type: "string", description: "Drawing block uid; default the open drawing." },
         format: { type: "string", enum: ["png", "svg"] },
-        selectionOnly: { type: "boolean", description: "SVG of the selected elements only (open drawing)." },
-        maxWidth: { type: "integer", minimum: 64, maximum: 2000, description: "PNG width cap in pixels (default 800)." },
+        selectionOnly: { type: "boolean", description: "Only the shapes selected in the open drawing." },
+        selection: { type: "array", maxItems: MAX_EXPORT_IDS, items: { type: "string" }, description: "Only these element ids (open drawing)." },
+        area: { type: "object", description: "{x, y, w, h} in scene coordinates: the elements that touch this box (open drawing).", properties: { x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } }, additionalProperties: false },
+        theme: { type: "string", enum: ["light", "dark"], description: "Colour theme for this export only (open drawing)." },
+        padding: { type: "integer", minimum: 0, maximum: MAX_PADDING, description: "Pixels of space around the shapes (default 10; open drawing)." },
+        maxPixels: { type: "integer", minimum: 1000, maximum: 400_000_000, description: "PNG only: total pixel budget. The scale is lowered to fit, down to 1; the reply says so." },
+        maxWidth: { type: "integer", minimum: 64, maximum: 2000, description: "PNG width cap in pixels (default 800 for a saved drawing)." },
         images: { type: "string", enum: ["original", "placeholder", "none"], description: "SVG only: how pictures appear. Default original." },
         originalIds: { type: "array", items: { type: "string" }, description: "With images placeholder or none: picture element ids that stay original." },
         maxBytes: { type: "integer", minimum: 1000, maximum: MAX_BYTES_CAP, description: "Result size cap. SVG: the largest pictures become placeholders until it fits." },
       },
       additionalProperties: false,
     },
-    async execute({ uid, format, selectionOnly = false, maxWidth, images = "original", originalIds, maxBytes } = {}) {
+    async execute({ uid, format, selectionOnly = false, selection, area, theme, padding, maxPixels, maxWidth, images = "original", originalIds, maxBytes } = {}) {
       if (format !== "png" && format !== "svg") return coded("BAD_INPUT", "format must be png or svg");
       if (images !== "original" && images !== "placeholder" && images !== "none") return coded("BAD_INPUT", "images must be original, placeholder or none");
       if (maxBytes !== undefined && !(Number.isInteger(maxBytes) && maxBytes >= 1000 && maxBytes <= MAX_BYTES_CAP)) return coded("BAD_INPUT", "maxBytes must be a whole number from 1000 to 33554432");
       if (originalIds !== undefined && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id) => typeof id === "string"))) return coded("BAD_INPUT", "originalIds must be a list of element ids");
+      if (theme !== undefined && theme !== "light" && theme !== "dark") return coded("BAD_INPUT", "theme must be light or dark");
+      if (padding !== undefined && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
+      if (maxPixels !== undefined && !(Number.isInteger(maxPixels) && maxPixels >= 1000 && maxPixels <= 400_000_000)) return coded("BAD_INPUT", "maxPixels must be a whole number from 1000 to 400000000");
+      if (maxPixels !== undefined && format !== "png") return coded("BAD_INPUT", "maxPixels needs format png");
+      if (selection !== undefined && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id) => typeof id === "string" && id))) return coded("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
+      if (area !== undefined && !checkArea(area)) return coded("BAD_INPUT", "area must be {x, y, w, h} with finite numbers and w, h above 0");
+      if ((selectionOnly === true ? 1 : 0) + (selection !== undefined ? 1 : 0) + (area !== undefined ? 1 : 0) > 1) return coded("BAD_INPUT", "give only one of selectionOnly, selection and area");
+      const live = theme !== undefined || padding !== undefined || selection !== undefined || area !== undefined || maxPixels !== undefined || selectionOnly === true;
+      // Which elements to export: undefined = the whole drawing. Resolved against the open drawing only.
+      const pickIds = (ed) => {
+        if (selectionOnly === true) {
+          const ids = selectedOf(ed.app);
+          return ids.length ? ids : coded("BAD_INPUT", "Nothing is selected");
+        }
+        if (selection !== undefined) {
+          const have = new Set(all(ed.app).filter((el) => el && !el.isDeleted).map((el) => el.id));
+          return selection.every((id) => have.has(id)) ? selection : coded("NOT_FOUND", "selection names an element that is not in the drawing");
+        }
+        if (area !== undefined) {
+          const ids = idsInArea(all(ed.app), area);
+          return ids.length ? ids : coded("BAD_INPUT", "No element touches that area");
+        }
+        return undefined;
+      };
       if (format === "png") {
-        if (selectionOnly) return coded("BAD_INPUT", "selectionOnly needs format svg");
         if (images !== "original") return coded("BAD_INPUT", "images placeholder and none need format svg");
-        const target = clean(uid) || openEditor()?.uid;
-        if (!target) return coded("NOT_OPEN", "No drawing is open; pass uid");
-        const width = clamp(maxWidth, 64, 2000, 800);
+        if (!live) {
+          const target = clean(uid) || openEditor()?.uid;
+          if (!target) return coded("NOT_OPEN", "No drawing is open; pass uid");
+          const width = clamp(maxWidth, 64, 2000, 800);
+          let blob = null;
+          try { blob = await publicApi?.thumbnail?.(target, { maxWidth: width, render: true }); } catch { blob = null; }
+          if (!blob || typeof blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", `Could not render drawing ${target}`);
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          const dataUrl = `data:image/png;base64,${toBase64(bytes)}`;
+          if (dataUrl.length > PNG_CHARS_CAP || (maxBytes !== undefined && bytes.length > maxBytes)) return coded("TOO_LARGE", "The image is too large; lower maxWidth or use svg with images placeholder");
+          return { ok: true, uid: target, format: "png", mimeType: "image/png", bytes: bytes.length, maxWidth: width, dataUrl, source: "saved" };
+        }
+        const ed = liveTarget(uid);
+        if (ed.error) return coded("NOT_OPEN", `${ed.error}. A PNG with theme, padding, area, selection or maxPixels needs the open drawing.`);
+        const scene = publicApi?.scene?.(ed.uid);
+        if (!scene?.exportPng) return coded("UNAVAILABLE", "The drawing is not ready");
+        const ids = pickIds(ed);
+        if (ids && ids.ok === false) return ids;
+        const elements = all(ed.app).filter((el) => el && !el.isDeleted);
+        const chosen = ids ? new Set(ids) : null;
+        const subset = chosen ? elements.filter((el) => chosen.has(el.id) || (el.type === "text" && el.containerId && chosen.has(el.containerId))) : elements;
+        const pad = padding ?? DEFAULT_PADDING;
+        const fit = fitScale(subset, { scale: DEFAULT_SCALE, padding: pad, maxPixels: maxPixels ?? null, maxWidth: maxWidth ?? null });
+        if (!fit.ok && fit.empty) return coded("BAD_INPUT", "There is nothing to export");
+        if (!fit.ok) return coded("TOO_LARGE", "Even at scale 1 the picture is over the pixel budget", { pixels: fit.pixels, recover: "Export a smaller selection or area, or raise maxPixels." });
         let blob = null;
-        try { blob = await publicApi?.thumbnail?.(target, { maxWidth: width, render: true }); } catch { blob = null; }
-        if (!blob || typeof blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", `Could not render drawing ${target}`);
+        try { blob = await scene.exportPng(ids, { scale: fit.scale, padding: pad, ...(theme ? { theme } : {}) }); } catch (error) { return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`); }
+        if (!blob || typeof blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", "Export returned nothing");
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const dataUrl = `data:image/png;base64,${toBase64(bytes)}`;
-        if (dataUrl.length > PNG_CHARS_CAP || (maxBytes !== undefined && bytes.length > maxBytes)) return coded("TOO_LARGE", "The image is too large; lower maxWidth or use svg with images placeholder");
-        return { ok: true, uid: target, format: "png", mimeType: "image/png", bytes: bytes.length, maxWidth: width, dataUrl, source: "saved" };
+        if (dataUrl.length > PNG_CHARS_CAP || (maxBytes !== undefined && bytes.length > maxBytes)) return coded("TOO_LARGE", "The image is too large; lower maxPixels or export less");
+        const size = { width: fit.width, height: fit.height, pixels: fit.pixels };
+        return {
+          ok: true, uid: ed.uid, format: "png", mimeType: "image/png", bytes: bytes.length, dataUrl, source: "live", revision: sceneRevision(all(ed.app)),
+          scale: fit.scale, size, theme: theme ?? "light", padding: pad,
+          ...(fit.lowered ? { scaleLowered: true, warnings: [`The scale was lowered from ${DEFAULT_SCALE} to ${fit.scale} to fit the pixel budget.`] } : {}),
+        };
       }
       const ed = liveTarget(uid);
       if (ed.error) return coded("NOT_OPEN", `${ed.error}. SVG export needs the open drawing.`);
       const scene = publicApi?.scene?.(ed.uid);
       if (!scene?.exportSvg) return coded("UNAVAILABLE", "The drawing is not ready");
-      let ids;
-      if (selectionOnly) {
-        ids = selectedOf(ed.app);
-        if (!ids.length) return coded("BAD_INPUT", "Nothing is selected");
-      }
+      const ids = pickIds(ed);
+      if (ids && ids.ok === false) return ids;
+      const opts = { ...(theme ? { theme } : {}), ...(padding !== undefined ? { padding } : {}) };
       let svg;
-      try { svg = await scene.exportSvg(ids); } catch (error) { return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`); }
+      try { svg = await scene.exportSvg(ids, Object.keys(opts).length ? opts : undefined); } catch (error) { return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`); }
       if (typeof svg !== "string" || !svg) return coded("EXPORT_FAILED", "Export returned nothing");
       let imageReceipt;
       if (images !== "original" || maxBytes !== undefined) {
@@ -485,7 +650,7 @@ export function createAgentTools({
       if (svg.length > SVG_CHARS_CAP || (maxBytes !== undefined && svg.length > maxBytes)) {
         return coded("TOO_LARGE", maxBytes !== undefined ? "The SVG is still over maxBytes; export a selection or raise maxBytes" : "The SVG is too large; export a selection or set images to placeholder", imageReceipt ? { images: imageReceipt } : {});
       }
-      return { ok: true, uid: ed.uid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(all(ed.app)), source: "live", ...(imageReceipt ? { images: imageReceipt } : {}) };
+      return { ok: true, uid: ed.uid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(all(ed.app)), source: "live", ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}) };
     },
   };
 
@@ -575,7 +740,7 @@ export function createAgentTools({
         if (!found) return coded("NOT_FOUND", "No starter or template with that name", { templates: templateNames() });
         base = found;
       }
-      if (Array.isArray(ops) && ops.length && !ops.some((o) => isPlain(o) && o.op === "image")) {
+      if (Array.isArray(ops) && ops.length && !ops.some((o) => isPlain(o) && (o.op === "image" || o.op === "icon"))) {
         const dry = planOps(base ?? [], ops, { newId, measure: scenes?.measure });
         if (dry.errors.length) return coded("BAD_INPUT", "invalid", { errors: dry.errors, message: "Nothing was created." });
       }
@@ -683,6 +848,117 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool];
-  return list;
+  const openDrawing = {
+    name: "px_open_drawing",
+    readOnly: false,
+    description: "Open a drawing full-screen and return when its scene is ready, with its revision. Refused when another drawing is open. Needs a person where opening a screen is not allowed.",
+    parameters: {
+      type: "object",
+      required: ["uid"],
+      properties: {
+        uid: { type: "string", description: "Drawing block uid from px_list_drawings." },
+        mode: { type: "string", enum: OPEN_MODES, description: "edit (default), view or zen." },
+      },
+      additionalProperties: false,
+    },
+    async execute({ uid, mode } = {}) {
+      const want = clean(uid);
+      if (!want) return coded("BAD_INPUT", "uid is required", { recover: "Pass the drawing's block uid; px_list_drawings lists them." });
+      if (mode !== undefined && !OPEN_MODES.includes(mode)) return coded("BAD_INPUT", `mode must be one of ${OPEN_MODES.join(", ")}`);
+      let scripted = false;
+      try { scripted = !!(isScripted?.() || publicApi?.scripted?.()); } catch { scripted = false; }
+      if (scripted) return coded("NEEDS_PERSON", "Opening a drawing puts a screen up, and this is a scripted run");
+      if (!publicApi?.whenOpen) return coded("UNAVAILABLE", "Opening drawings is unavailable");
+      const already = openEditor();
+      if (already && already.uid === want) {
+        return { ok: true, uid: want, opened: false, mode: mode ?? "edit", revision: sceneRevision(all(already.app)) };
+      }
+      try {
+        await publicApi.whenOpen(want, mode ? { mode } : {});
+      } catch (error) {
+        const text = String(error?.message || error);
+        if (/not a drawing/i.test(text)) return coded("NOT_FOUND", "That block is not a drawing");
+        if (/another drawing is open|busy opening/i.test(text)) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open or opening.", recover: "Close the open drawing, or ask the person to, then call again." });
+        return coded("UNAVAILABLE", "The drawing could not be opened in time");
+      }
+      const ed = openEditor();
+      if (!ed || ed.uid !== want) return coded("NOT_OPEN", "open-failed", { message: "The drawing did not finish opening." });
+      return { ok: true, uid: want, opened: true, mode: mode ?? "edit", revision: sceneRevision(all(ed.app)) };
+    },
+  };
+
+  const findIcons = {
+    name: "px_find_icons",
+    readOnly: true,
+    description: "Search the icon set by word. Returns icon names for the px_apply icon op. An empty query lists a starter set.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Words to find in an icon's name or tags, for example 'flask' or 'truck delivery'." },
+        limit: { type: "integer", minimum: 1, maximum: 100, description: "Max icons (default 20, max 100)." },
+      },
+      additionalProperties: false,
+    },
+    execute({ query, limit } = {}) {
+      if (query !== undefined && typeof query !== "string") return coded("BAD_INPUT", "query must be a string");
+      const cap = clamp(limit, 1, 100, 20);
+      const found = searchIcons(query ?? "", { limit: ICONS.length });
+      const icons = found.slice(0, cap).map((i) => ({ name: i.n, tags: String(i.t ?? "") }));
+      return { ok: true, icons, count: icons.length, total: found.length, truncated: found.length > icons.length };
+    },
+  };
+
+  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool];
+
+  // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
+  const DEMO = "AbC123xyZ";
+  const META = {
+    px_list_drawings: ["none", { limit: 20 }],
+    px_read_scene: ["none", { uid: DEMO, limit: 50 }],
+    px_revision: ["none", { uid: DEMO }],
+    px_apply: ["writes drawing", { uid: DEMO, expectedRevision: "1a2b3c4d", requestId: "add-mixer-1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0, label: "Mixer" } }] }],
+    px_get_selection: ["none", {}],
+    px_list_commands: ["none", { query: "align", limit: 10 }],
+    px_run_command: ["writes drawing", { uid: DEMO, id: "pack.arrows.reverse", answers: [] }],
+    px_export_image: ["none", { uid: DEMO, format: "svg", padding: 20 }],
+    px_status: ["none", {}],
+    px_create_drawing: ["writes graph", { name: "Line 2 layout" }],
+    px_check_layout: ["none", { uid: DEMO }],
+    px_inspect_library: ["none", { text: '{"type":"excalidrawlib","version":2,"libraryItems":[]}' }],
+    px_guide: ["none", { topic: "workflow" }],
+    px_open_drawing: ["opens UI", { uid: DEMO, mode: "edit" }],
+    px_find_icons: ["none", { query: "flask", limit: 5 }],
+    px_result: ["none", { requestId: "add-mixer-1" }],
+  };
+  return wrapTools(list, { publicApi, session, meta: META });
+}
+
+const TOOL_INPUT_CAPS = { px_inspect_library: 5 * 1024 * 1024 + 4096 };
+
+// Gives every tool its example and sideEffects line, and answers in the one envelope (CLI-03, CLI-26, CLI-32).
+// meta: name -> [sideEffects, example]. Sync tools stay sync.
+export function wrapTools(tools, { publicApi = null, session = "", meta = {} } = {}) {
+  const apiVersion = () => { try { return publicApi?.apiVersion ?? null; } catch { return null; } };
+  const targetFor = (tool, args, result) => {
+    const uid = result?.uid ?? result?.drawingUid;
+    if (typeof uid !== "string" || !uid) return null;
+    const asked = isPlain(args) && typeof args.uid === "string" && args.uid.trim();
+    const defaults = !asked && (tool.name === "px_get_selection" || !!tool.parameters?.properties?.uid);
+    return { uid, ...(typeof result.open === "boolean" ? { open: result.open } : {}), ...(defaults ? { defaulted: true } : {}) };
+  };
+  return tools.map((tool) => {
+    const [sideEffects, example] = meta[tool.name] ?? ["none", {}];
+    const inner = tool.execute;
+    const cap = TOOL_INPUT_CAPS[tool.name] ?? MAX_INPUT_BYTES;
+    const wrapped = { ...tool, parameters: { ...tool.parameters, examples: [example] }, example, sideEffects };
+    const finish = (args, result) => envelope(result, { apiVersion: apiVersion(), session, sideEffects, target: targetFor(wrapped, args, result) });
+    wrapped.execute = (args) => {
+      if (inputSize(args) > cap) return finish(args, coded("TOO_LARGE", "The input is over 2 MiB", { recover: "Send less per call: split the ops into several calls, or place pictures one at a time." }));
+      let out;
+      try { out = inner(args); } catch (error) { return finish(args, coded("INTERNAL", String(error?.message || error))); }
+      if (out && typeof out.then === "function") return out.then((r) => finish(args, r), (error) => finish(args, coded("INTERNAL", String(error?.message || error))));
+      return finish(args, out);
+    };
+    return wrapped;
+  });
 }

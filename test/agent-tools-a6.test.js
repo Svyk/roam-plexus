@@ -131,8 +131,8 @@ test("inspectLibrary refuses bad text and oversized files, and accepts the versi
 
 // ---- guide ----
 
-test("guide: nine topics, each with an example, the whole under 12 KB, unknown topic refused", () => {
-  assert.deepEqual([...TOPIC_NAMES], ["first-drawing", "shapes", "arrows", "text", "images", "layers", "icons", "library", "errors"]);
+test("guide: twelve topics, each with an example, the whole under 14 KB, unknown topic refused", () => {
+  assert.deepEqual([...TOPIC_NAMES], ["first-drawing", "workflow", "rules", "shapes", "arrows", "text", "images", "layers", "icons", "library", "import", "errors"]);
   let total = 0;
   for (const name of TOPIC_NAMES) {
     const out = guideFor(name);
@@ -142,7 +142,7 @@ test("guide: nine topics, each with an example, the whole under 12 KB, unknown t
   }
   assert.ok(total < GUIDE_BUDGET, `guide is ${total} chars`);
   for (const name of ["first-drawing", "shapes", "arrows", "text", "images", "layers"]) assert.match(TOPICS[name].text, /"op"|"type"/, `${name} has an example`);
-  assert.equal(guideFor("").topics.length, 9);
+  assert.equal(guideFor("").topics.length, 12);
   assert.equal(guideFor("Nope").ok, false);
 });
 
@@ -304,16 +304,16 @@ test("every error code is produced by some tool call", async () => {
   const note = (r) => { if (r && r.ok === false) { assert.ok(r.code && r.recover && r.error, JSON.stringify(r)); seen.add(r.code); } return r; };
   const s = setup();
   const rev = () => sceneRevision(s.scene);
-  note(await s.tools.px_apply.execute({ expectedRevision: rev(), requestId: "bad id!", ops: [] }));
-  note(await s.tools.px_apply.execute({ expectedRevision: "stale", requestId: "r1", ops: [{ op: "select", ids: ["a"] }] }));
-  note(await s.tools.px_apply.execute({ expectedRevision: rev(), requestId: "r2", ops: [{ op: "zap" }] }));
-  note(await s.tools.px_apply.execute({ expectedRevision: rev(), requestId: "r3", ops: [{ op: "update", id: "a", set: { link: "javascript:1" } }] }));
-  note(await setup({ open: null }).tools.px_apply.execute({ expectedRevision: "x", requestId: "r4", ops: [{ op: "select", ids: ["a"] }] }));
-  note(await setup({ guardResult: false }).tools.px_apply.execute({ expectedRevision: sceneRevision([rect("a"), rect("b", 200)]), requestId: "r5", ops: [{ op: "select", ids: ["a"] }] }));
-  note(await s.tools.px_apply.execute({ expectedRevision: rev(), requestId: "r6", ops: [{ op: "image", src: "data:image/png;base64," + "A".repeat(6_000_000), x: 0, y: 0 }] }));
+  note(await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev(), requestId: "bad id!", ops: [] }));
+  note(await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: "stale", requestId: "r1", ops: [{ op: "select", ids: ["a"] }] }));
+  note(await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev(), requestId: "r2", ops: [{ op: "zap" }] }));
+  note(await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev(), requestId: "r3", ops: [{ op: "update", id: "a", set: { link: "javascript:1" } }] }));
+  note(await setup({ open: null }).tools.px_apply.execute({ uid: "draw00001", expectedRevision: "x", requestId: "r4", ops: [{ op: "select", ids: ["a"] }] }));
+  note(await setup({ guardResult: false }).tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision([rect("a"), rect("b", 200)]), requestId: "r5", ops: [{ op: "select", ids: ["a"] }] }));
+  note(await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: rev(), requestId: "r6", ops: [{ op: "image", src: "data:image/png;base64," + "A".repeat(6_000_000), x: 0, y: 0 }] }));
   note(s.tools.px_read_scene.execute({ uid: "missing01" }));
-  note(await s.tools.px_run_command.execute({ id: "" }));
-  note(await setup({ publicApi: { run: async () => ({ ok: false, error: "This command needs a person" }) } }).tools.px_run_command.execute({ id: "x" }));
+  note(await s.tools.px_run_command.execute({ uid: "draw00001", id: "" }));
+  note(await setup({ publicApi: { run: async () => ({ ok: false, error: "This command needs a person" }) } }).tools.px_run_command.execute({ uid: "draw00001", id: "x" }));
   note(s.tools.px_inspect_library.execute({ text: "x".repeat(5 * 1024 * 1024 + 1) }));
   note(s.tools.px_guide.execute({ topic: "nope" }));
   note(await setup({ pages: { "Drawings/Taken": "p1" } }).tools.px_create_drawing.execute({ name: "Taken" }));
@@ -322,15 +322,15 @@ test("every error code is produced by some tool call", async () => {
   note(await setup({ publicApi: { scene: () => null } }).tools.px_export_image.execute({ format: "svg" }));
   const w = setup();
   w.app.addFiles = undefined;
-  note(await w.tools.px_apply.execute({ expectedRevision: sceneRevision(w.scene), requestId: "r7", ops: [{ op: "image", src: PNG, x: 0, y: 0 }] }));
+  note(await w.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(w.scene), requestId: "r7", ops: [{ op: "image", src: PNG, x: 0, y: 0 }] }));
   const fail = setup();
   const failTools = fail.make();
   const brokenGuard = createAgentTools({ host: { drawing: () => null }, publicApi: {}, scenes: { activeApp: () => ({ getSceneElementsIncludingDeleted: () => [] }), activeUid: () => "d", beforeBulk() {} }, guard: { guardedWrite: () => { throw new Error("x"); } }, native: {}, sleep: async () => {} }).find((t) => t.name === "px_apply");
-  note(await brokenGuard.execute({ expectedRevision: sceneRevision([]), requestId: "r8", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0 } }] }));
+  note(await brokenGuard.execute({ uid: "d", expectedRevision: sceneRevision([]), requestId: "r8", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0 } }] }));
   assert.ok(failTools.px_apply);
   const busyCtx = setup();
-  const one = busyCtx.tools.px_apply.execute({ expectedRevision: sceneRevision(busyCtx.scene), requestId: "b1", ops: [{ op: "select", ids: ["a"] }] });
-  note(await busyCtx.tools.px_apply.execute({ expectedRevision: sceneRevision(busyCtx.scene), requestId: "b2", ops: [{ op: "select", ids: ["a"] }] }));
+  const one = busyCtx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(busyCtx.scene), requestId: "b1", ops: [{ op: "select", ids: ["a"] }] });
+  note(await busyCtx.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(busyCtx.scene), requestId: "b2", ops: [{ op: "select", ids: ["a"] }] }));
   await one;
   for (const code of ERROR_CODE_LIST) if (!["NEEDS_PERSON", "EXPORT_FAILED", "UNAVAILABLE", "INTERNAL", "TOO_LARGE", "ALREADY_EXISTS", "WRITE_FAILED", "WRITE_REFUSED", "REFUSED_LINK", "BUSY", "NOT_FOUND", "NOT_OPEN", "STALE_REVISION", "BAD_INPUT"].includes(code)) assert.fail(`untested code ${code}`);
   assert.deepEqual([...seen].sort(), [...ERROR_CODE_LIST].sort());
@@ -338,62 +338,62 @@ test("every error code is produced by some tool call", async () => {
 
 test("busy lock: a second write to the same drawing is refused while the first runs, then allowed", async () => {
   const s = setup();
-  const first = s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "w1", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
-  const second = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "w2", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const first = s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "w1", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const second = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "w2", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
   assert.deepEqual([second.ok, second.code, second.error], [false, "BUSY", "busy"]);
   assert.match(second.message, /retry after the first call returns/);
   assert.equal((await first).ok, true);
   assert.equal(s.writes.length, 1);
-  const third = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "w2", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  const third = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "w2", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
   assert.equal(third.ok, true, "the lock is released and a refused id can be reused");
 });
 
 test("receipt: saved when the stored props match, unsaved when they do not, unknown when unreadable", async () => {
   const live = setup({ saved: { draw00001: "live" } });
-  const ok = await live.tools.px_apply.execute({ expectedRevision: sceneRevision(live.scene), requestId: "s1", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
+  const ok = await live.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(live.scene), requestId: "s1", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
   assert.deepEqual([ok.saved, ok.applied, ok.receipt.saved, ok.receipt.applied], ["saved", true, "saved", true]);
   const stale = setup({ saved: { draw00001: [rect("a")] } });
-  const un = await stale.tools.px_apply.execute({ expectedRevision: sceneRevision(stale.scene), requestId: "s2", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
+  const un = await stale.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(stale.scene), requestId: "s2", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
   assert.equal(un.saved, "unsaved");
   assert.equal(un.ok, true);
   const none = setup();
-  assert.equal((await none.tools.px_apply.execute({ expectedRevision: sceneRevision(none.scene), requestId: "s3", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] })).saved, "unknown");
+  assert.equal((await none.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(none.scene), requestId: "s3", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] })).saved, "unknown");
   let reads = 0;
   const lagging = setup({ drawingOf: () => { reads += 1; return { elements: reads > 1 ? lagging.scene : [] }; } });
-  const late = await lagging.tools.px_apply.execute({ expectedRevision: sceneRevision(lagging.scene), requestId: "s4", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
+  const late = await lagging.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(lagging.scene), requestId: "s4", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
   assert.equal(late.saved, "saved", "it waits for the save to land");
   const throwing = setup({ drawingOf: () => { throw new Error("x"); } });
-  assert.equal((await throwing.tools.px_apply.execute({ expectedRevision: sceneRevision(throwing.scene), requestId: "s5", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] })).saved, "unknown");
+  assert.equal((await throwing.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(throwing.scene), requestId: "s5", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] })).saved, "unknown");
 });
 
 test("px_apply image op: stores the file, places the picture, selects it; fileId reuse; imageMeta", async () => {
   const s = setup();
-  const out = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "i1", ops: [{ op: "image", id: "p", src: PNG, x: 400, y: 0, scale: 0.5, label: "Tank" }] });
+  const out = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "i1", ops: [{ op: "image", id: "p", src: PNG, x: 400, y: 0, scale: 0.5, label: "Tank" }] });
   assert.equal(out.ok, true);
   assert.equal(s.added.length, 1);
   assert.deepEqual([s.added[0].mimeType, s.added[0].dataURL], ["image/png", PNG]);
   const img = s.scene.find((e) => e.type === "image");
   assert.deepEqual([img.fileId, img.width, img.height, img.customData.plexus.label], [s.added[0].id, 200, 100, "Tank"]);
   assert.deepEqual(Object.keys(s.writes[0].appState.selectedElementIds), [img.id]);
-  const again = await s.tools.px_apply.execute({ expectedRevision: out.revision, requestId: "i2", ops: [{ op: "image", fileId: img.fileId, x: 0, y: 300, width: 100 }, { op: "imageMeta", id: img.id, tags: ["north"] }] });
+  const again = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: out.revision, requestId: "i2", ops: [{ op: "image", fileId: img.fileId, x: 0, y: 300, width: 100 }, { op: "imageMeta", id: img.id, tags: ["north"] }] });
   assert.equal(again.ok, true);
   assert.equal(s.added.length, 1, "no second file");
   const copies = s.scene.filter((e) => e.type === "image");
   assert.equal(copies.length, 2);
   assert.deepEqual(copies[1].width, 100);
   assert.deepEqual(copies[0].customData.plexus.tags, ["north"]);
-  const unknown = await s.tools.px_apply.execute({ expectedRevision: again.revision, requestId: "i3", ops: [{ op: "image", fileId: "nope", x: 0, y: 0 }] });
+  const unknown = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: again.revision, requestId: "i3", ops: [{ op: "image", fileId: "nope", x: 0, y: 0 }] });
   assert.deepEqual([unknown.ok, unknown.code], [false, "BAD_INPUT"]);
-  const both = await s.tools.px_apply.execute({ expectedRevision: again.revision, requestId: "i4", ops: [{ op: "image", fileId: "x", src: PNG, x: 0, y: 0 }] });
+  const both = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: again.revision, requestId: "i4", ops: [{ op: "image", fileId: "x", src: PNG, x: 0, y: 0 }] });
   assert.equal(both.code, "BAD_INPUT");
-  const notImage = await s.tools.px_apply.execute({ expectedRevision: again.revision, requestId: "i5", ops: [{ op: "image", src: "https://x/y.png", x: 0, y: 0 }] });
+  const notImage = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: again.revision, requestId: "i5", ops: [{ op: "image", src: "https://x/y.png", x: 0, y: 0 }] });
   assert.match(notImage.errors[0].error, /data URL/);
   assert.equal(s.writes.length, 2, "failed calls wrote nothing");
 });
 
 test("px_apply image op: an unreadable image writes nothing and adds no file", async () => {
   const s = setup({ size: null });
-  const out = await s.tools.px_apply.execute({ expectedRevision: sceneRevision(s.scene), requestId: "u1", ops: [{ op: "image", src: PNG, x: 0, y: 0 }] });
+  const out = await s.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(s.scene), requestId: "u1", ops: [{ op: "image", src: PNG, x: 0, y: 0 }] });
   assert.equal(out.ok, false);
   assert.equal(s.added.length, 0);
   assert.equal(s.writes.length, 0);
@@ -442,7 +442,7 @@ test("px_status: readiness, versions, open drawing, counts, error codes and prob
   const st = s.tools.px_status.execute();
   assert.deepEqual([st.ok, st.ready, st.version, st.apiVersion, st.commands], [true, true, "9.9.9", 8, 2]);
   assert.deepEqual(st.open, { uid: "draw00001", pageTitle: null });
-  assert.equal(st.tools, 13 + 2);
+  assert.equal(st.tools, 16 + 2);
   assert.deepEqual(st.errorCodes, [...ERROR_CODE_LIST]);
   assert.deepEqual([st.compass, st.plexusDiagram, st.problems], [false, false, []]);
   const bare = createAgentTools({ win: { RoamPlexusDiagram: {}, RoamCompass: { open() {}, isAvailable: () => true } } }).find((t) => t.name === "px_status").execute();
@@ -480,10 +480,10 @@ test("px_inspect_library and px_guide tools", () => {
   assert.deepEqual([out.ok, out.itemCount], [true, 1]);
   assert.equal(s.tools.px_inspect_library.execute({ text: "nope" }).code, "BAD_INPUT");
   assert.equal(s.tools.px_inspect_library.execute({}).code, "BAD_INPUT");
-  assert.equal(s.tools.px_guide.execute({}).topics.length, 9);
+  assert.equal(s.tools.px_guide.execute({}).topics.length, 12);
   assert.match(s.tools.px_guide.execute({ topic: "arrows" }).text, /start/);
   const bad = s.tools.px_guide.execute({ topic: "zzz" });
-  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", 9]);
+  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", 12]);
   assert.deepEqual(s.tools.px_guide.parameters.properties.topic.enum, [...TOPIC_NAMES]);
 });
 
@@ -600,7 +600,7 @@ test("no tool error echoes the caller's text in recover, and new tools stay regi
     await s.tools.px_create_drawing.execute({ name: "N", template: secret }),
     s.tools.px_guide.execute({ topic: secret }),
     s.tools.px_inspect_library.execute({ text: secret }),
-    await s.tools.px_run_command.execute({ id: "" }),
+    await s.tools.px_run_command.execute({ uid: "draw00001", id: "" }),
   ];
   for (const r of results) {
     assert.equal(r.ok, false);
