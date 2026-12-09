@@ -78,6 +78,25 @@ test("empty input returns []", () => {
   assert.deepEqual(snapshotElements({ nodes: [], edges: [{ from: "a", to: "b" }], mode: "links" }), []);
 });
 
+test("a page card links to [[title]] and a block card to ((uid)); odd titles get no link", () => {
+  const els = snapshotElements({
+    nodes: [
+      { uid: "page00001", kind: "page", title: "Alpha", zone: "center" },
+      { uid: "blk000001", kind: "block", title: "Some block text", zone: "north" },
+      { uid: "bad", kind: "block", title: "Short uid", zone: "south" },
+      { title: "Odd [[x]] title", zone: "west" },
+      { title: " padded ", zone: "east" },
+    ],
+  });
+  const link = (title) => pair(els, title).rect.link;
+  assert.equal(link("Alpha"), "[[Alpha]]");
+  assert.equal(link("Some block text"), "((blk000001))");
+  assert.equal(link("Short uid"), null);
+  assert.equal(link("Odd [[x]] title"), null);
+  assert.equal(link(" padded "), null);
+  assert.ok(els.filter((el) => el.type !== "rectangle").every((el) => el.link === null));
+});
+
 test("north y is negative, south y is positive, and snapshot is true", () => {
   const els = snapshotElements({ nodes: COMPASS });
   assert.ok(els.length > 0);
@@ -116,7 +135,7 @@ test("north y is negative, south y is positive, and snapshot is true", () => {
       assert.equal(el.opacity, 100);
       assert.equal(el.version, 1);
       assert.equal(el.isDeleted, false);
-      assert.equal(el.link, null);
+      assert.equal(el.link, el === rect ? `[[${text.text}]]` : null);
       assert.equal(el.locked, false);
       assert.equal(el.frameId, null);
       assert.equal(el.index, null);

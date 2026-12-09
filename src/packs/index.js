@@ -4,10 +4,14 @@ import * as arrows from "./arrows.js";
 import * as boards from "./boards.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
+import * as frames from "./frames.js";
 import * as frameworks from "./frameworks.js";
 import * as generate from "./generate.js";
 import * as gestures from "./gestures.js";
+import * as images from "./images.js";
+import * as library from "./library.js";
 import * as lines from "./lines.js";
+import * as modes from "./modes.js";
 import * as spacing from "./spacing.js";
 import * as style from "./style.js";
 import * as svg from "./svg.js";
@@ -19,10 +23,14 @@ export const PACKS = [
   boards,
   compass,
   connectors,
+  frames,
   frameworks,
   generate,
   gestures,
+  images,
+  library,
   lines,
+  modes,
   spacing,
   style,
   svg,

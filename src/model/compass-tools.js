@@ -3,6 +3,7 @@
 import { parseEmbedRef } from "./embeds.js";
 import { bump, newElement, boundTextOf, containerOf, isTextEl } from "./elements.js";
 import { liveElements } from "./scene.js";
+import { FILLS, FONT_SIZE, LINE_HEIGHT, PAD_X as CARD_PAD_X, PAD_Y as CARD_PAD_Y, BIND_GAP as CARD_BIND_GAP, arrowGeometry, cardLink } from "./snapshot.js";
 
 export const NEIGHBOUR_CAP = 24;
 export const TRAIL_CAP = 20;
@@ -104,16 +105,16 @@ export function subgraphPayload(hood, filter = "all", cap = NEIGHBOUR_CAP) {
   const all = neighbourNodes(hood, filter);
   const picked = all.slice(0, Math.max(0, cap));
   const centre = hood?.center && typeof hood.center.uid === "string" && hood.center.uid
-    ? { uid: hood.center.uid, title: String(hood.center.title || hood.center.uid), zone: "center" }
+    ? { uid: hood.center.uid, kind: hood.center.kind, title: String(hood.center.title || hood.center.uid), zone: "center" }
     : null;
-  const nodes = [...(centre ? [centre] : []), ...picked.map((n) => ({ uid: n.uid, title: n.title, zone: n.zone }))];
+  const nodes = [...(centre ? [centre] : []), ...picked.map((n) => ({ uid: n.uid, kind: n.kind, title: n.title, zone: n.zone }))];
   const edges = centre ? picked.map((n) => ({ source: centre.uid, target: n.uid })) : [];
   return { payload: { nodes, edges, mode: "plain" }, added: picked.length, left: all.length - picked.length };
 }
 
 export function singleNodePayload(entry) {
   if (!entry || typeof entry.title !== "string" || !entry.title.trim()) return null;
-  return { nodes: [{ uid: entry.uid, title: entry.title, zone: "center" }], edges: [], mode: "plain" };
+  return { nodes: [{ uid: entry.uid, kind: entry.kind, title: entry.title, zone: "center" }], edges: [], mode: "plain" };
 }
 
 // Trail rows, oldest first, consecutive repeats dropped, the newest `cap` kept.
@@ -282,4 +283,202 @@ export function arrowLabelChange(elements, arrow, name, { measure, newId } = {})
   }, newId ? { newId } : undefined);
   const arrowNext = bump(current, { boundElements: [...(current.boundElements || []), { id: text.id, type: "text" }] });
   return { changed: new Map([[current.id, arrowNext]]), added: [text] };
+}
+
+// ---- Cards and neighbours ---------------------------------------------------------------------------------------
+
+const CENTRE_GAP = 80;
+const CARD_GAP = 24;
+const PUSH_STEP = 40;
+const PUSH_MAX = 40;
+const ZONES = ["north", "south", "west", "east", "siblings"];
+
+// The first `cap` neighbour rows for a filter, and how many were left out.
+export function capNodes(hood, filter = "all", cap = NEIGHBOUR_CAP) {
+  const all = neighbourNodes(hood, filter);
+  const nodes = all.slice(0, Math.max(0, cap));
+  return { nodes, left: all.length - nodes.length };
+}
+
+// The ref a node stands for, or null when it has no usable link.
+export function nodeRef(node) {
+  const link = cardLink(node);
+  return link ? usable(parseEmbedRef(link)) : null;
+}
+
+// A bound text stands for its container.
+const holderOf = (el, byId) => (isTextEl(el) && el.containerId && byId.get(el.containerId) ? byId.get(el.containerId) : el);
+
+// refKey -> the card on the canvas that stands for it (the shape, not its bound text). Arrows never count.
+export function cardIndex(elements) {
+  const live = liveElements(elements);
+  const byId = new Map(live.map((el) => [el.id, el]));
+  const out = new Map();
+  for (const el of live) {
+    if (el.type === "arrow" || el.type === "line" || (isTextEl(el) && el.containerId && byId.has(el.containerId))) continue;
+    const key = refKey(resolveElementRef(el, live));
+    if (key && !out.has(key)) out.set(key, el);
+  }
+  return out;
+}
+
+// True when a live arrow already joins the two cards, in either direction.
+export function areConnected(elements, aId, bId) {
+  const live = liveElements(elements);
+  const byId = new Map(live.map((el) => [el.id, el]));
+  const idOf = (id) => (byId.has(id) ? holderOf(byId.get(id), byId).id : id);
+  for (const el of live) {
+    if (el.type !== "arrow" || !el.startBinding?.elementId || !el.endBinding?.elementId) continue;
+    const s = idOf(el.startBinding.elementId);
+    const e = idOf(el.endBinding.elementId);
+    if ((s === aId && e === bId) || (s === bId && e === aId)) return true;
+  }
+  return false;
+}
+
+function cardSize(title, measure) {
+  const lines = String(title ?? "").split("\n");
+  const widest = Math.max(1, ...lines.map((line) => {
+    const fallback = line.length * FONT_SIZE * 0.6;
+    return Math.max(1, Math.ceil(num(measure ? measure(line, FONT_SIZE) : fallback, fallback)));
+  }));
+  const textHeight = Math.max(1, Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT));
+  return { lines, textWidth: widest, textHeight, width: widest + CARD_PAD_X * 2, height: textHeight + CARD_PAD_Y * 2 };
+}
+
+// One linked card (shape plus bound text), top-left corner at (x, y). Returns { rect, text }.
+export function cardElements({ node, zone = "center", x = 0, y = 0, measure, newId } = {}) {
+  const size = cardSize(node?.title, measure);
+  const opts = newId ? { newId } : undefined;
+  const rect = newElement("rectangle", {
+    x: num(x), y: num(y), width: size.width, height: size.height, strokeWidth: 2, roughness: 1, fillStyle: "solid", roundness: null,
+    backgroundColor: FILLS[Object.hasOwn(FILLS, zone) ? zone : "siblings"], link: cardLink(node),
+  }, opts);
+  const body = size.lines.join("\n");
+  const text = newElement("text", {
+    x: num(x) + (size.width - size.textWidth) / 2, y: num(y) + (size.height - size.textHeight) / 2,
+    width: size.textWidth, height: size.textHeight, text: body, originalText: body, fontSize: FONT_SIZE,
+    textAlign: "center", verticalAlign: "middle", containerId: rect.id, lineHeight: LINE_HEIGHT,
+  }, opts);
+  rect.boundElements = [{ id: text.id, type: "text" }];
+  return { rect, text };
+}
+
+// One card centred on `at`, as a list ready for env.insert.
+export function singleCard(node, at, { measure, newId } = {}) {
+  const size = cardSize(node?.title, measure);
+  const { rect, text } = cardElements({ node, zone: "center", x: num(at?.x) - size.width / 2, y: num(at?.y) - size.height / 2, measure, newId });
+  return [rect, text];
+}
+
+const boxOf = (el) => ({ x: num(el.x), y: num(el.y), width: Math.max(0, num(el.width)), height: Math.max(0, num(el.height)) });
+const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+// Boxes for one zone's group, `push` further out than the base gap. East and siblings start from `right`.
+function layoutZone(items, zone, centre, push, right) {
+  const total = (key) => items.reduce((sum, item) => sum + item[key], 0) + CARD_GAP * Math.max(0, items.length - 1);
+  const out = [];
+  if (zone === "north" || zone === "south") {
+    let x = centre.x + centre.width / 2 - total("width") / 2;
+    for (const item of items) {
+      const y = zone === "north" ? centre.y - CENTRE_GAP - push - item.height : centre.y + centre.height + CENTRE_GAP + push;
+      out.push({ x, y, width: item.width, height: item.height });
+      x += item.width + CARD_GAP;
+    }
+    return out;
+  }
+  let y = centre.y + centre.height / 2 - total("height") / 2;
+  for (const item of items) {
+    const x = zone === "west" ? centre.x - CENTRE_GAP - push - item.width : right + CENTRE_GAP + push;
+    out.push({ x, y, width: item.width, height: item.height });
+    y += item.height + CARD_GAP;
+  }
+  return out;
+}
+
+// Neighbour cards and arrows around a centre card.
+//   centre: { node, el }  `el` is the card already on the canvas, or null to make one at `viewportCentre`.
+//   nodes:  neighbour rows { uid, kind, title, zone, label }, already capped.
+// Returns { changed: Map, added: [], select: [ids], counts: { cards, existing, arrows } }. Nothing to do: `added` is empty.
+export function neighbourElements({ centre, nodes = [], elements = [], viewportCentre = { x: 0, y: 0 }, measure, newId } = {}) {
+  const none = { changed: new Map(), added: [], select: [], counts: { cards: 0, existing: 0, arrows: 0 } };
+  if (!centre?.node) return none;
+  const opts = newId ? { newId } : undefined;
+  const live = liveElements(elements);
+  const byId = new Map(live.map((el) => [el.id, el]));
+  const index = cardIndex(live);
+
+  const centreFound = centre.el ? holderOf(centre.el, byId) : null;
+  const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure, newId });
+  const centreCard = centreFound ?? madeCentre[0];
+  const centreBox = boxOf(centreCard);
+  const centreKey = refKey(nodeRef(centre.node));
+  const centreText = centreFound ? boundTextOf(live, centreFound) : null;
+
+  const entries = new Map(); // card id -> boundElements entries to append
+  const arrows = [];
+  const connect = (other, label) => {
+    const geom = arrowGeometry(centreBox, boxOf(other));
+    const arrow = newElement("arrow", {
+      x: geom.x, y: geom.y, width: geom.width, height: geom.height, points: geom.points, strokeWidth: 2, roughness: 1,
+      startBinding: { elementId: centreCard.id, focus: 0, gap: CARD_BIND_GAP },
+      endBinding: { elementId: other.id, focus: 0, gap: CARD_BIND_GAP },
+    }, opts);
+    const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure, newId }) : null;
+    arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...(labelled?.added ?? []));
+    for (const id of [centreCard.id, other.id]) entries.set(id, [...(entries.get(id) ?? []), { id: arrow.id, type: "arrow" }]);
+  };
+
+  const planned = Object.fromEntries(ZONES.map((zone) => [zone, []]));
+  let existing = 0;
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    if (!node || typeof node.title !== "string" || !node.title.trim()) continue;
+    const key = refKey(nodeRef(node));
+    if (key && key === centreKey) continue;
+    const found = key ? index.get(key) : null;
+    if (found && found.id !== centreCard.id) {
+      existing += 1;
+      if (!found.locked && !areConnected(live, centreCard.id, found.id)) connect(found, node.label);
+      continue;
+    }
+    planned[ZONES.includes(node.zone) ? node.zone : "siblings"].push({ node, ...cardSize(node.title, measure) });
+  }
+
+  const obstacles = live.filter((el) => el.type !== "arrow" && el.id !== centreCard.id && el.id !== centreText?.id).map(boxOf);
+  const cards = [];
+  let right = centreBox.x + centreBox.width;
+  for (const zone of ZONES) {
+    const items = planned[zone];
+    if (!items.length) continue;
+    let boxes = [];
+    for (let step = 0; step <= PUSH_MAX; step++) {
+      boxes = layoutZone(items, zone, centreBox, step * PUSH_STEP, zone === "siblings" ? right : centreBox.x + centreBox.width);
+      if (!boxes.some((box) => obstacles.some((o) => overlaps(box, o)))) break;
+    }
+    if (zone === "east") right = Math.max(right, ...boxes.map((box) => box.x + box.width));
+    obstacles.push(...boxes);
+    items.forEach((item, i) => cards.push({ ...cardElements({ node: item.node, zone, x: boxes[i].x, y: boxes[i].y, measure, newId }), node: item.node }));
+  }
+  for (const card of cards) connect(card.rect, card.node.label);
+
+  const arrowCount = arrows.filter((el) => el.type === "arrow").length;
+  if (!cards.length && !arrowCount) return none;
+
+  const fresh = new Set([...(madeCentre ?? []), ...cards.flatMap((card) => [card.rect, card.text])].map((el) => el.id));
+  const changed = new Map();
+  for (const [id, list] of entries) {
+    if (fresh.has(id)) continue;
+    const el = id === centreCard.id ? centreCard : byId.get(id);
+    if (el) changed.set(id, bump(el, { boundElements: [...(el.boundElements || []), ...list] }));
+  }
+  for (const el of [...(madeCentre ?? []), ...cards.map((card) => card.rect)]) {
+    if (el.type === "rectangle") el.boundElements = [...(el.boundElements || []), ...(entries.get(el.id) ?? [])];
+  }
+  const added = [...(madeCentre ?? []), ...cards.flatMap((card) => [card.rect, card.text]), ...arrows];
+  return {
+    changed,
+    added,
+    select: cards.length ? cards.map((card) => card.rect.id) : [centreCard.id],
+    counts: { cards: cards.length, existing, arrows: arrowCount },
+  };
 }

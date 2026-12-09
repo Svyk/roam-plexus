@@ -1,14 +1,14 @@
 // Compass pack: work with the open drawing through the sibling extension Roam Compass (window.RoamCompass).
-// Every command checks Compass first. Neighbour and page drops go through RoamPlexus.dropSubgraph (already guarded);
-// the trail is built here because dropSubgraph only draws arrows out of one centre. "Typed relation" is the one
-// command that writes the graph, and only after the user picked the relation name.
+// Every command checks Compass first. Neighbours, the found page and the trail are built here as linked cards
+// (link "[[Page]]" or "((uid))"), anchored on the selected card. "Typed relation" is the one command that writes
+// the graph, and only after the user picked the relation name.
 import { replaceById } from "../model/elements.js";
 import { compassApi, compassTarget } from "../model/compass.js";
 import { relationPlan } from "../relations.js";
 import { lockName, withLock } from "../host/locks.js";
 import {
-  FILTERS, NEIGHBOUR_CAP, TRAIL_CAP, arrowLabelChange, attributeChild, chainElements, firstRef, relationEnds, relationNames,
-  relationStringsFor, singleNodePayload, subgraphPayload, trailEntries, uidOfRef,
+  FILTERS, NEIGHBOUR_CAP, TRAIL_CAP, arrowLabelChange, attributeChild, capNodes, cardIndex, chainElements, firstRef, neighbourElements,
+  nodeRef, refKey, relationEnds, relationNames, relationStringsFor, singleCard, trailEntries, uidOfRef,
 } from "../model/compass-tools.js";
 
 export const id = "compass";
@@ -25,33 +25,21 @@ export function commands(env) {
   };
   const pageUid = (title) => env.host?.pageUidByTitle?.(title) ?? null;
 
-  // { uid } for the selected card, else for the drawing itself. null after a toast.
-  const target = (editor) => {
+  // { uid, hit } for the selected card, else for the page that holds the drawing (the drawing block when the page is
+  // unknown, or when `page` is false). null after a toast.
+  const target = (editor, { page = false } = {}) => {
     const sel = env.selected(editor.app, { groups: true });
     const hit = firstRef(sel, env.live(editor.app));
     if (hit) {
       const uid = uidOfRef(hit.ref, pageUid);
       if (!uid) { env.toast("Could not find that page"); return null; }
-      return { uid, anchored: true };
+      return { uid, hit };
     }
-    let page = null;
-    try { page = env.host?.blockInfo?.(editor.drawingUid)?.pageUid ?? null; } catch { page = null; }
-    const uid = compassTarget({ drawingUid: editor.drawingUid, pageUid: page });
+    let holder = null;
+    try { holder = env.host?.blockInfo?.(editor.drawingUid)?.pageUid ?? null; } catch { holder = null; }
+    const uid = (page && holder) || compassTarget({ drawingUid: editor.drawingUid, pageUid: holder });
     if (!uid) { env.toast("Select a card first"); return null; }
-    return { uid, anchored: false };
-  };
-
-  const drop = async (payload) => {
-    const plexus = env.plexus?.();
-    if (typeof plexus?.dropSubgraph !== "function") { env.toast("Roam Plexus API is not available"); return false; }
-    try {
-      await plexus.dropSubgraph(payload);
-      return true;
-    } catch (error) {
-      const message = String(error?.message || error);
-      env.toast(/not open/i.test(message) ? "Open a drawing first" : "Could not add to the drawing", { kind: "error" });
-      return false;
-    }
+    return { uid, hit: null };
   };
 
   const addNeighbours = async (filter) => {
@@ -59,15 +47,31 @@ export function commands(env) {
     if (!compass) return;
     const editor = env.need();
     if (!editor) return;
-    const at = target(editor);
+    const at = target(editor, { page: true });
     if (!at) return;
     let hood = null;
     try { hood = compass.neighborhood(at.uid); } catch { hood = null; }
     if (!hood || hood.missing) return env.toast("Compass has nothing for that page");
-    const { payload, added, left } = subgraphPayload(hood, filter, NEIGHBOUR_CAP);
-    if (!added) return env.toast("No neighbours to add");
-    if (!(await drop(payload))) return;
-    env.toast(left > 0 ? `Added ${added} neighbours, left out ${left}` : `Added ${added} neighbour${added === 1 ? "" : "s"}`);
+    const { nodes, left } = capNodes(hood, filter, NEIGHBOUR_CAP);
+    if (!nodes.length) return env.toast("No neighbours to add");
+    const ref = at.hit?.ref;
+    const centreNode = ref
+      ? { uid: ref.uid, kind: ref.kind, title: ref.kind === "page" ? ref.title : String(hood.center?.title || ref.uid) }
+      : { uid: hood.center?.uid || at.uid, kind: hood.center?.kind, title: String(hood.center?.title || at.uid) };
+    const elements = env.all(editor.app);
+    const built = neighbourElements({
+      centre: { node: centreNode, el: at.hit?.el ?? null },
+      nodes, elements, viewportCentre: env.center(editor.app), measure: env.measure, newId: env.newId,
+    });
+    const { cards, existing, arrows } = built.counts;
+    if (!built.added.length) return env.toast("No neighbours to add");
+    const ok = env.apply(editor, "Add Compass neighbours", (current) => replaceById(current, built.changed, built.added), { select: built.select });
+    if (ok === false) return;
+    if (!cards) return env.toast(`Linked ${arrows} card${arrows === 1 ? "" : "s"} already here`);
+    let message = `Added ${cards} neighbour${cards === 1 ? "" : "s"}`;
+    if (existing > 0) message += `, ${existing} already here`;
+    if (left > 0) message += `, left out ${left}`;
+    env.toast(message);
   };
 
   const showSelection = () => {
@@ -179,7 +183,8 @@ export function commands(env) {
       run: async () => {
         const compass = api();
         if (!compass) return;
-        if (!env.need()) return;
+        const editor = env.need();
+        if (!editor) return;
         const values = await env.form({
           title: "Find page with Compass",
           submitLabel: "Search",
@@ -194,9 +199,16 @@ export function commands(env) {
         rows = (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r.uid === "string" && typeof r.title === "string" && r.title.trim());
         if (!rows.length) return env.toast("No pages found");
         const chosen = await env.pick({ title: "Pages", items: rows.map((r) => ({ id: r.uid, label: r.title })) });
-        const payload = chosen && singleNodePayload(rows.find((r) => r.uid === chosen.id));
-        if (!payload) return;
-        if (await drop(payload)) env.toast("Added the page");
+        const row = chosen && rows.find((r) => r.uid === chosen.id);
+        if (!row) return;
+        const node = { uid: row.uid, kind: "page", title: row.title };
+        const here = cardIndex(env.all(editor.app)).get(refKey(nodeRef(node)));
+        if (here) {
+          env.select(editor, [here.id]);
+          return env.toast("Already on the canvas");
+        }
+        env.insert(editor, "Add Compass page", singleCard(node, env.center(editor.app), { measure: env.measure, newId: env.newId }));
+        env.toast("Added the page");
       },
     },
     {

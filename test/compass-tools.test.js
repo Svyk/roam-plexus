@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
 import {
-  arrowLabelChange, attributeChild, chainElements, firstRef, isWritableRelation, neighbourNodes, refOfElement, relationEnds,
+  areConnected, arrowLabelChange, attributeChild, capNodes, cardIndex, chainElements, neighbourElements, singleCard, firstRef, isWritableRelation, neighbourNodes, refOfElement, relationEnds,
   relationNames, relationStringsFor, resolveElementRef, singleNodePayload, subgraphPayload, trailEntries, uidOfRef,
 } from "../src/model/compass-tools.js";
 
@@ -51,9 +51,9 @@ test("firstRef takes the first selected element that resolves, uidOfRef resolves
 });
 
 const hood = {
-  center: { uid: "c0000000a", title: "Centre" },
+  center: { uid: "c0000000a", kind: "page", title: "Centre" },
   nodes: [
-    { uid: "p0000000a", title: "Mum", role: "parent", zone: "north", evidence: [] },
+    { uid: "p0000000a", kind: "page", title: "Mum", role: "parent", zone: "north", evidence: [] },
     { uid: "k0000000a", title: "Kid", role: "child", zone: "south", evidence: [] },
     { uid: "f0000000a", title: "Pal", role: "friend", zone: "west", evidence: [] },
     { uid: "h0000000a", title: "Foe", role: "challenger", zone: "east", evidence: [] },
@@ -82,7 +82,8 @@ test("subgraphPayload mirrors Compass Send to drawing and caps the neighbours", 
   assert.equal(added, 5);
   assert.equal(left, 0);
   assert.equal(payload.mode, "plain");
-  assert.deepEqual(payload.nodes[0], { uid: "c0000000a", title: "Centre", zone: "center" });
+  assert.equal(payload.nodes[0].kind, hood.center.kind);
+  assert.deepEqual(payload.nodes[0], { uid: "c0000000a", kind: hood.center.kind, title: "Centre", zone: "center" });
   assert.equal(payload.nodes.length, 6);
   assert.deepEqual(payload.edges[0], { source: "c0000000a", target: "p0000000a" });
   const many = { center: hood.center, nodes: Array.from({ length: 40 }, (_, i) => ({ uid: `n${String(i).padStart(8, "0")}`, title: `N${i}`, role: "friend", zone: "west" })) };
@@ -95,7 +96,7 @@ test("subgraphPayload mirrors Compass Send to drawing and caps the neighbours", 
 });
 
 test("singleNodePayload needs a title", () => {
-  assert.deepEqual(singleNodePayload({ uid: "u", title: "T" }), { nodes: [{ uid: "u", title: "T", zone: "center" }], edges: [], mode: "plain" });
+  assert.deepEqual(singleNodePayload({ uid: "u", kind: "page", title: "T" }), { nodes: [{ uid: "u", kind: "page", title: "T", zone: "center" }], edges: [], mode: "plain" });
   assert.equal(singleNodePayload({ uid: "u", title: " " }), null);
   assert.equal(singleNodePayload(null), null);
 });
@@ -247,4 +248,177 @@ test("arrowLabelChange updates an existing bound text and refuses bad input", ()
   assert.equal(arrowLabelChange([], null, "x"), null);
   const zero = { ...arrow("z", "a", "b"), points: [[0, 0]], width: 0 };
   assert.ok(finite(arrowLabelChange([zero], zero, "x", { measure: () => NaN }).added));
+});
+
+// ---- neighbourElements ----
+
+const mk = (extra = {}) => {
+  let n = 0;
+  return { measure: (t, s) => t.length * s * 0.5, newId: () => `nb${n++}`, viewportCentre: { x: 1000, y: 500 }, ...extra };
+};
+const cardRect = (id, x, y, link, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 100, 50), link, ...extra });
+const nb = (title, zone, extra = {}) => ({ uid: `u${title}`.padEnd(9, "0").slice(0, 9), kind: "page", title, zone, label: "", ...extra });
+const centreNode = { uid: "centre001", kind: "page", title: "Centre" };
+const cardsOf = (els) => els.filter((el) => el.type === "rectangle");
+const arrowsOf = (els) => els.filter((el) => el.type === "arrow");
+const allFinite = (els) => els.every((el) => [el.x, el.y, el.width, el.height].every(Number.isFinite)
+  && (el.points || []).every((p) => p.every(Number.isFinite)));
+const boundBoth = (els) => {
+  const byId = new Map(els.map((el) => [el.id, el]));
+  for (const a of arrowsOf(els)) {
+    for (const end of [a.startBinding, a.endBinding]) {
+      const target = byId.get(end.elementId);
+      assert.ok(target, "bound target exists");
+      assert.ok((target.boundElements || []).some((b) => b.id === a.id && b.type === "arrow"), "target lists the arrow");
+    }
+  }
+};
+
+test("neighbours anchor on an existing centre card and reach it only through boundElements", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const input = JSON.stringify([centre]);
+  const out = neighbourElements({ centre: { node: centreNode, el: centre }, nodes: [nb("Mum", "north"), nb("Kid", "south")], elements: [centre], ...mk() });
+  assert.equal(JSON.stringify([centre]), input);
+  assert.equal(out.counts.cards, 2);
+  assert.equal(out.counts.arrows, 2);
+  assert.equal(cardsOf(out.added).length, 2);
+  assert.deepEqual([...out.changed.keys()], ["c"]);
+  const next = out.changed.get("c");
+  assert.equal(next.x, 0);
+  assert.equal(next.boundElements.length, 2);
+  assert.deepEqual(out.select, cardsOf(out.added).map((el) => el.id));
+  boundBoth([next, ...out.added]);
+  assert.ok(allFinite([...out.added, next]));
+  const [mum, kid] = cardsOf(out.added);
+  assert.equal(mum.link, "[[Mum]]");
+  assert.ok(mum.y + mum.height <= -80 + 1e-9);
+  assert.ok(kid.y >= 50 + 80 - 1e-9);
+});
+
+test("neighbours make the centre card at the viewport centre when it is absent", () => {
+  const out = neighbourElements({ centre: { node: centreNode, el: null }, nodes: [nb("Mum", "north")], elements: [], ...mk() });
+  const [first] = cardsOf(out.added);
+  assert.equal(first.link, "[[Centre]]");
+  assert.ok(Math.abs(first.x + first.width / 2 - 1000) < 1e-9);
+  assert.ok(Math.abs(first.y + first.height / 2 - 500) < 1e-9);
+  assert.equal(out.changed.size, 0);
+  assert.equal(cardsOf(out.added).length, 2);
+  assert.deepEqual(out.select, [cardsOf(out.added)[1].id]);
+  boundBoth(out.added);
+  assert.equal(first.boundElements.filter((b) => b.type === "arrow").length, 1);
+});
+
+test("an existing neighbour gets an arrow, a second arrow is not added in either direction", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const mum = cardRect("m", 400, 0, "[[Mum]]");
+  const base = { centre: { node: centreNode, el: centre }, nodes: [nb("Mum", "north")], ...mk() };
+  const out = neighbourElements({ ...base, elements: [centre, mum] });
+  assert.equal(out.counts.cards, 0);
+  assert.equal(out.counts.existing, 1);
+  assert.equal(out.counts.arrows, 1);
+  assert.equal(cardsOf(out.added).length, 0);
+  assert.ok(out.changed.has("c") && out.changed.has("m"));
+  assert.deepEqual(out.select, ["c"]);
+  for (const arrowEl of [arrow("x", "c", "m"), arrow("x", "m", "c")]) {
+    const none = neighbourElements({ ...base, elements: [centre, mum, arrowEl] });
+    assert.equal(none.added.length, 0);
+    assert.equal(none.changed.size, 0);
+  }
+  const text = { ...baseElement("t", "text", 0, 0, 10, 10), text: "Mum", originalText: "Mum", containerId: "m" };
+  const viaText = neighbourElements({ ...base, elements: [centre, mum, text, arrow("x", "c", "t")] });
+  assert.equal(viaText.added.length, 0);
+  const deleted = neighbourElements({ ...base, elements: [centre, mum, arrow("x", "c", "m", { isDeleted: true })] });
+  assert.equal(deleted.counts.arrows, 1);
+  const lockedMum = neighbourElements({ ...base, elements: [centre, { ...mum, locked: true }] });
+  assert.equal(lockedMum.added.length, 0);
+});
+
+test("zones: north above, south below, west left, east right, siblings further right, centred rows", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const nodes = [nb("N1", "north"), nb("N2", "north"), nb("S1", "south"), nb("W1", "west"), nb("W2", "west"), nb("E1", "east"), nb("X1", "siblings"), nb("O1", "other")];
+  const out = neighbourElements({ centre: { node: centreNode, el: centre }, nodes, elements: [centre], ...mk() });
+  const by = (t) => cardsOf(out.added).find((el) => el.link === `[[${t}]]`);
+  const [n1, n2, s1, w1, w2, e1, x1, o1] = ["N1", "N2", "S1", "W1", "W2", "E1", "X1", "O1"].map(by);
+  assert.ok(n1.y + n1.height <= -80 + 1e-9 && n2.y === n1.y);
+  assert.ok(Math.abs(n2.x - (n1.x + n1.width + 24)) < 1e-9);
+  assert.ok(Math.abs((n1.x + n2.x + n2.width) / 2 - 50) < 1e-9);
+  assert.ok(s1.y >= 50 + 80 - 1e-9);
+  assert.ok(w1.x + w1.width <= -80 + 1e-9);
+  assert.ok(Math.abs(w2.y - (w1.y + w1.height + 24)) < 1e-9);
+  assert.ok(Math.abs((w1.y + w2.y + w2.height) / 2 - 25) < 1e-9);
+  assert.ok(e1.x >= 100 + 80 - 1e-9);
+  assert.ok(x1.x >= e1.x + e1.width + 80 - 1e-9);
+  assert.equal(o1.x, x1.x);
+  assert.ok(allFinite(out.added));
+  assert.equal(n1.backgroundColor, "#d0ebff");
+});
+
+test("a group that lands on something is pushed outward in steps of 40 until clear", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const block = cardRect("blocker", -40, -200, null, { width: 300, height: 100 });
+  const run = (elements) => cardsOf(neighbourElements({ centre: { node: centreNode, el: centre }, nodes: [nb("N1", "north")], elements, ...mk() }).added)[0];
+  const n1 = run([centre, block]);
+  assert.ok(n1.y + n1.height <= block.y + 1e-9 || n1.y >= block.y + block.height);
+  assert.equal((-80 - n1.height - n1.y) % 40, 0);
+  assert.ok(n1.y < -80 - n1.height);
+  const hidden = run([centre, { ...block, isDeleted: true }]);
+  assert.equal(hidden.y, -80 - hidden.height);
+  const label = { ...baseElement("t", "text", 0, 0, 10, 10), text: "Centre", containerId: "c" };
+  const free = run([centre, label, arrow("x", "c", "c")]);
+  assert.equal(free.y, -80 - free.height);
+});
+
+test("a relation name becomes the arrow's bound label", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const out = neighbourElements({
+    centre: { node: centreNode, el: centre }, nodes: [nb("Mum", "north", { label: "Parent" }), nb("Kid", "south")], elements: [centre], ...mk(),
+  });
+  const labelled = arrowsOf(out.added).filter((a) => (a.boundElements || []).some((b) => b.type === "text"));
+  assert.equal(labelled.length, 1);
+  const label = out.added.find((el) => el.type === "text" && el.containerId === labelled[0].id);
+  assert.equal(label.text, "Parent");
+  assert.ok(allFinite(out.added));
+  boundBoth([out.changed.get("c"), ...out.added]);
+});
+
+test("block neighbours link with ((uid)); duplicates of the centre and untitled rows are skipped", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const out = neighbourElements({
+    centre: { node: centreNode, el: centre },
+    nodes: [{ uid: "blk000001", kind: "block", title: "A block", zone: "east" }, nb("Centre", "west"), { uid: "x", title: " ", zone: "west" }, null],
+    elements: [centre], ...mk(),
+  });
+  assert.deepEqual(cardsOf(out.added).map((el) => el.link), ["((blk000001))"]);
+});
+
+test("no centre, no nodes and zero-size cards stay finite", () => {
+  assert.equal(neighbourElements({}).added.length, 0);
+  assert.equal(neighbourElements({ centre: { node: centreNode, el: cardRect("c", 0, 0, "[[Centre]]") }, nodes: [], elements: [], ...mk() }).added.length, 0);
+  const flat = cardRect("c", 0, 0, "[[Centre]]", { width: 0, height: 0 });
+  const out = neighbourElements({ centre: { node: centreNode, el: flat }, nodes: [nb("A", "west"), nb("B", "east")], elements: [flat], ...mk() });
+  assert.ok(allFinite(out.added));
+  assert.ok(allFinite([...out.changed.values()]));
+});
+
+test("capNodes keeps 24 and reports the rest; cardIndex and areConnected read refs and bindings", () => {
+  const many = { center: { uid: "c" }, nodes: Array.from({ length: 31 }, (_, i) => ({ uid: `n${i}`, title: `N${i}`, role: "friend", zone: "west" })) };
+  const capped = capNodes(many);
+  assert.equal(capped.nodes.length, 24);
+  assert.equal(capped.left, 7);
+  const a = cardRect("a", 0, 0, "[[A]]");
+  const b = cardRect("b", 0, 0, "((abcdefghi))");
+  const t = { ...baseElement("t", "text", 0, 0, 10, 10), text: "A", originalText: "A", containerId: "a" };
+  const index = cardIndex([a, b, t, cardRect("d", 0, 0, "[[Gone]]", { isDeleted: true })]);
+  assert.deepEqual([...index.keys()].sort(), ["b:abcdefghi", "p:A"]);
+  assert.equal(areConnected([a, b, t, arrow("x", "t", "b")], "a", "b"), true);
+  assert.equal(areConnected([a, b, arrow("x", "a", "b", { isDeleted: true })], "a", "b"), false);
+});
+
+test("singleCard centres one linked card on a point", () => {
+  const els = singleCard({ uid: "u", kind: "page", title: "Two\nlines" }, { x: 100, y: 100 }, mk());
+  const [rect, txt] = els;
+  assert.equal(rect.link, "[[Two\nlines]]");
+  assert.ok(Math.abs(rect.x + rect.width / 2 - 100) < 1e-9);
+  assert.equal(txt.containerId, rect.id);
+  assert.ok(allFinite(els));
 });

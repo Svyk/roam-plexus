@@ -1,7 +1,8 @@
 // Subgraph snapshot as Excalidraw elements. Pure: nothing here writes a scene.
 // `edges` is part of the payload. Arrows always radiate from the center (or the first node).
+import { parseEmbedRef } from "./embeds.js";
 
-const FILLS = Object.freeze({
+export const FILLS = Object.freeze({
   center: "#f1f3f5",
   north: "#d0ebff",
   south: "#d3f9d8",
@@ -10,13 +11,13 @@ const FILLS = Object.freeze({
   siblings: "#e9ecef",
 });
 
-const FONT_SIZE = 20;
-const LINE_HEIGHT = 1.25;
+export const FONT_SIZE = 20;
+export const LINE_HEIGHT = 1.25;
 const CHAR_W = 0.6;
-const PAD_X = 16;
-const PAD_Y = 10;
+export const PAD_X = 16;
+export const PAD_Y = 10;
 const GAP = 80;
-const BIND_GAP = 4;
+export const BIND_GAP = 4;
 
 const rnd = () => Math.floor(Math.random() * 2 ** 31);
 let seq = 0;
@@ -34,6 +35,20 @@ function measure(text) {
   for (const line of lines) textWidth = Math.max(textWidth, Math.ceil(line.length * FONT_SIZE * CHAR_W) || 1);
   const textHeight = Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT) || 1;
   return { textWidth, textHeight, width: textWidth + PAD_X * 2, height: textHeight + PAD_Y * 2 };
+}
+
+// The Roam reference a card carries: "((uid))" for a block, "[[title]]" for a page. null when it does not parse back.
+export function cardLink(node) {
+  if (!node || typeof node !== "object") return null;
+  if (node.kind === "block") {
+    const link = typeof node.uid === "string" ? `((${node.uid}))` : "";
+    const parsed = parseEmbedRef(link);
+    return parsed?.kind === "block" && parsed.uid === node.uid ? link : null;
+  }
+  if (typeof node.title !== "string" || !node.title) return null;
+  const link = `[[${node.title}]]`;
+  const parsed = parseEmbedRef(link);
+  return parsed?.kind === "page" && parsed.title === node.title ? link : null;
 }
 
 function zoneOf(zone) {
@@ -128,7 +143,7 @@ function placeAll(items) {
   return pos;
 }
 
-function arrowGeometry(from, to) {
+export function arrowGeometry(from, to) {
   const ax = from.x + from.width / 2;
   const ay = from.y + from.height / 2;
   const bx = to.x + to.width / 2;
@@ -168,7 +183,7 @@ export function snapshotElements({ nodes = [], edges = [], mode = "plain" } = {}
   for (const node of nodes) {
     if (!node || typeof node !== "object") continue;
     const shown = shownText(node.title, mode);
-    prepared.push({ zone: zoneOf(node.zone), shown, ...measure(shown) });
+    prepared.push({ zone: zoneOf(node.zone), shown, link: cardLink(node), ...measure(shown) });
   }
   if (!prepared.length) return [];
   const sourceAt = Math.max(0, prepared.findIndex((item) => item.zone === "center"));
@@ -180,6 +195,7 @@ export function snapshotElements({ nodes = [], edges = [], mode = "plain" } = {}
     const textId = nid("t");
     const rect = shell(rectId, "rectangle", at.x, at.y, item.width, item.height, groupId);
     rect.backgroundColor = FILLS[item.zone];
+    rect.link = item.link;
     rect.boundElements = [{ id: textId, type: "text" }];
     const text = shell(
       textId,

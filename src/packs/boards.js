@@ -49,7 +49,7 @@ export function commands(env) {
         if (!editor) return;
         const selection = env.selected(editor.app, { groups: true, boundText: true });
         const { refs, missing } = collectRefs(env.all(editor.app), selection);
-        if (!refs.length) return env.toast(missing ? `${missingNote(missing)}: link them to a page or block first` : "Select shapes with a Roam link first");
+        if (!refs.length) return env.toast(missing ? `${missingNote(missing)}: link ${missing === 1 ? "it" : "them"} to a page or block first` : "Select shapes with a Roam link first");
         if (!can(pd, "addCards")) return;
         const board = await pickBoard(pd, "Send to board", allBoards(pd));
         if (!board) return;
