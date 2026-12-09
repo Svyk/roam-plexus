@@ -1,0 +1,205 @@
+/* Layers tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-sp-pane.plexus-lp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 8px 0 0;
+}
+
+.plexus-lp-bar { padding: 0 8px; }
+.plexus-lp-filter {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-lp-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px;
+}
+.plexus-lp-toggle {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-lp-toggle:hover { background: var(--plexus-muted); }
+.plexus-lp-toggle.is-on {
+  border-color: var(--plexus-accent);
+  color: var(--plexus-accent);
+}
+.plexus-lp-filter:focus-visible,
+.plexus-lp-toggle:focus-visible,
+.plexus-lp-rename:focus-visible,
+.plexus-lp-act:focus-visible,
+.plexus-lp-twist:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+
+.plexus-lp-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+}
+.plexus-lp-list:focus-visible { box-shadow: inset 0 0 0 2px var(--plexus-accent); }
+.plexus-lp-list[hidden] { display: none; }
+.plexus-lp-sizer { position: relative; width: 100%; }
+.plexus-lp-empty {
+  padding: 16px 12px;
+  opacity: 0.7;
+}
+.plexus-lp-empty[hidden] { display: none; }
+
+.plexus-lp-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+  cursor: default;
+  user-select: none;
+}
+.plexus-lp-row:hover { background: var(--plexus-muted); }
+.plexus-lp-row.is-selected { background: var(--plexus-muted); box-shadow: inset 2px 0 0 var(--plexus-accent); }
+.plexus-lp-list:focus-visible .plexus-lp-row.is-focus,
+.plexus-lp-row.is-focus:focus-visible { outline: 1px solid var(--plexus-accent); outline-offset: -1px; }
+.plexus-lp-row.is-hidden .plexus-lp-name,
+.plexus-lp-row.is-hidden .plexus-lp-glyph { opacity: 0.45; }
+.plexus-lp-row.is-drop-into { box-shadow: inset 0 0 0 2px var(--plexus-accent); }
+
+.plexus-lp-twist {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.plexus-lp-twist[hidden] { display: block; visibility: hidden; }
+
+.plexus-lp-glyph {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.plexus-lp-glyph[data-type="ellipse"] { border-radius: 50%; }
+.plexus-lp-glyph[data-type="diamond"] { transform: rotate(45deg) scale(0.78); }
+.plexus-lp-glyph[data-type="frame"] { border-style: dashed; }
+.plexus-lp-glyph[data-type="group"] { box-shadow: 2px 2px 0 -0.5px var(--plexus-bg), 2px 2px 0 0.5px currentColor; }
+.plexus-lp-glyph[data-type="text"],
+.plexus-lp-glyph[data-type="arrow"],
+.plexus-lp-glyph[data-type="line"],
+.plexus-lp-glyph[data-type="freedraw"] { border-color: transparent; }
+.plexus-lp-glyph[data-type="text"]::after,
+.plexus-lp-glyph[data-type="arrow"]::after,
+.plexus-lp-glyph[data-type="freedraw"]::after {
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+.plexus-lp-glyph[data-type="text"]::after { content: "T"; }
+.plexus-lp-glyph[data-type="arrow"]::after { content: "\2197"; }
+.plexus-lp-glyph[data-type="freedraw"]::after { content: "~"; }
+.plexus-lp-glyph[data-type="line"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(-35deg);
+}
+.plexus-lp-glyph[data-type="image"] { border-radius: 2px; background: linear-gradient(135deg, transparent 55%, currentColor 56%); }
+
+.plexus-lp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-lp-rename {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--plexus-accent);
+  border-radius: 4px;
+  background: var(--plexus-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.plexus-lp-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+.plexus-lp-row:hover .plexus-lp-act,
+.plexus-lp-row.is-focus .plexus-lp-act,
+.plexus-lp-act.is-on,
+.plexus-lp-act:focus-visible { opacity: 0.8; }
+.plexus-lp-act:hover { background: var(--plexus-muted); opacity: 1; }
+
+.plexus-lp-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--plexus-accent);
+  pointer-events: none;
+}
+.plexus-lp-drop[hidden] { display: none; }
+.plexus-lp-dragging .plexus-lp-row { cursor: grabbing; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-lp-row,
+  .plexus-lp-act,
+  .plexus-lp-toggle { transition: background-color 0.1s, opacity 0.1s; }
+}
