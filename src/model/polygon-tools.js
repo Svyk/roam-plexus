@@ -1,0 +1,546 @@
+// Polygon maths for the shapes pack: element outlines, a boolean clipper, hole bridging. Pure: no DOM, no Roam.
+// A ring is an array of [x, y] with no repeated closing point. A region is an array of rings, outer rings with a
+// positive shoelace area and holes with a negative one, so the interior is always on the left of every edge.
+//
+// The clipper nodes both regions against each other (every crossing, touch and overlap becomes a shared vertex),
+// classifies each piece of edge as inside, outside or shared with the other region, keeps the pieces the operation
+// needs and links them into rings. Shared edges and shared vertices are handled exactly, not by nudging.
+import { absPoints, rotatePoint } from "./elements.js";
+
+const TAU = Math.PI * 2;
+const finite = (n) => Number.isFinite(n);
+
+export const signedArea = (ring) => {
+  let s = 0;
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % n];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return s / 2;
+};
+
+export const regionArea = (rings) => rings.reduce((sum, ring) => sum + signedArea(ring), 0);
+
+export function pointInRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export const pointInRegion = (p, rings) => {
+  let inside = false;
+  for (const ring of rings) if (pointInRing(p, ring)) inside = !inside;
+  return inside;
+};
+
+export function ringBounds(ring) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of ring) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// Drops repeated points, points on the straight line between their neighbours and spikes. [] when nothing is left.
+export function cleanRing(ring, tol = 1e-9) {
+  let cur = ring.filter((p) => finite(p[0]) && finite(p[1]));
+  let changed = true;
+  while (changed && cur.length >= 3) {
+    changed = false;
+    const n = cur.length;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const p = cur[(i + n - 1) % n];
+      const c = cur[i];
+      const q = cur[(i + 1) % n];
+      if (Math.abs(c[0] - p[0]) <= tol && Math.abs(c[1] - p[1]) <= tol) { changed = true; continue; }
+      const cr = (c[0] - p[0]) * (q[1] - c[1]) - (c[1] - p[1]) * (q[0] - c[0]);
+      if (Math.abs(cr) <= tol * Math.hypot(q[0] - p[0], q[1] - p[1])) { changed = true; continue; }
+      out.push(c);
+    }
+    cur = out;
+  }
+  return cur.length >= 3 ? cur : [];
+}
+
+// A single outline as a region: tidy, positive winding, nothing for a sliver.
+export function orientRing(ring, tol = 1e-9) {
+  const clean = cleanRing(ring, tol);
+  if (clean.length < 3) return [];
+  const area = signedArea(clean);
+  if (!finite(area) || Math.abs(area) < 1e-12) return [];
+  return [area < 0 ? clean.slice().reverse() : clean];
+}
+
+function segmentsCrossStrict(a, b, c, d) {
+  const o1 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const o2 = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+  const o3 = (d[0] - c[0]) * (a[1] - c[1]) - (d[1] - c[1]) * (a[0] - c[0]);
+  const o4 = (d[0] - c[0]) * (b[1] - c[1]) - (d[1] - c[1]) * (b[0] - c[0]);
+  return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+}
+
+// True when two edges that are not neighbours cross: the clipper needs simple outlines.
+export function ringSelfIntersects(ring) {
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % n];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      if (segmentsCrossStrict(a, b, ring[j], ring[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+
+// A hash of two cell numbers; a clash only adds a candidate that the coordinate test then rejects.
+const cellKey = (i, j) => (Math.imul(i | 0, 73856093) ^ Math.imul(j | 0, 19349663)) | 0;
+
+// Vertex table: points closer than tol share one id, so shared corners stay shared.
+function makeVertices(tol) {
+  const pts = [];
+  const cells = new Map();
+  const add = (x, y) => {
+    const ci = Math.floor(x / tol);
+    const cj = Math.floor(y / tol);
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = cells.get(cellKey(ci + di, cj + dj));
+        if (!list) continue;
+        for (const id of list) {
+          if (Math.abs(pts[id][0] - x) <= tol && Math.abs(pts[id][1] - y) <= tol) return id;
+        }
+      }
+    }
+    const id = pts.length;
+    pts.push([x, y]);
+    const key = cellKey(ci, cj);
+    const list = cells.get(key);
+    if (list) list.push(id);
+    else cells.set(key, [id]);
+    return id;
+  };
+  return { pts, add };
+}
+
+function boundsOf(regions) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const rings of regions) {
+    for (const ring of rings) {
+      const b = ringBounds(ring);
+      if (b.minX < minX) minX = b.minX;
+      if (b.minY < minY) minY = b.minY;
+      if (b.maxX > maxX) maxX = b.maxX;
+      if (b.maxY > maxY) maxY = b.maxY;
+    }
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// op: "union" | "intersect" | "difference" (a minus b) | "xor". Both regions must be oriented (see orientRing).
+export function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
+  const A = regionA.filter((r) => r.length >= 3);
+  const B = regionB.filter((r) => r.length >= 3);
+  const copy = (rings) => rings.map((r) => r.map((p) => [p[0], p[1]]));
+  if (!A.length) return op === "union" || op === "xor" ? copy(B) : [];
+  if (!B.length) return op === "intersect" ? [] : copy(A);
+
+  const all = boundsOf([A, B]);
+  const diag = Math.hypot(all.maxX - all.minX, all.maxY - all.minY);
+  const tol = 1e-9 * Math.max(diag, 1);
+  const verts = makeVertices(tol);
+
+  const segs = [];
+  const special = new Set();
+  const seen = [new Set(), new Set()];
+  const addRegion = (rings, src) => {
+    for (const ring of rings) {
+      const ids = [];
+      for (const p of ring) {
+        const id = verts.add(p[0], p[1]);
+        seen[src].add(id);
+        if (!ids.length || ids[ids.length - 1] !== id) ids.push(id);
+      }
+      while (ids.length > 1 && ids[0] === ids[ids.length - 1]) ids.pop();
+      for (let i = 0; i < ids.length; i++) {
+        const a = ids[i];
+        const b = ids[(i + 1) % ids.length];
+        if (a !== b) segs.push({ a, b, src, splits: null });
+      }
+    }
+  };
+  addRegion(A, 0);
+  addRegion(B, 1);
+  for (const id of seen[0]) if (seen[1].has(id)) special.add(id);
+  const split = (seg, t, v) => { (seg.splits ??= []).push({ t, v }); special.add(v); };
+
+  const pts = verts.pts;
+  const segsA = segs.filter((s) => s.src === 0);
+  const segsB = segs.filter((s) => s.src === 1);
+  const box = (list) => {
+    const out = new Float64Array(list.length * 4);
+    list.forEach((s, k) => {
+      const p = pts[s.a];
+      const q = pts[s.b];
+      out[k * 4] = Math.min(p[0], q[0]) - tol;
+      out[k * 4 + 1] = Math.min(p[1], q[1]) - tol;
+      out[k * 4 + 2] = Math.max(p[0], q[0]) + tol;
+      out[k * 4 + 3] = Math.max(p[1], q[1]) + tol;
+    });
+    return out;
+  };
+  const boxA = box(segsA);
+  const boxB = box(segsB);
+
+  for (let i = 0; i < segsA.length; i++) {
+    const sa = segsA[i];
+    const aMinX = boxA[i * 4];
+    const aMinY = boxA[i * 4 + 1];
+    const aMaxX = boxA[i * 4 + 2];
+    const aMaxY = boxA[i * 4 + 3];
+    const p1 = pts[sa.a];
+    const p2 = pts[sa.b];
+    const d1x = p2[0] - p1[0];
+    const d1y = p2[1] - p1[1];
+    const len1 = Math.hypot(d1x, d1y);
+    for (let j = 0; j < segsB.length; j++) {
+      const k4 = j * 4;
+      if (boxB[k4] > aMaxX || boxB[k4 + 2] < aMinX || boxB[k4 + 1] > aMaxY || boxB[k4 + 3] < aMinY) continue;
+      const sb = segsB[j];
+      const p3 = pts[sb.a];
+      const p4 = pts[sb.b];
+      const d2x = p4[0] - p3[0];
+      const d2y = p4[1] - p3[1];
+      const len2 = Math.hypot(d2x, d2y);
+      const denom = d1x * d2y - d1y * d2x;
+      if (Math.abs(denom) <= 1e-12 * len1 * len2) {
+        // Parallel: only a shared stretch matters. Each endpoint that lands inside the other edge splits it.
+        const off = Math.abs((p3[0] - p1[0]) * d1y - (p3[1] - p1[1]) * d1x) / len1;
+        if (off > tol) continue;
+        const along = (p, o, dx, dy, len) => ((p[0] - o[0]) * dx + (p[1] - o[1]) * dy) / (len * len);
+        const te1 = tol / len1;
+        const te2 = tol / len2;
+        for (const v of [sb.a, sb.b]) {
+          const t = along(pts[v], p1, d1x, d1y, len1);
+          if (t > te1 && t < 1 - te1) split(sa, t, v);
+        }
+        for (const v of [sa.a, sa.b]) {
+          const u = along(pts[v], p3, d2x, d2y, len2);
+          if (u > te2 && u < 1 - te2) split(sb, u, v);
+        }
+        continue;
+      }
+      const ex = p3[0] - p1[0];
+      const ey = p3[1] - p1[1];
+      const t = (ex * d2y - ey * d2x) / denom;
+      const u = (ex * d1y - ey * d1x) / denom;
+      const te1 = tol / len1;
+      const te2 = tol / len2;
+      if (t < -te1 || t > 1 + te1 || u < -te2 || u > 1 + te2) continue;
+      const v1 = t <= te1 ? sa.a : t >= 1 - te1 ? sa.b : -1;
+      const v2 = u <= te2 ? sb.a : u >= 1 - te2 ? sb.b : -1;
+      if (v1 >= 0 && v2 >= 0) continue;
+      if (v1 >= 0) { split(sb, u, v1); continue; }
+      if (v2 >= 0) { split(sa, t, v2); continue; }
+      const v = verts.add(p1[0] + t * d1x, p1[1] + t * d1y);
+      split(sa, t, v);
+      split(sb, u, v);
+    }
+  }
+
+  const edges = [];
+  for (const s of segs) {
+    const chain = [s.a];
+    if (s.splits) {
+      s.splits.sort((x, y) => x.t - y.t);
+      for (const { v } of s.splits) if (v !== chain[chain.length - 1] && v !== s.b) chain.push(v);
+    }
+    if (chain[chain.length - 1] !== s.b) chain.push(s.b);
+    for (let k = 0; k + 1 < chain.length; k++) edges.push({ u: chain[k], v: chain[k + 1], src: s.src, keep: false, flip: false });
+  }
+
+  const nv = pts.length + 1;
+  const shared = new Map();
+  for (const e of edges) {
+    const key = Math.min(e.u, e.v) * nv + Math.max(e.u, e.v);
+    const slot = shared.get(key);
+    if (slot) slot.push(e);
+    else shared.set(key, [e]);
+  }
+
+  const bA = boundsOf([A]);
+  const bB = boundsOf([B]);
+  const inside = (p, other, b) => {
+    if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minY || p[1] > b.maxY) return false;
+    return pointInRegion(p, other);
+  };
+
+  let prev = null;
+  for (const e of edges) {
+    const key = Math.min(e.u, e.v) * nv + Math.max(e.u, e.v);
+    const group = shared.get(key);
+    const mate = group.find((o) => o !== e && o.src !== e.src);
+    if (mate) {
+      // One edge lies on both outlines. Same direction: both interiors are on the same side.
+      const same = mate.u === e.u;
+      if (e.src === 1) continue;
+      if (op === "union" || op === "intersect") e.keep = same;
+      else if (op === "difference") e.keep = !same;
+      continue;
+    }
+    const p = pts[e.u];
+    const q = pts[e.v];
+    let isIn;
+    // Along a run of original vertices nothing crosses, so the answer carries over from the previous piece.
+    if (prev && prev.src === e.src && prev.v === e.u && prev.isIn !== undefined && !special.has(e.u)) isIn = prev.isIn;
+    else {
+      const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      isIn = e.src === 0 ? inside(mid, B, bB) : inside(mid, A, bA);
+    }
+    e.isIn = isIn;
+    prev = e;
+    if (op === "union") e.keep = !isIn;
+    else if (op === "intersect") e.keep = isIn;
+    else if (op === "difference") {
+      if (e.src === 0) e.keep = !isIn;
+      else { e.keep = isIn; e.flip = true; }
+    } else {
+      e.keep = true;
+      e.flip = isIn;
+    }
+  }
+
+  const out = new Map();
+  const kept = [];
+  for (const e of edges) {
+    if (!e.keep) continue;
+    const edge = e.flip ? { u: e.v, v: e.u, used: false } : { u: e.u, v: e.v, used: false };
+    kept.push(edge);
+    const list = out.get(edge.u);
+    if (list) list.push(edge);
+    else out.set(edge.u, [edge]);
+  }
+
+  const rings = [];
+  for (const first of kept) {
+    if (first.used) continue;
+    first.used = true;
+    const ids = [first.u];
+    let prev = first.u;
+    let cur = first.v;
+    let guard = kept.length + 2;
+    while (cur !== first.u && guard-- > 0) {
+      ids.push(cur);
+      const options = (out.get(cur) ?? []).filter((c) => !c.used);
+      if (!options.length) break;
+      let best = options[0];
+      if (options.length > 1) {
+        const bx = pts[prev][0] - pts[cur][0];
+        const by = pts[prev][1] - pts[cur][1];
+        let bestAngle = Infinity;
+        for (const c of options) {
+          const dx = pts[c.v][0] - pts[cur][0];
+          const dy = pts[c.v][1] - pts[cur][1];
+          let cw = -Math.atan2(bx * dy - by * dx, bx * dx + by * dy);
+          if (cw <= 1e-12) cw += TAU;
+          if (cw < bestAngle) { bestAngle = cw; best = c; }
+        }
+      }
+      best.used = true;
+      prev = cur;
+      cur = best.v;
+    }
+    if (cur !== first.u) continue;
+    const ring = cleanRing(ids.map((id) => [pts[id][0], pts[id][1]]), tol);
+    if (ring.length >= 3 && Math.abs(signedArea(ring)) >= minArea) rings.push(ring);
+  }
+  return rings;
+}
+
+// Fold a list of outlines (bottom to top) into one region.
+export function combineRings(rings, op, opts) {
+  const regions = rings.map((r) => orientRing(r));
+  if (regions.some((r) => !r.length)) return [];
+  const clip = (a, b, how) => clipRegions(a, b, how, opts);
+  if (op === "subtract") {
+    if (regions.length < 2) return regions[0] ?? [];
+    let body = regions[0];
+    for (let i = 1; i < regions.length - 1; i++) body = clip(body, regions[i], "union");
+    return clip(body, regions[regions.length - 1], "difference");
+  }
+  const how = op === "exclude" ? "xor" : op;
+  let acc = regions[0] ?? [];
+  for (let i = 1; i < regions.length; i++) {
+    acc = clip(acc, regions[i], how);
+    if (!acc.length && how === "intersect") return [];
+  }
+  return acc;
+}
+
+function holeBridge(ring, hole, others) {
+  let m = 0;
+  for (let i = 1; i < hole.length; i++) if (hole[i][0] > hole[m][0]) m = i;
+  const M = hole[m];
+  const order = ring.map((p, i) => i).sort((a, b) => Math.hypot(ring[a][0] - M[0], ring[a][1] - M[1]) - Math.hypot(ring[b][0] - M[0], ring[b][1] - M[1]));
+  const clear = (P) => {
+    const eps = 1e-9 * Math.max(1, Math.hypot(P[0] - M[0], P[1] - M[1]));
+    const edgesClear = (poly) => {
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i];
+        const b = poly[(i + 1) % poly.length];
+        if (segmentsCrossStrict(M, P, a, b)) return false;
+      }
+      return true;
+    };
+    const nearSeg = (poly) => {
+      const dx = P[0] - M[0];
+      const dy = P[1] - M[1];
+      const len2 = dx * dx + dy * dy;
+      if (len2 === 0) return true;
+      for (const q of poly) {
+        const t = ((q[0] - M[0]) * dx + (q[1] - M[1]) * dy) / len2;
+        if (t <= 1e-9 || t >= 1 - 1e-9) continue;
+        if (Math.abs((q[0] - M[0]) * dy - (q[1] - M[1]) * dx) / Math.sqrt(len2) <= eps) return true;
+      }
+      return false;
+    };
+    for (const poly of [ring, hole, ...others]) if (!edgesClear(poly) || nearSeg(poly)) return false;
+    const mid = [(M[0] + P[0]) / 2, (M[1] + P[1]) / 2];
+    if (!pointInRing(mid, ring) || pointInRing(mid, hole)) return false;
+    return !others.some((o) => pointInRing(mid, o));
+  };
+  for (const idx of order) if (clear(ring[idx])) return { idx, m };
+  return null;
+}
+
+// A region as separate outlines, each outer ring with its holes joined in by a zero-width bridge so every outline is
+// one closed point list. A hole that cannot be reached is dropped (it stays filled).
+export function regionToOutlines(region) {
+  const outers = [];
+  const holes = [];
+  for (const ring of region) (signedArea(ring) >= 0 ? outers : holes).push(ring);
+  const owned = outers.map(() => []);
+  for (const hole of holes) {
+    let best = -1;
+    let bestArea = Infinity;
+    outers.forEach((outer, i) => {
+      const area = Math.abs(signedArea(outer));
+      if (area < bestArea && pointInRing(hole[0], outer)) { best = i; bestArea = area; }
+    });
+    if (best >= 0) owned[best].push(hole);
+  }
+  return outers.map((outer, i) => {
+    let ring = outer.slice();
+    const list = owned[i].slice().sort((a, b) => Math.max(...b.map((p) => p[0])) - Math.max(...a.map((p) => p[0])));
+    list.forEach((hole, k) => {
+      const bridge = holeBridge(ring, hole, list.slice(k + 1));
+      if (!bridge) return;
+      const { idx, m } = bridge;
+      const loop = [];
+      for (let s = 0; s <= hole.length; s++) loop.push(hole[(m + s) % hole.length]);
+      ring = [...ring.slice(0, idx + 1), ...loop, ring[idx], ...ring.slice(idx + 1)];
+    });
+    return ring;
+  });
+}
+
+// Outline points of a rounded rectangle: six points per corner.
+export function roundedRectRing(x, y, w, h, r, perCorner = 6) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  if (rad <= 0) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const corners = [[x + w - rad, y + rad, -Math.PI / 2], [x + w - rad, y + h - rad, 0], [x + rad, y + h - rad, Math.PI / 2], [x + rad, y + rad, Math.PI]];
+  const out = [];
+  for (const [cx, cy, start] of corners) {
+    for (let k = 0; k < perCorner; k++) {
+      const a = start + ((Math.PI / 2) * k) / (perCorner - 1);
+      out.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]);
+    }
+  }
+  return out;
+}
+
+export function ellipseRing(cx, cy, rx, ry, count = 48) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const a = (TAU * i) / count;
+    out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return out;
+}
+
+// Corner radius of a rectangle with `roundness` (Excalidraw: legacy and proportional 25 percent, adaptive capped).
+export function cornerRadius(el) {
+  const r = el?.roundness;
+  if (!r) return 0;
+  const side = Math.min(Math.abs(el.width || 0), Math.abs(el.height || 0));
+  if (r.type === 3) {
+    const fixed = finite(r.value) && r.value > 0 ? r.value : 32;
+    return side <= fixed / 0.25 ? side * 0.25 : fixed;
+  }
+  return side * 0.25;
+}
+
+export function isClosedLine(el) {
+  if (el?.type !== "line" && el?.type !== "freedraw") return false;
+  const pts = absPoints(el);
+  if (pts.length < 3) return false;
+  if (el.polygon === true) return true;
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const gap = Math.hypot(first[0] - last[0], first[1] - last[1]);
+  if (pts.length < 4 && gap > 1e-6) return false;
+  if (el.type === "line") return gap <= 1e-6;
+  const b = ringBounds(pts);
+  return gap <= Math.max(1e-6, 0.02 * Math.hypot(b.maxX - b.minX, b.maxY - b.minY));
+}
+
+// A closed shape as a ring in scene coordinates with its rotation applied, or null when it is not a closed shape.
+export function elementToRing(el) {
+  if (!el || el.isDeleted) return null;
+  const w = el.width || 0;
+  const h = el.height || 0;
+  const x = el.x || 0;
+  const y = el.y || 0;
+  let ring = null;
+  if (el.type === "rectangle") ring = roundedRectRing(x, y, w, h, cornerRadius(el));
+  else if (el.type === "diamond") ring = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
+  else if (el.type === "ellipse") ring = ellipseRing(x + w / 2, y + h / 2, w / 2, h / 2, 48);
+  else if (isClosedLine(el)) {
+    ring = absPoints(el);
+    const first = ring[0];
+    const last = ring[ring.length - 1];
+    if (ring.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) <= Math.max(1e-6, 0.02 * Math.hypot(w, h))) ring = ring.slice(0, -1);
+  }
+  if (!ring || ring.length < 3) return null;
+  const angle = el.angle || 0;
+  if (angle) {
+    const c = [x + w / 2, y + h / 2];
+    ring = ring.map((p) => rotatePoint(p, c, angle));
+  }
+  return ring.every((p) => finite(p[0]) && finite(p[1])) ? ring : null;
+}
+
+// Closed point list for a line element: the ring's first point is the origin and the list ends where it began.
+export function ringToLine(ring) {
+  const [x0, y0] = ring[0];
+  const points = ring.map(([px, py]) => [px - x0, py - y0]);
+  points.push([0, 0]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { x: x0, y: y0, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
