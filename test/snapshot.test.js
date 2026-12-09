@@ -194,7 +194,7 @@ test("a closed drawing throws /Drawing is not open/ and writes nothing", () => {
   assert.equal(closed.bulk.length, 0);
 });
 
-test("api.apiVersion stays 7", () => {
-  assert.equal(API_VERSION, 7);
-  assert.equal(fixture().api.apiVersion, 7);
+test("api.apiVersion is 8", () => {
+  assert.equal(API_VERSION, 8);
+  assert.equal(fixture().api.apiVersion, 8);
 });

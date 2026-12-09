@@ -46,30 +46,94 @@ export function createPackEnv({
   };
   const insert = (ed, label, elements, { select = true } = {}) =>
     apply(ed, label, (current) => [...current, ...elements], select ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
-  const form = (spec = {}) => new Promise((resolve) => {
-    let result = null;
-    const { onSubmit: _s, onClose: _c, ...rest } = spec;
-    const handle = openForm({
-      ...rest, doc, zIndex: zIndex(),
-      onSubmit: (values) => { result = values; },
-      onClose: () => resolve(result),
-    });
-    if (!handle) resolve(null);
-  });
-  const pick = ({ title, items = [] } = {}) => new Promise((resolve) => {
-    let chosen = null;
-    let settled = false;
-    const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
-    // The list closes before it runs the chosen row, so a close without a choice resolves null a moment later.
-    const commands = items.map((item) => ({ id: item.id, label: item.label, run: () => { chosen = item; finish(item); } }));
-    try {
-      const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, onClose: () => { setTimeout(() => finish(chosen), 20); } });
-      if (!handle) finish(null);
-    } catch (error) {
-      console.warn("[plexus] pack list failed", error);
-      finish(null);
+  let script = null;
+  const runScripted = async (fn, answers) => {
+    if (script) throw new Error("A scripted run is already active");
+    script = { queue: Array.isArray(answers) ? [...answers] : [] };
+    try { return await fn(); } finally { script = null; }
+  };
+  const scripted = () => !!script;
+  const scriptedForm = (spec) => {
+    const answer = script.queue.shift();
+    if (answer == null || typeof answer !== "object") return null;
+    const values = {};
+    for (const f of spec.fields ?? []) {
+      if (f.type === "checkbox") values[f.key] = !!f.value;
+      else if (f.type === "number") values[f.key] = Number(f.value ?? 0);
+      else if (f.type === "color") values[f.key] = String(f.value ?? "#000000");
+      else if (f.type === "select") values[f.key] = String(f.value ?? f.options?.[0]?.value ?? "");
+      else values[f.key] = String(f.value ?? "");
     }
-  });
+    return { ...values, ...answer };
+  };
+  const form = (spec = {}) => {
+    if (script) return Promise.resolve(scriptedForm(spec));
+    return new Promise((resolve) => {
+      let result = null;
+      const { onSubmit: _s, onClose: _c, ...rest } = spec;
+      const handle = openForm({
+        ...rest, doc, zIndex: zIndex(),
+        onSubmit: (values) => { result = values; },
+        onClose: () => resolve(result),
+      });
+      if (!handle) resolve(null);
+    });
+  };
+  const pick = ({ title, items = [] } = {}) => {
+    if (script) {
+      const answer = script.queue.shift();
+      if (typeof answer === "number") return Promise.resolve(Number.isInteger(answer) ? (items[answer] ?? null) : null);
+      return Promise.resolve(items.find((item) => item.id === answer) ?? null);
+    }
+    return new Promise((resolve) => {
+      let chosen = null;
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      // The list closes before it runs the chosen row, so a close without a choice resolves null a moment later.
+      const commands = items.map((item) => ({ id: item.id, label: item.label, run: () => { chosen = item; finish(item); } }));
+      try {
+        const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, onClose: () => { setTimeout(() => finish(chosen), 20); } });
+        if (!handle) finish(null);
+      } catch (error) {
+        console.warn("[plexus] pack list failed", error);
+        finish(null);
+      }
+    });
+  };
+  const select = (ed, ids) => {
+    try {
+      const app = ed?.app;
+      if (!app || typeof app.updateScene !== "function") return false;
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...(ids ?? [])].map((id) => [id, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      return true;
+    } catch (error) { console.warn("[plexus] pack select failed", error); return false; }
+  };
+  const setAppState = (ed, patch) => {
+    try {
+      const app = ed?.app;
+      if (!app || typeof app.updateScene !== "function" || !patch || typeof patch !== "object") return false;
+      app.updateScene({ appState: { ...patch }, captureUpdate: "NEVER" });
+      return true;
+    } catch (error) { console.warn("[plexus] pack appState failed", error); return false; }
+  };
+  const addFiles = (ed, files) => {
+    try {
+      const app = ed?.app;
+      const list = Array.isArray(files) ? files : [];
+      if (!app || typeof app.addFiles !== "function" || !list.length) return false;
+      app.addFiles(list);
+      return true;
+    } catch (error) { console.warn("[plexus] pack addFiles failed", error); return false; }
+  };
+  const listen = (target, type, handler, options) => {
+    try { target.addEventListener(type, handler, options); } catch (error) { console.warn("[plexus] pack listen failed", error); return () => {}; }
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      try { target.removeEventListener(type, handler, options); } catch (error) { console.warn("[plexus] pack unlisten failed", error); }
+    };
+  };
   const measureText = (text, fontSize) => {
     try {
       const w = measure?.(text, fontSize);
@@ -86,9 +150,10 @@ export function createPackEnv({
   };
 
   return Object.freeze({
-    doc, host, api,
+    doc, host, api, win: doc?.defaultView ?? null,
     settings: () => getSettings?.() ?? {},
     editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
+    runScripted, scripted, select, setAppState, addFiles, listen,
     measure: measureText, newId, center,
   });
 }

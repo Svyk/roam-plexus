@@ -10426,7 +10426,7 @@ function snapshotElements({ nodes = [], edges = [], mode = "plain" } = {}) {
 }
 
 // src/api.js
-var API_VERSION = 7;
+var API_VERSION = 8;
 var API_EVENTS = Object.freeze(["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
 var EVENT_TYPES = new Set(API_EVENTS);
 function sceneSignature(elements) {
@@ -10738,7 +10738,7 @@ function unsubscribe(emitter, type, cb) {
   if (typeof emitter?.removeEventListener === "function") return emitter.removeEventListener(type, cb);
   return void 0;
 }
-function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure: measure3 } = {}) {
+function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure: measure3, getCommands, runScripted } = {}) {
   const buckets = /* @__PURE__ */ new Map();
   const opening = /* @__PURE__ */ new Map();
   const api = {
@@ -10891,6 +10891,33 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       promise.then(done2, done2);
       return promise;
     },
+    commands() {
+      let list = [];
+      try {
+        list = getCommands?.() ?? [];
+      } catch {
+        list = [];
+      }
+      return list.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
+    },
+    async run(id2, { answers } = {}) {
+      let list = [];
+      try {
+        list = getCommands?.() ?? [];
+      } catch {
+        list = [];
+      }
+      const row = list.find((c) => c.id === id2);
+      if (!row) return { ok: false, error: "Unknown command" };
+      try {
+        const call = () => row.run({ focusedUid: null, via: "api" });
+        if (Array.isArray(answers) && runScripted) await runScripted(call, answers);
+        else await call();
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: String(error?.message || error) };
+      }
+    },
     spec() {
       return {
         apiVersion: API_VERSION,
@@ -10899,10 +10926,10 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       };
     },
     help() {
-      return "RoamPlexus apiVersion 7. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. spec() lists methods. validate(name, value) checks apiVersion, event, or method.";
+      return "RoamPlexus apiVersion 8. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. commands() lists the command list, run(id, { answers }) runs one. spec() lists methods. validate(name, value) checks apiVersion, event, or method.";
     },
     validate(name, value) {
-      if (name === "apiVersion") return value === 6 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 7" };
+      if (name === "apiVersion") return value === 6 || value === 7 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 8" };
       if (name === "event") return EVENT_TYPES.has(value) ? { ok: true, data: value } : { ok: false, error: "Unknown event" };
       if (name === "method") return typeof api[value] === "function" ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
       return { ok: false, error: "Unknown name" };
@@ -14971,9 +14998,9 @@ function createPackEnv({
     }
     return els;
   };
-  const apply = (ed, label, next, { select, appState } = {}) => {
+  const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
-      const state = select ? { ...appState, selectedElementIds: Object.fromEntries(select.map((id2) => [id2, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id2) => [id2, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next, ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -14981,44 +15008,131 @@ function createPackEnv({
       return false;
     }
   };
-  const insert = (ed, label, elements, { select = true } = {}) => apply(ed, label, (current8) => [...current8, ...elements], select ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
-  const form = (spec = {}) => new Promise((resolve) => {
-    let result = null;
-    const { onSubmit: _s, onClose: _c, ...rest } = spec;
-    const handle = openForm({
-      ...rest,
-      doc,
-      zIndex: zIndex(),
-      onSubmit: (values) => {
-        result = values;
-      },
-      onClose: () => resolve(result)
+  const insert = (ed, label, elements, { select: select2 = true } = {}) => apply(ed, label, (current8) => [...current8, ...elements], select2 ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
+  let script = null;
+  const runScripted = async (fn, answers) => {
+    if (script) throw new Error("A scripted run is already active");
+    script = { queue: Array.isArray(answers) ? [...answers] : [] };
+    try {
+      return await fn();
+    } finally {
+      script = null;
+    }
+  };
+  const scripted = () => !!script;
+  const scriptedForm = (spec) => {
+    const answer = script.queue.shift();
+    if (answer == null || typeof answer !== "object") return null;
+    const values = {};
+    for (const f of spec.fields ?? []) {
+      if (f.type === "checkbox") values[f.key] = !!f.value;
+      else if (f.type === "number") values[f.key] = Number(f.value ?? 0);
+      else if (f.type === "color") values[f.key] = String(f.value ?? "#000000");
+      else if (f.type === "select") values[f.key] = String(f.value ?? f.options?.[0]?.value ?? "");
+      else values[f.key] = String(f.value ?? "");
+    }
+    return { ...values, ...answer };
+  };
+  const form = (spec = {}) => {
+    if (script) return Promise.resolve(scriptedForm(spec));
+    return new Promise((resolve) => {
+      let result = null;
+      const { onSubmit: _s, onClose: _c, ...rest } = spec;
+      const handle = openForm({
+        ...rest,
+        doc,
+        zIndex: zIndex(),
+        onSubmit: (values) => {
+          result = values;
+        },
+        onClose: () => resolve(result)
+      });
+      if (!handle) resolve(null);
     });
-    if (!handle) resolve(null);
-  });
-  const pick3 = ({ title, items = [] } = {}) => new Promise((resolve) => {
-    let chosen = null;
-    let settled = false;
-    const finish = (value) => {
-      if (!settled) {
-        settled = true;
-        resolve(value);
+  };
+  const pick3 = ({ title, items = [] } = {}) => {
+    if (script) {
+      const answer = script.queue.shift();
+      if (typeof answer === "number") return Promise.resolve(Number.isInteger(answer) ? items[answer] ?? null : null);
+      return Promise.resolve(items.find((item) => item.id === answer) ?? null);
+    }
+    return new Promise((resolve) => {
+      let chosen = null;
+      let settled = false;
+      const finish = (value) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+      const commands2 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
+        chosen = item;
+        finish(item);
+      } }));
+      try {
+        const handle = openList({ doc, commands: commands2, ctx: {}, zIndex: zIndex(), title, onClose: () => {
+          setTimeout(() => finish(chosen), 20);
+        } });
+        if (!handle) finish(null);
+      } catch (error) {
+        console.warn("[plexus] pack list failed", error);
+        finish(null);
+      }
+    });
+  };
+  const select = (ed, ids) => {
+    try {
+      const app = ed?.app;
+      if (!app || typeof app.updateScene !== "function") return false;
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id2) => [id2, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      return true;
+    } catch (error) {
+      console.warn("[plexus] pack select failed", error);
+      return false;
+    }
+  };
+  const setAppState = (ed, patch) => {
+    try {
+      const app = ed?.app;
+      if (!app || typeof app.updateScene !== "function" || !patch || typeof patch !== "object") return false;
+      app.updateScene({ appState: { ...patch }, captureUpdate: "NEVER" });
+      return true;
+    } catch (error) {
+      console.warn("[plexus] pack appState failed", error);
+      return false;
+    }
+  };
+  const addFiles = (ed, files) => {
+    try {
+      const app = ed?.app;
+      const list = Array.isArray(files) ? files : [];
+      if (!app || typeof app.addFiles !== "function" || !list.length) return false;
+      app.addFiles(list);
+      return true;
+    } catch (error) {
+      console.warn("[plexus] pack addFiles failed", error);
+      return false;
+    }
+  };
+  const listen = (target, type, handler, options) => {
+    try {
+      target.addEventListener(type, handler, options);
+    } catch (error) {
+      console.warn("[plexus] pack listen failed", error);
+      return () => {
+      };
+    }
+    let done2 = false;
+    return () => {
+      if (done2) return;
+      done2 = true;
+      try {
+        target.removeEventListener(type, handler, options);
+      } catch (error) {
+        console.warn("[plexus] pack unlisten failed", error);
       }
     };
-    const commands2 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
-      chosen = item;
-      finish(item);
-    } }));
-    try {
-      const handle = openList({ doc, commands: commands2, ctx: {}, zIndex: zIndex(), title, onClose: () => {
-        setTimeout(() => finish(chosen), 20);
-      } });
-      if (!handle) finish(null);
-    } catch (error) {
-      console.warn("[plexus] pack list failed", error);
-      finish(null);
-    }
-  });
+  };
   const measureText = (text, fontSize) => {
     try {
       const w = measure3?.(text, fontSize);
@@ -15038,6 +15152,7 @@ function createPackEnv({
     doc,
     host,
     api,
+    win: doc?.defaultView ?? null,
     settings: () => getSettings?.() ?? {},
     editor,
     need: need3,
@@ -15051,6 +15166,12 @@ function createPackEnv({
     toast,
     form,
     pick: pick3,
+    runScripted,
+    scripted,
+    select,
+    setAppState,
+    addFiles,
+    listen,
     measure: measureText,
     newId,
     center
@@ -15152,6 +15273,27 @@ function packCommands(env, { warn: warn9 = console.warn, taken = [], packs = PAC
     }
   }
   return out;
+}
+function packSetups(env, { warn: warn9 = console.warn, packs = PACKS } = {}) {
+  const cleanups = [];
+  for (const pack of packs) {
+    if (typeof pack.setup !== "function") continue;
+    try {
+      const cleanup = pack.setup(env);
+      if (typeof cleanup === "function") cleanups.push(cleanup);
+    } catch (error) {
+      warn9("[plexus] pack", pack.id, "setup failed", error);
+    }
+  }
+  return () => {
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      try {
+        cleanup();
+      } catch (error) {
+        warn9("[plexus] pack cleanup failed", error);
+      }
+    }
+  };
 }
 
 // src/host/snapshots.js
@@ -33151,7 +33293,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           return mindmap.setAttrEdges(editor.app, !mindmap.mapOptions(editor.app).attrEdges);
         }
       };
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers) => packEnv.runScripted(fn, answers), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
@@ -34412,6 +34554,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       zIndex: () => Math.max(commandZ() + 2, 100003)
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
+    lifecycle.add(packSetups(packEnv));
     let commandListHandle = null;
     lifecycle.add(() => {
       commandListHandle?.close?.();

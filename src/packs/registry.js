@@ -32,3 +32,20 @@ export function packCommands(env, { warn = console.warn, taken = [], packs = PAC
   }
   return out;
 }
+
+// Calls each pack's optional setup(env) once. Returns one cleanup that runs what the setups returned, last first.
+export function packSetups(env, { warn = console.warn, packs = PACKS } = {}) {
+  const cleanups = [];
+  for (const pack of packs) {
+    if (typeof pack.setup !== "function") continue;
+    try {
+      const cleanup = pack.setup(env);
+      if (typeof cleanup === "function") cleanups.push(cleanup);
+    } catch (error) { warn("[plexus] pack", pack.id, "setup failed", error); }
+  }
+  return () => {
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      try { cleanup(); } catch (error) { warn("[plexus] pack cleanup failed", error); }
+    }
+  };
+}

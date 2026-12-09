@@ -8,7 +8,7 @@ import { parseRegion } from "./model/region.js";
 import { commonBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
 import { snapshotElements } from "./model/snapshot.js";
 
-export const API_VERSION = 7;
+export const API_VERSION = 8;
 export const API_EVENTS = Object.freeze(["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
 const EVENT_TYPES = new Set(API_EVENTS);
 
@@ -299,7 +299,7 @@ function unsubscribe(emitter, type, cb) {
 
 // Wraps host + actions into the frozen window.RoamPlexus object. Nothing here throws into a caller's event loop
 // for listener errors; API calls themselves reject/throw normally.
-export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure } = {}) {
+export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted } = {}) {
   const buckets = new Map();
   const opening = new Map();
 
@@ -429,6 +429,25 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       promise.then(done, done);
       return promise;
     },
+    commands() {
+      let list = [];
+      try { list = getCommands?.() ?? []; } catch { list = []; }
+      return list.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
+    },
+    async run(id, { answers } = {}) {
+      let list = [];
+      try { list = getCommands?.() ?? []; } catch { list = []; }
+      const row = list.find((c) => c.id === id);
+      if (!row) return { ok: false, error: "Unknown command" };
+      try {
+        const call = () => row.run({ focusedUid: null, via: "api" });
+        if (Array.isArray(answers) && runScripted) await runScripted(call, answers);
+        else await call();
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: String(error?.message || error) };
+      }
+    },
     spec() {
       return {
         apiVersion: API_VERSION,
@@ -437,11 +456,11 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       };
     },
     help() {
-      return "RoamPlexus apiVersion 7. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. spec() lists methods. validate(name, value) checks apiVersion, event, or method.";
+      return "RoamPlexus apiVersion 8. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. commands() lists the command list, run(id, { answers }) runs one. spec() lists methods. validate(name, value) checks apiVersion, event, or method.";
     },
     validate(name, value) {
-      // 6 stays valid so a caller pinned to the previous apiVersion still passes. The object itself stays at 7.
-      if (name === "apiVersion") return value === 6 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 7" };
+      // 6 and 7 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 8.
+      if (name === "apiVersion") return value === 6 || value === 7 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 8" };
       if (name === "event") return EVENT_TYPES.has(value) ? { ok: true, data: value } : { ok: false, error: "Unknown event" };
       if (name === "method") return typeof api[value] === "function" ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
       return { ok: false, error: "Unknown name" };

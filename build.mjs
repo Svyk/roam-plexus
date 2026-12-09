@@ -1,5 +1,5 @@
 import { build as esbuild } from "esbuild";
-import { copyFile, mkdir, readFile, rm, watch, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, watch, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,12 +43,23 @@ export async function bundleEntry({
   return output.text;
 }
 
+// src/extension.css, then every src/packs/*.css by file name under a marker line.
+export async function renderCss(rootDirectory = defaultRoot) {
+  let css = await readFile(resolve(rootDirectory, "src/extension.css"), "utf8");
+  const dir = resolve(rootDirectory, "src/packs");
+  const names = (await readdir(dir).catch(() => [])).filter((name) => name.endsWith(".css")).sort();
+  for (const name of names) {
+    css += `${css.endsWith("\n") ? "" : "\n"}/* pack: ${name.replace(/\.css$/, "")} */\n${await readFile(resolve(dir, name), "utf8")}`;
+  }
+  return css;
+}
+
 export async function renderArtifacts(rootDirectory = defaultRoot) {
   const packageMetadata = JSON.parse(await readFile(resolve(rootDirectory, "package.json"), "utf8"));
   const banner = `/* Plexus v${packageMetadata.version} | MIT | generated; edit src/ */`;
   return {
     javascript: await bundleEntry({ rootDirectory, banner }),
-    css: await readFile(resolve(rootDirectory, "src/extension.css"), "utf8"),
+    css: await renderCss(rootDirectory),
   };
 }
 

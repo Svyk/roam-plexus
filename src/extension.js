@@ -28,7 +28,7 @@ import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv } from "./packs/env.js";
-import { packCommands } from "./packs/registry.js";
+import { packCommands, packSetups } from "./packs/registry.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
 import { openRestoreDialog } from "./view/restore-dialog.js";
 import { openChartDialog } from "./view/chart-dialog.js";
@@ -725,7 +725,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       };
 
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers) => packEnv.runScripted(fn, answers), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
@@ -1880,6 +1880,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       openList, zIndex: () => Math.max(commandZ() + 2, 100003),
     });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
+    lifecycle.add(packSetups(packEnv));
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });
     lifecycle.add(() => {
