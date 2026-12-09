@@ -114,6 +114,39 @@ test("send selection: happy path adds deduplicated cards and reports shapes with
   assert.deepEqual(s.writes, []);
 });
 
+test("send selection: refs already on the picked board are skipped", async () => {
+  const els = [rect("a", { link: "[[One]]" }), rect("b", { link: "((abcdefghi))" })];
+  const onBoard = { abcdefghi: [{ uid: "bd0000002" }] };
+  const all = setup({ elements: els, selection: ["a", "b"], pick: ["bd0000002"], pd: makePd([], { boardsWith: (uid) => (uid === "pgfound01" || uid === "abcdefghi" ? [{ uid: "bd0000002" }] : []) }) });
+  await all.rows.sendToBoard.run({});
+  assert.deepEqual(all.calls, []);
+  assert.equal(all.toasts[0], "Already on Ideas · Home");
+  const calls = [];
+  const some = setup({ elements: els, selection: ["a", "b"], pick: ["bd0000002"], pd: makePd(calls, { boardsWith: (uid) => onBoard[uid] ?? [{ uid: "bd0000001" }] }) });
+  await some.rows.sendToBoard.run({});
+  assert.deepEqual(calls[0][2].map((c) => c.text), ["[[One]]"]);
+  assert.equal(some.toasts[0], "Added 1 card to Ideas · Home, 1 already there");
+});
+
+test("send selection: boardsWith missing or throwing sends everything", async () => {
+  const els = [rect("a", { link: "[[One]]" })];
+  const missing = makePd([], {});
+  delete missing.boardsWith;
+  const m = setup({ elements: els, selection: ["a"], pick: ["bd0000002"], pd: missing });
+  await m.rows.sendToBoard.run({});
+  assert.equal(m.toasts[0], "Added 1 card to Ideas · Home");
+  const t = setup({ elements: els, selection: ["a"], pick: ["bd0000002"], pd: makePd([], { boardsWith: () => { throw new Error("x"); } }) });
+  await t.rows.sendToBoard.run({});
+  assert.equal(t.toasts[0], "Added 1 card to Ideas · Home");
+});
+
+test("send selection: a ref whose uid cannot be resolved is kept", async () => {
+  const els = [rect("a", { link: "[[One]]" })];
+  const s = setup({ elements: els, selection: ["a"], pick: ["bd0000002"], host: { blockInfo: () => ({}), pageUidByTitle: () => null }, pd: makePd([], { boardsWith: () => [{ uid: "bd0000002" }] }) });
+  await s.rows.sendToBoard.run({});
+  assert.equal(s.toasts[0], "Added 1 card to Ideas · Home");
+});
+
 test("send selection: more than 45 refs go in batches", async () => {
   const els = Array.from({ length: 50 }, (_, i) => rect(`r${i}`, { link: `[[P${i}]]` }));
   const s = setup({ elements: els, selection: els.map((e) => e.id), pick: ["bd0000001"] });

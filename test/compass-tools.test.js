@@ -308,6 +308,33 @@ test("neighbours make the centre card at the viewport centre when it is absent",
   assert.equal(first.boundElements.filter((b) => b.type === "arrow").length, 1);
 });
 
+test("centre already on the canvas with no el: reused, nothing added when neighbours are connected", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const mum = cardRect("m", 400, 0, "[[Mum]]");
+  const kid = cardRect("k", 0, 300, "[[Kid]]");
+  const els = [centre, mum, kid, arrow("a1", "c", "m"), arrow("a2", "c", "k")];
+  const out = neighbourElements({ centre: { node: centreNode, el: null }, nodes: [nb("Mum", "north"), nb("Kid", "south")], elements: els, ...mk() });
+  assert.equal(out.added.length, 0);
+  assert.equal(out.changed.size, 0);
+  assert.deepEqual(out.counts, { cards: 0, existing: 0, arrows: 0 });
+});
+
+test("centre already on the canvas with no el: a new neighbour is arrowed from the existing centre card", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]");
+  const out = neighbourElements({ centre: { node: centreNode, el: null }, nodes: [nb("Mum", "north")], elements: [centre], ...mk() });
+  assert.equal(cardsOf(out.added).length, 1);
+  assert.equal(cardsOf(out.added)[0].link, "[[Mum]]");
+  const [a] = arrowsOf(out.added);
+  assert.equal(a.startBinding.elementId, "c");
+  assert.ok(out.changed.has("c"));
+});
+
+test("a locked centre card found by link still counts as the centre", () => {
+  const centre = cardRect("c", 0, 0, "[[Centre]]", { locked: true });
+  const out = neighbourElements({ centre: { node: centreNode, el: null }, nodes: [nb("Mum", "north")], elements: [centre], ...mk() });
+  assert.ok(!cardsOf(out.added).some((el) => el.link === "[[Centre]]"));
+});
+
 test("an existing neighbour gets an arrow, a second arrow is not added in either direction", () => {
   const centre = cardRect("c", 0, 0, "[[Centre]]");
   const mum = cardRect("m", 400, 0, "[[Mum]]");

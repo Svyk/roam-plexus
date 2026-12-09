@@ -53,14 +53,28 @@ export function commands(env) {
         if (!can(pd, "addCards")) return;
         const board = await pickBoard(pd, "Send to board", allBoards(pd));
         if (!board) return;
+        let fresh = refs;
+        if (typeof pd.boardsWith === "function") {
+          fresh = refs.filter((row) => {
+            let uid = uidOfRef(row.ref);
+            if (!uid) {
+              try { uid = env.host?.pageUidByTitle?.(pageTitleOfRef(row.ref)) ?? null; } catch { uid = null; }
+            }
+            if (!uid) return true;
+            try { return !(pd.boardsWith(uid) ?? []).some((hit) => hit?.uid === board.uid); } catch { return true; }
+          });
+        }
+        const dropped = refs.length - fresh.length;
+        if (!fresh.length) return env.toast(`Already on ${board.label}`);
         try {
           let count = 0;
-          for (const part of chunk(cardsFromRefs(refs))) {
+          for (const part of chunk(cardsFromRefs(fresh))) {
             const res = await pd.addCards(board.uid, part);
             count += res?.count ?? res?.added?.length ?? 0;
           }
           const note = missingNote(missing);
-          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${note ? `. ${note}` : ""}`);
+          const there = dropped ? `, ${dropped} already there` : "";
+          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${there}${note ? `. ${note}` : ""}`);
         } catch (error) { fail("Send to board", error); }
       },
     },

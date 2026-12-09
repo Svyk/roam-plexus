@@ -408,11 +408,11 @@ export function neighbourElements({ centre, nodes = [], elements = [], viewportC
   const byId = new Map(live.map((el) => [el.id, el]));
   const index = cardIndex(live);
 
-  const centreFound = centre.el ? holderOf(centre.el, byId) : null;
+  const centreKey = refKey(nodeRef(centre.node));
+  const centreFound = centre.el ? holderOf(centre.el, byId) : (centreKey ? index.get(centreKey) ?? null : null);
   const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure, newId });
   const centreCard = centreFound ?? madeCentre[0];
   const centreBox = boxOf(centreCard);
-  const centreKey = refKey(nodeRef(centre.node));
   const centreText = centreFound ? boundTextOf(live, centreFound) : null;
 
   const entries = new Map(); // card id -> boundElements entries to append

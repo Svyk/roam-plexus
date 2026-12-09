@@ -17285,14 +17285,36 @@ function commands3(env) {
         if (!can(pd, "addCards")) return;
         const board = await pickBoard(pd, "Send to board", allBoards(pd));
         if (!board) return;
+        let fresh2 = refs;
+        if (typeof pd.boardsWith === "function") {
+          fresh2 = refs.filter((row) => {
+            let uid = uidOfRef(row.ref);
+            if (!uid) {
+              try {
+                uid = env.host?.pageUidByTitle?.(pageTitleOfRef(row.ref)) ?? null;
+              } catch {
+                uid = null;
+              }
+            }
+            if (!uid) return true;
+            try {
+              return !(pd.boardsWith(uid) ?? []).some((hit) => hit?.uid === board.uid);
+            } catch {
+              return true;
+            }
+          });
+        }
+        const dropped = refs.length - fresh2.length;
+        if (!fresh2.length) return env.toast(`Already on ${board.label}`);
         try {
           let count = 0;
-          for (const part of chunk(cardsFromRefs(refs))) {
+          for (const part of chunk(cardsFromRefs(fresh2))) {
             const res = await pd.addCards(board.uid, part);
             count += res?.count ?? res?.added?.length ?? 0;
           }
           const note = missingNote(missing);
-          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${note ? `. ${note}` : ""}`);
+          const there = dropped ? `, ${dropped} already there` : "";
+          env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${there}${note ? `. ${note}` : ""}`);
         } catch (error) {
           fail2("Send to board", error);
         }
@@ -17905,11 +17927,11 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
   const index = cardIndex(live5);
-  const centreFound = centre.el ? holderOf(centre.el, byId) : null;
+  const centreKey = refKey(nodeRef(centre.node));
+  const centreFound = centre.el ? holderOf(centre.el, byId) : centreKey ? index.get(centreKey) ?? null : null;
   const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure: measure3, newId });
   const centreCard = centreFound ?? madeCentre[0];
   const centreBox = boxOf(centreCard);
-  const centreKey = refKey(nodeRef(centre.node));
   const centreText = centreFound ? boundTextOf(live5, centreFound) : null;
   const entries = /* @__PURE__ */ new Map();
   const arrows = [];
