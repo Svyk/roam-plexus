@@ -82,6 +82,24 @@ Choose "Mind map layout: Flow" to draw an outline as a process flow. The layout 
 - "Save selection as template..." asks for a name, saves the selection as a drawing under `Plexus/Templates` and reopens your drawing. Esc closes the picker without closing the drawing.
 - Canvas menu "Plexus: Arrange >" lays out the selection: row, column, grid, equal size, box around, grid of images, frame children, swap two, untangle. Each is one undo step; bound arrows follow, bent arrows keep their shape, and mind-map nodes are skipped.
 
+## Agent tools
+
+Plexus registers tools on `window.RoamExtensionTools` (key `roam-plexus`), so an agent can call them through Tool Hub or Roam MCP `call_extension_tool`.
+
+| Tool | Input | Returns |
+|---|---|---|
+| `px_list_regions` | `drawing_uid?`, `limit?` | region blocks (read-only) |
+| `px_get_region` | `uid` | one region, its caption and backlinks (read-only) |
+| `px_list_drawings` | `page?`, `limit?` (max 200) | `{ uid, pageTitle, pageUid, elementCount?, updated? }` |
+| `px_read_scene` | `uid?`, `selectionOnly?`, `includeText?` | `{ uid, revision, open, elements, truncated }`; a closed drawing is read from its saved scene |
+| `px_revision` | `uid?` | the scene revision, a short hash |
+| `px_apply` | `uid?`, `expectedRevision`, `requestId`, `ops` (max 500) | `{ ok, revision, created, updated, deleted, receipt }` |
+| `px_get_selection` | none | selected elements with their labels, bounds and revision |
+| `px_list_commands` / `px_run_command` | `id`, `answers?` | the command list, or the result of one command |
+| `px_export_image` | `uid?`, `format` (`png` or `svg`), `selectionOnly?`, `maxWidth?` | PNG data URL of the saved drawing, or SVG of the open one |
+
+`px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
+
 ## Development
 
 ```

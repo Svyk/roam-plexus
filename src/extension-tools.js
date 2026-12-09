@@ -1,4 +1,5 @@
 import { parseRegion } from "./model/region.js";
+import { createAgentTools } from "./agent-tools.js";
 
 export const EXTENSION_TOOLS_KEY = "roam-plexus";
 
@@ -7,19 +8,24 @@ function clampLimit(raw, fallback = 50, max = 200) {
   return Math.max(1, Math.min(max, raw));
 }
 
-export function createPlexusExtensionTools({ host, publicApi, api, version = "0.34.0" } = {}) {
+export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version = "0.34.0" } = {}) {
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native });
   return {
     name: "Plexus",
     version,
-    description: "Read-only inspection of Plexus Excalidraw drawing regions embedded in Roam: region crops, captions, drawing links and backlinks.",
+    description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, the selection, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus turns part of a native {{[[excalidraw]]}} drawing into a region block, a {{[[plexus-region]]: k=... d=...}} block with a caption, shown as a cropped image wherever it is referenced. This is not Plexus Diagram and its whiteboards. Call px_list_regions first, with drawing_uid to scope it to one drawing (default limit 50, max 200; check truncated). Then px_get_region with a region uid returns its kind (area, rect, group, frame, cframe, poly, imgrect, imgpoly), drawing uid, the element, group or frame ids it covers, padding, caption, and the uids of blocks that reference it. Neither tool returns the drawing's shapes or text, and both are read-only. Regions are made in the drawing editor with the Region button; do not hand-write {{[[plexus-region]]}} blocks.",
-    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption"],
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings. This is not Plexus Diagram. px_list_drawings finds drawings; px_read_scene returns compact elements and a revision (default the drawing open full-screen; a closed one is read from its saved scene). To change a drawing, open it full-screen, read it, then call px_apply with that expectedRevision and a new requestId; error stale means read again. Ops: add {type,x,y,label?,start?,end?}, update {id,set}, delete {id}, move {id,dx,dy}, select {ids}; edit a shape's label by its labelId. Verify with px_revision or px_export_image. px_get_selection returns what the user selected. px_list_commands and px_run_command run Plexus commands. A region is a {{[[plexus-region]]}} block showing a cropped part of a drawing: px_list_regions, then px_get_region. Never hand-write region blocks or drawing props.",
+    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
       "what regions does this drawing have",
       "which blocks reference this region",
       "show the caption of this excalidraw region",
+      "what is on the drawing I have open",
+      "add a box labelled Mixer to this drawing",
+      "make the selected shapes blue",
+      "export this drawing as an image",
     ],
     tools: [
       {
@@ -132,6 +138,7 @@ export function createPlexusExtensionTools({ host, publicApi, api, version = "0.
           };
         },
       },
+      ...agentTools,
     ],
   };
 }

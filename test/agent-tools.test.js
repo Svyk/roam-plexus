@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createAgentTools } from "../src/agent-tools.js";
+import { sceneRevision } from "../src/model/agent-ops.js";
+import { baseElement } from "../src/model/embeds.js";
+
+const rect = (id, x = 0, y = 0, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 100, 50), ...extra });
+
+function setup({ open = "draw00001", elements = [rect("a"), rect("b", 200)], selection = [], guardResult = true, saved = {} } = {}) {
+  let scene = elements;
+  const writes = [];
+  const snaps = [];
+  const app = {
+    getSceneElementsIncludingDeleted: () => scene,
+  };
+  const scenes = {
+    activeApp: () => (open ? app : null),
+    activeUid: () => open,
+    measure: (t, s) => t.length * s * 0.5,
+    beforeBulk: (a, uid, label) => snaps.push([uid, label]),
+  };
+  const guard = {
+    guardedWrite: (a, opts) => {
+      writes.push(opts);
+      if (!guardResult) return false;
+      scene = opts.next;
+      return true;
+    },
+  };
+  const native = { selectedElementIds: () => selection };
+  const host = {
+    drawing: (uid) => (saved[uid] ? { elements: saved[uid], editTime: 77 } : null),
+    blockInfo: () => ({ pageTitle: "Plant map" }),
+    pageUidByTitle: (t) => (t === "Plant map" ? "page00001" : null),
+    pageTitleOf: (u) => (u === "page00001" ? "Plant map" : null),
+    drawingsOn: (u) => (u === "page00001" ? ["d1", "d2"] : []),
+  };
+  const rows = [["old", "p1", "Old page", 10], ["new", "p2", "New page", 20]];
+  const api = { data: { q: () => rows } };
+  const ran = [];
+  const publicApi = {
+    commands: () => [{ id: "pack.arrows.reverse", label: "Reverse arrows", group: "Arrows" }],
+    run: async (id, opts) => { ran.push([id, opts]); return { ok: true }; },
+    thumbnail: async () => new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }),
+    scene: () => ({ exportSvg: async (ids) => `<svg data-ids="${(ids || []).join(",")}"></svg>` }),
+  };
+  let t = 1000;
+  const tools = Object.fromEntries(createAgentTools({ host, publicApi, api, scenes, guard, native, now: () => t++ }).map((tool) => [tool.name, tool]));
+  return { tools, writes, snaps, ran, get scene() { return scene; } };
+}
+
+test("tool list, read-only flags and JSON-schema parameters", () => {
+  const { tools } = setup();
+  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image"]);
+  for (const tool of Object.values(tools)) {
+    assert.equal(tool.parameters.type, "object");
+    assert.equal(typeof tool.execute, "function");
+    assert.ok(tool.description.length > 0 && tool.description.length <= 200, tool.name);
+  }
+  assert.deepEqual(Object.values(tools).filter((t) => !t.readOnly).map((t) => t.name), ["px_apply", "px_run_command"]);
+});
+
+test("px_list_drawings lists the graph newest first, or one page with element counts", () => {
+  const { tools } = setup({ saved: { d1: [rect("x"), rect("y", 0, 0, { isDeleted: true })] } });
+  const all = tools.px_list_drawings.execute({ limit: 1 });
+  assert.equal(all.ok, true);
+  assert.deepEqual(all.drawings, [{ uid: "new", pageTitle: "New page", pageUid: "p2", updated: 20 }]);
+  assert.equal(all.truncated, true);
+  const page = tools.px_list_drawings.execute({ page: "Plant map" });
+  assert.deepEqual(page.drawings, [{ uid: "d1", pageTitle: "Plant map", pageUid: "page00001", elementCount: 1, updated: 77 }, { uid: "d2", pageTitle: "Plant map", pageUid: "page00001" }]);
+  assert.equal(tools.px_list_drawings.execute({ page: "page00001" }).drawings.length, 2);
+  assert.equal(tools.px_list_drawings.execute({ page: "Nowhere" }).ok, false);
+});
+
+test("px_read_scene reads the open drawing live and a closed one from saved props", () => {
+  const { tools, scene } = setup({ selection: ["b"], saved: { closed001: [rect("z")] } });
+  const live = tools.px_read_scene.execute({});
+  assert.equal(live.ok, true);
+  assert.equal(live.open, true);
+  assert.equal(live.uid, "draw00001");
+  assert.equal(live.revision, sceneRevision(scene));
+  assert.deepEqual(live.elements.map((e) => e.id), ["a", "b"]);
+  const sel = tools.px_read_scene.execute({ selectionOnly: true });
+  assert.deepEqual(sel.elements.map((e) => e.id), ["b"]);
+  const closed = tools.px_read_scene.execute({ uid: "closed001" });
+  assert.equal(closed.open, false);
+  assert.deepEqual(closed.elements.map((e) => e.id), ["z"]);
+  assert.equal(tools.px_read_scene.execute({ uid: "closed001", selectionOnly: true }).ok, false);
+  assert.equal(tools.px_read_scene.execute({ uid: "missing01" }).ok, false);
+  assert.equal(setup({ open: null }).tools.px_read_scene.execute({}).ok, false);
+});
+
+test("px_revision matches px_read_scene", () => {
+  const { tools } = setup();
+  const r = tools.px_revision.execute({});
+  assert.equal(r.revision, tools.px_read_scene.execute({}).revision);
+  assert.equal(r.count, 2);
+});
+
+test("px_apply writes once, snapshots first, selects what it made and returns a receipt", () => {
+  const ctx = setup();
+  const { tools } = ctx;
+  const rev = tools.px_revision.execute({}).revision;
+  const out = tools.px_apply.execute({ expectedRevision: rev, requestId: "req-1", ops: [{ op: "add", element: { id: "m", type: "rectangle", x: 0, y: 100, label: "Mixer" } }, { op: "update", id: "a", set: { backgroundColor: "#a5d8ff" } }] });
+  assert.equal(out.ok, true);
+  assert.equal(ctx.writes.length, 1);
+  assert.deepEqual(ctx.snaps, [["draw00001", "before Agent apply"]]);
+  assert.equal(ctx.writes[0].label, "Agent apply");
+  assert.equal(ctx.writes[0].captureUpdate, "IMMEDIATELY");
+  assert.deepEqual(Object.keys(ctx.writes[0].appState.selectedElementIds), [out.created[0].id]);
+  assert.equal(out.created[0].clientId, "m");
+  assert.deepEqual(out.updated, ["a"]);
+  assert.deepEqual(out.receipt, { requestId: "req-1", at: 1000, counts: { created: 1, updated: 1, deleted: 0 } });
+  assert.equal(out.revision, sceneRevision(ctx.scene));
+  assert.notEqual(out.revision, rev);
+});
+
+test("px_apply replays a duplicate requestId without writing and refuses it for different ops", () => {
+  const ctx = setup();
+  const { tools } = ctx;
+  const rev = tools.px_revision.execute({}).revision;
+  const ops = [{ op: "move", id: "a", dx: 10, dy: 0 }];
+  const first = tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops });
+  const again = tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops });
+  assert.equal(ctx.writes.length, 1);
+  assert.equal(again.replayed, true);
+  assert.deepEqual(again.receipt, first.receipt);
+  const other = tools.px_apply.execute({ expectedRevision: rev, requestId: "same", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  assert.equal(other.ok, false);
+  assert.equal(ctx.writes.length, 1);
+});
+
+test("px_apply refuses a stale revision, invalid ops, bad request ids and closed drawings without writing", () => {
+  const ctx = setup();
+  const { tools } = ctx;
+  const rev = tools.px_revision.execute({}).revision;
+  const stale = tools.px_apply.execute({ expectedRevision: "deadbeef", requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  assert.deepEqual([stale.ok, stale.error, stale.revision], [false, "stale", rev]);
+  const invalid = tools.px_apply.execute({ expectedRevision: rev, requestId: "r2", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }, { op: "delete", id: "nope" }] });
+  assert.equal(invalid.error, "invalid");
+  assert.equal(invalid.errors[0].index, 1);
+  assert.equal(tools.px_apply.execute({ expectedRevision: rev, requestId: "bad id!", ops: [] }).ok, false);
+  assert.equal(tools.px_apply.execute({ expectedRevision: rev, requestId: "", ops: [] }).ok, false);
+  const other = tools.px_apply.execute({ uid: "other0001", expectedRevision: rev, requestId: "r3", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  assert.equal(other.error, "not-open");
+  assert.equal(ctx.writes.length, 0);
+  const closed = setup({ open: null }).tools.px_apply.execute({ expectedRevision: rev, requestId: "r4", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  assert.equal(closed.error, "not-open");
+  const retry = tools.px_apply.execute({ expectedRevision: rev, requestId: "r1", ops: [{ op: "move", id: "a", dx: 1, dy: 1 }] });
+  assert.equal(retry.ok, true, "a refused request id can be used again");
+});
+
+test("px_apply reports a guard refusal and stores no receipt", () => {
+  const ctx = setup({ guardResult: false });
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const out = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "g", ops: [{ op: "delete", id: "a" }] });
+  assert.deepEqual([out.ok, out.error], [false, "refused"]);
+  assert.equal(ctx.writes.length, 1);
+});
+
+test("px_apply keeps at most 50 receipts", () => {
+  const ctx = setup();
+  for (let i = 0; i < 51; i++) {
+    const rev = ctx.tools.px_revision.execute({}).revision;
+    assert.equal(ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: `q${i}`, ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] }).ok, true);
+  }
+  const rev = ctx.tools.px_revision.execute({}).revision;
+  const first = ctx.tools.px_apply.execute({ expectedRevision: rev, requestId: "q0", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  assert.equal(first.replayed, undefined, "the oldest receipt was dropped");
+  const last = ctx.tools.px_apply.execute({ expectedRevision: "x", requestId: "q50", ops: [{ op: "move", id: "a", dx: 1, dy: 0 }] });
+  assert.equal(last.replayed, true);
+});
+
+test("px_get_selection returns the packet with bounds and page title", () => {
+  const { tools } = setup({ selection: ["a"] });
+  const out = tools.px_get_selection.execute({});
+  assert.equal(out.ok, true);
+  assert.equal(out.drawingUid, "draw00001");
+  assert.equal(out.pageTitle, "Plant map");
+  assert.deepEqual(out.selection.map((e) => e.id), ["a"]);
+  assert.deepEqual(out.bounds, { x: 0, y: 0, width: 100, height: 50 });
+  assert.equal(setup({ open: null }).tools.px_get_selection.execute({}).ok, false);
+});
+
+test("px_list_commands and px_run_command wrap RoamPlexus.commands and run", async () => {
+  const { tools, ran } = setup();
+  assert.equal(tools.px_list_commands.execute({}).commands[0].id, "pack.arrows.reverse");
+  assert.deepEqual(await tools.px_run_command.execute({ id: "pack.arrows.reverse", answers: [{ a: 1 }] }), { ok: true });
+  assert.deepEqual(ran, [["pack.arrows.reverse", { answers: [{ a: 1 }] }]]);
+  assert.equal((await tools.px_run_command.execute({})).ok, false);
+});
+
+test("px_export_image returns a PNG data URL of the saved drawing or the SVG of the open one", async () => {
+  const { tools } = setup({ selection: ["b"] });
+  const png = await tools.px_export_image.execute({ format: "png", maxWidth: 5000 });
+  assert.equal(png.ok, true);
+  assert.equal(png.dataUrl, "data:image/png;base64,iVBORw==");
+  assert.equal(png.maxWidth, 2000);
+  assert.equal((await tools.px_export_image.execute({ format: "png", selectionOnly: true })).ok, false);
+  const svg = await tools.px_export_image.execute({ format: "svg", selectionOnly: true });
+  assert.equal(svg.svg, '<svg data-ids="b"></svg>');
+  assert.equal((await tools.px_export_image.execute({ format: "gif" })).ok, false);
+  const none = setup({ selection: [] });
+  assert.equal((await none.tools.px_export_image.execute({ format: "svg", selectionOnly: true })).ok, false);
+});

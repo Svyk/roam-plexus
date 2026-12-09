@@ -63,10 +63,10 @@ test("Plexus extension tools list and inspect Excalidraw regions read-only", () 
 test("Plexus extension tools carry Tool Hub description, guide, keywords and examples", () => {
   const reg = createPlexusExtensionTools({});
   assert.ok(reg.description.length > 0 && reg.description.length <= 220);
-  assert.match(reg.description, /^Read-only inspection of Plexus Excalidraw/);
+  assert.match(reg.description, /^Read and change Plexus Excalidraw drawings/);
   assert.ok(reg.guide.length > 0 && reg.guide.length <= 900, `guide is ${reg.guide.length} chars`);
-  assert.match(reg.guide, /px_list_regions/);
-  assert.match(reg.guide, /px_get_region/);
+  for (const tool of reg.tools) assert.ok(reg.guide.includes(tool.name), `guide names ${tool.name}`);
+  assert.match(reg.guide, /expectedRevision/);
   assert.match(reg.guide, /not Plexus Diagram/);
   for (const list of [reg.keywords, reg.examples]) {
     assert.ok(Array.isArray(list) && list.length > 0);
@@ -74,7 +74,16 @@ test("Plexus extension tools carry Tool Hub description, guide, keywords and exa
   }
   assert.ok(reg.keywords.length <= 24);
   for (const keyword of reg.keywords) assert.ok(keyword === keyword.toLowerCase() && keyword.length <= 48, keyword);
-  for (const word of ["plexus", "excalidraw", "drawing", "sketch", "region", "regions"]) assert.ok(reg.keywords.includes(word), word);
+  for (const word of ["plexus", "excalidraw", "drawing", "sketch", "region", "regions", "canvas", "selection"]) assert.ok(reg.keywords.includes(word), word);
   assert.ok(reg.examples.length <= 12);
   for (const example of reg.examples) assert.ok(example.length <= 120, example);
+});
+
+test("Plexus extension tools: region tools first, then the agent drawing tools", () => {
+  const reg = createPlexusExtensionTools({});
+  assert.deepEqual(reg.tools.map((t) => t.name), [
+    "px_list_regions", "px_get_region", "px_list_drawings", "px_read_scene", "px_revision", "px_apply",
+    "px_get_selection", "px_list_commands", "px_run_command", "px_export_image",
+  ]);
+  assert.equal(new Set(reg.tools.map((t) => t.name)).size, reg.tools.length);
 });

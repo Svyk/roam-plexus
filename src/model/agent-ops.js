@@ -1,0 +1,515 @@
+import { arrowLabelRect } from "./arrowlabel.js";
+import { computeBoundTextPosition, routeArrow } from "./arrange.js";
+import { baseElement, parseEmbedRef } from "./embeds.js";
+import { newElement } from "./elements.js";
+import { commonBounds } from "./scene.js";
+
+// Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
+export const MAX_OPS = 500;
+export const MAX_READ = 2000;
+export const ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame"]);
+export const UPDATE_FIELDS = Object.freeze([
+  "x", "y", "width", "height", "angle", "text", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth",
+  "strokeStyle", "roughness", "opacity", "link", "locked", "frameId", "groupIds", "points",
+]);
+const ADD_FIELDS = new Set([
+  "type", "id", "x", "y", "width", "height", "text", "label", "points", "strokeColor", "backgroundColor", "fillStyle",
+  "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "frameId", "groupIds", "start", "end", "ref", "fontSize", "angle",
+]);
+const STYLE_DEFAULTS = Object.freeze({
+  strokeColor: "#1e1e1e", backgroundColor: "transparent", fillStyle: "solid", strokeStyle: "solid", strokeWidth: 2, roughness: 1, opacity: 100,
+});
+const FILL_STYLES = new Set(["hachure", "cross-hatch", "solid", "zigzag"]);
+const STROKE_STYLES = new Set(["solid", "dashed", "dotted"]);
+const CONTAINERS = new Set(["rectangle", "ellipse", "diamond"]);
+const BINDABLE = new Set(["rectangle", "ellipse", "diamond", "text", "image", "embeddable"]);
+const LINE_HEIGHT = 1.25;
+const FONT_SIZE = 20;
+const LABEL_FONT = 16;
+const MAX_POINTS = 1000;
+const MAX_TEXT = 10000;
+const TAU = Math.PI * 2;
+
+const fin = (v) => typeof v === "number" && Number.isFinite(v);
+const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+const nonce = () => Math.floor(Math.random() * 2 ** 31);
+
+// 32-bit FNV-1a over the UTF-16 code units of str, as 8 hex chars.
+function fnv(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+// Short, stable scene signature over id:version:isDeleted of every element (deleted ones included), sorted by id.
+export function sceneRevision(elements) {
+  const parts = [];
+  for (const el of elements || []) if (el && el.id != null) parts.push(`${el.id}:${el.version || 0}:${el.isDeleted ? 1 : 0}`);
+  parts.sort();
+  return fnv(parts.join("|"));
+}
+
+const boundTextIndex = (elements) => {
+  const map = new Map();
+  for (const el of elements || []) if (el && !el.isDeleted && el.type === "text" && el.containerId) map.set(el.containerId, el);
+  return map;
+};
+
+// Compact, agent-friendly form of one element. labels: Map(containerId -> bound text) from boundTextIndex.
+export function summarizeElement(el, { labels = new Map(), includeText = true } = {}) {
+  const out = { id: el.id, type: el.type, x: r1(el.x), y: r1(el.y), width: r1(el.width), height: r1(el.height) };
+  if (el.angle) out.angle = Math.round(el.angle * 10000) / 10000;
+  if (includeText && el.type === "text") out.text = String(el.originalText ?? el.text ?? "");
+  if (el.type === "text" && el.containerId) out.containerId = el.containerId;
+  if (el.type === "frame" && el.name) out.name = String(el.name);
+  const label = labels.get(el.id);
+  if (label) {
+    out.labelId = label.id;
+    if (includeText) out.label = String(label.originalText ?? label.text ?? "");
+  }
+  if (el.link) out.link = el.link;
+  const ref = el.customData?.plexus?.embed;
+  if (typeof ref === "string") out.ref = ref;
+  if (el.frameId) out.frameId = el.frameId;
+  if (Array.isArray(el.groupIds) && el.groupIds.length) out.groupIds = [...el.groupIds];
+  if (el.type === "arrow" || el.type === "line") {
+    if (el.startBinding?.elementId) out.start = el.startBinding.elementId;
+    if (el.endBinding?.elementId) out.end = el.endBinding.elementId;
+    out.points = Array.isArray(el.points) ? el.points.length : 0;
+  }
+  const skip = el.type === "frame" ? new Set(Object.keys(STYLE_DEFAULTS)) : el.type === "text" ? new Set(["strokeWidth", "roughness", "fillStyle"]) : null;
+  for (const [key, value] of Object.entries(STYLE_DEFAULTS)) {
+    if (el[key] !== undefined && el[key] !== value && !skip?.has(key)) out[key] = el[key];
+  }
+  if (el.locked) out.locked = true;
+  return out;
+}
+
+const boundsOf = (elements) => {
+  const b = commonBounds(elements);
+  return b ? { x: r1(b[0]), y: r1(b[1]), width: r1(b[2] - b[0]), height: r1(b[3] - b[1]) } : null;
+};
+
+// { elements, truncated, total, bounds } for the live elements (optionally only ids in `only`).
+export function summarizeScene(elements, { only = null, includeText = true, max = MAX_READ } = {}) {
+  const labels = boundTextIndex(elements);
+  const live = (elements || []).filter((el) => el && !el.isDeleted && (!only || only.has(el.id)));
+  const slice = live.slice(0, max);
+  return {
+    elements: slice.map((el) => summarizeElement(el, { labels, includeText })),
+    total: live.length,
+    truncated: live.length > slice.length,
+    bounds: boundsOf(live),
+  };
+}
+
+// ---- planner ----
+
+function textSize(text, fontSize, measure) {
+  const lines = String(text).split("\n");
+  let width = 0;
+  for (const line of lines) {
+    let w;
+    try { w = measure?.(line, fontSize); } catch { w = undefined; }
+    width = Math.max(width, fin(w) ? w : line.length * fontSize * 0.6);
+  }
+  return { width: Math.ceil(width), height: lines.length * fontSize * LINE_HEIGHT };
+}
+
+function normalizePoints(points) {
+  const [x0, y0] = points[0];
+  const rel = points.map(([px, py]) => [px - x0, py - y0]);
+  const xs = rel.map((p) => p[0]);
+  const ys = rel.map((p) => p[1]);
+  return { dx: x0, dy: y0, points: rel, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+
+// Field checks shared by add and update. Returns an error string or null.
+function checkField(key, value) {
+  switch (key) {
+    case "x": case "y": case "angle":
+      return fin(value) ? null : `${key} must be a finite number`;
+    case "width": case "height":
+      return fin(value) && value >= 0 ? null : `${key} must be a finite number >= 0`;
+    case "strokeWidth":
+      return fin(value) && value > 0 && value <= 100 ? null : "strokeWidth must be a finite number between 0 and 100";
+    case "roughness":
+      return fin(value) && value >= 0 && value <= 2 ? null : "roughness must be 0, 1 or 2";
+    case "opacity":
+      return fin(value) && value >= 0 && value <= 100 ? null : "opacity must be 0 to 100";
+    case "fontSize":
+      return fin(value) && value >= 4 && value <= 400 ? null : "fontSize must be 4 to 400";
+    case "strokeColor": case "backgroundColor":
+      return typeof value === "string" && value.length > 0 && value.length <= 64 ? null : `${key} must be a colour string`;
+    case "fillStyle":
+      return FILL_STYLES.has(value) ? null : `fillStyle must be one of ${[...FILL_STYLES].join(", ")}`;
+    case "strokeStyle":
+      return STROKE_STYLES.has(value) ? null : `strokeStyle must be one of ${[...STROKE_STYLES].join(", ")}`;
+    case "text": case "label":
+      return typeof value === "string" && value.length <= MAX_TEXT ? null : `${key} must be a string of at most ${MAX_TEXT} characters`;
+    case "link":
+      return value === null || (typeof value === "string" && value.length <= 2000) ? null : "link must be a string or null";
+    case "locked":
+      return typeof value === "boolean" ? null : "locked must be true or false";
+    case "groupIds":
+      return Array.isArray(value) && value.length <= 20 && value.every((g) => typeof g === "string" && g.length > 0 && g.length <= 80) ? null : "groupIds must be a list of strings";
+    case "points":
+      if (!Array.isArray(value) || value.length < 2 || value.length > MAX_POINTS) return `points must hold 2 to ${MAX_POINTS} [x, y] pairs`;
+      return value.every((p) => Array.isArray(p) && p.length === 2 && fin(p[0]) && fin(p[1])) ? null : "points must be finite [x, y] pairs";
+    default:
+      return null;
+  }
+}
+
+const describe = (op) => (isPlain(op) && typeof op.op === "string" ? op.op : "?");
+
+// Plans a batch of agent ops against the scene. Never mutates `elements` or `ops`.
+// Returns { next, created, updated, deleted, selection, errors }; when errors is non-empty, next is null and nothing
+// must be written. Every op is checked in order against the state left by the ops before it.
+export function planOps(elements, ops, { newId, measure } = {}) {
+  const errors = [];
+  if (!Array.isArray(ops) || !ops.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: "ops must be a non-empty list" }] };
+  if (ops.length > MAX_OPS) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: `At most ${MAX_OPS} ops per call` }] };
+  const makeId = typeof newId === "function" ? newId : () => `plx${Math.random().toString(36).slice(2, 12)}`;
+  const source = Array.isArray(elements) ? elements : [];
+  const work = new Map();
+  const order = [];
+  for (const el of source) if (el && el.id != null && !work.has(el.id)) { work.set(el.id, el); order.push(el.id); }
+  const original = new Map(work);
+  const touched = new Set();
+  const createdIds = new Set();
+  const deletedIds = new Set();
+  const moved = new Set();
+  const clientIds = new Map();
+  const created = [];
+  let selection = null;
+
+  const get = (id) => { const el = work.get(id); return el && !el.isDeleted ? el : null; };
+  const resolve = (ref) => (typeof ref === "string" ? (clientIds.get(ref) ?? ref) : null);
+  const put = (el) => { work.set(el.id, el); touched.add(el.id); };
+  const edit = (id, patch) => { const el = work.get(id); put({ ...el, ...patch }); return work.get(id); };
+  const labelOf = (id) => { for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id) return el; return null; };
+  const addBound = (targetId, entry) => {
+    const t = work.get(targetId);
+    const list = (t.boundElements || []).filter((b) => b.id !== entry.id);
+    edit(targetId, { boundElements: [...list, entry] });
+  };
+  const dropBound = (targetId, id) => {
+    const t = work.get(targetId);
+    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id)) return;
+    const list = t.boundElements.filter((b) => b.id !== id);
+    edit(targetId, { boundElements: list.length ? list : null });
+  };
+  const placeLabel = (owner) => {
+    const label = labelOf(owner.id);
+    if (!label) return;
+    const pos = owner.type === "arrow" ? arrowLabelRect(owner, label.width, label.height) : computeBoundTextPosition(owner, label);
+    if (fin(pos.x) && fin(pos.y)) edit(label.id, { x: pos.x, y: pos.y });
+  };
+  const frameFor = (ref, fail) => {
+    if (ref === null) return null;
+    const id = resolve(ref);
+    const f = id && get(id);
+    if (!f || f.type !== "frame") { fail(`frameId ${ref} is not a frame in this drawing`); return undefined; }
+    return f.id;
+  };
+
+  const doAdd = (spec, fail) => {
+    if (!isPlain(spec)) return fail("add needs an element object");
+    for (const key of Object.keys(spec)) if (!ADD_FIELDS.has(key)) return fail(`Unknown field ${key}`);
+    const type = spec.type;
+    if (!ADD_TYPES.includes(type)) return fail(`type must be one of ${ADD_TYPES.join(", ")}`);
+    for (const [key, value] of Object.entries(spec)) {
+      if (key === "type" || key === "id" || key === "start" || key === "end" || key === "ref" || key === "frameId") continue;
+      const problem = checkField(key, value);
+      if (problem) return fail(problem);
+    }
+    if (!fin(spec.x) || !fin(spec.y)) return fail("x and y are required finite numbers");
+    if (spec.id !== undefined && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail("id must be a short string");
+    if (spec.id !== undefined && (clientIds.has(spec.id) || work.has(spec.id))) return fail(`id ${spec.id} is already used`);
+    if ((spec.start !== undefined || spec.end !== undefined) && type !== "arrow") return fail("start and end are for arrows only");
+    if (spec.points !== undefined && type !== "line" && type !== "arrow") return fail("points are for lines and arrows only");
+    if (spec.text !== undefined && type !== "text") return fail("text is for text elements; use label for a shape");
+    if (spec.ref !== undefined && type !== "rectangle") return fail("ref is for rectangles only");
+    if (spec.fontSize !== undefined && type !== "text") return fail("fontSize is for text elements only");
+    let frameId = null;
+    if (spec.frameId !== undefined) {
+      frameId = frameFor(spec.frameId, fail);
+      if (frameId === undefined) return;
+      if (type === "frame" && frameId) return fail("A frame cannot sit in a frame");
+    }
+    let embed = null;
+    if (spec.ref !== undefined) {
+      embed = parseEmbedRef(spec.ref);
+      if (!embed) return fail("ref must be ((uid)), [[Page]] or a block uid");
+    }
+    const style = {};
+    for (const key of ["strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity"]) {
+      if (spec[key] !== undefined) style[key] = spec[key];
+    }
+    const common = { ...(type === "text" || type === "frame" ? {} : { strokeWidth: 2, roughness: 1 }), ...style, frameId, groupIds: spec.groupIds ? [...spec.groupIds] : [] };
+    if (spec.link !== undefined) common.link = spec.link;
+    if (spec.angle !== undefined) common.angle = ((spec.angle % TAU) + TAU) % TAU;
+    const label = typeof spec.label === "string" && spec.label !== "" ? spec.label : null;
+    let el;
+    let labelEl = null;
+    if (type === "text") {
+      if (typeof spec.text !== "string" || !spec.text.trim()) return fail("text elements need text");
+      if (spec.width !== undefined || spec.height !== undefined) return fail("text sizes itself; leave out width and height");
+      const fontSize = spec.fontSize ?? FONT_SIZE;
+      const size = textSize(spec.text, fontSize, measure);
+      el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common }, { newId: makeId });
+    } else if (type === "frame") {
+      const w = spec.width ?? 400;
+      const h = spec.height ?? 300;
+      if (!(w > 0) || !(h > 0)) return fail("a frame needs a width and height above 0");
+      el = { ...baseElement(String(makeId()), "frame", spec.x, spec.y, w, h), strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...common, frameId: null, name: label };
+    } else if (type === "line" || type === "arrow") {
+      if (spec.width !== undefined && spec.points !== undefined) return fail("give points or width and height, not both");
+      const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
+      if (spec.points === undefined && checkField("points", raw)) return fail("width and height must be finite");
+      const p = normalizePoints(raw);
+      el = newElement(type, { x: spec.x + p.dx, y: spec.y + p.dy, ...common }, { newId: makeId });
+      Object.assign(el, { points: p.points, width: p.width, height: p.height });
+      if (type === "line") el.endArrowhead = null;
+    } else {
+      let w = spec.width;
+      let h = spec.height;
+      if (label && (w === undefined || h === undefined)) {
+        const size = textSize(label, LABEL_FONT, measure);
+        const scale = type === "diamond" ? 2 : type === "ellipse" ? 1.42 : 1;
+        if (w === undefined) w = Math.max(80, (size.width + 40) * scale);
+        if (h === undefined) h = Math.max(50, (size.height + 30) * scale);
+      }
+      el = newElement(type, { x: spec.x, y: spec.y, width: w ?? 160, height: h ?? 80, ...(embed ? { strokeStyle: "dashed" } : {}), ...common }, { newId: makeId });
+      if (embed) {
+        el.customData = { plexus: { embed: embed.ref } };
+        if (spec.link === undefined) el.link = embed.ref;
+      }
+    }
+    if (work.has(el.id)) return fail(`Generated id ${el.id} is already in use`);
+    put(el);
+    order.push(el.id);
+    createdIds.add(el.id);
+    if (spec.id !== undefined) clientIds.set(spec.id, el.id);
+    if (type === "arrow") {
+      for (const end of ["start", "end"]) {
+        if (spec[end] === undefined) continue;
+        const targetId = resolve(spec[end]);
+        const target = targetId && get(targetId);
+        if (!target) return fail(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE.has(target.type) || target.containerId) return fail(`Cannot bind an arrow to ${target.type === "text" ? "a label" : target.type}`);
+        edit(el.id, { [`${end}Binding`]: { elementId: target.id, focus: 0, gap: 4 } });
+        addBound(target.id, { id: el.id, type: "arrow" });
+      }
+      const cur = work.get(el.id);
+      if (cur.startBinding && cur.endBinding) {
+        if (cur.startBinding.elementId === cur.endBinding.elementId) return fail("start and end must be different elements");
+        if (spec.points === undefined && cur.points.length === 2) {
+          const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
+          if (patch) edit(el.id, patch);
+        }
+      }
+    }
+    if (label && type !== "text" && type !== "frame" && type !== "line") {
+      const owner = work.get(el.id);
+      const size = textSize(label, LABEL_FONT, measure);
+      labelEl = newElement("text", {
+        x: 0, y: 0, ...size, text: label, originalText: label, fontSize: LABEL_FONT, textAlign: "center", verticalAlign: "middle",
+        containerId: owner.id, groupIds: [...owner.groupIds], frameId: owner.frameId, strokeColor: owner.strokeColor,
+      }, { newId: makeId });
+      if (work.has(labelEl.id)) return fail(`Generated id ${labelEl.id} is already in use`);
+      put(labelEl);
+      order.push(labelEl.id);
+      createdIds.add(labelEl.id);
+      addBound(owner.id, { id: labelEl.id, type: "text" });
+      placeLabel(work.get(owner.id));
+    } else if (label && type === "line") {
+      return fail("lines cannot hold a label; use an arrow");
+    }
+    created.push({ ...(spec.id !== undefined ? { clientId: spec.id } : {}), id: el.id, ...(labelEl ? { labelId: labelEl.id } : {}) });
+  };
+
+  const doUpdate = (op, fail) => {
+    const id = resolve(op.id);
+    const el = id && get(id);
+    if (!el) return fail(`No element ${op.id}`);
+    if (!isPlain(op.set) || !Object.keys(op.set).length) return fail("set must be an object with at least one field");
+    const set = op.set;
+    for (const key of Object.keys(set)) if (!UPDATE_FIELDS.includes(key)) return fail(`Field ${key} cannot be updated`);
+    for (const [key, value] of Object.entries(set)) {
+      if (key === "frameId") continue;
+      const problem = checkField(key, value);
+      if (problem) return fail(problem);
+    }
+    if (el.locked && set.locked !== false) return fail(`Element ${op.id} is locked; set locked to false first`);
+    const linear = el.type === "line" || el.type === "arrow";
+    if (set.text !== undefined && el.type !== "text") return fail("text is for text elements; update the label by its labelId");
+    if (set.points !== undefined && !linear) return fail("points are for lines and arrows only");
+    if (linear && (set.width !== undefined || set.height !== undefined)) return fail("resize a line or arrow through points");
+    if (el.type === "text" && (set.width !== undefined || set.height !== undefined)) return fail("text sizes itself; leave out width and height");
+    if (el.type === "text" && el.containerId && (set.x !== undefined || set.y !== undefined)) return fail("a label follows its container; move the container");
+    if (el.type === "frame" && set.frameId) return fail("A frame cannot sit in a frame");
+    const patch = {};
+    for (const key of ["x", "y", "width", "height", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "locked"]) {
+      if (set[key] !== undefined) patch[key] = set[key];
+    }
+    if (set.angle !== undefined) patch.angle = ((set.angle % TAU) + TAU) % TAU;
+    if (set.groupIds !== undefined) patch.groupIds = [...set.groupIds];
+    if (set.frameId !== undefined) {
+      const frameId = frameFor(set.frameId, fail);
+      if (frameId === undefined) return;
+      patch.frameId = frameId;
+    }
+    if (set.points !== undefined) {
+      const p = normalizePoints(set.points);
+      Object.assign(patch, { x: (set.x ?? el.x) + p.dx, y: (set.y ?? el.y) + p.dy, points: p.points, width: p.width, height: p.height });
+    }
+    if (set.text !== undefined) {
+      if (!el.containerId && !set.text.trim()) return fail("text cannot be empty; delete the element instead");
+      const size = textSize(set.text, el.fontSize || FONT_SIZE, measure);
+      Object.assign(patch, { text: set.text, originalText: set.text, ...size });
+    }
+    const next = edit(el.id, patch);
+    if (["x", "y", "width", "height", "angle"].some((k) => set[k] !== undefined)) moved.add(el.id);
+    if (set.text !== undefined && el.containerId) {
+      const owner = get(el.containerId);
+      if (owner) placeLabel(owner);
+    }
+    if (next.type !== "text") {
+      const label = labelOf(next.id);
+      if (label) {
+        const follow = {};
+        if (set.frameId !== undefined) follow.frameId = next.frameId;
+        if (set.groupIds !== undefined) follow.groupIds = [...next.groupIds];
+        if (set.angle !== undefined) follow.angle = next.angle;
+        if (set.locked !== undefined) follow.locked = next.locked;
+        if (Object.keys(follow).length) edit(label.id, follow);
+        placeLabel(work.get(next.id));
+      }
+    }
+  };
+
+  const doDelete = (op, fail) => {
+    const id = resolve(op.id);
+    const el = id && get(id);
+    if (!el) return fail(`No element ${op.id}`);
+    if (el.locked) return fail(`Element ${op.id} is locked; set locked to false first`);
+    const doomed = [el.id];
+    const label = el.type !== "text" ? labelOf(el.id) : null;
+    if (label) doomed.push(label.id);
+    for (const gone of doomed) {
+      edit(gone, { isDeleted: true });
+      deletedIds.add(gone);
+    }
+    if (el.type === "text" && el.containerId) dropBound(el.containerId, el.id);
+    if (el.type === "arrow") {
+      for (const b of [el.startBinding, el.endBinding]) if (b?.elementId) dropBound(b.elementId, el.id);
+    }
+    for (const other of [...work.values()]) {
+      if (other.isDeleted) continue;
+      if ((other.type === "arrow" || other.type === "line") && (other.startBinding?.elementId === el.id || other.endBinding?.elementId === el.id)) {
+        edit(other.id, {
+          startBinding: other.startBinding?.elementId === el.id ? null : other.startBinding,
+          endBinding: other.endBinding?.elementId === el.id ? null : other.endBinding,
+        });
+      }
+      if (el.type === "frame" && other.frameId === el.id) edit(other.id, { frameId: null });
+    }
+  };
+
+  const doMove = (op, fail) => {
+    const id = resolve(op.id);
+    const el = id && get(id);
+    if (!el) return fail(`No element ${op.id}`);
+    if (!fin(op.dx) || !fin(op.dy)) return fail("dx and dy must be finite numbers");
+    if (el.locked) return fail(`Element ${op.id} is locked; set locked to false first`);
+    if (el.type === "text" && el.containerId) return fail("a label follows its container; move the container");
+    const ids = new Set([el.id]);
+    if (el.type === "frame") for (const other of work.values()) if (!other.isDeleted && other.frameId === el.id) ids.add(other.id);
+    for (const other of work.values()) if (!other.isDeleted && other.type === "text" && other.containerId && ids.has(other.containerId)) ids.add(other.id);
+    for (const mid of ids) {
+      const cur = work.get(mid);
+      edit(mid, { x: cur.x + op.dx, y: cur.y + op.dy });
+      moved.add(mid);
+    }
+  };
+
+  const doSelect = (op, fail) => {
+    if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail("ids must be a list");
+    const out = [];
+    for (const ref of op.ids) {
+      const id = resolve(ref);
+      if (!id || !get(id)) return fail(`No element ${ref}`);
+      out.push(id);
+    }
+    selection = out;
+  };
+
+  ops.forEach((op, index) => {
+    const before = errors.length;
+    const fail = (error) => { errors.push({ index, op: describe(op), error }); };
+    if (!isPlain(op)) return fail("each op must be an object");
+    try {
+      switch (op.op) {
+        case "add": doAdd(op.element, fail); break;
+        case "update": doUpdate(op, fail); break;
+        case "delete": doDelete(op, fail); break;
+        case "move": doMove(op, fail); break;
+        case "select": doSelect(op, fail); break;
+        default: fail("op must be add, update, delete, move or select");
+      }
+    } catch (error) {
+      if (errors.length === before) fail(String(error?.message || error));
+    }
+  });
+  if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
+
+  // Straight two-point arrows bound at both ends follow shapes that moved or resized.
+  for (const el of [...work.values()]) {
+    if (el.isDeleted || el.type !== "arrow" || el.points?.length !== 2 || !el.startBinding || !el.endBinding) continue;
+    if (!moved.has(el.startBinding.elementId) && !moved.has(el.endBinding.elementId)) continue;
+    if (el.locked) continue;
+    const a = get(el.startBinding.elementId);
+    const b = get(el.endBinding.elementId);
+    if (!a || !b) continue;
+    const patch = routeArrow(el, a, b);
+    if (!patch) continue;
+    edit(el.id, patch);
+    placeLabel(work.get(el.id));
+  }
+
+  const now = Date.now();
+  const next = order.map((id) => {
+    const el = work.get(id);
+    if (!touched.has(id) || createdIds.has(id)) return el;
+    const old = original.get(id);
+    return { ...el, version: (old.version || 0) + 1, versionNonce: nonce(), updated: now };
+  });
+  const updated = [...touched].filter((id) => !createdIds.has(id) && !deletedIds.has(id));
+  const deleted = [...deletedIds].filter((id) => !createdIds.has(id));
+  return { next, created, updated, deleted, selection, errors: [] };
+}
+
+export const MAX_SELECTION = 500;
+
+// The handoff packet for "Copy selection for agent" and px_get_selection: selected live elements plus their labels.
+export function selectionPacket({ elements, selectedIds, drawingUid = null, pageTitle = null, includeText = true } = {}) {
+  const live = (elements || []).filter((el) => el && !el.isDeleted);
+  const wanted = new Set(selectedIds || []);
+  for (const el of live) if (el.type === "text" && el.containerId && wanted.has(el.containerId)) wanted.add(el.id);
+  const summary = summarizeScene(elements, { only: wanted, includeText, max: MAX_SELECTION });
+  return {
+    drawingUid,
+    pageTitle,
+    revision: sceneRevision(elements),
+    count: summary.total,
+    truncated: summary.truncated,
+    bounds: summary.bounds,
+    selection: summary.elements,
+  };
+}

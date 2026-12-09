@@ -731,7 +731,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(
         installPlexusExtensionTools(
           flagTarget,
-          createPlexusExtensionTools({ host, publicApi, api, version: extension?.version || "development" }),
+          createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version: extension?.version || "development" }),
         ),
       );
 

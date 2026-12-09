@@ -53,14 +53,14 @@ function createLifecycle() {
       return listener;
     },
     interval(callback, delay, ...args) {
-      const id12 = globalThis.setInterval(callback, delay, ...args);
-      add(() => globalThis.clearInterval(id12));
-      return id12;
+      const id14 = globalThis.setInterval(callback, delay, ...args);
+      add(() => globalThis.clearInterval(id14));
+      return id14;
     },
     timeout(callback, delay, ...args) {
-      const id12 = globalThis.setTimeout(callback, delay, ...args);
-      add(() => globalThis.clearTimeout(id12));
-      return id12;
+      const id14 = globalThis.setTimeout(callback, delay, ...args);
+      add(() => globalThis.clearTimeout(id14));
+      return id14;
     },
     observer(observer, target, options) {
       observer.observe(target, options);
@@ -151,16 +151,16 @@ function parseOverrides(value) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out = {};
   for (const [key, entry] of Object.entries(raw)) {
-    const clean = cleanEntry(entry);
-    if (clean) out[key] = clean;
+    const clean2 = cleanEntry(entry);
+    if (clean2) out[key] = clean2;
   }
   return out;
 }
 function withOverride(map, blockUid, refUid, patch) {
   const out = {};
   for (const [key2, entry] of Object.entries(map && typeof map === "object" ? map : {})) {
-    const clean2 = cleanEntry(entry);
-    if (clean2) out[key2] = clean2;
+    const clean3 = cleanEntry(entry);
+    if (clean3) out[key2] = clean3;
   }
   const key = overrideKey(blockUid, refUid);
   const prev = out[key];
@@ -174,9 +174,9 @@ function withOverride(map, blockUid, refUid, patch) {
     if (fields[field] == null) delete next[field];
     else next[field] = fields[field];
   }
-  const clean = cleanEntry(next);
-  if (!clean) return out;
-  out[key] = clean;
+  const clean2 = cleanEntry(next);
+  if (!clean2) return out;
+  out[key] = clean2;
   const keys = Object.keys(out);
   for (let i = 0; i < keys.length - MAX_OVERRIDES; i++) delete out[keys[i]];
   return out;
@@ -313,14 +313,14 @@ function formatHotkey(spec, { mac = false } = {}) {
   mods.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return [...new Set(mods), key].filter(Boolean).join("+");
 }
-function hotkeyFor(id12, opts) {
-  const h = HOTKEYS.find((x) => x.id === id12);
+function hotkeyFor(id14, opts) {
+  const h = HOTKEYS.find((x) => x.id === id14);
   return h ? formatHotkey(h.spec, opts) : "";
 }
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
-  for (const [id12, value] of Object.entries(DEFAULTS)) {
-    if (extensionAPI.settings.get(id12) == null) await extensionAPI.settings.set(id12, value);
+  for (const [id14, value] of Object.entries(DEFAULTS)) {
+    if (extensionAPI.settings.get(id14) == null) await extensionAPI.settings.set(id14, value);
   }
 }
 function createSettingsPanel({ onChange } = {}) {
@@ -397,9 +397,9 @@ function memoOverrides(raw) {
   return value;
 }
 function readSettings(extensionAPI) {
-  const get = (id12) => {
-    const value = extensionAPI.settings.get(id12);
-    return value == null ? DEFAULTS[id12] : value;
+  const get = (id14) => {
+    const value = extensionAPI.settings.get(id14);
+    return value == null ? DEFAULTS[id14] : value;
   };
   return {
     openInSidebar: !!get(SETTING_IDS.openInSidebar),
@@ -441,11 +441,11 @@ function readSettings(extensionAPI) {
     compass: get(SETTING_IDS.compass) !== false && get(SETTING_IDS.compass) !== "false"
   };
 }
-async function writeSetting(extensionAPI, id12, value) {
+async function writeSetting(extensionAPI, id14, value) {
   try {
-    await extensionAPI.settings.set(id12, value);
+    await extensionAPI.settings.set(id14, value);
   } catch (error) {
-    console.warn("[plexus] settings write failed", id12, error);
+    console.warn("[plexus] settings write failed", id14, error);
   }
 }
 var overrideQueues = /* @__PURE__ */ new WeakMap();
@@ -484,8 +484,8 @@ function parseRegionGalleries(value) {
   }
   return out.length > GALLERY_CAP ? out.slice(-GALLERY_CAP) : out;
 }
-function withRegionGallery(list, uid, on) {
-  const next = parseRegionGalleries(list).filter((item) => item !== uid);
+function withRegionGallery(list2, uid, on) {
+  const next = parseRegionGalleries(list2).filter((item) => item !== uid);
   if (on && typeof uid === "string" && GALLERY_UID_RE.test(uid)) next.push(uid);
   return next.length > GALLERY_CAP ? next.slice(-GALLERY_CAP) : next;
 }
@@ -494,8 +494,8 @@ function setRegionGallery(extensionAPI, uid, on) {
   const prev = galleryQueues.get(extensionAPI) || Promise.resolve();
   const next = prev.then(async () => {
     try {
-      const list = parseRegionGalleries(extensionAPI.settings.get(SETTING_IDS.regionGalleries));
-      await writeSetting(extensionAPI, SETTING_IDS.regionGalleries, JSON.stringify(withRegionGallery(list, uid, on)));
+      const list2 = parseRegionGalleries(extensionAPI.settings.get(SETTING_IDS.regionGalleries));
+      await writeSetting(extensionAPI, SETTING_IDS.regionGalleries, JSON.stringify(withRegionGallery(list2, uid, on)));
     } catch (error) {
       console.warn("[plexus] setRegionGallery failed", error);
     }
@@ -653,7 +653,7 @@ function parseRegion(blockString) {
   if (kind === "area") {
     if (!args.has("ids")) return fail2("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id12) => !ID_RE.test(id12))) return fail2("bad ids");
+    if (!ids.length || ids.some((id14) => !ID_RE.test(id14))) return fail2("bad ids");
     const pad2 = parsePad();
     if (pad2 === null) return fail2("bad pad");
     region.ids = ids;
@@ -700,7 +700,7 @@ function serializeRegion(region) {
   need(typeof drawingUid === "string" && ID_RE.test(drawingUid), "bad drawingUid");
   const tokens2 = [`k=${kind}`, `d=${drawingUid}`];
   if (kind === "area") {
-    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id12) => typeof id12 === "string" && ID_RE.test(id12)), "bad ids");
+    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id14) => typeof id14 === "string" && ID_RE.test(id14)), "bad ids");
     const pad2 = region.pad ?? DEFAULT_PAD;
     need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
     tokens2.push(`ids=${region.ids.join(",")}`, `pad=${pad2}`);
@@ -711,9 +711,9 @@ function serializeRegion(region) {
     tokens2.push(`el=${region.el}`, `f=${f.join(",")}`);
   } else if (kind === "group" || kind === "frame" || kind === "cframe") {
     const isGroup = kind === "group";
-    const id12 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
-    need(typeof id12 === "string" && ID_RE.test(id12), isGroup ? "bad groupId" : "bad frameId");
-    tokens2.push(`${isGroup ? "g" : "fr"}=${id12}`);
+    const id14 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
+    need(typeof id14 === "string" && ID_RE.test(id14), isGroup ? "bad groupId" : "bad frameId");
+    tokens2.push(`${isGroup ? "g" : "fr"}=${id14}`);
     if (kind !== "cframe") {
       const pad2 = region.pad ?? DEFAULT_PAD;
       need(Number.isInteger(pad2) && pad2 >= 0 && pad2 <= 200, "bad pad");
@@ -930,10 +930,10 @@ function clipSvgToPolygon(svgString, localPoints) {
   const coords = [];
   for (let i = 0; i < pts.length; i += 2) coords.push(`${num(minX + pts[i] * w)},${num(minY + pts[i + 1] * h)}`);
   const attr = coords.join(" ");
-  const id12 = `plexus-clip-${fnv1a(attr)}`;
+  const id14 = `plexus-clip-${fnv1a(attr)}`;
   const head = svgString.slice(0, open6.index + tag.length);
   const body = svgString.slice(open6.index + tag.length, closeIdx);
-  return `${head}<defs><clipPath id="${id12}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id12})">${body}</g>${svgString.slice(closeIdx)}`;
+  return `${head}<defs><clipPath id="${id14}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id14})">${body}</g>${svgString.slice(closeIdx)}`;
 }
 function thumbnailSize({ width, height, maxWidth }) {
   if (!(width > 0) || !(height > 0)) return { width: 1, height: 1 };
@@ -1062,7 +1062,7 @@ function elementBounds(el) {
       return corners();
   }
 }
-function unrotatedFraction(element, point, { clamp: clamp5 = false } = {}) {
+function unrotatedFraction(element, point, { clamp: clamp6 = false } = {}) {
   if (!element || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   const x = Number(element.x) || 0;
   const y = Number(element.y) || 0;
@@ -1073,7 +1073,7 @@ function unrotatedFraction(element, point, { clamp: clamp5 = false } = {}) {
   let fx = (lx - x) / w;
   let fy = (ly - y) / h;
   const outside = fx < -1e-9 || fy < -1e-9 || fx > 1 + 1e-9 || fy > 1 + 1e-9;
-  if (outside && !clamp5) return null;
+  if (outside && !clamp6) return null;
   return { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) };
 }
 function unrotatedRectFraction(element, a, b) {
@@ -1170,15 +1170,15 @@ function sceneToNatural(el, [sx, sy]) {
 }
 function regionSceneBBox(region, elements, appState, index) {
   const live5 = index?.live ?? liveElements(elements);
-  const lookup = (id12) => index?.byId ? index.byId.get(id12) : live5.find((e) => e.id === id12);
+  const lookup = (id14) => index?.byId ? index.byId.get(id14) : live5.find((e) => e.id === id14);
   if (!region || !live5.length) return { error: "no-elements" };
   if (region.kind === "area") {
     const byId = index?.byId ?? new Map(live5.map((el) => [el.id, el]));
     const found = [];
     const missing = [];
-    for (const id12 of region.ids ?? []) {
-      if (byId.has(id12)) found.push(byId.get(id12));
-      else missing.push(id12);
+    for (const id14 of region.ids ?? []) {
+      if (byId.has(id14)) found.push(byId.get(id14));
+      else missing.push(id14);
     }
     if (!found.length) return { error: "no-elements" };
     const b = commonBounds(found);
@@ -1237,8 +1237,8 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad2, b[1] - pad2, b[2] + pad2, b[3] + pad2], missing: [] };
   }
   if (region.kind === "frame" || region.kind === "cframe") {
-    const id12 = region.frameId ?? region.fr;
-    const frame2 = lookup(id12);
+    const id14 = region.frameId ?? region.fr;
+    const frame2 = lookup(id14);
     if (!frame2) return { error: "no-elements" };
     if (frame2.type !== "frame" && frame2.type !== "magicframe") return { error: "not-frame" };
     const b = elementBounds(frame2);
@@ -1672,12 +1672,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   async function createBlock({ parentUid, order = "last", string = "", uid, open: open6 } = {}) {
     if (!parentUid) throw new Error("[plexus] createBlock needs parentUid");
-    const id12 = uid || api.util.generateUID();
+    const id14 = uid || api.util.generateUID();
     await api.data.block.create({
       location: { "parent-uid": parentUid, order },
-      block: { uid: id12, string, ...open6 === void 0 ? {} : { open: open6 } }
+      block: { uid: id14, string, ...open6 === void 0 ? {} : { open: open6 } }
     });
-    return id12;
+    return id14;
   }
   async function deleteBlock(uid) {
     await api.data.block.delete({ block: { uid } });
@@ -1708,7 +1708,7 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
     if (!lock.acquired) throw new Error("[plexus] could not acquire drawing lock");
     return lock.value;
   }
-  const DRAWINGS_QUERY = `[:find ?u ?s ?o :in $ ?pu :where [?p :block/uid ?pu] [?b :block/page ?p] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/order ?o] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")])]`;
+  const DRAWINGS_QUERY2 = `[:find ?u ?s ?o :in $ ?pu :where [?p :block/uid ?pu] [?b :block/page ?p] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/order ?o] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")])]`;
   function firstDrawingChild(pageUid) {
     if (!pageUid) return null;
     let raw;
@@ -1722,7 +1722,7 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   function drawingsOn(pageUid) {
     if (!pageUid) return [];
-    const rows = api.data.q(DRAWINGS_QUERY, pageUid) || [];
+    const rows = api.data.q(DRAWINGS_QUERY2, pageUid) || [];
     return rows.filter((r) => DRAWING_START.test(String(r[1]))).sort((a, b) => (a[2] ?? 0) - (b[2] ?? 0)).slice(0, DRAWINGS_CAP).map((r) => r[0]);
   }
   async function openBlock(uid, { sidebar = false } = {}) {
@@ -1905,7 +1905,7 @@ function activeEditor(doc = globalThis.document) {
 function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));
-  return Object.keys(sel).filter((id12) => sel[id12] && !deleted.has(id12));
+  return Object.keys(sel).filter((id14) => sel[id14] && !deleted.has(id14));
 }
 var captureTail = Promise.resolve();
 var capturing = 0;
@@ -1972,7 +1972,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   let wrapped = false;
   try {
     const selection = {};
-    for (const id12 of ids) selection[id12] = true;
+    for (const id14 of ids) selection[id14] = true;
     app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
     await new Promise((resolve) => typeof raf === "function" ? raf(() => resolve()) : setTimeout(resolve, 16));
     let settle;
@@ -2083,7 +2083,7 @@ async function capturePngOnce(app, ids, { scale = 2, dark = false, padding = nul
   };
   try {
     const selection = {};
-    for (const id12 of ids) selection[id12] = true;
+    for (const id14 of ids) selection[id14] = true;
     app.updateScene({ appState: {
       selectedElementIds: selection,
       selectedGroupIds: {},
@@ -2222,13 +2222,13 @@ function subscribeViewport(app, cb) {
   };
 }
 function insertElements(app, elements, { select = true } = {}) {
-  const list = Array.isArray(elements) ? elements : [];
-  if (!app || typeof app.updateScene !== "function" || !list.length) return false;
+  const list2 = Array.isArray(elements) ? elements : [];
+  if (!app || typeof app.updateScene !== "function" || !list2.length) return false;
   const existing = app.getSceneElementsIncludingDeleted?.() || [];
-  const update = { elements: [...existing, ...list], captureUpdate: "IMMEDIATELY" };
+  const update = { elements: [...existing, ...list2], captureUpdate: "IMMEDIATELY" };
   if (select) {
     const selection = {};
-    for (const el of list) if (!el.containerId) selection[el.id] = true;
+    for (const el of list2) if (!el.containerId) selection[el.id] = true;
     update.appState = { selectedElementIds: selection, selectedGroupIds: {} };
   }
   app.updateScene(update);
@@ -2774,7 +2774,7 @@ var FRAME_PRESETS = Object.freeze([
   Object.freeze({ id: "mobile", label: "Mobile" })
 ]);
 var DEFAULT_PRESET = "16:9";
-var presetLabel = (id12) => (FRAME_PRESETS.find((p) => p.id === id12) ?? FRAME_PRESETS[2]).label;
+var presetLabel = (id14) => (FRAME_PRESETS.find((p) => p.id === id14) ?? FRAME_PRESETS[2]).label;
 var POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 var EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 function syncExcalPopoverClass(outerEl, body) {
@@ -2785,8 +2785,8 @@ function syncExcalPopoverClass(outerEl, body) {
 function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onFrameRegion, canFrame, onCropRegion, canCrop, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onEditEmbed, canEditEmbed, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, MutationObserverImpl = globalThis.MutationObserver }) {
   const view2 = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view2?.navigator?.platform ?? ""));
-  const withKey = (name, id12) => {
-    const keys = hotkeyFor(id12, { mac });
+  const withKey = (name, id14) => {
+    const keys = hotkeyFor(id14, { mac });
     return keys ? `${name} (${keys})` : name;
   };
   let bar = null;
@@ -3046,7 +3046,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
 }
 var hasSelection = (app) => {
   const sel = app?.state?.selectedElementIds;
-  return !!sel && Object.keys(sel).some((id12) => sel[id12]);
+  return !!sel && Object.keys(sel).some((id14) => sel[id14]);
 };
 function installBackKey({ containerEl, app, canBack, onBack } = {}) {
   if (!containerEl?.addEventListener) return () => {
@@ -3101,9 +3101,9 @@ function mergePlexusData(customData, patch) {
 }
 var rnd = () => Math.floor(Math.random() * 2 ** 31);
 var rid = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 12)}`;
-function baseElement(id12, type, x, y, width, height) {
+function baseElement(id14, type, x, y, width, height) {
   return {
-    id: id12,
+    id: id14,
     type,
     x,
     y,
@@ -3431,12 +3431,12 @@ function flowLayout(struct, { sizes, chipSize = () => ({ width: 40, height: 20 }
   if (steps.length === 0) return { positions, chips, frames };
   const sz = (uid) => sizes[uid] || { width: 0, height: 0 };
   const ranks = [...new Set(steps.map((s) => s.rank))].sort((a, b) => a - b);
-  const cell = /* @__PURE__ */ new Map();
+  const cell2 = /* @__PURE__ */ new Map();
   for (const s of steps) {
     const k = `${s.rank}
 ${s.lane}`;
-    if (!cell.has(k)) cell.set(k, []);
-    cell.get(k).push(s);
+    if (!cell2.has(k)) cell2.set(k, []);
+    cell2.get(k).push(s);
   }
   const rowH = /* @__PURE__ */ new Map();
   for (const r of ranks) rowH.set(r, 0);
@@ -3466,7 +3466,7 @@ ${s.lane}`;
     inner2.set(lane, 0);
     over.set(lane, 0);
   }
-  for (const [k, members] of cell) {
+  for (const [k, members] of cell2) {
     const lane = k.slice(k.indexOf("\n") + 1);
     inner2.set(lane, Math.max(inner2.get(lane), cellW(members)));
   }
@@ -3483,7 +3483,7 @@ ${s.lane}`;
     colW.set(lane, w);
     x += w + FLOW_LANE_GAP;
   }
-  for (const [k, members] of cell) {
+  for (const [k, members] of cell2) {
     const [rs, lane] = [Number(k.slice(0, k.indexOf("\n"))), k.slice(k.indexOf("\n") + 1)];
     let cx = colX.get(lane) + FLOW_PAD + (inner2.get(lane) - cellW(members)) / 2;
     members.forEach((m, i) => {
@@ -3945,9 +3945,9 @@ function layoutBoth(tree, sizes, pinned, rootPos, gapOf) {
   const right = [];
   const left = [];
   visibleChildren(tree).forEach((k, i) => (i % 2 === 0 ? right : left).push(k));
-  const merge = (list, side) => {
-    if (!list.length) return;
-    const rel = layoutTree({ tree: { ...tree, children: list }, sizes, layout: side, pinned, root: rootPos, gapOf });
+  const merge = (list2, side) => {
+    if (!list2.length) return;
+    const rel = layoutTree({ tree: { ...tree, children: list2 }, sizes, layout: side, pinned, root: rootPos, gapOf });
     Object.assign(pos, rel);
   };
   merge(right, "right");
@@ -4098,11 +4098,11 @@ function chosenAttrs(text) {
   return out;
 }
 function attrRows(children, names) {
-  const list = Array.isArray(children) ? children : [];
+  const list2 = Array.isArray(children) ? children : [];
   const rows = [];
   for (const name of names || []) {
     if (typeof name !== "string" || !name) continue;
-    const hit = list.find((child) => parseAttr(child?.string)?.name === name) || null;
+    const hit = list2.find((child) => parseAttr(child?.string)?.name === name) || null;
     const parsed = hit ? parseAttr(hit.string) : null;
     const bt = name.startsWith("BT_attr") || !!parsed?.bt;
     rows.push({
@@ -4256,7 +4256,7 @@ function createEmbedOverlay({
   let queryCapLogged = false;
   let queryWatchCount = 0;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id12) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id12) : clearTimeout(id12);
+  const cancelFrame = (id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14);
   const unmountHosts = (portal) => {
     for (const el of portal.hosts) {
       try {
@@ -4292,9 +4292,9 @@ function createEmbedOverlay({
   };
   const sameAttrs = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
   function releaseQueryWatches(portal) {
-    const list = portal.queryWatches || [];
+    const list2 = portal.queryWatches || [];
     portal.queryWatches = [];
-    for (const off of list) {
+    for (const off of list2) {
       queryWatchCount = Math.max(0, queryWatchCount - 1);
       try {
         off();
@@ -4621,18 +4621,18 @@ function createEmbedOverlay({
     void load(portal);
     return portal;
   };
-  const remove = (id12) => {
-    const portal = portals.get(id12);
+  const remove = (id14) => {
+    const portal = portals.get(id14);
     if (!portal) return;
     if (portal.session) {
       if (portal.removing) return;
       portal.removing = true;
       void leave("removed").then(() => {
-        if (portals.get(id12) === portal) remove(id12);
+        if (portals.get(id14) === portal) remove(id14);
       });
       return;
     }
-    portals.delete(id12);
+    portals.delete(id14);
     portal.dead = true;
     dirty.delete(portal);
     releaseWatch(portal);
@@ -4644,12 +4644,12 @@ function createEmbedOverlay({
   };
   let lastNonce;
   const sync = () => {
-    const nonce5 = app.scene?.getSceneNonce?.();
-    if (!portals.size && nonce5 !== void 0 && nonce5 === lastNonce) return;
-    lastNonce = nonce5;
+    const nonce6 = app.scene?.getSceneNonce?.();
+    if (!portals.size && nonce6 !== void 0 && nonce6 === lastNonce) return;
+    lastNonce = nonce6;
     const anchors = embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []);
     const ids = new Set(anchors.map((el) => el.id));
-    for (const id12 of [...portals.keys()]) if (!ids.has(id12)) remove(id12);
+    for (const id14 of [...portals.keys()]) if (!ids.has(id14)) remove(id14);
     if (!anchors.length) {
       armMidnight();
       return;
@@ -4721,7 +4721,7 @@ function createEmbedOverlay({
       console.warn("[plexus] state listener failed", error);
     }
   };
-  const anchorOf = (id12) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id12) ?? null;
+  const anchorOf = (id14) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id14) ?? null;
   const updateSelection = (ids, groups) => {
     try {
       app.updateScene({ appState: { selectedElementIds: ids, selectedGroupIds: groups } });
@@ -4781,14 +4781,14 @@ function createEmbedOverlay({
     requestFrame(tick);
   });
   const rootInputOf = (s) => {
-    const list = s.inner.querySelectorAll?.(".rm-block__input");
-    if (!list) return null;
-    return [...list].find((n) => String(n.id ?? "").endsWith(s.uid)) ?? null;
+    const list2 = s.inner.querySelectorAll?.(".rm-block__input");
+    if (!list2) return null;
+    return [...list2].find((n) => String(n.id ?? "").endsWith(s.uid)) ?? null;
   };
   const isRootTextarea = (s, t) => !!t && t.tagName === "TEXTAREA" && within(t, s.inner) && String(t.id ?? "").endsWith(s.uid);
   const rootTextarea = (s) => {
-    const list = s.inner.querySelectorAll?.("textarea");
-    return list ? [...list].find((t) => isRootTextarea(s, t)) ?? null : null;
+    const list2 = s.inner.querySelectorAll?.("textarea");
+    return list2 ? [...list2].find((t) => isRootTextarea(s, t)) ?? null : null;
   };
   const caretToEnd = (ta) => {
     const n = String(ta.value ?? "").length;
@@ -4903,9 +4903,9 @@ function createEmbedOverlay({
   function installStoppers(s) {
     const root = s.portal.root;
     const stop2 = (e) => e.stopPropagation();
-    const on = (list, type, fn) => {
+    const on = (list2, type, fn) => {
       root.addEventListener(type, fn);
-      list.push(() => root.removeEventListener(type, fn));
+      list2.push(() => root.removeEventListener(type, fn));
     };
     const stopKey = (e) => {
       if (MENU_KEYS.has(e.key) && doc.querySelector?.(menuSelector)) return;
@@ -4925,19 +4925,19 @@ function createEmbedOverlay({
       });
     }
   }
-  async function edit(id12, { onLeave = null } = {}) {
+  async function edit(id14, { onLeave = null } = {}) {
     if (disposed) return false;
     if (session) {
       if (session.phase !== "leaving") return false;
       await session.leavePromise;
       if (disposed || session) return false;
     }
-    const portal = portals.get(id12);
+    const portal = portals.get(id14);
     const target = portal && !portal.dead ? parseEmbedRef(portal.ref) : null;
-    const anchor = target?.kind === "block" ? anchorOf(id12) : null;
+    const anchor = target?.kind === "block" ? anchorOf(id14) : null;
     if (!anchor) return false;
     const s = {
-      id: id12,
+      id: id14,
       portal,
       uid: target.uid,
       inner: doc.createElement("div"),
@@ -5002,9 +5002,9 @@ function createEmbedOverlay({
     try {
       const get = api?.ui?.multiselect?.getSelected;
       if (typeof get !== "function") return false;
-      const list = await get.call(api.ui.multiselect);
+      const list2 = await get.call(api.ui.multiselect);
       const prefix = `render-block-path-${s.uid}`;
-      return Array.isArray(list) && list.some((x) => String(x?.["window-id"] ?? "").startsWith(prefix));
+      return Array.isArray(list2) && list2.some((x) => String(x?.["window-id"] ?? "").startsWith(prefix));
     } catch (error) {
       console.warn("[plexus] selection read failed", error);
       return false;
@@ -5087,7 +5087,7 @@ function createEmbedOverlay({
       const live5 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
       const now2 = app.state || {};
       const untouched = !Object.keys(now2.selectedElementIds || {}).length && !Object.keys(now2.selectedGroupIds || {}).length;
-      if (untouched && Object.keys(s.prev.ids).every((id12) => live5.has(id12))) updateSelection(s.prev.ids, s.prev.groups);
+      if (untouched && Object.keys(s.prev.ids).every((id14) => live5.has(id14))) updateSelection(s.prev.ids, s.prev.groups);
     }
     notify();
   }
@@ -5098,7 +5098,7 @@ function createEmbedOverlay({
     isEditing: () => !!session,
     editState: () => session?.phase ?? "idle",
     editingId: () => session?.id ?? null,
-    hasPortal: (id12) => !!portals.get(id12) && !portals.get(id12).dead,
+    hasPortal: (id14) => !!portals.get(id14) && !portals.get(id14).dead,
     edit,
     leave,
     dispose() {
@@ -5113,7 +5113,7 @@ function createEmbedOverlay({
       }
       unsubscribe2 = null;
       const finish2 = () => {
-        for (const id12 of [...portals.keys()]) remove(id12);
+        for (const id14 of [...portals.keys()]) remove(id14);
         for (const entry of [...watches.values()]) {
           try {
             entry.dispose?.();
@@ -5164,11 +5164,11 @@ function mentions(texts, ref) {
   return (texts || []).some((text) => typeof text === "string" && text.includes(needle));
 }
 function hoveredRefLines({ hoveredId, cards } = {}) {
-  const list = Array.isArray(cards) ? cards : [];
-  const me = list.find((card) => card && card.id === hoveredId);
+  const list2 = Array.isArray(cards) ? cards : [];
+  const me = list2.find((card) => card && card.id === hoveredId);
   if (!me) return [];
   const lines = [];
-  for (const other of list) {
+  for (const other of list2) {
     if (!other || other.id === me.id) continue;
     if (!mentions(me.texts, other.ref) && !mentions(other.texts, me.ref)) continue;
     lines.push({
@@ -5185,9 +5185,9 @@ function hoveredRefLines({ hoveredId, cards } = {}) {
 }
 function embedAtPoint(elements, appState, x, y) {
   const point = viewportToScene({ x, y, appState });
-  const list = embedAnchors(elements);
-  for (let i = list.length - 1; i >= 0; i--) {
-    const el = list[i];
+  const list2 = embedAnchors(elements);
+  for (let i = list2.length - 1; i >= 0; i--) {
+    const el = list2[i];
     if (point.x >= el.x && point.x <= el.x + el.width && point.y >= el.y && point.y <= el.y + el.height) return el.id;
   }
   return null;
@@ -5368,11 +5368,11 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       }
     };
   };
-  const paint = (id12, text) => {
+  const paint = (id14, text) => {
     const elements = app.getSceneElementsIncludingDeleted?.() || [];
     let changed = false;
     const next = elements.map((el) => {
-      if (!el || el.id !== id12 || el.isDeleted) return el;
+      if (!el || el.id !== id14 || el.isDeleted) return el;
       const current8 = el.originalText ?? el.text ?? "";
       if (current8 === text && el.text === text) return el;
       changed = true;
@@ -5784,7 +5784,7 @@ function createCanvasBacklinks({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id12) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id12) : clearTimeout(id12));
+  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
   const layer = doc.createElement("div");
   layer.className = "plexus-portal plexus-backlinks";
   layer.style.zIndex = String(zIndex + 1);
@@ -5846,7 +5846,7 @@ function createCanvasBacklinks({
   }
   function regionNodeUid(region, live5, byId) {
     let members = [];
-    if (region.kind === "area") members = (region.ids ?? []).map((id12) => byId.get(id12)).filter(Boolean);
+    if (region.kind === "area") members = (region.ids ?? []).map((id14) => byId.get(id14)).filter(Boolean);
     else if (region.kind === "group") {
       const g = region.groupId ?? region.g;
       members = live5.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
@@ -6098,9 +6098,9 @@ function createCanvasBacklinks({
     let regionsChanged = false;
     if (now() - regionsAt > REGION_REFETCH_MS) regionsChanged = fetchRegions();
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
-    let sum = elements.length;
-    for (const el of elements) sum += Number(el?.version) || 0;
-    const sig = `${sum}:${elements.length}`;
+    let sum2 = elements.length;
+    for (const el of elements) sum2 += Number(el?.version) || 0;
+    const sig = `${sum2}:${elements.length}`;
     if (regionsChanged || sig !== sceneSig) {
       sceneSig = sig;
       targets = collectTargets2();
@@ -6294,15 +6294,15 @@ function createCanvasBacklinks({
   function selectionIds2(value) {
     if (typeof value === "string") return value ? [value] : [];
     if (!Array.isArray(value)) return [];
-    return value.filter((id12) => typeof id12 === "string" && id12);
+    return value.filter((id14) => typeof id14 === "string" && id14);
   }
-  function regionCovers(region, id12, el) {
+  function regionCovers(region, id14, el) {
     if (!region || IMAGE_KINDS.has(region.kind)) return false;
-    if (Array.isArray(region.ids) && region.ids.includes(id12)) return true;
+    if (Array.isArray(region.ids) && region.ids.includes(id14)) return true;
     const frame2 = region.frameId ?? region.fr;
-    if (frame2 && id12 === frame2) return true;
-    const group12 = region.groupId ?? region.g;
-    if (group12 && (id12 === group12 || Array.isArray(el?.groupIds) && el.groupIds.includes(group12))) return true;
+    if (frame2 && id14 === frame2) return true;
+    const group14 = region.groupId ?? region.g;
+    if (group14 && (id14 === group14 || Array.isArray(el?.groupIds) && el.groupIds.includes(group14))) return true;
     return false;
   }
   function cite(elementIds) {
@@ -6311,11 +6311,11 @@ function createCanvasBacklinks({
     if (!ids.length) return false;
     const live5 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
     const byId = new Map(live5.map((el) => [el.id, el]));
-    const list = [...badges.values()];
-    const hit = list.find((b) => b.elementId && ids.includes(b.elementId)) ?? list.find((b) => ids.some((id12) => {
-      const uid = byId.get(id12)?.customData?.plexus?.mm?.uid;
+    const list2 = [...badges.values()];
+    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id14) => {
+      const uid = byId.get(id14)?.customData?.plexus?.mm?.uid;
       return !!uid && b.uids.includes(uid);
-    })) ?? list.find((b) => ids.some((id12) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id12, byId.get(id12)))));
+    })) ?? list2.find((b) => ids.some((id14) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id14, byId.get(id14)))));
     if (!hit) return false;
     openPopover(hit.key);
     return true;
@@ -6358,11 +6358,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   let current8 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id12) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id12) : clearTimeout(id12));
+  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
   const clock = now ?? (() => globalThis.performance?.now?.() ?? Date.now());
   const ratio = dpr ?? (() => Number(view2?.devicePixelRatio) || 1);
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-  const unlater = clearTimer ?? ((id12) => clearTimeout(id12));
+  const unlater = clearTimer ?? ((id14) => clearTimeout(id14));
   const close2 = () => {
     const state = current8;
     if (!state) return;
@@ -6393,7 +6393,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
     // slides: [{ name, url|null, notes?: { rootUid, onAdd? } }]. Returns a handle; setSlide fills a slide that was not ready yet.
     open({ slides, index = 0, onClose, laser } = {}) {
       close2();
-      const list = slides.map((s) => ({ name: s.name ?? "", url: s.url ?? null, notes: s.notes }));
+      const list2 = slides.map((s) => ({ name: s.name ?? "", url: s.url ?? null, notes: s.notes }));
       const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR;
       const decay = Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS;
       const dialog = doc.createElement("dialog");
@@ -6416,7 +6416,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       bar.setAttribute("role", "progressbar");
       bar.setAttribute("aria-label", "Slide progress");
       bar.setAttribute("aria-valuemin", "1");
-      bar.setAttribute("aria-valuemax", String(list.length));
+      bar.setAttribute("aria-valuemax", String(list2.length));
       const fill = doc.createElement("div");
       fill.className = "plexus-present-progress-fill";
       bar.append(fill);
@@ -6445,11 +6445,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       const laserBtn = button("Laser", "laser", "Laser (L)");
       const penBtn = button("Pen", "pen", "Pen (P)");
       img.addEventListener?.("load", () => {
-        if (list[at]?.url) wait.hidden = true;
+        if (list2[at]?.url) wait.hidden = true;
       });
       dialog.append(img, wait, canvas, hud, bar, controls, pane, status);
       const preload = doc.createElement("img");
-      let at = Math.min(Math.max(0, index), list.length - 1);
+      let at = Math.min(Math.max(0, index), list2.length - 1);
       let notesOpen = false;
       let tool = null;
       let gen = 0;
@@ -6528,7 +6528,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
                 warn("add notes failed", error);
                 notice("Could not add notes");
               }
-              if (live5() && notesOpen && list[at] === slide) renderNotes();
+              if (live5() && notesOpen && list2[at] === slide) renderNotes();
             });
             pane.append(add);
           }
@@ -6558,12 +6558,12 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         stopNotes();
         if (!notesOpen) return;
         const myGen = gen;
-        const slide = list[at];
+        const slide = list2[at];
         paintNotes(slide);
         const rootUid = slide.notes?.rootUid;
         if (rootUid && host?.watchEmbed) {
           watchOff = host.watchEmbed(rootUid, () => {
-            if (gen !== myGen || !live5() || list[at] !== slide) return;
+            if (gen !== myGen || !live5() || list2[at] !== slide) return;
             paintNotes(slide);
           });
         }
@@ -6699,10 +6699,10 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         renderNotes();
       };
       const show = () => {
-        const slide = list[at];
-        hud.textContent = `${at + 1} / ${list.length} · ${slide.name}`;
+        const slide = list2[at];
+        hud.textContent = `${at + 1} / ${list2.length} · ${slide.name}`;
         bar.setAttribute("aria-valuenow", String(at + 1));
-        fill.style.width = `${(at + 1) / list.length * 100}%`;
+        fill.style.width = `${(at + 1) / list2.length * 100}%`;
         if (slide.url) {
           img.src = slide.url;
           img.hidden = false;
@@ -6713,11 +6713,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
           img.hidden = true;
           wait.hidden = false;
         }
-        const next = list[at + 1];
+        const next = list2[at + 1];
         if (next?.url) preload.src = next.url;
       };
       const go = (to) => {
-        const clamped = Math.min(list.length - 1, Math.max(0, to));
+        const clamped = Math.min(list2.length - 1, Math.max(0, to));
         if (clamped === at) return;
         at = clamped;
         wipe();
@@ -6736,7 +6736,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
           else if (NEXT_KEYS.has(e.key)) go(at + 1);
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
-          else if (e.key === "End") go(list.length - 1);
+          else if (e.key === "End") go(list2.length - 1);
           else if (plain && k === "n") setNotes(!notesOpen);
           else if (plain && k === "l") setTool("laser");
           else if (plain && k === "p") setTool("pen");
@@ -6785,8 +6785,8 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       const state = current8;
       return {
         setSlide(i, patch) {
-          if (current8 !== state || !list[i]) return;
-          Object.assign(list[i], patch);
+          if (current8 !== state || !list2[i]) return;
+          Object.assign(list2[i], patch);
           if (i === at || i === at + 1) show();
           if (i === at && patch && "notes" in patch) renderNotes();
         },
@@ -6869,8 +6869,8 @@ function isBlockInput(t) {
   return cls || String(t.id ?? "").startsWith("block-input-");
 }
 function uidFromNode(ta) {
-  const id12 = String(ta?.id ?? "");
-  return id12.startsWith("block-input-") && id12.length >= 9 ? id12.slice(-9) : null;
+  const id14 = String(ta?.id ?? "");
+  return id14.startsWith("block-input-") && id14.length >= 9 ? id14.slice(-9) : null;
 }
 function defaultInsert(doc, win) {
   return (ta, text) => {
@@ -7051,7 +7051,7 @@ function occluderIds(elements, regionUid) {
 function idsWithoutOccluders(ids, elements, regionUid) {
   const drop = new Set(occluderIds(elements, regionUid));
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
-  return (ids || []).filter((id12) => !drop.has(id12));
+  return (ids || []).filter((id14) => !drop.has(id14));
 }
 function coverBoxes(elements, ids, bbox) {
   if (!bbox) return [];
@@ -7395,14 +7395,14 @@ function createCropPopover({ doc, delayMs = 300 }) {
     return row;
   }
   function notesList(lines) {
-    const list = doc.createElement("ul");
-    list.className = "plexus-notes";
+    const list2 = doc.createElement("ul");
+    list2.className = "plexus-notes";
     for (const line of lines) {
       const li = doc.createElement("li");
       li.textContent = line;
-      list.append(li);
+      list2.append(li);
     }
-    return list;
+    return list2;
   }
   function show(anchor, getEntry) {
     const mine = ++token2;
@@ -7515,9 +7515,9 @@ function navigate(api, containerEl, target, sidebar, window) {
 }
 function linkClickDecision(results, detail) {
   if (detail?.cancelled) return false;
-  const list = Array.isArray(results) ? results : [];
-  if (list.some((value) => value === false)) return false;
-  const pending = list.filter((value) => value && typeof value.then === "function");
+  const list2 = Array.isArray(results) ? results : [];
+  if (list2.some((value) => value === false)) return false;
+  const pending = list2.filter((value) => value && typeof value.then === "function");
   if (!pending.length) return void 0;
   return Promise.all(pending).then((values) => {
     if (detail?.cancelled) return false;
@@ -7530,7 +7530,7 @@ function navigateToTarget({ api, containerEl, target, sidebar = false }) {
   navigate(api, containerEl, target, sidebar, window);
   return true;
 }
-function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id12) => clearTimeout(id12), linkWaitMs = 300 } = {}) {
+function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id14) => clearTimeout(id14), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {
   };
   let down = null;
@@ -7647,23 +7647,23 @@ function attrName(text) {
   return name;
 }
 function regionMeta(children) {
-  const list = Array.isArray(children) ? children : [];
+  const list2 = Array.isArray(children) ? children : [];
   const hover = [];
   const attrs = [];
-  for (let i = 0; i < list.length; i += 1) {
-    const text = childText(list[i]);
+  for (let i = 0; i < list2.length; i += 1) {
+    const text = childText(list2[i]);
     if (hover.length < 5) hover.push(text);
-    if (attrName(text)) attrs.push(list[i]);
+    if (attrName(text)) attrs.push(list2[i]);
   }
-  return { count: list.length, hover, attrs };
+  return { count: list2.length, hover, attrs };
 }
 function regionMatchesTag(strings, tag) {
   if (tag == null || tag === "") return true;
-  const list = Array.isArray(strings) ? strings : [];
+  const list2 = Array.isArray(strings) ? strings : [];
   const hash = `#${tag}`;
   const wiki = `[[${tag}]]`;
   const hashWiki = `#[[${tag}]]`;
-  return list.some((item) => {
+  return list2.some((item) => {
     const text = typeof item === "string" ? item : childText(item);
     return text.includes(hashWiki) || text.includes(wiki) || text.includes(hash);
   });
@@ -8652,10 +8652,10 @@ function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEdito
 // src/view/gallery.js
 var GALLERY_CLASS = "plexus-regions-gallery";
 function directChildren(block) {
-  const list = block?.children;
-  if (!list || typeof list.length !== "number") return null;
-  for (let i = 0; i < list.length; i++) {
-    const child = list[i];
+  const list2 = block?.children;
+  if (!list2 || typeof list2.length !== "number") return null;
+  for (let i = 0; i < list2.length; i++) {
+    const child = list2[i];
     if (child?.classList?.contains?.("rm-block-children")) return child;
   }
   return null;
@@ -8671,17 +8671,17 @@ function uidOfMarked(el) {
   const inputs = block.querySelectorAll('[id^="block-input-"]');
   for (const input of inputs) {
     if (typeof el.contains === "function" && el.contains(input)) continue;
-    const id12 = typeof input?.id === "string" ? input.id : "";
-    if (id12.startsWith("block-input-")) return id12.slice(-9);
+    const id14 = typeof input?.id === "string" ? input.id : "";
+    if (id14.startsWith("block-input-")) return id14.slice(-9);
   }
   return "";
 }
 function applyRegionGalleries(doc, uids) {
   if (typeof doc?.querySelectorAll !== "function") return;
-  const list = Array.isArray(uids) ? uids : [];
-  const want = new Set(list);
-  if (list.length && typeof doc.querySelector === "function") {
-    for (const uid of list) {
+  const list2 = Array.isArray(uids) ? uids : [];
+  const want = new Set(list2);
+  if (list2.length && typeof doc.querySelector === "function") {
+    for (const uid of list2) {
       const input = doc.querySelector(`[id^="block-input-"][id$="-${uid}"]`);
       const children = input ? childrenOf(input) : null;
       children?.classList?.add?.(GALLERY_CLASS);
@@ -8718,7 +8718,7 @@ function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
 function selectedList(selectedIds) {
   if (Array.isArray(selectedIds)) return selectedIds;
   if (selectedIds instanceof Set) return [...selectedIds];
-  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id12) => selectedIds[id12]);
+  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id14) => selectedIds[id14]);
   return [];
 }
 function indexElements(elements) {
@@ -8774,19 +8774,19 @@ function focusKeptIds(elements, selectedIds, depth) {
   const kept = [];
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const enqueue = (id12, dist3) => {
-    if (typeof id12 !== "string" || seen.has(id12)) return;
-    if (!isLive(byId.get(id12))) return;
-    seen.add(id12);
-    kept.push(id12);
+  const enqueue = (id14, dist3) => {
+    if (typeof id14 !== "string" || seen.has(id14)) return;
+    if (!isLive(byId.get(id14))) return;
+    seen.add(id14);
+    kept.push(id14);
     queue.push(dist3);
   };
-  for (const id12 of selectedList(selectedIds)) enqueue(id12, 0);
+  for (const id14 of selectedList(selectedIds)) enqueue(id14, 0);
   for (let i = 0; i < queue.length; i++) {
     if (queue[i] >= max) continue;
     const el = byId.get(kept[i]);
     if (!el) continue;
-    for (const id12 of hopTargets(el, byId)) enqueue(id12, queue[i] + 1);
+    for (const id14 of hopTargets(el, byId)) enqueue(id14, queue[i] + 1);
   }
   appendBoundText(kept, seen, byId);
   return kept;
@@ -8937,8 +8937,8 @@ function showFocusVeil({ doc, getHoles, subscribe: subscribe2 }) {
 function showTodoVeil({ doc, elements, textOf, rectOf: rectOf2, subscribe: subscribe2 }) {
   const getHoles = () => {
     const holes = [];
-    for (const id12 of todoKeptIds(elements, textOf)) {
-      const rect = typeof rectOf2 === "function" ? rectOf2(id12) : null;
+    for (const id14 of todoKeptIds(elements, textOf)) {
+      const rect = typeof rectOf2 === "function" ? rectOf2(id14) : null;
       if (rect) holes.push(rect);
     }
     return holes;
@@ -9006,8 +9006,8 @@ function cardsFromRows(rows, readUid, sourceUid, existing, origin) {
   const taken = takenUids(existing);
   const room = Math.max(0, CAP - sourceCount(existing, sourceUid));
   const picked = [];
-  const list = Array.isArray(rows) ? rows : [];
-  for (const row of list) {
+  const list2 = Array.isArray(rows) ? rows : [];
+  for (const row of list2) {
     if (picked.length >= room) break;
     const uid = readUid(row);
     if (!uid || taken.has(uid)) continue;
@@ -9342,7 +9342,7 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     pending = token2;
     toast(`Not applied: would remove ${n} of ${m}`, { kind: "error", action: { label: "Apply anyway", run }, onHide: () => dropPending(token2) });
   }
-  function list(drawingUid) {
+  function list2(drawingUid) {
     const ring = rings.get(drawingUid) ?? [];
     return ring.map((entry, i) => ({ id: entry.id, index: ring.length - 1 - i, label: entry.label, time: entry.time, count: entry.before.length })).reverse();
   }
@@ -9371,9 +9371,9 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     const added = /* @__PURE__ */ new Set();
     for (const entry of entries) {
       for (const old of entry.before) before.set(old.id, old);
-      for (const id12 of entry.added) added.add(id12);
+      for (const id14 of entry.added) added.add(id14);
     }
-    for (const id12 of added) before.delete(id12);
+    for (const id14 of added) before.delete(id14);
     const current8 = app.getSceneElementsIncludingDeleted?.() ?? [];
     const byId = new Map(current8.map((e) => [e?.id, e]));
     const stamp = Date.now();
@@ -9410,7 +9410,7 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     guardedWrite,
     restoreLast,
     restoreTo,
-    list,
+    list: list2,
     hasSnapshot: (drawingUid) => (rings.get(drawingUid)?.length ?? 0) > 0,
     dispose() {
       disposed = true;
@@ -9447,11 +9447,11 @@ function framesIn(elements) {
 }
 var frameId = () => `plexus-frame-${Math.random().toString(36).slice(2, 12)}`;
 var presetSize = (preset) => FRAME_PRESETS2[preset] ?? null;
-function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id12 = frameId() } = {}) {
+function presetFrame({ preset = DEFAULT_PRESET2, x = 0, y = 0, order = null, name = null, id: id14 = frameId() } = {}) {
   const size = presetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id12, "frame", x, y, size.width, size.height),
+    ...baseElement(id14, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order } }
   };
@@ -9514,7 +9514,7 @@ function childrenOutside(elements, frame2, rect) {
 }
 function selectedFrameOf(elements, ids) {
   const live5 = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const picked = (ids || []).map((id12) => live5.get(id12)).filter(Boolean);
+  const picked = (ids || []).map((id14) => live5.get(id14)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter(isFrameLike);
   if (frames.length === 1 && picked.length === 1) return frames[0].id;
@@ -9609,7 +9609,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
   };
   setStyle(initial);
   const genId = typeof newId === "function" ? newId : () => `b${Math.random().toString(36).slice(2, 12)}`;
-  const list = [];
+  const list2 = [];
   const byId = /* @__PURE__ */ new Map();
   const textOf = /* @__PURE__ */ new Map();
   const arrows = [];
@@ -9619,9 +9619,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (sealed) throw new Error(SEALED);
   };
   const uniqueId = () => {
-    const id12 = String(genId());
-    if (byId.has(id12)) throw new Error(`Duplicate id ${id12}`);
-    return id12;
+    const id14 = String(genId());
+    if (byId.has(id14)) throw new Error(`Duplicate id ${id14}`);
+    return id14;
   };
   const measurer = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit2(text, fontSize, family, maxWidth) {
@@ -9644,7 +9644,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (Array.isArray(o.groupIds)) el.groupIds = [...o.groupIds];
     if (typeof o.link === "string") el.link = o.link;
     if (o.customData && typeof o.customData === "object") el.customData = structuredClone(o.customData);
-    list.push(el);
+    list2.push(el);
     byId.set(el.id, el);
     return el;
   }
@@ -9668,9 +9668,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (o.customData && !container) el.customData = structuredClone(o.customData);
     return el;
   }
-  const resolve = (id12) => {
-    const el = byId.get(id12);
-    if (!el) throw new Error(`Unknown element ${id12}`);
+  const resolve = (id14) => {
+    const el = byId.get(id14);
+    if (!el) throw new Error(`Unknown element ${id14}`);
     return el.type === "text" && el.containerId ? byId.get(el.containerId) : el;
   };
   const bindTo = (container, entry) => {
@@ -9723,8 +9723,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const el = make("frame", x, y, need2(w, "width"), need2(h, "height"), { strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...o });
       el.name = o.name ?? null;
       const children = [];
-      for (const id12 of o.children || []) {
-        const c = resolve(id12);
+      for (const id14 of o.children || []) {
+        const c = resolve(id14);
         if (c.type === "frame") throw new Error("A frame cannot hold a frame");
         if (!children.includes(c.id)) children.push(c.id);
       }
@@ -9766,13 +9766,13 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       arrows.push({ id: el.id, from: from.id, to: to.id });
       return el.id;
     },
-    size(id12) {
-      const el = resolve(id12);
+    size(id14) {
+      const el = resolve(id14);
       return { width: el.width, height: el.height };
     },
-    place(id12, x, y) {
+    place(id14, x, y) {
       open6();
-      const el = resolve(id12);
+      const el = resolve(id14);
       el.x = need2(x, "x");
       el.y = need2(y, "y");
     },
@@ -9781,8 +9781,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       if (!LAYOUT_KINDS.includes(kind)) throw new Error(`Unknown layout ${kind}`);
       if (!Array.isArray(ids)) throw new Error("layout needs an array of ids");
       const items = [];
-      for (const id12 of ids) {
-        const el = resolve(id12);
+      for (const id14 of ids) {
+        const el = resolve(id14);
         if (el.type === "arrow" || el.type === "frame") continue;
         if (!items.includes(el)) items.push(el);
       }
@@ -9822,10 +9822,10 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           hasIn.add(a.to);
         }
         const seen = /* @__PURE__ */ new Set();
-        const grow = (id12) => {
-          seen.add(id12);
-          const node = { uid: id12, children: [] };
-          for (const k of kids2.get(id12)) if (!seen.has(k)) node.children.push(grow(k));
+        const grow = (id14) => {
+          seen.add(id14);
+          const node = { uid: id14, children: [] };
+          for (const k of kids2.get(id14)) if (!seen.has(k)) node.children.push(grow(k));
           return node;
         };
         const roots = [];
@@ -9854,7 +9854,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     },
     // Finished elements: bound text centred, arrow ends clipped to the boxes, labels placed, frame children first.
     elements() {
-      const out = new Map(list.map((e) => [e.id, structuredClone(e)]));
+      const out = new Map(list2.map((e) => [e.id, structuredClone(e)]));
       for (const [cid, tid] of textOf) {
         const c = out.get(cid);
         const t = out.get(tid);
@@ -9914,8 +9914,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       for (const e of frameEls.values()) if (!placed.has(e.id)) order.push(e);
       return order;
     },
-    ids: () => list.map((e) => e.id),
-    has: (id12) => byId.has(id12),
+    ids: () => list2.map((e) => e.id),
+    has: (id14) => byId.has(id14),
     seal() {
       sealed = true;
     },
@@ -9974,14 +9974,14 @@ function parseChart(input) {
       skipped2 += 1;
       continue;
     }
-    const id12 = String(n.id);
-    if (known.has(id12)) {
+    const id14 = String(n.id);
+    if (known.has(id14)) {
       skipped2 += 1;
       continue;
     }
-    known.add(id12);
+    known.add(id14);
     const role = Object.hasOwn(CE_ROLE_COLOR, n.role) ? n.role : "neutral";
-    nodes.push({ id: id12, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
+    nodes.push({ id: id14, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
   }
   if (!nodes.length) throw new Error("Chart has no usable nodes");
   const edges = [];
@@ -10027,14 +10027,14 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
   let leaf = 0;
   const forward = [];
   const state = /* @__PURE__ */ new Map();
-  const mark = (id12) => {
-    state.set(id12, 1);
-    for (const k of kids2.get(id12) || []) {
+  const mark = (id14) => {
+    state.set(id14, 1);
+    for (const k of kids2.get(id14) || []) {
       if (state.get(k) === 1) continue;
-      forward.push([id12, k]);
+      forward.push([id14, k]);
       if (!state.has(k)) mark(k);
     }
-    state.set(id12, 2);
+    state.set(id14, 2);
   };
   mark(root);
   depthOf.set(root, 0);
@@ -10050,16 +10050,16 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
     }
     if (!moved) break;
   }
-  const walk2 = (id12) => {
-    if (seen.has(id12)) return rowOf.get(id12);
-    seen.add(id12);
-    const rows = (kids2.get(id12) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
+  const walk2 = (id14) => {
+    if (seen.has(id14)) return rowOf.get(id14);
+    seen.add(id14);
+    const rows = (kids2.get(id14) || []).map((k) => walk2(k)).filter((r) => r !== void 0);
     if (!rows.length) {
-      rowOf.set(id12, leaf++);
-      return rowOf.get(id12);
+      rowOf.set(id14, leaf++);
+      return rowOf.get(id14);
     }
-    rowOf.set(id12, (rows[0] + rows[rows.length - 1]) / 2);
-    return rowOf.get(id12);
+    rowOf.set(id14, (rows[0] + rows[rows.length - 1]) / 2);
+    return rowOf.get(id14);
   };
   walk2(root);
   for (const n of nodes) if (!seen.has(n.id)) {
@@ -10082,14 +10082,14 @@ function fishboneCentres(nodes, kids2, root, sizes, maxW, maxH) {
   const placed = /* @__PURE__ */ new Set([root]);
   centres.set(root, { x: headX + maxW / 2, y: 0 });
   lines.push({ kind: "spine", from: [0, 0], to: [headX + maxW / 2 - sizes.get(root).width / 2, 0] });
-  const branch = (id12, side, ax, ay) => {
-    if (placed.has(id12)) return;
-    placed.add(id12);
+  const branch = (id14, side, ax, ay) => {
+    if (placed.has(id14)) return;
+    placed.add(id14);
     const bx = ax - (170 + fx);
     const by = ay + side * 130 * fy;
-    centres.set(id12, { x: bx + maxW / 2, y: by });
-    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id12).width / 2, by] });
-    (kids2.get(id12) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
+    centres.set(id14, { x: bx + maxW / 2, y: by });
+    lines.push({ kind: "bone", from: [ax, ay], to: [bx + maxW / 2 + sizes.get(id14).width / 2, by] });
+    (kids2.get(id14) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
   };
   majors.forEach((m, i) => branch(m, i % 2 === 0 ? -1 : 1, headX - (i + 1) * headX / (M + 1), 0));
   let extra = 0;
@@ -10238,9 +10238,9 @@ function measure2(text) {
 function zoneOf(zone) {
   return Object.hasOwn(FILLS, zone) ? zone : "siblings";
 }
-function shell(id12, type, x, y, width, height, groupId) {
+function shell(id14, type, x, y, width, height, groupId) {
   return {
-    id: id12,
+    id: id14,
     type,
     x,
     y,
@@ -10269,7 +10269,7 @@ function shell(id12, type, x, y, width, height, groupId) {
   };
 }
 function centeredLeft(items, midX) {
-  const total = items.reduce((sum, item) => sum + item.width, 0) + GAP4 * Math.max(0, items.length - 1);
+  const total = items.reduce((sum2, item) => sum2 + item.width, 0) + GAP4 * Math.max(0, items.length - 1);
   return midX - total / 2;
 }
 function placeRow(items, pos, left, y) {
@@ -10280,7 +10280,7 @@ function placeRow(items, pos, left, y) {
   }
 }
 function placeCol(items, pos, midY, xOf) {
-  const total = items.reduce((sum, item) => sum + item.height, 0) + GAP4 * Math.max(0, items.length - 1);
+  const total = items.reduce((sum2, item) => sum2 + item.height, 0) + GAP4 * Math.max(0, items.length - 1);
   let y = midY - total / 2;
   for (const item of items) {
     pos.set(item, { x: xOf(item), y });
@@ -10538,7 +10538,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           const k = el.customData?.plexus?.addKey;
           if (!el.isDeleted && Number.isInteger(k) && kept.includes(k) && !byKey.has(k)) byKey.set(k, el.id);
         }
-        const keyOf = new Map([...byKey].map(([k, id12]) => [id12, k]));
+        const keyOf = new Map([...byKey].map(([k, id14]) => [id14, k]));
         const next = all().map((el) => {
           const k = keyOf.get(el.id);
           if (k === void 0) return el;
@@ -10557,15 +10557,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
         }
         writeGuard.guardedWrite(app, { drawingUid: uid, next, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
-        for (const [k, id12] of byKey) ids[k] = id12;
+        for (const [k, id14] of byKey) ids[k] = id14;
         return ids;
       },
-      update(id12, patch) {
+      update(id14, patch) {
         guard2();
         if (!isPlain(patch)) throw new Error("patch must be an object");
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
-        const el = all().find((e) => e.id === id12);
-        if (!el) throw new Error(`No element ${id12}`);
+        const el = all().find((e) => e.id === id14);
+        if (!el) throw new Error(`No element ${id14}`);
         const extra = { ...patch };
         if (patch.customData !== void 0) {
           const merged = { ...el.customData || {}, ...patch.customData };
@@ -10574,7 +10574,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         }
         if (typeof patch.text === "string" && patch.originalText === void 0) extra.originalText = patch.text;
         const updated = bump(el, extra);
-        if (!write2(all().map((e) => e.id === id12 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
+        if (!write2(all().map((e) => e.id === id14 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
         return structuredClone(updated);
       },
       remove(ids, { force = false } = {}) {
@@ -10600,7 +10600,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       select(ids) {
         guard2();
         const selection = {};
-        for (const id12 of ids || []) selection[id12] = true;
+        for (const id14 of ids || []) selection[id14] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
       zoomTo(ids) {
@@ -10612,8 +10612,8 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       },
       async exportSvg(ids) {
         guard2();
-        const list = ids?.length ? ids : liveElements(all()).map((e) => e.id);
-        const svg = await native.captureSelectionSvg(app, list);
+        const list2 = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+        const svg = await native.captureSelectionSvg(app, list2);
         guard2();
         return normalizeSvgSize(svg);
       },
@@ -10892,22 +10892,22 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing,
       return promise;
     },
     commands() {
-      let list = [];
+      let list2 = [];
       try {
-        list = getCommands?.() ?? [];
+        list2 = getCommands?.() ?? [];
       } catch {
-        list = [];
+        list2 = [];
       }
-      return list.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
+      return list2.map((c) => ({ id: c.id, label: c.label, group: c.group ?? "" }));
     },
-    async run(id12, { answers } = {}) {
-      let list = [];
+    async run(id14, { answers } = {}) {
+      let list2 = [];
       try {
-        list = getCommands?.() ?? [];
+        list2 = getCommands?.() ?? [];
       } catch {
-        list = [];
+        list2 = [];
       }
-      const row = list.find((c) => c.id === id12);
+      const row = list2.find((c) => c.id === id14);
       if (!row) return { ok: false, error: "Unknown command" };
       try {
         const call = () => row.run({ focusedUid: null, via: "api" });
@@ -10978,25 +10978,1632 @@ function uninstallPublicApi(api, { win = globalThis.window ?? globalThis, Custom
   return ours;
 }
 
+// src/model/arrange.js
+var ARRANGE_GAP = 40;
+var BOX_PAD = 24;
+var IMAGE_CELL = 240;
+var FRAME_PAD = 24;
+var ARROW_GAP = 4;
+var UNTANGLE_MAX = 200;
+var UNTANGLE_ITERATIONS = 200;
+var MAP_MESSAGE = "Map nodes follow the outline";
+var TEXT_PAD = 5;
+var GOLDEN = 2.399963229728653;
+var RESIZABLE = /* @__PURE__ */ new Set(["rectangle", "diamond", "ellipse", "image", "embeddable", "iframe"]);
+var isFrameLike2 = (el) => el.type === "frame" || el.type === "magicframe";
+var isMap = (el) => typeof el.id === "string" && el.id.startsWith("pmm-");
+var isLinear = (el) => el.type === "arrow" || el.type === "line";
+var isBoundLinear = (el) => isLinear(el) && !!(el.startBinding || el.endBinding);
+var num3 = (v) => Number(v) || 0;
+var rectOf = (el) => ({ x: num3(el.x), y: num3(el.y), width: num3(el.width), height: num3(el.height) });
+var half = (v) => Math.round(v * 2) / 2;
+var intersects2 = (b, r) => b[0] < r.x + r.width && b[2] > r.x && b[1] < r.y + r.height && b[3] > r.y;
+function getContainerCoords(container) {
+  let offsetX = TEXT_PAD;
+  let offsetY = TEXT_PAD;
+  if (container.type === "ellipse") {
+    offsetX += container.width / 2 * (1 - Math.SQRT2 / 2);
+    offsetY += container.height / 2 * (1 - Math.SQRT2 / 2);
+  }
+  if (container.type === "diamond") {
+    offsetX += container.width / 4;
+    offsetY += container.height / 4;
+  }
+  return { x: container.x + offsetX, y: container.y + offsetY };
+}
+var innerWidth = (c) => {
+  if (c.type === "ellipse") return Math.round(c.width / 2 * Math.SQRT2) - TEXT_PAD * 2;
+  if (c.type === "diamond") return Math.round(c.width / 2) - TEXT_PAD * 2;
+  return c.width - TEXT_PAD * 2;
+};
+var innerHeight = (c) => {
+  if (c.type === "ellipse") return Math.round(c.height / 2 * Math.SQRT2) - TEXT_PAD * 2;
+  if (c.type === "diamond") return Math.round(c.height / 2) - TEXT_PAD * 2;
+  return c.height - TEXT_PAD * 2;
+};
+function computeBoundTextPosition(container, text) {
+  const coords = getContainerCoords(container);
+  const maxW = innerWidth(container);
+  const maxH = innerHeight(container);
+  let y;
+  if (text.verticalAlign === "top") y = coords.y;
+  else if (text.verticalAlign === "bottom") y = coords.y + (maxH - text.height);
+  else y = coords.y + (maxH / 2 - text.height / 2);
+  let x;
+  if (text.textAlign === "left") x = coords.x;
+  else if (text.textAlign === "right") x = coords.x + (maxW - text.width);
+  else x = coords.x + (maxW / 2 - text.width / 2);
+  return { x, y };
+}
+function exitDistance2(el, dx, dy) {
+  const hw = num3(el.width) / 2;
+  const hh = num3(el.height) / 2;
+  if (el.type === "ellipse") return 1 / Math.sqrt((dx / (hw || 1e-9)) ** 2 + (dy / (hh || 1e-9)) ** 2);
+  if (el.type === "diamond") return 1 / (Math.abs(dx) / (hw || 1e-9) + Math.abs(dy) / (hh || 1e-9));
+  const tx = dx ? hw / Math.abs(dx) : Infinity;
+  const ty = dy ? hh / Math.abs(dy) : Infinity;
+  return Math.min(tx, ty);
+}
+var centreOf = (el) => [num3(el.x) + num3(el.width) / 2, num3(el.y) + num3(el.height) / 2];
+function pointsPatch(abs) {
+  const [x, y] = abs[0];
+  const points = abs.map(([px, py]) => [px - x, py - y]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { x, y, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+function routeArrow(arrow, startEl, endEl) {
+  const [sx, sy] = centreOf(startEl);
+  const [ex, ey] = centreOf(endEl);
+  const dist3 = Math.hypot(ex - sx, ey - sy);
+  if (dist3 < 1e-6) return null;
+  const ux = (ex - sx) / dist3;
+  const uy = (ey - sy) / dist3;
+  const gs = num3(arrow.startBinding?.gap ?? ARROW_GAP);
+  const ge = num3(arrow.endBinding?.gap ?? ARROW_GAP);
+  const a = exitDistance2(startEl, ux, uy) + gs;
+  const b = exitDistance2(endEl, -ux, -uy) + ge;
+  if (a + b >= dist3) return null;
+  const patch = pointsPatch([[sx + ux * a, sy + uy * a], [ex - ux * b, ey - uy * b]]);
+  patch.angle = 0;
+  if (arrow.startBinding) patch.startBinding = { ...arrow.startBinding, focus: 0 };
+  if (arrow.endBinding) patch.endBinding = { ...arrow.endBinding, focus: 0 };
+  return patch;
+}
+function boundTextsOf(live5) {
+  const map = /* @__PURE__ */ new Map();
+  for (const el of live5) {
+    if (el.type === "text" && el.containerId) {
+      if (!map.has(el.containerId)) map.set(el.containerId, []);
+      map.get(el.containerId).push(el);
+    }
+  }
+  return map;
+}
+function arrangeUnits(elements, selectionIds2) {
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const order = new Map(live5.map((el, i) => [el.id, i]));
+  return unitsOf(live5, byId, order, boundTextsOf(live5), (selectionIds2 || []).map((id14) => byId.get(id14)).filter(Boolean), true);
+}
+function unitsOf(live5, byId, order, texts, picked, withFrames) {
+  let mapSkipped = 0;
+  const followsArrow = (el) => el.type === "text" && el.containerId && byId.get(el.containerId) && isBoundLinear(byId.get(el.containerId));
+  const movable = (el) => !isBoundLinear(el) && !followsArrow(el);
+  const expand = (roots) => {
+    const ids = new Set(roots.map((r) => r.id));
+    const out = roots.filter(movable);
+    for (const r of roots) {
+      for (const t of texts.get(r.id) || []) {
+        if (!ids.has(t.id) && movable(t)) {
+          ids.add(t.id);
+          out.push(t);
+        }
+      }
+    }
+    return out;
+  };
+  const eligible = [];
+  for (const el of picked) {
+    if (isMap(el)) {
+      mapSkipped++;
+      continue;
+    }
+    if (el.locked || el.containerId || isBoundLinear(el)) continue;
+    eligible.push(el);
+  }
+  const claimed = /* @__PURE__ */ new Set();
+  const units = [];
+  const finish2 = (key, kind, root, members, extra = {}) => {
+    if (members.some(isMap)) {
+      mapSkipped++;
+      for (const m of members) claimed.add(m.id);
+      return;
+    }
+    for (const m of members) claimed.add(m.id);
+    units.push({ key, kind, root, members, ids: new Set(members.map((m) => m.id)), bounds: commonBounds(members), children: [], ...extra });
+  };
+  if (withFrames) {
+    for (const el of eligible) {
+      if (!isFrameLike2(el) || claimed.has(el.id)) continue;
+      const kids2 = live5.filter((k) => k.frameId === el.id && !k.containerId);
+      const members = expand([el, ...kids2]);
+      const kidIds = new Set(kids2.filter(movable).map((k) => k.id));
+      if (members.some(isMap)) {
+        mapSkipped++;
+        for (const m of members) claimed.add(m.id);
+        continue;
+      }
+      for (const m of members) claimed.add(m.id);
+      units.push({ key: el.id, kind: "frame", root: el, members, ids: new Set(members.map((m) => m.id)), bounds: commonBounds(members), children: [...kidIds] });
+    }
+  }
+  for (const el of eligible) {
+    if (claimed.has(el.id) || isFrameLike2(el)) continue;
+    const g = el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
+    if (g) {
+      const roots = live5.filter((m) => m.groupIds?.includes(g) && !m.containerId && !isFrameLike2(m));
+      finish2(`g:${g}`, "group", el, expand(roots));
+    } else {
+      finish2(el.id, "single", el, expand([el]));
+    }
+  }
+  const first = (u) => Math.min(...u.members.map((m) => order.get(m.id) ?? 0));
+  units.sort((a, b) => first(a) - first(b));
+  return { units: units.filter((u) => u.bounds), mapSkipped, byId, live: live5, order, texts };
+}
+function readingOrder2(units) {
+  const hs = units.map((u) => u.bounds[3] - u.bounds[1]).sort((a, b) => a - b);
+  const tol = (hs[Math.floor(hs.length / 2)] || 0) / 2;
+  const byTop = [...units].sort((a, b) => a.bounds[1] - b.bounds[1] || a.bounds[0] - b.bounds[0]);
+  const rows = [];
+  for (const u of byTop) {
+    const row = rows[rows.length - 1];
+    if (row && u.bounds[1] - row.top <= tol) row.items.push(u);
+    else rows.push({ top: u.bounds[1], items: [u] });
+  }
+  return rows.flatMap((r) => r.items.sort((a, b) => a.bounds[0] - b.bounds[0]));
+}
+var selBounds = (units) => commonBounds(units.flatMap((u) => u.members));
+function gridPlan(sorted, cols, left, top, sizeOf = (u) => [u.bounds[2] - u.bounds[0], u.bounds[3] - u.bounds[1]]) {
+  const rows = Math.ceil(sorted.length / cols);
+  const colW = new Array(cols).fill(0);
+  const rowH = new Array(rows).fill(0);
+  sorted.forEach((u, i) => {
+    const [w, h] = sizeOf(u);
+    colW[i % cols] = Math.max(colW[i % cols], w);
+    rowH[Math.floor(i / cols)] = Math.max(rowH[Math.floor(i / cols)], h);
+  });
+  const colX = [];
+  let x = left;
+  for (let c = 0; c < cols; c++) {
+    colX.push(x);
+    x += colW[c] + ARRANGE_GAP;
+  }
+  const rowY = [];
+  let y = top;
+  for (let r = 0; r < rows; r++) {
+    rowY.push(y);
+    y += rowH[r] + ARRANGE_GAP;
+  }
+  return { cell: (i) => [colX[i % cols], rowY[Math.floor(i / cols)]], width: x - ARRANGE_GAP - left, height: y - ARRANGE_GAP - top };
+}
+var gridCols = (n) => Math.ceil(Math.sqrt(n));
+var twoPlus = (units) => units.length >= 2;
+var isImageUnit = (u) => u.kind === "single" && u.root.type === "image";
+var frameUnits = (units) => units.filter((u) => u.kind === "frame");
+var ARRANGE_OPS = Object.freeze([
+  { op: "row", label: "Arrange as row", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
+  { op: "column", label: "Arrange as column", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
+  { op: "grid", label: "Arrange as grid", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
+  { op: "equal", label: "Equal size", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
+  { op: "box", label: "Box around", hint: "Select something to put in a frame", enabled: (units) => units.length >= 1 && !frameUnits(units).length },
+  { op: "images", label: "Grid of images", hint: "Select at least two images", enabled: (units) => units.filter(isImageUnit).length >= 2 },
+  { op: "frame", label: "Lay out frame children", hint: "Select one frame that has children", enabled: (units) => frameUnits(units).length === 1 && frameUnits(units)[0].children.length >= 1 },
+  { op: "swap", label: "Swap two", hint: "Select exactly two elements", enabled: (units) => units.length === 2 },
+  { op: "untangle", label: "Untangle", hint: "Select at least two elements", enabled: (units) => twoPlus(units) }
+]);
+function moveUnit(moves, unit, dx, dy) {
+  if (!dx && !dy) return;
+  for (const m of unit.members) {
+    const r = moves.get(m.id) ?? rectOf(m);
+    moves.set(m.id, { x: r.x + dx, y: r.y + dy, width: r.width, height: r.height });
+  }
+}
+function untangleDeltas(units, arrows) {
+  const n = units.length;
+  const cx = new Float64Array(n);
+  const cy = new Float64Array(n);
+  let diag = 0;
+  units.forEach((u, i) => {
+    cx[i] = (u.bounds[0] + u.bounds[2]) / 2;
+    cy[i] = (u.bounds[1] + u.bounds[3]) / 2;
+    diag += Math.hypot(u.bounds[2] - u.bounds[0], u.bounds[3] - u.bounds[1]);
+  });
+  const sb = selBounds(units);
+  const bw = Math.max(sb[2] - sb[0], 1);
+  const bh = Math.max(sb[3] - sb[1], 1);
+  const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
+  const owner = /* @__PURE__ */ new Map();
+  units.forEach((u, i) => {
+    for (const id14 of u.ids) owner.set(id14, i);
+  });
+  const seen = /* @__PURE__ */ new Set();
+  const edges = [];
+  for (const a of arrows) {
+    const i = owner.get(a.startBinding?.elementId);
+    const j = owner.get(a.endBinding?.elementId);
+    if (i === void 0 || j === void 0 || i === j) continue;
+    const key = i < j ? `${i}:${j}` : `${j}:${i}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    edges.push([i, j]);
+  }
+  const x = Float64Array.from(cx);
+  const y = Float64Array.from(cy);
+  for (let i = 1; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      if (Math.abs(x[i] - x[j]) < 0.5 && Math.abs(y[i] - y[j]) < 0.5) {
+        x[i] += Math.cos(i * GOLDEN) * k * 0.25;
+        y[i] += Math.sin(i * GOLDEN) * k * 0.25;
+        break;
+      }
+    }
+  }
+  const dx = new Float64Array(n);
+  const dy = new Float64Array(n);
+  const t0 = Math.max(bw, bh, k * 2) / 10;
+  const k2 = k * k;
+  for (let it = 0; it < UNTANGLE_ITERATIONS; it++) {
+    const t = t0 * (1 - it / UNTANGLE_ITERATIONS);
+    dx.fill(0);
+    dy.fill(0);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        let ex = x[i] - x[j];
+        let ey = y[i] - y[j];
+        let d2 = ex * ex + ey * ey;
+        if (d2 < 1e-6) {
+          const a = (i * n + j) * GOLDEN;
+          ex = Math.cos(a);
+          ey = Math.sin(a);
+          d2 = 1;
+        }
+        const f = k2 / d2;
+        dx[i] += ex * f;
+        dy[i] += ey * f;
+        dx[j] -= ex * f;
+        dy[j] -= ey * f;
+      }
+    }
+    for (const [i, j] of edges) {
+      const ex = x[i] - x[j];
+      const ey = y[i] - y[j];
+      const f = Math.sqrt(ex * ex + ey * ey) / k;
+      dx[i] -= ex * f;
+      dy[i] -= ey * f;
+      dx[j] += ex * f;
+      dy[j] += ey * f;
+    }
+    for (let i = 0; i < n; i++) {
+      const len = Math.hypot(dx[i], dy[i]);
+      if (len > 0) {
+        const s = Math.min(len, t) / len;
+        x[i] += dx[i] * s;
+        y[i] += dy[i] * s;
+      }
+    }
+  }
+  let mx = 0, my = 0, ox = 0, oy = 0;
+  for (let i = 0; i < n; i++) {
+    mx += x[i];
+    my += y[i];
+    ox += cx[i];
+    oy += cy[i];
+  }
+  const shiftX = (ox - mx) / n;
+  const shiftY = (oy - my) / n;
+  return units.map((_, i) => [half(x[i] + shiftX - cx[i]), half(y[i] + shiftY - cy[i])]);
+}
+function textPatch(container, text) {
+  const pos = computeBoundTextPosition(container, text);
+  if (!container.angle) return { x: pos.x, y: pos.y };
+  const [ccx, ccy] = centreOf(container);
+  const tx = pos.x + text.width / 2 - ccx;
+  const ty = pos.y + text.height / 2 - ccy;
+  const cos = Math.cos(container.angle);
+  const sin = Math.sin(container.angle);
+  return { x: ccx + tx * cos - ty * sin - text.width / 2, y: ccy + tx * sin + ty * cos - text.height / 2 };
+}
+function arrange(elements, selectionIds2, op, opts = {}) {
+  const found = arrangeUnits(elements, selectionIds2);
+  const { units, mapSkipped, byId, live: live5, texts } = found;
+  const fail2 = (message) => ({ next: null, message, bent: 0, mapSkipped });
+  const def = ARRANGE_OPS.find((o) => o.op === op);
+  if (!def) return fail2("Unknown arrange operation");
+  if (!units.length) return fail2(mapSkipped ? MAP_MESSAGE : "Select something to arrange");
+  if (op === "box" && frameUnits(units).length) return fail2("A frame cannot hold a frame");
+  if (!def.enabled(units, elements)) return fail2(def.hint);
+  const moves = /* @__PURE__ */ new Map();
+  const extra = /* @__PURE__ */ new Map();
+  let moved = units;
+  let insertFrame = null;
+  let membership = true;
+  if (op === "row" || op === "column") {
+    const b = selBounds(units);
+    const row = op === "row";
+    const sorted = [...units].sort((p, q) => row ? p.bounds[0] - q.bounds[0] || p.bounds[1] - q.bounds[1] : p.bounds[1] - q.bounds[1] || p.bounds[0] - q.bounds[0]);
+    let cursor = row ? b[0] : b[1];
+    for (const u of sorted) {
+      const w = u.bounds[2] - u.bounds[0];
+      const h = u.bounds[3] - u.bounds[1];
+      moveUnit(moves, u, row ? cursor - u.bounds[0] : b[0] - u.bounds[0], row ? b[1] - u.bounds[1] : cursor - u.bounds[1]);
+      cursor += (row ? w : h) + ARRANGE_GAP;
+    }
+  } else if (op === "grid") {
+    const b = selBounds(units);
+    const sorted = readingOrder2(units);
+    const plan = gridPlan(sorted, gridCols(sorted.length), b[0], b[1]);
+    sorted.forEach((u, i) => {
+      const [x, y] = plan.cell(i);
+      moveUnit(moves, u, x - u.bounds[0], y - u.bounds[1]);
+    });
+  } else if (op === "equal") {
+    const els = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type)).map((u) => u.root);
+    if (els.length < 2) return fail2("Equal size needs shapes or images");
+    moved = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type));
+    const W = Math.max(...els.map((e) => num3(e.width)));
+    const H = Math.max(...els.map((e) => num3(e.height)));
+    for (const el of els) {
+      const [ccx, ccy] = centreOf(el);
+      let w = W;
+      let h = H;
+      if (el.type === "image") {
+        const s = Math.min(W / (num3(el.width) || 1), H / (num3(el.height) || 1));
+        w = num3(el.width) * s;
+        h = num3(el.height) * s;
+      }
+      moves.set(el.id, { x: ccx - w / 2, y: ccy - h / 2, width: w, height: h });
+      if (el.type === "image") continue;
+      const next2 = { ...el, x: ccx - w / 2, y: ccy - h / 2, width: w, height: h };
+      for (const t of texts.get(el.id) || []) extra.set(t.id, textPatch(next2, t));
+    }
+  } else if (op === "images") {
+    const imgs = units.filter(isImageUnit);
+    moved = imgs;
+    const b = commonBounds(imgs.flatMap((u) => u.members));
+    const sorted = readingOrder2(imgs);
+    const size = (u) => [IMAGE_CELL, num3(u.root.height) * IMAGE_CELL / (num3(u.root.width) || 1)];
+    const plan = gridPlan(sorted, gridCols(sorted.length), b[0], b[1], size);
+    sorted.forEach((u, i) => {
+      const [x, y] = plan.cell(i);
+      const [w, h] = size(u);
+      moves.set(u.root.id, { x, y, width: w, height: h });
+    });
+  } else if (op === "frame") {
+    const fu = frameUnits(units)[0];
+    const frame2 = fu.root;
+    const inner2 = unitsOf(live5, byId, found.order, texts, live5.filter((k) => k.frameId === frame2.id), false);
+    if (!inner2.units.length) return fail2(def.hint);
+    moved = inner2.units;
+    const sorted = readingOrder2(inner2.units);
+    const left = num3(frame2.x) + FRAME_PAD;
+    const top = num3(frame2.y) + FRAME_PAD;
+    const plan = gridPlan(sorted, gridCols(sorted.length), left, top);
+    sorted.forEach((u, i) => {
+      const [x, y] = plan.cell(i);
+      moveUnit(moves, u, x - u.bounds[0], y - u.bounds[1]);
+    });
+    const w = Math.max(num3(frame2.width), plan.width + FRAME_PAD * 2);
+    const h = Math.max(num3(frame2.height), plan.height + FRAME_PAD * 2);
+    if (w !== num3(frame2.width) || h !== num3(frame2.height)) moves.set(frame2.id, { x: num3(frame2.x), y: num3(frame2.y), width: w, height: h });
+    membership = false;
+  } else if (op === "swap") {
+    const [a, b] = units;
+    const ca = [(a.bounds[0] + a.bounds[2]) / 2, (a.bounds[1] + a.bounds[3]) / 2];
+    const cb = [(b.bounds[0] + b.bounds[2]) / 2, (b.bounds[1] + b.bounds[3]) / 2];
+    moveUnit(moves, a, cb[0] - ca[0], cb[1] - ca[1]);
+    moveUnit(moves, b, ca[0] - cb[0], ca[1] - cb[1]);
+  } else if (op === "untangle") {
+    if (units.length > UNTANGLE_MAX) return fail2("Untangle works on up to 200 elements");
+    const arrows = live5.filter((el) => el.type === "arrow" && el.startBinding && el.endBinding);
+    const deltas = untangleDeltas(units, arrows);
+    units.forEach((u, i) => moveUnit(moves, u, deltas[i][0], deltas[i][1]));
+  } else if (op === "box") {
+    membership = false;
+    const kids2 = units.flatMap((u) => u.members);
+    const kidIds = new Set(kids2.map((m) => m.id));
+    const arrows = live5.filter((el) => isBoundLinear(el) && kidIds.has(el.startBinding?.elementId) && kidIds.has(el.endBinding?.elementId));
+    const ownIds = new Set(kidIds);
+    for (const a of arrows) {
+      ownIds.add(a.id);
+      for (const t of texts.get(a.id) || []) ownIds.add(t.id);
+    }
+    const b = selBounds(units);
+    const id14 = opts.newId ? opts.newId() : frameId();
+    const { rewrite: rewrite2, orders } = planOrders(elements, 1);
+    insertFrame = {
+      ids: ownIds,
+      el: {
+        ...baseElement(id14, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
+        name: "Group",
+        customData: { plexus: { order: orders[0] } }
+      },
+      rewrite: rewrite2
+    };
+    for (const id22 of ownIds) extra.set(id22, { frameId: id14 });
+  }
+  const patches = /* @__PURE__ */ new Map();
+  const put = (id14, patch) => patches.set(id14, { ...patches.get(id14) || {}, ...patch });
+  const curRect = (el) => moves.get(el.id) ?? rectOf(el);
+  for (const [id14, r] of moves) {
+    const el = byId.get(id14);
+    const o = rectOf(el);
+    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id14, r);
+  }
+  if (membership) {
+    for (const u of moved) {
+      if (u.kind === "frame") continue;
+      const ub = commonBounds(u.members.map((m) => ({ ...m, ...moves.get(m.id) || {} })));
+      if (!ub) continue;
+      const bump5 = u.members.some((m) => patches.has(m.id));
+      if (!bump5) continue;
+      for (const m of u.members) {
+        const f = m.frameId ? byId.get(m.frameId) : null;
+        if (f && !intersects2(ub, curRect(f))) put(m.id, { frameId: null });
+      }
+    }
+  }
+  for (const [id14, p] of extra) put(id14, p);
+  let bent = 0;
+  const changed = (el) => {
+    const r = moves.get(el.id);
+    if (!r) return false;
+    const o = rectOf(el);
+    return r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height;
+  };
+  const shiftOf = (el) => {
+    const r = moves.get(el.id);
+    if (!r) return { dx: 0, dy: 0, same: true };
+    const o = rectOf(el);
+    return { dx: r.x + r.width / 2 - o.x - o.width / 2, dy: r.y + r.height / 2 - o.y - o.height / 2, same: r.width === o.width && r.height === o.height };
+  };
+  const nowEl = (el) => ({ ...el, ...moves.get(el.id) || {} });
+  for (const a of live5) {
+    if (!isBoundLinear(a)) continue;
+    const s = a.startBinding ? byId.get(a.startBinding.elementId) : null;
+    const e = a.endBinding ? byId.get(a.endBinding.elementId) : null;
+    if (!(s && changed(s)) && !(e && changed(e))) continue;
+    const ss = s ? shiftOf(s) : null;
+    const es = e ? shiftOf(e) : null;
+    const abs = (a.points || [[0, 0], [num3(a.width), num3(a.height)]]).map(([px, py]) => [num3(a.x) + px, num3(a.y) + py]);
+    let patch = null;
+    let whole = null;
+    if (s && e && ss.same && es.same && Math.abs(ss.dx - es.dx) < 1e-9 && Math.abs(ss.dy - es.dy) < 1e-9) {
+      whole = { dx: ss.dx, dy: ss.dy };
+      patch = { x: num3(a.x) + ss.dx, y: num3(a.y) + ss.dy };
+    } else {
+      const simple = !a.elbowed && abs.length === 2 && !num3(a.angle) && !(s && num3(s.angle)) && !(e && num3(e.angle));
+      if (simple && s && e) patch = routeArrow(a, nowEl(s), nowEl(e));
+      if (!patch) {
+        if (!simple) bent++;
+        const pts = abs.map((p) => [...p]);
+        if (s && ss) {
+          pts[0][0] += ss.dx;
+          pts[0][1] += ss.dy;
+        }
+        if (e && es) {
+          pts[pts.length - 1][0] += es.dx;
+          pts[pts.length - 1][1] += es.dy;
+        }
+        patch = pointsPatch(pts);
+      }
+    }
+    put(a.id, patch);
+    for (const t of texts.get(a.id) || []) {
+      if (whole) put(t.id, { x: num3(t.x) + whole.dx, y: num3(t.y) + whole.dy });
+      else put(t.id, arrowLabelRect({ x: patch.x, y: patch.y, points: patch.points }, num3(t.width), num3(t.height)));
+    }
+  }
+  if (!patches.size && !insertFrame) return fail2("Already arranged");
+  const lastIdx = insertFrame ? Math.max(...elements.map((el, i) => el && insertFrame.ids.has(el.id) ? i : -1)) : -1;
+  const next = [];
+  elements.forEach((el, i) => {
+    next.push(el && patches.has(el.id) ? bumped(el, patches.get(el.id)) : el);
+    if (i === lastIdx) next.push(insertFrame.el);
+  });
+  const out = insertFrame ? applyOrderRewrite(next, insertFrame.rewrite) : next;
+  return { next: out, message: null, bent, mapSkipped };
+}
+
+// src/model/elements.js
+var nonce3 = () => Math.floor(Math.random() * 2 ** 31);
+function bump2(el, patch = {}, now = Date.now()) {
+  return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: nonce3(), updated: now };
+}
+var removeElement = (el) => bump2(el, { isDeleted: true });
+var isLinear2 = (el) => el?.type === "line" || el?.type === "arrow";
+var isFreedraw = (el) => el?.type === "freedraw";
+var isTextEl = (el) => el?.type === "text";
+var isContainer = (el) => el?.type === "rectangle" || el?.type === "ellipse" || el?.type === "diamond";
+var isFrameLike3 = (el) => el?.type === "frame" || el?.type === "magicframe";
+function boundTextOf(elements, container) {
+  if (!container) return null;
+  return liveElements(elements).find((el) => el.type === "text" && el.containerId === container.id) ?? null;
+}
+function containerOf(elements, text) {
+  if (!text?.containerId) return null;
+  return liveElements(elements).find((el) => el.id === text.containerId) ?? null;
+}
+var outerGroup = (el) => el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
+function expandSelection(elements, ids, { groups = true, boundText: boundText2 = true } = {}) {
+  const live5 = liveElements(elements);
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const out = /* @__PURE__ */ new Set();
+  for (const id14 of ids || []) if (byId.has(id14)) out.add(id14);
+  if (groups) {
+    const wanted = /* @__PURE__ */ new Set();
+    for (const id14 of [...out]) {
+      const g = outerGroup(byId.get(id14));
+      if (g) wanted.add(g);
+    }
+    if (wanted.size) {
+      for (const el of live5) if (el.groupIds?.some((g) => wanted.has(g))) out.add(el.id);
+    }
+  }
+  if (boundText2) {
+    for (const el of live5) if (el.type === "text" && el.containerId && out.has(el.containerId)) out.add(el.id);
+  }
+  return out;
+}
+var boundsRect = (elements) => {
+  const b = commonBounds(elements);
+  if (!b) return null;
+  const [minX, minY, maxX, maxY] = b;
+  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+};
+function selectionUnits(elements, ids) {
+  const live5 = liveElements(elements);
+  const picked = expandSelection(live5, ids, { groups: true, boundText: true });
+  const order = new Map(live5.map((el, i) => [el.id, i]));
+  const byId = new Map(live5.map((el) => [el.id, el]));
+  const merged = /* @__PURE__ */ new Map();
+  for (const el of live5) {
+    if (!picked.has(el.id)) continue;
+    const owner = el.type === "text" && el.containerId && picked.has(el.containerId) ? byId.get(el.containerId) : el;
+    const key = outerGroup(owner) ? `g:${outerGroup(owner)}` : `c:${owner.id}`;
+    if (!merged.has(key)) merged.set(key, []);
+    merged.get(key).push(el);
+  }
+  const units = [];
+  for (const list2 of merged.values()) {
+    list2.sort((a, b) => order.get(a.id) - order.get(b.id));
+    units.push({ ids: list2.map((el) => el.id), elements: list2, bounds: boundsRect(list2) });
+  }
+  units.sort((a, b) => order.get(a.ids[0]) - order.get(b.ids[0]));
+  return units.filter((u) => u.bounds);
+}
+var absPoints = (el) => Array.isArray(el?.points) ? el.points.map(([px, py]) => [(el.x || 0) + px, (el.y || 0) + py]) : [];
+function withAbsPoints(el, pts) {
+  const [x, y] = pts[0];
+  const points = pts.map(([px, py]) => [px - x, py - y]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { x, y, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+function rotatePoint([x, y], [cx, cy], angle) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return [(x - cx) * cos - (y - cy) * sin + cx, (x - cx) * sin + (y - cy) * cos + cy];
+}
+var centerOf = (el) => [(el.x || 0) + (el.width || 0) / 2, (el.y || 0) + (el.height || 0) / 2];
+var translate = (el, dx, dy) => bump2(el, { x: (el.x || 0) + dx, y: (el.y || 0) + dy });
+var repositionBoundText = (container, text) => computeBoundTextPosition(container, text);
+function moveUnit2(elements, unit, dx, dy) {
+  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
+  const ids = new Set(unit.ids);
+  for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
+  const out = /* @__PURE__ */ new Map();
+  for (const id14 of ids) {
+    const el = byId.get(id14);
+    if (el) out.set(id14, translate(el, dx, dy));
+  }
+  return out;
+}
+function replaceById(current8, changedMap, added = []) {
+  const next = current8.map((el) => changedMap.get(el.id) ?? el);
+  for (const el of added) next.push(el.index === void 0 ? { ...el, index: null } : el);
+  return next;
+}
+var randomId = () => `plx${Math.random().toString(36).slice(2, 12)}`;
+var LINE_HEIGHT4 = 1.25;
+function newElement(type, props = {}, { newId = randomId } = {}) {
+  const { x = 0, y = 0, width, height, ...rest } = props;
+  let w = width ?? 0;
+  let h = height ?? 0;
+  if ((type === "line" || type === "arrow" || type === "freedraw") && Array.isArray(rest.points) && rest.points.length) {
+    const xs = rest.points.map((p) => p[0]);
+    const ys = rest.points.map((p) => p[1]);
+    if (width === void 0) w = Math.max(...xs) - Math.min(...xs);
+    if (height === void 0) h = Math.max(...ys) - Math.min(...ys);
+  }
+  const el = baseElement(String(newId()), type, x, y, w, h);
+  switch (type) {
+    case "rectangle":
+    case "ellipse":
+    case "diamond":
+      el.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
+      break;
+    case "line":
+    case "arrow":
+      Object.assign(el, {
+        points: [[0, 0], [w, h]],
+        lastCommittedPoint: null,
+        startBinding: null,
+        endBinding: null,
+        startArrowhead: null,
+        endArrowhead: type === "arrow" ? "arrow" : null,
+        elbowed: false
+      });
+      break;
+    case "freedraw":
+      Object.assign(el, { points: [], pressures: [], simulatePressure: true, lastCommittedPoint: null });
+      break;
+    case "text":
+      Object.assign(el, {
+        strokeWidth: 1,
+        text: "",
+        originalText: "",
+        fontSize: 20,
+        fontFamily: 5,
+        textAlign: "left",
+        verticalAlign: "top",
+        containerId: null,
+        autoResize: true,
+        lineHeight: LINE_HEIGHT4
+      });
+      break;
+    default:
+      throw new Error(`Unsupported element type ${type}`);
+  }
+  Object.assign(el, rest);
+  if (type === "text" && props.originalText === void 0) el.originalText = el.text;
+  return el;
+}
+
+// src/model/agent-ops.js
+var MAX_OPS = 500;
+var MAX_READ = 2e3;
+var ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame"]);
+var UPDATE_FIELDS = Object.freeze([
+  "x",
+  "y",
+  "width",
+  "height",
+  "angle",
+  "text",
+  "strokeColor",
+  "backgroundColor",
+  "fillStyle",
+  "strokeWidth",
+  "strokeStyle",
+  "roughness",
+  "opacity",
+  "link",
+  "locked",
+  "frameId",
+  "groupIds",
+  "points"
+]);
+var ADD_FIELDS = /* @__PURE__ */ new Set([
+  "type",
+  "id",
+  "x",
+  "y",
+  "width",
+  "height",
+  "text",
+  "label",
+  "points",
+  "strokeColor",
+  "backgroundColor",
+  "fillStyle",
+  "strokeWidth",
+  "strokeStyle",
+  "roughness",
+  "opacity",
+  "link",
+  "frameId",
+  "groupIds",
+  "start",
+  "end",
+  "ref",
+  "fontSize",
+  "angle"
+]);
+var STYLE_DEFAULTS = Object.freeze({
+  strokeColor: "#1e1e1e",
+  backgroundColor: "transparent",
+  fillStyle: "solid",
+  strokeStyle: "solid",
+  strokeWidth: 2,
+  roughness: 1,
+  opacity: 100
+});
+var FILL_STYLES = /* @__PURE__ */ new Set(["hachure", "cross-hatch", "solid", "zigzag"]);
+var STROKE_STYLES = /* @__PURE__ */ new Set(["solid", "dashed", "dotted"]);
+var BINDABLE2 = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "text", "image", "embeddable"]);
+var LINE_HEIGHT5 = 1.25;
+var FONT_SIZE2 = 20;
+var LABEL_FONT2 = 16;
+var MAX_POINTS = 1e3;
+var MAX_TEXT = 1e4;
+var TAU = Math.PI * 2;
+var fin = (v) => typeof v === "number" && Number.isFinite(v);
+var r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+var isPlain2 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+var nonce4 = () => Math.floor(Math.random() * 2 ** 31);
+function fnv(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+function sceneRevision(elements) {
+  const parts = [];
+  for (const el of elements || []) if (el && el.id != null) parts.push(`${el.id}:${el.version || 0}:${el.isDeleted ? 1 : 0}`);
+  parts.sort();
+  return fnv(parts.join("|"));
+}
+var boundTextIndex = (elements) => {
+  const map = /* @__PURE__ */ new Map();
+  for (const el of elements || []) if (el && !el.isDeleted && el.type === "text" && el.containerId) map.set(el.containerId, el);
+  return map;
+};
+function summarizeElement(el, { labels = /* @__PURE__ */ new Map(), includeText = true } = {}) {
+  const out = { id: el.id, type: el.type, x: r1(el.x), y: r1(el.y), width: r1(el.width), height: r1(el.height) };
+  if (el.angle) out.angle = Math.round(el.angle * 1e4) / 1e4;
+  if (includeText && el.type === "text") out.text = String(el.originalText ?? el.text ?? "");
+  if (el.type === "text" && el.containerId) out.containerId = el.containerId;
+  if (el.type === "frame" && el.name) out.name = String(el.name);
+  const label = labels.get(el.id);
+  if (label) {
+    out.labelId = label.id;
+    if (includeText) out.label = String(label.originalText ?? label.text ?? "");
+  }
+  if (el.link) out.link = el.link;
+  const ref = el.customData?.plexus?.embed;
+  if (typeof ref === "string") out.ref = ref;
+  if (el.frameId) out.frameId = el.frameId;
+  if (Array.isArray(el.groupIds) && el.groupIds.length) out.groupIds = [...el.groupIds];
+  if (el.type === "arrow" || el.type === "line") {
+    if (el.startBinding?.elementId) out.start = el.startBinding.elementId;
+    if (el.endBinding?.elementId) out.end = el.endBinding.elementId;
+    out.points = Array.isArray(el.points) ? el.points.length : 0;
+  }
+  const skip = el.type === "frame" ? new Set(Object.keys(STYLE_DEFAULTS)) : el.type === "text" ? /* @__PURE__ */ new Set(["strokeWidth", "roughness", "fillStyle"]) : null;
+  for (const [key, value] of Object.entries(STYLE_DEFAULTS)) {
+    if (el[key] !== void 0 && el[key] !== value && !skip?.has(key)) out[key] = el[key];
+  }
+  if (el.locked) out.locked = true;
+  return out;
+}
+var boundsOf2 = (elements) => {
+  const b = commonBounds(elements);
+  return b ? { x: r1(b[0]), y: r1(b[1]), width: r1(b[2] - b[0]), height: r1(b[3] - b[1]) } : null;
+};
+function summarizeScene(elements, { only = null, includeText = true, max = MAX_READ } = {}) {
+  const labels = boundTextIndex(elements);
+  const live5 = (elements || []).filter((el) => el && !el.isDeleted && (!only || only.has(el.id)));
+  const slice = live5.slice(0, max);
+  return {
+    elements: slice.map((el) => summarizeElement(el, { labels, includeText })),
+    total: live5.length,
+    truncated: live5.length > slice.length,
+    bounds: boundsOf2(live5)
+  };
+}
+function textSize(text, fontSize, measure3) {
+  const lines = String(text).split("\n");
+  let width = 0;
+  for (const line of lines) {
+    let w;
+    try {
+      w = measure3?.(line, fontSize);
+    } catch {
+      w = void 0;
+    }
+    width = Math.max(width, fin(w) ? w : line.length * fontSize * 0.6);
+  }
+  return { width: Math.ceil(width), height: lines.length * fontSize * LINE_HEIGHT5 };
+}
+function normalizePoints(points) {
+  const [x0, y0] = points[0];
+  const rel = points.map(([px, py]) => [px - x0, py - y0]);
+  const xs = rel.map((p) => p[0]);
+  const ys = rel.map((p) => p[1]);
+  return { dx: x0, dy: y0, points: rel, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+function checkField(key, value) {
+  switch (key) {
+    case "x":
+    case "y":
+    case "angle":
+      return fin(value) ? null : `${key} must be a finite number`;
+    case "width":
+    case "height":
+      return fin(value) && value >= 0 ? null : `${key} must be a finite number >= 0`;
+    case "strokeWidth":
+      return fin(value) && value > 0 && value <= 100 ? null : "strokeWidth must be a finite number between 0 and 100";
+    case "roughness":
+      return fin(value) && value >= 0 && value <= 2 ? null : "roughness must be 0, 1 or 2";
+    case "opacity":
+      return fin(value) && value >= 0 && value <= 100 ? null : "opacity must be 0 to 100";
+    case "fontSize":
+      return fin(value) && value >= 4 && value <= 400 ? null : "fontSize must be 4 to 400";
+    case "strokeColor":
+    case "backgroundColor":
+      return typeof value === "string" && value.length > 0 && value.length <= 64 ? null : `${key} must be a colour string`;
+    case "fillStyle":
+      return FILL_STYLES.has(value) ? null : `fillStyle must be one of ${[...FILL_STYLES].join(", ")}`;
+    case "strokeStyle":
+      return STROKE_STYLES.has(value) ? null : `strokeStyle must be one of ${[...STROKE_STYLES].join(", ")}`;
+    case "text":
+    case "label":
+      return typeof value === "string" && value.length <= MAX_TEXT ? null : `${key} must be a string of at most ${MAX_TEXT} characters`;
+    case "link":
+      return value === null || typeof value === "string" && value.length <= 2e3 ? null : "link must be a string or null";
+    case "locked":
+      return typeof value === "boolean" ? null : "locked must be true or false";
+    case "groupIds":
+      return Array.isArray(value) && value.length <= 20 && value.every((g) => typeof g === "string" && g.length > 0 && g.length <= 80) ? null : "groupIds must be a list of strings";
+    case "points":
+      if (!Array.isArray(value) || value.length < 2 || value.length > MAX_POINTS) return `points must hold 2 to ${MAX_POINTS} [x, y] pairs`;
+      return value.every((p) => Array.isArray(p) && p.length === 2 && fin(p[0]) && fin(p[1])) ? null : "points must be finite [x, y] pairs";
+    default:
+      return null;
+  }
+}
+var describe = (op) => isPlain2(op) && typeof op.op === "string" ? op.op : "?";
+function planOps(elements, ops, { newId, measure: measure3 } = {}) {
+  const errors = [];
+  if (!Array.isArray(ops) || !ops.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: "ops must be a non-empty list" }] };
+  if (ops.length > MAX_OPS) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: `At most ${MAX_OPS} ops per call` }] };
+  const makeId = typeof newId === "function" ? newId : () => `plx${Math.random().toString(36).slice(2, 12)}`;
+  const source = Array.isArray(elements) ? elements : [];
+  const work = /* @__PURE__ */ new Map();
+  const order = [];
+  for (const el of source) if (el && el.id != null && !work.has(el.id)) {
+    work.set(el.id, el);
+    order.push(el.id);
+  }
+  const original = new Map(work);
+  const touched = /* @__PURE__ */ new Set();
+  const createdIds = /* @__PURE__ */ new Set();
+  const deletedIds = /* @__PURE__ */ new Set();
+  const moved = /* @__PURE__ */ new Set();
+  const clientIds = /* @__PURE__ */ new Map();
+  const created = [];
+  let selection = null;
+  const get = (id14) => {
+    const el = work.get(id14);
+    return el && !el.isDeleted ? el : null;
+  };
+  const resolve = (ref) => typeof ref === "string" ? clientIds.get(ref) ?? ref : null;
+  const put = (el) => {
+    work.set(el.id, el);
+    touched.add(el.id);
+  };
+  const edit = (id14, patch) => {
+    const el = work.get(id14);
+    put({ ...el, ...patch });
+    return work.get(id14);
+  };
+  const labelOf = (id14) => {
+    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id14) return el;
+    return null;
+  };
+  const addBound = (targetId, entry) => {
+    const t = work.get(targetId);
+    const list2 = (t.boundElements || []).filter((b) => b.id !== entry.id);
+    edit(targetId, { boundElements: [...list2, entry] });
+  };
+  const dropBound = (targetId, id14) => {
+    const t = work.get(targetId);
+    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id14)) return;
+    const list2 = t.boundElements.filter((b) => b.id !== id14);
+    edit(targetId, { boundElements: list2.length ? list2 : null });
+  };
+  const placeLabel = (owner) => {
+    const label = labelOf(owner.id);
+    if (!label) return;
+    const pos = owner.type === "arrow" ? arrowLabelRect(owner, label.width, label.height) : computeBoundTextPosition(owner, label);
+    if (fin(pos.x) && fin(pos.y)) edit(label.id, { x: pos.x, y: pos.y });
+  };
+  const frameFor = (ref, fail2) => {
+    if (ref === null) return null;
+    const id14 = resolve(ref);
+    const f = id14 && get(id14);
+    if (!f || f.type !== "frame") {
+      fail2(`frameId ${ref} is not a frame in this drawing`);
+      return void 0;
+    }
+    return f.id;
+  };
+  const doAdd = (spec, fail2) => {
+    if (!isPlain2(spec)) return fail2("add needs an element object");
+    for (const key of Object.keys(spec)) if (!ADD_FIELDS.has(key)) return fail2(`Unknown field ${key}`);
+    const type = spec.type;
+    if (!ADD_TYPES.includes(type)) return fail2(`type must be one of ${ADD_TYPES.join(", ")}`);
+    for (const [key, value] of Object.entries(spec)) {
+      if (key === "type" || key === "id" || key === "start" || key === "end" || key === "ref" || key === "frameId") continue;
+      const problem = checkField(key, value);
+      if (problem) return fail2(problem);
+    }
+    if (!fin(spec.x) || !fin(spec.y)) return fail2("x and y are required finite numbers");
+    if (spec.id !== void 0 && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail2("id must be a short string");
+    if (spec.id !== void 0 && (clientIds.has(spec.id) || work.has(spec.id))) return fail2(`id ${spec.id} is already used`);
+    if ((spec.start !== void 0 || spec.end !== void 0) && type !== "arrow") return fail2("start and end are for arrows only");
+    if (spec.points !== void 0 && type !== "line" && type !== "arrow") return fail2("points are for lines and arrows only");
+    if (spec.text !== void 0 && type !== "text") return fail2("text is for text elements; use label for a shape");
+    if (spec.ref !== void 0 && type !== "rectangle") return fail2("ref is for rectangles only");
+    if (spec.fontSize !== void 0 && type !== "text") return fail2("fontSize is for text elements only");
+    let frameId2 = null;
+    if (spec.frameId !== void 0) {
+      frameId2 = frameFor(spec.frameId, fail2);
+      if (frameId2 === void 0) return;
+      if (type === "frame" && frameId2) return fail2("A frame cannot sit in a frame");
+    }
+    let embed = null;
+    if (spec.ref !== void 0) {
+      embed = parseEmbedRef(spec.ref);
+      if (!embed) return fail2("ref must be ((uid)), [[Page]] or a block uid");
+    }
+    const style = {};
+    for (const key of ["strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity"]) {
+      if (spec[key] !== void 0) style[key] = spec[key];
+    }
+    const common = { ...type === "text" || type === "frame" ? {} : { strokeWidth: 2, roughness: 1 }, ...style, frameId: frameId2, groupIds: spec.groupIds ? [...spec.groupIds] : [] };
+    if (spec.link !== void 0) common.link = spec.link;
+    if (spec.angle !== void 0) common.angle = (spec.angle % TAU + TAU) % TAU;
+    const label = typeof spec.label === "string" && spec.label !== "" ? spec.label : null;
+    let el;
+    let labelEl = null;
+    if (type === "text") {
+      if (typeof spec.text !== "string" || !spec.text.trim()) return fail2("text elements need text");
+      if (spec.width !== void 0 || spec.height !== void 0) return fail2("text sizes itself; leave out width and height");
+      const fontSize = spec.fontSize ?? FONT_SIZE2;
+      const size = textSize(spec.text, fontSize, measure3);
+      el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common }, { newId: makeId });
+    } else if (type === "frame") {
+      const w = spec.width ?? 400;
+      const h = spec.height ?? 300;
+      if (!(w > 0) || !(h > 0)) return fail2("a frame needs a width and height above 0");
+      el = { ...baseElement(String(makeId()), "frame", spec.x, spec.y, w, h), strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...common, frameId: null, name: label };
+    } else if (type === "line" || type === "arrow") {
+      if (spec.width !== void 0 && spec.points !== void 0) return fail2("give points or width and height, not both");
+      const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
+      if (spec.points === void 0 && checkField("points", raw)) return fail2("width and height must be finite");
+      const p = normalizePoints(raw);
+      el = newElement(type, { x: spec.x + p.dx, y: spec.y + p.dy, ...common }, { newId: makeId });
+      Object.assign(el, { points: p.points, width: p.width, height: p.height });
+      if (type === "line") el.endArrowhead = null;
+    } else {
+      let w = spec.width;
+      let h = spec.height;
+      if (label && (w === void 0 || h === void 0)) {
+        const size = textSize(label, LABEL_FONT2, measure3);
+        const scale = type === "diamond" ? 2 : type === "ellipse" ? 1.42 : 1;
+        if (w === void 0) w = Math.max(80, (size.width + 40) * scale);
+        if (h === void 0) h = Math.max(50, (size.height + 30) * scale);
+      }
+      el = newElement(type, { x: spec.x, y: spec.y, width: w ?? 160, height: h ?? 80, ...embed ? { strokeStyle: "dashed" } : {}, ...common }, { newId: makeId });
+      if (embed) {
+        el.customData = { plexus: { embed: embed.ref } };
+        if (spec.link === void 0) el.link = embed.ref;
+      }
+    }
+    if (work.has(el.id)) return fail2(`Generated id ${el.id} is already in use`);
+    put(el);
+    order.push(el.id);
+    createdIds.add(el.id);
+    if (spec.id !== void 0) clientIds.set(spec.id, el.id);
+    if (type === "arrow") {
+      for (const end of ["start", "end"]) {
+        if (spec[end] === void 0) continue;
+        const targetId = resolve(spec[end]);
+        const target = targetId && get(targetId);
+        if (!target) return fail2(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE2.has(target.type) || target.containerId) return fail2(`Cannot bind an arrow to ${target.type === "text" ? "a label" : target.type}`);
+        edit(el.id, { [`${end}Binding`]: { elementId: target.id, focus: 0, gap: 4 } });
+        addBound(target.id, { id: el.id, type: "arrow" });
+      }
+      const cur = work.get(el.id);
+      if (cur.startBinding && cur.endBinding) {
+        if (cur.startBinding.elementId === cur.endBinding.elementId) return fail2("start and end must be different elements");
+        if (spec.points === void 0 && cur.points.length === 2) {
+          const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
+          if (patch) edit(el.id, patch);
+        }
+      }
+    }
+    if (label && type !== "text" && type !== "frame" && type !== "line") {
+      const owner = work.get(el.id);
+      const size = textSize(label, LABEL_FONT2, measure3);
+      labelEl = newElement("text", {
+        x: 0,
+        y: 0,
+        ...size,
+        text: label,
+        originalText: label,
+        fontSize: LABEL_FONT2,
+        textAlign: "center",
+        verticalAlign: "middle",
+        containerId: owner.id,
+        groupIds: [...owner.groupIds],
+        frameId: owner.frameId,
+        strokeColor: owner.strokeColor
+      }, { newId: makeId });
+      if (work.has(labelEl.id)) return fail2(`Generated id ${labelEl.id} is already in use`);
+      put(labelEl);
+      order.push(labelEl.id);
+      createdIds.add(labelEl.id);
+      addBound(owner.id, { id: labelEl.id, type: "text" });
+      placeLabel(work.get(owner.id));
+    } else if (label && type === "line") {
+      return fail2("lines cannot hold a label; use an arrow");
+    }
+    created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: el.id, ...labelEl ? { labelId: labelEl.id } : {} });
+  };
+  const doUpdate = (op, fail2) => {
+    const id14 = resolve(op.id);
+    const el = id14 && get(id14);
+    if (!el) return fail2(`No element ${op.id}`);
+    if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail2("set must be an object with at least one field");
+    const set = op.set;
+    for (const key of Object.keys(set)) if (!UPDATE_FIELDS.includes(key)) return fail2(`Field ${key} cannot be updated`);
+    for (const [key, value] of Object.entries(set)) {
+      if (key === "frameId") continue;
+      const problem = checkField(key, value);
+      if (problem) return fail2(problem);
+    }
+    if (el.locked && set.locked !== false) return fail2(`Element ${op.id} is locked; set locked to false first`);
+    const linear = el.type === "line" || el.type === "arrow";
+    if (set.text !== void 0 && el.type !== "text") return fail2("text is for text elements; update the label by its labelId");
+    if (set.points !== void 0 && !linear) return fail2("points are for lines and arrows only");
+    if (linear && (set.width !== void 0 || set.height !== void 0)) return fail2("resize a line or arrow through points");
+    if (el.type === "text" && (set.width !== void 0 || set.height !== void 0)) return fail2("text sizes itself; leave out width and height");
+    if (el.type === "text" && el.containerId && (set.x !== void 0 || set.y !== void 0)) return fail2("a label follows its container; move the container");
+    if (el.type === "frame" && set.frameId) return fail2("A frame cannot sit in a frame");
+    const patch = {};
+    for (const key of ["x", "y", "width", "height", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "locked"]) {
+      if (set[key] !== void 0) patch[key] = set[key];
+    }
+    if (set.angle !== void 0) patch.angle = (set.angle % TAU + TAU) % TAU;
+    if (set.groupIds !== void 0) patch.groupIds = [...set.groupIds];
+    if (set.frameId !== void 0) {
+      const frameId2 = frameFor(set.frameId, fail2);
+      if (frameId2 === void 0) return;
+      patch.frameId = frameId2;
+    }
+    if (set.points !== void 0) {
+      const p = normalizePoints(set.points);
+      Object.assign(patch, { x: (set.x ?? el.x) + p.dx, y: (set.y ?? el.y) + p.dy, points: p.points, width: p.width, height: p.height });
+    }
+    if (set.text !== void 0) {
+      if (!el.containerId && !set.text.trim()) return fail2("text cannot be empty; delete the element instead");
+      const size = textSize(set.text, el.fontSize || FONT_SIZE2, measure3);
+      Object.assign(patch, { text: set.text, originalText: set.text, ...size });
+    }
+    const next2 = edit(el.id, patch);
+    if (["x", "y", "width", "height", "angle"].some((k) => set[k] !== void 0)) moved.add(el.id);
+    if (set.text !== void 0 && el.containerId) {
+      const owner = get(el.containerId);
+      if (owner) placeLabel(owner);
+    }
+    if (next2.type !== "text") {
+      const label = labelOf(next2.id);
+      if (label) {
+        const follow = {};
+        if (set.frameId !== void 0) follow.frameId = next2.frameId;
+        if (set.groupIds !== void 0) follow.groupIds = [...next2.groupIds];
+        if (set.angle !== void 0) follow.angle = next2.angle;
+        if (set.locked !== void 0) follow.locked = next2.locked;
+        if (Object.keys(follow).length) edit(label.id, follow);
+        placeLabel(work.get(next2.id));
+      }
+    }
+  };
+  const doDelete = (op, fail2) => {
+    const id14 = resolve(op.id);
+    const el = id14 && get(id14);
+    if (!el) return fail2(`No element ${op.id}`);
+    if (el.locked) return fail2(`Element ${op.id} is locked; set locked to false first`);
+    const doomed = [el.id];
+    const label = el.type !== "text" ? labelOf(el.id) : null;
+    if (label) doomed.push(label.id);
+    for (const gone of doomed) {
+      edit(gone, { isDeleted: true });
+      deletedIds.add(gone);
+    }
+    if (el.type === "text" && el.containerId) dropBound(el.containerId, el.id);
+    if (el.type === "arrow") {
+      for (const b of [el.startBinding, el.endBinding]) if (b?.elementId) dropBound(b.elementId, el.id);
+    }
+    for (const other of [...work.values()]) {
+      if (other.isDeleted) continue;
+      if ((other.type === "arrow" || other.type === "line") && (other.startBinding?.elementId === el.id || other.endBinding?.elementId === el.id)) {
+        edit(other.id, {
+          startBinding: other.startBinding?.elementId === el.id ? null : other.startBinding,
+          endBinding: other.endBinding?.elementId === el.id ? null : other.endBinding
+        });
+      }
+      if (el.type === "frame" && other.frameId === el.id) edit(other.id, { frameId: null });
+    }
+  };
+  const doMove = (op, fail2) => {
+    const id14 = resolve(op.id);
+    const el = id14 && get(id14);
+    if (!el) return fail2(`No element ${op.id}`);
+    if (!fin(op.dx) || !fin(op.dy)) return fail2("dx and dy must be finite numbers");
+    if (el.locked) return fail2(`Element ${op.id} is locked; set locked to false first`);
+    if (el.type === "text" && el.containerId) return fail2("a label follows its container; move the container");
+    const ids = /* @__PURE__ */ new Set([el.id]);
+    if (el.type === "frame") {
+      for (const other of work.values()) if (!other.isDeleted && other.frameId === el.id) ids.add(other.id);
+    }
+    for (const other of work.values()) if (!other.isDeleted && other.type === "text" && other.containerId && ids.has(other.containerId)) ids.add(other.id);
+    for (const mid of ids) {
+      const cur = work.get(mid);
+      edit(mid, { x: cur.x + op.dx, y: cur.y + op.dy });
+      moved.add(mid);
+    }
+  };
+  const doSelect = (op, fail2) => {
+    if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail2("ids must be a list");
+    const out = [];
+    for (const ref of op.ids) {
+      const id14 = resolve(ref);
+      if (!id14 || !get(id14)) return fail2(`No element ${ref}`);
+      out.push(id14);
+    }
+    selection = out;
+  };
+  ops.forEach((op, index) => {
+    const before = errors.length;
+    const fail2 = (error) => {
+      errors.push({ index, op: describe(op), error });
+    };
+    if (!isPlain2(op)) return fail2("each op must be an object");
+    try {
+      switch (op.op) {
+        case "add":
+          doAdd(op.element, fail2);
+          break;
+        case "update":
+          doUpdate(op, fail2);
+          break;
+        case "delete":
+          doDelete(op, fail2);
+          break;
+        case "move":
+          doMove(op, fail2);
+          break;
+        case "select":
+          doSelect(op, fail2);
+          break;
+        default:
+          fail2("op must be add, update, delete, move or select");
+      }
+    } catch (error) {
+      if (errors.length === before) fail2(String(error?.message || error));
+    }
+  });
+  if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
+  for (const el of [...work.values()]) {
+    if (el.isDeleted || el.type !== "arrow" || el.points?.length !== 2 || !el.startBinding || !el.endBinding) continue;
+    if (!moved.has(el.startBinding.elementId) && !moved.has(el.endBinding.elementId)) continue;
+    if (el.locked) continue;
+    const a = get(el.startBinding.elementId);
+    const b = get(el.endBinding.elementId);
+    if (!a || !b) continue;
+    const patch = routeArrow(el, a, b);
+    if (!patch) continue;
+    edit(el.id, patch);
+    placeLabel(work.get(el.id));
+  }
+  const now = Date.now();
+  const next = order.map((id14) => {
+    const el = work.get(id14);
+    if (!touched.has(id14) || createdIds.has(id14)) return el;
+    const old = original.get(id14);
+    return { ...el, version: (old.version || 0) + 1, versionNonce: nonce4(), updated: now };
+  });
+  const updated = [...touched].filter((id14) => !createdIds.has(id14) && !deletedIds.has(id14));
+  const deleted = [...deletedIds].filter((id14) => !createdIds.has(id14));
+  return { next, created, updated, deleted, selection, errors: [] };
+}
+var MAX_SELECTION = 500;
+function selectionPacket({ elements, selectedIds, drawingUid = null, pageTitle = null, includeText = true } = {}) {
+  const live5 = (elements || []).filter((el) => el && !el.isDeleted);
+  const wanted = new Set(selectedIds || []);
+  for (const el of live5) if (el.type === "text" && el.containerId && wanted.has(el.containerId)) wanted.add(el.id);
+  const summary = summarizeScene(elements, { only: wanted, includeText, max: MAX_SELECTION });
+  return {
+    drawingUid,
+    pageTitle,
+    revision: sceneRevision(elements),
+    count: summary.total,
+    truncated: summary.truncated,
+    bounds: summary.bounds,
+    selection: summary.elements
+  };
+}
+
+// src/agent-tools.js
+var RECEIPT_CAP = 50;
+var REQUEST_ID = /^[A-Za-z0-9_.-]{1,80}$/;
+var LIST_CAP = 200;
+var PNG_CHARS_CAP = 4e6;
+var SVG_CHARS_CAP = 1e6;
+var DRAWINGS_QUERY = `[:find ?u ?pu ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :block/uid ?pu] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`;
+var clean = (v) => typeof v === "string" ? v.trim() : "";
+var clamp = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback;
+function toBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return globalThis.btoa(bin);
+}
+function createAgentTools({ host, publicApi, api, scenes, guard: guard2, native, now = () => Date.now(), rnd: rnd6 = Math.random } = {}) {
+  const receipts = /* @__PURE__ */ new Map();
+  let counter = 0;
+  const part = () => Math.floor(rnd6() * 36 ** 8).toString(36).padStart(8, "0");
+  const newId = () => `plx${part()}${(++counter).toString(36)}`;
+  const openEditor = () => {
+    try {
+      const app = scenes?.activeApp?.();
+      const uid = scenes?.activeUid?.();
+      return app && uid ? { app, uid } : null;
+    } catch {
+      return null;
+    }
+  };
+  const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
+  const selectedOf = (app) => {
+    try {
+      return native?.selectedElementIds?.(app) ?? [];
+    } catch {
+      return [];
+    }
+  };
+  const pageTitleOf = (uid) => {
+    try {
+      return host?.blockInfo?.(uid)?.pageTitle ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const liveTarget = (uid) => {
+    const ed = openEditor();
+    const want = clean(uid);
+    if (!ed) return { error: want ? `Drawing ${want} is not open; open it full-screen first` : "No drawing is open; pass uid or open one full-screen" };
+    if (want && want !== ed.uid) return { error: `Drawing ${want} is not open (${ed.uid} is); open it full-screen first` };
+    return ed;
+  };
+  const sceneOf = (uid) => {
+    const ed = openEditor();
+    const want = clean(uid) || ed?.uid;
+    if (!want) return { error: "No drawing is open; pass uid" };
+    if (ed && ed.uid === want) return { uid: want, open: true, app: ed.app, elements: all(ed.app) };
+    let drawing = null;
+    try {
+      drawing = host?.drawing?.(want) ?? null;
+    } catch {
+      drawing = null;
+    }
+    if (!drawing || !Array.isArray(drawing.elements)) return { error: `Block ${want} is not a drawing with a saved scene` };
+    return { uid: want, open: false, app: null, elements: drawing.elements };
+  };
+  const listDrawings = {
+    name: "px_list_drawings",
+    readOnly: true,
+    description: "List Excalidraw drawing blocks in the graph (newest edit first) or on one page, with page title and edit time.",
+    parameters: {
+      type: "object",
+      properties: {
+        page: { type: "string", description: "Optional page title or page uid to scope the list (element counts are given then)." },
+        limit: { type: "integer", minimum: 1, maximum: LIST_CAP, description: "Max drawings (default 50, max 200)." }
+      },
+      additionalProperties: false
+    },
+    execute({ page, limit } = {}) {
+      const cap = clamp(limit, 1, LIST_CAP, 50);
+      const want = clean(page);
+      if (want) {
+        let pageUid = null;
+        try {
+          pageUid = host?.pageUidByTitle?.(want) ?? null;
+        } catch {
+          pageUid = null;
+        }
+        let title = pageUid ? want : null;
+        if (!pageUid) {
+          try {
+            title = host?.pageTitleOf?.(want) ?? null;
+          } catch {
+            title = null;
+          }
+          if (title) pageUid = want;
+        }
+        if (!pageUid) return { ok: false, error: `No page ${want}` };
+        let uids = [];
+        try {
+          uids = host?.drawingsOn?.(pageUid) ?? [];
+        } catch {
+          uids = [];
+        }
+        const drawings2 = uids.slice(0, cap).map((uid) => {
+          let count;
+          let updated;
+          try {
+            const d = host?.drawing?.(uid);
+            if (Array.isArray(d?.elements)) count = d.elements.filter((el) => el && !el.isDeleted).length;
+            updated = d?.editTime || void 0;
+          } catch {
+          }
+          return { uid, pageTitle: title, pageUid, ...count !== void 0 ? { elementCount: count } : {}, ...updated ? { updated } : {} };
+        });
+        return { ok: true, drawings: drawings2, count: drawings2.length, truncated: uids.length > drawings2.length };
+      }
+      let rows = [];
+      try {
+        rows = api?.data?.q?.(DRAWINGS_QUERY) ?? [];
+      } catch (error) {
+        return { ok: false, error: `Query failed: ${String(error?.message || error)}` };
+      }
+      const sorted = [...rows].sort((a, b) => (Number(b[3]) || 0) - (Number(a[3]) || 0) || String(a[0]).localeCompare(String(b[0])));
+      const drawings = sorted.slice(0, cap).map((r) => ({ uid: r[0], pageTitle: r[2] ?? null, pageUid: r[1] ?? null, ...Number(r[3]) ? { updated: Number(r[3]) } : {} }));
+      return { ok: true, drawings, count: drawings.length, totalCount: sorted.length, truncated: sorted.length > drawings.length };
+    }
+  };
+  const readScene = {
+    name: "px_read_scene",
+    readOnly: true,
+    description: "Read a drawing's elements in compact form (id, type, geometry, text, label, links, bindings, non-default style) plus its revision.",
+    parameters: {
+      type: "object",
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen. A closed drawing is read from its saved scene." },
+        selectionOnly: { type: "boolean", description: "Only the selected elements and their labels (open drawing only)." },
+        includeText: { type: "boolean", description: "Include text and labels (default true)." }
+      },
+      additionalProperties: false
+    },
+    execute({ uid, selectionOnly = false, includeText = true } = {}) {
+      const s = sceneOf(uid);
+      if (s.error) return { ok: false, error: s.error };
+      if (selectionOnly && !s.open) return { ok: false, error: "selectionOnly needs the drawing open full-screen" };
+      const text = includeText !== false;
+      if (selectionOnly) {
+        const packet = selectionPacket({ elements: s.elements, selectedIds: selectedOf(s.app), drawingUid: s.uid, includeText: text });
+        return { ok: true, uid: s.uid, revision: packet.revision, open: true, elements: packet.selection, count: packet.count, truncated: packet.truncated };
+      }
+      const summary = summarizeScene(s.elements, { includeText: text });
+      return { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open, elements: summary.elements, count: summary.total, truncated: summary.truncated };
+    }
+  };
+  const revision = {
+    name: "px_revision",
+    readOnly: true,
+    description: "Current revision (short hash) of a drawing, to check whether it changed since px_read_scene.",
+    parameters: {
+      type: "object",
+      properties: { uid: { type: "string", description: "Drawing block uid; default the open drawing." } },
+      additionalProperties: false
+    },
+    execute({ uid } = {}) {
+      const s = sceneOf(uid);
+      if (s.error) return { ok: false, error: s.error };
+      return { ok: true, uid: s.uid, open: s.open, revision: sceneRevision(s.elements), count: s.elements.filter((el) => el && !el.isDeleted).length };
+    }
+  };
+  const apply = {
+    name: "px_apply",
+    readOnly: false,
+    description: "Change the open drawing in one undo step: add, update, delete, move or select elements. Needs expectedRevision from px_read_scene and a unique requestId.",
+    parameters: {
+      type: "object",
+      required: ["expectedRevision", "requestId", "ops"],
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; must be the drawing open full-screen." },
+        expectedRevision: { type: "string", description: "Revision from px_read_scene or px_revision; a mismatch writes nothing." },
+        requestId: { type: "string", description: "1-80 chars [A-Za-z0-9_.-]; a repeat returns the first receipt without writing again." },
+        ops: {
+          type: "array",
+          maxItems: MAX_OPS,
+          description: "{op:'add',element:{type,x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}.",
+          items: { type: "object" }
+        }
+      },
+      additionalProperties: false
+    },
+    execute({ uid, expectedRevision, requestId, ops } = {}) {
+      if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return { ok: false, error: "requestId must be 1-80 characters of letters, digits, _ . -" };
+      const fingerprint = JSON.stringify({ uid: clean(uid) || null, ops: ops ?? null });
+      const prior = receipts.get(requestId);
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) return { ok: false, error: "requestId was already used for different ops; use a new requestId" };
+        return { ...structuredClone(prior.result), replayed: true };
+      }
+      const ed = liveTarget(uid);
+      if (ed.error) return { ok: false, error: "not-open", message: `${ed.error}. px_apply never writes a closed drawing.` };
+      const current8 = all(ed.app);
+      const rev = sceneRevision(current8);
+      if (typeof expectedRevision !== "string" || expectedRevision !== rev) return { ok: false, error: "stale", revision: rev, message: "The drawing changed; read it again and resend with the new revision." };
+      const plan = planOps(current8, ops, { newId, measure: scenes?.measure });
+      if (plan.errors.length) return { ok: false, error: "invalid", errors: plan.errors, revision: rev, message: "Nothing was written." };
+      const select = plan.selection ?? (plan.created.length ? plan.created.map((c) => c.id) : null);
+      try {
+        scenes?.beforeBulk?.(ed.app, ed.uid, "before Agent apply");
+      } catch {
+      }
+      let written = false;
+      try {
+        written = !!guard2?.guardedWrite?.(ed.app, {
+          drawingUid: ed.uid,
+          label: "Agent apply",
+          captureUpdate: "IMMEDIATELY",
+          next: plan.next,
+          ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id14) => [id14, true])), selectedGroupIds: {} } } : {}
+        });
+      } catch (error) {
+        return { ok: false, error: "write-failed", message: String(error?.message || error), revision: rev };
+      }
+      if (!written) return { ok: false, error: "refused", revision: rev, message: "The write guard refused a change that would remove most of the drawing. Nothing was written." };
+      const result = {
+        ok: true,
+        uid: ed.uid,
+        revision: sceneRevision(all(ed.app)),
+        created: plan.created,
+        updated: plan.updated,
+        deleted: plan.deleted,
+        receipt: { requestId, at: now(), counts: { created: plan.created.length, updated: plan.updated.length, deleted: plan.deleted.length } }
+      };
+      receipts.set(requestId, { fingerprint, result: structuredClone(result) });
+      while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
+      return result;
+    }
+  };
+  const getSelection = {
+    name: "px_get_selection",
+    readOnly: true,
+    description: "The selected elements of the open drawing (with their labels) in px_read_scene form, their bounds and the revision.",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+    execute() {
+      const ed = liveTarget("");
+      if (ed.error) return { ok: false, error: ed.error };
+      const packet = selectionPacket({ elements: all(ed.app), selectedIds: selectedOf(ed.app), drawingUid: ed.uid, pageTitle: pageTitleOf(ed.uid) });
+      return { ok: true, ...packet };
+    }
+  };
+  const listCommands = {
+    name: "px_list_commands",
+    readOnly: true,
+    description: "List Plexus commands (id, label, group) that px_run_command can run.",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+    execute() {
+      let commands14 = [];
+      try {
+        commands14 = publicApi?.commands?.() ?? [];
+      } catch {
+        commands14 = [];
+      }
+      return { ok: true, commands: commands14, count: commands14.length };
+    }
+  };
+  const runCommand = {
+    name: "px_run_command",
+    readOnly: false,
+    description: "Run one Plexus command by id. answers fills its prompts in order (an object per form, an id or index per pick).",
+    parameters: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", minLength: 1, description: "Command id from px_list_commands." },
+        answers: { type: "array", description: "Optional answers for the command's prompts, in order.", items: {} }
+      },
+      additionalProperties: false
+    },
+    async execute({ id: id14, answers } = {}) {
+      const want = clean(id14);
+      if (!want) return { ok: false, error: "id is required" };
+      if (!publicApi?.run) return { ok: false, error: "Commands are unavailable" };
+      return publicApi.run(want, Array.isArray(answers) ? { answers } : {});
+    }
+  };
+  const exportImage = {
+    name: "px_export_image",
+    readOnly: true,
+    description: "Export a drawing as PNG (saved scene, data URL) or SVG (open drawing, optionally the selection only) to check a result.",
+    parameters: {
+      type: "object",
+      required: ["format"],
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the open drawing." },
+        format: { type: "string", enum: ["png", "svg"] },
+        selectionOnly: { type: "boolean", description: "SVG of the selected elements only (open drawing)." },
+        maxWidth: { type: "integer", minimum: 64, maximum: 2e3, description: "PNG width cap in pixels (default 800)." }
+      },
+      additionalProperties: false
+    },
+    async execute({ uid, format, selectionOnly = false, maxWidth } = {}) {
+      if (format !== "png" && format !== "svg") return { ok: false, error: "format must be png or svg" };
+      if (format === "png") {
+        if (selectionOnly) return { ok: false, error: "selectionOnly needs format svg" };
+        const target = clean(uid) || openEditor()?.uid;
+        if (!target) return { ok: false, error: "No drawing is open; pass uid" };
+        const width = clamp(maxWidth, 64, 2e3, 800);
+        let blob = null;
+        try {
+          blob = await publicApi?.thumbnail?.(target, { maxWidth: width, render: true });
+        } catch {
+          blob = null;
+        }
+        if (!blob || typeof blob.arrayBuffer !== "function") return { ok: false, error: `Could not render drawing ${target}` };
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const dataUrl = `data:image/png;base64,${toBase64(bytes)}`;
+        if (dataUrl.length > PNG_CHARS_CAP) return { ok: false, error: "The image is too large; lower maxWidth" };
+        return { ok: true, uid: target, format: "png", mimeType: "image/png", bytes: bytes.length, maxWidth: width, dataUrl, source: "saved" };
+      }
+      const ed = liveTarget(uid);
+      if (ed.error) return { ok: false, error: `${ed.error}. SVG export needs the open drawing.` };
+      const scene = publicApi?.scene?.(ed.uid);
+      if (!scene?.exportSvg) return { ok: false, error: "The drawing is not ready" };
+      let ids;
+      if (selectionOnly) {
+        ids = selectedOf(ed.app);
+        if (!ids.length) return { ok: false, error: "Nothing is selected" };
+      }
+      let svg;
+      try {
+        svg = await scene.exportSvg(ids);
+      } catch (error) {
+        return { ok: false, error: `Export failed: ${String(error?.message || error)}` };
+      }
+      if (typeof svg !== "string" || !svg) return { ok: false, error: "Export returned nothing" };
+      if (svg.length > SVG_CHARS_CAP) return { ok: false, error: "The SVG is too large; export a selection" };
+      return { ok: true, uid: ed.uid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(all(ed.app)), source: "live" };
+    }
+  };
+  return [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage];
+}
+
 // src/extension-tools.js
 var EXTENSION_TOOLS_KEY = "roam-plexus";
 function clampLimit(raw, fallback = 50, max = 200) {
   if (!Number.isInteger(raw)) return fallback;
   return Math.max(1, Math.min(max, raw));
 }
-function createPlexusExtensionTools({ host, publicApi, api, version = "0.34.0" } = {}) {
+function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native, version = "0.34.0" } = {}) {
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard: guard2, native });
   return {
     name: "Plexus",
     version,
-    description: "Read-only inspection of Plexus Excalidraw drawing regions embedded in Roam: region crops, captions, drawing links and backlinks.",
+    description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, the selection, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus turns part of a native {{[[excalidraw]]}} drawing into a region block, a {{[[plexus-region]]: k=... d=...}} block with a caption, shown as a cropped image wherever it is referenced. This is not Plexus Diagram and its whiteboards. Call px_list_regions first, with drawing_uid to scope it to one drawing (default limit 50, max 200; check truncated). Then px_get_region with a region uid returns its kind (area, rect, group, frame, cframe, poly, imgrect, imgpoly), drawing uid, the element, group or frame ids it covers, padding, caption, and the uids of blocks that reference it. Neither tool returns the drawing's shapes or text, and both are read-only. Regions are made in the drawing editor with the Region button; do not hand-write {{[[plexus-region]]}} blocks.",
-    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption"],
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings. This is not Plexus Diagram. px_list_drawings finds drawings; px_read_scene returns compact elements and a revision (default the drawing open full-screen; a closed one is read from its saved scene). To change a drawing, open it full-screen, read it, then call px_apply with that expectedRevision and a new requestId; error stale means read again. Ops: add {type,x,y,label?,start?,end?}, update {id,set}, delete {id}, move {id,dx,dy}, select {ids}; edit a shape's label by its labelId. Verify with px_revision or px_export_image. px_get_selection returns what the user selected. px_list_commands and px_run_command run Plexus commands. A region is a {{[[plexus-region]]}} block showing a cropped part of a drawing: px_list_regions, then px_get_region. Never hand-write region blocks or drawing props.",
+    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
       "what regions does this drawing have",
       "which blocks reference this region",
-      "show the caption of this excalidraw region"
+      "show the caption of this excalidraw region",
+      "what is on the drawing I have open",
+      "add a box labelled Mixer to this drawing",
+      "make the selected shapes blue",
+      "export this drawing as an image"
     ],
     tools: [
       {
@@ -11107,7 +12714,8 @@ function createPlexusExtensionTools({ host, publicApi, api, version = "0.34.0" }
             backlinkCount: backlinkUids.length
           };
         }
-      }
+      },
+      ...agentTools
     ]
   };
 }
@@ -11170,8 +12778,8 @@ function resolveDrop({ plan, tree, dragged, point, layout: layout2 }) {
   const axis = (r) => horizontal ? { start: r.x, end: r.x + r.width } : { start: r.y, end: r.y + r.height };
   const pc = horizontal ? point.y : point.x;
   const pa = horizontal ? point.x : point.y;
-  for (const [parentUid, list] of kids2) {
-    const sibs = list.filter((v) => v.node.uid !== dragged && plan.info?.get?.(v.node.uid)?.mm?.pinned !== true);
+  for (const [parentUid, list2] of kids2) {
+    const sibs = list2.filter((v) => v.node.uid !== dragged && plan.info?.get?.(v.node.uid)?.mm?.pinned !== true);
     if (!sibs.length) continue;
     const rs = sibs.map((v) => ({ v, r: rectOf2(v.node.uid) }));
     if (rs.some((x) => !x.r)) continue;
@@ -11220,8 +12828,8 @@ var PALETTES = Object.freeze({
 var PAGE_RE2 = /\[\[([^\[\]\n]+)\]\]/;
 var BLOCK_RE = /\(\(([A-Za-z0-9_-]+)\)\)/g;
 var DRAWING_RE3 = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
-function paletteFill(id12, depth, branchIndex) {
-  const pal = PALETTES[id12];
+function paletteFill(id14, depth, branchIndex) {
+  const pal = PALETTES[id14];
   if (!pal) return null;
   if (depth === 0) return pal.root;
   const i = Number.isFinite(branchIndex) ? branchIndex : 0;
@@ -11302,7 +12910,7 @@ function linkTarget(string) {
 var FONT_FAMILY = 5;
 var BOUNDARY_PAD = 12;
 var EDGE_GAP = 4;
-var LABEL_FONT2 = 16;
+var LABEL_FONT3 = 16;
 var CAUSE_LABEL = "caused by";
 var CAUSE_FILLS = Object.freeze(["#ffc9c9", "#ffd8a8", "#ffec99", "#e9ecef"]);
 var TOL = 0.5;
@@ -11335,17 +12943,17 @@ function withoutMM(customData) {
   else delete cd.plexus;
   return Object.keys(cd).length ? cd : null;
 }
-function bump2(el, patch) {
+function bump3(el, patch) {
   return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: rnd4(), updated: Date.now() };
 }
 function patchMarker(el, mmPatch) {
   const next = { ...mmOf(el) || {}, ...mmPatch };
   for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
-  return bump2(el, { customData: withMM(el.customData, next) });
+  return bump3(el, { customData: withMM(el.customData, next) });
 }
-function base(id12, type, x, y, width, height, extra) {
+function base(id14, type, x, y, width, height, extra) {
   return {
-    id: id12,
+    id: id14,
     type,
     x,
     y,
@@ -11403,9 +13011,9 @@ function buildText({ map, uid, x, y, width, height, text, originalText, fontSize
     lineHeight: LINE_HEIGHT
   });
 }
-function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id12, mm: mm2, arrow = false, dashed = false }) {
+function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id14, mm: mm2, arrow = false, dashed = false }) {
   const [, [dx, dy]] = points;
-  return base(id12 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
+  return base(id14 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
     ...dashed ? { strokeStyle: "dashed" } : {},
     lastCommittedPoint: null,
@@ -11423,7 +13031,7 @@ function buildLabel({ map, childUid: childUid2, x, y, width, height, text, origi
   return base(labelId(map, childUid2), "text", x, y, width, height, {
     text,
     originalText,
-    fontSize: LABEL_FONT2,
+    fontSize: LABEL_FONT3,
     fontFamily: 5,
     textAlign: "center",
     verticalAlign: "middle",
@@ -11666,13 +13274,13 @@ function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf, roo
     const key = `${wrapW}|${text}`;
     let r = labelMemo.get(key);
     if (!r) {
-      const raw = typeof sizes === "function" ? { ...sizes(text, LABEL_FONT2, `${uid}-e`, wrapW) } : { ...sizes && sizes[`${uid}-e`] || { width: text.length * 8 + 2 * PAD_X } };
-      r = fullSize(raw, text, LABEL_FONT2);
+      const raw = typeof sizes === "function" ? { ...sizes(text, LABEL_FONT3, `${uid}-e`, wrapW) } : { ...sizes && sizes[`${uid}-e`] || { width: text.length * 8 + 2 * PAD_X } };
+      r = fullSize(raw, text, LABEL_FONT3);
       labelMemo.set(key, r);
     }
     return r;
   };
-  const baseWrap = arrowLabelWrapWidth(0, LABEL_FONT2);
+  const baseWrap = arrowLabelWrapWidth(0, LABEL_FONT3);
   const vertical = dir === "down" || dir === "up" || dir === "org";
   const gapOf = (uid) => {
     const lt = labels.get(uid);
@@ -11728,9 +13336,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const desiredIds = /* @__PURE__ */ new Set();
   const desiredFrame = /* @__PURE__ */ new Map();
   const patches = /* @__PURE__ */ new Map();
-  const patchOf = (id12) => {
-    if (!patches.has(id12)) patches.set(id12, {});
-    return patches.get(id12);
+  const patchOf = (id14) => {
+    if (!patches.has(id14)) patches.set(id14, {});
+    return patches.get(id14);
   };
   for (const el of elements || []) {
     const mm2 = mmOf(el);
@@ -11775,7 +13383,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
         return t && !t.isDeleted && t.type === "text";
       });
       if (!foreign) {
-        const ls = labelSize(labelUid, ltext, arrowLabelWrapWidth(Math.abs(dx), LABEL_FONT2));
+        const ls = labelSize(labelUid, ltext, arrowLabelWrapWidth(Math.abs(dx), LABEL_FONT3));
         const lr = arrowLabelRect({ x: g.x, y: g.y, points: g.points }, ls.textWidth, ls.textHeight);
         label = { x: lr.x, y: lr.y, width: ls.textWidth, height: ls.textHeight, text: ls.text, originalText: ltext };
       }
@@ -11792,7 +13400,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
         if (Math.abs(lt.angle || 0) > 1e-6) lp.angle = 0;
         if (lt.text !== label.text) lp.text = label.text;
         if (lt.originalText !== label.originalText) lp.originalText = label.originalText;
-        if (lt.fontSize !== LABEL_FONT2) lp.fontSize = LABEL_FONT2;
+        if (lt.fontSize !== LABEL_FONT3) lp.fontSize = LABEL_FONT3;
         if (lt.fontFamily !== FONT_FAMILY) lp.fontFamily = FONT_FAMILY;
         if (lt.textAlign !== "center") lp.textAlign = "center";
         if (lt.verticalAlign !== "middle") lp.verticalAlign = "middle";
@@ -11849,7 +13457,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
       desiredFrame.set(tid, frameWant);
     }
     const ownBound = [{ id: tid, type: "text" }];
-    if (flow) for (const id12 of flow.arrows.get(uid) || []) ownBound.push({ id: id12, type: "arrow" });
+    if (flow) for (const id14 of flow.arrows.get(uid) || []) ownBound.push({ id: id14, type: "arrow" });
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
@@ -11975,10 +13583,10 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
       desiredIds.add(fe.id);
       doEdge({ eid: fe.id, parentUid: fe.from, childUid: fe.to, g, wantEdgeMM, arrow: true, dashed: fe.kind === "loop", labelUid: fe.primary ? fe.to : null });
     }
-    for (const [uid, list] of flow.chips) {
+    for (const [uid, list2] of flow.chips) {
       const st = flow.struct.byUid.get(uid);
       const frameWant = st.lane !== "" ? laneId(root, st.lane) : void 0;
-      list.forEach((c) => {
+      list2.forEach((c) => {
         const n = c.kind === "hazard" ? 1 : 0;
         const cid = chipId(root, uid, n);
         const ctid = chipTextId(root, uid, n);
@@ -12027,14 +13635,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
   const addLanes = [];
   if (flow) {
     for (const f of flow.frames) {
-      const id12 = laneId(root, f.name);
-      desiredIds.add(id12);
-      const e = byId.get(id12);
+      const id14 = laneId(root, f.name);
+      desiredIds.add(id14);
+      const e = byId.get(id14);
       if (!e) {
         addLanes.push(buildLane({ map: root, ...f }));
         continue;
       }
-      const p = patchOf(id12);
+      const p = patchOf(id14);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], f[k])) p[k] = f[k];
       if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12087,14 +13695,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const b = bb.get(uid);
     if (!b) continue;
     const want = { x: b.x1 - BOUNDARY_PAD, y: b.y1 - BOUNDARY_PAD, width: b.x2 - b.x1 + 2 * BOUNDARY_PAD, height: b.y2 - b.y1 + 2 * BOUNDARY_PAD };
-    const id12 = boundaryId(root, uid);
-    desiredIds.add(id12);
-    const e = byId.get(id12);
+    const id14 = boundaryId(root, uid);
+    desiredIds.add(id14);
+    const e = byId.get(id14);
     if (!e) {
       addBoundaries.push(buildBoundary({ map: root, uid, ...want }));
       continue;
     }
-    const p = patchOf(id12);
+    const p = patchOf(id14);
     if (e.isDeleted) p.isDeleted = false;
     for (const k of ["x", "y", "width", "height"]) if (!close(e[k], want[k])) p[k] = want[k];
     if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12118,9 +13726,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf, r
     const want = desiredFrame.get(el.id) ?? null;
     if (el.frameId !== want) patchOf(el.id).frameId = want;
   }
-  for (const [id12, patch] of patches) {
-    if (removed.has(id12) || Object.keys(patch).length === 0) continue;
-    ops.update.push({ id: id12, patch });
+  for (const [id14, patch] of patches) {
+    if (removed.has(id14) || Object.keys(patch).length === 0) continue;
+    ops.update.push({ id: id14, patch });
   }
   return ops;
 }
@@ -12128,9 +13736,9 @@ function applyOps(elements, ops) {
   const upd = new Map(ops.update.map((u) => [u.id, u.patch]));
   const rem = new Set(ops.remove);
   const out = elements.map((el) => {
-    if (rem.has(el.id)) return bump2(el, { isDeleted: true });
+    if (rem.has(el.id)) return bump3(el, { isDeleted: true });
     const p = upd.get(el.id);
-    return p ? bump2(el, p) : el;
+    return p ? bump3(el, p) : el;
   });
   const have = new Set(out.map((e) => e.id));
   for (const a of ops.add) if (!have.has(a.id)) out.push(a);
@@ -12314,7 +13922,7 @@ var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
   app.updateScene({ elements: typeof next === "function" ? next(current8) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
-var defaultCaf = (id12) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id12) : clearTimeout(id12);
+var defaultCaf = (id14) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id14) : clearTimeout(id14);
 function findNode(tree, uid) {
   if (!tree) return null;
   const stack2 = [{ node: tree, parent: null }];
@@ -12482,12 +14090,12 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
     const isLaneFrame = (el) => !!el && el.type === "frame" && typeof el.id === "string" && LANE_ID_RE.test(el.id);
     const isFlow = (root) => mmOf(rootElement(root))?.layout === FLOW_LAYOUT;
     function askLaneRegions(frames) {
-      const list = [];
+      const list2 = [];
       for (const el of frames) {
         if (!isLaneFrame(el) || el.isDeleted || typeof el.name !== "string" || el.name === "") continue;
-        list.push({ id: el.id, name: el.name });
+        list2.push({ id: el.id, name: el.name });
       }
-      requestLaneRegions(drawingUid, list);
+      requestLaneRegions(drawingUid, list2);
     }
     function mapOpts(root) {
       const defaults = rootDefaults.get(root);
@@ -12527,7 +14135,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
     function detach(root, { force = false } = {}) {
       const ids = new Set(projectionIds(els(), root));
       if (ids.size && guard2()) {
-        const written = guardedWrite(app, { drawingUid, next: (list) => list.map((el) => ids.has(el.id) ? bump2(el, { isDeleted: true }) : el), label: "Mind map", captureUpdate: "NEVER", force, onApplyAnyway: () => detach(root, { force: true }) });
+        const written = guardedWrite(app, { drawingUid, next: (list2) => list2.map((el) => ids.has(el.id) ? bump3(el, { isDeleted: true }) : el), label: "Mind map", captureUpdate: "NEVER", force, onApplyAnyway: () => detach(root, { force: true }) });
         if (!written) return;
         takeSnapshot();
       }
@@ -12732,18 +14340,18 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         return false;
       }
       const neighbour = spec.beforeUid ?? spec.afterUid ?? null;
-      const list = target.node.children.filter((c) => c !== found.node);
-      const ni = neighbour == null ? list.length : list.findIndex((c) => c.uid === neighbour);
+      const list2 = target.node.children.filter((c) => c !== found.node);
+      const ni = neighbour == null ? list2.length : list2.findIndex((c) => c.uid === neighbour);
       if (ni === -1 || neighbour === uid) return false;
       const at = neighbour == null ? ni : ni + (spec.afterUid != null && spec.beforeUid == null ? 1 : 0);
       const from = found.parent.children.indexOf(found.node);
       if (found.parent === target.node && at === from) return false;
       found.parent.children = found.parent.children.filter((c) => c !== found.node);
-      target.node.children = [...list.slice(0, at), found.node, ...list.slice(at)];
+      target.node.children = [...list2.slice(0, at), found.node, ...list2.slice(at)];
       if (target.node !== found.parent) target.node.open = true;
-      const id12 = nodeId(root, uid);
-      const pinned = mmOf(els().find((e) => e.id === id12))?.pinned === true;
-      commit(pinned ? (l) => l.map((e) => e.id === id12 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
+      const id14 = nodeId(root, uid);
+      const pinned = mmOf(els().find((e) => e.id === id14))?.pinned === true;
+      commit(pinned ? (l) => l.map((e) => e.id === id14 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
       Promise.resolve(writer.moveTo(root, uid, spec)).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "inside-source") toast(SELF_MOVE);
@@ -12883,8 +14491,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       const editingId = st.editingTextElement?.id ?? null;
       if (prevEditingId && !editingId) pendingFinished.add(prevEditingId);
       prevEditingId = editingId;
-      const nonce5 = app.scene?.getSceneNonce?.();
-      if (!pendingFinished.size && !pendingRefresh.size && !dirty && nonce5 !== void 0 && nonce5 === lastNonce) {
+      const nonce6 = app.scene?.getSceneNonce?.();
+      if (!pendingFinished.size && !pendingRefresh.size && !dirty && nonce6 !== void 0 && nonce6 === lastNonce) {
         if (input) placeInput();
         return;
       }
@@ -12896,13 +14504,13 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       }
       deferredSince = null;
       dirty = false;
-      lastNonce = nonce5;
+      lastNonce = nonce6;
       const finishedIds = [...pendingFinished];
       pendingFinished.clear();
       const refreshRoots = [...pendingRefresh];
       pendingRefresh.clear();
       try {
-        for (const id12 of finishedIds) nativeTextEdit(id12);
+        for (const id14 of finishedIds) nativeTextEdit(id14);
         handleDrop();
         nativeChanges();
       } catch (error) {
@@ -13003,7 +14611,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         }
       }
       const roots = [...trees.keys()].filter((r) => trees.get(r));
-      const wasCommitted = commit(pinPatch.size ? (list) => list.map((el) => pinPatch.has(el.id) ? patchMarker(el, { pinned: true }) : el) : null, roots);
+      const wasCommitted = commit(pinPatch.size ? (list2) => list2.map((el) => pinPatch.has(el.id) ? patchMarker(el, { pinned: true }) : el) : null, roots);
       if (!wasCommitted) recordRoots();
     }
     function writeString(root, uid, value, base2) {
@@ -13286,11 +14894,11 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
     }
     function reorderSelected(sel, dir) {
       if (sel.isRoot) return null;
-      const list = drawnNodes(sel.root);
-      const v = list.find((x) => x.node.uid === sel.uid);
+      const list2 = drawnNodes(sel.root);
+      const v = list2.find((x) => x.node.uid === sel.uid);
       if (!v || !v.parent) return null;
       const via = v.node.via ?? null;
-      const sibs = list.filter((x) => x.parent && x.parent.uid === v.parent.uid && (x.node.via ?? null) === via).map((x) => x.node.uid);
+      const sibs = list2.filter((x) => x.parent && x.parent.uid === v.parent.uid && (x.node.via ?? null) === via).map((x) => x.node.uid);
       const i = sibs.indexOf(sel.uid);
       const parentUid = via ?? v.parent.uid;
       if (dir < 0 && i > 0) moveNode(sel.root, sel.uid, { parentUid, beforeUid: sibs[i - 1] });
@@ -13298,8 +14906,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       return null;
     }
     function selectParent(sel) {
-      const list = drawnNodes(sel.root);
-      const v = list.find((x) => x.node.uid === sel.uid);
+      const list2 = drawnNodes(sel.root);
+      const v = list2.find((x) => x.node.uid === sel.uid);
       if (!v || !v.parent) return;
       if (!isFlow(sel.root)) {
         select(sel.root, v.parent.uid);
@@ -13311,7 +14919,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         return;
       }
       const kids2 = /* @__PURE__ */ new Map();
-      for (const x of list) if (x.parent) kids2.set(x.parent.uid, [...kids2.get(x.parent.uid) || [], x.node]);
+      for (const x of list2) if (x.parent) kids2.set(x.parent.uid, [...kids2.get(x.parent.uid) || [], x.node]);
       const tail = (node) => {
         const k = kids2.get(node.uid);
         return k && k.length ? tail(k[k.length - 1]) : node;
@@ -13351,7 +14959,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
     }
     function letterAction(letter, sel) {
       if (letter === "F") return toggleFold(sel);
-      if (letter === "L") return cycleLayout(sel);
+      if (letter === "L") return cycleLayout2(sel);
       if (letter === "P") return togglePin(sel);
       if (letter === "B") return toggleBoundary(sel);
       if (letter === "X" || letter === "C") return copyOrCut(letter === "X" ? "cut" : "copy", sel);
@@ -13376,7 +14984,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
     function rootElement(root) {
       return els().find((e) => e.id === nodeId(root, root));
     }
-    function cycleLayout(sel) {
+    function cycleLayout2(sel) {
       const rootEl = rootElement(sel.root);
       if (!rootEl) return null;
       const cur = mmOf(rootEl)?.layout || "right";
@@ -13385,7 +14993,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         return null;
       }
       const next = LAYOUTS[(LAYOUTS.indexOf(cur) + 1) % LAYOUTS.length];
-      commit((list) => list.map((e) => e.id === rootEl.id ? patchMarker(e, { layout: next }) : e), [sel.root]);
+      commit((list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, { layout: next }) : e), [sel.root]);
       toast(`Layout: ${next}`);
       return null;
     }
@@ -13400,7 +15008,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       const sel = selectedNode();
       const rootEl = sel ? rootElement(sel.root) : null;
       if (!rootEl || ![...LAYOUTS, ...CAUSE_LAYOUTS, FLOW_LAYOUT, "both", "org"].includes(layout2)) return false;
-      const done2 = commit((list) => list.map((e) => e.id === rootEl.id ? patchMarker(e, { layout: layout2 }) : e), [sel.root]);
+      const done2 = commit((list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, { layout: layout2 }) : e), [sel.root]);
       if (done2) toast(`Layout: ${layout2} (${CHANGE_BACK})`);
       return done2;
     }
@@ -13412,7 +15020,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         toast(FLOW_ATTR_HINT);
         return false;
       }
-      const done2 = commit((list) => list.map((e) => e.id === rootEl.id ? patchMarker(e, { attrEdges: on ? true : void 0 }) : e), [sel.root]);
+      const done2 = commit((list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, { attrEdges: on ? true : void 0 }) : e), [sel.root]);
       if (done2) toast(`Attribute blocks as edges: ${on ? "on" : "off"} (${CHANGE_BACK})`);
       return done2;
     }
@@ -13434,7 +15042,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         patch = { palette: order[(order.indexOf(cur) + 1) % order.length] };
       } else if (kind === "contrast") patch = { contrast: mm2.contrast === true ? void 0 : true };
       else return false;
-      return commit((list) => list.map((e) => e.id === rootEl.id ? patchMarker(e, patch) : e), [sel.root]);
+      return commit((list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, patch) : e), [sel.root]);
     }
     function applyOutline(text) {
       const sel = selectedNode();
@@ -13578,7 +15186,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         return null;
       }
       const pinned = mmOf(sel.el)?.pinned === true;
-      commit((list) => list.map((e) => e.id === sel.el.id ? patchMarker(e, { pinned: pinned ? void 0 : true }) : e), [sel.root]);
+      commit((list2) => list2.map((e) => e.id === sel.el.id ? patchMarker(e, { pinned: pinned ? void 0 : true }) : e), [sel.root]);
       return null;
     }
     function toggleBoundary(sel) {
@@ -13587,7 +15195,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
       const bounds = new Set(mmOf(rootEl)?.bounds || []);
       if (bounds.has(sel.uid)) bounds.delete(sel.uid);
       else bounds.add(sel.uid);
-      commit((list) => list.map((e) => e.id === rootEl.id ? patchMarker(e, { bounds: [...bounds] }) : e), [sel.root]);
+      commit((list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, { bounds: [...bounds] }) : e), [sel.root]);
       return null;
     }
     function copyOrCut(mode, sel) {
@@ -13631,8 +15239,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, n
         if (isExcludedString(n[":block/string"] ?? "")) excluded = true;
       });
       let referenced = false;
-      for (const id12 of uids) {
-        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id12]);
+      for (const id14 of uids) {
+        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
         if ((r?.[":block/_refs"] || []).some((x) => !uids.has(x[":block/uid"]))) {
           referenced = true;
           break;
@@ -14112,8 +15720,8 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (excluded) return { ok: false, reason: "excluded", count: uids.size };
       if (expect.count != null && expect.count !== uids.size) return { ok: false, reason: "changed", count: uids.size };
       if (expect.string != null && expect.string !== (tree[":block/string"] ?? "")) return { ok: false, reason: "changed", count: uids.size };
-      for (const id12 of uids) {
-        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id12]);
+      for (const id14 of uids) {
+        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
         if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return { ok: false, reason: "referenced", count: uids.size };
       }
       await api.data.block.delete({ block: { uid } });
@@ -14363,699 +15971,6 @@ function openFormPrompt({ doc, zIndex = 1e3, title = "Options", fields = [], sub
   return { el: root, close: close2, isOpen: () => !handle.done };
 }
 
-// src/model/arrange.js
-var ARRANGE_GAP = 40;
-var BOX_PAD = 24;
-var IMAGE_CELL = 240;
-var FRAME_PAD = 24;
-var ARROW_GAP = 4;
-var UNTANGLE_MAX = 200;
-var UNTANGLE_ITERATIONS = 200;
-var MAP_MESSAGE = "Map nodes follow the outline";
-var TEXT_PAD = 5;
-var GOLDEN = 2.399963229728653;
-var RESIZABLE = /* @__PURE__ */ new Set(["rectangle", "diamond", "ellipse", "image", "embeddable", "iframe"]);
-var isFrameLike2 = (el) => el.type === "frame" || el.type === "magicframe";
-var isMap = (el) => typeof el.id === "string" && el.id.startsWith("pmm-");
-var isLinear = (el) => el.type === "arrow" || el.type === "line";
-var isBoundLinear = (el) => isLinear(el) && !!(el.startBinding || el.endBinding);
-var num3 = (v) => Number(v) || 0;
-var rectOf = (el) => ({ x: num3(el.x), y: num3(el.y), width: num3(el.width), height: num3(el.height) });
-var half = (v) => Math.round(v * 2) / 2;
-var intersects2 = (b, r) => b[0] < r.x + r.width && b[2] > r.x && b[1] < r.y + r.height && b[3] > r.y;
-function getContainerCoords(container) {
-  let offsetX = TEXT_PAD;
-  let offsetY = TEXT_PAD;
-  if (container.type === "ellipse") {
-    offsetX += container.width / 2 * (1 - Math.SQRT2 / 2);
-    offsetY += container.height / 2 * (1 - Math.SQRT2 / 2);
-  }
-  if (container.type === "diamond") {
-    offsetX += container.width / 4;
-    offsetY += container.height / 4;
-  }
-  return { x: container.x + offsetX, y: container.y + offsetY };
-}
-var innerWidth = (c) => {
-  if (c.type === "ellipse") return Math.round(c.width / 2 * Math.SQRT2) - TEXT_PAD * 2;
-  if (c.type === "diamond") return Math.round(c.width / 2) - TEXT_PAD * 2;
-  return c.width - TEXT_PAD * 2;
-};
-var innerHeight = (c) => {
-  if (c.type === "ellipse") return Math.round(c.height / 2 * Math.SQRT2) - TEXT_PAD * 2;
-  if (c.type === "diamond") return Math.round(c.height / 2) - TEXT_PAD * 2;
-  return c.height - TEXT_PAD * 2;
-};
-function computeBoundTextPosition(container, text) {
-  const coords = getContainerCoords(container);
-  const maxW = innerWidth(container);
-  const maxH = innerHeight(container);
-  let y;
-  if (text.verticalAlign === "top") y = coords.y;
-  else if (text.verticalAlign === "bottom") y = coords.y + (maxH - text.height);
-  else y = coords.y + (maxH / 2 - text.height / 2);
-  let x;
-  if (text.textAlign === "left") x = coords.x;
-  else if (text.textAlign === "right") x = coords.x + (maxW - text.width);
-  else x = coords.x + (maxW / 2 - text.width / 2);
-  return { x, y };
-}
-function exitDistance2(el, dx, dy) {
-  const hw = num3(el.width) / 2;
-  const hh = num3(el.height) / 2;
-  if (el.type === "ellipse") return 1 / Math.sqrt((dx / (hw || 1e-9)) ** 2 + (dy / (hh || 1e-9)) ** 2);
-  if (el.type === "diamond") return 1 / (Math.abs(dx) / (hw || 1e-9) + Math.abs(dy) / (hh || 1e-9));
-  const tx = dx ? hw / Math.abs(dx) : Infinity;
-  const ty = dy ? hh / Math.abs(dy) : Infinity;
-  return Math.min(tx, ty);
-}
-var centreOf = (el) => [num3(el.x) + num3(el.width) / 2, num3(el.y) + num3(el.height) / 2];
-function pointsPatch(abs) {
-  const [x, y] = abs[0];
-  const points = abs.map(([px, py]) => [px - x, py - y]);
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  return { x, y, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
-}
-function routeArrow(arrow, startEl, endEl) {
-  const [sx, sy] = centreOf(startEl);
-  const [ex, ey] = centreOf(endEl);
-  const dist3 = Math.hypot(ex - sx, ey - sy);
-  if (dist3 < 1e-6) return null;
-  const ux = (ex - sx) / dist3;
-  const uy = (ey - sy) / dist3;
-  const gs = num3(arrow.startBinding?.gap ?? ARROW_GAP);
-  const ge = num3(arrow.endBinding?.gap ?? ARROW_GAP);
-  const a = exitDistance2(startEl, ux, uy) + gs;
-  const b = exitDistance2(endEl, -ux, -uy) + ge;
-  if (a + b >= dist3) return null;
-  const patch = pointsPatch([[sx + ux * a, sy + uy * a], [ex - ux * b, ey - uy * b]]);
-  patch.angle = 0;
-  if (arrow.startBinding) patch.startBinding = { ...arrow.startBinding, focus: 0 };
-  if (arrow.endBinding) patch.endBinding = { ...arrow.endBinding, focus: 0 };
-  return patch;
-}
-function boundTextsOf(live5) {
-  const map = /* @__PURE__ */ new Map();
-  for (const el of live5) {
-    if (el.type === "text" && el.containerId) {
-      if (!map.has(el.containerId)) map.set(el.containerId, []);
-      map.get(el.containerId).push(el);
-    }
-  }
-  return map;
-}
-function arrangeUnits(elements, selectionIds2) {
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const order = new Map(live5.map((el, i) => [el.id, i]));
-  return unitsOf(live5, byId, order, boundTextsOf(live5), (selectionIds2 || []).map((id12) => byId.get(id12)).filter(Boolean), true);
-}
-function unitsOf(live5, byId, order, texts, picked, withFrames) {
-  let mapSkipped = 0;
-  const followsArrow = (el) => el.type === "text" && el.containerId && byId.get(el.containerId) && isBoundLinear(byId.get(el.containerId));
-  const movable = (el) => !isBoundLinear(el) && !followsArrow(el);
-  const expand = (roots) => {
-    const ids = new Set(roots.map((r) => r.id));
-    const out = roots.filter(movable);
-    for (const r of roots) {
-      for (const t of texts.get(r.id) || []) {
-        if (!ids.has(t.id) && movable(t)) {
-          ids.add(t.id);
-          out.push(t);
-        }
-      }
-    }
-    return out;
-  };
-  const eligible = [];
-  for (const el of picked) {
-    if (isMap(el)) {
-      mapSkipped++;
-      continue;
-    }
-    if (el.locked || el.containerId || isBoundLinear(el)) continue;
-    eligible.push(el);
-  }
-  const claimed = /* @__PURE__ */ new Set();
-  const units = [];
-  const finish2 = (key, kind, root, members, extra = {}) => {
-    if (members.some(isMap)) {
-      mapSkipped++;
-      for (const m of members) claimed.add(m.id);
-      return;
-    }
-    for (const m of members) claimed.add(m.id);
-    units.push({ key, kind, root, members, ids: new Set(members.map((m) => m.id)), bounds: commonBounds(members), children: [], ...extra });
-  };
-  if (withFrames) {
-    for (const el of eligible) {
-      if (!isFrameLike2(el) || claimed.has(el.id)) continue;
-      const kids2 = live5.filter((k) => k.frameId === el.id && !k.containerId);
-      const members = expand([el, ...kids2]);
-      const kidIds = new Set(kids2.filter(movable).map((k) => k.id));
-      if (members.some(isMap)) {
-        mapSkipped++;
-        for (const m of members) claimed.add(m.id);
-        continue;
-      }
-      for (const m of members) claimed.add(m.id);
-      units.push({ key: el.id, kind: "frame", root: el, members, ids: new Set(members.map((m) => m.id)), bounds: commonBounds(members), children: [...kidIds] });
-    }
-  }
-  for (const el of eligible) {
-    if (claimed.has(el.id) || isFrameLike2(el)) continue;
-    const g = el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
-    if (g) {
-      const roots = live5.filter((m) => m.groupIds?.includes(g) && !m.containerId && !isFrameLike2(m));
-      finish2(`g:${g}`, "group", el, expand(roots));
-    } else {
-      finish2(el.id, "single", el, expand([el]));
-    }
-  }
-  const first = (u) => Math.min(...u.members.map((m) => order.get(m.id) ?? 0));
-  units.sort((a, b) => first(a) - first(b));
-  return { units: units.filter((u) => u.bounds), mapSkipped, byId, live: live5, order, texts };
-}
-function readingOrder2(units) {
-  const hs = units.map((u) => u.bounds[3] - u.bounds[1]).sort((a, b) => a - b);
-  const tol = (hs[Math.floor(hs.length / 2)] || 0) / 2;
-  const byTop = [...units].sort((a, b) => a.bounds[1] - b.bounds[1] || a.bounds[0] - b.bounds[0]);
-  const rows = [];
-  for (const u of byTop) {
-    const row = rows[rows.length - 1];
-    if (row && u.bounds[1] - row.top <= tol) row.items.push(u);
-    else rows.push({ top: u.bounds[1], items: [u] });
-  }
-  return rows.flatMap((r) => r.items.sort((a, b) => a.bounds[0] - b.bounds[0]));
-}
-var selBounds = (units) => commonBounds(units.flatMap((u) => u.members));
-function gridPlan(sorted, cols, left, top, sizeOf = (u) => [u.bounds[2] - u.bounds[0], u.bounds[3] - u.bounds[1]]) {
-  const rows = Math.ceil(sorted.length / cols);
-  const colW = new Array(cols).fill(0);
-  const rowH = new Array(rows).fill(0);
-  sorted.forEach((u, i) => {
-    const [w, h] = sizeOf(u);
-    colW[i % cols] = Math.max(colW[i % cols], w);
-    rowH[Math.floor(i / cols)] = Math.max(rowH[Math.floor(i / cols)], h);
-  });
-  const colX = [];
-  let x = left;
-  for (let c = 0; c < cols; c++) {
-    colX.push(x);
-    x += colW[c] + ARRANGE_GAP;
-  }
-  const rowY = [];
-  let y = top;
-  for (let r = 0; r < rows; r++) {
-    rowY.push(y);
-    y += rowH[r] + ARRANGE_GAP;
-  }
-  return { cell: (i) => [colX[i % cols], rowY[Math.floor(i / cols)]], width: x - ARRANGE_GAP - left, height: y - ARRANGE_GAP - top };
-}
-var gridCols = (n) => Math.ceil(Math.sqrt(n));
-var twoPlus = (units) => units.length >= 2;
-var isImageUnit = (u) => u.kind === "single" && u.root.type === "image";
-var frameUnits = (units) => units.filter((u) => u.kind === "frame");
-var ARRANGE_OPS = Object.freeze([
-  { op: "row", label: "Arrange as row", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
-  { op: "column", label: "Arrange as column", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
-  { op: "grid", label: "Arrange as grid", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
-  { op: "equal", label: "Equal size", hint: "Select at least two elements", enabled: (units) => twoPlus(units) },
-  { op: "box", label: "Box around", hint: "Select something to put in a frame", enabled: (units) => units.length >= 1 && !frameUnits(units).length },
-  { op: "images", label: "Grid of images", hint: "Select at least two images", enabled: (units) => units.filter(isImageUnit).length >= 2 },
-  { op: "frame", label: "Lay out frame children", hint: "Select one frame that has children", enabled: (units) => frameUnits(units).length === 1 && frameUnits(units)[0].children.length >= 1 },
-  { op: "swap", label: "Swap two", hint: "Select exactly two elements", enabled: (units) => units.length === 2 },
-  { op: "untangle", label: "Untangle", hint: "Select at least two elements", enabled: (units) => twoPlus(units) }
-]);
-function moveUnit(moves, unit, dx, dy) {
-  if (!dx && !dy) return;
-  for (const m of unit.members) {
-    const r = moves.get(m.id) ?? rectOf(m);
-    moves.set(m.id, { x: r.x + dx, y: r.y + dy, width: r.width, height: r.height });
-  }
-}
-function untangleDeltas(units, arrows) {
-  const n = units.length;
-  const cx = new Float64Array(n);
-  const cy = new Float64Array(n);
-  let diag = 0;
-  units.forEach((u, i) => {
-    cx[i] = (u.bounds[0] + u.bounds[2]) / 2;
-    cy[i] = (u.bounds[1] + u.bounds[3]) / 2;
-    diag += Math.hypot(u.bounds[2] - u.bounds[0], u.bounds[3] - u.bounds[1]);
-  });
-  const sb = selBounds(units);
-  const bw = Math.max(sb[2] - sb[0], 1);
-  const bh = Math.max(sb[3] - sb[1], 1);
-  const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
-  const owner = /* @__PURE__ */ new Map();
-  units.forEach((u, i) => {
-    for (const id12 of u.ids) owner.set(id12, i);
-  });
-  const seen = /* @__PURE__ */ new Set();
-  const edges = [];
-  for (const a of arrows) {
-    const i = owner.get(a.startBinding?.elementId);
-    const j = owner.get(a.endBinding?.elementId);
-    if (i === void 0 || j === void 0 || i === j) continue;
-    const key = i < j ? `${i}:${j}` : `${j}:${i}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    edges.push([i, j]);
-  }
-  const x = Float64Array.from(cx);
-  const y = Float64Array.from(cy);
-  for (let i = 1; i < n; i++) {
-    for (let j = 0; j < i; j++) {
-      if (Math.abs(x[i] - x[j]) < 0.5 && Math.abs(y[i] - y[j]) < 0.5) {
-        x[i] += Math.cos(i * GOLDEN) * k * 0.25;
-        y[i] += Math.sin(i * GOLDEN) * k * 0.25;
-        break;
-      }
-    }
-  }
-  const dx = new Float64Array(n);
-  const dy = new Float64Array(n);
-  const t0 = Math.max(bw, bh, k * 2) / 10;
-  const k2 = k * k;
-  for (let it = 0; it < UNTANGLE_ITERATIONS; it++) {
-    const t = t0 * (1 - it / UNTANGLE_ITERATIONS);
-    dx.fill(0);
-    dy.fill(0);
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        let ex = x[i] - x[j];
-        let ey = y[i] - y[j];
-        let d2 = ex * ex + ey * ey;
-        if (d2 < 1e-6) {
-          const a = (i * n + j) * GOLDEN;
-          ex = Math.cos(a);
-          ey = Math.sin(a);
-          d2 = 1;
-        }
-        const f = k2 / d2;
-        dx[i] += ex * f;
-        dy[i] += ey * f;
-        dx[j] -= ex * f;
-        dy[j] -= ey * f;
-      }
-    }
-    for (const [i, j] of edges) {
-      const ex = x[i] - x[j];
-      const ey = y[i] - y[j];
-      const f = Math.sqrt(ex * ex + ey * ey) / k;
-      dx[i] -= ex * f;
-      dy[i] -= ey * f;
-      dx[j] += ex * f;
-      dy[j] += ey * f;
-    }
-    for (let i = 0; i < n; i++) {
-      const len = Math.hypot(dx[i], dy[i]);
-      if (len > 0) {
-        const s = Math.min(len, t) / len;
-        x[i] += dx[i] * s;
-        y[i] += dy[i] * s;
-      }
-    }
-  }
-  let mx = 0, my = 0, ox = 0, oy = 0;
-  for (let i = 0; i < n; i++) {
-    mx += x[i];
-    my += y[i];
-    ox += cx[i];
-    oy += cy[i];
-  }
-  const shiftX = (ox - mx) / n;
-  const shiftY = (oy - my) / n;
-  return units.map((_, i) => [half(x[i] + shiftX - cx[i]), half(y[i] + shiftY - cy[i])]);
-}
-function textPatch(container, text) {
-  const pos = computeBoundTextPosition(container, text);
-  if (!container.angle) return { x: pos.x, y: pos.y };
-  const [ccx, ccy] = centreOf(container);
-  const tx = pos.x + text.width / 2 - ccx;
-  const ty = pos.y + text.height / 2 - ccy;
-  const cos = Math.cos(container.angle);
-  const sin = Math.sin(container.angle);
-  return { x: ccx + tx * cos - ty * sin - text.width / 2, y: ccy + tx * sin + ty * cos - text.height / 2 };
-}
-function arrange(elements, selectionIds2, op, opts = {}) {
-  const found = arrangeUnits(elements, selectionIds2);
-  const { units, mapSkipped, byId, live: live5, texts } = found;
-  const fail2 = (message) => ({ next: null, message, bent: 0, mapSkipped });
-  const def = ARRANGE_OPS.find((o) => o.op === op);
-  if (!def) return fail2("Unknown arrange operation");
-  if (!units.length) return fail2(mapSkipped ? MAP_MESSAGE : "Select something to arrange");
-  if (op === "box" && frameUnits(units).length) return fail2("A frame cannot hold a frame");
-  if (!def.enabled(units, elements)) return fail2(def.hint);
-  const moves = /* @__PURE__ */ new Map();
-  const extra = /* @__PURE__ */ new Map();
-  let moved = units;
-  let insertFrame = null;
-  let membership = true;
-  if (op === "row" || op === "column") {
-    const b = selBounds(units);
-    const row = op === "row";
-    const sorted = [...units].sort((p, q) => row ? p.bounds[0] - q.bounds[0] || p.bounds[1] - q.bounds[1] : p.bounds[1] - q.bounds[1] || p.bounds[0] - q.bounds[0]);
-    let cursor = row ? b[0] : b[1];
-    for (const u of sorted) {
-      const w = u.bounds[2] - u.bounds[0];
-      const h = u.bounds[3] - u.bounds[1];
-      moveUnit(moves, u, row ? cursor - u.bounds[0] : b[0] - u.bounds[0], row ? b[1] - u.bounds[1] : cursor - u.bounds[1]);
-      cursor += (row ? w : h) + ARRANGE_GAP;
-    }
-  } else if (op === "grid") {
-    const b = selBounds(units);
-    const sorted = readingOrder2(units);
-    const plan = gridPlan(sorted, gridCols(sorted.length), b[0], b[1]);
-    sorted.forEach((u, i) => {
-      const [x, y] = plan.cell(i);
-      moveUnit(moves, u, x - u.bounds[0], y - u.bounds[1]);
-    });
-  } else if (op === "equal") {
-    const els = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type)).map((u) => u.root);
-    if (els.length < 2) return fail2("Equal size needs shapes or images");
-    moved = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type));
-    const W = Math.max(...els.map((e) => num3(e.width)));
-    const H = Math.max(...els.map((e) => num3(e.height)));
-    for (const el of els) {
-      const [ccx, ccy] = centreOf(el);
-      let w = W;
-      let h = H;
-      if (el.type === "image") {
-        const s = Math.min(W / (num3(el.width) || 1), H / (num3(el.height) || 1));
-        w = num3(el.width) * s;
-        h = num3(el.height) * s;
-      }
-      moves.set(el.id, { x: ccx - w / 2, y: ccy - h / 2, width: w, height: h });
-      if (el.type === "image") continue;
-      const next2 = { ...el, x: ccx - w / 2, y: ccy - h / 2, width: w, height: h };
-      for (const t of texts.get(el.id) || []) extra.set(t.id, textPatch(next2, t));
-    }
-  } else if (op === "images") {
-    const imgs = units.filter(isImageUnit);
-    moved = imgs;
-    const b = commonBounds(imgs.flatMap((u) => u.members));
-    const sorted = readingOrder2(imgs);
-    const size = (u) => [IMAGE_CELL, num3(u.root.height) * IMAGE_CELL / (num3(u.root.width) || 1)];
-    const plan = gridPlan(sorted, gridCols(sorted.length), b[0], b[1], size);
-    sorted.forEach((u, i) => {
-      const [x, y] = plan.cell(i);
-      const [w, h] = size(u);
-      moves.set(u.root.id, { x, y, width: w, height: h });
-    });
-  } else if (op === "frame") {
-    const fu = frameUnits(units)[0];
-    const frame2 = fu.root;
-    const inner2 = unitsOf(live5, byId, found.order, texts, live5.filter((k) => k.frameId === frame2.id), false);
-    if (!inner2.units.length) return fail2(def.hint);
-    moved = inner2.units;
-    const sorted = readingOrder2(inner2.units);
-    const left = num3(frame2.x) + FRAME_PAD;
-    const top = num3(frame2.y) + FRAME_PAD;
-    const plan = gridPlan(sorted, gridCols(sorted.length), left, top);
-    sorted.forEach((u, i) => {
-      const [x, y] = plan.cell(i);
-      moveUnit(moves, u, x - u.bounds[0], y - u.bounds[1]);
-    });
-    const w = Math.max(num3(frame2.width), plan.width + FRAME_PAD * 2);
-    const h = Math.max(num3(frame2.height), plan.height + FRAME_PAD * 2);
-    if (w !== num3(frame2.width) || h !== num3(frame2.height)) moves.set(frame2.id, { x: num3(frame2.x), y: num3(frame2.y), width: w, height: h });
-    membership = false;
-  } else if (op === "swap") {
-    const [a, b] = units;
-    const ca = [(a.bounds[0] + a.bounds[2]) / 2, (a.bounds[1] + a.bounds[3]) / 2];
-    const cb = [(b.bounds[0] + b.bounds[2]) / 2, (b.bounds[1] + b.bounds[3]) / 2];
-    moveUnit(moves, a, cb[0] - ca[0], cb[1] - ca[1]);
-    moveUnit(moves, b, ca[0] - cb[0], ca[1] - cb[1]);
-  } else if (op === "untangle") {
-    if (units.length > UNTANGLE_MAX) return fail2("Untangle works on up to 200 elements");
-    const arrows = live5.filter((el) => el.type === "arrow" && el.startBinding && el.endBinding);
-    const deltas = untangleDeltas(units, arrows);
-    units.forEach((u, i) => moveUnit(moves, u, deltas[i][0], deltas[i][1]));
-  } else if (op === "box") {
-    membership = false;
-    const kids2 = units.flatMap((u) => u.members);
-    const kidIds = new Set(kids2.map((m) => m.id));
-    const arrows = live5.filter((el) => isBoundLinear(el) && kidIds.has(el.startBinding?.elementId) && kidIds.has(el.endBinding?.elementId));
-    const ownIds = new Set(kidIds);
-    for (const a of arrows) {
-      ownIds.add(a.id);
-      for (const t of texts.get(a.id) || []) ownIds.add(t.id);
-    }
-    const b = selBounds(units);
-    const id12 = opts.newId ? opts.newId() : frameId();
-    const { rewrite: rewrite2, orders } = planOrders(elements, 1);
-    insertFrame = {
-      ids: ownIds,
-      el: {
-        ...baseElement(id12, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
-        name: "Group",
-        customData: { plexus: { order: orders[0] } }
-      },
-      rewrite: rewrite2
-    };
-    for (const id22 of ownIds) extra.set(id22, { frameId: id12 });
-  }
-  const patches = /* @__PURE__ */ new Map();
-  const put = (id12, patch) => patches.set(id12, { ...patches.get(id12) || {}, ...patch });
-  const curRect = (el) => moves.get(el.id) ?? rectOf(el);
-  for (const [id12, r] of moves) {
-    const el = byId.get(id12);
-    const o = rectOf(el);
-    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id12, r);
-  }
-  if (membership) {
-    for (const u of moved) {
-      if (u.kind === "frame") continue;
-      const ub = commonBounds(u.members.map((m) => ({ ...m, ...moves.get(m.id) || {} })));
-      if (!ub) continue;
-      const bump5 = u.members.some((m) => patches.has(m.id));
-      if (!bump5) continue;
-      for (const m of u.members) {
-        const f = m.frameId ? byId.get(m.frameId) : null;
-        if (f && !intersects2(ub, curRect(f))) put(m.id, { frameId: null });
-      }
-    }
-  }
-  for (const [id12, p] of extra) put(id12, p);
-  let bent = 0;
-  const changed = (el) => {
-    const r = moves.get(el.id);
-    if (!r) return false;
-    const o = rectOf(el);
-    return r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height;
-  };
-  const shiftOf = (el) => {
-    const r = moves.get(el.id);
-    if (!r) return { dx: 0, dy: 0, same: true };
-    const o = rectOf(el);
-    return { dx: r.x + r.width / 2 - o.x - o.width / 2, dy: r.y + r.height / 2 - o.y - o.height / 2, same: r.width === o.width && r.height === o.height };
-  };
-  const nowEl = (el) => ({ ...el, ...moves.get(el.id) || {} });
-  for (const a of live5) {
-    if (!isBoundLinear(a)) continue;
-    const s = a.startBinding ? byId.get(a.startBinding.elementId) : null;
-    const e = a.endBinding ? byId.get(a.endBinding.elementId) : null;
-    if (!(s && changed(s)) && !(e && changed(e))) continue;
-    const ss = s ? shiftOf(s) : null;
-    const es = e ? shiftOf(e) : null;
-    const abs = (a.points || [[0, 0], [num3(a.width), num3(a.height)]]).map(([px, py]) => [num3(a.x) + px, num3(a.y) + py]);
-    let patch = null;
-    let whole = null;
-    if (s && e && ss.same && es.same && Math.abs(ss.dx - es.dx) < 1e-9 && Math.abs(ss.dy - es.dy) < 1e-9) {
-      whole = { dx: ss.dx, dy: ss.dy };
-      patch = { x: num3(a.x) + ss.dx, y: num3(a.y) + ss.dy };
-    } else {
-      const simple = !a.elbowed && abs.length === 2 && !num3(a.angle) && !(s && num3(s.angle)) && !(e && num3(e.angle));
-      if (simple && s && e) patch = routeArrow(a, nowEl(s), nowEl(e));
-      if (!patch) {
-        if (!simple) bent++;
-        const pts = abs.map((p) => [...p]);
-        if (s && ss) {
-          pts[0][0] += ss.dx;
-          pts[0][1] += ss.dy;
-        }
-        if (e && es) {
-          pts[pts.length - 1][0] += es.dx;
-          pts[pts.length - 1][1] += es.dy;
-        }
-        patch = pointsPatch(pts);
-      }
-    }
-    put(a.id, patch);
-    for (const t of texts.get(a.id) || []) {
-      if (whole) put(t.id, { x: num3(t.x) + whole.dx, y: num3(t.y) + whole.dy });
-      else put(t.id, arrowLabelRect({ x: patch.x, y: patch.y, points: patch.points }, num3(t.width), num3(t.height)));
-    }
-  }
-  if (!patches.size && !insertFrame) return fail2("Already arranged");
-  const lastIdx = insertFrame ? Math.max(...elements.map((el, i) => el && insertFrame.ids.has(el.id) ? i : -1)) : -1;
-  const next = [];
-  elements.forEach((el, i) => {
-    next.push(el && patches.has(el.id) ? bumped(el, patches.get(el.id)) : el);
-    if (i === lastIdx) next.push(insertFrame.el);
-  });
-  const out = insertFrame ? applyOrderRewrite(next, insertFrame.rewrite) : next;
-  return { next: out, message: null, bent, mapSkipped };
-}
-
-// src/model/elements.js
-var nonce3 = () => Math.floor(Math.random() * 2 ** 31);
-function bump3(el, patch = {}, now = Date.now()) {
-  return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: nonce3(), updated: now };
-}
-var removeElement = (el) => bump3(el, { isDeleted: true });
-var isLinear2 = (el) => el?.type === "line" || el?.type === "arrow";
-var isFreedraw = (el) => el?.type === "freedraw";
-var isTextEl = (el) => el?.type === "text";
-var isContainer = (el) => el?.type === "rectangle" || el?.type === "ellipse" || el?.type === "diamond";
-var isFrameLike3 = (el) => el?.type === "frame" || el?.type === "magicframe";
-function boundTextOf(elements, container) {
-  if (!container) return null;
-  return liveElements(elements).find((el) => el.type === "text" && el.containerId === container.id) ?? null;
-}
-function containerOf(elements, text) {
-  if (!text?.containerId) return null;
-  return liveElements(elements).find((el) => el.id === text.containerId) ?? null;
-}
-var outerGroup = (el) => el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
-function expandSelection(elements, ids, { groups = true, boundText: boundText2 = true } = {}) {
-  const live5 = liveElements(elements);
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const out = /* @__PURE__ */ new Set();
-  for (const id12 of ids || []) if (byId.has(id12)) out.add(id12);
-  if (groups) {
-    const wanted = /* @__PURE__ */ new Set();
-    for (const id12 of [...out]) {
-      const g = outerGroup(byId.get(id12));
-      if (g) wanted.add(g);
-    }
-    if (wanted.size) {
-      for (const el of live5) if (el.groupIds?.some((g) => wanted.has(g))) out.add(el.id);
-    }
-  }
-  if (boundText2) {
-    for (const el of live5) if (el.type === "text" && el.containerId && out.has(el.containerId)) out.add(el.id);
-  }
-  return out;
-}
-var boundsRect = (elements) => {
-  const b = commonBounds(elements);
-  if (!b) return null;
-  const [minX, minY, maxX, maxY] = b;
-  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
-};
-function selectionUnits(elements, ids) {
-  const live5 = liveElements(elements);
-  const picked = expandSelection(live5, ids, { groups: true, boundText: true });
-  const order = new Map(live5.map((el, i) => [el.id, i]));
-  const byId = new Map(live5.map((el) => [el.id, el]));
-  const merged = /* @__PURE__ */ new Map();
-  for (const el of live5) {
-    if (!picked.has(el.id)) continue;
-    const owner = el.type === "text" && el.containerId && picked.has(el.containerId) ? byId.get(el.containerId) : el;
-    const key = outerGroup(owner) ? `g:${outerGroup(owner)}` : `c:${owner.id}`;
-    if (!merged.has(key)) merged.set(key, []);
-    merged.get(key).push(el);
-  }
-  const units = [];
-  for (const list of merged.values()) {
-    list.sort((a, b) => order.get(a.id) - order.get(b.id));
-    units.push({ ids: list.map((el) => el.id), elements: list, bounds: boundsRect(list) });
-  }
-  units.sort((a, b) => order.get(a.ids[0]) - order.get(b.ids[0]));
-  return units.filter((u) => u.bounds);
-}
-var absPoints = (el) => Array.isArray(el?.points) ? el.points.map(([px, py]) => [(el.x || 0) + px, (el.y || 0) + py]) : [];
-function withAbsPoints(el, pts) {
-  const [x, y] = pts[0];
-  const points = pts.map(([px, py]) => [px - x, py - y]);
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  return { x, y, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
-}
-function rotatePoint([x, y], [cx, cy], angle) {
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  return [(x - cx) * cos - (y - cy) * sin + cx, (x - cx) * sin + (y - cy) * cos + cy];
-}
-var centerOf = (el) => [(el.x || 0) + (el.width || 0) / 2, (el.y || 0) + (el.height || 0) / 2];
-var translate = (el, dx, dy) => bump3(el, { x: (el.x || 0) + dx, y: (el.y || 0) + dy });
-var repositionBoundText = (container, text) => computeBoundTextPosition(container, text);
-function moveUnit2(elements, unit, dx, dy) {
-  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const ids = new Set(unit.ids);
-  for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
-  const out = /* @__PURE__ */ new Map();
-  for (const id12 of ids) {
-    const el = byId.get(id12);
-    if (el) out.set(id12, translate(el, dx, dy));
-  }
-  return out;
-}
-function replaceById(current8, changedMap, added = []) {
-  const next = current8.map((el) => changedMap.get(el.id) ?? el);
-  for (const el of added) next.push(el.index === void 0 ? { ...el, index: null } : el);
-  return next;
-}
-var randomId = () => `plx${Math.random().toString(36).slice(2, 12)}`;
-var LINE_HEIGHT4 = 1.25;
-function newElement(type, props = {}, { newId = randomId } = {}) {
-  const { x = 0, y = 0, width, height, ...rest } = props;
-  let w = width ?? 0;
-  let h = height ?? 0;
-  if ((type === "line" || type === "arrow" || type === "freedraw") && Array.isArray(rest.points) && rest.points.length) {
-    const xs = rest.points.map((p) => p[0]);
-    const ys = rest.points.map((p) => p[1]);
-    if (width === void 0) w = Math.max(...xs) - Math.min(...xs);
-    if (height === void 0) h = Math.max(...ys) - Math.min(...ys);
-  }
-  const el = baseElement(String(newId()), type, x, y, w, h);
-  switch (type) {
-    case "rectangle":
-    case "ellipse":
-    case "diamond":
-      el.roundness = type === "rectangle" ? { type: 3 } : type === "diamond" ? { type: 2 } : null;
-      break;
-    case "line":
-    case "arrow":
-      Object.assign(el, {
-        points: [[0, 0], [w, h]],
-        lastCommittedPoint: null,
-        startBinding: null,
-        endBinding: null,
-        startArrowhead: null,
-        endArrowhead: type === "arrow" ? "arrow" : null,
-        elbowed: false
-      });
-      break;
-    case "freedraw":
-      Object.assign(el, { points: [], pressures: [], simulatePressure: true, lastCommittedPoint: null });
-      break;
-    case "text":
-      Object.assign(el, {
-        strokeWidth: 1,
-        text: "",
-        originalText: "",
-        fontSize: 20,
-        fontFamily: 5,
-        textAlign: "left",
-        verticalAlign: "top",
-        containerId: null,
-        autoResize: true,
-        lineHeight: LINE_HEIGHT4
-      });
-      break;
-    default:
-      throw new Error(`Unsupported element type ${type}`);
-  }
-  Object.assign(el, rest);
-  if (type === "text" && props.originalText === void 0) el.originalText = el.text;
-  return el;
-}
-
 // src/packs/env.js
 function createPackEnv({
   doc,
@@ -15115,7 +16030,7 @@ function createPackEnv({
   };
   const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
-      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id12) => [id12, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id14) => [id14, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next, ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -15180,12 +16095,12 @@ function createPackEnv({
           resolve(value);
         }
       };
-      const commands12 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
+      const commands14 = items.map((item) => ({ id: item.id, label: item.label, run: () => {
         chosen = item;
         finish2(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands12, ctx: {}, zIndex: zIndex(), title, onClose: () => {
+        const handle = openList({ doc, commands: commands14, ctx: {}, zIndex: zIndex(), title, onClose: () => {
           setTimeout(() => finish2(chosen), 20);
         } });
         if (!handle) finish2(null);
@@ -15199,7 +16114,7 @@ function createPackEnv({
     try {
       const app = ed?.app;
       if (!app || typeof app.updateScene !== "function") return false;
-      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id12) => [id12, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id14) => [id14, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
       return true;
     } catch (error) {
       console.warn("[plexus] pack select failed", error);
@@ -15220,9 +16135,9 @@ function createPackEnv({
   const addFiles = (ed, files) => {
     try {
       const app = ed?.app;
-      const list = Array.isArray(files) ? files : [];
-      if (!app || typeof app.addFiles !== "function" || !list.length) return false;
-      app.addFiles(list);
+      const list2 = Array.isArray(files) ? files : [];
+      if (!app || typeof app.addFiles !== "function" || !list2.length) return false;
+      app.addFiles(list2);
       return true;
     } catch (error) {
       console.warn("[plexus] pack addFiles failed", error);
@@ -15293,12 +16208,100 @@ function createPackEnv({
   });
 }
 
-// src/packs/arrows.js
-var arrows_exports = {};
-__export(arrows_exports, {
+// src/packs/agent.js
+var agent_exports = {};
+__export(agent_exports, {
+  AGENT_GUIDE: () => AGENT_GUIDE,
   commands: () => commands,
   group: () => group,
   id: () => id
+});
+var id = "agent";
+var group = "Agent";
+var AGENT_GUIDE = [
+  "Plexus agent tools (Roam Excalidraw drawings), called through Roam MCP call_extension_tool or Tool Hub:",
+  "  px_list_drawings   find drawings in the graph or on one page",
+  "  px_read_scene      compact elements and the revision of a drawing",
+  "  px_revision        the current revision only",
+  "  px_get_selection   what the user selected, with bounds",
+  "  px_apply           add, update, delete, move or select elements",
+  "  px_export_image    PNG of the saved drawing or SVG of the open one",
+  "  px_list_commands / px_run_command   Plexus commands by id",
+  "  px_list_regions / px_get_region     cropped drawing regions",
+  "",
+  "Loop:",
+  "  1. The user opens the drawing full-screen. px_apply never writes a closed drawing.",
+  "  2. px_read_scene (or px_get_selection) and keep its revision.",
+  "  3. px_apply with expectedRevision = that revision and a new requestId.",
+  "     error stale: the user changed the drawing; read again, then resend.",
+  "     error invalid: nothing was written; fix the listed ops.",
+  "     A retry with the same requestId returns the first receipt and writes nothing.",
+  "  4. Verify with px_read_scene or px_export_image.",
+  "",
+  "Example ops:",
+  '  {"op":"add","element":{"id":"a","type":"rectangle","x":0,"y":0,"label":"Mixer"}}',
+  '  {"op":"add","element":{"type":"arrow","x":0,"y":0,"start":"a","end":"<existing id>"}}',
+  '  {"op":"update","id":"<id>","set":{"backgroundColor":"#a5d8ff"}}',
+  "",
+  "Edit a shape's label by its labelId. All ops in one call are one undo step."
+].join("\n");
+async function copy(env, text) {
+  const clipboard = env.win?.navigator?.clipboard;
+  if (!clipboard?.writeText) {
+    env.toast("Clipboard is not available", { kind: "error" });
+    return false;
+  }
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    console.warn("[plexus] agent copy failed", error);
+    env.toast("Could not copy to the clipboard", { kind: "error" });
+    return false;
+  }
+}
+function commands(env) {
+  return [
+    {
+      id: "copy-selection",
+      label: "Copy selection for agent",
+      keywords: ["agent", "ai", "claude", "json", "handoff", "clipboard", "selected"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const ids = env.selectedIds(editor.app);
+        if (!ids.length) return env.toast("Select something first");
+        let pageTitle = null;
+        try {
+          pageTitle = env.host?.blockInfo?.(editor.drawingUid)?.pageTitle ?? null;
+        } catch {
+          pageTitle = null;
+        }
+        const packet = selectionPacket({ elements: env.all(editor.app), selectedIds: ids, drawingUid: editor.drawingUid, pageTitle });
+        const { drawingUid, revision, selection, bounds, truncated } = packet;
+        const body = { drawingUid, pageTitle, revision, selection, bounds, ...truncated ? { truncated } : {} };
+        if (!await copy(env, JSON.stringify(body, null, 2))) return;
+        const n = selection.length;
+        env.toast(`Copied ${n} element${n === 1 ? "" : "s"} for an agent`);
+      }
+    },
+    {
+      id: "instructions",
+      label: "Agent instructions",
+      keywords: ["agent", "ai", "claude", "mcp", "tools", "help", "guide"],
+      run: async () => {
+        if (await copy(env, AGENT_GUIDE)) env.toast("Copied agent instructions");
+      }
+    }
+  ];
+}
+
+// src/packs/arrows.js
+var arrows_exports = {};
+__export(arrows_exports, {
+  commands: () => commands2,
+  group: () => group2,
+  id: () => id2
 });
 
 // src/model/arrow-tools.js
@@ -15313,9 +16316,9 @@ function reverseArrow(el) {
 }
 
 // src/packs/arrows.js
-var id = "arrows";
-var group = "Arrows";
-function commands(env) {
+var id2 = "arrows";
+var group2 = "Arrows";
+function commands2(env) {
   return [
     {
       id: "reverse",
@@ -15327,7 +16330,7 @@ function commands(env) {
         const arrows = env.selected(editor.app, { groups: true, boundText: false }).filter((el) => el.type === "arrow" && !el.locked);
         if (!arrows.length) return env.toast("Select an arrow first");
         const ids = new Set(arrows.map((a) => a.id));
-        env.apply(editor, "Reverse arrows", (current8) => replaceById(current8, new Map(current8.filter((el) => ids.has(el.id)).map((el) => [el.id, bump3(el, reverseArrow(el))]))));
+        env.apply(editor, "Reverse arrows", (current8) => replaceById(current8, new Map(current8.filter((el) => ids.has(el.id)).map((el) => [el.id, bump2(el, reverseArrow(el))]))));
       }
     }
   ];
@@ -15336,9 +16339,9 @@ function commands(env) {
 // src/packs/boards.js
 var boards_exports = {};
 __export(boards_exports, {
-  commands: () => commands2,
-  group: () => group2,
-  id: () => id2
+  commands: () => commands3,
+  group: () => group3,
+  id: () => id3
 });
 
 // src/model/board-tools.js
@@ -15393,10 +16396,10 @@ function collectRefs(elements, selection) {
   return { refs, missing };
 }
 var cardsFromRefs = (refs) => refs.map((row) => ({ text: row.ref, ref: row.ref }));
-function chunk(list, size = BATCH_SIZE) {
+function chunk(list2, size = BATCH_SIZE) {
   const out = [];
   const n = Math.max(1, size | 0);
-  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+  for (let i = 0; i < list2.length; i += n) out.push(list2.slice(i, i + n));
   return out;
 }
 function missingNote(missing) {
@@ -15539,10 +16542,10 @@ function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure
 var frameOf = (selection) => liveElements(selection).find(isFrameLike3) ?? null;
 
 // src/packs/boards.js
-var id2 = "boards";
-var group2 = "Boards";
+var id3 = "boards";
+var group3 = "Boards";
 var NOT_AVAILABLE = "Plexus Diagram is not available";
-function commands2(env) {
+function commands3(env) {
   const diagram = () => {
     const pd = env.doc?.defaultView?.PlexusDiagram;
     if (pd && typeof pd.listBoards === "function" && pd.isAvailable?.() !== false) return pd;
@@ -15559,12 +16562,12 @@ function commands2(env) {
     env.toast(`${what} failed: ${error?.message || "unknown error"}`, { kind: "error" });
   };
   const pickBoard = async (pd, title, rows) => {
-    const list = Array.isArray(rows) ? rows.filter((r) => r?.uid) : [];
-    if (!list.length) {
+    const list2 = Array.isArray(rows) ? rows.filter((r) => r?.uid) : [];
+    if (!list2.length) {
       env.toast("No boards found");
       return null;
     }
-    const chosen = await env.pick({ title, items: list.map((r) => ({ id: r.uid, label: boardLabel(r) })) });
+    const chosen = await env.pick({ title, items: list2.map((r) => ({ id: r.uid, label: boardLabel(r) })) });
     if (!chosen) return null;
     return { uid: chosen.id, label: chosen.label };
   };
@@ -15800,9 +16803,9 @@ function commands2(env) {
 // src/packs/compass.js
 var compass_exports = {};
 __export(compass_exports, {
-  commands: () => commands3,
-  group: () => group3,
-  id: () => id3
+  commands: () => commands4,
+  group: () => group4,
+  id: () => id4
 });
 
 // src/model/compass.js
@@ -15833,10 +16836,10 @@ function chooserRows(tokens2, { compass = false } = {}) {
   const show = compass === true;
   return tokens2.map((token2) => ({ token: token2, compass: show }));
 }
-function commandsWithCompass(commands12, compass) {
-  const list = Array.isArray(commands12) ? commands12 : [];
-  if (compass) return list;
-  return list.filter((command) => command?.id !== "showInCompass");
+function commandsWithCompass(commands14, compass) {
+  const list2 = Array.isArray(commands14) ? commands14 : [];
+  if (compass) return list2;
+  return list2.filter((command) => command?.id !== "showInCompass");
 }
 
 // src/model/compass-tools.js
@@ -16017,8 +17020,8 @@ function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, ne
 }
 function isWritableRelation(name) {
   if (typeof name !== "string") return false;
-  const clean = name.trim();
-  return !!clean && !/^BT_attr/i.test(clean) && !clean.includes("::") && !/[[\]\n]/.test(clean);
+  const clean2 = name.trim();
+  return !!clean2 && !/^BT_attr/i.test(clean2) && !clean2.includes("::") && !/[[\]\n]/.test(clean2);
 }
 function relationNames(ontology) {
   const roles = ontology && typeof ontology.roles === "object" && ontology.roles ? ontology.roles : {};
@@ -16026,13 +17029,13 @@ function relationNames(ontology) {
   const out = [];
   const add = (name, role) => {
     if (!isWritableRelation(name)) return;
-    const clean = name.trim();
-    const key = clean.toLowerCase();
+    const clean2 = name.trim();
+    const key = clean2.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
-    out.push({ id: clean, label: role ? `${clean} (${role})` : clean });
+    out.push({ id: clean2, label: role ? `${clean2} (${role})` : clean2 });
   };
-  for (const [role, list] of Object.entries(roles)) for (const name of Array.isArray(list) ? list : []) add(name, role);
+  for (const [role, list2] of Object.entries(roles)) for (const name of Array.isArray(list2) ? list2 : []) add(name, role);
   for (const pair of Array.isArray(ontology?.pairs) ? ontology.pairs : []) for (const name of Array.isArray(pair) ? pair : []) add(name, "");
   return out;
 }
@@ -16096,7 +17099,7 @@ function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = 
   const place2 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
   const existing = boundTextOf(live5, current8);
   if (existing) {
-    return { changed: /* @__PURE__ */ new Map([[existing.id, bump3(existing, { ...place2, text: label, originalText: label })]]), added: [] };
+    return { changed: /* @__PURE__ */ new Map([[existing.id, bump2(existing, { ...place2, text: label, originalText: label })]]), added: [] };
   }
   const text = newElement("text", {
     ...place2,
@@ -16107,15 +17110,15 @@ function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = 
     verticalAlign: "middle",
     containerId: current8.id
   }, newId ? { newId } : void 0);
-  const arrowNext = bump3(current8, { boundElements: [...current8.boundElements || [], { id: text.id, type: "text" }] });
+  const arrowNext = bump2(current8, { boundElements: [...current8.boundElements || [], { id: text.id, type: "text" }] });
   return { changed: /* @__PURE__ */ new Map([[current8.id, arrowNext]]), added: [text] };
 }
 
 // src/packs/compass.js
-var id3 = "compass";
-var group3 = "Compass";
+var id4 = "compass";
+var group4 = "Compass";
 var lastValues = /* @__PURE__ */ new Map();
-function commands3(env) {
+function commands4(env) {
   const api = () => {
     const off = env.settings?.().compass === false;
     const found = off ? null : compassApi(env.doc?.defaultView);
@@ -16374,13 +17377,13 @@ function commands3(env) {
       run: async () => {
         const compass = api();
         if (!compass) return;
-        let list = [];
+        let list2 = [];
         try {
-          list = compass.commands();
+          list2 = compass.commands();
         } catch {
-          list = [];
+          list2 = [];
         }
-        const items = (Array.isArray(list) ? list : []).filter((c) => c && typeof c.id === "string" && c.id).map((c) => ({ id: c.id, label: String(c.title || c.id) }));
+        const items = (Array.isArray(list2) ? list2 : []).filter((c) => c && typeof c.id === "string" && c.id).map((c) => ({ id: c.id, label: String(c.title || c.id) }));
         if (!items.length) return env.toast("Compass has no commands");
         const chosen = await env.pick({ title: "Compass commands", items });
         if (!chosen) return;
@@ -16405,9 +17408,9 @@ function commands3(env) {
 // src/packs/connectors.js
 var connectors_exports = {};
 __export(connectors_exports, {
-  commands: () => commands4,
-  group: () => group4,
-  id: () => id4
+  commands: () => commands5,
+  group: () => group5,
+  id: () => id5
 });
 
 // src/model/connector-tools.js
@@ -16415,7 +17418,7 @@ var BINDING_GAP = 4;
 var TIDY_GAP = 8;
 var EPS = 1e-6;
 var num5 = (v) => Number.isFinite(v) ? v : 0;
-var fin = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
+var fin2 = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
 var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
 var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
@@ -16429,7 +17432,7 @@ function representative(unit) {
   return best;
 }
 function outlinePoint(el, toward, gap = 0) {
-  if (!el || !fin(toward)) return null;
+  if (!el || !fin2(toward)) return null;
   const c = centerOf(el);
   const angle = num5(el.angle);
   const t = angle ? rotatePoint(toward, c, -angle) : toward;
@@ -16453,7 +17456,7 @@ function outlinePoint(el, toward, gap = 0) {
   if (!Number.isFinite(reach)) return null;
   const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
   const out = angle ? rotatePoint(local, c, angle) : local;
-  return fin(out) ? out : null;
+  return fin2(out) ? out : null;
 }
 var SIDES = [
   { side: "right", normal: [1, 0], fixed: [1, 0.5] },
@@ -16483,8 +17486,8 @@ function fixedPointOf(el, point) {
   const p = num5(el.angle) ? rotatePoint(point, c, -num5(el.angle)) : point;
   const w = Math.abs(num5(el.width)) || 1;
   const h = Math.abs(num5(el.height)) || 1;
-  const clamp5 = (v) => Math.min(1, Math.max(0, v));
-  return [clamp5((p[0] - num5(el.x)) / w), clamp5((p[1] - num5(el.y)) / h)];
+  const clamp6 = (v) => Math.min(1, Math.max(0, v));
+  return [clamp6((p[0] - num5(el.x)) / w), clamp6((p[1] - num5(el.y)) / h)];
 }
 function headingAtPoint(el, point) {
   const [fx, fy] = fixedPointOf(el, point);
@@ -16534,7 +17537,7 @@ function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {})
   if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
   const ca = centerOf(a);
   const cb = centerOf(b);
-  if (!fin(ca) || !fin(cb)) return null;
+  if (!fin2(ca) || !fin2(cb)) return null;
   const k = ARROW_KINDS.has(kind) ? kind : "straight";
   const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
   if (k === "elbow") {
@@ -16595,8 +17598,8 @@ function buildConnections(shapes, pairs, opts, newId) {
 var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
 var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
 function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id12, i) => [id12, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id12) => rank.get(id12) ?? Infinity)) })).filter((it) => it.el);
+  const rank = new Map((selectionIds2 || []).map((id14, i) => [id14, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id14) => rank.get(id14) ?? Infinity)) })).filter((it) => it.el);
   const cx = (el) => centerOf(el)[0];
   const cy = (el) => centerOf(el)[1];
   if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
@@ -16612,7 +17615,7 @@ function connectionPoint(text, groupId, newId) {
   const tc = centerOf(text);
   const raw = [num5(text.x) - 10 - size / 2, num5(text.y) + lineH / 2];
   const c = num5(text.angle) ? rotatePoint(raw, tc, num5(text.angle)) : raw;
-  if (!fin(c)) return null;
+  if (!fin2(c)) return null;
   const groupIds = [groupId, ...text.groupIds ?? []];
   const bullet = newElement("ellipse", {
     x: c[0] - size / 2,
@@ -16636,7 +17639,7 @@ var stripFixed = (b) => {
 };
 var endpoints = (el) => {
   const abs = absPoints(el);
-  return abs.length >= 2 && abs.every(fin) ? abs : null;
+  return abs.length >= 2 && abs.every(fin2) ? abs : null;
 };
 function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
   if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
@@ -16743,7 +17746,7 @@ function arrowLabelPosition(arrow, text) {
     left -= seg;
   }
   const pos = { x: at[0] - num5(text.width) / 2, y: at[1] - num5(text.height) / 2 };
-  return fin([pos.x, pos.y]) ? pos : null;
+  return fin2([pos.x, pos.y]) ? pos : null;
 }
 var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
 var innerWidth2 = (box) => {
@@ -16894,8 +17897,8 @@ function branchLines(parent, children, newId) {
 }
 
 // src/packs/connectors.js
-var id4 = "connectors";
-var group4 = "Arrows";
+var id5 = "connectors";
+var group5 = "Arrows";
 var remembered = /* @__PURE__ */ new Map();
 var memo3 = (key, fallback) => ({ ...fallback, ...remembered.get(key) ?? {} });
 var KINDS = ["straight", "curved", "elbow"];
@@ -16903,7 +17906,7 @@ var HEADS = ["end", "both", "none"];
 var LAYOUTS3 = ["chain", "hub"];
 var ORDERS = ["selection", "x", "y"];
 var DIRS = ["right", "down", "left", "up"];
-var unlocked = (list) => list.filter((el) => !el.locked);
+var unlocked = (list2) => list2.filter((el) => !el.locked);
 function labelPatches(live5, changed) {
   const out = /* @__PURE__ */ new Map();
   for (const text of live5) {
@@ -16911,7 +17914,7 @@ function labelPatches(live5, changed) {
     const arrow = changed.get(text.containerId);
     if (!arrow || arrow.type !== "arrow") continue;
     const pos = arrowLabelPosition(arrow, text);
-    if (pos) out.set(text.id, bump3(text, pos));
+    if (pos) out.set(text.id, bump2(text, pos));
   }
   return out;
 }
@@ -16919,7 +17922,7 @@ function writePatches(env, editor, label, patches, select) {
   return env.apply(editor, label, (current8) => {
     const live5 = current8.filter((el) => !el.isDeleted);
     const changed = /* @__PURE__ */ new Map();
-    for (const el of live5) if (patches.has(el.id)) changed.set(el.id, bump3(el, patches.get(el.id)));
+    for (const el of live5) if (patches.has(el.id)) changed.set(el.id, bump2(el, patches.get(el.id)));
     for (const [tid, t] of labelPatches(live5, changed)) changed.set(tid, t);
     return replaceById(current8, changed);
   }, select ? { select } : {});
@@ -16944,13 +17947,13 @@ function connectSelection(env, editor, opts) {
     const changed = /* @__PURE__ */ new Map();
     for (const el of current8) {
       const bound = built.bound.get(el.id);
-      if (bound && !el.isDeleted) changed.set(el.id, bump3(el, { boundElements: bound }));
+      if (bound && !el.isDeleted) changed.set(el.id, bump2(el, { boundElements: bound }));
     }
     return replaceById(current8, changed, built.arrows);
   }, { select: built.arrows.map((a) => a.id) });
   if (built.skipped) env.toast(`${built.skipped} pair${built.skipped === 1 ? "" : "s"} had no room for an arrow`);
 }
-var oneOf2 = (list, v, fallback) => list.includes(v) ? v : fallback;
+var oneOf2 = (list2, v, fallback) => list2.includes(v) ? v : fallback;
 function convertCommand(env, label, makePatch, hint) {
   const editor = env.need();
   if (!editor) return;
@@ -16965,7 +17968,7 @@ function convertCommand(env, label, makePatch, hint) {
   if (!patches.size) return env.toast("Nothing to change");
   writePatches(env, editor, label, patches, [...patches.keys()]);
 }
-function commands4(env) {
+function commands5(env) {
   return [
     {
       id: "connect",
@@ -17023,7 +18026,7 @@ function commands4(env) {
         env.apply(
           editor,
           "Add connection point",
-          (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id)).map((el) => [el.id, bump3(el, patches.get(el.id))])), made.map((m) => m.made.bullet)),
+          (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id)).map((el) => [el.id, bump2(el, patches.get(el.id))])), made.map((m) => m.made.bullet)),
           { select: made.flatMap((m) => [m.t.id, m.made.bullet.id]) }
         );
       }
@@ -17102,7 +18105,7 @@ function commands4(env) {
           "Add next step",
           (current8) => replaceById(
             current8,
-            new Map(current8.filter((el) => el.id === src.id && !el.isDeleted).map((el) => [el.id, bump3(el, { boundElements: step.srcBound })])),
+            new Map(current8.filter((el) => el.id === src.id && !el.isDeleted).map((el) => [el.id, bump2(el, { boundElements: step.srcBound })])),
             [step.box, ...step.textEl ? [step.textEl] : [], step.arrow]
           ),
           { select: [step.box.id] }
@@ -17127,7 +18130,7 @@ function commands4(env) {
           const changed = /* @__PURE__ */ new Map();
           for (const el of current8) {
             const bound = plan.bound.get(el.id);
-            if (bound && !el.isDeleted) changed.set(el.id, bump3(el, { boundElements: bound }));
+            if (bound && !el.isDeleted) changed.set(el.id, bump2(el, { boundElements: bound }));
           }
           return replaceById(current8, changed, plan.elements);
         }, { select: plan.elements.map((el) => el.id) });
@@ -17143,7 +18146,7 @@ function commands4(env) {
         const arrows = unlocked(env.selected(editor.app, { groups: true, boundText: false })).filter((el) => el.type === "arrow");
         if (!arrows.length) return env.toast("Select an arrow first");
         const patches = new Map(arrows.map((a) => [a.id, cycleHeads(a)]));
-        env.apply(editor, "Cycle arrowheads", (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id) && !el.isDeleted).map((el) => [el.id, bump3(el, patches.get(el.id))]))));
+        env.apply(editor, "Cycle arrowheads", (current8) => replaceById(current8, new Map(current8.filter((el) => patches.has(el.id) && !el.isDeleted).map((el) => [el.id, bump2(el, patches.get(el.id))]))));
       }
     },
     {
@@ -17172,29 +18175,1604 @@ function commands4(env) {
   ];
 }
 
+// src/packs/frameworks.js
+var frameworks_exports = {};
+__export(frameworks_exports, {
+  commands: () => commands6,
+  group: () => group6,
+  id: () => id6
+});
+
+// src/model/framework-catalog.js
+var GROUPS = Object.freeze([
+  { id: "futures", name: "Futures and risk" },
+  { id: "ideas", name: "Ideas and brainstorming" },
+  { id: "meetings", name: "Meetings and workshops" },
+  { id: "problems", name: "Problem solving" },
+  { id: "research", name: "Research and design" },
+  { id: "roadmaps", name: "Roadmaps and priorities" },
+  { id: "story", name: "Story and writing" },
+  { id: "strategy", name: "Strategy and business" }
+]);
+var cell = (title, hint, col, row, extra = {}) => ({ title, hint, col, row, ...extra });
+var list = (rows) => rows.map(([title, hint]) => ({ title, hint }));
+var fw = (id14, group14, name, summary, layout2) => ({ id: id14, group: group14, name, summary, layout: layout2 });
+var quad = (axes, cells) => ({ kind: "grid", cols: 2, cellW: 300, cellH: 170, axes, cells });
+var blank3 = (n) => Array.from({ length: n }, () => ({ title: "", hint: "" }));
+var FRAMEWORKS = Object.freeze([
+  // ------------------------------------------------------------ futures and risk
+  fw("futures-wheel", "futures", "Futures wheel", "Put a change in the centre and follow what it sets off.", {
+    kind: "radial",
+    centre: { title: "The change", hint: "State the event or trend in one line" },
+    items: list([
+      ["Effect 1", "What changes straight away"],
+      ["Effect 2", "Who is affected first"],
+      ["Effect 3", "What gets easier"],
+      ["Effect 4", "What gets harder"],
+      ["Effect 5", "What stops happening"],
+      ["Effect 6", "What starts happening"]
+    ])
+  }),
+  fw("sun-ray", "futures", "Sun ray diagram", "Look at one idea from every side by writing a ray for each question.", {
+    kind: "radial",
+    heads: false,
+    centre: { title: "The idea", hint: "Name what you are testing" },
+    boxW: 190,
+    items: list([
+      ["Who gains", "People who benefit"],
+      ["Who loses", "People who give something up"],
+      ["What it needs", "Skills, money, time"],
+      ["What it replaces", "What we stop doing"],
+      ["What could go wrong", "The likely failure"],
+      ["What it leads to", "The next thing it opens"],
+      ["What it costs", "In money and effort"],
+      ["What it changes", "Habits, rules, tools"]
+    ])
+  }),
+  fw("prune-future", "futures", "Prune the future", "Grow branches of possible futures, then cut the ones you will not plan for.", {
+    kind: "tree",
+    direction: "right",
+    boxW: 210,
+    gapDepth: 70,
+    root: {
+      title: "Today",
+      hint: "Where we are now",
+      children: ["A", "B", "C"].map((l) => ({
+        title: `Future ${l}`,
+        hint: "One way things could go",
+        children: [{ title: "What leads there", hint: "Signs or events on the way" }, { title: "Keep or prune", hint: "Plan for it, or let it go" }]
+      }))
+    }
+  }),
+  fw("pre-mortem", "futures", "Pre-mortem", "Assume the project failed and work out why before it starts.", {
+    kind: "columns",
+    colW: 250,
+    bodyH: 340,
+    columns: [
+      { title: "What went wrong", hint: "Picture the failure in detail" },
+      { title: "Why it happened", hint: "The causes behind each failure" },
+      { title: "Early signs", hint: "What we would notice first" },
+      { title: "What we do now", hint: "A step to prevent or soften it" }
+    ]
+  }),
+  fw("risk-matrix", "futures", "Risk matrix", "Place each risk by how likely it is and how much it would hurt.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 190,
+    cellH: 110,
+    rowHeaderW: 130,
+    colHeaders: ["Impact: low", "Impact: medium", "Impact: high"],
+    rowHeaders: ["Likelihood: high", "Likelihood: medium", "Likelihood: low"],
+    cells: [
+      cell("Plan", "Risks go here", 0, 0, { tone: 1 }),
+      cell("Act soon", "Risks go here", 1, 0, { tone: 5 }),
+      cell("Act now", "Risks go here", 2, 0, { tone: 3 }),
+      cell("Watch", "Risks go here", 0, 1, { tone: 2 }),
+      cell("Plan", "Risks go here", 1, 1, { tone: 1 }),
+      cell("Act soon", "Risks go here", 2, 1, { tone: 5 }),
+      cell("Accept", "Risks go here", 0, 2, { tone: 2 }),
+      cell("Watch", "Risks go here", 1, 2, { tone: 2 }),
+      cell("Plan", "Risks go here", 2, 2, { tone: 1 })
+    ]
+  }),
+  fw("scenario-matrix", "futures", "Scenario matrix", "Cross two big uncertainties to get four different futures.", quad(
+    { x: "Uncertainty A (one end to the other)", y: "Uncertainty B" },
+    [
+      cell("Scenario 2", "A name and one sentence about this future", 0, 0, { tone: 0 }),
+      cell("Scenario 1", "A name and one sentence about this future", 1, 0, { tone: 1 }),
+      cell("Scenario 4", "A name and one sentence about this future", 0, 1, { tone: 2 }),
+      cell("Scenario 3", "A name and one sentence about this future", 1, 1, { tone: 3 })
+    ]
+  )),
+  // ------------------------------------------------------------ ideas and brainstorming
+  fw("dump-lump-jump", "ideas", "Dump, lump, jump", "Pour out ideas, group them, then leap from each group.", {
+    kind: "columns",
+    colW: 300,
+    bodyH: 400,
+    columns: [
+      { title: "Dump", hint: "Write every idea, no filtering" },
+      { title: "Lump", hint: "Group the ideas that belong together" },
+      { title: "Jump", hint: "Use each group to reach a new idea" }
+    ]
+  }),
+  fw("crazy-eights", "ideas", "Crazy eights", "Eight quick sketches of one problem, a minute each.", {
+    kind: "grid",
+    cols: 4,
+    cellW: 220,
+    cellH: 190,
+    cells: Array.from({ length: 8 }, (_, i) => ({ title: `Idea ${i + 1}`, hint: "Sketch it in one minute" }))
+  }),
+  fw("anti-problem", "ideas", "Anti-problem", "Ask how to make things worse, then turn each answer around.", {
+    kind: "steps",
+    direction: "row",
+    boxW: 220,
+    gap: 50,
+    items: [
+      { title: "The problem", hint: "What do we want to fix?" },
+      { title: "The anti-problem", hint: "How could we make it worse on purpose?" },
+      { title: "Ways to cause it", hint: "List the actions that would do it" },
+      { title: "Turn them around", hint: "Flip each action into a real idea" }
+    ]
+  }),
+  fw("design-the-box", "ideas", "Design the box", "Sketch the front of the product box to find what matters.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 130,
+    cells: [
+      cell("Product name", "What is it called?", 0, 0, { colSpan: 2, tone: 1 }),
+      cell("Slogan", "One line that sells it", 2, 0, { tone: 5 }),
+      cell("Picture", "Draw what the buyer sees", 0, 1, { rowSpan: 2, tone: 0 }),
+      cell("Key benefits", "Three things the buyer gets", 1, 1, { colSpan: 2, tone: 2 }),
+      cell("Who it is for", "The person who picks it up", 1, 2, { tone: 4 }),
+      cell("Proof", "Why they should believe it", 2, 2, { tone: 3 })
+    ]
+  }),
+  fw("how-might-we", "ideas", "How might we", "Turn a problem into open questions that invite ideas.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 260,
+    cellH: 150,
+    cells: [
+      cell("What we saw", "The problem or need, in plain words", 0, 0, { colSpan: 3, tone: 1 }),
+      cell("How might we…", "A question that starts with an action", 0, 1, { tone: 0 }),
+      cell("How might we…", "A narrower version of it", 1, 1, { tone: 0 }),
+      cell("How might we…", "A bolder version of it", 2, 1, { tone: 0 })
+    ]
+  }),
+  fw("scamper", "ideas", "SCAMPER", "Seven prompts that change an existing idea.", {
+    kind: "grid",
+    cols: 4,
+    cellW: 220,
+    cellH: 150,
+    cells: [
+      cell("Substitute", "What could we swap out?", 0, 0, { tone: 0 }),
+      cell("Combine", "What could we merge?", 1, 0, { tone: 1 }),
+      cell("Adapt", "What could we borrow?", 2, 0, { tone: 2 }),
+      cell("Modify", "What could be bigger or smaller?", 3, 0, { tone: 3 }),
+      cell("Put to other use", "Who else could use it?", 0, 1, { tone: 4 }),
+      cell("Eliminate", "What can we remove?", 1, 1, { tone: 5 }),
+      cell("Reverse", "What if we flip the order?", 2, 1, { tone: 6 }),
+      cell("Best ideas", "Circle the ones to keep", 3, 1, { tone: 7 })
+    ]
+  }),
+  fw("six-hats", "ideas", "Six thinking hats", "Look at a question six ways, one hat at a time.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 140,
+    cells: [
+      cell("White hat", "Facts and figures we have", 0, 0, { tone: 7 }),
+      cell("Red hat", "Feelings and gut reactions", 1, 0, { tone: 3 }),
+      cell("Black hat", "Risks and what could fail", 2, 0, { tone: 4 }),
+      cell("Yellow hat", "Benefits and value", 0, 1, { tone: 1 }),
+      cell("Green hat", "New ideas and options", 1, 1, { tone: 2 }),
+      cell("Blue hat", "Process and next steps", 2, 1, { tone: 0 })
+    ]
+  }),
+  fw("mind-map", "ideas", "Mind map", "A topic in the middle with the main themes around it.", {
+    kind: "radial",
+    heads: false,
+    centre: { title: "Topic", hint: "The subject you are exploring" },
+    items: list(Array.from({ length: 6 }, (_, i) => [`Theme ${i + 1}`, "A main branch of the topic"]))
+  }),
+  // ------------------------------------------------------------ meetings and workshops
+  fw("working-agreement", "meetings", "Team working agreement", "Write down how the team will work together.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 150,
+    cells: [
+      cell("How we talk", "Channels, tone, response times", 0, 0, { tone: 0 }),
+      cell("How we decide", "Who decides what, and how", 1, 0, { tone: 1 }),
+      cell("How we disagree", "What we do when we do not agree", 2, 0, { tone: 2 }),
+      cell("Meetings", "Start, finish, and what is expected", 0, 1, { tone: 3 }),
+      cell("When we are around", "Hours, time zones, time off", 1, 1, { tone: 4 }),
+      cell("What we expect", "Of each other and of ourselves", 2, 1, { tone: 5 })
+    ]
+  }),
+  fw("history-map", "meetings", "History map", "Lay out how the work got here, from the start to today.", {
+    kind: "steps",
+    direction: "row",
+    boxW: 200,
+    gap: 50,
+    boxH: 160,
+    items: [
+      { title: "The start", hint: "How did it begin?" },
+      { title: "Early days", hint: "What did we try first?" },
+      { title: "Turning point", hint: "What changed the direction?" },
+      { title: "Recently", hint: "What has happened lately?" },
+      { title: "Today", hint: "Where do we stand?" }
+    ]
+  }),
+  fw("sailboat", "meetings", "Sailboat retrospective", "The team is a boat; name what pushes it and what holds it back.", {
+    kind: "nodes",
+    nodes: [
+      { id: "wind", title: "Wind", hint: "What pushes us forward", x: 0, y: 0, w: 240, h: 140, tone: 0 },
+      { id: "boat", title: "Our boat", hint: "The team and the work we do", x: 330, y: 150, w: 240, h: 140, tone: 1 },
+      { id: "island", title: "Island", hint: "The goal we are sailing to", x: 660, y: 0, w: 240, h: 140, tone: 2 },
+      { id: "anchor", title: "Anchors", hint: "What slows us down", x: 120, y: 340, w: 240, h: 140, tone: 5 },
+      { id: "rocks", title: "Rocks", hint: "Risks ahead of us", x: 540, y: 340, w: 240, h: 140, tone: 3 }
+    ],
+    links: [{ from: "wind", to: "boat" }, { from: "boat", to: "island" }]
+  }),
+  fw("start-stop-continue", "meetings", "Start, stop, continue", "Sort what to begin, drop and keep doing.", {
+    kind: "columns",
+    colW: 300,
+    bodyH: 380,
+    columns: [
+      { title: "Start", hint: "What we should begin doing", tone: 2 },
+      { title: "Stop", hint: "What we should drop", tone: 3 },
+      { title: "Continue", hint: "What is working and stays", tone: 0 }
+    ]
+  }),
+  fw("four-ls", "meetings", "Four Ls", "A retrospective in four lists.", quad(
+    null,
+    [
+      cell("Liked", "What we enjoyed", 0, 0, { tone: 2 }),
+      cell("Learned", "What we found out", 1, 0, { tone: 0 }),
+      cell("Lacked", "What was missing", 0, 1, { tone: 3 }),
+      cell("Longed for", "What we wish we had", 1, 1, { tone: 1 })
+    ]
+  )),
+  fw("mad-sad-glad", "meetings", "Mad, sad, glad", "Collect how the team felt about the period.", {
+    kind: "columns",
+    colW: 300,
+    bodyH: 380,
+    columns: [
+      { title: "Mad", hint: "What frustrated us", tone: 3 },
+      { title: "Sad", hint: "What let us down", tone: 0 },
+      { title: "Glad", hint: "What made us happy", tone: 2 }
+    ]
+  }),
+  fw("cover-story", "meetings", "Cover story", "Imagine the magazine cover that tells the story of your success.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 150,
+    cells: [
+      cell("Headline", "The sentence that makes people read on", 0, 0, { colSpan: 2, tone: 1 }),
+      cell("Main picture", "Draw the scene on the cover", 0, 1, { rowSpan: 2, tone: 0 }),
+      cell("A quote", "What someone involved would say", 1, 1, { tone: 4 }),
+      cell("The facts", "Three numbers or events behind it", 1, 2, { tone: 2 })
+    ]
+  }),
+  // ------------------------------------------------------------ problem solving
+  fw("argument-map", "problems", "Argument map", "Show a claim, the reasons for it and what stands against it.", {
+    kind: "tree",
+    direction: "right",
+    boxW: 220,
+    gapDepth: 70,
+    root: {
+      title: "Claim",
+      hint: "What are we trying to show?",
+      children: [
+        { title: "Reason for", hint: "A point in its favour", children: [{ title: "Evidence", hint: "What backs the reason" }] },
+        { title: "Reason for", hint: "Another point in its favour", children: [{ title: "Evidence", hint: "What backs the reason" }] },
+        { title: "Objection", hint: "A point against it", children: [{ title: "Reply", hint: "How we answer the objection" }] }
+      ]
+    }
+  }),
+  fw("evaporating-clouds", "problems", "Evaporating clouds", "Break a conflict by finding the needs behind each side.", {
+    kind: "nodes",
+    nodes: [
+      { id: "goal", title: "Shared goal", hint: "What both sides want to reach", x: 0, y: 190, w: 240, h: 130, tone: 2 },
+      { id: "needA", title: "Need A", hint: "What side A must have to reach the goal", x: 330, y: 0, w: 260, h: 140, tone: 0 },
+      { id: "needB", title: "Need B", hint: "What side B must have to reach the goal", x: 330, y: 370, w: 260, h: 140, tone: 0 },
+      { id: "wantA", title: "Want A", hint: "The action side A asks for", x: 680, y: 0, w: 240, h: 140, tone: 1 },
+      { id: "wantB", title: "Want B", hint: "The action side B asks for", x: 680, y: 370, w: 240, h: 140, tone: 1 }
+    ],
+    links: [
+      { from: "needA", to: "goal" },
+      { from: "needB", to: "goal" },
+      { from: "wantA", to: "needA" },
+      { from: "wantB", to: "needB" },
+      { from: "wantA", to: "wantB", both: true, dash: true, color: "#e03131", label: "conflict" }
+    ]
+  }),
+  fw("five-whys", "problems", "Five whys", "Ask why again and again until you reach a cause you can act on.", {
+    kind: "tree",
+    direction: "down",
+    boxW: 420,
+    boxH: 70,
+    gapDepth: 34,
+    root: (() => {
+      const whys = ["First why", "Second why", "Third why", "Fourth why", "Fifth why"];
+      let node = { title: "Root cause", hint: "The cause we can fix" };
+      for (let i = whys.length - 1; i >= 0; i -= 1) node = { title: whys[i], hint: i === 0 ? "Why did the problem happen?" : "Why did that happen?", children: [node] };
+      return { title: "The problem", hint: "What went wrong, in one sentence", children: [node] };
+    })()
+  }),
+  fw("fishbone", "problems", "Fishbone", "Sort the possible causes of a problem into branches.", {
+    kind: "fishbone",
+    head: { title: "The problem", hint: "The effect you want to explain" },
+    categories: [
+      { title: "People", hint: "Skills, training, workload" },
+      { title: "Process", hint: "Steps, rules, hand-offs" },
+      { title: "Equipment", hint: "Machines, tools, software" },
+      { title: "Materials", hint: "Inputs and supplies" },
+      { title: "Environment", hint: "Place, conditions, timing" },
+      { title: "Measurement", hint: "Data, checks, records" }
+    ]
+  }),
+  fw("sipoc", "problems", "SIPOC", "Outline a process from its suppliers to its customers.", {
+    kind: "columns",
+    colW: 220,
+    gap: 12,
+    bodyH: 340,
+    columns: [
+      { title: "Suppliers", hint: "Who provides the inputs" },
+      { title: "Inputs", hint: "What the process receives" },
+      { title: "Process", hint: "The main steps, four to seven" },
+      { title: "Outputs", hint: "What the process produces" },
+      { title: "Customers", hint: "Who receives the outputs" }
+    ]
+  }),
+  fw("dmaic", "problems", "DMAIC", "Five phases for improving an existing process.", {
+    kind: "steps",
+    direction: "row",
+    boxW: 200,
+    gap: 46,
+    boxH: 150,
+    items: [
+      { title: "Define", hint: "The problem, the goal, the scope" },
+      { title: "Measure", hint: "How the process performs today" },
+      { title: "Analyze", hint: "What causes the gap" },
+      { title: "Improve", hint: "Changes that remove the causes" },
+      { title: "Control", hint: "How we keep the gain" }
+    ]
+  }),
+  fw("pdca", "problems", "Plan, do, check, act", "A loop of small improvements.", {
+    kind: "cycle",
+    boxW: 230,
+    items: [
+      { title: "Plan", hint: "What will we change, and what do we expect?" },
+      { title: "Do", hint: "Try it on a small scale" },
+      { title: "Check", hint: "What actually happened?" },
+      { title: "Act", hint: "Adopt it, adjust it, or drop it" }
+    ]
+  }),
+  fw("is-is-not", "problems", "Is and is not", "Describe a problem by what it is and what it is not.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 100,
+    rowHeaderW: 130,
+    colHeaders: ["Is", "Is not"],
+    rowHeaders: ["What", "Where", "When", "How much"],
+    cells: [
+      cell("", "What is affected?", 0, 0),
+      cell("", "What could be affected but is not?", 1, 0),
+      cell("", "Where is it seen?", 0, 1),
+      cell("", "Where is it not seen?", 1, 1),
+      cell("", "When did it start or happen?", 0, 2),
+      cell("", "When did it not happen?", 1, 2),
+      cell("", "How big, how often?", 0, 3),
+      cell("", "What size or count is missing?", 1, 3)
+    ]
+  }),
+  fw("issue-tree", "problems", "Issue tree", "Split a problem into parts that do not overlap.", {
+    kind: "tree",
+    direction: "right",
+    boxW: 210,
+    gapDepth: 70,
+    root: {
+      title: "The problem",
+      hint: "State it as a question",
+      children: ["Part 1", "Part 2", "Part 3"].map((t) => ({
+        title: t,
+        hint: "A piece of the problem",
+        children: [{ title: "Cause", hint: "Something to check" }, { title: "Cause", hint: "Something else to check" }]
+      }))
+    }
+  }),
+  // ------------------------------------------------------------ research and design
+  fw("research-question-map", "research", "Research question map", "Break a main question into what you need to find out.", {
+    kind: "radial",
+    heads: false,
+    centre: { title: "Main question", hint: "The thing you want answered" },
+    items: list([
+      ["What is known", "Facts already in hand"],
+      ["What is unknown", "Gaps to fill"],
+      ["Who to ask", "People with answers"],
+      ["Where to look", "Sources and places"],
+      ["How to measure", "Methods and data"],
+      ["Why it matters", "What the answer changes"]
+    ])
+  }),
+  fw("stakeholder-map", "research", "Stakeholder map", "Place people by how much power and interest they have.", quad(
+    { x: "Interest (low to high)", y: "Power (low to high)" },
+    [
+      cell("Keep satisfied", "Powerful, not much interested: list who", 0, 0, { tone: 1 }),
+      cell("Manage closely", "Powerful and interested: list who", 1, 0, { tone: 3 }),
+      cell("Monitor", "Little power, little interest: list who", 0, 1, { tone: 7 }),
+      cell("Keep informed", "Interested, little power: list who", 1, 1, { tone: 0 })
+    ]
+  )),
+  fw("source-synthesis", "research", "Book or article synthesis", "Sum up a source on one page.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 140,
+    cells: [
+      cell("The question", "What is the author asking?", 0, 0, { tone: 0 }),
+      cell("The claim", "The main answer, in a sentence", 1, 0, { tone: 1 }),
+      cell("The evidence", "What the author uses to support it", 2, 0, { tone: 2 }),
+      cell("The method", "How the author went about it", 0, 1, { tone: 4 }),
+      cell("The limits", "Where it falls short", 1, 1, { tone: 3 }),
+      cell("My take", "What I will use or question", 2, 1, { tone: 5 })
+    ]
+  }),
+  fw("affinity-map", "research", "Affinity map", "Sort loose observations into themes.", {
+    kind: "columns",
+    colW: 240,
+    bodyH: 400,
+    columns: [
+      { title: "Unsorted notes", hint: "One observation per note", tone: 7 },
+      { title: "Theme 1", hint: "Name the theme once notes gather", tone: 0 },
+      { title: "Theme 2", hint: "Name the theme once notes gather", tone: 1 },
+      { title: "Theme 3", hint: "Name the theme once notes gather", tone: 2 }
+    ]
+  }),
+  fw("assumption-test", "research", "Assumption test", "List what you are taking for granted and how to check it.", {
+    kind: "grid",
+    cols: 4,
+    cellW: 220,
+    cellH: 90,
+    colHeaders: ["We assume", "Why it matters", "How we test it", "What we found"],
+    cells: blank3(12).map((c, i) => ({ ...c, hint: i < 4 ? ["Write one belief", "What breaks if it is wrong", "A cheap, quick check", "Kept, changed or dropped"][i] : "" }))
+  }),
+  fw("service-blueprint", "research", "Service blueprint", "Follow a service from what the customer sees to what supports it.", {
+    kind: "grid",
+    cols: 5,
+    cellW: 200,
+    cellH: 100,
+    rowHeaderW: 140,
+    colHeaders: ["Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5"],
+    rowHeaders: ["Customer actions", "Front stage", "Back stage", "Support systems"],
+    cells: blank3(20).map((c, i) => ({ ...c, hint: i < 5 ? ["What the customer does", "", "", "", ""][i] : i % 5 === 0 ? ["", "What staff do in view", "What staff do out of view", "Tools and partners"][Math.floor(i / 5)] : "" }))
+  }),
+  fw("empathy-map", "research", "Empathy map", "See the world as one person sees it.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 130,
+    cells: [
+      cell("Who", "Name the person and their situation", 0, 0, { colSpan: 2, tone: 1 }),
+      cell("Says", "Words they use out loud", 0, 1, { tone: 0 }),
+      cell("Thinks", "What goes on in their head", 1, 1, { tone: 4 }),
+      cell("Does", "What you can see them do", 0, 2, { tone: 2 }),
+      cell("Feels", "Worries and hopes", 1, 2, { tone: 3 }),
+      cell("Pains", "What gets in their way", 0, 3, { tone: 5 }),
+      cell("Gains", "What they are after", 1, 3, { tone: 6 })
+    ]
+  }),
+  fw("journey-map", "research", "Customer journey map", "Follow someone through the stages of an experience.", {
+    kind: "grid",
+    cols: 5,
+    cellW: 190,
+    cellH: 100,
+    rowHeaderW: 130,
+    colHeaders: ["Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5"],
+    rowHeaders: ["Doing", "Thinking", "Feeling", "Pain points", "Ideas"],
+    cells: blank3(25).map((c, i) => ({ ...c, hint: i % 5 === 0 ? ["What they do", "What they ask themselves", "How they feel", "What frustrates them", "What we could try"][i / 5] : "" }))
+  }),
+  fw("persona", "research", "Persona", "Describe a typical user on one page.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 130,
+    cells: [
+      cell("Name and role", "Who they are, in a line", 0, 0, { tone: 1 }),
+      cell("Context", "Where and when they use it", 1, 0, { tone: 0 }),
+      cell("Goals", "What they are trying to get done", 0, 1, { tone: 2 }),
+      cell("Frustrations", "What gets in their way", 1, 1, { tone: 3 }),
+      cell("What they need", "From us, in order of importance", 0, 2, { tone: 4 }),
+      cell("In their words", "A quote that sounds like them", 1, 2, { tone: 5 })
+    ]
+  }),
+  fw("dikw-pyramid", "research", "Data to wisdom pyramid", "Climb from raw data to a decision you can defend.", {
+    kind: "pyramid",
+    width: 520,
+    levelH: 100,
+    levels: [
+      { title: "Wisdom", hint: "What we decide, and why it is the right call" },
+      { title: "Knowledge", hint: "What the patterns mean for our question" },
+      { title: "Information", hint: "The data sorted, labelled and put in context" },
+      { title: "Data", hint: "The raw facts and measurements we have" }
+    ]
+  }),
+  // ------------------------------------------------------------ roadmaps and priorities
+  fw("covey-matrix", "roadmaps", "Urgent and important matrix", "Sort tasks by urgency and importance.", quad(
+    { x: "Urgency (low to high)", y: "Importance (low to high)" },
+    [
+      cell("Schedule", "Important, not urgent: set a time", 0, 0, { tone: 0 }),
+      cell("Do now", "Important and urgent", 1, 0, { tone: 3 }),
+      cell("Drop", "Neither important nor urgent", 0, 1, { tone: 7 }),
+      cell("Hand off", "Urgent, not important: who can take it?", 1, 1, { tone: 1 })
+    ]
+  )),
+  fw("moscow", "roadmaps", "MoSCoW", "Rank requirements into four groups.", {
+    kind: "columns",
+    colW: 240,
+    bodyH: 380,
+    columns: [
+      { title: "Must have", hint: "Without these we fail", tone: 3 },
+      { title: "Should have", hint: "Important, but there is a workaround", tone: 1 },
+      { title: "Could have", hint: "Nice if time allows", tone: 2 },
+      { title: "Will not have", hint: "Agreed to leave out for now", tone: 7 }
+    ]
+  }),
+  fw("rice", "roadmaps", "RICE scoring", "Score each idea on reach, impact, confidence and effort.", {
+    kind: "grid",
+    cols: 6,
+    cellW: 150,
+    colWidths: [230, 130, 130, 140, 130, 150],
+    cellH: 70,
+    colHeaders: ["Idea", "Reach", "Impact", "Confidence", "Effort", "Score"],
+    cells: blank3(30).map((c, i) => ({ ...c, hint: i === 0 ? "Name the idea" : i === 1 ? "People per period" : i === 2 ? "Small to large" : i === 3 ? "Percent" : i === 4 ? "Person-months" : i === 5 ? "Reach x impact x confidence / effort" : "" }))
+  }),
+  fw("hundred-dollar", "roadmaps", "$100 test", "Spend an imaginary $100 across the options to see what matters.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 320,
+    colWidths: [420, 220],
+    cellH: 60,
+    colHeaders: ["Option", "Dollars (100 in total)"],
+    cells: blank3(16).map((c, i) => ({ ...c, hint: i === 0 ? "Name an option" : i === 1 ? "How much would you put on it?" : "" }))
+  }),
+  fw("story-map", "roadmaps", "User story map", "Lay out what users do, then slice it into releases.", {
+    kind: "grid",
+    cols: 4,
+    cellW: 210,
+    cellH: 100,
+    rowHeaderW: 130,
+    colHeaders: ["Activity 1", "Activity 2", "Activity 3", "Activity 4"],
+    rowHeaders: ["Steps", "First release", "Second release", "Later"],
+    cells: blank3(16).map((c, i) => ({ ...c, hint: i % 4 === 0 ? ["The steps inside each activity", "The smallest useful slice", "What comes next", "What can wait"][i / 4] : "" }))
+  }),
+  fw("now-next-later", "roadmaps", "Now, next, later", "A roadmap without dates.", {
+    kind: "columns",
+    colW: 300,
+    bodyH: 400,
+    columns: [
+      { title: "Now", hint: "In progress and committed", tone: 2 },
+      { title: "Next", hint: "Likely soon, still being shaped", tone: 1 },
+      { title: "Later", hint: "Ideas we may pick up", tone: 0 }
+    ]
+  }),
+  fw("project-breakdown", "roadmaps", "Project breakdown", "Split a project into workstreams and tasks.", {
+    kind: "tree",
+    direction: "right",
+    boxW: 210,
+    gapDepth: 70,
+    root: {
+      title: "The project",
+      hint: "The result in one line",
+      children: ["Workstream 1", "Workstream 2", "Workstream 3"].map((t) => ({
+        title: t,
+        hint: "A part of the result",
+        children: [{ title: "Task", hint: "One piece of work, with an owner" }, { title: "Task", hint: "Another piece of work" }]
+      }))
+    }
+  }),
+  fw("impact-effort", "roadmaps", "Impact and effort matrix", "Find the quick wins among your options.", quad(
+    { x: "Effort (low to high)", y: "Impact (low to high)" },
+    [
+      cell("Quick wins", "Big gain, little work", 0, 0, { tone: 2 }),
+      cell("Big bets", "Big gain, big work", 1, 0, { tone: 1 }),
+      cell("Fill-ins", "Small gain, little work", 0, 1, { tone: 0 }),
+      cell("Time sinks", "Small gain, big work", 1, 1, { tone: 3 })
+    ]
+  )),
+  fw("okr", "roadmaps", "Objectives and key results", "One ambitious goal and the numbers that show progress.", {
+    kind: "tree",
+    direction: "right",
+    boxW: 230,
+    gapDepth: 70,
+    root: {
+      title: "Objective",
+      hint: "What do we want to achieve?",
+      children: [1, 2, 3].map((n) => ({ title: `Key result ${n}`, hint: "A number that shows we got there" }))
+    }
+  }),
+  // ------------------------------------------------------------ story and writing
+  fw("simple-story", "story", "Simple story", "Four beats that carry a short story.", {
+    kind: "steps",
+    direction: "row",
+    boxW: 220,
+    gap: 50,
+    boxH: 150,
+    items: [
+      { title: "Setup", hint: "Who, where, and what normal looks like" },
+      { title: "Trouble", hint: "What upsets the normal" },
+      { title: "Turn", hint: "The choice or event that changes things" },
+      { title: "Resolution", hint: "Where things end up" }
+    ]
+  }),
+  fw("story-arc", "story", "Story arc", "Track the rise and fall of tension across a story.", {
+    kind: "axes",
+    w: 760,
+    h: 420,
+    xLabel: "Time in the story",
+    yLabel: "Tension",
+    yEnds: ["Calm", "High"],
+    curve: { points: [[0, 0.12], [0.2, 0.32], [0.5, 0.92], [0.75, 0.42], [1, 0.12]] },
+    marks: [
+      { at: [0, 0.12], label: "Opening", below: true },
+      { at: [0.2, 0.32], label: "Rising action", below: true },
+      { at: [0.5, 0.92], label: "Climax" },
+      { at: [0.75, 0.42], label: "Falling action", below: true },
+      { at: [1, 0.12], label: "Ending", below: true }
+    ]
+  }),
+  fw("three-act", "story", "Three acts", "Setup, confrontation, resolution.", {
+    kind: "columns",
+    colW: 300,
+    bodyH: 400,
+    columns: [
+      { title: "Act one", hint: "Set up the world and the problem", tone: 0 },
+      { title: "Act two", hint: "Raise the stakes and the obstacles", tone: 1 },
+      { title: "Act three", hint: "Face the problem and settle it", tone: 2 }
+    ]
+  }),
+  fw("character-arc", "story", "Character arc", "Plan how a character changes.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 140,
+    cells: [
+      cell("At the start", "Who they are when we meet them", 0, 0, { tone: 0 }),
+      cell("What they want", "The goal they chase", 1, 0, { tone: 1 }),
+      cell("What they need", "What they must learn or face", 2, 0, { tone: 2 }),
+      cell("What holds them back", "A fear, belief or habit", 0, 1, { tone: 3 }),
+      cell("The turning point", "The moment that pushes change", 1, 1, { tone: 4 }),
+      cell("At the end", "Who they have become", 2, 1, { tone: 5 })
+    ]
+  }),
+  fw("scene-planner", "story", "Scene planner", "Plan one scene before writing it.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 130,
+    cells: [
+      cell("Whose eyes", "Point of view for this scene", 0, 0, { tone: 0 }),
+      cell("Where and when", "Setting and time of day", 1, 0, { tone: 1 }),
+      cell("What they want", "The goal for the scene", 2, 0, { tone: 2 }),
+      cell("What stands in the way", "The conflict", 0, 1, { tone: 3 }),
+      cell("How it ends", "Win, lose or something in between", 1, 1, { tone: 4 }),
+      cell("What changes", "What is different afterwards", 2, 1, { tone: 5 })
+    ]
+  }),
+  fw("hero-journey", "story", "Hero's journey", "A hero leaves home, is tested, and returns changed.", {
+    kind: "cycle",
+    boxW: 200,
+    items: [
+      { title: "Ordinary world", hint: "Life before the story" },
+      { title: "The call", hint: "Something pulls them out" },
+      { title: "Crossing over", hint: "They commit and go" },
+      { title: "Trials", hint: "Allies, enemies, tests" },
+      { title: "The ordeal", hint: "The greatest danger" },
+      { title: "The reward", hint: "What they win" },
+      { title: "The road back", hint: "Heading home, with a cost" },
+      { title: "Return", hint: "Home again, changed" }
+    ]
+  }),
+  // ------------------------------------------------------------ strategy and business
+  fw("swot", "strategy", "SWOT", "Strengths, weaknesses, opportunities and threats.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 160,
+    rowHeaderW: 110,
+    colHeaders: ["Helpful", "Harmful"],
+    rowHeaders: ["Inside", "Outside"],
+    cells: [
+      cell("Strengths", "What we do well", 0, 0, { tone: 2 }),
+      cell("Weaknesses", "Where we fall short", 1, 0, { tone: 3 }),
+      cell("Opportunities", "Outside chances to use", 0, 1, { tone: 0 }),
+      cell("Threats", "Outside risks to guard against", 1, 1, { tone: 1 })
+    ]
+  }),
+  fw("pestle", "strategy", "PESTLE", "Scan the outside forces on a business.", {
+    kind: "grid",
+    cols: 3,
+    cellW: 250,
+    cellH: 130,
+    cells: [
+      cell("Political", "Policy, regulation, stability", 0, 0, { tone: 0 }),
+      cell("Economic", "Growth, prices, costs", 1, 0, { tone: 1 }),
+      cell("Social", "Habits, values, demographics", 2, 0, { tone: 2 }),
+      cell("Technological", "New tools and methods", 0, 1, { tone: 4 }),
+      cell("Legal", "Laws and standards", 1, 1, { tone: 5 }),
+      cell("Environmental", "Climate and resources", 2, 1, { tone: 6 })
+    ]
+  }),
+  fw("business-model-canvas", "strategy", "Business model canvas", "Nine blocks that describe how a business works.", {
+    kind: "grid",
+    cols: 5,
+    cellW: 220,
+    cellH: 120,
+    cells: [
+      cell("Key partners", "Who helps us", 0, 0, { rowSpan: 2, tone: 4 }),
+      cell("Key activities", "What we must do", 1, 0, { tone: 0 }),
+      cell("Key resources", "What we must have", 1, 1, { tone: 0 }),
+      cell("Value proposition", "What we offer and why it matters", 2, 0, { rowSpan: 2, tone: 1 }),
+      cell("Customer relationships", "How we keep them", 3, 0, { tone: 2 }),
+      cell("Channels", "How we reach them", 3, 1, { tone: 2 }),
+      cell("Customer segments", "Who we serve", 4, 0, { rowSpan: 2, tone: 3 }),
+      cell("Cost structure", "Our biggest costs", 0, 2, { colSpan: 3, tone: 5 }),
+      cell("Revenue streams", "How money comes in", 3, 2, { colSpan: 2, tone: 6 })
+    ]
+  }),
+  fw("lean-canvas", "strategy", "Lean canvas", "A one-page plan for a new product.", {
+    kind: "grid",
+    cols: 5,
+    cellW: 220,
+    cellH: 120,
+    cells: [
+      cell("Problem", "The top three problems", 0, 0, { rowSpan: 2, tone: 3 }),
+      cell("Solution", "A feature for each problem", 1, 0, { tone: 0 }),
+      cell("Key metrics", "The numbers that tell us it works", 1, 1, { tone: 0 }),
+      cell("Unique value", "One clear promise", 2, 0, { rowSpan: 2, tone: 1 }),
+      cell("Unfair advantage", "What others cannot copy", 3, 0, { tone: 4 }),
+      cell("Channels", "How we reach customers", 3, 1, { tone: 4 }),
+      cell("Customers", "Who has the problem", 4, 0, { rowSpan: 2, tone: 2 }),
+      cell("Costs", "What it takes to run", 0, 2, { colSpan: 3, tone: 5 }),
+      cell("Revenue", "How we earn", 3, 2, { colSpan: 2, tone: 6 })
+    ]
+  }),
+  fw("wardley-map", "strategy", "Wardley map", "Place parts of a service by how visible they are and how mature.", {
+    kind: "axes",
+    w: 800,
+    h: 460,
+    xStops: ["Genesis", "Custom built", "Product", "Commodity"],
+    xLabel: "Evolution",
+    yLabel: "Value chain",
+    yEnds: ["Hidden from the user", "Visible to the user"],
+    marks: [{ at: [0.62, 0.9], label: "User need" }, { at: [0.3, 0.5], label: "A component", below: true }]
+  }),
+  fw("strategy-cascade", "strategy", "Strategy choice cascade", "Five linked questions that turn a goal into a plan.", {
+    kind: "steps",
+    direction: "column",
+    boxW: 560,
+    gap: 30,
+    boxH: 90,
+    items: [
+      { title: "Winning aspiration", hint: "What does winning look like for us?" },
+      { title: "Where to play", hint: "Which customers, markets and offers?" },
+      { title: "How to win", hint: "What makes us the better choice there?" },
+      { title: "Capabilities", hint: "What must we be good at?" },
+      { title: "Management systems", hint: "What measures and routines keep it on track?" }
+    ]
+  }),
+  fw("growth-share", "strategy", "Growth-share matrix", "Sort products by market growth and market share.", quad(
+    { x: "Market share (low to high)", y: "Market growth (low to high)" },
+    [
+      cell("Question marks", "Fast growth, small share: invest or drop?", 0, 0, { tone: 1 }),
+      cell("Stars", "Fast growth, large share: keep investing", 1, 0, { tone: 2 }),
+      cell("Dogs", "Slow growth, small share: consider exit", 0, 1, { tone: 7 }),
+      cell("Cash cows", "Slow growth, large share: collect", 1, 1, { tone: 0 })
+    ]
+  )),
+  fw("ansoff", "strategy", "Ansoff matrix", "Four ways to grow, by product and by market.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 150,
+    rowHeaderW: 130,
+    colHeaders: ["Existing products", "New products"],
+    rowHeaders: ["Existing markets", "New markets"],
+    cells: [
+      cell("Market penetration", "Sell more of the same to the same people", 0, 0, { tone: 2 }),
+      cell("Product development", "Offer something new to current customers", 1, 0, { tone: 0 }),
+      cell("Market development", "Take the same offer to new customers", 0, 1, { tone: 1 }),
+      cell("Diversification", "A new offer for a new market", 1, 1, { tone: 3 })
+    ]
+  }),
+  fw("break-even", "strategy", "Break-even analysis", "Find the volume where revenue meets total cost.", {
+    kind: "axes",
+    w: 720,
+    h: 440,
+    xLabel: "Units sold",
+    yLabel: "Money",
+    yEnds: ["Zero", "High"],
+    lines: [
+      { from: [0, 0], to: [1, 0.9], label: "Revenue", color: "#2f9e44" },
+      { from: [0, 0.3], to: [1, 0.65], label: "Total cost", color: "#e03131" },
+      { from: [0, 0.3], to: [1, 0.3], label: "Fixed cost", color: "#868e96", dash: true }
+    ],
+    marks: [{ at: [0.545, 0.49], label: "Break-even point", below: true }]
+  }),
+  fw("five-forces", "strategy", "Five forces", "Judge how much pressure an industry puts on a business.", {
+    kind: "radial",
+    boxW: 230,
+    radius: 300,
+    centreW: 250,
+    centre: { title: "Rivalry", hint: "How hard existing competitors fight" },
+    items: [
+      { title: "New entrants", hint: "How easy is it to enter?" },
+      { title: "Buyer power", hint: "How much can customers push?" },
+      { title: "Substitutes", hint: "What else meets the same need?" },
+      { title: "Supplier power", hint: "How much can suppliers push?" }
+    ]
+  }),
+  fw("value-proposition", "strategy", "Value proposition canvas", "Match what customers need to what you offer.", {
+    kind: "grid",
+    cols: 2,
+    cellW: 300,
+    cellH: 130,
+    colHeaders: ["Customer", "Our offer"],
+    cells: [
+      cell("Jobs", "What they are trying to get done", 0, 0, { tone: 0 }),
+      cell("Products and services", "What we provide", 1, 0, { tone: 1 }),
+      cell("Pains", "What annoys or blocks them", 0, 1, { tone: 3 }),
+      cell("Pain relievers", "How we remove the pains", 1, 1, { tone: 5 }),
+      cell("Gains", "What delights them", 0, 2, { tone: 2 }),
+      cell("Gain creators", "How we create the gains", 1, 2, { tone: 6 })
+    ]
+  }),
+  fw("hedgehog", "strategy", "Hedgehog concept", "Find the one thing at the meeting point of three questions.", {
+    kind: "venn",
+    overlap: "Our focus",
+    circles: [
+      { title: "What we care about", hint: "What drives us" },
+      { title: "What we do best", hint: "Where we could lead" },
+      { title: "What pays", hint: "What keeps us going" }
+    ]
+  })
+]);
+function frameworksByGroup() {
+  return GROUPS.map((g) => ({ ...g, items: FRAMEWORKS.filter((f) => f.group === g.id) }));
+}
+
+// src/model/framework-layouts.js
+var TITLE_SIZE = 20;
+var HINT_SIZE = 14;
+var FRAME_PAD2 = 40;
+var MUTED = "#868e96";
+var INK = "#1e1e1e";
+var SOFT = "#495057";
+var LH = 1.25;
+var PAD = 12;
+var HEADER_FILL = "#e9ecef";
+var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "#e3fafc", "#f8f9fa"];
+var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
+var num6 = (v, d) => Number.isFinite(v) ? v : d;
+var sum = (arr) => arr.reduce((a, b) => a + b, 0);
+function wrapWords(text, size, maxW, measure3) {
+  const lines = [];
+  const limit = Math.max(size, num6(maxW, 1e9));
+  for (const para of String(text ?? "").split("\n")) {
+    let cur = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const trial = cur ? `${cur} ${word}` : word;
+      if (measure3(trial, size) <= limit) {
+        cur = trial;
+        continue;
+      }
+      if (cur) {
+        lines.push(cur);
+        cur = "";
+      }
+      let w = word;
+      while (w.length > 1 && measure3(w, size) > limit) {
+        let k = w.length - 1;
+        while (k > 1 && measure3(w.slice(0, k), size) > limit) k -= 1;
+        lines.push(w.slice(0, k));
+        w = w.slice(k);
+      }
+      cur = w;
+    }
+    lines.push(cur);
+  }
+  return lines;
+}
+function makeKit({ measure: measure3, newId }) {
+  const els = [];
+  const fits = /* @__PURE__ */ new Map();
+  const add = (el) => {
+    els.push(el);
+    return el;
+  };
+  const wrap = (text2, size, maxW) => wrapWords(text2, size, maxW, measure3);
+  const text = (str, x, y, o = {}) => {
+    const size = o.size ?? TITLE_SIZE;
+    const lines = wrap(str, size, o.maxW);
+    const w = Math.max(...lines.map((l) => measure3(l, size)));
+    const h = lines.length * size * LH;
+    const align = o.align ?? "left";
+    const ex = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    const body = lines.join("\n");
+    const el = add(newElement("text", {
+      x: ex,
+      y,
+      width: w,
+      height: h,
+      text: body,
+      originalText: body,
+      fontSize: size,
+      textAlign: align,
+      strokeColor: o.color ?? INK,
+      lineHeight: LH
+    }, { newId }));
+    if (o.fit) fits.set(el.id, o.fit);
+    return el;
+  };
+  const rect = (x, y, w, h, o = {}) => add(newElement("rectangle", {
+    x,
+    y,
+    width: w,
+    height: h,
+    roughness: 0,
+    strokeWidth: o.strokeWidth ?? 1,
+    strokeColor: o.stroke ?? SOFT,
+    backgroundColor: o.fill ?? "transparent",
+    strokeStyle: o.dash ? "dashed" : "solid"
+  }, { newId }));
+  const needH = (title, hint, w) => {
+    const iw = w - 2 * PAD;
+    const tl = title ? wrap(title, TITLE_SIZE, iw).length : 0;
+    const hl = hint ? wrap(hint, HINT_SIZE, iw).length : 0;
+    if (!tl && !hl) return 0;
+    return Math.ceil(2 * PAD + tl * TITLE_SIZE * LH + (tl && hl ? 6 : 0) + hl * HINT_SIZE * LH);
+  };
+  const fill = (x, y, w, h, title, hint, o = {}) => {
+    const iw = w - 2 * PAD;
+    const centre = o.align === "center";
+    const need3 = needH(title, hint, w);
+    let ty = y + PAD + (centre ? Math.max(0, (h - need3) / 2) : 0);
+    const tx = centre ? x + w / 2 : x + PAD;
+    const fit2 = [x, y, w, h];
+    const common = { align: centre ? "center" : "left", maxW: iw, fit: fit2 };
+    if (title) {
+      const t = text(title, tx, ty, { size: TITLE_SIZE, color: INK, ...common });
+      ty += t.height + 6;
+    }
+    if (hint) text(hint, tx, ty, { size: HINT_SIZE, color: MUTED, ...common });
+  };
+  const card = (x, y, w, h, title, hint, o = {}) => {
+    const r = rect(x, y, w, h, { fill: o.fill, stroke: o.stroke, dash: o.dash });
+    fill(x, y, w, h, title, hint, o);
+    return r;
+  };
+  const link = (a, b, from, to, o = {}) => {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return null;
+    const arrow = add(newElement("arrow", {
+      x: from[0],
+      y: from[1],
+      points: [[0, 0], [dx, dy]],
+      roughness: 0,
+      strokeWidth: o.width ?? 2,
+      strokeColor: o.color ?? SOFT,
+      strokeStyle: o.dash ? "dashed" : "solid",
+      startBinding: a ? { elementId: a.id, focus: 0, gap: 1 } : null,
+      endBinding: b ? { elementId: b.id, focus: 0, gap: 1 } : null,
+      startArrowhead: o.both ? "arrow" : null,
+      endArrowhead: o.head === false ? null : "arrow"
+    }, { newId }));
+    if (a) a.boundElements = [...a.boundElements || [], { id: arrow.id, type: "arrow" }];
+    if (b) b.boundElements = [...b.boundElements || [], { id: arrow.id, type: "arrow" }];
+    return arrow;
+  };
+  const path = (pts, o = {}) => {
+    const [x, y] = pts[0];
+    const rel = pts.map(([px, py]) => [px - x, py - y]);
+    return add(newElement(o.arrow ? "arrow" : "line", {
+      x,
+      y,
+      points: rel,
+      roughness: 0,
+      strokeWidth: o.width ?? 2,
+      strokeColor: o.color ?? SOFT,
+      strokeStyle: o.dash ? "dashed" : "solid",
+      backgroundColor: o.fill ?? "transparent",
+      roundness: o.curved ? { type: 2 } : null,
+      endArrowhead: o.arrow ? "arrow" : null,
+      startArrowhead: null
+    }, { newId }));
+  };
+  const ellipse = (x, y, w, h, o = {}) => add(newElement("ellipse", {
+    x,
+    y,
+    width: w,
+    height: h,
+    roughness: 0,
+    strokeWidth: o.width ?? 2,
+    strokeColor: o.stroke ?? SOFT,
+    backgroundColor: o.fill ?? "transparent"
+  }, { newId }));
+  const finish2 = (origin) => {
+    const ox = num6(origin?.x, 0);
+    const oy = num6(origin?.y, 0);
+    if (ox || oy) {
+      for (const el of els) {
+        el.x += ox;
+        el.y += oy;
+      }
+      for (const [id14, b] of fits) fits.set(id14, [b[0] + ox, b[1] + oy, b[2], b[3]]);
+    }
+    Object.defineProperty(els, "fits", { value: fits, enumerable: false });
+    return els;
+  };
+  return { els, fits, text, rect, card, fill, needH, link, path, ellipse, wrap, finish: finish2, measure: measure3 };
+}
+function edgePoint(r, toward) {
+  const cx = r.x + r.width / 2;
+  const cy = r.y + r.height / 2;
+  const dx = toward[0] - cx;
+  const dy = toward[1] - cy;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return [cx, cy];
+  const sx = Math.abs(dx) < 1e-6 ? Infinity : r.width / 2 / Math.abs(dx);
+  const sy = Math.abs(dy) < 1e-6 ? Infinity : r.height / 2 / Math.abs(dy);
+  const s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+var centreOf2 = (r) => [r.x + r.width / 2, r.y + r.height / 2];
+var toneFill = (i) => Number.isInteger(i) && i >= 0 ? TONES[i % TONES.length] : "transparent";
+function gridLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const gap = spec.gap ?? 12;
+  const cols = spec.cols;
+  const cells = (spec.cells || []).map((c, i) => ({ colSpan: 1, rowSpan: 1, col: i % cols, row: Math.floor(i / cols), ...c }));
+  const rows = spec.rows ?? Math.max(...cells.map((c) => c.row + c.rowSpan));
+  const colW = Array.from({ length: cols }, (_, i) => spec.colWidths?.[i] ?? spec.cellW ?? 240);
+  const minH = spec.cellH ?? 140;
+  const spanW = (c) => sum(colW.slice(c.col, c.col + c.colSpan)) + gap * (c.colSpan - 1);
+  const rowH = Array.from({ length: rows }, (_, i) => spec.rowHeights?.[i] ?? minH);
+  const rowHeaderW = spec.rowHeaders ? spec.rowHeaderW ?? 130 : 0;
+  spec.rowHeaders?.forEach((t, r) => {
+    rowH[r] = Math.max(rowH[r], k.needH(t, "", rowHeaderW));
+  });
+  for (const c of cells) if (c.rowSpan === 1) rowH[c.row] = Math.max(rowH[c.row], k.needH(c.title, c.hint, spanW(c)));
+  for (const c of cells) {
+    if (c.rowSpan > 1) {
+      const have = sum(rowH.slice(c.row, c.row + c.rowSpan)) + gap * (c.rowSpan - 1);
+      const need3 = k.needH(c.title, c.hint, spanW(c));
+      if (need3 > have) rowH[c.row + c.rowSpan - 1] += need3 - have;
+    }
+  }
+  const axisW = spec.axes?.y ? 100 : 0;
+  const x0 = (axisW ? axisW + 24 : 0) + (rowHeaderW ? rowHeaderW + gap : 0);
+  const colX = colW.map((_, i) => x0 + sum(colW.slice(0, i)) + gap * i);
+  const hh = spec.colHeaders ? Math.max(40, ...spec.colHeaders.map((t, i) => k.needH(t, "", colW[i] ?? colW[0]))) : 0;
+  const y0 = hh ? hh + gap : 0;
+  const rowY = rowH.map((_, i) => y0 + sum(rowH.slice(0, i)) + gap * i);
+  const gridW = sum(colW) + gap * (cols - 1);
+  const gridH = sum(rowH) + gap * (rows - 1);
+  spec.colHeaders?.forEach((t, i) => {
+    if (!t) return;
+    k.card(colX[i], 0, colW[i], hh, t, "", { fill: HEADER_FILL, align: "center", stroke: HEADER_FILL });
+  });
+  spec.rowHeaders?.forEach((t, r) => {
+    if (!t) return;
+    k.card(axisW ? axisW + 24 : 0, rowY[r], rowHeaderW, rowH[r], t, "", { fill: HEADER_FILL, align: "center", stroke: HEADER_FILL });
+  });
+  for (const c of cells) {
+    const w = spanW(c);
+    const h = sum(rowH.slice(c.row, c.row + c.rowSpan)) + gap * (c.rowSpan - 1);
+    k.card(colX[c.col], rowY[c.row], w, h, c.title, c.hint, { fill: toneFill(c.tone) });
+  }
+  if (spec.axes?.x) {
+    const ay = y0 + gridH + 12;
+    k.link(null, null, [x0, ay], [x0 + gridW, ay]);
+    k.text(spec.axes.x, x0 + gridW / 2, ay + 10, { size: 16, color: SOFT, align: "center", maxW: gridW });
+  }
+  if (spec.axes?.y) {
+    const ax = axisW + 8;
+    k.link(null, null, [ax, y0 + gridH], [ax, y0]);
+    const label = k.wrap(spec.axes.y, 16, axisW);
+    k.text(label.join("\n"), axisW / 2 - 4, y0 + gridH / 2 - label.length * 16 * LH / 2, { size: 16, color: SOFT, align: "center" });
+  }
+  return k.finish(ctx.origin);
+}
+function columnsLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const colW = spec.colW ?? 260;
+  const gap = spec.gap ?? 16;
+  const items = spec.columns;
+  const hh = Math.max(60, ...items.map((c) => k.needH(c.title, c.hint, colW)));
+  items.forEach((c, i) => {
+    const x = i * (colW + gap);
+    k.card(x, 0, colW, hh, c.title, c.hint, { fill: toneFill(c.tone ?? i) });
+    k.rect(x, hh, colW, spec.bodyH ?? 380);
+  });
+  return k.finish(ctx.origin);
+}
+function stepsLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const items = spec.items;
+  const n = items.length;
+  const column = spec.direction === "column";
+  const boxW = spec.boxW ?? 200;
+  const gap = spec.gap ?? 60;
+  const perRow = column ? 1 : spec.perRow ?? n;
+  const minShrink = spec.minShrink ?? 0.5;
+  const widthOf = (i) => spec.shrink && n > 1 ? Math.max(150, Math.round(boxW * (1 - i * (1 - minShrink) / (n - 1)))) : boxW;
+  const label = (it, i) => spec.numbered ? `${i + 1}. ${it.title}` : it.title;
+  const boxH = Math.max(spec.boxH ?? 100, ...items.map((it, i) => k.needH(label(it, i), it.hint, widthOf(i))));
+  const rects = [];
+  items.forEach((it, i) => {
+    const w = widthOf(i);
+    let x;
+    let y;
+    if (column) {
+      x = (boxW - w) / 2;
+      y = i * (boxH + gap);
+    } else {
+      x = i % perRow * (boxW + gap);
+      y = Math.floor(i / perRow) * (boxH + gap);
+    }
+    rects.push(k.card(x, y, w, boxH, label(it, i), it.hint, { fill: toneFill(it.tone ?? i), align: "center" }));
+  });
+  for (let i = 0; i < n - 1; i += 1) {
+    const a = rects[i];
+    const b = rects[i + 1];
+    if (column) k.link(a, b, [a.x + a.width / 2, a.y + a.height], [b.x + b.width / 2, b.y]);
+    else if (Math.floor(i / perRow) === Math.floor((i + 1) / perRow)) k.link(a, b, [a.x + a.width, a.y + a.height / 2], [b.x, b.y + b.height / 2]);
+  }
+  return k.finish(ctx.origin);
+}
+function cycleLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const items = spec.items;
+  const n = items.length;
+  const boxW = spec.boxW ?? 200;
+  const boxH = Math.max(spec.boxH ?? 80, ...items.map((it) => k.needH(it.title, it.hint, boxW)));
+  const r = spec.radius ?? Math.max(230, (Math.hypot(boxW, boxH) + 40) * n / (2 * Math.PI));
+  const cx = r + boxW / 2;
+  const cy = r + boxH / 2;
+  const ang = (i) => -Math.PI / 2 + 2 * Math.PI * i / n;
+  const on = (a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const rects = items.map((it, i) => {
+    const [px, py] = on(ang(i));
+    return k.card(px - boxW / 2, py - boxH / 2, boxW, boxH, it.title, it.hint, { fill: toneFill(it.tone ?? i), align: "center" });
+  });
+  const outside = (rc, p) => p[0] < rc.x - 10 || p[0] > rc.x + rc.width + 10 || p[1] < rc.y - 10 || p[1] > rc.y + rc.height + 10;
+  const step = 2 * Math.PI / n;
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    let a0 = ang(i);
+    while (a0 < ang(i) + step / 2 && !outside(rects[i], on(a0))) a0 += 0.02;
+    let a1 = ang(i) + step;
+    while (a1 > ang(i) + step / 2 && !outside(rects[j], on(a1))) a1 -= 0.02;
+    if (a1 - a0 < 0.05) continue;
+    const pts = [0, 0.25, 0.5, 0.75, 1].map((f) => on(a0 + (a1 - a0) * f));
+    k.path(pts, { arrow: true, curved: true });
+  }
+  if (spec.centre) k.text(spec.centre, cx, cy - TITLE_SIZE * LH * 0.6, { size: 24, align: "center", maxW: r });
+  return k.finish(ctx.origin);
+}
+function pyramidLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const levels = spec.levels;
+  const n = levels.length;
+  const W = spec.width ?? 520;
+  const lh = spec.levelH ?? 100;
+  const gap = 4;
+  const top = spec.topFrac ?? 0.3;
+  const H = n * lh + gap * (n - 1);
+  const hw = (y) => W / 2 * (top + (1 - top) * Math.min(1, Math.max(0, y / H)));
+  const cx = W / 2;
+  levels.forEach((lv, i) => {
+    const yt = i * (lh + gap);
+    const yb = yt + lh;
+    const pts = [[cx - hw(yt), yt], [cx + hw(yt), yt], [cx + hw(yb), yb], [cx - hw(yb), yb], [cx - hw(yt), yt]];
+    k.path(pts, { fill: toneFill(lv.tone ?? i), width: 1 });
+    const maxW = 2 * hw(yt + (lh - TITLE_SIZE * LH) / 2) - 24;
+    const t = k.text(lv.title, cx, yt + (lh - TITLE_SIZE * LH * k.wrap(lv.title, TITLE_SIZE, maxW).length) / 2, { align: "center", maxW });
+    k.fits.set(t.id, [cx - hw(yt), yt, 2 * hw(yt), lh]);
+    if (lv.hint) {
+      const x = cx + W / 2 + 30;
+      const lines = k.wrap(lv.hint, HINT_SIZE, spec.hintW ?? 300).length;
+      k.text(lv.hint, x, yt + (lh - lines * HINT_SIZE * LH) / 2, { size: HINT_SIZE, color: MUTED, maxW: spec.hintW ?? 300, fit: [x, yt, spec.hintW ?? 300, lh] });
+    }
+  });
+  return k.finish(ctx.origin);
+}
+function vennLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const c = spec.circles;
+  const three = c.length >= 3;
+  const r = spec.r ?? 190;
+  const d = Math.round(r * 1.05);
+  const labelW = three ? d - 20 : 2 * r - 60;
+  const block = (it) => {
+    const t = k.wrap(it.title, TITLE_SIZE, labelW).length * TITLE_SIZE * LH;
+    const h = it.hint ? k.wrap(it.hint, HINT_SIZE, labelW).length * HINT_SIZE * LH + 6 : 0;
+    return t + h;
+  };
+  const headH = Math.max(block(c[0]), block(c[1])) + 16;
+  const centres = three ? [[r, headH + r], [r + d, headH + r], [r + d / 2, headH + r + d * Math.sqrt(3) / 2]] : [[r, headH + r], [r + d, headH + r]];
+  centres.forEach(([x, y], i) => {
+    k.ellipse(x - r, y - r, 2 * r, 2 * r, { stroke: STROKES[i] });
+    const it = c[i];
+    const below = three && i === 2;
+    const bh = block(it);
+    let ty = below ? y + r + 12 : y - r - 12 - bh;
+    const tx = x;
+    const t = k.text(it.title, tx, ty, { align: "center", maxW: labelW, color: INK });
+    ty += t.height + 6;
+    if (it.hint) k.text(it.hint, tx, ty, { size: HINT_SIZE, color: MUTED, align: "center", maxW: labelW });
+  });
+  if (spec.overlap) {
+    const mid = three ? [sum(centres.map((p) => p[0])) / 3, sum(centres.map((p) => p[1])) / 3] : [(centres[0][0] + centres[1][0]) / 2, centres[0][1]];
+    const room = three ? Math.max(60, (r - d / Math.sqrt(3)) * 1.35) : Math.max(80, 2 * r - d - 40);
+    const lines = k.wrap(spec.overlap, 16, room);
+    const t = k.text(lines.join("\n"), mid[0], mid[1] - lines.length * 16 * LH / 2, { size: 16, align: "center", color: INK });
+    k.fits.set(t.id, [mid[0] - room / 2 - 6, mid[1] - room / 2, room + 12, room]);
+  }
+  return k.finish(ctx.origin);
+}
+function radialLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const items = spec.items;
+  const n = items.length;
+  const boxW = spec.boxW ?? 200;
+  const boxH = Math.max(spec.boxH ?? 80, ...items.map((it) => k.needH(it.title, it.hint, boxW)));
+  const cw = spec.centreW ?? 220;
+  const ch = Math.max(90, k.needH(spec.centre.title, spec.centre.hint, cw));
+  const r = spec.radius ?? Math.max(250, (Math.hypot(boxW, boxH) + 30) / (2 * Math.sin(Math.PI / Math.max(3, n))));
+  const cx = r + boxW / 2;
+  const cy = r + boxH / 2;
+  const centre = k.card(cx - cw / 2, cy - ch / 2, cw, ch, spec.centre.title, spec.centre.hint, { fill: "#ffec99", align: "center" });
+  items.forEach((it, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    const px = cx + r * Math.cos(a);
+    const py = cy + r * Math.sin(a);
+    const rc = k.card(px - boxW / 2, py - boxH / 2, boxW, boxH, it.title, it.hint, { fill: toneFill(it.tone ?? i), align: "center" });
+    k.link(centre, rc, edgePoint(centre, centreOf2(rc)), edgePoint(rc, centreOf2(centre)), { head: spec.heads !== false });
+  });
+  return k.finish(ctx.origin);
+}
+function treeLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const down = spec.direction === "down";
+  const boxW = spec.boxW ?? 200;
+  const gapDepth = spec.gapDepth ?? 60;
+  const gapAcross = spec.gapAcross ?? 24;
+  const all = [];
+  const walk2 = (node, depth) => {
+    node.depth = depth;
+    all.push(node);
+    (node.children || []).forEach((c) => walk2(c, depth + 1));
+  };
+  const root = structuredClone(spec.root);
+  walk2(root, 0);
+  const boxH = Math.max(spec.boxH ?? 80, ...all.map((nd) => k.needH(nd.title, nd.hint, boxW)));
+  let leaf = 0;
+  const place2 = (node) => {
+    if (!node.children?.length) {
+      node.pos = leaf;
+      leaf += 1;
+      return;
+    }
+    node.children.forEach(place2);
+    node.pos = (node.children[0].pos + node.children[node.children.length - 1].pos) / 2;
+  };
+  place2(root);
+  const draw = (node, parent) => {
+    const x = down ? node.pos * (boxW + gapAcross) : node.depth * (boxW + gapDepth);
+    const y = down ? node.depth * (boxH + gapDepth) : node.pos * (boxH + gapAcross);
+    node.rect = k.card(x, y, boxW, boxH, node.title, node.hint, { fill: toneFill(node.tone ?? Math.min(node.depth, 7)), align: "center" });
+    if (parent) {
+      const a = parent.rect;
+      const b = node.rect;
+      if (down) k.link(a, b, [a.x + a.width / 2, a.y + a.height], [b.x + b.width / 2, b.y]);
+      else k.link(a, b, [a.x + a.width, a.y + a.height / 2], [b.x, b.y + b.height / 2]);
+    }
+    (node.children || []).forEach((c) => draw(c, node));
+  };
+  draw(root, null);
+  return k.finish(ctx.origin);
+}
+function fishboneLayout2(spec, ctx) {
+  const k = makeKit(ctx);
+  const cats = spec.categories;
+  const boxW = spec.boxW ?? 200;
+  const sp = boxW + 70;
+  const labelH = Math.max(70, ...cats.map((c) => k.needH(c.title, c.hint, boxW)));
+  const ribH = spec.ribH ?? 150;
+  const nTop = Math.ceil(cats.length / 2);
+  const nBot = cats.length - nTop;
+  const spineY = labelH + ribH;
+  const spineLen = Math.max(nTop * sp, nBot * sp + sp / 2) + 40;
+  const headW = spec.headW ?? 220;
+  const headH = Math.max(100, k.needH(spec.head.title, spec.head.hint, headW));
+  const head = k.card(spineLen, spineY - headH / 2, headW, headH, spec.head.title, spec.head.hint, { fill: "#ffc9c9", align: "center" });
+  k.link(null, head, [0, spineY], [spineLen, spineY], { width: 3 });
+  cats.forEach((c, i) => {
+    const top = i % 2 === 0;
+    const idx = Math.floor(i / 2);
+    const x = idx * sp + (top ? 0 : sp / 2);
+    const y = top ? 0 : spineY + ribH;
+    k.card(x, y, boxW, labelH, c.title, c.hint, { fill: toneFill(i), align: "center" });
+    const bx = x + boxW / 2;
+    k.path(top ? [[bx, labelH], [bx + 70, spineY]] : [[bx, y], [bx + 70, spineY]], { width: 2 });
+  });
+  return k.finish(ctx.origin);
+}
+function axesLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const W = spec.w ?? 720;
+  const H = spec.h ?? 460;
+  const ox = 130;
+  const oy = 44;
+  const bottom = oy + H;
+  const P = ([nx, ny]) => [ox + nx * W, bottom - ny * H];
+  if (spec.quadrants) {
+    spec.quadrants.forEach((q, i) => {
+      const x = ox + i % 2 * (W / 2);
+      const y = oy + Math.floor(i / 2) * (H / 2);
+      k.card(x, y, W / 2, H / 2, q.title, q.hint, { fill: toneFill(q.tone), stroke: "#ced4da" });
+    });
+  }
+  const stops = spec.xStops || [];
+  stops.forEach((s, i) => {
+    const cw = W / stops.length;
+    if (i > 0) k.path([[ox + i * cw, oy], [ox + i * cw, bottom]], { dash: true, color: "#ced4da", width: 1 });
+    k.text(s, ox + (i + 0.5) * cw, bottom + 10, { size: 16, color: SOFT, align: "center", maxW: cw - 10 });
+  });
+  k.link(null, null, [ox, bottom], [ox + W, bottom], { width: 3 });
+  k.link(null, null, [ox, bottom], [ox, oy - 8], { width: 3 });
+  const ly = bottom + 10 + (stops.length ? 30 : 0);
+  if (spec.xEnds) {
+    k.text(spec.xEnds[0], ox, ly, { size: HINT_SIZE, color: MUTED, maxW: W / 3 });
+    k.text(spec.xEnds[1], ox + W, ly, { size: HINT_SIZE, color: MUTED, align: "right", maxW: W / 3 });
+  }
+  if (spec.xLabel) k.text(spec.xLabel, ox + W / 2, ly, { size: 18, color: SOFT, align: "center", maxW: W / 2 });
+  if (spec.yLabel) k.text(spec.yLabel, ox, oy - 40, { size: 18, color: SOFT, maxW: W });
+  if (spec.yEnds) {
+    k.text(spec.yEnds[1], ox - 12, oy, { size: HINT_SIZE, color: MUTED, align: "right", maxW: 100 });
+    const lowLines = k.wrap(spec.yEnds[0], HINT_SIZE, 100).length;
+    k.text(spec.yEnds[0], ox - 12, bottom - lowLines * HINT_SIZE * LH, { size: HINT_SIZE, color: MUTED, align: "right", maxW: 100 });
+  }
+  for (const l of spec.lines || []) {
+    const a = P(l.from);
+    const b = P(l.to);
+    k.path([a, b], { color: l.color ?? STROKES[0], width: 3, dash: l.dash });
+    if (l.label) k.text(l.label, b[0] + 8, b[1] - 10, { size: 16, color: l.color ?? STROKES[0], maxW: 160 });
+  }
+  if (spec.curve) k.path(spec.curve.points.map(P), { curved: true, width: 3, color: STROKES[0] });
+  for (const m of spec.marks || []) {
+    const [px, py] = P(m.at);
+    k.ellipse(px - 6, py - 6, 12, 12, { stroke: STROKES[0], fill: STROKES[0], width: 1 });
+    const lines = k.wrap(m.label, 16, 150).length;
+    k.text(m.label, px, m.below ? py + 12 : py - 12 - lines * 16 * LH, { size: 16, align: "center", maxW: 150, color: INK });
+  }
+  return k.finish(ctx.origin);
+}
+function nodesLayout(spec, ctx) {
+  const k = makeKit(ctx);
+  const byId = /* @__PURE__ */ new Map();
+  spec.nodes.forEach((nd, i) => {
+    const w = nd.w ?? 240;
+    const h = Math.max(nd.h ?? 120, k.needH(nd.title, nd.hint, w));
+    byId.set(nd.id, k.card(nd.x, nd.y, w, h, nd.title, nd.hint, { fill: toneFill(nd.tone ?? i), align: "center" }));
+  });
+  for (const l of spec.links || []) {
+    const a = byId.get(l.from);
+    const b = byId.get(l.to);
+    if (!a || !b) continue;
+    const from = edgePoint(a, centreOf2(b));
+    const to = edgePoint(b, centreOf2(a));
+    k.link(a, b, from, to, { both: l.both, dash: l.dash, color: l.color });
+    if (l.label) k.text(l.label, (from[0] + to[0]) / 2 + 8, (from[1] + to[1]) / 2 - 10, { size: 14, color: SOFT, maxW: 120 });
+  }
+  return k.finish(ctx.origin);
+}
+var LAYOUTS4 = Object.freeze({
+  grid: gridLayout,
+  columns: columnsLayout,
+  steps: stepsLayout,
+  cycle: cycleLayout,
+  pyramid: pyramidLayout,
+  venn: vennLayout,
+  radial: radialLayout,
+  tree: treeLayout,
+  fishbone: fishboneLayout2,
+  axes: axesLayout,
+  nodes: nodesLayout
+});
+var LAYOUT_KINDS2 = Object.freeze(Object.keys(LAYOUTS4));
+function translateElements2(elements, dx, dy) {
+  for (const el of elements) {
+    el.x += dx;
+    el.y += dy;
+  }
+  return elements;
+}
+function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
+  const layout2 = LAYOUTS4[fw2?.layout?.kind];
+  if (!layout2) throw new Error(`Unknown layout kind ${fw2?.layout?.kind}`);
+  if (typeof measure3 !== "function" || typeof newId !== "function") throw new Error("measure and newId are required");
+  const body = layout2(fw2.layout, { measure: measure3, newId, origin: { x: 0, y: 0 } });
+  const fits = new Map(body.fits);
+  const raw = commonBounds(body);
+  if (!raw) throw new Error("Empty framework");
+  const contentW = raw[2] - raw[0];
+  const sumW = Math.max(contentW, 420);
+  const k = makeKit({ measure: measure3, newId });
+  const summary = fw2.summary ? k.text(fw2.summary, 0, 0, { size: HINT_SIZE, color: MUTED, maxW: sumW }) : null;
+  const shiftY = summary ? summary.height + 20 : 0;
+  const elements = body;
+  for (const el of elements) {
+    el.x -= raw[0];
+    el.y += shiftY - raw[1];
+  }
+  for (const [id14, b] of fits) fits.set(id14, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
+  if (summary) elements.unshift(summary);
+  const box = commonBounds(elements);
+  const fx = num6(origin.x, 0);
+  const fy = num6(origin.y, 0);
+  const dx = fx + FRAME_PAD2 - box[0];
+  const dy = fy + FRAME_PAD2 - box[1];
+  translateElements2(elements, dx, dy);
+  for (const [id14, b] of fits) fits.set(id14, [b[0] + dx, b[1] + dy, b[2], b[3]]);
+  const frame2 = {
+    ...baseElement(String(newId()), "frame", fx, fy, Math.ceil(box[2] - box[0] + 2 * FRAME_PAD2), Math.ceil(box[3] - box[1] + 2 * FRAME_PAD2)),
+    name: fw2.name,
+    strokeColor: "#bbbbbb",
+    strokeWidth: 2,
+    roughness: 0
+  };
+  for (const el of elements) el.frameId = frame2.id;
+  return { elements: [...elements, frame2], frame: frame2, fits };
+}
+var buildFramework = (fw2, ctx) => buildFrameworkDetailed(fw2, ctx).elements;
+function placeFramework(elements, centre, size, gap = 80) {
+  const live5 = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted);
+  const cx = num6(centre?.x, 0);
+  const cy = num6(centre?.y, 0);
+  const x = cx - size.width / 2;
+  const y = cy - size.height / 2;
+  const all = commonBounds(live5);
+  if (!all) return { x, y };
+  const hit = live5.some((el) => {
+    const b = commonBounds([el]);
+    return b && b[0] < x + size.width && b[2] > x && b[1] < y + size.height && b[3] > y;
+  });
+  return hit ? { x: all[2] + gap, y: all[1] } : { x, y };
+}
+function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0 }, width = 560 } = {}) {
+  const k = makeKit({ measure: measure3, newId });
+  const lines = [];
+  for (const g of groups) {
+    lines.push(`${g.name} (${g.items.length})`);
+    lines.push(...k.wrap(g.items.map((i) => i.name).join(", "), 16, width));
+    lines.push("");
+  }
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  const body = lines.join("\n");
+  const w = Math.max(...lines.map((l) => measure3(l, 16)));
+  return newElement("text", {
+    x: num6(origin.x, 0) - w / 2,
+    y: num6(origin.y, 0) - lines.length * 16 * LH / 2,
+    width: w,
+    height: lines.length * 16 * LH,
+    text: body,
+    originalText: body,
+    fontSize: 16,
+    lineHeight: LH
+  }, { newId });
+}
+
+// src/packs/frameworks.js
+var id6 = "frameworks";
+var group6 = "Frameworks";
+var SHORT_SUMMARY = 48;
+function insertFramework(env, editor, fw2) {
+  const ctx = { measure: env.measure, newId: env.newId };
+  let built;
+  try {
+    built = buildFramework(fw2, { ...ctx, origin: { x: 0, y: 0 } });
+  } catch (error) {
+    console.warn("[plexus] framework build failed", error);
+    return env.toast("Could not build that framework");
+  }
+  const frame2 = built[built.length - 1];
+  const spot = placeFramework(env.live(editor.app), env.center(editor.app), { width: frame2.width, height: frame2.height });
+  translateElements2(built, spot.x, spot.y);
+  env.apply(editor, `Framework: ${fw2.name}`, (current8) => [...current8, ...built], { select: [frame2.id] });
+}
+function commands6(env) {
+  return [
+    {
+      id: "framework",
+      label: "Thinking framework…",
+      keywords: ["swot", "canvas", "matrix", "template", "retrospective", "fishbone", "diagram"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const groups = frameworksByGroup();
+        const g = await env.pick({ title: "Framework group", items: groups.map((x) => ({ id: x.id, label: `${x.name} (${x.items.length})` })) });
+        if (!g) return;
+        const items = groups.find((x) => x.id === g.id)?.items ?? [];
+        const chosen = await env.pick({
+          title: "Framework",
+          items: items.map((f) => ({ id: f.id, label: f.summary.length <= SHORT_SUMMARY ? `${f.name} · ${f.summary}` : f.name }))
+        });
+        const fw2 = chosen && items.find((f) => f.id === chosen.id);
+        if (fw2) insertFramework(env, editor, fw2);
+      }
+    },
+    {
+      id: "find-framework",
+      label: "Find framework…",
+      keywords: ["search", "swot", "five whys", "dmaic", "canvas", "retro"],
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const groups = frameworksByGroup();
+        const nameOf = new Map(groups.map((x) => [x.id, x.name]));
+        const chosen = await env.pick({
+          title: "Find framework",
+          items: FRAMEWORKS.map((f) => ({ id: f.id, label: `${nameOf.get(f.group)} · ${f.name}` }))
+        });
+        const fw2 = chosen && FRAMEWORKS.find((f) => f.id === chosen.id);
+        if (fw2) insertFramework(env, editor, fw2);
+      }
+    },
+    {
+      id: "framework-list",
+      label: "Framework list as text",
+      keywords: ["reference", "cheat sheet", "frameworks", "overview"],
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const groups = frameworksByGroup().map((x) => ({ name: x.name, items: x.items }));
+        const card = referenceCard(groups, { measure: env.measure, newId: env.newId, origin: env.center(editor.app) });
+        env.insert(editor, "Framework list", [card]);
+      }
+    }
+  ];
+}
+
 // src/packs/generate.js
 var generate_exports = {};
 __export(generate_exports, {
-  commands: () => commands5,
-  group: () => group5,
-  id: () => id5
+  commands: () => commands7,
+  group: () => group7,
+  id: () => id7
 });
 
 // src/model/generate-tools.js
 var MAX_ELEMENTS = 2e3;
 var PHI = (1 + Math.sqrt(5)) / 2;
-var LINE_HEIGHT5 = 1.25;
-var INK = "#1e1e1e";
-var MUTED = "#868e96";
-var SOFT = "#f1f3f5";
-var TAU = Math.PI * 2;
+var LINE_HEIGHT6 = 1.25;
+var INK2 = "#1e1e1e";
+var MUTED2 = "#868e96";
+var SOFT2 = "#f1f3f5";
+var TAU2 = Math.PI * 2;
 var GenError = class extends Error {
   constructor(message) {
     super(message);
     this.name = "GenError";
   }
 };
-var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp2 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var isNum2 = Number.isFinite;
 function checkCount(n) {
   if (n > MAX_ELEMENTS) throw new GenError(`That would create ${n} elements; the limit is ${MAX_ELEMENTS}`);
@@ -17241,13 +19819,13 @@ function createMaker({ newId, measure: measure3, style = {} } = {}) {
       ...extra
     }, { newId });
   };
-  const text = (x, y, str, { fontSize = DEFAULT_STYLE.fontSize, color = INK, anchor = "left", valign = "top", ...extra } = {}) => {
+  const text = (x, y, str, { fontSize = DEFAULT_STYLE.fontSize, color = INK2, anchor = "left", valign = "top", ...extra } = {}) => {
     const s = String(str);
     const lines = s.split("\n");
     let w = 0;
     for (const l of lines) w = Math.max(w, widthOf(l, fontSize));
     w = Math.ceil(w);
-    const h = lines.length * fontSize * LINE_HEIGHT5;
+    const h = lines.length * fontSize * LINE_HEIGHT6;
     const px = anchor === "center" ? x - w / 2 : anchor === "right" ? x - w : x;
     const py = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
     return newElement("text", {
@@ -17268,7 +19846,7 @@ function createMaker({ newId, measure: measure3, style = {} } = {}) {
   };
   return { gid, shape, text, line: (abs, extra) => poly("line", abs, extra), arrow: (abs, extra) => poly("arrow", abs, extra), width: widthOf };
 }
-function boundsOf2(elements) {
+function boundsOf3(elements) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -17292,7 +19870,7 @@ function boundsOf2(elements) {
 }
 function finish(elements, center = [0, 0]) {
   checkCount(elements.length);
-  const b = boundsOf2(elements);
+  const b = boundsOf3(elements);
   const [cx, cy] = [isNum2(center?.[0]) ? center[0] : 0, isNum2(center?.[1]) ? center[1] : 0];
   const dx = b ? cx - b.cx : 0;
   const dy = b ? cy - b.cy : 0;
@@ -17314,14 +19892,14 @@ function weekdayOf(y, m, d) {
   const yy = m < 2 ? y - 1 : y;
   return (yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) + t[m] + d) % 7;
 }
-function calendarArgs({ year, weekStart, cell }) {
+function calendarArgs({ year, weekStart, cell: cell2 }) {
   const y = Math.trunc(Number(year));
   if (!isNum2(y) || y < 1 || y > 9999) throw new GenError("Year must be between 1 and 9999");
-  const c = clamp(isNum2(Number(cell)) ? Number(cell) : 36, 16, 120);
+  const c = clamp2(isNum2(Number(cell2)) ? Number(cell2) : 36, 16, 120);
   return { year: y, weekStart: Number(weekStart) === 0 ? 0 : 1, cell: c };
 }
-function yearCalendar({ year, weekStart = 1, cell = 36, center = [0, 0], newId, measure: measure3 } = {}) {
-  const a = calendarArgs({ year, weekStart, cell });
+function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], newId, measure: measure3 } = {}) {
+  const a = calendarArgs({ year, weekStart, cell: cell2 });
   const mk = createMaker({ newId, measure: measure3 });
   const c = a.cell;
   const fs = Math.max(8, Math.round(c * 0.4));
@@ -17340,7 +19918,7 @@ function yearCalendar({ year, weekStart = 1, cell = 36, center = [0, 0], newId, 
     els.push(mk.text(bx + blockW / 2, by, MONTHS[m], { fontSize: titleFs, anchor: "center" }));
     for (let col = 0; col < 7; col++) {
       const wd = (a.weekStart + col) % 7;
-      els.push(mk.text(bx + (col + 0.5) * c, by + titleH + headH / 2, LETTERS2[wd], { fontSize: fs, anchor: "center", valign: "middle", color: wd === 0 || wd === 6 ? MUTED : INK }));
+      els.push(mk.text(bx + (col + 0.5) * c, by + titleH + headH / 2, LETTERS2[wd], { fontSize: fs, anchor: "center", valign: "middle", color: wd === 0 || wd === 6 ? MUTED2 : INK2 }));
     }
     const offset = (weekdayOf(a.year, m, 1) - a.weekStart + 7) % 7;
     for (let d = 1; d <= daysInMonth(a.year, m); d++) {
@@ -17349,14 +19927,14 @@ function yearCalendar({ year, weekStart = 1, cell = 36, center = [0, 0], newId, 
       const y = by + titleH + headH + Math.floor(slot / 7) * c;
       const wd = weekdayOf(a.year, m, d);
       const weekend = wd === 0 || wd === 6;
-      if (weekend) els.push(mk.shape("rectangle", x, y, c, c, { strokeColor: "transparent", backgroundColor: SOFT }));
-      els.push(mk.text(x + c / 2, y + c / 2, String(d), { fontSize: fs, anchor: "center", valign: "middle", color: weekend ? MUTED : INK }));
+      if (weekend) els.push(mk.shape("rectangle", x, y, c, c, { strokeColor: "transparent", backgroundColor: SOFT2 }));
+      els.push(mk.text(x + c / 2, y + c / 2, String(d), { fontSize: fs, anchor: "center", valign: "middle", color: weekend ? MUTED2 : INK2 }));
     }
   }
   return finish(els, center);
 }
-function linearCalendar({ year, weekStart = 1, cell = 28, center = [0, 0], newId, measure: measure3 } = {}) {
-  const a = calendarArgs({ year, weekStart, cell });
+function linearCalendar({ year, weekStart = 1, cell: cell2 = 28, center = [0, 0], newId, measure: measure3 } = {}) {
+  const a = calendarArgs({ year, weekStart, cell: cell2 });
   const mk = createMaker({ newId, measure: measure3 });
   const c = a.cell;
   const fs = Math.max(8, Math.round(c * 0.4));
@@ -17372,7 +19950,7 @@ function linearCalendar({ year, weekStart = 1, cell = 28, center = [0, 0], newId
     const out = [];
     for (let col = 0; col < cols; col++) {
       const wd = (a.weekStart + col) % 7;
-      out.push(mk.text(left + (col + 0.5) * c, y + c / 2, LETTERS2[wd], { fontSize: fs, anchor: "center", valign: "middle", color: wd === 0 || wd === 6 ? MUTED : INK }));
+      out.push(mk.text(left + (col + 0.5) * c, y + c / 2, LETTERS2[wd], { fontSize: fs, anchor: "center", valign: "middle", color: wd === 0 || wd === 6 ? MUTED2 : INK2 }));
     }
     return out;
   };
@@ -17385,8 +19963,8 @@ function linearCalendar({ year, weekStart = 1, cell = 28, center = [0, 0], newId
       const x = left + (offsets[m] + d - 1) * c;
       const wd = weekdayOf(a.year, m, d);
       const weekend = wd === 0 || wd === 6;
-      if (weekend) els.push(mk.shape("rectangle", x, y, c, c, { strokeColor: "transparent", backgroundColor: SOFT }));
-      els.push(mk.text(x + c / 2, y + c / 2, String(d), { fontSize: fs, anchor: "center", valign: "middle", color: weekend ? MUTED : INK }));
+      if (weekend) els.push(mk.shape("rectangle", x, y, c, c, { strokeColor: "transparent", backgroundColor: SOFT2 }));
+      els.push(mk.text(x + c / 2, y + c / 2, String(d), { fontSize: fs, anchor: "center", valign: "middle", color: weekend ? MUTED2 : INK2 }));
     }
   }
   els.push(...headRow(top + c + 12 * c));
@@ -17409,7 +19987,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
   if (![dx, dy, rotateDeg, scalePct].every(isNum2)) throw new GenError("Steps must be numbers");
   if (scalePct <= -100) throw new GenError("Scale step must be above -100%");
   checkCount(n * src.length);
-  const b = boundsOf2(src);
+  const b = boundsOf3(src);
   const cx = b.cx;
   const cy = b.cy;
   const rot = rotateDeg * Math.PI / 180;
@@ -17421,7 +19999,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
     const th = rot * k;
     const idMap2 = new Map(src.map((el) => [el.id, String(newId())]));
     const groups = /* @__PURE__ */ new Map();
-    const group12 = (g) => {
+    const group14 = (g) => {
       if (!groups.has(g)) groups.set(g, String(newId()));
       return groups.get(g);
     };
@@ -17433,7 +20011,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
       const sin = Math.sin(th);
       const ncx = cx + rx * cos - ry * sin + k * dx;
       const ncy = cy + rx * sin + ry * cos + k * dy;
-      const patch = { id: idMap2.get(el.id), seed: nonce3(), index: null, angle: (((el.angle || 0) + th) % TAU + TAU) % TAU };
+      const patch = { id: idMap2.get(el.id), seed: nonce3(), index: null, angle: (((el.angle || 0) + th) % TAU2 + TAU2) % TAU2 };
       if (hasPoints(el)) {
         const pts = el.points.map(([px, py]) => [px * s, py * s]);
         const xs = pts.map((p) => p[0]);
@@ -17451,7 +20029,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
         Object.assign(patch, { width: w, height: h, x: ncx - w / 2, y: ncy - h / 2 });
       }
       if (el.type === "text") patch.fontSize = Math.max(1, Math.round(el.fontSize * s * 100) / 100);
-      patch.groupIds = (el.groupIds || []).map(group12);
+      patch.groupIds = (el.groupIds || []).map(group14);
       patch.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
       patch.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
       if (el.boundElements) patch.boundElements = el.boundElements.filter((x) => idMap2.has(x.id)).map((x) => ({ ...x, id: idMap2.get(x.id) }));
@@ -17460,9 +20038,9 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
         patch.startBinding = remap(el.startBinding);
         patch.endBinding = remap(el.endBinding);
       }
-      const copy = bump3(structuredClone(el), patch, now);
-      out.push(copy);
-      if (!copy.containerId) selectIds.push(copy.id);
+      const copy2 = bump2(structuredClone(el), patch, now);
+      out.push(copy2);
+      if (!copy2.containerId) selectIds.push(copy2.id);
     }
   }
   const bad = out.find((el) => ![el.x, el.y, el.width, el.height, ...(el.points ?? []).flat()].every(isNum2));
@@ -17536,8 +20114,8 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
     const b = corner(sq, arc2.b);
     const a0 = Math.atan2(a[1] - c[1], a[0] - c[0]);
     let d = Math.atan2(b[1] - c[1], b[0] - c[0]) - a0;
-    while (d > Math.PI) d -= TAU;
-    while (d < -Math.PI) d += TAU;
+    while (d > Math.PI) d -= TAU2;
+    while (d < -Math.PI) d += TAU2;
     for (let i = spiral.length ? 1 : 0; i <= ARC_COUNT; i++) {
       const t = a0 + d * i / ARC_COUNT;
       spiral.push([c[0] + sq.s * Math.cos(t), c[1] + sq.s * Math.sin(t)]);
@@ -17561,7 +20139,7 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
   };
 }
 function goldenElements({ cx, cy, width, height, angle = 0, steps = 8, orientation = "br", output = "both", outline = true, newId, measure: measure3 }) {
-  const n = clamp(Math.trunc(Number(steps)) || 8, 2, 16);
+  const n = clamp2(Math.trunc(Number(steps)) || 8, 2, 16);
   if (!(width > 1 && height > 1) || ![cx, cy, width, height, angle].every(isNum2)) throw new GenError("The rectangle is too small");
   const g = goldenGeometry({ width, height, steps: n, orientation });
   const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1 } });
@@ -17621,8 +20199,8 @@ function voronoiCells(sites, { pad: pad2 } = {}) {
       const b = t[1] - s[1];
       poly = clipHalfPlane(poly, a, b, a * (s[0] + t[0]) / 2 + b * (s[1] + t[1]) / 2);
     }
-    const clean = poly.filter((q, k) => k === 0 || Math.hypot(q[0] - poly[k - 1][0], q[1] - poly[k - 1][1]) > 1e-9);
-    return clean.length >= 3 ? clean : null;
+    const clean2 = poly.filter((q, k) => k === 0 || Math.hypot(q[0] - poly[k - 1][0], q[1] - poly[k - 1][1]) > 1e-9);
+    return clean2.length >= 3 ? clean2 : null;
   });
 }
 function voronoiElements(sites, { pad: pad2, newId, measure: measure3 } = {}) {
@@ -17667,16 +20245,16 @@ function tokenize(src) {
       i++;
       continue;
     }
-    const num9 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
-    if (num9) {
-      toks.push({ t: "num", v: Number(num9[0]), pos: i + 1 });
-      i += num9[0].length;
+    const num10 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
+    if (num10) {
+      toks.push({ t: "num", v: Number(num10[0]), pos: i + 1 });
+      i += num10[0].length;
       continue;
     }
-    const id12 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
-    if (id12) {
-      toks.push({ t: "id", v: id12[0].toLowerCase(), pos: i + 1 });
-      i += id12[0].length;
+    const id14 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
+    if (id14) {
+      toks.push({ t: "id", v: id14[0].toLowerCase(), pos: i + 1 });
+      i += id14[0].length;
       continue;
     }
     if ("+-*/^(),".includes(ch)) {
@@ -17822,9 +20400,9 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   const fn = parseExpression(expression);
   if (![xFrom, xTo, xScale, yScale, samples].every(isNum2)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
-  const xs = clamp(xScale, 1, 1e3);
-  const ys = clamp(yScale, 1, 1e3);
-  const n = clamp(Math.trunc(samples), 20, 1e3);
+  const xs = clamp2(xScale, 1, 1e3);
+  const ys = clamp2(yScale, 1, 1e3);
+  const n = clamp2(Math.trunc(samples), 20, 1e3);
   if ((xTo - xFrom) * xs > 2e4) throw new GenError("That plot is too wide; lower the scale or the range");
   const vals = [];
   for (let k = 0; k <= n; k++) {
@@ -17863,7 +20441,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   if (!segments.length) throw new GenError("Nothing to plot in that range");
   if (segments.length > 800) throw new GenError("The curve breaks into too many pieces; try fewer samples");
   const mk = createMaker({ newId, measure: measure3 });
-  const axisX = clamp(0, xFrom, xTo) * xs;
+  const axisX = clamp2(0, xFrom, xTo) * xs;
   const els = [];
   const x0 = xFrom * xs;
   const x1 = xTo * xs;
@@ -17871,11 +20449,11 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   els.push(mk.arrow([[axisX, bottom + 16], [axisX, -top - 16]], { strokeWidth: 1 }));
   for (const t of integerTicks(xFrom, xTo)) {
     els.push(mk.line([[t * xs, -4], [t * xs, 4]], { strokeWidth: 1 }));
-    els.push(mk.text(t * xs, 8, fmtNum(t), { fontSize: 12, anchor: "center", color: MUTED }));
+    els.push(mk.text(t * xs, 8, fmtNum(t), { fontSize: 12, anchor: "center", color: MUTED2 }));
   }
   for (const t of integerTicks(bottom / ys, top / ys)) {
     els.push(mk.line([[axisX - 4, -t * ys], [axisX + 4, -t * ys]], { strokeWidth: 1 }));
-    els.push(mk.text(axisX - 8, -t * ys, fmtNum(t), { fontSize: 12, anchor: "right", valign: "middle", color: MUTED }));
+    els.push(mk.text(axisX - 8, -t * ys, fmtNum(t), { fontSize: 12, anchor: "right", valign: "middle", color: MUTED2 }));
   }
   for (const seg of segments) els.push(mk.line(seg, { strokeColor: "#1971c2", strokeWidth: 2 }));
   return finish(els, center);
@@ -17884,9 +20462,9 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
 // src/model/chart-tools.js
 var PALETTE = ["#1971c2", "#f08c00", "#2f9e44", "#e03131", "#6741d9", "#1098ad", "#c2255c", "#868e96"];
 var GRID = "#e9ecef";
-var INK2 = "#1e1e1e";
-var MUTED2 = "#495057";
-var TAU2 = Math.PI * 2;
+var INK3 = "#1e1e1e";
+var MUTED3 = "#495057";
+var TAU3 = Math.PI * 2;
 var isNum3 = Number.isFinite;
 function splitLine(line, delim) {
   const cells = [];
@@ -17929,8 +20507,8 @@ function detectDelimiter(lines) {
   return best ? best.delim : null;
 }
 var NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
-function toNumber(cell) {
-  let s = String(cell ?? "").replace(/[\s ]/g, "").replace(/^[$€£]/, "").replace(/%$/, "");
+function toNumber(cell2) {
+  let s = String(cell2 ?? "").replace(/[\s ]/g, "").replace(/^[$€£]/, "").replace(/%$/, "");
   if (!s) return null;
   if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
   else if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(",", ".");
@@ -17945,12 +20523,12 @@ function parseTable(text) {
   const delimiter = detectDelimiter(lines);
   const rows = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
   const width = Math.max(...rows.map((r) => r.length));
-  const num9 = (cell) => toNumber(cell);
+  const num10 = (cell2) => toNumber(cell2);
   let header = false;
   if (rows.length > 1) {
     const first = rows[0];
-    const firstNums = width > 1 ? first.slice(1).some((c) => num9(c) !== null) : num9(first[0]) !== null;
-    const laterNums = rows.slice(1).some((r) => (width > 1 ? r.slice(1) : r).some((c) => num9(c) !== null));
+    const firstNums = width > 1 ? first.slice(1).some((c) => num10(c) !== null) : num10(first[0]) !== null;
+    const laterNums = rows.slice(1).some((r) => (width > 1 ? r.slice(1) : r).some((c) => num10(c) !== null));
     header = !firstNums && laterNums;
   }
   const body = header ? rows.slice(1) : rows;
@@ -17959,11 +20537,11 @@ function parseTable(text) {
   const series = [];
   if (width === 1) {
     labels = body.map((_, i) => String(i + 1));
-    series.push({ name: header ? rows[0][0] || "Values" : "Values", values: body.map((r) => num9(r[0])) });
+    series.push({ name: header ? rows[0][0] || "Values" : "Values", values: body.map((r) => num10(r[0])) });
   } else {
     labels = body.map((r, i) => r[0] || String(i + 1));
     for (let c = 1; c < width; c++) {
-      const values = body.map((r) => num9(r[c]));
+      const values = body.map((r) => num10(r[c]));
       if (values.some((v) => v !== null)) series.push({ name: header && rows[0][c] || `Series ${series.length + 1}`, values });
     }
   }
@@ -18008,11 +20586,11 @@ function cartesian(mk, { labels, series, plotW, plotH, title, kind }) {
   const fs = 14;
   for (const t of sc.ticks) {
     const y = yOf(t);
-    els.push(mk.line([[0, y], [plotW, y]], { strokeColor: t === 0 ? INK2 : GRID, strokeWidth: 1 }));
-    els.push(mk.text(-8, y, fmtNum(t), { fontSize: fs, anchor: "right", valign: "middle", color: MUTED2 }));
+    els.push(mk.line([[0, y], [plotW, y]], { strokeColor: t === 0 ? INK3 : GRID, strokeWidth: 1 }));
+    els.push(mk.text(-8, y, fmtNum(t), { fontSize: fs, anchor: "right", valign: "middle", color: MUTED3 }));
   }
   els.push(mk.line([[0, 0], [0, plotH]], { strokeWidth: 1 }));
-  labels.forEach((l, i) => els.push(mk.text((i + 0.5) * slot, plotH + 8, fit(mk, l, slot - 4, fs), { fontSize: fs, anchor: "center", color: MUTED2 })));
+  labels.forEach((l, i) => els.push(mk.text((i + 0.5) * slot, plotH + 8, fit(mk, l, slot - 4, fs), { fontSize: fs, anchor: "center", color: MUTED3 })));
   const n = series.length;
   if (kind === "bars") {
     const barW = slot * 0.8 / n;
@@ -18053,24 +20631,24 @@ function radar(mk, { labels, series, title }) {
   const all = series.flatMap((s) => s.values).filter((v) => v !== null && v > 0);
   const sc = niceScale(0, Math.max(1, ...all));
   const n = labels.length;
-  const at = (i, r) => [R + r * Math.cos(-Math.PI / 2 + TAU2 * i / n), R + r * Math.sin(-Math.PI / 2 + TAU2 * i / n)];
+  const at = (i, r) => [R + r * Math.cos(-Math.PI / 2 + TAU3 * i / n), R + r * Math.sin(-Math.PI / 2 + TAU3 * i / n)];
   const els = [];
   for (const t of sc.ticks) {
     if (t <= 0) continue;
     const r = t / sc.max * R;
     const ring = Array.from({ length: n }, (_, i) => at(i, r));
     els.push(mk.line([...ring, ring[0]], { strokeColor: GRID, strokeWidth: 1 }));
-    els.push(mk.text(R + 4, R - r, fmtNum(t), { fontSize: 12, valign: "bottom", color: MUTED2 }));
+    els.push(mk.text(R + 4, R - r, fmtNum(t), { fontSize: 12, valign: "bottom", color: MUTED3 }));
   }
   for (let i = 0; i < n; i++) {
     els.push(mk.line([[R, R], at(i, R)], { strokeColor: GRID, strokeWidth: 1 }));
     const [lx, ly] = at(i, R + 12);
-    const c = Math.cos(-Math.PI / 2 + TAU2 * i / n);
-    const s = Math.sin(-Math.PI / 2 + TAU2 * i / n);
-    els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED2 }));
+    const c = Math.cos(-Math.PI / 2 + TAU3 * i / n);
+    const s = Math.sin(-Math.PI / 2 + TAU3 * i / n);
+    els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED3 }));
   }
   series.forEach((s, j) => {
-    const pts = s.values.map((v, i) => at(i, clamp(v ?? 0, 0, sc.max) / sc.max * R));
+    const pts = s.values.map((v, i) => at(i, clamp2(v ?? 0, 0, sc.max) / sc.max * R));
     els.push(mk.line([...pts, pts[0]], { strokeColor: PALETTE[j % PALETTE.length], strokeWidth: 2 }));
   });
   if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom" }));
@@ -18088,14 +20666,14 @@ function chartElements({ text, type = "bars", title = "", center = [0, 0], newId
   if (type === "radar") els = radar(mk, { labels, series, title: t });
   else {
     const per = type === "bars" ? series.length * 20 + 16 : 48;
-    els = cartesian(mk, { labels, series, plotW: clamp(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type });
+    els = cartesian(mk, { labels, series, plotW: clamp2(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type });
   }
   return finish(els, center);
 }
 
 // src/packs/generate.js
-var id5 = "generate";
-var group5 = "Generate";
+var id7 = "generate";
+var group7 = "Generate";
 var last = /* @__PURE__ */ new Map();
 async function ask(env, key, title, fields, submitLabel) {
   const mem = last.get(key) ?? {};
@@ -18135,7 +20713,7 @@ function calendar(env, key, title, build, defaultCell) {
     }
   };
 }
-function commands5(env) {
+function commands7(env) {
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -18211,10 +20789,10 @@ function commands5(env) {
           if (rect && v.adjust !== "fit") {
             env.apply(editor, "Golden ratio", (current8) => {
               const cur = current8.find((el) => el.id === rect.id) ?? rect;
-              const next = bump3(cur, { x: box.x, y: box.y, width: box.width, height: box.height });
+              const next = bump2(cur, { x: box.x, y: box.y, width: box.width, height: box.height });
               const changed = /* @__PURE__ */ new Map([[next.id, next]]);
               const text = boundTextOf(current8, cur);
-              if (text) changed.set(text.id, bump3(text, repositionBoundText(next, text)));
+              if (text) changed.set(text.id, bump2(text, repositionBoundText(next, text)));
               return replaceById(current8, changed, added);
             }, { select: [rect.id, ...ids] });
           } else env.insert(editor, "Golden ratio", added);
@@ -18306,19 +20884,19 @@ function commands5(env) {
 // src/packs/gestures.js
 var gestures_exports = {};
 __export(gestures_exports, {
-  commands: () => commands6,
-  group: () => group6,
-  id: () => id6,
+  commands: () => commands8,
+  group: () => group8,
+  id: () => id8,
   setup: () => setup
 });
 
 // src/model/hit-tools.js
 var live2 = (el) => !!el && !el.isDeleted;
-var num6 = (v) => Number.isFinite(v) ? v : 0;
+var num7 = (v) => Number.isFinite(v) ? v : 0;
 var isBoundText = (el) => el.type === "text" && !!el.containerId;
 var isLinearLike = (el) => el.type === "line" || el.type === "arrow" || el.type === "freedraw";
 var isTransparent = (el) => !el.backgroundColor || el.backgroundColor === "transparent";
-var centerPt = (el) => [num6(el.x) + num6(el.width) / 2, num6(el.y) + num6(el.height) / 2];
+var centerPt = (el) => [num7(el.x) + num7(el.width) / 2, num7(el.y) + num7(el.height) / 2];
 function rotate2([x, y], [cx, cy], angle) {
   if (!angle) return [x, y];
   const cos = Math.cos(angle);
@@ -18358,23 +20936,23 @@ function segmentsIntersect(a, b, c, d) {
   return false;
 }
 function boxCorners(el) {
-  const x = num6(el.x);
-  const y = num6(el.y);
-  const w = num6(el.width);
-  const h = num6(el.height);
+  const x = num7(el.x);
+  const y = num7(el.y);
+  const w = num7(el.width);
+  const h = num7(el.height);
   return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 }
 function diamondVerts(el) {
-  const x = num6(el.x);
-  const y = num6(el.y);
-  const w = num6(el.width);
-  const h = num6(el.height);
+  const x = num7(el.x);
+  const y = num7(el.y);
+  const w = num7(el.width);
+  const h = num7(el.height);
   return [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
 }
 function ellipsePoints(el, count = 16) {
   const [cx, cy] = centerPt(el);
-  const rx = num6(el.width) / 2;
-  const ry = num6(el.height) / 2;
+  const rx = num7(el.width) / 2;
+  const ry = num7(el.height) / 2;
   const out = [];
   for (let i = 0; i < count; i++) {
     const t = 2 * Math.PI * i / count;
@@ -18388,7 +20966,7 @@ var midpoints = (poly) => poly.map((p, i) => {
 });
 function linearPoints(el) {
   if (!Array.isArray(el.points) || !el.points.length) return boxCorners(el);
-  return el.points.map(([px, py]) => [num6(el.x) + num6(px), num6(el.y) + num6(py)]);
+  return el.points.map(([px, py]) => [num7(el.x) + num7(px), num7(el.y) + num7(py)]);
 }
 function rotatedRing(el) {
   let pts;
@@ -18400,13 +20978,13 @@ function rotatedRing(el) {
     closed = false;
   } else pts = boxCorners(el);
   const c = centerPt(el);
-  const angle = num6(el.angle);
+  const angle = num7(el.angle);
   return { pts: pts.map((p) => rotate2(p, c, angle)), closed };
 }
 function outlinePoints(el) {
   if (!el) return [];
   const c = centerPt(el);
-  const angle = num6(el.angle);
+  const angle = num7(el.angle);
   let pts;
   if (el.type === "ellipse") pts = ellipsePoints(el);
   else if (el.type === "diamond") {
@@ -18478,9 +21056,9 @@ function outlineDistance(el, p) {
 }
 function insideShape(el, p) {
   const c = centerPt(el);
-  const [lx, ly] = rotate2(p, c, -num6(el.angle));
-  const w = num6(el.width);
-  const h = num6(el.height);
+  const [lx, ly] = rotate2(p, c, -num7(el.angle));
+  const w = num7(el.width);
+  const h = num7(el.height);
   if (el.type === "ellipse") {
     if (w <= 0 || h <= 0) return false;
     return ((lx - c[0]) / (w / 2)) ** 2 + ((ly - c[1]) / (h / 2)) ** 2 <= 1;
@@ -18489,14 +21067,14 @@ function insideShape(el, p) {
     if (w <= 0 || h <= 0) return false;
     return Math.abs(lx - c[0]) / (w / 2) + Math.abs(ly - c[1]) / (h / 2) <= 1;
   }
-  return lx >= num6(el.x) && lx <= num6(el.x) + w && ly >= num6(el.y) && ly <= num6(el.y) + h;
+  return lx >= num7(el.x) && lx <= num7(el.x) + w && ly >= num7(el.y) && ly <= num7(el.y) + h;
 }
 function inBoundingBox(el, p, margin) {
-  const [lx, ly] = rotate2(p, centerPt(el), -num6(el.angle));
-  return lx >= num6(el.x) - margin && lx <= num6(el.x) + num6(el.width) + margin && ly >= num6(el.y) - margin && ly <= num6(el.y) + num6(el.height) + margin;
+  const [lx, ly] = rotate2(p, centerPt(el), -num7(el.angle));
+  return lx >= num7(el.x) - margin && lx <= num7(el.x) + num7(el.width) + margin && ly >= num7(el.y) - margin && ly <= num7(el.y) + num7(el.height) + margin;
 }
 function strictHit(el, p, tolerance) {
-  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num6(el.strokeWidth) / 2;
+  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num7(el.strokeWidth) / 2;
   if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse") {
     if (!isTransparent(el) && insideShape(el, p)) return true;
     return outlineDistance(el, p) <= tolerance;
@@ -18504,14 +21082,14 @@ function strictHit(el, p, tolerance) {
   return inBoundingBox(el, p, 0);
 }
 function elementsAtPoint(elements, point, tolerance = 8) {
-  const list = (elements ?? []).filter(live2);
-  const byId = new Map(list.map((el) => [el.id, el]));
+  const list2 = (elements ?? []).filter(live2);
+  const byId = new Map(list2.map((el) => [el.id, el]));
   const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 8;
   const collect = (test) => {
     const out = [];
     const seen = /* @__PURE__ */ new Set();
-    for (let i = list.length - 1; i >= 0; i--) {
-      let el = list[i];
+    for (let i = list2.length - 1; i >= 0; i--) {
+      let el = list2[i];
       if (!test(el)) continue;
       if (isBoundText(el) && byId.has(el.containerId)) el = byId.get(el.containerId);
       if (el.locked || seen.has(el.id)) continue;
@@ -18545,12 +21123,12 @@ var MIN_ZOOM = 0.1;
 var MAX_ZOOM = 30;
 function zoomAtPoint(state, clientX, clientY, deltaY) {
   const zoom = (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
-  const scrollX = num6(state?.scrollX);
-  const scrollY = num6(state?.scrollY);
-  const left = num6(state?.offsetLeft);
-  const top = num6(state?.offsetTop);
+  const scrollX = num7(state?.scrollX);
+  const scrollY = num7(state?.scrollY);
+  const left = num7(state?.offsetLeft);
+  const top = num7(state?.offsetTop);
   if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return { zoom, scrollX, scrollY };
-  const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * (1 - num6(deltaY) * 15e-4)));
+  const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * (1 - num7(deltaY) * 15e-4)));
   const sceneX = (clientX - left) / zoom - scrollX;
   const sceneY = (clientY - top) / zoom - scrollY;
   return { zoom: next, scrollX: (clientX - left) / next - sceneX, scrollY: (clientY - top) / next - sceneY };
@@ -18643,8 +21221,8 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
 }
 
 // src/packs/gestures.js
-var id6 = "gestures";
-var group6 = "Select and view";
+var id8 = "gestures";
+var group8 = "Select and view";
 var CANVAS = "canvas.excalidraw__canvas.interactive";
 var CLICK_SLOP_PX = 4;
 var PICK_TOLERANCE_PX = 8;
@@ -18722,7 +21300,7 @@ async function runLasso(env, repeat) {
     if (!repeat) return;
   }
 }
-function commands6(env) {
+function commands8(env) {
   return [
     {
       id: "lasso",
@@ -18842,19 +21420,19 @@ function setup(env) {
 // src/packs/lines.js
 var lines_exports = {};
 __export(lines_exports, {
-  commands: () => commands7,
-  group: () => group7,
-  id: () => id7
+  commands: () => commands9,
+  group: () => group9,
+  id: () => id9
 });
 
 // src/model/line-tools.js
-var TAU3 = Math.PI * 2;
+var TAU4 = Math.PI * 2;
 var EPS2 = 1e-9;
 var finite2 = (n) => Number.isFinite(n);
 var dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp3 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var finitePoints = (pts) => Array.isArray(pts) && pts.every((p) => Array.isArray(p) && finite2(p[0]) && finite2(p[1]));
-var boundsOf3 = (pts) => {
+var boundsOf4 = (pts) => {
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -18873,7 +21451,7 @@ var styleOf2 = (el) => ({
 function rotatedAbsPoints(el) {
   const pts = absPoints(el);
   if (!pts.length || !el.angle || !finite2(el.angle)) return pts;
-  const [x1, y1, x2, y2] = boundsOf3(pts);
+  const [x1, y1, x2, y2] = boundsOf4(pts);
   const c = [(x1 + x2) / 2, (y1 + y2) / 2];
   return pts.map((p) => rotatePoint(p, c, el.angle));
 }
@@ -18896,7 +21474,7 @@ function cornerRadius(el) {
     const fixed = finite2(el.roundness.value) ? el.roundness.value : 32;
     r = m <= fixed / 0.25 ? m * 0.25 : fixed;
   } else r = m * 0.25;
-  return clamp2(r, 0, m / 2);
+  return clamp3(r, 0, m / 2);
 }
 function arc(cx, cy, rx, ry, a0, a1, steps) {
   const out = [];
@@ -18913,7 +21491,7 @@ function rectangleOutline(el) {
   const q = Math.PI / 2;
   return [
     ...arc(x + r, y + r, r, r, Math.PI, Math.PI + q, 16),
-    ...arc(x + w - r, y + r, r, r, Math.PI + q, TAU3, 16),
+    ...arc(x + w - r, y + r, r, r, Math.PI + q, TAU4, 16),
     ...arc(x + w - r, y + h - r, r, r, 0, q, 16),
     ...arc(x + r, y + h - r, r, r, q, Math.PI, 16)
   ];
@@ -18944,7 +21522,7 @@ function diamondOutline(el) {
 function ellipsePoints2(el, segments = 48) {
   const rx = el.width / 2;
   const ry = el.height / 2;
-  return arc(el.x + rx, el.y + ry, rx, ry, 0, TAU3, segments);
+  return arc(el.x + rx, el.y + ry, rx, ry, 0, TAU4, segments);
 }
 function shapeOutline(el) {
   if (!el || !finite2(el.x) || !finite2(el.y) || !(el.width > 0) || !(el.height > 0)) return null;
@@ -18968,12 +21546,12 @@ function detachFrom(current8, ids) {
   const out = /* @__PURE__ */ new Map();
   for (const el of current8) {
     if (el.isDeleted) continue;
-    if (el.type === "text" && el.containerId && ids.has(el.containerId)) out.set(el.id, bump3(el, { containerId: null }));
+    if (el.type === "text" && el.containerId && ids.has(el.containerId)) out.set(el.id, bump2(el, { containerId: null }));
     else if (el.type === "arrow") {
       const patch = {};
       if (el.startBinding && ids.has(el.startBinding.elementId)) patch.startBinding = null;
       if (el.endBinding && ids.has(el.endBinding.elementId)) patch.endBinding = null;
-      if (Object.keys(patch).length) out.set(el.id, bump3(el, patch));
+      if (Object.keys(patch).length) out.set(el.id, bump2(el, patch));
     }
   }
   return out;
@@ -19037,7 +21615,7 @@ function segDist(p, a, b) {
   const dy = b[1] - a[1];
   const l2 = dx * dx + dy * dy;
   if (l2 < EPS2) return dist2(p, a);
-  const t = clamp2(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
+  const t = clamp3(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 function simplify(pts, tolerance) {
@@ -19099,7 +21677,7 @@ function splineSample(pts, perSegment = 12) {
   const closed = isClosedPoints(pts, EPS2);
   const base2 = closed ? pts.slice(0, -1) : pts;
   const n = base2.length;
-  const at = (i) => closed ? base2[(i % n + n) % n] : base2[clamp2(i, 0, n - 1)];
+  const at = (i) => closed ? base2[(i % n + n) % n] : base2[clamp3(i, 0, n - 1)];
   const out = [];
   const segs = closed ? n : n - 1;
   for (let i = 0; i < segs; i += 1) {
@@ -19124,7 +21702,7 @@ function freehandToLine(el, tolerance, { newId } = {}) {
   if (simple.length < 2 || pathLength(simple) < EPS2) return null;
   return lineFromPoints(el, simple, {
     newId,
-    extra: { roughness: 0, roundness: { type: 2 }, strokeWidth: clamp2((el.strokeWidth || 1) * 3, 1, 64) }
+    extra: { roughness: 0, roundness: { type: 2 }, strokeWidth: clamp3((el.strokeWidth || 1) * 3, 1, 64) }
   });
 }
 function sampleLine(el, step = 4) {
@@ -19153,7 +21731,7 @@ var PROFILES = [
 ];
 var MIN_PRESSURE = 0.05;
 function pressureAt(profile, t) {
-  const u = clamp2(finite2(t) ? t : 0, 0, 1);
+  const u = clamp3(finite2(t) ? t : 0, 0, 1);
   switch (profile) {
     case "thick-thin":
       return 1 - (1 - MIN_PRESSURE) * u;
@@ -19194,7 +21772,7 @@ function evenWidthPatch(el) {
 }
 function highlighterPatch(el) {
   if (el?.type !== "freedraw" || el.locked || el.isDeleted) return null;
-  return { opacity: 40, strokeWidth: clamp2((el.strokeWidth || 1) * 3, 1, 16), index: null };
+  return { opacity: 40, strokeWidth: clamp3((el.strokeWidth || 1) * 3, 1, 16), index: null };
 }
 var frame = (el) => ({ c: [el.x + el.width / 2, el.y + el.height / 2], rx: el.width / 2, ry: el.height / 2, angle: finite2(el.angle) ? el.angle : 0 });
 var toLocal = (f, p) => {
@@ -19225,14 +21803,14 @@ function cutAngles(ellipse, lines) {
         const x = a[0] + t * d[0];
         const y = a[1] + t * d[1];
         const ang = Math.atan2(y / f.ry, x / f.rx);
-        angles.push(ang < 0 ? ang + TAU3 : ang);
+        angles.push(ang < 0 ? ang + TAU4 : ang);
       }
     }
   }
   angles.sort((p, q) => p - q);
   const out = [];
   for (const a of angles) if (!out.length || a - out[out.length - 1] > 1e-6) out.push(a);
-  if (out.length > 1 && out[0] + TAU3 - out[out.length - 1] <= 1e-6) out.pop();
+  if (out.length > 1 && out[0] + TAU4 - out[out.length - 1] <= 1e-6) out.pop();
   return out;
 }
 function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
@@ -19246,8 +21824,8 @@ function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
   const pieces = [];
   for (let i = 0; i < angles.length; i += 1) {
     const a0 = angles[i];
-    const a1 = i + 1 < angles.length ? angles[i + 1] : angles[0] + TAU3;
-    const steps = Math.max(2, Math.ceil(64 * (a1 - a0) / TAU3));
+    const a1 = i + 1 < angles.length ? angles[i + 1] : angles[0] + TAU4;
+    const steps = Math.max(2, Math.ceil(64 * (a1 - a0) / TAU4));
     const pts = [];
     for (let s = 0; s <= steps; s += 1) pts.push(toWorld(f, onEllipse(f, a0 + (a1 - a0) * s / steps)));
     if (closeAlong) pts.push([...pts[0]]);
@@ -19257,7 +21835,7 @@ function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
 }
 function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
   if (!(ellipse?.width > 0) || !(ellipse?.height > 0) || !finite2(startDeg) || !finite2(sweepDeg)) return null;
-  const sweep = clamp2(sweepDeg, 1, 359);
+  const sweep = clamp3(sweepDeg, 1, 359);
   const f = frame(ellipse);
   const a0 = startDeg * Math.PI / 180;
   const sw = sweep * Math.PI / 180;
@@ -19272,7 +21850,7 @@ function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
     extra: { customData: { plexus: { pie: { cx: f.c[0], cy: f.c[1], rx: f.rx, ry: f.ry, start: cut2, sweep } } } }
   });
 }
-var FILL_STYLES = [
+var FILL_STYLES2 = [
   { value: "hachure", label: "Hachure" },
   { value: "cross-hatch", label: "Cross-hatch" },
   { value: "solid", label: "Solid" }
@@ -19298,8 +21876,8 @@ function shadowFor(el, { color = "#696969", fillStyle = "hachure", inheritWidth 
 }
 
 // src/packs/lines.js
-var id7 = "lines";
-var group7 = "Lines";
+var id9 = "lines";
+var group9 = "Lines";
 var last2 = /* @__PURE__ */ new Map();
 var selectOpts = { groups: true, boundText: true };
 var live3 = (el) => el && !el.locked && !el.isDeleted;
@@ -19310,14 +21888,14 @@ function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replac
     const map = /* @__PURE__ */ new Map();
     for (const [key, el] of detachFrom(current8, ids)) map.set(key, [el]);
     for (const [key, el] of changed) map.set(key, [el]);
-    for (const [key, list] of replaced) map.set(key, list);
-    for (const [key, list] of expanded) map.set(key, list);
+    for (const [key, list2] of replaced) map.set(key, list2);
+    for (const [key, list2] of expanded) map.set(key, list2);
     const next = expandInPlace(current8, map);
     return reorder ? reorder(next) : next;
   }, select ? { select } : {});
 }
 var replaceMap = (pairs) => new Map(pairs.map(([el, added]) => [el.id, replaceWith(el, ...added)]));
-function commands7(env) {
+function commands9(env) {
   return [
     {
       id: "shape-to-line",
@@ -19358,7 +21936,7 @@ function commands7(env) {
         if (!editor) return;
         const patches = env.selected(editor.app, selectOpts).map((el) => [el, closeLinePatch(el)]).filter(([, p]) => p);
         if (!patches.length) return env.toast("Select an open line first");
-        write(env, editor, "Close line", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+        write(env, editor, "Close line", { changed: new Map(patches.map(([el, p]) => [el.id, bump2(el, p)])), select: patches.map(([el]) => el.id) });
       }
     },
     {
@@ -19370,7 +21948,7 @@ function commands7(env) {
         if (!editor) return;
         const patches = env.selected(editor.app, selectOpts).map((el) => [el, openLinePatch(el)]).filter(([, p]) => p);
         if (!patches.length) return env.toast("Select a closed line first");
-        write(env, editor, "Open line", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+        write(env, editor, "Open line", { changed: new Map(patches.map(([el, p]) => [el.id, bump2(el, p)])), select: patches.map(([el]) => el.id) });
       }
     },
     {
@@ -19434,7 +22012,7 @@ function commands7(env) {
           const res = taperStroke(el, profile, { newId: env.newId });
           if (!res) continue;
           if (res.patch) {
-            changed.set(el.id, bump3(el, res.patch));
+            changed.set(el.id, bump2(el, res.patch));
             select.push(el.id);
           } else {
             pairs.push([el, [res.replacement]]);
@@ -19454,7 +22032,7 @@ function commands7(env) {
         if (!editor) return;
         const patches = env.selected(editor.app, selectOpts).map((el) => [el, evenWidthPatch(el)]).filter(([, p]) => p);
         if (!patches.length) return env.toast("Select a freehand stroke first");
-        write(env, editor, "Even-width stroke", { changed: new Map(patches.map(([el, p]) => [el.id, bump3(el, p)])), select: patches.map(([el]) => el.id) });
+        write(env, editor, "Even-width stroke", { changed: new Map(patches.map(([el, p]) => [el.id, bump2(el, p)])), select: patches.map(([el]) => el.id) });
       }
     },
     {
@@ -19466,7 +22044,7 @@ function commands7(env) {
         if (!editor) return;
         const patches = env.selected(editor.app, selectOpts).map((el) => [el, highlighterPatch(el)]).filter(([, p]) => p);
         if (!patches.length) return env.toast("Select a freehand stroke first");
-        const changed = new Map(patches.map(([el, p]) => [el.id, bump3(el, p)]));
+        const changed = new Map(patches.map(([el, p]) => [el.id, bump2(el, p)]));
         const ok = write(env, editor, "Highlighter stroke", {
           changed,
           select: patches.map(([el]) => el.id),
@@ -19553,14 +22131,14 @@ function commands7(env) {
           submitLabel: "Fill",
           fields: [
             { key: "color", label: "Fill colour", type: "color", value: last2.get("color") ?? "#696969" },
-            { key: "fillStyle", label: "Fill style", type: "select", value: last2.get("fillStyle") ?? "hachure", options: FILL_STYLES },
+            { key: "fillStyle", label: "Fill style", type: "select", value: last2.get("fillStyle") ?? "hachure", options: FILL_STYLES2 },
             { key: "inherit", label: "Use the line's stroke width", type: "checkbox", value: last2.get("inherit") ?? true },
             { key: "group", label: "Group with the line", type: "checkbox", value: last2.get("group") ?? true }
           ]
         });
         if (!values) return;
         const fillStyle = String(values.fillStyle);
-        if (!FILL_STYLES.some((f) => f.value === fillStyle)) return env.toast("Pick a fill style");
+        if (!FILL_STYLES2.some((f) => f.value === fillStyle)) return env.toast("Pick a fill style");
         const color = /^#[0-9a-fA-F]{6}$/.test(String(values.color)) ? String(values.color) : "#696969";
         for (const [k, v] of Object.entries({ color, fillStyle, inherit: !!values.inherit, group: !!values.group })) last2.set(k, v);
         const pairs = open6.map((el) => {
@@ -19568,7 +22146,7 @@ function commands7(env) {
           return [el, shadowFor(el, { color, fillStyle, inheritWidth: !!values.inherit, groupId, newId: env.newId }), groupId];
         }).filter(([, shadow]) => shadow);
         if (!pairs.length) return env.toast("Select an open line first");
-        const expanded = new Map(pairs.map(([el, shadow, groupId]) => [el.id, [shadow, groupId ? bump3(el, { groupIds: [...el.groupIds || [], groupId] }) : el]]));
+        const expanded = new Map(pairs.map(([el, shadow, groupId]) => [el.id, [shadow, groupId ? bump2(el, { groupIds: [...el.groupIds || [], groupId] }) : el]]));
         write(env, editor, "Fill open line", { expanded, select: pairs.flatMap(([el, shadow]) => [shadow.id, el.id]) });
         return void 0;
       }
@@ -19579,14 +22157,14 @@ function commands7(env) {
 // src/packs/spacing.js
 var spacing_exports = {};
 __export(spacing_exports, {
-  commands: () => commands8,
-  group: () => group8,
-  id: () => id8
+  commands: () => commands10,
+  group: () => group10,
+  id: () => id10
 });
 
 // src/model/spacing-tools.js
 var EPS3 = 1e-6;
-var fin2 = (v) => typeof v === "number" && Number.isFinite(v);
+var fin3 = (v) => typeof v === "number" && Number.isFinite(v);
 var turned = (el) => Math.abs(Number(el.angle) || 0) > 1e-9;
 var isBoundText2 = (el) => el.type === "text" && !!el.containerId;
 var unitLocked = (unit) => unit.elements.some((el) => el.locked);
@@ -19601,15 +22179,15 @@ function selectionIds(elements, ids) {
   return movableUnits(elements, ids).flatMap((u) => u.elements.filter((el) => !isBoundText2(el)).map((el) => el.id));
 }
 function finiteOnly(map) {
-  for (const [id12, el] of map) {
+  for (const [id14, el] of map) {
     const nums = [el.x, el.y, el.width, el.height];
-    if (nums.some((v) => !fin2(v)) || Array.isArray(el.points) && el.points.some((p) => !fin2(p[0]) || !fin2(p[1]))) map.delete(id12);
+    if (nums.some((v) => !fin3(v)) || Array.isArray(el.points) && el.points.some((p) => !fin3(p[0]) || !fin3(p[1]))) map.delete(id14);
   }
   return map.size ? map : null;
 }
 function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edges", value = 40 } = {}) {
   const gap = Number(value);
-  if (!fin2(gap)) return null;
+  if (!fin3(gap)) return null;
   const units = spacingUnits(elements, ids);
   if (units.length < 2) return null;
   const row = direction !== "column";
@@ -19624,7 +22202,7 @@ function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edg
   for (let i = 1; i < sorted.length; i++) {
     const u = sorted[i];
     const d = edges ? prevHi + gap - lo(u.bounds) : prevMid + gap - mid(u.bounds);
-    if (Math.abs(d) > 1e-9) for (const [id12, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id12, el);
+    if (Math.abs(d) > 1e-9) for (const [id14, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id14, el);
     prevHi = hi(u.bounds) + d;
     prevMid = mid(u.bounds) + d;
   }
@@ -19632,7 +22210,7 @@ function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edg
 }
 function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
   const step = Number(value);
-  if (!fin2(step)) return null;
+  if (!fin3(step)) return null;
   const units = spacingUnits(elements, ids);
   if (units.length < 2) return null;
   const horizontal = edge === "left" || edge === "right";
@@ -19641,7 +22219,7 @@ function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
   const out = /* @__PURE__ */ new Map();
   for (let i = 1; i < units.length; i++) {
     const d = anchor + step * i - pick3(units[i].bounds);
-    if (Math.abs(d) > 1e-9) for (const [id12, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id12, el);
+    if (Math.abs(d) > 1e-9) for (const [id14, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id14, el);
   }
   return finiteOnly(out);
 }
@@ -19655,7 +22233,7 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
   for (const u of units) {
     const slack = target - size(u.bounds);
     if (!(slack > EPS3)) continue;
-    const boxes = u.elements.filter((el) => isContainer(el) && !turned(el) && fin2(el.x) && fin2(el.y) && fin2(el.width) && fin2(el.height));
+    const boxes = u.elements.filter((el) => isContainer(el) && !turned(el) && fin3(el.x) && fin3(el.y) && fin3(el.width) && fin3(el.height));
     if (!boxes.length) continue;
     const start = (el) => vertical ? el.y : el.x;
     const end = (el) => start(el) + (vertical ? el.height : el.width);
@@ -19671,12 +22249,12 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
     bands.forEach((band, j) => {
       const shift = per * j;
       for (const el of band.items) {
-        const grown = bump3(el, vertical ? { y: el.y + shift, height: el.height + per } : { x: el.x + shift, width: el.width + per });
+        const grown = bump2(el, vertical ? { y: el.y + shift, height: el.height + per } : { x: el.x + shift, width: el.width + per });
         out.set(el.id, grown);
         for (const text of u.elements) {
           if (text.type !== "text" || text.containerId !== el.id) continue;
           const pos = keepText ? repositionBoundText(grown, text) : { x: text.x + (vertical ? 0 : shift), y: text.y + (vertical ? shift : 0) };
-          out.set(text.id, bump3(text, pos));
+          out.set(text.id, bump2(text, pos));
         }
       }
     });
@@ -19686,7 +22264,7 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
 var SHAPE_LABELS = Object.freeze({ rectangle: "Rectangles", diamond: "Diamonds", ellipse: "Ellipses" });
 var pickedShapes = (elements, ids) => {
   const set = new Set(ids || []);
-  return liveElements(elements).filter((el) => set.has(el.id) && isContainer(el) && !el.locked && fin2(el.width) && fin2(el.height));
+  return liveElements(elements).filter((el) => set.has(el.id) && isContainer(el) && !el.locked && fin3(el.width) && fin3(el.height));
 };
 function shapeTypes(elements, ids) {
   const shapes = pickedShapes(elements, ids);
@@ -19705,10 +22283,10 @@ function sameSize(elements, ids, { type, anchor = "topleft" } = {}) {
   const out = /* @__PURE__ */ new Map();
   for (const el of shapes) {
     if (Math.abs(el.width - W) < 1e-9 && Math.abs(el.height - H) < 1e-9) continue;
-    const grown = bump3(el, { width: W, height: H, x: centre ? el.x - (W - el.width) / 2 : el.x, y: centre ? el.y - (H - el.height) / 2 : el.y });
+    const grown = bump2(el, { width: W, height: H, x: centre ? el.x - (W - el.width) / 2 : el.x, y: centre ? el.y - (H - el.height) / 2 : el.y });
     out.set(el.id, grown);
     const text = texts.find((t) => t.containerId === el.id);
-    if (text) out.set(text.id, bump3(text, repositionBoundText(grown, text)));
+    if (text) out.set(text.id, bump2(text, repositionBoundText(grown, text)));
   }
   return finiteOnly(out);
 }
@@ -19737,7 +22315,7 @@ function placeElement(el, b, m) {
 }
 function setBox(elements, ids, want = {}) {
   const given = ["x", "y", "width", "height"].filter((k) => want[k] !== void 0 && want[k] !== null);
-  if (!given.length || given.some((k) => !fin2(want[k]))) return null;
+  if (!given.length || given.some((k) => !fin3(want[k]))) return null;
   if (given.includes("width") && want.width <= 0 || given.includes("height") && want.height <= 0) return null;
   const units = movableUnits(elements, ids);
   if (!units.length) return null;
@@ -19754,23 +22332,23 @@ function setBox(elements, ids, want = {}) {
     const moved = /* @__PURE__ */ new Map();
     for (const el of u.elements) {
       if (isBoundText2(el)) continue;
-      moved.set(el.id, bump3(el, placeElement(el, b, m)));
+      moved.set(el.id, bump2(el, placeElement(el, b, m)));
     }
     for (const el of u.elements) {
       if (!isBoundText2(el)) continue;
       const parent = moved.get(el.containerId);
-      if (parent && isContainer(parent)) moved.set(el.id, bump3(el, repositionBoundText(parent, el)));
-      else moved.set(el.id, bump3(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
+      if (parent && isContainer(parent)) moved.set(el.id, bump2(el, repositionBoundText(parent, el)));
+      else moved.set(el.id, bump2(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
     }
-    for (const [id12, el] of moved) out.set(id12, el);
+    for (const [id14, el] of moved) out.set(id14, el);
   }
-  for (const [id12, el] of [...out]) {
-    const before = elements.find((e) => e.id === id12);
-    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id12);
+  for (const [id14, el] of [...out]) {
+    const before = elements.find((e) => e.id === id14);
+    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id14);
   }
   return finiteOnly(out);
 }
-var clampPadding = (v) => fin2(Number(v)) ? Math.min(1e3, Math.max(0, Number(v))) : null;
+var clampPadding = (v) => fin3(Number(v)) ? Math.min(1e3, Math.max(0, Number(v))) : null;
 function wrapRect(bounds, { shape = "rectangle", padding = 24 } = {}) {
   const [x1, y1, x2, y2] = bounds;
   const cx = (x1 + x2) / 2;
@@ -19799,13 +22377,13 @@ function makeBox(bounds, { shape, padding, rounded, groupIds, newId }) {
     ...shape === "rectangle" ? { roundness: rounded ? { type: 3 } : null } : {}
   }, { newId });
 }
-var withGroup = (els, groupId) => new Map(els.map((el) => [el.id, bump3(el, { groupIds: [...el.groupIds || [], groupId] })]));
+var withGroup = (els, groupId) => new Map(els.map((el) => [el.id, bump2(el, { groupIds: [...el.groupIds || [], groupId] })]));
 function boxAround(elements, ids, { shape = "rectangle", padding = 24, rounded = true, newId } = {}) {
   const pad2 = clampPadding(padding);
   if (pad2 === null || typeof newId !== "function") return null;
   const els = movableUnits(elements, ids).flatMap((u) => u.elements);
   const bounds = commonBounds(els);
-  if (!bounds || bounds.some((v) => !fin2(v))) return null;
+  if (!bounds || bounds.some((v) => !fin3(v))) return null;
   const groupId = `g${newId()}`;
   const box = makeBox(bounds, { shape, padding: pad2, rounded, groupIds: [groupId], newId });
   return { changed: withGroup(els, groupId), added: [box], ids: els.map((el) => el.id) };
@@ -19821,9 +22399,9 @@ function boxEach(elements, ids, { padding = 24, rounded = true, newId } = {}) {
     const b = u.bounds;
     const groupId = `g${newId()}`;
     added.push(makeBox([b.minX, b.minY, b.maxX, b.maxY], { shape: "rectangle", padding: pad2, rounded, groupIds: [groupId], newId }));
-    for (const [id12, el] of withGroup(u.elements, groupId)) changed.set(id12, el);
+    for (const [id14, el] of withGroup(u.elements, groupId)) changed.set(id14, el);
   }
-  if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin2(v)))) return null;
+  if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin3(v)))) return null;
   return { changed, added, ids: units.flatMap((u) => u.ids) };
 }
 function withBoxes(current8, plan) {
@@ -19835,12 +22413,12 @@ function withBoxes(current8, plan) {
 }
 
 // src/packs/spacing.js
-var id8 = "spacing";
-var group8 = "Arrange";
+var id10 = "spacing";
+var group10 = "Arrange";
 var memory = /* @__PURE__ */ new Map();
 var last3 = (key, fallback) => ({ ...fallback, ...memory.get(key) ?? {} });
 var MANY = "Select two or more shapes or groups first";
-function commands8(env) {
+function commands10(env) {
   const start = () => {
     const editor = env.need();
     return editor ? { editor, app: editor.app } : null;
@@ -20053,9 +22631,9 @@ function commands8(env) {
 // src/packs/style.js
 var style_exports = {};
 __export(style_exports, {
-  commands: () => commands9,
-  group: () => group9,
-  id: () => id9
+  commands: () => commands11,
+  group: () => group11,
+  id: () => id11
 });
 
 // src/model/style-tools.js
@@ -20079,8 +22657,8 @@ var NAMES = {
   aqua: "00ffff",
   orange: "ffa500"
 };
-var clamp3 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var hex2 = (n) => clamp3(Math.round(n), 0, 255).toString(16).padStart(2, "0");
+var clamp4 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var hex2 = (n) => clamp4(Math.round(n), 0, 255).toString(16).padStart(2, "0");
 function parseColor2(input) {
   if (typeof input !== "string") return null;
   let s = input.trim().toLowerCase();
@@ -20095,7 +22673,7 @@ function parseColor2(input) {
 }
 function formatColor({ r, g, b, a = 1 }) {
   const base2 = `#${hex2(r)}${hex2(g)}${hex2(b)}`;
-  const alpha = Math.round(clamp3(Number.isFinite(a) ? a : 1, 0, 1) * 255);
+  const alpha = Math.round(clamp4(Number.isFinite(a) ? a : 1, 0, 1) * 255);
   return alpha >= 255 ? base2 : `${base2}${hex2(alpha)}`;
 }
 function rgbToHsl(r, g, b) {
@@ -20115,14 +22693,14 @@ function rgbToHsl(r, g, b) {
   return { h: (h * 60 + 360) % 360, s: s * 100, l: l * 100 };
 }
 function hslToRgb(h, s, l) {
-  const sn = clamp3(s, 0, 100) / 100;
-  const ln = clamp3(l, 0, 100) / 100;
+  const sn = clamp4(s, 0, 100) / 100;
+  const ln = clamp4(l, 0, 100) / 100;
   const hn = (h % 360 + 360) % 360 / 60;
   const c = (1 - Math.abs(2 * ln - 1)) * sn;
   const x = c * (1 - Math.abs(hn % 2 - 1));
-  const [r1, g1, b1] = hn < 1 ? [c, x, 0] : hn < 2 ? [x, c, 0] : hn < 3 ? [0, c, x] : hn < 4 ? [0, x, c] : hn < 5 ? [x, 0, c] : [c, 0, x];
+  const [r12, g1, b1] = hn < 1 ? [c, x, 0] : hn < 2 ? [x, c, 0] : hn < 3 ? [0, c, x] : hn < 4 ? [0, x, c] : hn < 5 ? [x, 0, c] : [c, 0, x];
   const m = ln - c / 2;
-  return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
+  return { r: Math.round((r12 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
 }
 function mapColor(color, fn) {
   try {
@@ -20138,16 +22716,16 @@ function mapColor(color, fn) {
 }
 function scaleToward(value, p) {
   const v = Number.isFinite(value) ? value : 0;
-  const q = clamp3(Number.isFinite(p) ? p : 0, -100, 100);
+  const q = clamp4(Number.isFinite(p) ? p : 0, -100, 100);
   return q >= 0 ? v + (100 - v) * q / 100 : v * (1 + q / 100);
 }
 var shiftColor = (color, { hue = 0, saturation = 0, lightness = 0 } = {}) => mapColor(color, (c) => ({ ...c, h: c.h + (Number(hue) || 0), s: scaleToward(c.s, saturation), l: scaleToward(c.l, lightness) }));
-var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp3(c.l + delta, 0, 100) }));
+var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp4(c.l + delta, 0, 100) }));
 var invertColor = (color) => mapColor(color, (c) => ({ ...c, l: 100 - c.l }));
 function withAlpha(color, alphaPercent) {
   const rgb = parseColor2(color);
   if (!rgb || !Number.isFinite(alphaPercent)) return color;
-  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp3(alphaPercent, 0, 100) / 100 });
+  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp4(alphaPercent, 0, 100) / 100 });
 }
 function cleanPatch(el, patch) {
   if (!patch) return null;
@@ -20174,7 +22752,7 @@ function adjustPatch(el, { target = "both", hue = 0, saturation = 0, lightness =
     if (target === "background" || target === "both") patch.backgroundColor = shiftColor(el.backgroundColor, tweak);
   }
   const p = Number(opacity) || 0;
-  if (p) patch.opacity = clamp3(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
+  if (p) patch.opacity = clamp4(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
   return cleanPatch(el, patch);
 }
 function stepPatch(el, which, delta) {
@@ -20195,9 +22773,9 @@ var STROKE_MAX = 40;
 function strokeWidthPatch(el, width) {
   if (!el || el.locked || el.isDeleted || el.type === "text" || el.type === "image") return null;
   if (!Number.isFinite(width)) return null;
-  return cleanPatch(el, { strokeWidth: clamp3(width, STROKE_MIN, STROKE_MAX) });
+  return cleanPatch(el, { strokeWidth: clamp4(width, STROKE_MIN, STROKE_MAX) });
 }
-var FILL_STYLES2 = [
+var FILL_STYLES3 = [
   { id: "hachure", label: "Hachure" },
   { id: "cross-hatch", label: "Cross-hatch" },
   { id: "solid", label: "Solid" },
@@ -20214,12 +22792,12 @@ var SKETCHINESS = [
 ];
 var drawn = (el) => el && !el.locked && !el.isDeleted && el.type !== "text" && el.type !== "image";
 function fillStylePatch(el, style) {
-  if (!drawn(el) || !FILL_STYLES2.some((s) => s.id === style)) return null;
+  if (!drawn(el) || !FILL_STYLES3.some((s) => s.id === style)) return null;
   return cleanPatch(el, { fillStyle: style });
 }
 function roughnessPatch(el, value) {
   if (!drawn(el) || !Number.isFinite(value)) return null;
-  return cleanPatch(el, { roughness: clamp3(Math.round(value), 0, 3) });
+  return cleanPatch(el, { roughness: clamp4(Math.round(value), 0, 3) });
 }
 var BOX_CHOICES = [
   { id: "rectangle", label: "Rectangle" },
@@ -20235,10 +22813,10 @@ var LINE_CHOICES = [
 var switchable = (el) => el && !el.locked && !el.isDeleted;
 var plainLinear = (el) => isLinear2(el) && !el.elbowed;
 function shapeChoices(elements) {
-  const list = (elements || []).filter(switchable);
+  const list2 = (elements || []).filter(switchable);
   const out = [];
-  if (list.some(isContainer)) out.push(...BOX_CHOICES);
-  if (list.some(plainLinear)) out.push(...LINE_CHOICES);
+  if (list2.some(isContainer)) out.push(...BOX_CHOICES);
+  if (list2.some(plainLinear)) out.push(...LINE_CHOICES);
   return out;
 }
 function shapePatch(el, choice) {
@@ -20327,8 +22905,8 @@ function markerFrame(selection, { newId, measure: measure3, center } = {}) {
 }
 
 // src/packs/style.js
-var id9 = "style";
-var group9 = "Style";
+var id11 = "style";
+var group11 = "Style";
 var memory2 = /* @__PURE__ */ new Map();
 var remembered2 = (cmd, key, fallback) => memory2.has(`${cmd}.${key}`) ? memory2.get(`${cmd}.${key}`) : fallback;
 var remember = (cmd, values) => {
@@ -20348,7 +22926,7 @@ function writeChanges(env, editor, label, targets, patchOf, { reposition = false
     const changed = /* @__PURE__ */ new Map();
     for (const el of current8) {
       const p = patches.get(el.id);
-      if (p) changed.set(el.id, bump3(el, p));
+      if (p) changed.set(el.id, bump2(el, p));
     }
     if (reposition) {
       for (const container of [...changed.values()]) {
@@ -20356,7 +22934,7 @@ function writeChanges(env, editor, label, targets, patchOf, { reposition = false
         const text = boundTextOf(current8, container);
         if (!text || changed.has(text.id)) continue;
         const lp = labelPatch(container, text);
-        if (lp) changed.set(text.id, bump3(text, lp));
+        if (lp) changed.set(text.id, bump2(text, lp));
       }
     }
     return current8.map((el) => changed.get(el.id) ?? el);
@@ -20395,7 +22973,7 @@ var widthRow = (env, rowId, label, width, keywords) => ({
     if (!writeChanges(env, editor, label, els, (el) => strokeWidthPatch(el, width), { reposition: true })) env.toast("Already that width");
   }
 });
-function commands9(env) {
+function commands11(env) {
   return [
     {
       id: "adjust",
@@ -20529,7 +23107,7 @@ function commands9(env) {
         if (!editor) return;
         const els = selectedOrToast(env, editor, "Select a shape first");
         if (!els.length) return;
-        const choice = await env.pick({ title: "Fill pattern", items: FILL_STYLES2.map(({ id: sid, label }) => ({ id: sid, label })) });
+        const choice = await env.pick({ title: "Fill pattern", items: FILL_STYLES3.map(({ id: sid, label }) => ({ id: sid, label })) });
         if (!choice) return;
         if (!writeChanges(env, editor, "Fill pattern", els, (el) => fillStylePatch(el, choice.id))) env.toast("Nothing to change");
       }
@@ -20568,9 +23146,9 @@ function commands9(env) {
 // src/packs/text.js
 var text_exports = {};
 __export(text_exports, {
-  commands: () => commands10,
-  group: () => group10,
-  id: () => id10
+  commands: () => commands12,
+  group: () => group12,
+  id: () => id12
 });
 
 // src/model/stamps.js
@@ -20590,7 +23168,7 @@ function nextStampNumber(elements) {
 function leavesSelection(el, ids) {
   if (!el || el.type !== "arrow") return false;
   const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-  return ends.some((id12) => !ids.has(id12));
+  return ends.some((id14) => !ids.has(id14));
 }
 function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   if (typeof newId !== "function") return null;
@@ -20604,15 +23182,15 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
   const fresh2 = () => {
     for (let i = 0; i < 8; i += 1) {
-      const id13 = String(newId() ?? "");
-      if (id13 && !used.has(id13)) {
-        used.add(id13);
-        return id13;
+      const id15 = String(newId() ?? "");
+      if (id15 && !used.has(id15)) {
+        used.add(id15);
+        return id15;
       }
     }
-    const id12 = `plxstack${used.size}`;
-    used.add(id12);
-    return id12;
+    const id14 = `plxstack${used.size}`;
+    used.add(id14);
+    return id14;
   };
   const idMap2 = /* @__PURE__ */ new Map();
   const groups = /* @__PURE__ */ new Map();
@@ -20622,22 +23200,22 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
     return groups.get(g);
   };
   return keep.map((el) => {
-    const copy = structuredClone(el);
-    copy.id = idMap2.get(el.id);
-    copy.y = (Number(copy.y) || 0) + dy;
-    if (copy.containerId) copy.containerId = idMap2.get(copy.containerId) ?? null;
-    if (Array.isArray(copy.boundElements)) {
-      copy.boundElements = copy.boundElements.filter((entry) => entry && idMap2.has(entry.id)).map((entry) => ({ ...entry, id: idMap2.get(entry.id) }));
+    const copy2 = structuredClone(el);
+    copy2.id = idMap2.get(el.id);
+    copy2.y = (Number(copy2.y) || 0) + dy;
+    if (copy2.containerId) copy2.containerId = idMap2.get(copy2.containerId) ?? null;
+    if (Array.isArray(copy2.boundElements)) {
+      copy2.boundElements = copy2.boundElements.filter((entry) => entry && idMap2.has(entry.id)).map((entry) => ({ ...entry, id: idMap2.get(entry.id) }));
     }
     for (const key of ["startBinding", "endBinding"]) {
-      if (copy[key]?.elementId) {
-        const nid2 = idMap2.get(copy[key].elementId);
-        copy[key] = nid2 ? { ...copy[key], elementId: nid2 } : null;
+      if (copy2[key]?.elementId) {
+        const nid2 = idMap2.get(copy2[key].elementId);
+        copy2[key] = nid2 ? { ...copy2[key], elementId: nid2 } : null;
       }
     }
-    if (Array.isArray(copy.groupIds) && copy.groupIds.length) copy.groupIds = copy.groupIds.map(mapGroup);
-    copy.version = (Number(copy.version) || 1) + 1;
-    return copy;
+    if (Array.isArray(copy2.groupIds) && copy2.groupIds.length) copy2.groupIds = copy2.groupIds.map(mapGroup);
+    copy2.version = (Number(copy2.version) || 1) + 1;
+    return copy2;
   });
 }
 function stickyElements({ x = 0, y = 0, newId, measure: measure3 } = {}) {
@@ -20664,7 +23242,7 @@ function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure3 } = {}) {
 }
 
 // src/model/text-tools.js
-var LINE_HEIGHT6 = 1.25;
+var LINE_HEIGHT7 = 1.25;
 var FONT_LADDER = Object.freeze([10, 13, 16, 20, 28, 36, 52, 72, 96]);
 var BOX_PADDING = 12;
 var STICKY_WRAP = 240;
@@ -20676,13 +23254,13 @@ var MAX_NOTES = 300;
 var MAX_REPEATS = 100;
 var MAX_LETTERS = 300;
 var BOUND_PAD = 5;
-var TAU4 = Math.PI * 2;
-var fin3 = (v, d = 0) => Number.isFinite(v) ? v : d;
-var lineHeightOf = (el) => Number.isFinite(el?.lineHeight) && el.lineHeight > 0 ? el.lineHeight : LINE_HEIGHT6;
+var TAU5 = Math.PI * 2;
+var fin4 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var lineHeightOf = (el) => Number.isFinite(el?.lineHeight) && el.lineHeight > 0 ? el.lineHeight : LINE_HEIGHT7;
 var fontSizeOf = (el) => Number.isFinite(el?.fontSize) && el.fontSize > 0 ? el.fontSize : 20;
 var norm = (angle) => {
-  const r = fin3(angle) % TAU4;
-  return r < 0 ? r + TAU4 : r;
+  const r = fin4(angle) % TAU5;
+  return r < 0 ? r + TAU5 : r;
 };
 var meas = (measure3, text, size) => {
   const w = Number(measure3(String(text), size));
@@ -20690,7 +23268,7 @@ var meas = (measure3, text, size) => {
 };
 var isFreeText = (el) => !!el && el.type === "text" && !el.containerId && !el.isDeleted && !el.locked;
 var sourceText = (el) => String(el.originalText ?? el.text ?? "");
-var byPosition = (a, b) => fin3(a.y) - fin3(b.y) || fin3(a.x) - fin3(b.x);
+var byPosition = (a, b) => fin4(a.y) - fin4(b.y) || fin4(a.x) - fin4(b.x);
 function measureBlock(text, fontSize, lineHeight, measure3) {
   const lines = String(text).split("\n");
   let w = 0;
@@ -20710,7 +23288,7 @@ function applyPlan(current8, { changed = /* @__PURE__ */ new Map(), added = [], 
     }
     out.push(changed.get(el.id) ?? el);
   }
-  for (const [id12, list] of before) if (!used.has(id12) && !ids.has(id12)) for (const p of list) out.push(fresh2(p));
+  for (const [id14, list2] of before) if (!used.has(id14) && !ids.has(id14)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
   return out;
 }
@@ -20743,7 +23321,7 @@ function makeText(src, text, x, y, { newId, measure: measure3, groupIds, angle =
   }, { newId });
 }
 function innerWidthOf(c) {
-  const w = fin3(c.width);
+  const w = fin4(c.width);
   const v = c.type === "ellipse" ? Math.round(w / 2 * Math.SQRT2) - BOUND_PAD * 2 : c.type === "diamond" ? Math.round(w / 2) - BOUND_PAD * 2 : w - BOUND_PAD * 2;
   return Math.max(1, v);
 }
@@ -20758,10 +23336,10 @@ function growContainerFor(container, textWidth, textHeight) {
   const k = container.type === "ellipse" ? Math.SQRT2 : container.type === "diamond" ? 2 : 1;
   const needW = Math.ceil((textWidth + BOUND_PAD * 2) * k);
   const needH = Math.ceil((textHeight + BOUND_PAD * 2) * k);
-  const width = Math.max(fin3(container.width), needW);
-  const height = Math.max(fin3(container.height), needH);
+  const width = Math.max(fin4(container.width), needW);
+  const height = Math.max(fin4(container.height), needH);
   if (width === container.width && height === container.height) return null;
-  return { x: fin3(container.x) - (width - fin3(container.width)) / 2, y: fin3(container.y) - (height - fin3(container.height)) / 2, width, height };
+  return { x: fin4(container.x) - (width - fin4(container.width)) / 2, y: fin4(container.y) - (height - fin4(container.height)) / 2, width, height };
 }
 function relayoutText(el, original, measure3, { container = null, fontSize = fontSizeOf(el) } = {}) {
   const lh = lineHeightOf(el);
@@ -20770,7 +23348,7 @@ function relayoutText(el, original, measure3, { container = null, fontSize = fon
   let width;
   if (container) {
     text = wrapLines2(original, innerWidthOf(container), fn).join("\n");
-  } else if (el.autoResize === false && fin3(el.width) > 0) {
+  } else if (el.autoResize === false && fin4(el.width) > 0) {
     text = wrapLines2(original, el.width, fn).join("\n");
     width = el.width;
   }
@@ -20780,8 +23358,8 @@ function relayoutText(el, original, measure3, { container = null, fontSize = fon
 function anchored(el, w, h) {
   const [cx, cy] = centerOf(el);
   if (el.angle) return { x: cx - w / 2, y: cy - h / 2 };
-  const x = el.textAlign === "center" ? cx - w / 2 : el.textAlign === "right" ? fin3(el.x) + fin3(el.width) - w : fin3(el.x);
-  return { x, y: fin3(el.y) };
+  const x = el.textAlign === "center" ? cx - w / 2 : el.textAlign === "right" ? fin4(el.x) + fin4(el.width) - w : fin4(el.x);
+  return { x, y: fin4(el.y) };
 }
 function splitTextLines(texts, { newId, measure: measure3 }) {
   const plan = emptyPlan();
@@ -20794,10 +23372,10 @@ function splitTextLines(texts, { newId, measure: measure3 }) {
     const ids = [];
     for (const { line, i } of rows) {
       const w = Math.ceil(meas(measure3, line, fs));
-      const ux = fin3(el.x) + (el.textAlign === "center" ? (fin3(el.width) - w) / 2 : el.textAlign === "right" ? fin3(el.width) - w : 0);
-      const uy = fin3(el.y) + i * pitch;
+      const ux = fin4(el.x) + (el.textAlign === "center" ? (fin4(el.width) - w) / 2 : el.textAlign === "right" ? fin4(el.width) - w : 0);
+      const uy = fin4(el.y) + i * pitch;
       const [mx, my] = el.angle ? rotatePoint([ux + w / 2, uy + pitch / 2], [cx, cy], el.angle) : [ux + w / 2, uy + pitch / 2];
-      const piece = makeText(el, line, mx - w / 2, my - pitch / 2, { newId, measure: measure3, angle: fin3(el.angle) });
+      const piece = makeText(el, line, mx - w / 2, my - pitch / 2, { newId, measure: measure3, angle: fin4(el.angle) });
       piece.link = el.link ?? null;
       plan.added.push(piece);
       ids.push(piece.id);
@@ -20808,13 +23386,13 @@ function splitTextLines(texts, { newId, measure: measure3 }) {
   return isEmptyPlan(plan) ? null : plan;
 }
 function joinTexts(texts, { newId, measure: measure3 }) {
-  const list = texts.filter(isFreeText).sort(byPosition);
-  const lines = list.map((t) => String(t.text ?? "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
-  if (list.length < 2 || lines.length < 2) return null;
-  const x = Math.min(...list.map((t) => fin3(t.x)));
-  const joined = makeText(list[0], lines.join("\n"), x, fin3(list[0].y), { newId, measure: measure3, extra: { textAlign: "left" } });
+  const list2 = texts.filter(isFreeText).sort(byPosition);
+  const lines = list2.map((t) => String(t.text ?? "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  if (list2.length < 2 || lines.length < 2) return null;
+  const x = Math.min(...list2.map((t) => fin4(t.x)));
+  const joined = makeText(list2[0], lines.join("\n"), x, fin4(list2[0].y), { newId, measure: measure3, extra: { textAlign: "left" } });
   const plan = emptyPlan();
-  for (const t of list) plan.changed.set(t.id, removeElement(t));
+  for (const t of list2) plan.changed.set(t.id, removeElement(t));
   plan.added.push(joined);
   plan.select.push(joined.id);
   return plan;
@@ -20824,10 +23402,10 @@ function stickyMetrics(text, fs, lh, measure3) {
   const block = measureBlock(lines.join("\n"), fs, lh, measure3);
   return { lines, textWidth: block.width, textHeight: block.height, boxW: Math.max(block.width + 2 * STICKY_PAD_X, STICKY_MIN_W), boxH: Math.max(block.height + 2 * STICKY_PAD_Y, STICKY_MIN_H) };
 }
-function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT6, boxW, boxH, newId, measure: measure3 }) {
+function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT7, boxW, boxH, newId, measure: measure3 }) {
   const m = stickyMetrics(text, fontSize, lineHeight, measure3);
-  const W = Math.max(fin3(boxW, m.boxW), 1);
-  const H = Math.max(fin3(boxH, m.boxH), 1);
+  const W = Math.max(fin4(boxW, m.boxW), 1);
+  const H = Math.max(fin4(boxH, m.boxH), 1);
   const rect = newElement("rectangle", {
     x,
     y,
@@ -20859,10 +23437,10 @@ function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeight = LI
   return [rect, label];
 }
 function textsToSticky(texts, { newId, measure: measure3 }) {
-  const list = texts.filter(isFreeText).filter((t) => String(t.text ?? "").trim()).slice(0, MAX_NOTES);
-  if (!list.length) return null;
+  const list2 = texts.filter(isFreeText).filter((t) => String(t.text ?? "").trim()).slice(0, MAX_NOTES);
+  if (!list2.length) return null;
   const plan = emptyPlan();
-  for (const t of list) {
+  for (const t of list2) {
     const fs = fontSizeOf(t);
     const lh = lineHeightOf(t);
     const m = stickyMetrics(String(t.text).trim(), fs, lh, measure3);
@@ -20893,10 +23471,10 @@ function cleanGridOptions({ columns, gap } = {}) {
 }
 function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measure3 }) {
   const opts = cleanGridOptions({ columns, gap });
-  const list = texts.filter(isFreeText).sort(byPosition);
-  if (!opts || !list.length) return null;
+  const list2 = texts.filter(isFreeText).sort(byPosition);
+  if (!opts || !list2.length) return null;
   const rows = [];
-  for (const t of list) {
+  for (const t of list2) {
     for (const raw of String(t.text ?? "").split("\n")) {
       const line = raw.trim();
       if (line) rows.push({ line, fs: fontSizeOf(t), lh: lineHeightOf(t), family: t.fontFamily ?? 5 });
@@ -20907,8 +23485,8 @@ function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measu
   const sizes = used.map((r) => stickyMetrics(r.line, r.fs, r.lh, measure3));
   const W = Math.max(...sizes.map((s) => s.boxW));
   const H = Math.max(...sizes.map((s) => s.boxH));
-  const ox = Math.min(...list.map((t) => fin3(t.x)));
-  const oy = Math.min(...list.map((t) => fin3(t.y)));
+  const ox = Math.min(...list2.map((t) => fin4(t.x)));
+  const oy = Math.min(...list2.map((t) => fin4(t.y)));
   const plan = emptyPlan();
   used.forEach((r, i) => {
     const col = i % opts.columns;
@@ -20928,7 +23506,7 @@ function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measu
     plan.added.push(rect, label);
     plan.select.push(rect.id);
   });
-  for (const t of list) plan.changed.set(t.id, removeElement(t));
+  for (const t of list2) plan.changed.set(t.id, removeElement(t));
   return plan;
 }
 var NUMBER_RE = /\d+/;
@@ -20961,8 +23539,8 @@ function repeatUnits(selection, scene) {
   }
   return units;
 }
-function freshCopy(el, id12) {
-  return { ...structuredClone(el), id: id12, version: 1, versionNonce: nonce3(), seed: nonce3(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
+function freshCopy(el, id14) {
+  return { ...structuredClone(el), id: id14, version: 1, versionNonce: nonce3(), seed: nonce3(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
 }
 function repeatTexts(units, count, { newId, measure: measure3 }) {
   const n = Math.round(Number(count));
@@ -20978,8 +23556,8 @@ function repeatTexts(units, count, { newId, measure: measure3 }) {
   const base2 = numbered ? Math.min(na, nb) + step : null;
   const anchorA = a.shape ?? a.text;
   const anchorB = b.shape ?? b.text;
-  const dx = fin3(anchorB.x) - fin3(anchorA.x);
-  const dy = fin3(anchorB.y) - fin3(anchorA.y);
+  const dx = fin4(anchorB.x) - fin4(anchorA.x);
+  const dy = fin4(anchorB.y) - fin4(anchorA.y);
   const plan = emptyPlan();
   const count2 = Math.min(n, MAX_REPEATS);
   for (let k = 1; k <= count2; k += 1) {
@@ -20988,8 +23566,8 @@ function repeatTexts(units, count, { newId, measure: measure3 }) {
     const shapeCopy = b.shape ? freshCopy(b.shape, String(newId())) : null;
     for (const c of [shapeCopy, textCopy]) {
       if (!c) continue;
-      c.x = fin3(c.x) + k * dx;
-      c.y = fin3(c.y) + k * dy;
+      c.x = fin4(c.x) + k * dx;
+      c.y = fin4(c.y) + k * dy;
     }
     textCopy.boundElements = null;
     if (shapeCopy) {
@@ -21026,8 +23604,8 @@ function textOutline(texts, { color, thickness = 2, newId }) {
       const a = i * Math.PI / 4;
       const c = freshCopy(el, String(newId()));
       Object.assign(c, {
-        x: fin3(el.x) + Math.cos(a) * size,
-        y: fin3(el.y) + Math.sin(a) * size,
+        x: fin4(el.x) + Math.cos(a) * size,
+        y: fin4(el.y) + Math.sin(a) * size,
         strokeColor: color,
         groupIds: [...groupIds],
         boundElements: null,
@@ -21036,7 +23614,7 @@ function textOutline(texts, { color, thickness = 2, newId }) {
       copies.push(c);
     }
     plan.before.set(el.id, copies);
-    plan.changed.set(el.id, bump3(el, { groupIds }));
+    plan.changed.set(el.id, bump2(el, { groupIds }));
     plan.select.push(...copies.map((c) => c.id), el.id);
   }
   return isEmptyPlan(plan) ? null : plan;
@@ -21063,17 +23641,17 @@ function fontSizeStep(selection, scene, dir, { measure: measure3 }) {
       const laid = relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next });
       const grow = growContainerFor(work, laid.width, laid.height);
       if (grow) {
-        work = bump3(work, grow);
+        work = bump2(work, grow);
         Object.assign(laid, relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next }));
         plan.changed.set(work.id, work);
         containers.set(work.id, work);
       }
       const sized = { ...el, ...laid };
-      plan.changed.set(el.id, bump3(el, { ...laid, ...placeBound(work, sized) }));
+      plan.changed.set(el.id, bump2(el, { ...laid, ...placeBound(work, sized) }));
     } else {
       const laid = relayoutText(el, sourceText(el), measure3, { fontSize: next });
       const [cx, cy] = centerOf(el);
-      plan.changed.set(el.id, bump3(el, { ...laid, x: cx - laid.width / 2, y: cy - laid.height / 2 }));
+      plan.changed.set(el.id, bump2(el, { ...laid, x: cx - laid.width / 2, y: cy - laid.height / 2 }));
     }
   }
   return plan.changed.size ? plan : null;
@@ -21103,22 +23681,22 @@ function fitTextWidth(texts, spec, { measure: measure3 }) {
       const text = lines.join("\n");
       patch = { autoResize: false, text, originalText: original, width: spec.width, height: measureBlock(text, fs, lh, measure3).height };
     }
-    plan.changed.set(el.id, bump3(el, { ...patch, ...anchored(el, patch.width, patch.height) }));
+    plan.changed.set(el.id, bump2(el, { ...patch, ...anchored(el, patch.width, patch.height) }));
   }
   return plan.changed.size ? plan : null;
 }
 function wrapInBoxes(texts, { newId }) {
   const plan = emptyPlan();
   for (const t of texts.filter(isFreeText)) {
-    const bw = Math.max(fin3(t.width), 1) + 2 * BOX_PADDING;
-    const bh = Math.max(fin3(t.height), 1) + 2 * BOX_PADDING;
+    const bw = Math.max(fin4(t.width), 1) + 2 * BOX_PADDING;
+    const bh = Math.max(fin4(t.height), 1) + 2 * BOX_PADDING;
     const [cx, cy] = centerOf(t);
     const rect = newElement("rectangle", {
       x: cx - bw / 2,
       y: cy - bh / 2,
       width: bw,
       height: bh,
-      angle: fin3(t.angle),
+      angle: fin4(t.angle),
       strokeColor: t.strokeColor ?? "#1e1e1e",
       strokeWidth: 2,
       roughness: 0,
@@ -21128,7 +23706,7 @@ function wrapInBoxes(texts, { newId }) {
     }, { newId });
     const bound = { ...t, containerId: rect.id, textAlign: "center", verticalAlign: "middle" };
     plan.before.set(t.id, [rect]);
-    plan.changed.set(t.id, bump3(t, { containerId: rect.id, textAlign: "center", verticalAlign: "middle", ...placeBound(rect, bound) }));
+    plan.changed.set(t.id, bump2(t, { containerId: rect.id, textAlign: "center", verticalAlign: "middle", ...placeBound(rect, bound) }));
     plan.select.push(rect.id);
   }
   return isEmptyPlan(plan) ? null : plan;
@@ -21142,7 +23720,7 @@ function unwrapBoxes(selection, scene) {
     if (!label) continue;
     gone.add(c.id);
     plan.changed.set(c.id, removeElement(c));
-    plan.changed.set(label.id, bump3(label, { containerId: null, verticalAlign: "top" }));
+    plan.changed.set(label.id, bump2(label, { containerId: null, verticalAlign: "top" }));
     plan.select.push(label.id);
   }
   if (!gone.size) return null;
@@ -21151,7 +23729,7 @@ function unwrapBoxes(selection, scene) {
     const patch = {};
     if (a.startBinding && gone.has(a.startBinding.elementId)) patch.startBinding = null;
     if (a.endBinding && gone.has(a.endBinding.elementId)) patch.endBinding = null;
-    if (Object.keys(patch).length) plan.changed.set(a.id, bump3(a, patch));
+    if (Object.keys(patch).length) plan.changed.set(a.id, bump2(a, patch));
   }
   return plan;
 }
@@ -21193,13 +23771,13 @@ function applyAliases(selection, scene, aliases, { measure: measure3 }) {
     if (work) {
       const grow = growContainerFor(work, laid.width, laid.height);
       if (grow) {
-        work = bump3(work, grow);
+        work = bump2(work, grow);
         plan.changed.set(work.id, work);
         laid = relayoutText(el, original, measure3, { container: work });
       }
-      plan.changed.set(el.id, bump3(el, { ...laid, ...placeBound(work, { ...el, ...laid }) }));
+      plan.changed.set(el.id, bump2(el, { ...laid, ...placeBound(work, { ...el, ...laid }) }));
     } else {
-      plan.changed.set(el.id, bump3(el, { ...laid, ...anchored(el, laid.width, laid.height) }));
+      plan.changed.set(el.id, bump2(el, { ...laid, ...anchored(el, laid.width, laid.height) }));
     }
   };
   for (const el of selection) {
@@ -21226,7 +23804,7 @@ function arcLayout(chars, { radius, startDeg = -90, clockwise = true, spacing = 
   if (!Number.isFinite(r) || r <= 0) return [];
   const sp = Number.isFinite(spacing) && spacing > 0 ? spacing : 1;
   const dir = clockwise ? 1 : -1;
-  const start = fin3(startDeg) * Math.PI / 180;
+  const start = fin4(startDeg) * Math.PI / 180;
   let run = 0;
   return chars.map(({ ch, w }) => {
     const adv = w * sp;
@@ -21316,14 +23894,14 @@ function textAlongLine(text, line, { newId, measure: measure3, gap = 2 }) {
 }
 
 // src/packs/text.js
-var id10 = "text";
-var group10 = "Text";
+var id12 = "text";
+var group12 = "Text";
 var memory3 = /* @__PURE__ */ new Map();
 var recall = (key, defaults) => ({ ...defaults, ...memory3.get(key) ?? {} });
 var remember2 = (key, values) => memory3.set(key, { ...values });
 var FREE = { groups: true, boundText: false };
 var ALL = { groups: true, boundText: true };
-function commands10(env) {
+function commands12(env) {
   const commit = (editor, label, plan) => env.apply(editor, label, (current8) => applyPlan(current8, plan), plan.select?.length ? { select: plan.select } : void 0);
   const gen = () => ({ newId: env.newId, measure: env.measure });
   const textCommand = (label, hint, build) => () => {
@@ -21569,16 +24147,16 @@ function commands10(env) {
 // src/packs/view.js
 var view_exports = {};
 __export(view_exports, {
-  commands: () => commands11,
-  group: () => group11,
-  id: () => id11
+  commands: () => commands13,
+  group: () => group13,
+  id: () => id13
 });
 
 // src/model/select-tools.js
 var MIN_ZOOM2 = 0.1;
 var MAX_ZOOM2 = 30;
-var num7 = (v, fallback) => Number.isFinite(v) ? v : fallback;
-var clampZoom = (z) => Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, num7(z, 1)));
+var num8 = (v, fallback) => Number.isFinite(v) ? v : fallback;
+var clampZoom = (z) => Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, num8(z, 1)));
 var pickable2 = (elements) => liveElements(elements).filter((el) => !el.locked && !(el.type === "text" && el.containerId));
 var PLURAL = {
   rectangle: "Rectangles",
@@ -21637,8 +24215,8 @@ function invertIds(elements, selected) {
   const sel = new Set(selected ?? []);
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
-  for (const id12 of [...sel]) {
-    const el = byId.get(id12);
+  for (const id14 of [...sel]) {
+    const el = byId.get(id14);
     if (el?.type === "text" && el.containerId) sel.add(el.containerId);
   }
   return pickable2(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
@@ -21650,20 +24228,20 @@ function connectedIds(elements, startIds) {
   const arrows = live5.filter((el) => el.type === "arrow" || el.type === "line");
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const visit = (id12) => {
-    const el = byId.get(id12);
-    if (!el || seen.has(id12)) return;
+  const visit = (id14) => {
+    const el = byId.get(id14);
+    if (!el || seen.has(id14)) return;
     if (el.type === "text" && el.containerId) return visit(el.containerId);
-    seen.add(id12);
+    seen.add(id14);
     queue.push(el);
   };
-  for (const id12 of startIds ?? []) visit(id12);
+  for (const id14 of startIds ?? []) visit(id14);
   while (queue.length) {
     const el = queue.shift();
     if (el.type === "arrow" || el.type === "line") bindingIds2(el).forEach(visit);
     else for (const a of arrows) if (bindingIds2(a).includes(el.id)) visit(a.id);
   }
-  return [...seen].filter((id12) => !byId.get(id12).locked);
+  return [...seen].filter((id14) => !byId.get(id14).locked);
 }
 function frameChildIds(elements, frameIds) {
   const wanted = new Set(frameIds ?? []);
@@ -21682,10 +24260,10 @@ function textIds(elements) {
   return [...out];
 }
 function fitView(bounds, canvas, padding = 40) {
-  const w = num7(canvas?.width, 0);
-  const h = num7(canvas?.height, 0);
+  const w = num8(canvas?.width, 0);
+  const h = num8(canvas?.height, 0);
   if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].every(Number.isFinite) || w <= 0 || h <= 0) return null;
-  const pad2 = Math.max(0, num7(padding, 0));
+  const pad2 = Math.max(0, num8(padding, 0));
   const bw = Math.max(0, bounds.maxX - bounds.minX);
   const bh = Math.max(0, bounds.maxY - bounds.minY);
   const fits = [];
@@ -21696,24 +24274,24 @@ function fitView(bounds, canvas, padding = 40) {
   const cy = (bounds.minY + bounds.maxY) / 2;
   return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
 }
-function boundsOf4(elements) {
+function boundsOf5(elements) {
   const b = commonBounds(elements);
   return b ? { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] } : null;
 }
 function zoomAboutCenter(state, newZoom) {
   const old = clampZoom(state?.zoom?.value);
   const zoom = clampZoom(newZoom);
-  const w = num7(state?.width, 0);
-  const h = num7(state?.height, 0);
-  const sx = num7(state?.scrollX, 0);
-  const sy = num7(state?.scrollY, 0);
+  const w = num8(state?.width, 0);
+  const h = num8(state?.height, 0);
+  const sx = num8(state?.scrollX, 0);
+  const sy = num8(state?.scrollY, 0);
   const cx = w / 2 / old - sx;
   const cy = h / 2 / old - sy;
   return { zoom: { value: zoom }, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
 }
 function gridPatch({ size, step, show }) {
-  const s = Math.round(num7(size, 20));
-  const t = Math.round(num7(step, 5));
+  const s = Math.round(num8(size, 20));
+  const t = Math.round(num8(step, 5));
   if (s < 1 || s > 1e3 || t < 1 || t > 50) return null;
   return { gridSize: s, gridStep: t, gridModeEnabled: !!show };
 }
@@ -21744,11 +24322,11 @@ function stylePatch(el) {
 }
 
 // src/packs/view.js
-var id11 = "view";
-var group11 = "Select and view";
+var id13 = "view";
+var group13 = "Select and view";
 var lockedViews = /* @__PURE__ */ new Map();
 var lastSimilar = /* @__PURE__ */ new Map();
-function commands11(env) {
+function commands13(env) {
   const stateOf = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -21790,7 +24368,7 @@ function commands11(env) {
     if (values) zoomTo2(ed, values.percent);
   };
   const fit2 = (ed, elements, none) => {
-    const bounds = boundsOf4(elements);
+    const bounds = boundsOf5(elements);
     if (!bounds) return env.toast(none);
     const view2 = fitView(bounds, stateOf(ed), 40);
     if (!view2) return env.toast("The canvas has no size yet");
@@ -21996,10 +24574,12 @@ function commands11(env) {
 
 // src/packs/index.js
 var PACKS = [
+  agent_exports,
   arrows_exports,
   boards_exports,
   compass_exports,
   connectors_exports,
+  frameworks_exports,
   generate_exports,
   gestures_exports,
   lines_exports,
@@ -22027,35 +24607,35 @@ function packCommands(env, { warn: warn9 = console.warn, taken = [], packs = PAC
       continue;
     }
     for (const row of rows) {
-      const id12 = `pack.${pack.id}.${row?.id}`;
+      const id14 = `pack.${pack.id}.${row?.id}`;
       if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
-        warn9("[plexus] pack row dropped", id12, "needs an id, a label and a run function");
+        warn9("[plexus] pack row dropped", id14, "needs an id, a label and a run function");
         continue;
       }
       const key = row.label.toLowerCase();
-      if (ids.has(id12)) {
-        warn9("[plexus] pack row dropped", id12, "duplicate id");
+      if (ids.has(id14)) {
+        warn9("[plexus] pack row dropped", id14, "duplicate id");
         continue;
       }
       if (labels.has(key)) {
-        warn9("[plexus] pack row dropped", id12, "duplicate label", row.label);
+        warn9("[plexus] pack row dropped", id14, "duplicate label", row.label);
         continue;
       }
-      ids.add(id12);
+      ids.add(id14);
       labels.add(key);
       const run = (ctx) => {
         try {
           const result = row.run(ctx);
           if (result && typeof result.then === "function") return result.then((v) => v, (error) => {
-            warn9("[plexus]", id12, "failed", error);
+            warn9("[plexus]", id14, "failed", error);
           });
           return result;
         } catch (error) {
-          warn9("[plexus]", id12, "failed", error);
+          warn9("[plexus]", id14, "failed", error);
           return void 0;
         }
       };
-      out.push({ id: id12, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
+      out.push({ id: id14, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run });
     }
   }
   return out;
@@ -22092,7 +24672,7 @@ var MAX_GRAPH_BYTES = 100 * 1024 * 1024;
 var OPEN_TIMEOUT_MS = 3e3;
 var OFF_MS = 6e4;
 var DISPOSE_WAIT_MS = 1e3;
-var nonce4 = () => Math.floor(Math.random() * 2 ** 31);
+var nonce5 = () => Math.floor(Math.random() * 2 ** 31);
 var live4 = (els) => (els || []).filter((e) => e && !e.isDeleted);
 var request = (r) => new Promise((resolve, reject) => {
   r.onsuccess = () => resolve(r.result);
@@ -22337,7 +24917,7 @@ function createSnapshotStore({
     p.then(() => inflight.delete(p));
     return p;
   }
-  async function list(drawingUid) {
+  async function list2(drawingUid) {
     if (!enabled || disposed) return [];
     try {
       const db = await openDb();
@@ -22390,7 +24970,7 @@ function createSnapshotStore({
       }
     }
   }
-  return { put, list, get, dispose, isEnabled: () => enabled && !disposed };
+  return { put, list: list2, get, dispose, isEnabled: () => enabled && !disposed };
 }
 var BUSY_STATE = ["editingTextElement", "newElement", "resizingElement", "isResizing", "isRotating"];
 var busy = (state) => !!state && (state.cursorButton === "down" || BUSY_STATE.some((k) => !!state[k]));
@@ -22498,7 +25078,7 @@ function planRestore({ current: current8 = [], snapshot = [], files, now = () =>
     ...el,
     ...extra,
     version: Math.max(from?.version || 0, el.version || 0) + 1,
-    versionNonce: nonce4(),
+    versionNonce: nonce5(),
     updated: stamp
   });
   const next = [];
@@ -22600,9 +25180,9 @@ function openRestoreDialog({ doc, zIndex = 1e5, session = [], loadSaved, onResto
   const section = (title) => {
     const box = el("div", "plexus-restore-section");
     box.append(el("div", "plexus-restore-heading", title));
-    const list = el("div", "plexus-restore-list");
-    box.append(list);
-    return { box, list };
+    const list2 = el("div", "plexus-restore-list");
+    box.append(list2);
+    return { box, list: list2 };
   };
   const note = (text) => el("div", "plexus-restore-empty", text);
   const sessionSection = section("This session");
@@ -22877,12 +25457,12 @@ function buildBucket(items, edges) {
     emitted.add(pick3.id);
     topo.push(pick3.id);
   }
-  const nodes = new Map(topo.map((id12) => [id12, { string: byId.get(id12).string, heading: 0, children: [] }]));
+  const nodes = new Map(topo.map((id14) => [id14, { string: byId.get(id14).string, heading: 0, children: [] }]));
   const roots = [];
-  for (const id12 of topo) {
-    const srcs = kept.get(id12);
-    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id12));
-    else roots.push(nodes.get(id12));
+  for (const id14 of topo) {
+    const srcs = kept.get(id14);
+    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id14));
+    else roots.push(nodes.get(id14));
   }
   return roots;
 }
@@ -22897,8 +25477,8 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
   for (const el of live5) {
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) boundText2.set(el.containerId, el);
   }
-  const itemIdOf = (id12) => {
-    const el = byId.get(id12);
+  const itemIdOf = (id14) => {
+    const el = byId.get(id14);
     if (!el) return null;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) return el.containerId;
     return el.id;
@@ -22908,14 +25488,14 @@ function elementsToOutline(elements, { selection = null, today } = {}) {
   if (selection != null) {
     allowed = /* @__PURE__ */ new Set();
     const ids = [...selection];
-    for (const id12 of ids) {
-      const el = byId.get(id12);
+    for (const id14 of ids) {
+      const el = byId.get(id14);
       if (!el) continue;
       if (isFrame(el)) {
         selectedFrames.add(el.id);
         for (const child of live5) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
       } else {
-        allowed.add(itemIdOf(id12));
+        allowed.add(itemIdOf(id14));
       }
     }
   }
@@ -22974,9 +25554,9 @@ function makeItem(el, string) {
 function outlineToMarkdown(tree, { multiline = true } = {}) {
   const nodes = Array.isArray(tree) ? tree : tree?.nodes || [];
   const lines = [];
-  const walk2 = (list, depth) => {
+  const walk2 = (list2, depth) => {
     const pad2 = "  ".repeat(depth);
-    for (const node of list) {
+    for (const node of list2) {
       const prefix = node.heading > 0 ? `${"#".repeat(Math.min(3, node.heading))} ` : "";
       const parts = String(node.string ?? "").split("\n");
       if (multiline) {
@@ -23050,10 +25630,10 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
   root.append(el("div", "plexus-outline-preview-title", "Drawing to outline"));
   const blocks = `${count} block${count === 1 ? "" : "s"}`;
   root.append(el("div", "plexus-outline-preview-summary", replacing > 0 ? `${blocks} will replace the ${replacing} in the current outline.` : `${blocks} will be written.`));
-  const list = el("div", "plexus-outline-preview-list");
-  if (headings.length) for (const h of headings) list.append(el("div", "plexus-outline-preview-heading", h));
-  else list.append(el("div", "plexus-outline-preview-heading", "No frames: one flat outline"));
-  root.append(list);
+  const list2 = el("div", "plexus-outline-preview-list");
+  if (headings.length) for (const h of headings) list2.append(el("div", "plexus-outline-preview-heading", h));
+  else list2.append(el("div", "plexus-outline-preview-heading", "No frames: one flat outline"));
+  root.append(list2);
   const actions = el("div", "plexus-outline-preview-actions");
   const write2 = button("Write outline", async (b) => {
     if (busy2 || closed) return;
@@ -23165,8 +25745,8 @@ function createOutlineActions({
   };
   function referencedElsewhere(oldTops) {
     const uids = new Set(oldTops.flatMap(flatUids));
-    for (const id12 of uids) {
-      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id12]);
+    for (const id14 of uids) {
+      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id14]);
       if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return true;
     }
     return false;
@@ -23389,18 +25969,18 @@ var ZONE = "#adb5bd";
 function stack(b, ids, cx, y, gap) {
   const out = [];
   let cur = y;
-  for (const id12 of ids) {
-    const { width, height } = b.size(id12);
+  for (const id14 of ids) {
+    const { width, height } = b.size(id14);
     const x = cx - width / 2;
-    b.place(id12, x, cur);
-    out.push({ id: id12, x, y: cur, width, height });
+    b.place(id14, x, cur);
+    out.push({ id: id14, x, y: cur, width, height });
     cur += height + gap;
   }
   return out;
 }
-function centreOn(b, id12, cx, cy) {
-  const { width, height } = b.size(id12);
-  b.place(id12, cx - width / 2, cy - height / 2);
+function centreOn(b, id14, cx, cy) {
+  const { width, height } = b.size(id14);
+  b.place(id14, cx - width / 2, cy - height / 2);
 }
 function haccpFlow(b, { origin }) {
   const cx = origin.x + 220;
@@ -23438,11 +26018,11 @@ function fishbone(b, { origin }) {
   const top = ["Method", "Machine", "Materials"];
   const bottom = ["People", "Measurement", "Environment"];
   const at = (label, i, above) => {
-    const id12 = b.box(label, { minWidth: 130 });
-    const s = b.size(id12);
+    const id14 = b.box(label, { minWidth: 130 });
+    const s = b.size(id14);
     const cx = origin.x + 120 + i * 220;
     const y = above ? spineY - 230 - s.height : spineY + 230;
-    b.place(id12, cx - s.width / 2, y);
+    b.place(id14, cx - s.width / 2, y);
     const from = above ? y + s.height : y;
     b.line(cx, from, [[0, 0], [70, spineY - from]]);
   };
@@ -23455,15 +26035,15 @@ function apolloCauseMap(b, { origin }) {
   const problem = b.box("Problem", { minWidth: 180, backgroundColor: "#ffe3e3" });
   centreOn(b, problem, cx(0), cy(0));
   const causes = [["Cause 1", -110], ["Cause 2", 110]].map(([t, y]) => {
-    const id12 = b.box(t, { minWidth: 160 });
-    centreOn(b, id12, cx(1), cy(y));
-    b.arrow(id12, problem);
-    return id12;
+    const id14 = b.box(t, { minWidth: 160 });
+    centreOn(b, id14, cx(1), cy(y));
+    b.arrow(id14, problem);
+    return id14;
   });
   [["Cause 1a", -170, 0], ["Cause 1b", -50, 0], ["Cause 2a", 110, 1]].forEach(([t, y, parent]) => {
-    const id12 = b.box(t, { minWidth: 160 });
-    centreOn(b, id12, cx(2), cy(y));
-    b.arrow(id12, causes[parent]);
+    const id14 = b.box(t, { minWidth: 160 });
+    centreOn(b, id14, cx(2), cy(y));
+    b.arrow(id14, causes[parent]);
   });
 }
 function sipoc(b, { origin }) {
@@ -23471,8 +26051,8 @@ function sipoc(b, { origin }) {
   const width = 170;
   const gap = 60;
   const headers = names.map((name, i) => {
-    const id12 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
-    return id12;
+    const id14 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
+    return id14;
   });
   names.forEach((_, i) => b.rect(origin.x + i * (width + gap), origin.y + 48 + 24, width, 320, { strokeColor: ZONE, strokeStyle: "dashed" }));
   for (let i = 0; i < headers.length - 1; i++) b.arrow(headers[i], headers[i + 1]);
@@ -23484,9 +26064,9 @@ function swimlane(b, { origin }) {
   lanes.forEach((_, i) => b.rect(origin.x, origin.y + i * laneH, laneW, laneH, { strokeColor: ZONE }));
   lanes.forEach((name, i) => b.text(origin.x + 12, origin.y + i * laneH + 8, name, { fontSize: 16 }));
   const step = (text, col, lane, type) => {
-    const id12 = b.box(text, { type, minWidth: 100 });
-    centreOn(b, id12, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
-    return id12;
+    const id14 = b.box(text, { type, minWidth: 100 });
+    centreOn(b, id14, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
+    return id14;
   };
   const ids = [
     step("Start", 0, 0, "ellipse"),
@@ -23509,8 +26089,8 @@ function swabSiteMap(b, { origin }) {
   for (const [name, x, y] of zones) b.text(ox + x + 12, oy + y + 10, name, { fontSize: 16 });
   const sites = [["S1", 320, 330], ["S2", 520, 330], ["S3", 250, 465], ["S4", 600, 465], ["S5", 420, 535], ["S6", 420, 605]];
   for (const [label, x, y] of sites) {
-    const id12 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
-    centreOn(b, id12, ox + x, oy + y);
+    const id14 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
+    centreOn(b, id14, ox + x, oy + y);
   }
   b.text(ox + 880, oy, "Legend\nS1, S2: Zone 1\nS3, S4: Zone 2\nS5: Zone 3\nS6: Zone 4", { fontSize: 16 });
 }
@@ -23608,11 +26188,11 @@ function selectionToTemplate(elements, selectedIds) {
   const live5 = liveElements(elements);
   const byId = new Map(live5.map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const id12 of selectedIds || []) if (byId.has(id12)) set.add(id12);
-  for (const id12 of [...set]) {
-    const el = byId.get(id12);
+  for (const id14 of selectedIds || []) if (byId.has(id14)) set.add(id14);
+  for (const id14 of [...set]) {
+    const el = byId.get(id14);
     if (isFrameLike4(el)) {
-      for (const child of live5) if (child.frameId === id12 && child.type !== "text") set.add(child.id);
+      for (const child of live5) if (child.frameId === id14 && child.type !== "text") set.add(child.id);
     }
   }
   for (const el of live5) {
@@ -23623,10 +26203,10 @@ function selectionToTemplate(elements, selectedIds) {
     }
   }
   let skippedImages = 0;
-  for (const id12 of [...set]) {
-    const el = byId.get(id12);
+  for (const id14 of [...set]) {
+    const el = byId.get(id14);
     if (isImage(el) && !el.customData?.firebaseUrl) {
-      set.delete(id12);
+      set.delete(id14);
       skippedImages += 1;
     }
   }
@@ -23867,10 +26447,10 @@ function openTemplatePicker({
     return { button, thumb, item, withThumb };
   };
   const tiles = [];
-  const section = (title, list) => {
+  const section = (title, list2) => {
     root.append(mk("div", "plexus-template-heading", title));
     const grid = mk("div", "plexus-template-grid");
-    for (const t of list) {
+    for (const t of list2) {
       grid.append(t.button);
       tiles.push(t);
     }
@@ -24685,7 +27265,7 @@ function createRegionsLayer({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id12) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id12) : clearTimeout(id12));
+  const cancelFrame = caf ?? ((id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14));
   const debugOn = () => typeof debug === "function" ? !!debug() : !!debug;
   const warn9 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
@@ -24726,12 +27306,12 @@ function createRegionsLayer({
     return changed;
   }
   function sceneSignature2() {
-    const nonce5 = app.scene?.getSceneNonce?.();
-    if (nonce5 != null) return `n${nonce5}`;
+    const nonce6 = app.scene?.getSceneNonce?.();
+    if (nonce6 != null) return `n${nonce6}`;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
-    let sum = elements.length;
-    for (const el of elements) sum += Number(el?.version) || 0;
-    return `v${sum}:${elements.length}`;
+    let sum2 = elements.length;
+    for (const el of elements) sum2 += Number(el?.version) || 0;
+    return `v${sum2}:${elements.length}`;
   }
   const gestureActive = () => {
     const s = app.state ?? {};
@@ -25239,7 +27819,7 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
     fn();
     return 0;
   });
-  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id12) => nativeCancel.call(view2, id12) : () => {
+  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id14) => nativeCancel.call(view2, id14) : () => {
   });
   const node = doc.createElement("div");
   node.className = "plexus-portal plexus-minimap";
@@ -25534,7 +28114,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
   };
   const d = el("dialog", `plexus-portal plexus-legacy plexus-audit${dark ? " plexus-audit--dark" : ""}`);
   const summary = el("div", "plexus-legacy-summary");
-  const list = el("div", "plexus-legacy-rows plexus-audit-rows");
+  const list2 = el("div", "plexus-legacy-rows plexus-audit-rows");
   const stop2 = (e) => e?.stopPropagation?.();
   for (const type of STOP_EVENTS2) d.addEventListener(type, stop2);
   const close2 = () => {
@@ -25594,16 +28174,16 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     }
     for (const [page, drawings] of pages) {
       nodes.push(el("div", "plexus-audit-page", page));
-      for (const [uid, group12] of drawings) {
+      for (const [uid, group14] of drawings) {
         if (uid) nodes.push(el("div", "plexus-legacy-uid plexus-audit-drawing", `Drawing ${uid}`));
-        for (const row of group12) nodes.push(rowNode(row));
+        for (const row of group14) nodes.push(rowNode(row));
       }
     }
     if (current8.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current8.length - MAX_ROWS} more`));
-    if (typeof list.replaceChildren === "function") list.replaceChildren(...nodes);
+    if (typeof list2.replaceChildren === "function") list2.replaceChildren(...nodes);
     else {
-      list.textContent = "";
-      list.append(...nodes);
+      list2.textContent = "";
+      list2.append(...nodes);
     }
   };
   const actions = el("div", "plexus-legacy-actions");
@@ -25615,7 +28195,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     }),
     button("Close", close2)
   );
-  d.append(el("div", "plexus-legacy-title", "Region audit"), summary, list, actions);
+  d.append(el("div", "plexus-legacy-title", "Region audit"), summary, list2, actions);
   d.addEventListener("cancel", close2);
   d.addEventListener("close", close2);
   render();
@@ -25746,7 +28326,7 @@ function createLiveShow({
   caf,
   duration = 400
 } = {}) {
-  const list = Array.isArray(frames) ? frames : [];
+  const list2 = Array.isArray(frames) ? frames : [];
   const els = Array.isArray(elements) ? elements : [];
   const vw = Math.max(1, Number(viewport?.width) || 1);
   const vh = Math.max(1, Number(viewport?.height) || 1);
@@ -25767,7 +28347,7 @@ function createLiveShow({
   const targetOf = (frame2) => fitZoom({ bbox: elementBounds(frame2), viewportWidth: vw, viewportHeight: vh });
   const status = () => {
     try {
-      onStatus?.(index, build, list.length);
+      onStatus?.(index, build, list2.length);
     } catch {
     }
   };
@@ -25777,8 +28357,8 @@ function createLiveShow({
     timer = null;
   };
   const place2 = (i, b, animate) => {
-    if (!list.length || dead) return;
-    const to = targetOf(list[i]);
+    if (!list2.length || dead) return;
+    const to = targetOf(list2[i]);
     index = i;
     build = b;
     status();
@@ -25808,32 +28388,32 @@ function createLiveShow({
   };
   return {
     start(i = 0) {
-      if (!list.length || dead) return;
+      if (!list2.length || dead) return;
       saved = readView?.() || { scrollX: 0, scrollY: 0, zoom: 1 };
       try {
         onChrome?.(true);
       } catch {
       }
-      place2(Math.min(Math.max(0, i), list.length - 1), 0, false);
+      place2(Math.min(Math.max(0, i), list2.length - 1), 0, false);
     },
     next() {
-      if (dead || !list.length) return;
-      const top = maxBuild(els, list[index]);
+      if (dead || !list2.length) return;
+      const top = maxBuild(els, list2[index]);
       if (build < top) {
         build += 1;
         status();
         return;
       }
-      if (index < list.length - 1) place2(index + 1, 0, true);
+      if (index < list2.length - 1) place2(index + 1, 0, true);
     },
     prev() {
-      if (dead || !list.length) return;
+      if (dead || !list2.length) return;
       if (build > 0) {
         build -= 1;
         status();
         return;
       }
-      if (index > 0) place2(index - 1, maxBuild(els, list[index - 1]), true);
+      if (index > 0) place2(index - 1, maxBuild(els, list2[index - 1]), true);
     },
     exit() {
       if (dead) return;
@@ -25851,7 +28431,7 @@ function createLiveShow({
 }
 
 // src/view/export-dialog.js
-var num8 = (value, fallback, min, max) => {
+var num9 = (value, fallback, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -25905,8 +28485,8 @@ function createExportDialog({ doc } = {}) {
       theme.value = "light";
       const read = (output) => ({
         scope: scope.value === "selection" && hasSelection2 ? "selection" : "all",
-        scale: num8(scale.value, 2, 1, 4),
-        padding: num8(padding.value, 10, 0, 80),
+        scale: num9(scale.value, 2, 1, 4),
+        padding: num9(padding.value, 10, 0, 80),
         theme: theme.value === "dark" ? "dark" : "light",
         output
       });
@@ -26690,7 +29270,7 @@ function printPages({
   margin,
   print,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id12) => clearTimeout(id12),
+  clearTimer = (id14) => clearTimeout(id14),
   readyMs = READY_MS,
   fallbackMs = FALLBACK_MS
 } = {}) {
@@ -26711,17 +29291,17 @@ function printPages({
   done2.catch(() => {
   });
   const timer = (fn, ms) => {
-    const id12 = setTimer(() => {
-      timers.delete(id12);
+    const id14 = setTimer(() => {
+      timers.delete(id14);
       fn();
     }, ms);
-    timers.add(id12);
-    return id12;
+    timers.add(id14);
+    return id14;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id12 of timers) clearTimer(id12);
+    for (const id14 of timers) clearTimer(id14);
     timers.clear();
     for (const fn of cleanups.splice(0)) {
       try {
@@ -26823,7 +29403,7 @@ function downloadPngs({
   createUrl = (blob) => URL.createObjectURL(blob),
   revokeUrl = (url) => URL.revokeObjectURL(url),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id12) => clearTimeout(id12),
+  clearTimer = (id14) => clearTimeout(id14),
   gapMs = CLICK_GAP_MS,
   revokeMs = REVOKE_MS
 } = {}) {
@@ -26837,11 +29417,11 @@ function downloadPngs({
     settle = resolve;
   });
   const timer = (fn, ms) => {
-    const id12 = setTimer(() => {
-      timers.delete(id12);
+    const id14 = setTimer(() => {
+      timers.delete(id14);
       fn();
     }, ms);
-    timers.add(id12);
+    timers.add(id14);
   };
   const revoke = (url) => {
     if (!urls.delete(url)) return;
@@ -26854,7 +29434,7 @@ function downloadPngs({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id12 of timers) clearTimer(id12);
+    for (const id14 of timers) clearTimer(id14);
     timers.clear();
     for (const url of [...urls]) revoke(url);
     settle(clicked);
@@ -26960,11 +29540,11 @@ function createLegacyDialog({ doc, onMigrate = () => {
         )
       );
       if (excluded) d.append(el("div", "plexus-legacy-excluded", `Excluded: ${excluded}`));
-      const list = el("div", "plexus-legacy-rows");
-      for (const row of rows || []) list.append(rowNode(row));
+      const list2 = el("div", "plexus-legacy-rows");
+      for (const row of rows || []) list2.append(rowNode(row));
       const actions = el("div", "plexus-legacy-actions");
       actions.append(button("Copy report", () => onCopy({ summary, rows })), button("Close", close2));
-      d.append(list, actions);
+      d.append(list2, actions);
       d.addEventListener("close", () => {
         if (dialog !== d) return;
         dialog = null;
@@ -27039,16 +29619,16 @@ function createCleanupDialog({ doc, onApply = () => {
         el("div", "plexus-legacy-title", "Placeholder captions (dry run)"),
         el("div", "plexus-legacy-summary", `${candidates.length} to clear, ${skipped2.length} skipped, ${report2?.scanned ?? 0} regions scanned`)
       );
-      const list = el("div", "plexus-legacy-rows");
-      for (const row of candidates) list.append(rowNode(row, false));
-      for (const row of skipped2) list.append(rowNode(row, true));
+      const list2 = el("div", "plexus-legacy-rows");
+      for (const row of candidates) list2.append(rowNode(row, false));
+      for (const row of skipped2) list2.append(rowNode(row, true));
       const actions = el("div", "plexus-legacy-actions");
       actions.append(
         button("Copy report", () => onCopy(report2)),
         button(`Apply ${candidates.length}`, () => onApply(report2), candidates.length === 0),
         button("Close", close2)
       );
-      d.append(list, actions);
+      d.append(list2, actions);
       d.addEventListener("close", () => {
         if (dialog !== d) return;
         dialog = null;
@@ -27077,13 +29657,13 @@ function sceneDocument({ elements, appState, files } = {}) {
   for (const key of APP_STATE_KEYS) {
     if (src[key] != null) state[key] = src[key];
   }
-  const list = liveElements(elements);
+  const list2 = liveElements(elements);
   const fileMap = files && typeof files === "object" && !Array.isArray(files) ? files : {};
   return {
     type: "excalidraw",
     version: 2,
     source: "roam-plexus",
-    elements: list,
+    elements: list2,
     appState: state,
     files: fileMap
   };
@@ -27205,8 +29785,8 @@ function exportPlan({ children, markChildren, hash } = {}) {
 // src/model/drawing-name.js
 var NAME_RE = /^Name::\s*(\S(?:.*\S)?)\s*$/;
 function drawingName(children) {
-  const list = Array.isArray(children) ? children : [];
-  for (const child of list) {
+  const list2 = Array.isArray(children) ? children : [];
+  for (const child of list2) {
     const match = NAME_RE.exec(String(child?.string ?? ""));
     if (!match) continue;
     return { uid: child.uid, value: match[1] };
@@ -27231,10 +29811,10 @@ function imageParts(string) {
   return { alt: match[1].trim(), url: match[2] };
 }
 function filterInsertRows(rows, query) {
-  const list = Array.isArray(rows) ? rows : [];
+  const list2 = Array.isArray(rows) ? rows : [];
   const q = String(query ?? "").trim().toLowerCase();
-  if (!q) return list.slice();
-  return list.filter((row) => {
+  if (!q) return list2.slice();
+  return list2.filter((row) => {
     const label = String(row?.label ?? "").toLowerCase();
     const kind = String(row?.kind ?? "").toLowerCase();
     return label.includes(q) || kind.includes(q);
@@ -27270,9 +29850,9 @@ function cappedBounds(elements) {
   };
 }
 function reuseFileId(uid) {
-  const clean = String(uid ?? "").replace(/[^A-Za-z0-9]/g, "");
-  if (!clean) return null;
-  return `plx${clean.slice(0, 16)}`;
+  const clean2 = String(uid ?? "").replace(/[^A-Za-z0-9]/g, "");
+  if (!clean2) return null;
+  return `plx${clean2.slice(0, 16)}`;
 }
 function stageReusedFile(app, { fileId, dataURL, mimeType = "image/png", created = Date.now() } = {}) {
   if (!app || !fileId || !dataURL) return false;
@@ -27365,7 +29945,7 @@ function rebindScene(elements, fromIds, toEl) {
     const have = new Set(existing.map((b) => b.id));
     toEl.boundElements = [
       ...existing,
-      ...arrowIds.filter((id12) => !have.has(id12)).map((id12) => ({ id: id12, type: "arrow" }))
+      ...arrowIds.filter((id14) => !have.has(id14)).map((id14) => ({ id: id14, type: "arrow" }))
     ];
   }
   return next;
@@ -27385,8 +29965,8 @@ function mergeCustom(source, rect) {
   };
 }
 function turnIntoEmbed(elements, fromId, { ref, label } = {}) {
-  const list = Array.isArray(elements) ? elements : [];
-  const source = list.find((el) => el && el.id === fromId && !el.isDeleted);
+  const list2 = Array.isArray(elements) ? elements : [];
+  const source = list2.find((el) => el && el.id === fromId && !el.isDeleted);
   if (!source || !ref) return null;
   const width = Math.max(source.width || 0, 160);
   const height = Math.max(source.height || 0, 80);
@@ -27399,8 +29979,8 @@ function turnIntoEmbed(elements, fromId, { ref, label } = {}) {
     height
   });
   mergeCustom(source, rect);
-  const drop = dropSet(list, source.id);
-  return [...rebindScene(retire(list, drop), drop, rect), rect, text];
+  const drop = dropSet(list2, source.id);
+  return [...rebindScene(retire(list2, drop), drop, rect), rect, text];
 }
 function turnIntoLink(elements, fromId, link) {
   if (!link) return null;
@@ -27413,8 +29993,8 @@ function turnIntoLink(elements, fromId, link) {
   return hit ? next : null;
 }
 function turnBackToText(elements, fromId, value) {
-  const list = Array.isArray(elements) ? elements : [];
-  const source = list.find((el) => el && el.id === fromId && !el.isDeleted);
+  const list2 = Array.isArray(elements) ? elements : [];
+  const source = list2.find((el) => el && el.id === fromId && !el.isDeleted);
   if (!source) return null;
   const text = String(value ?? "");
   const made = {
@@ -27452,15 +30032,15 @@ function turnBackToText(elements, fromId, value) {
     autoResize: true,
     lineHeight: 1.25
   };
-  const drop = dropSet(list, source.id);
-  return [...rebindScene(retire(list, drop), drop, made), made];
+  const drop = dropSet(list2, source.id);
+  return [...rebindScene(retire(list2, drop), drop, made), made];
 }
 function dropElement(elements, fromId) {
-  const list = Array.isArray(elements) ? elements : [];
-  const source = list.find((el) => el && el.id === fromId && !el.isDeleted);
+  const list2 = Array.isArray(elements) ? elements : [];
+  const source = list2.find((el) => el && el.id === fromId && !el.isDeleted);
   if (!source) return null;
-  const drop = dropSet(list, source.id);
-  return list.map((el) => {
+  const drop = dropSet(list2, source.id);
+  return list2.map((el) => {
     if (!el) return el;
     if (drop.has(el.id) && !el.isDeleted) return bump4(el, { isDeleted: true, boundElements: null });
     if (el.type === "arrow" && !el.isDeleted && (drop.has(el.startBinding?.elementId) || drop.has(el.endBinding?.elementId))) {
@@ -27651,13 +30231,13 @@ function cardTarget(el, byId) {
   return { uid: parsed.uid, title: null, kind: "block", elementId: node.id };
 }
 function selectedCard(elements, selectedIds) {
-  const list = elements || [];
-  const byId = new Map(list.filter(Boolean).map((el) => [el.id, el]));
+  const list2 = elements || [];
+  const byId = new Map(list2.filter(Boolean).map((el) => [el.id, el]));
   const ids = selectedIds || [];
   if (!ids.length) return null;
   let element = null;
-  for (const id12 of ids) {
-    const resolved = cardElement(byId.get(id12), byId);
+  for (const id14 of ids) {
+    const resolved = cardElement(byId.get(id14), byId);
     if (!resolved) return null;
     if (!element) element = resolved;
     else if (element.id !== resolved.id) return null;
@@ -27666,10 +30246,10 @@ function selectedCard(elements, selectedIds) {
   return target ? { element, target } : null;
 }
 function presentUids(elements, pageUidOf2 = () => null) {
-  const list = elements || [];
-  const byId = new Map(list.filter(Boolean).map((el) => [el.id, el]));
+  const list2 = elements || [];
+  const byId = new Map(list2.filter(Boolean).map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const el of list) {
+  for (const el of list2) {
     const target = cardTarget(el, byId);
     if (!target) continue;
     if (target.uid) set.add(target.uid);
@@ -27785,9 +30365,9 @@ function appendExpanded(current8, added) {
     if (el?.type !== "arrow") continue;
     for (const end of [el.startBinding, el.endBinding]) {
       if (!end?.elementId) continue;
-      const list = extra.get(end.elementId) || [];
-      list.push({ id: el.id, type: "arrow" });
-      extra.set(end.elementId, list);
+      const list2 = extra.get(end.elementId) || [];
+      list2.push({ id: el.id, type: "arrow" });
+      extra.set(end.elementId, list2);
     }
   }
   const patch = (el) => {
@@ -27808,14 +30388,14 @@ var ID = "([A-Za-z][A-Za-z0-9_]*)";
 var NODE = `${ID}(?:\\[([^\\]\\n]+)\\])?`;
 var NODE_ONLY = new RegExp(`^${ID}\\[([^\\]\\n]+)\\]$`);
 var EDGE2 = new RegExp(`^${NODE}\\s*-->\\s*(?:\\|([^|\\n]+)\\|\\s*)?${NODE}$`);
-function addNode(nodes, order, id12, label) {
-  if (!id12) return;
-  if (!nodes.has(id12)) {
-    nodes.set(id12, label || id12);
-    order.push(id12);
+function addNode(nodes, order, id14, label) {
+  if (!id14) return;
+  if (!nodes.has(id14)) {
+    nodes.set(id14, label || id14);
+    order.push(id14);
     return;
   }
-  if (label && nodes.get(id12) === id12) nodes.set(id12, label);
+  if (label && nodes.get(id14) === id14) nodes.set(id14, label);
 }
 function parseLine(line) {
   const edge = EDGE2.exec(line);
@@ -27856,14 +30436,14 @@ function parseFlowchart(text) {
   return {
     dir,
     layout: dir === "LR" ? "right" : "down",
-    nodes: order.map((id12) => ({ id: id12, label: nodes.get(id12) })),
+    nodes: order.map((id14) => ({ id: id14, label: nodes.get(id14) })),
     edges
   };
 }
 function flowchartTree(parsed) {
   const ids = parsed.nodes.map((node) => node.id);
-  const kids2 = new Map(ids.map((id12) => [id12, []]));
-  const incoming = new Map(ids.map((id12) => [id12, 0]));
+  const kids2 = new Map(ids.map((id14) => [id14, []]));
+  const incoming = new Map(ids.map((id14) => [id14, 0]));
   for (const edge of parsed.edges) {
     if (!kids2.has(edge.from) || !kids2.has(edge.to) || edge.from === edge.to) continue;
     if (kids2.get(edge.from).includes(edge.to)) continue;
@@ -27871,19 +30451,19 @@ function flowchartTree(parsed) {
     incoming.set(edge.to, incoming.get(edge.to) + 1);
   }
   const seen = /* @__PURE__ */ new Set();
-  const build = (id12) => {
-    if (seen.has(id12)) return { uid: id12, open: true, children: [] };
-    seen.add(id12);
-    const node = { uid: id12, open: true, children: [] };
-    for (const child of kids2.get(id12)) {
+  const build = (id14) => {
+    if (seen.has(id14)) return { uid: id14, open: true, children: [] };
+    seen.add(id14);
+    const node = { uid: id14, open: true, children: [] };
+    for (const child of kids2.get(id14)) {
       if (seen.has(child)) continue;
       node.children.push(build(child));
     }
     return node;
   };
-  const roots = ids.filter((id12) => incoming.get(id12) === 0);
+  const roots = ids.filter((id14) => incoming.get(id14) === 0);
   const tree = build(roots[0] || ids[0]);
-  for (const id12 of ids) if (!seen.has(id12)) tree.children.push(build(id12));
+  for (const id14 of ids) if (!seen.has(id14)) tree.children.push(build(id14));
   return tree;
 }
 function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
@@ -28188,8 +30768,8 @@ function openTray({ doc, rows = [], onPick, zIndex = 0 } = {}) {
   const title = doc.createElement("div");
   title.className = "plexus-picker-header";
   title.textContent = "Unplaced";
-  const list = doc.createElement("div");
-  list.className = "rm-autocomplete__results-scroll";
+  const list2 = doc.createElement("div");
+  list2.className = "rm-autocomplete__results-scroll";
   for (const row of rows) {
     const button = doc.createElement("button");
     button.type = "button";
@@ -28204,9 +30784,9 @@ function openTray({ doc, rows = [], onPick, zIndex = 0 } = {}) {
         console.warn("[plexus] inbox place failed", error);
       }
     });
-    list.append(button);
+    list2.append(button);
   }
-  root.append(title, list);
+  root.append(title, list2);
   try {
     doc.body?.append?.(root);
   } catch (error) {
@@ -28227,20 +30807,20 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
   const title = doc.createElement("div");
   title.className = "plexus-picker-header";
   title.textContent = "Comment";
-  const list = doc.createElement("div");
-  list.className = "rm-autocomplete__results-scroll";
+  const list2 = doc.createElement("div");
+  list2.className = "rm-autocomplete__results-scroll";
   const paint = (current8) => {
-    if (typeof list.replaceChildren === "function") list.replaceChildren();
-    else list.children = [];
+    if (typeof list2.replaceChildren === "function") list2.replaceChildren();
+    else list2.children = [];
     const head = doc.createElement("div");
     head.className = "plexus-thread-head";
     head.textContent = current8?.text || "";
-    list.append(head);
+    list2.append(head);
     for (const reply of current8?.replies || []) {
       const line = doc.createElement("div");
       line.className = "plexus-thread-reply";
       line.textContent = reply.text;
-      list.append(line);
+      list2.append(line);
     }
   };
   paint(thread);
@@ -28272,7 +30852,7 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
       send();
     }
   });
-  root.append(title, list, input, button);
+  root.append(title, list2, input, button);
   try {
     doc.body?.append?.(root);
   } catch (error) {
@@ -28327,11 +30907,11 @@ function headPreservingString(before, tail) {
 var isFrameEl = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 function pinFraction({ x, y, width, height, pct }) {
   const side = pct / 100 * Math.min(width, height);
-  const fw = Math.min(1, side / width);
+  const fw2 = Math.min(1, side / width);
   const fh = Math.min(1, side / height);
-  const left = Math.min(1 - fw, Math.max(0, x - fw / 2));
+  const left = Math.min(1 - fw2, Math.max(0, x - fw2 / 2));
   const top = Math.min(1 - fh, Math.max(0, y - fh / 2));
-  return [left, top, fw, fh];
+  return [left, top, fw2, fh];
 }
 var DRAWING_BLOCK_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 var NOT_EDITABLE_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw|\[\[roam\/render\]\]|roam\/render)/;
@@ -28360,7 +30940,7 @@ var DRAWING_STRING_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 function detectRegionKind({ elements, ids, selectedGroupIds }) {
   const live5 = (elements || []).filter((el) => el && !el.isDeleted);
   const byId = new Map(live5.map((el) => [el.id, el]));
-  const selected = ids.map((id12) => byId.get(id12)).filter(Boolean);
+  const selected = ids.map((id14) => byId.get(id14)).filter(Boolean);
   const frames = selected.filter(isFrame2);
   if (frames.length === 1 && selected.every((el) => el === frames[0] || el.frameId === frames[0].id)) {
     const frame2 = frames[0];
@@ -28382,14 +30962,14 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
   const byId = new Map(live5.map((el) => [el.id, el]));
   const selectedIds = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id12 of ids || []) {
-    if (!byId.has(id12) || seen.has(id12)) continue;
-    seen.add(id12);
-    selectedIds.push(id12);
+  for (const id14 of ids || []) {
+    if (!byId.has(id14) || seen.has(id14)) continue;
+    seen.add(id14);
+    selectedIds.push(id14);
   }
   const candidates = [];
   const covered = /* @__PURE__ */ new Set();
-  const frames = selectedIds.map((id12) => byId.get(id12)).filter(isFrame2);
+  const frames = selectedIds.map((id14) => byId.get(id14)).filter(isFrame2);
   if (frames.length === 1) {
     const frame2 = frames[0];
     const children = live5.filter((el) => el.frameId === frame2.id);
@@ -28409,7 +30989,7 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
     for (const el of members) covered.add(el.id);
   }
   if (candidates.length) {
-    const loose = selectedIds.filter((id12) => !covered.has(id12));
+    const loose = selectedIds.filter((id14) => !covered.has(id14));
     if (loose.length) candidates.push({ kind: "area", ids: loose });
     return candidates;
   }
@@ -28515,7 +31095,7 @@ function createActions({
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
   setTimer = (fn, ms) => globalThis.setTimeout(fn, ms),
-  clearTimer = (id12) => globalThis.clearTimeout(id12),
+  clearTimer = (id14) => globalThis.clearTimeout(id14),
   chooseKind = null,
   onDrawingName = () => {
   },
@@ -29219,12 +31799,12 @@ function createActions({
     const listed = new Set(paths.keys());
     const blocks = parsed.filter((p) => p.kind === "block" && paths.has(p.uid) && !paths.get(p.uid).ancestors.some((a) => listed.has(a))).sort((a, b) => compareOrders(paths.get(a.uid).orders, paths.get(b.uid).orders));
     const pages = parsed.filter((p) => p.kind === "page" && (textMode || host.pageUidByTitle(p.title)));
-    let list = [...blocks, ...pages];
-    if (!list.length) return placeRefuse("Nothing to place");
+    let list2 = [...blocks, ...pages];
+    if (!list2.length) return placeRefuse("Nothing to place");
     const at = Number.isFinite(scenePoint?.x) && Number.isFinite(scenePoint?.y) ? scenePoint : void 0;
     if (scenePoint && !at) console.warn("[plexus] place: bad click point, using the view centre", scenePoint);
-    if (!textMode && list.length > EMBED_PLACE_CAP) {
-      const n2 = list.length;
+    if (!textMode && list2.length > EMBED_PLACE_CAP) {
+      const n2 = list2.length;
       toaster2.show(`Too many to embed live (${n2}, max ${EMBED_PLACE_CAP})`, {
         action: { label: `Place ${n2} as links`, run: () => {
           void placeBlocksRun(items, { mode: "link", scenePoint: at, app, onPlaced });
@@ -29233,14 +31813,14 @@ function createActions({
       return null;
     }
     const cap = mindmap?.NODE_CAP ?? 500;
-    if (textMode && list.length > cap) {
-      toaster2.show(`Placing the first ${cap} of ${list.length}`);
-      list = list.slice(0, cap);
+    if (textMode && list2.length > cap) {
+      toaster2.show(`Placing the first ${cap} of ${list2.length}`);
+      list2 = list2.slice(0, cap);
     }
-    const labels = list.map((p) => p.kind === "page" ? p.title : host.labelSource?.(p.uid)?.string ?? "");
+    const labels = list2.map((p) => p.kind === "page" ? p.title : host.labelSource?.(p.uid)?.string ?? "");
     let nodes;
     if (textMode) {
-      const texts = labels.map((l, i) => linkLabel(l) || (list[i].kind === "page" ? list[i].title : "Block"));
+      const texts = labels.map((l, i) => linkLabel(l) || (list2[i].kind === "page" ? list2[i].title : "Block"));
       if (ensureFonts) {
         try {
           await Promise.race([ensureFonts(texts, LINK_FONT), sleep(FONT_WAIT_MS)]);
@@ -29250,10 +31830,10 @@ function createActions({
       }
       nodes = texts.map((t, i) => {
         const w = measure3 ? Math.ceil(measure3(t, LINK_FONT)) : Math.ceil(t.length * LINK_FONT * 0.6);
-        return { w: Math.max(10, w), h: Math.ceil(LINK_FONT * LINK_LINE), build: (x, y) => [textNode(t, x, y, Math.max(10, w), mode === "label" ? null : list[i].ref)] };
+        return { w: Math.max(10, w), h: Math.ceil(LINK_FONT * LINK_LINE), build: (x, y) => [textNode(t, x, y, Math.max(10, w), mode === "label" ? null : list2[i].ref)] };
       });
     } else {
-      nodes = list.map((p, i) => ({ w: 360, h: 200, build: (x, y) => makeEmbedAnchor({ ref: p.ref, label: labels[i], x, y, width: 360, height: 200, idPrefix: "plexus-embed-" }) }));
+      nodes = list2.map((p, i) => ({ w: 360, h: 200, build: (x, y) => makeEmbedAnchor({ ref: p.ref, label: labels[i], x, y, width: 360, height: 200, idPrefix: "plexus-embed-" }) }));
     }
     if (disposed) {
       console.warn("[plexus] place: extension disposed");
@@ -30802,7 +33382,7 @@ function createActions({
         },
         now: () => view2?.performance?.now?.() ?? Date.now(),
         raf: (fn) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16),
-        caf: (id12) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id12) : clearTimeout(id12)
+        caf: (id14) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id14) : clearTimeout(id14)
       });
       const onKey = (e) => {
         if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -31132,9 +33712,9 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id12 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
-      if (id12) toaster2.show(String(n));
-      return id12;
+      const id14 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      if (id14) toaster2.show(String(n));
+      return id14;
     }),
     stackSelection: () => once("stack", () => {
       const editor = native.activeEditor(doc);
@@ -31651,7 +34231,7 @@ function createActions({
   }
   function selectionFor(region, elements) {
     const live5 = elements.filter((e) => e && !e.isDeleted);
-    const has2 = (id12) => live5.some((e) => e.id === id12);
+    const has2 = (id14) => live5.some((e) => e.id === id14);
     let ids = [];
     let groups = {};
     if (region.kind === "area") ids = (region.ids || []).filter(has2);
@@ -31662,7 +34242,7 @@ function createActions({
     else if (region.kind === "rect" || region.kind === "poly") ids = has2(region.el) ? [region.el] : [];
     if (!ids.length) return null;
     const selectedElementIds2 = {};
-    for (const id12 of ids) selectedElementIds2[id12] = true;
+    for (const id14 of ids) selectedElementIds2[id14] = true;
     return { selectedElementIds: selectedElementIds2, selectedGroupIds: groups };
   }
   async function selectRegionInner(regionUid, { quiet = false } = {}) {
@@ -31709,7 +34289,7 @@ function createActions({
     }
     if (region.kind === "area" && !box.error && box.missing.length) {
       const gone = new Set(box.missing);
-      const value = region.ids.filter((id12) => !gone.has(id12)).join(",");
+      const value = region.ids.filter((id14) => !gone.has(id14)).join(",");
       const next = tokenReplaced(block.string, "ids", value);
       const check = next ? parseRegion(next) : null;
       if (!check?.supported || check.kind !== "area" || check.caption !== region.caption || check.drawingUid !== region.drawingUid) {
@@ -31855,7 +34435,7 @@ function createActions({
         repair: REPAIR_OF[problem] ?? null
       });
     };
-    for (const [drawingUid, list] of byDrawing) {
+    for (const [drawingUid, list2] of byDrawing) {
       if (disposed) return null;
       if (out.length >= AUDIT_ROW_CAP) {
         truncated = true;
@@ -31863,12 +34443,12 @@ function createActions({
       }
       let target = null;
       let ownerBlock = null;
-      const needsTarget = list.some(({ region }) => region.supported);
+      const needsTarget = list2.some(({ region }) => region.supported);
       if (needsTarget && isId(drawingUid)) {
         ownerBlock = safe2(() => host.pullBlock(drawingUid));
         target = ownerBlock && DRAWING_BLOCK_RE.test(ownerBlock.string) ? safe2(() => host.drawing(drawingUid)) ?? null : null;
       }
-      for (const { row, region } of list) {
+      for (const { row, region } of list2) {
         if (out.length >= AUDIT_ROW_CAP) {
           truncated = true;
           break;
@@ -32123,16 +34703,16 @@ function createActions({
     return report2;
   }
   async function applyCleanupOnce(report2) {
-    const list = report2?.candidates;
-    if (!Array.isArray(list)) {
+    const list2 = report2?.candidates;
+    if (!Array.isArray(list2)) {
       toaster2.show("Run the cleanup dry run first", { kind: "error" });
       return null;
     }
     const changed = [];
     const skipped2 = [];
     const failed = [];
-    for (let i = 0; i < list.length; i++) {
-      const c = list[i];
+    for (let i = 0; i < list2.length; i++) {
+      const c = list2[i];
       if (disposed) break;
       const block = safe2(() => host.pullBlock(c.uid));
       if (!block || block.string !== c.before) {
@@ -32144,7 +34724,7 @@ function createActions({
       } catch (error) {
         console.warn("[plexus] caption cleanup write failed", c.uid, error);
         failed.push({ uid: c.uid, error: String(error?.message ?? error) });
-        for (const rest of list.slice(i + 1)) skipped2.push({ uid: rest.uid, reason: "not attempted" });
+        for (const rest of list2.slice(i + 1)) skipped2.push({ uid: rest.uid, reason: "not attempted" });
         break;
       }
       changed.push({ uid: c.uid, before: c.before, after: c.after });
@@ -32675,7 +35255,7 @@ function createActions({
   function insertFrames(editor, rects, preset, label) {
     const ids = rects.map(() => frameId());
     const selectedElementIds2 = {};
-    for (const id12 of ids) selectedElementIds2[id12] = true;
+    for (const id14 of ids) selectedElementIds2[id14] = true;
     let created = [];
     const ok = guard2.guardedWrite(editor.app, {
       drawingUid: editor.drawingUid,
@@ -32729,8 +35309,8 @@ function createActions({
     const editor = requireEditor();
     if (!editor) return null;
     const scene = sceneElements(editor.app);
-    const id12 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
-    const target = id12 ? scene.find((el) => el?.id === id12 && !el.isDeleted) : null;
+    const id14 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
+    const target = id14 ? scene.find((el) => el?.id === id14 && !el.isDeleted) : null;
     if (!target) {
       toaster2.show("Select a frame first", { kind: "error" });
       return null;
@@ -32747,7 +35327,7 @@ function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current8) => current8.map((el) => {
         if (!el) return el;
-        if (el.id === id12) return bumped(el, rect);
+        if (el.id === id14) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
         return el;
       })
@@ -32757,7 +35337,7 @@ function createActions({
       return null;
     }
     if (released.size) toaster2.show(`${released.size} element${released.size === 1 ? "" : "s"} left the frame`);
-    return id12;
+    return id14;
   }
   function makeSlideOnce() {
     const editor = requireEditor();
@@ -32766,7 +35346,7 @@ function createActions({
     const scene = sceneElements(app);
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
-    const picked = ids.map((id12) => byId.get(id12)).filter((el) => el && !el.isDeleted);
+    const picked = ids.map((id14) => byId.get(id14)).filter((el) => el && !el.isDeleted);
     if (!picked.length || picked.some(isFrameEl)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
@@ -33249,15 +35829,15 @@ function createActions({
     return null;
   }
   function thumbnailOnce(uid, { maxWidth, render }) {
-    const id12 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
-    const existing = thumbPending.get(id12);
+    const id14 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
+    const existing = thumbPending.get(id14);
     if (existing) return existing;
     const p = thumbnailRun(uid, { maxWidth, render }).catch((error) => {
       console.warn("[plexus] thumbnail failed", uid, error);
       return null;
     });
-    thumbPending.set(id12, p);
-    p.then(() => thumbPending.delete(id12));
+    thumbPending.set(id14, p);
+    p.then(() => thumbPending.delete(id14));
     return p;
   }
   async function thumbnailRun(uid, { maxWidth, render }) {
@@ -33366,7 +35946,7 @@ function createActions({
   function selectedAnchor(app) {
     const all = sceneElements(app);
     const ids = native.selectedElementIds(app);
-    const picked = ids.map((id12) => all.find((e) => e.id === id12)).filter((e) => e && !(e.type === "text" && e.containerId));
+    const picked = ids.map((id14) => all.find((e) => e.id === id14)).filter((e) => e && !(e.type === "text" && e.containerId));
     if (picked.length !== 1) return null;
     return embedAnchors(picked)[0] ?? null;
   }
@@ -33411,7 +35991,7 @@ function createActions({
     const current8 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
     for (const el of current8) if (el && el.containerId === anchor.id) ids.add(el.id);
-    for (const id12 of ids) leaveSilenced.add(id12);
+    for (const id14 of ids) leaveSilenced.add(id14);
     let ok = false;
     try {
       ok = guard2.guardedWrite(editor.app, {
@@ -33425,7 +36005,7 @@ function createActions({
       ok = false;
     }
     if (!ok) {
-      for (const id12 of ids) leaveSilenced.delete(id12);
+      for (const id14 of ids) leaveSilenced.delete(id14);
       return false;
     }
     toaster2.show(REMOVED_TOAST);
@@ -33509,32 +36089,32 @@ function createActions({
       const liveEmbed = new Set(embedAnchors(elements).map((el) => el.id));
       const listed = listedFrameIds();
       const liveFrame = /* @__PURE__ */ new Set();
-      for (const id12 of listed) {
-        const el = byId.get(id12);
-        if (el && !el.isDeleted) liveFrame.add(id12);
+      for (const id14 of listed) {
+        const el = byId.get(id14);
+        if (el && !el.isDeleted) liveFrame.add(id14);
       }
       if (!started) {
-        for (const id12 of liveEmbed) seenEmbed.add(id12);
-        for (const id12 of liveFrame) seenFrame.add(id12);
+        for (const id14 of liveEmbed) seenEmbed.add(id14);
+        for (const id14 of liveFrame) seenFrame.add(id14);
         started = true;
         return;
       }
-      for (const id12 of liveEmbed) seenEmbed.add(id12);
-      for (const id12 of liveFrame) seenFrame.add(id12);
+      for (const id14 of liveEmbed) seenEmbed.add(id14);
+      for (const id14 of liveFrame) seenFrame.add(id14);
       let hit = false;
-      const depart = (id12) => {
-        if (toasted.has(id12) || leaveSilenced.has(id12)) return;
-        toasted.add(id12);
+      const depart = (id14) => {
+        if (toasted.has(id14) || leaveSilenced.has(id14)) return;
+        toasted.add(id14);
         hit = true;
       };
-      for (const id12 of seenEmbed) {
-        const el = byId.get(id12);
-        if (!el || el.isDeleted) depart(id12);
+      for (const id14 of seenEmbed) {
+        const el = byId.get(id14);
+        if (!el || el.isDeleted) depart(id14);
       }
-      for (const id12 of seenFrame) {
-        if (!listed.has(id12)) continue;
-        const el = byId.get(id12);
-        if (!el || el.isDeleted) depart(id12);
+      for (const id14 of seenFrame) {
+        if (!listed.has(id14)) continue;
+        const el = byId.get(id14);
+        if (!el || el.isDeleted) depart(id14);
       }
       if (!hit) return;
       try {
@@ -33585,8 +36165,8 @@ function createActions({
       legacyDialog = createDialog({
         doc,
         onMigrate: (uid) => migrateLegacyOnce(uid),
-        onCopy: async ({ summary: sum, rows: list }) => {
-          const write2 = () => clipboard.writeText(JSON.stringify({ summary: sum, rows: list }, null, 2));
+        onCopy: async ({ summary: sum2, rows: list2 }) => {
+          const write2 = () => clipboard.writeText(JSON.stringify({ summary: sum2, rows: list2 }, null, 2));
           try {
             await (native.withClipboard ? native.withClipboard(write2) : write2());
             toaster2.show("Report copied");
@@ -34074,9 +36654,9 @@ function normalizeCreateTitle(query) {
 var ABBREVS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 function buildPageRows({ query, results = [], dateTitle = "", canCreate = false, exists = false }) {
   const q = String(query ?? "").trim().toLowerCase();
-  const list = results.filter((r) => r && r.title != null);
-  const exact = list.filter((r) => r.title.toLowerCase() === q);
-  const rest = list.filter((r) => r.title.toLowerCase() !== q);
+  const list2 = results.filter((r) => r && r.title != null);
+  const exact = list2.filter((r) => r.title.toLowerCase() === q);
+  const rest = list2.filter((r) => r.title.toLowerCase() !== q);
   const dateLower = dateTitle.toLowerCase();
   const dateRow = dateTitle ? { kind: "date", title: dateTitle } : null;
   const dupe = (r) => dateRow && r.title.toLowerCase() === dateLower;
@@ -34088,7 +36668,7 @@ function buildPageRows({ query, results = [], dateTitle = "", canCreate = false,
   rows.push(...restRows);
   if (dateRow && abbrevWins) rows.push(dateRow);
   const title = normalizeCreateTitle(query);
-  if (canCreate && title && !exists && !list.some((r) => r.title.toLowerCase() === title.toLowerCase()) && !(dateRow && dateLower === title.toLowerCase())) {
+  if (canCreate && title && !exists && !list2.some((r) => r.title.toLowerCase() === title.toLowerCase()) && !(dateRow && dateLower === title.toLowerCase())) {
     rows.push({ kind: "create", title });
   }
   return rows;
@@ -34153,9 +36733,9 @@ var RELATED_MS = 150;
 var RECENT_MS = 1e4;
 function rankRecent(raw) {
   const ranked = [];
-  const list = Array.isArray(raw) ? raw : [];
-  for (let i = 0; i < list.length; i++) {
-    const row = list[i];
+  const list2 = Array.isArray(raw) ? raw : [];
+  for (let i = 0; i < list2.length; i++) {
+    const row = list2[i];
     if (!Array.isArray(row) || typeof row[0] !== "string" || !row[0]) continue;
     const time = typeof row[1] === "number" && Number.isFinite(row[1]) ? row[1] : 0;
     ranked.push({ title: row[0], time, i });
@@ -35002,8 +37582,8 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     try {
       const raw = api.data.pull("[{:block/children [:block/string]}]", [":block/uid", uid]);
       const kids2 = raw?.[":block/children"];
-      const list = (Array.isArray(kids2) ? kids2 : kids2 ? [kids2] : []).slice(0, OUTLINE_CAP);
-      return list.some((k) => typeof k?.[":block/string"] === "string" && ALIAS_REF.test(k[":block/string"].trim()));
+      const list2 = (Array.isArray(kids2) ? kids2 : kids2 ? [kids2] : []).slice(0, OUTLINE_CAP);
+      return list2.some((k) => typeof k?.[":block/string"] === "string" && ALIAS_REF.test(k[":block/string"].trim()));
     } catch {
       return false;
     }
@@ -35179,8 +37759,8 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
   register("blockRefContextMenu", "Plexus: Copy region link", refShow(), (e) => actions.copyRegionLink(refOf(e).ref));
   const blockShow = (key) => (e) => !!blockInfo(e?.["block-uid"], e?.["block-uid"])[key];
   const galleryOn = (uid) => {
-    const list = getSettings()?.regionGalleries;
-    return Array.isArray(list) && list.includes(uid);
+    const list2 = getSettings()?.regionGalleries;
+    return Array.isArray(list2) && list2.includes(uid);
   };
   register("blockContextMenu", "Plexus: Show as gallery", (e) => {
     const uid = e?.["block-uid"];
@@ -35363,7 +37943,7 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
 function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
-  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id12) => clearTimeout(id12));
+  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id14) => clearTimeout(id14));
   let pending = null;
   let disposed = false;
   let point = null;
@@ -35422,11 +38002,11 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
         const rect = flyout.getBoundingClientRect();
         const width = win?.innerWidth ?? 0;
         const height = win?.innerHeight ?? 0;
-        const fw = rect.width || 200;
+        const fw2 = rect.width || 200;
         const fh = rect.height || 0;
         let left = anchor.right;
         let top = anchor.top;
-        if (width && left + fw > width - 8) left = Math.max(8, anchor.left - fw);
+        if (width && left + fw2 > width - 8) left = Math.max(8, anchor.left - fw2);
         if (height && top + fh > height - 8) top = Math.max(8, height - 8 - fh);
         flyout.style.left = `${left}px`;
         flyout.style.top = `${top}px`;
@@ -35471,9 +38051,9 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
       li.append(entry(item));
       ul.append(li);
     }
-    clamp5(ul);
+    clamp6(ul);
   };
-  const clamp5 = (ul) => {
+  const clamp6 = (ul) => {
     try {
       const popover = ul.closest?.(".popover") ?? ul.parentNode;
       if (!popover?.getBoundingClientRect) return;
@@ -35520,7 +38100,7 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   };
 }
 function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard: guard2, point, tools, mindmap, arrange: arrange2, openPicker, noteAt, toScene, showTag, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
-  const kbd = (id12) => hotkeyFor(id12, { mac });
+  const kbd = (id14) => hotkeyFor(id14, { mac });
   const can = (fn) => {
     try {
       return !!fn();
@@ -35675,7 +38255,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
   const handle = { el: null, done: false, openedAt: 0, listeners: [], frame: null, cancelFrame: null };
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 0));
-  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id12) => clearTimeout(id12));
+  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id14) => clearTimeout(id14));
   const finish2 = (value) => {
     if (handle.done) return;
     handle.done = true;
@@ -36243,14 +38823,14 @@ function openEmbedPicker({
       }
       if (mine !== seq2 || dead) return;
       const pageRows = wantPages ? buildPageRows({ query: q, results: foundPages, dateTitle, canCreate: false, exists }) : [];
-      const list = [];
-      if (wantPages && todayRow(q)) list.push({ kind: "today" });
-      if (hit && !list.some((r) => r.uid === hit.uid)) list.push(hit);
-      const seen = new Set(list.map((r) => r.uid).filter(Boolean));
-      for (const r of pageRows) if (!r.uid || !seen.has(r.uid)) list.push(r);
-      for (const b of foundBlocks) if (!seen.has(b.uid)) list.push(b);
-      if (canCreate && title && !exists && !pageRows.some((r) => r.title?.toLowerCase() === title.toLowerCase()) && !list.some((r) => r.kind === "date" && r.title.toLowerCase() === title.toLowerCase())) list.push({ kind: "create", title });
-      items = list;
+      const list2 = [];
+      if (wantPages && todayRow(q)) list2.push({ kind: "today" });
+      if (hit && !list2.some((r) => r.uid === hit.uid)) list2.push(hit);
+      const seen = new Set(list2.map((r) => r.uid).filter(Boolean));
+      for (const r of pageRows) if (!r.uid || !seen.has(r.uid)) list2.push(r);
+      for (const b of foundBlocks) if (!seen.has(b.uid)) list2.push(b);
+      if (canCreate && title && !exists && !pageRows.some((r) => r.title?.toLowerCase() === title.toLowerCase()) && !list2.some((r) => r.kind === "date" && r.title.toLowerCase() === title.toLowerCase())) list2.push({ kind: "create", title });
+      items = list2;
       related = [];
       status = "results";
       active = 0;
@@ -36387,17 +38967,17 @@ var ACTIVE_BG3 = "rgb(213, 218, 223)";
 var MIN_Z3 = 100003;
 var warn5 = (what, ...rest) => console.warn(`[plexus] ${what}`, ...rest);
 var open5 = /* @__PURE__ */ new WeakMap();
-function filterCommands(commands12, query) {
+function filterCommands(commands14, query) {
   const tokens2 = String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens2.length) return [...commands12];
-  return commands12.filter((c) => {
+  if (!tokens2.length) return [...commands14];
+  return commands14.filter((c) => {
     const hay = `${c.label ?? ""} ${c.group ?? ""} ${(c.keywords ?? []).join(" ")}`.toLowerCase();
     return tokens2.every((t) => hay.includes(t));
   });
 }
 function openCommandList({
   doc,
-  commands: commands12 = [],
+  commands: commands14 = [],
   ctx = {},
   zIndex = 0,
   onClose,
@@ -36486,7 +39066,7 @@ function openCommandList({
     if (dead) return;
     scroll.replaceChildren?.();
     rows = [];
-    matches = filterCommands(commands12, input.value);
+    matches = filterCommands(commands14, input.value);
     if (!matches.length) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -36733,9 +39313,9 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zInd
         img.src = row.thumb;
         line.append(img);
       } else {
-        const blank3 = doc.createElement("div");
-        blank3.className = "plexus-gallery-blank";
-        line.append(blank3);
+        const blank4 = doc.createElement("div");
+        blank4.className = "plexus-gallery-blank";
+        line.append(blank4);
       }
       const label = doc.createElement("span");
       label.className = "plexus-gallery-label";
@@ -36848,40 +39428,40 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       return [];
     }
   }
-  function dropCover(id12) {
-    const cover = covers.get(id12);
+  function dropCover(id14) {
+    const cover = covers.get(id14);
     if (!cover) return;
     try {
       cover.remove();
     } catch {
     }
-    covers.delete(id12);
+    covers.delete(id14);
   }
   function placeCovers() {
     if (dead) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
-    for (const id12 of [...covers.keys()]) {
-      if (!hidden.has(id12) || !byId.has(id12)) dropCover(id12);
+    for (const id14 of [...covers.keys()]) {
+      if (!hidden.has(id14) || !byId.has(id14)) dropCover(id14);
     }
     const bg = app.state?.viewBackgroundColor;
     const background = bg ? String(bg) : "Canvas";
-    for (const id12 of hidden) {
-      const el = byId.get(id12);
+    for (const id14 of hidden) {
+      const el = byId.get(id14);
       if (!el) continue;
       const x = Number(el.x) || 0;
       const y = Number(el.y) || 0;
       const w = Number(el.width) || 0;
       const h = Number(el.height) || 0;
       const rect = viewportRectOf(app, [x, y, x + w, y + h]);
-      let cover = covers.get(id12);
+      let cover = covers.get(id14);
       if (!cover) {
         cover = doc.createElement("div");
         cover.className = "plexus-frame-cover";
         cover.style.position = "absolute";
         cover.style.pointerEvents = "none";
         parent.append(cover);
-        covers.set(id12, cover);
+        covers.set(id14, cover);
       }
       cover.style.left = `${rect.left}px`;
       cover.style.top = `${rect.top}px`;
@@ -36900,7 +39480,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
     }
     unsubscribe2 = () => {
     };
-    for (const id12 of [...covers.keys()]) dropCover(id12);
+    for (const id14 of [...covers.keys()]) dropCover(id14);
     hidden.clear();
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
@@ -37155,10 +39735,10 @@ var isTextTarget = (el) => {
 };
 function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalThis.document, now = () => Date.now(), dedupeMs = DEDUPE_MS } = {}) {
   const lastAt = /* @__PURE__ */ new Map();
-  return function runOnce(id12) {
+  return function runOnce(id14) {
     try {
       const t = now();
-      const prev = lastAt.get(id12);
+      const prev = lastAt.get(id14);
       if (prev != null && t - prev < dedupeMs) return void 0;
       const app = getApp();
       if (app) {
@@ -37167,17 +39747,17 @@ function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalT
         const guarded = isTextTarget(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
         if (app.state?.editingTextElement || guarded) return void 0;
       }
-      lastAt.set(id12, t);
-      const handler = handlers?.[id12];
+      lastAt.set(id14, t);
+      const handler = handlers?.[id14];
       if (!handler) {
-        console.warn("[plexus] unavailable outside Roam:", id12);
+        console.warn("[plexus] unavailable outside Roam:", id14);
         return void 0;
       }
       const out = handler();
-      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id12, "failed", error));
+      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id14, "failed", error));
       return out;
     } catch (error) {
-      console.warn("[plexus] hotkey", id12, "failed", error);
+      console.warn("[plexus] hotkey", id14, "failed", error);
       return void 0;
     }
   };
@@ -37189,14 +39769,14 @@ function installHotkeyGuard({ containerEl, run, doc } = {}) {
   const onKey = (e) => {
     try {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-      const id12 = HOTKEY_CODES[e.code];
-      if (!id12) return;
+      const id14 = HOTKEY_CODES[e.code];
+      if (!id14) return;
       const t = e.target;
       const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
-      run(id12);
+      run(id14);
     } catch (error) {
       console.warn("[plexus] hotkey guard failed", error);
     }
@@ -37219,9 +39799,9 @@ function lowestRegionUid(regions) {
   for (const row of regions) {
     const uid = row?.uid;
     if (typeof uid !== "string") continue;
-    for (const id12 of namedIds(row.region)) {
-      const prev = byId.get(id12);
-      if (prev === void 0 || uid < prev) byId.set(id12, uid);
+    for (const id14 of namedIds(row.region)) {
+      const prev = byId.get(id14);
+      if (prev === void 0 || uid < prev) byId.set(id14, uid);
     }
   }
   return byId;
@@ -37255,15 +39835,15 @@ function collectAnchors(elements, regions) {
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function nextAnchorId(anchors, id12, dir) {
+function nextAnchorId(anchors, id14, dir) {
   if (!Array.isArray(anchors)) return null;
-  const from = anchors.find((a) => a && a.id === id12);
+  const from = anchors.find((a) => a && a.id === id14);
   if (!from) return null;
   return nearestInDirection(from, anchors, dir);
 }
-function parentAnchorId(anchors, elements, id12) {
+function parentAnchorId(anchors, elements, id14) {
   const live5 = liveElements(elements);
-  const el = live5.find((e) => e.id === id12);
+  const el = live5.find((e) => e.id === id14);
   if (!el || el.frameId == null) return null;
   const frame2 = live5.find((e) => e.id === el.frameId);
   if (!frame2) return null;
@@ -37289,9 +39869,9 @@ function oneAnchor(sel, anchors) {
   for (const a of anchors) if (a?.id) byId.set(a.id, a);
   const ids = [];
   if (Array.isArray(sel)) {
-    for (const id12 of sel) if (id12) ids.push(id12);
+    for (const id14 of sel) if (id14) ids.push(id14);
   } else if (sel && typeof sel === "object") {
-    for (const id12 of Object.keys(sel)) if (id12 && sel[id12]) ids.push(id12);
+    for (const id14 of Object.keys(sel)) if (id14 && sel[id14]) ids.push(id14);
   }
   if (ids.length !== 1) return null;
   return byId.get(ids[0]) ?? null;
@@ -37397,8 +39977,8 @@ var removeClass = (n, name) => {
   if (n?.classList) n.classList.remove(name);
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
-var clamp4 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var uidOfId = (id12) => String(id12 ?? "").slice(-9);
+var clamp5 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var uidOfId = (id14) => String(id14 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
   const kb = Object.keys(b).filter((k) => b[k]);
@@ -37447,7 +40027,7 @@ function createDock({
   let lastCaret = null;
   let lastKeyAt = 0;
   let strayLogged = false;
-  let requestedWidth = clamp4(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+  let requestedWidth = clamp5(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
   let applyQueued = false;
   let drag = null;
   let narrowMode = "narrowed";
@@ -37551,7 +40131,7 @@ function createDock({
   if (!hasParent) parentBtn.setAttribute?.("hidden", "");
   const effectiveWidth = () => {
     const inner2 = Number(view2?.innerWidth) || DOCK_MAX_WIDTH * 2;
-    return clamp4(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
+    return clamp5(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
   };
   let theme = null;
   let themeBg = null;
@@ -37632,18 +40212,18 @@ function createDock({
     const st = app.state || {};
     if (sameKeys(st.selectedElementIds, snap.ids) && sameKeys(st.selectedGroupIds, snap.groups)) return;
     const live5 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
-    if (!Object.keys(snap.ids).every((id12) => live5.has(id12))) return;
+    if (!Object.keys(snap.ids).every((id14) => live5.has(id14))) return;
     app.updateScene({ appState: { selectedElementIds: snap.ids, selectedGroupIds: snap.groups } });
   });
   async function ownsSelection() {
     try {
       const get = api?.ui?.multiselect?.getSelected;
       if (typeof get !== "function") return false;
-      const list = await get.call(api.ui.multiselect);
+      const list2 = await get.call(api.ui.multiselect);
       const prefixes = [rootUid, ...childUids].map((u) => `render-block-path-${u}`);
-      return Array.isArray(list) && list.some((x) => {
-        const id12 = String(x?.["window-id"] ?? "");
-        return prefixes.some((p) => id12.startsWith(p));
+      return Array.isArray(list2) && list2.some((x) => {
+        const id14 = String(x?.["window-id"] ?? "");
+        return prefixes.some((p) => id14.startsWith(p));
       });
     } catch (error) {
       warn9("selection read failed", error);
@@ -38134,7 +40714,7 @@ function createDock({
     }));
     on(handle, "pointermove", safe2("resize", (e) => {
       if (!drag) return;
-      requestedWidth = clamp4(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+      requestedWidth = clamp5(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
       scheduleApply();
     }));
     on(handle, "pointerup", finishDrag);
@@ -38248,13 +40828,13 @@ var WATCHDOG_MS = 250;
 var OFFSET = 12;
 var LABELS = { embed: "Embed", link: "Link", label: "Label" };
 function claimableTypes(types) {
-  let list;
+  let list2;
   try {
-    list = Array.from(types ?? []);
+    list2 = Array.from(types ?? []);
   } catch {
     return false;
   }
-  return CLAIM.some((t) => list.includes(t));
+  return CLAIM.some((t) => list2.includes(t));
 }
 function dropMode(e) {
   return e?.shiftKey ? "label" : e?.altKey ? "link" : "embed";
@@ -38600,7 +41180,7 @@ function installTextLinks({
   measure: measure3,
   now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
-  caf = (id12) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id12),
+  caf = (id14) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id14),
   compassOn = () => false,
   openCompass
 } = {}) {
@@ -39059,8 +41639,8 @@ var REFRESH_DEBOUNCE_MS = 300;
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
-var presetOf = (id12) => TOOLBAR_PRESETS[id12] ?? id12;
-var LAYOUT_KINDS2 = { "2x2": "grid", strip: "strip" };
+var presetOf = (id14) => TOOLBAR_PRESETS[id14] ?? id14;
+var LAYOUT_KINDS3 = { "2x2": "grid", strip: "strip" };
 var EMIT_TYPES = new Set(API_EVENTS);
 function createEmitter() {
   const listeners = /* @__PURE__ */ new Map();
@@ -39157,13 +41737,13 @@ function holdMinimizeClose({ outer, sync, timeoutMs = 8e3 } = {}) {
     for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) outer.removeEventListener(type, onEvent, true);
   };
 }
-function attachLazyPalette({ doc, palette, lifecycle, commands: commands12, onMindMap }) {
+function attachLazyPalette({ doc, palette, lifecycle, commands: commands14, onMindMap }) {
   if (!palette?.addCommand || !palette?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
-    return commands12.map((command) => {
+    return commands14.map((command) => {
       try {
         const added = palette.addCommand(command);
         if (added?.then) added.catch((error) => console.warn("[plexus] command", error));
@@ -39177,7 +41757,7 @@ function attachLazyPalette({ doc, palette, lifecycle, commands: commands12, onMi
   const disable = () => {
     if (!paletteOn) return;
     paletteOn = false;
-    for (const command of commands12) {
+    for (const command of commands14) {
       try {
         palette.removeCommand({ label: command.label });
       } catch {
@@ -39513,7 +42093,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         onReformatFrame: (preset) => actions.reformatFrame({ preset: presetOf(preset) }),
         canReformat: () => !!actions.selectedFrameId(),
         onMakeSlide: () => actions.makeSlide(),
-        onLayout: (kind, preset) => actions.addFrameLayout({ kind: LAYOUT_KINDS2[kind] ?? kind, preset: presetOf(preset) }),
+        onLayout: (kind, preset) => actions.addFrameLayout({ kind: LAYOUT_KINDS3[kind] ?? kind, preset: presetOf(preset) }),
         onMindMap: () => actions.startMindMap().catch((error) => console.warn("[plexus] mind map failed", error)),
         onEditEmbed: () => actions.editEmbed(),
         canEditEmbed: () => actions.canEditEmbed(),
@@ -39961,7 +42541,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(
         installPlexusExtensionTools(
           flagTarget,
-          createPlexusExtensionTools({ host, publicApi, api, version: extension?.version || "development" })
+          createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native: native_exports, version: extension?.version || "development" })
         )
       );
       lifecycle.add(installRegionLanding({
@@ -40040,8 +42620,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => settingsHandle?.close());
       openSettings = () => settingsHandle = openSettingsDialog({
         doc,
-        get: (id12) => extensionAPI.settings.get(id12),
-        set: (id12, value) => writeSetting(extensionAPI, id12, value),
+        get: (id14) => extensionAPI.settings.get(id14),
+        set: (id14, value) => writeSetting(extensionAPI, id14, value),
         onChanged: () => {
           try {
             regionref.refreshAll();
@@ -40109,8 +42689,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       let todoVeil = null;
       const FOCUS_DEPTHS = [1, 2, 3, "all"];
       const sceneElements = (app) => {
-        const list = app?.getSceneElementsIncludingDeleted?.();
-        return Array.isArray(list) ? list : [];
+        const list2 = app?.getSceneElementsIncludingDeleted?.();
+        return Array.isArray(list2) ? list2 : [];
       };
       const indexScene = (elements) => {
         const byId = /* @__PURE__ */ new Map();
@@ -40130,8 +42710,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const holesFor = (app, ids) => {
         const byId = indexScene(sceneElements(app));
         const holes = [];
-        for (const id12 of ids) {
-          const el = byId.get(id12);
+        for (const id14 of ids) {
+          const el = byId.get(id14);
           if (!el || el.isDeleted) continue;
           try {
             const rect = viewportRectOf(app, elementBounds(el));
@@ -40219,8 +42799,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             doc,
             elements: sceneElements(app),
             textOf: todoText,
-            rectOf: (id12) => {
-              const el = indexScene(sceneElements(app)).get(id12);
+            rectOf: (id14) => {
+              const el = indexScene(sceneElements(app)).get(id14);
               if (!el || el.isDeleted) return null;
               try {
                 return viewportRectOf(app, elementBounds(el));
@@ -40288,7 +42868,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         const editor = activeEditor(doc);
         if (!editor?.app) return void toaster2.show("Open a drawing first", { kind: "error" });
         const byId = indexScene(sceneElements(editor.app));
-        const selected = selectedElementIds(editor.app).map((id12) => byId.get(id12)).filter((el) => el && !el.isDeleted);
+        const selected = selectedElementIds(editor.app).map((id14) => byId.get(id14)).filter((el) => el && !el.isDeleted);
         const arrow = selected.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
         let sourceUid = "";
         let destUid = "";
@@ -40706,10 +43286,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             }
             return null;
           };
-          const selectCard = (id12) => {
+          const selectCard = (id14) => {
             try {
-              app.updateScene({ appState: { selectedElementIds: { [id12]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
-              const found = sceneElements(app).find((item) => item && item.id === id12 && !item.isDeleted);
+              app.updateScene({ appState: { selectedElementIds: { [id14]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+              const found = sceneElements(app).find((item) => item && item.id === id14 && !item.isDeleted);
               if (!found) return;
               const b = elementBounds(found);
               const st = app.state || {};
@@ -41065,14 +43645,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const drawingUid = activeEditor(doc)?.drawingUid ?? ctx?.focusedUid;
       return Promise.resolve(actions.printFrames({ drawingUid, mode })).catch((error) => console.warn("[plexus] print failed", error));
     };
-    const specOf = (id12) => HOTKEYS.find((h) => h.id === id12)?.spec;
+    const specOf = (id14) => HOTKEYS.find((h) => h.id === id14)?.spec;
     const newDrawing = (where, useFocus) => (ctx) => {
       if (!actions) return unavailable("newDrawing");
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
-    const hk = (id12) => hotkeyFor(id12, { mac: isMac });
+    const hk = (id14) => hotkeyFor(id14, { mac: isMac });
     const coreCommands = [
       { id: "newDrawingHere", label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", label: "New drawing below", run: newDrawing("below") },
@@ -41255,8 +43835,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           callback: () => {
             try {
               const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-              const commands12 = commandsWithCompass(commandList, !!compassReady());
-              commandListHandle = openList({ doc, commands: commands12, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
+              const commands14 = commandsWithCompass(commandList, !!compassReady());
+              commandListHandle = openList({ doc, commands: commands14, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac });
             } catch (error) {
               console.warn("[plexus] command list failed", error);
             }
