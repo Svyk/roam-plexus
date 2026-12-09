@@ -1,4 +1,35 @@
 import { attachThumbs, galleryRows, readDrawingRows, withHashes } from "../model/drawings.js";
+import { frameCrop, readDrawingOptions, resolveThumbnail, thumbMemory } from "../model/drawing-options.js";
+import { exportBounds } from "../model/scene.js";
+import { createRoamHost } from "../host/roam.js";
+
+const TILE_W = 160;
+const TILE_H = 90;
+
+// Rows whose drawing has a `Drawing thumbnail` option get { crop }: where the frame sits inside the whole-drawing
+// image. Reads the outline only; never writes. Rows without a frame, or any failure, are left as they were.
+export function addThumbnailCrops(rows, rawApi, { pad = 10 } = {}) {
+  if (!rawApi?.data?.pull) return rows;
+  let host = null;
+  try { host = createRoamHost({ api: rawApi }); } catch { return rows; }
+  return rows.map((row) => {
+    if (!row.thumb) return row;
+    try {
+      const value = readDrawingOptions(host.pullBlock, row.uid).options.thumbnail;
+      if (!value) return row;
+      const drawing = host.drawing(row.uid);
+      const elements = drawing?.elements ?? [];
+      const frames = elements.filter((el) => el?.type === "frame" && !el.isDeleted);
+      const found = resolveThumbnail(value, frames, thumbMemory.get(row.uid));
+      if (!found) return row;
+      const crop = frameCrop({ bounds: exportBounds(elements, drawing.appState), frame: found.frame, pad });
+      return crop ? { ...row, crop } : row;
+    } catch (error) {
+      console.warn("[plexus] drawing gallery crop failed", error);
+      return row;
+    }
+  });
+}
 
 const MIN_Z = 100003;
 const openPanels = new WeakMap();
@@ -14,7 +45,8 @@ function clearNode(node) {
   for (const child of [...(node.children || [])]) child.remove?.();
 }
 
-export function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zIndex = 0 } = {}) {
+// rawApi: roamAlphaAPI, for reading each drawing's thumbnail frame (default: the page's own).
+export function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toast, zIndex = 0, rawApi } = {}) {
   if (!doc) return { close() {}, ready: Promise.resolve() };
   const existing = openPanels.get(doc);
   if (existing) return existing.handle;
@@ -75,7 +107,24 @@ export function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toas
       line.type = "button";
       line.className = "dont-unfocus-block plexus-gallery-row";
       line.setAttribute("data-testid", `plexus-gallery-${row.uid}`);
-      if (row.thumb) {
+      if (row.thumb && row.crop) {
+        const box = doc.createElement("div");
+        box.className = "plexus-gallery-tile plexus-gallery-crop";
+        const fit = doc.createElement("div");
+        fit.className = "plexus-gallery-crop-frame";
+        const wide = row.crop.aspect >= TILE_W / TILE_H;
+        fit.style.width = `${Math.round(wide ? TILE_W : TILE_H * row.crop.aspect)}px`;
+        fit.style.height = `${Math.round(wide ? TILE_W / row.crop.aspect : TILE_H)}px`;
+        const img = doc.createElement("img");
+        img.alt = "";
+        img.src = row.thumb;
+        img.style.width = `${row.crop.width}%`;
+        img.style.left = `${row.crop.left}%`;
+        img.style.top = `${row.crop.top}%`;
+        fit.append(img);
+        box.append(fit);
+        line.append(box);
+      } else if (row.thumb) {
         const img = doc.createElement("img");
         img.className = "plexus-gallery-tile";
         img.alt = "";
@@ -121,6 +170,7 @@ export function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toas
     } catch (error) {
       warn("thumbs", error);
     }
+    try { rows = addThumbnailCrops(rows, rawApi ?? doc.defaultView?.roamAlphaAPI); } catch (error) { warn("crops", error); }
     if (!dead) {
       try { paint(rows); } catch (error) { warn("paint", error); }
     }

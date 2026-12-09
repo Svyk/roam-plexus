@@ -1,0 +1,424 @@
+// Per-drawing options (thumbnail frame, open mode, export defaults) stored as attribute blocks under the drawing's
+// `roam/meta::` child, plus image export with those options and importing a scene back out of an exported image.
+// Only an explicit command writes the graph. Opening or reading a drawing never does. The one exception is the
+// `thumbRename: always` setting, which follows a frame the user renamed when the editor closes.
+import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
+import { exportAppState, exportFields, exportOptionChanges, mergeExport, pngWithScene, readChoice, readSceneFromImage, svgWithScene } from "../model/export-tools.js";
+import { importElements } from "../model/import-scene.js";
+import { sceneDocument } from "../model/carry.js";
+import { createExportDialog } from "../view/export-dialog.js";
+import { downloadBlob, pickImageFile, svgToPngBlob } from "../view/export-render.js";
+
+export const id = "options";
+export const group = "Drawing options";
+
+const lastExport = { value: null };
+const dialogs = new WeakMap();
+const asked = new Set();
+
+const MODE_LABELS = { edit: "Edit", view: "View only", zen: "Zen" };
+
+const framesOf = (env, ed) => env.live(ed.app).filter((el) => el.type === "frame");
+
+function readState(env, uid) {
+  try { return readDrawingOptions((u) => env.host.pullBlock(u), uid); } catch (error) { console.warn("[plexus] options read failed", error); return null; }
+}
+
+// Runs the plan from planMany. "$meta" stands for the roam/meta:: block an earlier step made.
+export async function execute(env, drawingUid, steps) {
+  let metaUid = null;
+  for (const step of steps) {
+    if (step.action === "create-meta") {
+      metaUid = await env.host.createBlock({ parentUid: drawingUid, order: "last", string: META_STRING, open: false });
+      await env.host.createBlock({ parentUid: metaUid, order: "last", string: step.child });
+    } else if (step.action === "create") {
+      await env.host.createBlock({ parentUid: step.parentUid === "$meta" ? metaUid : step.parentUid, order: "last", string: step.string });
+    } else if (step.action === "update") {
+      await env.api.data.block.update({ block: { uid: step.uid, string: step.string } });
+    } else if (step.action === "delete") {
+      for (const uid of step.uids) await env.host.deleteBlock(uid);
+    } else if (step.action === "delete-meta") {
+      await env.host.deleteBlock(step.uid);
+    }
+  }
+}
+
+// Plans and writes changes ({ key: value | null }). Returns "saved", "same" or null (refused or failed, toasted).
+async function save(env, ed, state, changes) {
+  const { steps, refused } = planMany(state, changes);
+  if (refused.length) { env.toast(refused[0].reason); return null; }
+  if (!steps.length) return "same";
+  try {
+    await execute(env, ed.drawingUid, steps);
+    return "saved";
+  } catch (error) {
+    console.warn("[plexus] options write failed", error);
+    env.toast("Could not save the options", { kind: "error" });
+    return null;
+  }
+}
+
+export function applyOpenMode(env, ed, state) {
+  const own = state?.options?.mode;
+  const setting = String(env.settings?.().openMode ?? "edit");
+  const mode = own ?? (["view", "zen"].includes(setting) ? setting : "edit");
+  const now = ed.app?.state ?? {};
+  if (mode === "view") return env.setAppState(ed, { viewModeEnabled: true, zenModeEnabled: false });
+  if (mode === "zen") return env.setAppState(ed, { zenModeEnabled: true, viewModeEnabled: false });
+  if (own === "edit" && (now.viewModeEnabled || now.zenModeEnabled)) return env.setAppState(ed, { viewModeEnabled: false, zenModeEnabled: false });
+  return false;
+}
+
+export async function handleClose(env, drawingUid, app) {
+  const entry = thumbMemory.get(drawingUid);
+  if (!app || !entry) return null;
+  let frames = [];
+  try { frames = (app.getSceneElementsIncludingDeleted?.() ?? []).filter((el) => el && !el.isDeleted && el.type === "frame"); } catch { return null; }
+  const state = readState(env, drawingUid);
+  const value = state?.options?.thumbnail;
+  if (!value || value !== entry.value) return null;
+  const act = renameAction(resolveThumbnail(value, frames, entry), frames, String(env.settings?.().thumbRename ?? "always"));
+  if (!act || act.policy === "never") return null;
+  if (act.policy === "ask") {
+    if (asked.has(drawingUid) || env.scripted?.()) return null;
+    asked.add(drawingUid);
+    const name = String(act.frame.name ?? "").trim() || "the renamed frame";
+    const got = await env.form({ title: "Thumbnail frame renamed", fields: [{ key: "follow", type: "checkbox", label: `Use "${name}" as the thumbnail name`, value: true }], submitLabel: "Update" });
+    if (!got?.follow) return null;
+  }
+  const fresh = readState(env, drawingUid);
+  if (!fresh || fresh.options.thumbnail !== value) return null;
+  const result = await save(env, { drawingUid }, fresh, { thumbnail: act.value });
+  if (result === "saved") rememberThumbnail(drawingUid, act.value, act.frame.id);
+  return result;
+}
+
+export function setup(env) {
+  const opened = new Map();
+  const offOpen = env.onEditorOpen?.((ed) => {
+    try {
+      const uid = ed?.drawingUid;
+      if (!uid) return;
+      const state = readState(env, uid);
+      if (!state) return;
+      opened.set(uid, ed.app);
+      const value = state.options.thumbnail;
+      if (value) {
+        const found = resolveThumbnail(value, framesOf(env, ed), thumbMemory.get(uid));
+        if (found && !found.renamed) rememberThumbnail(uid, value, found.frame.id);
+      }
+      applyOpenMode(env, ed, state);
+    } catch (error) { console.warn("[plexus] options open failed", error); }
+  });
+  const offClose = env.onEditorClose?.((info) => {
+    const uid = info?.drawingUid;
+    const app = opened.get(uid);
+    opened.delete(uid);
+    Promise.resolve(handleClose(env, uid, app)).catch((error) => console.warn("[plexus] thumbnail rename failed", error));
+  });
+  return () => {
+    try { offOpen?.(); } catch { /* already gone */ }
+    try { offClose?.(); } catch { /* already gone */ }
+    opened.clear();
+  };
+}
+
+const fileName = (choice) => `drawing.${choice.format === "svg" ? "svg" : "png"}`;
+
+// One export, start to finish. choice comes from readChoice (or the quick commands).
+export async function runExport(env, ed, choice) {
+  const win = env.win;
+  const live = env.live(ed.app);
+  const selected = env.selectedIds(ed.app);
+  const ids = choice.scope === "selection" && selected.length ? selected : live.map((el) => el.id);
+  if (!ids.length) { env.toast("Nothing to export"); return null; }
+  const scene = env.plexus()?.scene?.(ed.drawingUid);
+  if (!scene?.exportSvg) { env.toast("Export is not available here", { kind: "error" }); return null; }
+  const st = ed.app.state ?? {};
+  const prev = {
+    exportBackground: st.exportBackground ?? true,
+    exportWithDarkMode: st.exportWithDarkMode ?? false,
+    exportEmbedScene: st.exportEmbedScene ?? false,
+    exportPadding: st.exportPadding ?? 10,
+  };
+  let svg = null;
+  env.setAppState(ed, exportAppState(choice, { dark: st.theme === "dark" }));
+  try { svg = await scene.exportSvg(ids); } catch (error) { console.warn("[plexus] export failed", error); } finally { env.setAppState(ed, prev); }
+  if (!svg) { env.toast("Could not export", { kind: "error" }); return null; }
+  const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
+  let blob;
+  const name = fileName(choice);
+  if (choice.format === "svg") {
+    blob = new win.Blob([json ? svgWithScene(svg, json) : svg], { type: "image/svg+xml" });
+  } else {
+    const png = await svgToPngBlob(win, svg, choice.scale);
+    if (!png) { env.toast("Could not export", { kind: "error" }); return null; }
+    blob = png;
+    if (json) {
+      const bytes = pngWithScene(new Uint8Array(await png.arrayBuffer()), json);
+      if (bytes) blob = new win.Blob([bytes], { type: "image/png" });
+    }
+  }
+  if (choice.output === "download") {
+    if (env.scripted()) { env.toast(`Would download ${name}`); return "download"; }
+    if (!downloadBlob(win, blob, name)) { env.toast("The download was blocked", { kind: "error" }); return null; }
+    env.toast(`Downloaded ${name}`);
+    return "download";
+  }
+  if (choice.output === "copy") {
+    if (env.scripted()) { env.toast(`Would copy the ${choice.format.toUpperCase()}`); return "copy"; }
+    try {
+      const clip = win.navigator.clipboard;
+      if (choice.format === "svg") await clip.writeText(await blob.text());
+      else await clip.write([new win.ClipboardItem({ "image/png": blob })]);
+    } catch (error) {
+      console.warn("[plexus] export copy failed", error);
+      env.toast("Clipboard access was blocked", { kind: "error" });
+      return null;
+    }
+    env.toast(`Copied the ${choice.format.toUpperCase()}`);
+    return "copy";
+  }
+  try {
+    const file = new win.File([blob], name, { type: blob.type });
+    const res = await env.api.file.upload({ file });
+    const raw = typeof res === "string" ? res : res?.url ?? "";
+    const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(String(raw).trim());
+    const href = md ? md[1] : String(raw).trim();
+    if (!href) throw new Error("[plexus] upload returned nothing");
+    await env.host.createBlock({ parentUid: ed.drawingUid, order: "last", string: `![drawing](${href})` });
+  } catch (error) {
+    console.warn("[plexus] export insert failed", error);
+    env.toast("Could not insert the file", { kind: "error" });
+    return null;
+  }
+  env.toast(choice.format === "svg" ? "SVG inserted as a block" : "Image inserted as a block");
+  return "insert";
+}
+
+async function finishExport(env, ed, choice) {
+  lastExport.value = { scope: choice.scope, format: choice.format, background: choice.background, theme: choice.theme, padding: choice.padding, scale: choice.scale, scene: choice.scene };
+  const result = await runExport(env, ed, choice);
+  if (result && choice.remember) {
+    const state = readState(env, ed.drawingUid);
+    if (state && (await save(env, ed, state, exportOptionChanges(choice))) === "saved") env.toast("Export options saved for this drawing");
+  }
+  return result;
+}
+
+const quickChoice = (env, ed, state, format, output) => ({
+  ...mergeExport(state?.options, lastExport.value),
+  scope: env.selectedIds(ed.app).length ? "selection" : "all",
+  format,
+  output,
+  remember: false,
+});
+
+export function commands(env) {
+  const need = () => {
+    const ed = env.need();
+    if (!ed) return null;
+    const state = readState(env, ed.drawingUid);
+    if (!state) { env.toast("Could not read the drawing", { kind: "error" }); return null; }
+    return { ed, state };
+  };
+
+  const setThumbnail = async (ed, state, frame, frames) => {
+    const value = thumbnailValue(frame, frames);
+    const result = await save(env, ed, state, { thumbnail: value });
+    if (!result) return;
+    rememberThumbnail(ed.drawingUid, value, frame.id);
+    env.select(ed, [frame.id]);
+    env.toast(result === "same" ? "Already the thumbnail" : `Thumbnail set to ${String(frame.name ?? "").trim() || "the frame"}`);
+  };
+
+  return [
+    {
+      id: "options",
+      label: "Drawing options…",
+      keywords: ["thumbnail", "open mode", "export defaults", "attributes", "settings for this drawing"],
+      when: "any",
+      hint: "Thumbnail, open mode and export defaults for this drawing",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        const { ed, state } = got;
+        const frames = framesOf(env, ed);
+        const o = state.options;
+        const frameOptions = [{ value: "", label: "None (whole drawing)" }, ...frames.map((f) => ({ value: thumbnailValue(f, frames), label: String(f.name ?? "").trim() || "Unnamed frame" }))];
+        if (o.thumbnail && !frameOptions.some((x) => x.value === o.thumbnail)) frameOptions.push({ value: o.thumbnail, label: o.thumbnail });
+        const text = (v) => (v === undefined ? "" : String(v));
+        const yesNo = (v) => (v === undefined ? "" : v ? "yes" : "no");
+        const choice = (label, ...values) => [{ value: "", label }, ...values.map((v) => ({ value: v[0], label: v[1] }))];
+        const form = await env.form({
+          title: "Drawing options",
+          submitLabel: "Save",
+          fields: [
+            { key: "thumbnail", type: "select", label: "Thumbnail frame", value: text(o.thumbnail), options: frameOptions },
+            { key: "mode", type: "select", label: "Opens in", value: text(o.mode), options: choice("Same as setting", ["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]) },
+            { key: "background", type: "select", label: "Export background", value: text(o.background), options: choice("Default", ["solid", "Solid"], ["transparent", "Transparent"]) },
+            { key: "theme", type: "select", label: "Export theme", value: text(o.theme), options: choice("Default", ["light", "Light"], ["dark", "Dark"], ["follow", "Same as the drawing"]) },
+            { key: "padding", type: "text", label: "Export padding (0 to 500)", value: text(o.padding), placeholder: "Default" },
+            { key: "scale", type: "text", label: "PNG scale (0.5 to 5)", value: text(o.scale), placeholder: "Default" },
+            { key: "scene", type: "select", label: "Embed the scene in exports", value: yesNo(o.scene), options: choice("Default", ["yes", "Yes"], ["no", "No"]) },
+          ],
+        });
+        if (!form) return;
+        const now = { thumbnail: text(o.thumbnail), mode: text(o.mode), background: text(o.background), theme: text(o.theme), padding: text(o.padding), scale: text(o.scale), scene: yesNo(o.scene) };
+        const changes = {};
+        for (const key of Object.keys(now)) {
+          const next = String(form[key] ?? "").trim();
+          if (next !== now[key]) changes[key] = next === "" ? null : next;
+        }
+        let found = null;
+        if (changes.thumbnail) {
+          found = resolveThumbnail(changes.thumbnail, frames);
+          if (!found) { env.toast("There is no frame with that name"); return; }
+          changes.thumbnail = thumbnailValue(found.frame, frames);
+        }
+        const result = await save(env, ed, state, changes);
+        if (!result) return;
+        if (found) rememberThumbnail(ed.drawingUid, changes.thumbnail, found.frame.id);
+        else if (changes.thumbnail === null) thumbMemory.delete(ed.drawingUid);
+        env.toast(result === "same" ? "Nothing changed" : "Drawing options saved");
+      },
+    },
+    {
+      id: "thumb-set",
+      label: "Use frame as thumbnail",
+      keywords: ["cover", "preview", "gallery", "frame"],
+      when: { min: 1, types: ["frame"] },
+      hint: "Shows this frame as the drawing's thumbnail",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        const { ed, state } = got;
+        const frames = framesOf(env, ed);
+        if (!frames.length) return env.toast("Add a frame first");
+        const chosen = env.selected(ed.app, { groups: false }).filter((el) => el.type === "frame");
+        let frame = chosen[0] ?? null;
+        if (!frame) {
+          const items = frames.map((f, i) => ({ id: f.id, label: String(f.name ?? "").trim() || `Frame ${i + 1}` }));
+          const pick = await env.pick({ title: "Thumbnail frame", items });
+          if (!pick) return;
+          frame = frames.find((f) => f.id === pick.id) ?? null;
+        }
+        if (frame) await setThumbnail(ed, state, frame, frames);
+      },
+    },
+    {
+      id: "thumb-clear",
+      label: "Clear drawing thumbnail",
+      keywords: ["cover", "preview", "gallery", "remove"],
+      when: "any",
+      hint: "Goes back to showing the whole drawing",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        if (got.state.options.thumbnail === undefined && !got.state.found.thumbnail) return env.toast("No thumbnail frame is set");
+        const result = await save(env, got.ed, got.state, { thumbnail: null });
+        if (!result) return;
+        thumbMemory.delete(got.ed.drawingUid);
+        env.toast("Thumbnail cleared");
+      },
+    },
+    {
+      id: "open-mode",
+      label: "Open mode for this drawing…",
+      keywords: ["view only", "zen", "read only", "edit"],
+      when: "any",
+      hint: "Edit, view only or zen when this drawing opens",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        const own = got.state.options.mode;
+        const items = [{ id: "same", label: "Same as setting" }, ...Object.entries(MODE_LABELS).map(([k, label]) => ({ id: k, label: own === k ? `${label} (current)` : label }))];
+        const pick = await env.pick({ title: "Open this drawing in", items });
+        if (!pick) return;
+        const result = await save(env, got.ed, got.state, { mode: pick.id === "same" ? null : pick.id });
+        if (result) env.toast(pick.id === "same" ? "Opens as the setting says" : `Opens in ${MODE_LABELS[pick.id].toLowerCase()} mode`);
+      },
+    },
+    {
+      id: "export",
+      label: "Export with options…",
+      keywords: ["png", "svg", "image", "download", "transparent", "padding", "scale", "embed scene"],
+      when: "any",
+      hint: "PNG or SVG with background, theme, padding and scale",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        const { ed, state } = got;
+        const hasSelection = env.selectedIds(ed.app).length > 0;
+        const initial = { ...mergeExport(state.options, lastExport.value), scope: hasSelection ? "selection" : "all" };
+        if (env.scripted()) {
+          const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, withOutput: true }), submitLabel: "Export" });
+          if (!form) return;
+          const parsed = readChoice(form, { hasSelection });
+          if (parsed.error) return env.toast(parsed.error);
+          return finishExport(env, ed, parsed.choice);
+        }
+        let dialog = dialogs.get(env.doc);
+        if (!dialog) { dialog = createExportDialog({ doc: env.doc }); dialogs.set(env.doc, dialog); }
+        dialog.open({
+          hasSelection,
+          fields: exportFields(initial, { hasSelection }),
+          onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error)); },
+        });
+      },
+    },
+    {
+      id: "export-svg",
+      label: "Download as SVG",
+      keywords: ["export", "vector", "file"],
+      when: "any",
+      hint: "Saves the drawing or selection as an SVG file",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        return finishExport(env, got.ed, quickChoice(env, got.ed, got.state, "svg", "download"));
+      },
+    },
+    {
+      id: "export-svg-block",
+      label: "Insert SVG as a block",
+      keywords: ["export", "vector", "upload", "child block"],
+      when: "any",
+      hint: "Uploads an SVG and adds it under the drawing block",
+      run: async () => {
+        const got = need();
+        if (!got) return;
+        return finishExport(env, got.ed, quickChoice(env, got.ed, got.state, "svg", "insert"));
+      },
+    },
+    {
+      id: "import-image",
+      label: "Import scene from image…",
+      keywords: ["png", "svg", "embedded scene", "open exported", "restore"],
+      when: "any",
+      hint: "Adds the scene saved inside an exported PNG or SVG",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        let source;
+        if (env.scripted()) {
+          const form = await env.form({ title: "Import scene from image", fields: [{ key: "data", type: "textarea", label: "SVG text or data URL", value: "" }], submitLabel: "Import" });
+          if (!form) return;
+          source = String(form.data ?? "").trim();
+          if (!source) return env.toast("Give the SVG text or a data URL");
+        } else {
+          const picked = await pickImageFile(env.win);
+          if (!picked) return;
+          source = picked.bytes ?? picked.text;
+        }
+        const json = readSceneFromImage(source);
+        if (!json) return env.toast("No scene is saved in that image");
+        const made = importElements(json, { newId: env.newId, center: env.center(ed.app) });
+        if (!made) return env.toast("That scene has nothing to add");
+        if (made.files.length) env.addFiles(ed, made.files);
+        env.insert(ed, "Import scene from image", made.elements);
+        if (made.skipped) env.toast(`Added the scene, ${made.skipped} image${made.skipped === 1 ? "" : "s"} could not be restored`);
+      },
+    },
+  ];
+}

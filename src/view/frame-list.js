@@ -1,5 +1,6 @@
 import { frameRows } from "../model/frames.js";
-import { subscribeViewport, viewportRectOf } from "../host/native.js";
+import { activeEditor, subscribeViewport, viewportRectOf } from "../host/native.js";
+import { pullBlockFromApi, readDrawingOptions, rememberThumbnail, resolveThumbnail, thumbMemory } from "../model/drawing-options.js";
 
 const MIN_Z = 100003;
 const openPanels = new WeakMap();
@@ -15,7 +16,9 @@ function clearNode(node) {
   for (const child of [...(node.children || [])]) child.remove?.();
 }
 
-export function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
+// thumbnail: the thumbnail frame's element id, or a function returning it. Left out, the drawing's own
+// `Drawing thumbnail` option is read (only when this is the open editor's app) and resolved against the frames.
+export function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {}) {
   if (!doc || !app) return { close() {} };
   const existing = openPanels.get(doc);
   if (existing) return existing.handle;
@@ -54,6 +57,29 @@ export function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
       warn("read", error);
       return [];
     }
+  }
+
+  let thumbId;
+  function thumbnailId() {
+    if (thumbId !== undefined) return thumbId;
+    thumbId = null;
+    try {
+      const given = typeof thumbnail === "function" ? thumbnail() : thumbnail;
+      if (given) { thumbId = String(given); return thumbId; }
+      const api = doc.defaultView?.roamAlphaAPI;
+      const ed = api ? activeEditor(doc) : null;
+      if (ed?.app !== app || !ed.drawingUid) return thumbId;
+      const value = readDrawingOptions(pullBlockFromApi(api), ed.drawingUid).options.thumbnail;
+      if (!value) return thumbId;
+      const found = resolveThumbnail(value, sceneElements().filter((el) => el?.type === "frame"), thumbMemory.get(ed.drawingUid));
+      if (found) {
+        thumbId = found.frame.id;
+        if (!found.renamed) rememberThumbnail(ed.drawingUid, value, found.frame.id);
+      }
+    } catch (error) {
+      warn("thumbnail", error);
+    }
+    return thumbId;
   }
 
   function dropCover(id) {
@@ -166,7 +192,14 @@ export function openFrameList({ doc, app, container, toast, zIndex = 0 } = {}) {
         placeCovers();
         render();
       });
-      row.append(jump, hide);
+      if (frame.id === thumbnailId()) {
+        row.classList?.add?.("plexus-framelist-thumb");
+        const mark = doc.createElement("span");
+        mark.className = "plexus-framelist-mark";
+        mark.textContent = "Thumbnail";
+        mark.setAttribute?.("title", "Shown as this drawing's thumbnail");
+        row.append(jump, mark, hide);
+      } else row.append(jump, hide);
       scroll.append(row);
     }
   }

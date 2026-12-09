@@ -1,8 +1,9 @@
 const NAME_RE = /^Name::\s*(\S(?:.*\S)?)\s*$/;
 
-// The first Name child, in the order given. Other attributes are ignored.
-export function drawingName(children) {
-  const list = Array.isArray(children) ? children : [];
+// The first Name child, in the order given. Other attributes are ignored. metaChildren (the children of the drawing's
+// roam/meta:: block, when the caller has them) are read after the direct children.
+export function drawingName(children, metaChildren) {
+  const list = [...(Array.isArray(children) ? children : []), ...(Array.isArray(metaChildren) ? metaChildren : [])];
   for (const child of list) {
     const match = NAME_RE.exec(String(child?.string ?? ""));
     if (!match) continue;
@@ -11,9 +12,10 @@ export function drawingName(children) {
   return null;
 }
 
-// How to store one Name child. Never describes a props write.
-export function namePlan(children, value) {
-  const current = drawingName(children);
+// How to store one Name child. Never describes a props write. A Name block that already exists (direct or under
+// roam/meta::) is updated or deleted where it is; a new one is a direct child.
+export function namePlan(children, value, metaChildren) {
+  const current = drawingName(children, metaChildren);
   const next = String(value ?? "").trim();
   if (!next) return current ? { action: "delete", uid: current.uid } : { action: "none" };
   const string = `Name:: ${next}`;
