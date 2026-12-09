@@ -24,7 +24,7 @@ const rect = (id, x, y, w, h, extra = {}) => ({ ...baseElement(id, "rectangle", 
 const canvas = { matches: (sel) => sel.includes("canvas"), tagName: "CANVAS" };
 const other = { matches: () => false, tagName: "DIV" };
 
-function setup({ elements = [], selection = [], tool = "selection", editor = true, state = {} } = {}) {
+function setup({ elements = [], selection = [], tool = "selection", editor = true, state = {}, settings = {}, formAnswer } = {}) {
   const listeners = [];
   const timers = [];
   const win = new EventTarget();
@@ -54,8 +54,14 @@ function setup({ elements = [], selection = [], tool = "selection", editor = tru
   const native = { activeEditor: () => (editorOpen ? ed : null), selectedElementIds: (a) => Object.keys(a.state.selectedElementIds).filter((k) => a.state.selectedElementIds[k]) };
   const toasts = [];
   const writes = [];
-  const env = createPackEnv({ doc, native, guard: { guardedWrite: (a, o) => { writes.push(o); return true; } }, toaster: { show: (m) => toasts.push(m) }, measure: (t, s) => t.length * s, openList: () => null });
-  return { env, doc, win, app, listeners, timers, updates, tools, toasts, writes, ed, setEditor: (v) => { editorOpen = v; } };
+  const forms = [];
+  const openForm = (spec) => { forms.push(spec); spec.onSubmit?.(typeof formAnswer === "function" ? formAnswer(spec) : formAnswer ?? null); spec.onClose?.(); return {}; };
+  const live = { settings };
+  const env = createPackEnv({
+    doc, native, guard: { guardedWrite: (a, o) => { writes.push(o); return true; } }, toaster: { show: (m) => toasts.push(m) },
+    measure: (t, s) => t.length * s, openList: () => null, getSettings: () => live.settings, openForm,
+  });
+  return { env, doc, win, app, listeners, timers, updates, tools, toasts, writes, forms, live, ed, setEditor: (v) => { editorOpen = v; } };
 }
 
 const ev = (type, target, extra = {}) => ({
@@ -73,14 +79,23 @@ test("pack exports id, group, commands and setup; labels are unique and plain", 
   assert.equal(gestures.group, "Select and view");
   const s = setup();
   const rows = gestures.commands(s.env);
-  assert.deepEqual(rows.map((r) => r.id), ["lasso", "lasso-repeat", "lasso-mode", "wheel-zoom", "find"]);
-  assert.deepEqual(rows.map((r) => r.label), ["Lasso select", "Lasso select (repeat)", "Lasso mode…", "Wheel zooms", "Find on canvas"]);
+  assert.deepEqual(rows.map((r) => r.id), ["lasso", "lasso-repeat", "lasso-mode", "wheel-zoom", "find", "wrap-selection", "toggle-wrapping", "wheel-step", "gesture-keys"]);
+  assert.deepEqual(rows.map((r) => r.label), [
+    "Lasso select", "Lasso select (repeat)", "Lasso mode…", "Wheel zooms", "Find on canvas",
+    "Wrap or unwrap selection", "Toggle text wrapping", "Wheel zoom step…", "Gesture keys…",
+  ]);
+  for (const id of ["find", "wrap-selection", "toggle-wrapping", "wheel-step", "gesture-keys"]) {
+    const r = rows.find((x) => x.id === id);
+    assert.ok(r.when !== undefined, id);
+    assert.ok(r.hint && r.hint.length <= 60, id);
+  }
+  assert.deepEqual(rows.filter((r) => r.hotkey).map((r) => [r.id, r.hotkey]), [["find", "Cmd/Ctrl+F"], ["wrap-selection", "W"], ["toggle-wrapping", "Alt+W"]]);
 });
 
-test("setup installs three capture listeners and cleanup removes every one", () => {
+test("setup installs four capture listeners and cleanup removes every one", () => {
   const s = setup();
   const cleanup = gestures.setup(s.env);
-  assert.deepEqual(s.listeners.map((l) => l.type).sort(), ["keydown", "pointerdown", "pointerup"]);
+  assert.deepEqual(s.listeners.map((l) => l.type).sort(), ["keydown", "pointerdown", "pointerup", "wheel"]);
   assert.ok(s.listeners.every((l) => l.opts.capture === true));
   cleanup();
   assert.equal(s.listeners.length, 0);
@@ -198,8 +213,8 @@ test("Wheel zooms toggles a wheel listener that exists only while on; cleanup re
   row.run();
   assert.deepEqual(s.toasts.at(-1), "Wheel zooms: on");
   const wheel = s.listeners.filter((l) => l.type === "wheel");
-  assert.equal(wheel.length, 1);
-  assert.equal(wheel[0].opts.passive, false);
+  assert.equal(wheel.length, 2);
+  assert.ok(wheel.every((l) => l.opts.passive === false));
   cleanup();
   assert.equal(s.listeners.length, 0);
   row.run();

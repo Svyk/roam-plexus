@@ -1,9 +1,13 @@
 // Gestures pack: Alt-click cycles stacked elements, lasso select, pen key back to selection, wheel zooms.
 // This pack changes selection and view only (env.select / env.setAppState); it writes no scene elements and makes no undo steps.
 // Escape clears the selection and Enter opens point editing on one selected line, both only while the drawing is idle.
-// setup(env) installs three capture listeners on the document (pointerdown, pointerup, keydown); each returns at once
-// unless a drawing is open full-screen. The wheel listener exists only while "Wheel zooms" is on.
+// Keys that do write the drawing (one undo step each): W wraps or unwraps the selection, Alt+W toggles text wrapping.
+// Cmd/Ctrl+F opens the search on the canvas. Each key has an off switch in the "gestureKeys" setting or in "Gesture keys…".
+// setup(env) installs four capture listeners on the document (pointerdown, pointerup, keydown, wheel); each returns at once
+// unless a drawing is open full-screen. The plain-wheel listener exists only while "Wheel zooms" is on.
 import { cycleTarget, elementsAtPoint, lassoPick, zoomAtPoint } from "../model/hit-tools.js";
+import { keyOn, parseGestureKeys, parseStep, planWrap, stepZoomPatch, STEP_MAX, STEP_MIN, STEP_NATIVE, toggleAutoResize } from "../model/gesture-keys.js";
+import { applyPlan, isFreeText } from "../model/text-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { startLassoOverlay } from "../view/lasso-overlay.js";
 
@@ -17,6 +21,13 @@ const PICK_TOLERANCE_PX = 8;
 let lassoMode = "overlap";
 let wheelRemove = null;
 let activeLasso = null;
+let stepSession = null;
+const keySession = {};
+let dropCache = () => {};
+const CACHE_MS = 250;
+const FREE = { groups: true, boundText: false };
+const ALL = { groups: true, boundText: true };
+const flag = (v, fallback) => (v === undefined || v === null ? fallback : v !== false && v !== "false");
 
 const toolOf = (app) => {
   try { return (app.getAppState?.() ?? app.state)?.activeTool?.type; } catch { return undefined; }
@@ -90,6 +101,31 @@ const overlayOpen = (doc) => {
   try { return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker, .plexus-focus-veil, .plexus-portal[role=\"dialog\"]"); } catch { return false; }
 };
 
+function openFind(env, ed) {
+  const manager = ed.app?.actionManager;
+  const action = manager?.actions?.searchMenu;
+  if (!action || typeof manager.executeAction !== "function") return false;
+  try { manager.executeAction(action, "api"); return true; } catch (error) { console.warn("[plexus] find failed", error); return false; }
+}
+
+// One write, one undo step. Returns true when something was written.
+function wrapSelection(env, ed) {
+  const picked = env.selected(ed.app, ALL);
+  const scene = env.live(ed.app);
+  const result = planWrap(picked, scene, { newId: env.newId });
+  if (result.error) { env.toast(result.error); return false; }
+  const labels = { box: "Wrap in boxes", unbox: "Unwrap boxes", frame: "Wrap in a frame", unframe: "Release frame" };
+  return env.apply(ed, labels[result.kind], (current) => applyPlan(current, result.plan), result.plan.select?.length ? { select: result.plan.select } : undefined);
+}
+
+function toggleWrapping(env, ed) {
+  const texts = env.selected(ed.app, FREE).filter(isFreeText);
+  if (!texts.length) { env.toast("Select a text first"); return false; }
+  const result = toggleAutoResize(texts, { measure: env.measure });
+  if (!result) { env.toast("Nothing to change"); return false; }
+  return env.apply(ed, result.mode === "wrap" ? "Wrap text" : "Auto-size text", (current) => applyPlan(current, result.plan));
+}
+
 export function commands(env) {
   return [
     {
@@ -128,13 +164,82 @@ export function commands(env) {
       id: "find",
       label: "Find on canvas",
       keywords: ["search", "text", "locate"],
+      when: "any",
+      hint: "Opens the search for text in this drawing",
+      hotkey: "Cmd/Ctrl+F",
       run: () => {
         const ed = env.need();
         if (!ed) return;
-        const manager = ed.app?.actionManager;
-        const action = manager?.actions?.searchMenu;
-        if (!action || typeof manager.executeAction !== "function") return env.toast("Not available here");
-        try { manager.executeAction(action, "api"); } catch (error) { console.warn("[plexus] find failed", error); env.toast("Not available here"); }
+        if (!openFind(env, ed)) env.toast("Not available here");
+      },
+    },
+    {
+      id: "wrap-selection",
+      label: "Wrap or unwrap selection",
+      keywords: ["box", "frame", "container", "label", "text", "release"],
+      when: { min: 1 },
+      hint: "Boxes text, frames shapes, or undoes either",
+      hotkey: "W",
+      run: () => {
+        const ed = env.need();
+        if (ed) wrapSelection(env, ed);
+      },
+    },
+    {
+      id: "toggle-wrapping",
+      label: "Toggle text wrapping",
+      keywords: ["auto resize", "fixed width", "wrap", "text width"],
+      when: { min: 1, types: ["text"] },
+      hint: "Keeps the text width fixed, or lets it grow again",
+      hotkey: "Alt+W",
+      run: () => {
+        const ed = env.need();
+        if (ed) toggleWrapping(env, ed);
+      },
+    },
+    {
+      id: "wheel-step",
+      label: "Wheel zoom step…",
+      keywords: ["zoom", "scroll", "mouse", "speed", "step", "ctrl wheel"],
+      when: "any",
+      hint: "Sets how far each Ctrl or Cmd wheel notch zooms",
+      run: async () => {
+        const fromSettings = parseStep(env.settings?.()?.zoomStep);
+        const values = await env.form({
+          title: "Wheel zoom step",
+          submitLabel: "Apply",
+          fields: [{ key: "step", label: "Zoom per notch (%)", type: "number", value: fromSettings ?? stepSession ?? STEP_NATIVE, min: STEP_MIN, max: STEP_MAX, hint: `${STEP_NATIVE} is the usual step` }],
+        });
+        if (!values) return;
+        const step = parseStep(values.step);
+        if (step === null) { env.toast(`Zoom step is ${STEP_MIN} to ${STEP_MAX} percent`); return; }
+        stepSession = step;
+        dropCache();
+        env.toast(fromSettings !== null && fromSettings !== step ? `Zoom step stays ${fromSettings}% while the setting is set` : `Zoom step: ${step}%`);
+      },
+    },
+    {
+      id: "gesture-keys",
+      label: "Gesture keys…",
+      keywords: ["keys", "shortcuts", "hotkeys", "turn off", "find", "wrap"],
+      when: "any",
+      hint: "Turns the F, W and Alt+W keys on or off",
+      run: async () => {
+        const fromSettings = parseGestureKeys(env.settings?.()?.gestureKeys);
+        const values = await env.form({
+          title: "Gesture keys",
+          submitLabel: "Apply",
+          fields: [
+            { key: "find", label: "Cmd/Ctrl+F searches the drawing", type: "checkbox", value: keyOn(fromSettings, keySession, "find") },
+            { key: "wrap", label: "W wraps or unwraps the selection", type: "checkbox", value: keyOn(fromSettings, keySession, "wrap") },
+            { key: "autoresize", label: "Alt+W toggles text wrapping", type: "checkbox", value: keyOn(fromSettings, keySession, "autoresize") },
+          ],
+        });
+        if (!values) return;
+        for (const k of ["find", "wrap", "autoresize"]) keySession[k] = !!values[k];
+        dropCache();
+        const held = Object.keys(fromSettings).filter((k) => fromSettings[k] !== keySession[k]);
+        env.toast(held.length ? "Some keys stay as the setting has them" : "Gesture keys updated");
       },
     },
   ];
@@ -146,6 +251,25 @@ export function setup(env) {
   let pending = null;
   let swallowP = false;
   const win = env.win ?? globalThis;
+
+  let cache = null;
+  const prefs = () => {
+    const t = Date.now();
+    if (cache && t - cache.at < CACHE_MS) return cache.value;
+    const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
+    const value = {
+      canvasFind: flag(s.canvasFind, true),
+      zoomStep: parseStep(s.zoomStep),
+      wheelInvert: flag(s.wheelInvert, false),
+      zoomMin: Number(s.zoomMin ?? 10),
+      zoomMax: Number(s.zoomMax ?? 3000),
+      keys: parseGestureKeys(s.gestureKeys),
+    };
+    cache = { at: t, value };
+    return value;
+  };
+  dropCache = () => { cache = null; };
+  const keyEnabled = (id) => keyOn(prefs().keys, keySession, id);
 
   // A lasso overlay outlives a closed drawing otherwise; the next pointer or key event drops it.
   const dropOrphanLasso = () => {
@@ -238,12 +362,64 @@ export function setup(env) {
     e.preventDefault();
   };
 
-  const onKeyAll = (e) => { dropOrphanLasso(); onKey(e); onEscape(e); onEnter(e); };
+  // Cmd/Ctrl+F: the drawing's own search, only when focus is on the canvas side of the page.
+  const onFind = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
+    if (e.key !== "f" && e.key !== "F") return;
+    const ed = env.editor();
+    if (!ed) return;
+    if (!prefs().canvasFind || !keyEnabled("find")) return;
+    const t = e.target;
+    const inside = t === doc.body || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
+    if (!inside || textFocused(doc, t) || overlayOpen(doc)) return;
+    const st = ed.app?.state ?? {};
+    if (st.editingTextElement || st.editingLinearElement || st.openDialog) return;
+    if (!openFind(env, ed)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  // W and Alt+W write the drawing, so they wait for an idle selection tool and a drawing that is not read-only.
+  const onWrapKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.repeat) return;
+    const alt = e.altKey;
+    if (alt ? !(e.code === "KeyW" || e.key === "w") : (e.key !== "w" && e.key !== "W")) return;
+    const ed = idleEditor(e);
+    if (!ed) return;
+    if (ed.app?.state?.viewModeEnabled) return;
+    if (!keyEnabled(alt ? "autoresize" : "wrap")) return;
+    if (!(env.selectedIds(ed.app) ?? []).length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (alt) toggleWrapping(env, ed);
+    else wrapSelection(env, ed);
+  };
+
+  // Ctrl/Cmd wheel with a chosen step. Another handler (reversed wheel) that already took the event wins.
+  const onStepWheel = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
+    if (!onCanvas(e.target)) return;
+    const p = prefs();
+    const step = p.zoomStep ?? stepSession;
+    if (step == null || step === STEP_NATIVE) return;
+    const ed = env.editor();
+    if (!ed) return;
+    const dy = (Number(e.deltaY) || 0) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+    if (!dy) return;
+    const patch = stepZoomPatch(ed.app.state ?? {}, e.clientX, e.clientY, dy, step, { invert: p.wheelInvert, minPct: p.zoomMin, maxPct: p.zoomMax });
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation?.();
+    if (patch) env.setAppState(ed, patch);
+  };
+
+  const onKeyAll = (e) => { dropOrphanLasso(); onKey(e); onEscape(e); onEnter(e); onFind(e); onWrapKey(e); };
 
   const offs = [
     env.listen(doc, "pointerdown", onDown, { capture: true }),
     env.listen(doc, "pointerup", onUp, { capture: true }),
     env.listen(doc, "keydown", onKeyAll, { capture: true }),
+    env.listen(doc, "wheel", onStepWheel, { capture: true, passive: false }),
   ];
   return () => {
     for (const off of offs) off();
@@ -252,5 +428,8 @@ export function setup(env) {
     if (wheelRemove) { wheelRemove(); wheelRemove = null; }
     activeLasso?.cancel();
     activeLasso = null;
+    dropCache = () => {};
+    stepSession = null;
+    for (const k of Object.keys(keySession)) delete keySession[k];
   };
 }
