@@ -1,4 +1,5 @@
 import { nonce, selectionUnits } from "./elements.js";
+import { classifyLink } from "./link-tools.js";
 import { commonBounds } from "./scene.js";
 
 // Excalidraw library files (.excalidrawlib): build items from a selection, write and read the file, and place an
@@ -18,16 +19,18 @@ const nameOf = (elements) => {
 
 // Deep copy of a list of elements with fresh ids. References that leave the list are dropped; groups get fresh ids.
 export function cloneElements(elements, { newId = randomId, now = Date.now() } = {}) {
-  const idMap = new Map(elements.map((el) => [el.id, String(newId())]));
+  const fresh = elements.map(() => String(newId()));
+  const idMap = new Map();
+  elements.forEach((el, i) => { if (!idMap.has(el.id)) idMap.set(el.id, fresh[i]); });
   const groupMap = new Map();
   const mapGroup = (g) => {
     if (!groupMap.has(g)) groupMap.set(g, String(newId()));
     return groupMap.get(g);
   };
   const binding = (b) => (b && idMap.has(b.elementId) ? { ...b, elementId: idMap.get(b.elementId) } : null);
-  return elements.map((el) => {
+  return elements.map((el, i) => {
     const copy = JSON.parse(JSON.stringify(el));
-    copy.id = idMap.get(el.id);
+    copy.id = fresh[i];
     copy.frameId = null;
     copy.isDeleted = false;
     copy.locked = false;
@@ -68,7 +71,18 @@ export function libraryFile(items, { source = "plexus" } = {}) {
   return JSON.stringify({ type: LIBRARY_TYPE, version: 2, source: String(source), libraryItems: items });
 }
 
-const validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite(el.x) && finite(el.y);
+const validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite(el.x) && finite(el.y)
+  && (el.width === undefined || finite(el.width)) && (el.height === undefined || finite(el.height));
+
+const SAFE_LINK = new Set(["page", "block", "url"]);
+
+// Own "__proto__" keys (JSON.parse keeps them) are not copied; an unsafe link is cleared.
+function sanitizeElement(el) {
+  const out = {};
+  for (const key of Object.keys(el)) if (key !== "__proto__") out[key] = el[key];
+  if (out.link != null && !SAFE_LINK.has(classifyLink(out.link)?.kind)) out.link = null;
+  return out;
+}
 
 // { items, error }. Accepts version 2 (`libraryItems`) and version 1 (`library`, a list of element lists).
 export function parseLibraryFile(text, { newId = randomId, now = Date.now() } = {}) {
@@ -86,7 +100,7 @@ export function parseLibraryFile(text, { newId = randomId, now = Date.now() } = 
   for (const entry of raw) {
     const list = Array.isArray(entry) ? entry : Array.isArray(entry?.elements) ? entry.elements : null;
     if (!list) continue;
-    const elements = list.filter(validElement);
+    const elements = list.filter(validElement).map(sanitizeElement);
     if (!elements.length) continue;
     let id = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
     if (seen.has(id)) id = String(newId());

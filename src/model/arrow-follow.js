@@ -76,6 +76,12 @@ export function followBound(before, after) {
     const old = prev.get(el.id);
     if (old && old !== el && old.version !== el.version) continue;
 
+    if (sId && eId && sd?.pure && ed?.pure && Math.abs(sd.dx - ed.dx) < TOL && Math.abs(sd.dy - ed.dy) < TOL) {
+      patches.set(el.id, translate(el, sd.dx, sd.dy));
+      for (const t of labels.get(el.id) ?? []) patches.set(t.id, translate(t, sd.dx, sd.dy));
+      continue;
+    }
+
     const patch = reaimArrow(el, byId, { multi: true }) ?? (el.elbowed ? null : reroute(el, byId, prev, sId, eId));
     if (patch) {
       const arrow = bump(el, patch);
@@ -84,17 +90,7 @@ export function followBound(before, after) {
         const pos = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num(t.width), num(t.height));
         if (Number.isFinite(pos.x) && Number.isFinite(pos.y)) patches.set(t.id, bump(t, pos));
       }
-      continue;
     }
-
-    const ends = [];
-    if (sId) ends.push(sd);
-    if (eId) ends.push(ed);
-    const first = ends[0];
-    if (!first || !first.pure) continue;
-    if (!ends.every((d) => d && d.pure && Math.abs(d.dx - first.dx) < TOL && Math.abs(d.dy - first.dy) < TOL)) continue;
-    patches.set(el.id, translate(el, first.dx, first.dy));
-    for (const t of labels.get(el.id) ?? []) patches.set(t.id, translate(t, first.dx, first.dy));
   }
   if (!patches.size) return after;
   return after.map((el) => (el && patches.has(el.id) ? patches.get(el.id) : el));

@@ -14,7 +14,7 @@ const lastName = new Map();
 const states = new WeakMap();
 const stateFor = (env) => {
   let st = states.get(env);
-  if (!st) { st = { stash: null, current: null, previous: null }; states.set(env, st); }
+  if (!st) { st = { stash: null, stashUid: null, current: null, previous: null }; states.set(env, st); }
   return st;
 };
 
@@ -27,8 +27,9 @@ export function setup(env) {
     let editor = null;
     try { editor = env.editor(); } catch { /* no editor */ }
     if (!editor?.app || editor.app.state?.activeTool?.type === "freedraw") return;
-    env.setAppState(editor, st.stash);
+    if (!st.stashUid || editor.drawingUid === st.stashUid) env.setAppState(editor, st.stash);
     st.stash = null;
+    st.stashUid = null;
     st.current = null;
   };
   const onEvent = () => {
@@ -54,8 +55,10 @@ export function commands(env, deps = {}) {
   const items = () => allPens(custom).map((p) => ({ id: p.id, label: p.label }));
 
   const use = (editor, preset) => {
-    const stash = st.stash ?? takeStash(editor.app?.state);
+    const same = st.stash && (!st.stashUid || st.stashUid === editor.drawingUid);
+    const stash = same ? st.stash : takeStash(editor.app?.state);
     if (!env.setAppState(editor, appStatePatch(preset, stash))) return env.toast("Could not change the pen");
+    if (!same) st.stashUid = editor.drawingUid ?? null;
     st.stash = stash;
     try { editor.app?.setActiveTool?.({ type: "freedraw" }); } catch { /* the style is set; the tool stays */ }
     if (st.current && st.current !== preset.id) st.previous = st.current;

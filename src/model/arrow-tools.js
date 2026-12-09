@@ -9,5 +9,6 @@ export function reverseArrow(el) {
     endBinding: el.startBinding ?? null,
     startArrowhead: el.endArrowhead ?? null,
     endArrowhead: el.startArrowhead ?? null,
+    ...(el.elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
   };
 }

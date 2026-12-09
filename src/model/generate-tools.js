@@ -567,7 +567,7 @@ export function parseExpression(src) {
 export function integerTicks(lo, hi, max = 12) {
   const a = Math.ceil(lo - 1e-9);
   const b = Math.floor(hi + 1e-9);
-  if (!(b >= a)) return [];
+  if (!(b >= a) || Math.abs(a) > 1e9 || Math.abs(b) > 1e9) return [];
   const count = (st) => Math.floor(b / st) - Math.ceil(a / st) + 1;
   let step = 1;
   search: for (let mag = 1; mag <= 1e9; mag *= 10) {
@@ -577,7 +577,9 @@ export function integerTicks(lo, hi, max = 12) {
     }
   }
   const out = [];
-  for (let v = Math.ceil(a / step) * step; v <= b; v += step) if (v !== 0) out.push(v);
+  const last = Math.floor(b / step);
+  if (last - Math.ceil(a / step) + 1 > max * 2) return out;
+  for (let k = Math.ceil(a / step); k <= last; k++) if (k !== 0) out.push(k * step);
   return out;
 }
 
@@ -587,6 +589,7 @@ export function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28,
   const fn = parseExpression(expression);
   if (![xFrom, xTo, xScale, yScale, samples].every(isNum)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
+  if (Math.abs(xFrom) > 1e9 || Math.abs(xTo) > 1e9) throw new GenError("x values must be between -1,000,000,000 and 1,000,000,000");
   const xs = clamp(xScale, 1, 1000);
   const ys = clamp(yScale, 1, 1000);
   const n = clamp(Math.trunc(samples), 20, 1000);
