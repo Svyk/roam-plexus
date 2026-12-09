@@ -7,7 +7,14 @@ export function themeToApply({ enabled, hostDark, currentTheme }) {
   return currentTheme === want ? null : want;
 }
 
-export function applyCanvasPrefs(app, { themeFollow, hostDark, fitOnOpen } = {}) {
+// Excalidraw's own option object for a fit that stops at maxZoom (a factor, 1 = 100%). No cap when maxZoom is not a number.
+export function fitOptions(maxZoom) {
+  const opts = { fitToContent: true, animate: false };
+  if (Number.isFinite(maxZoom) && maxZoom > 0) opts.maxZoom = maxZoom;
+  return opts;
+}
+
+export function applyCanvasPrefs(app, { themeFollow, hostDark, fitOnOpen, fitZoomMax } = {}) {
   const applied = { theme: null, fit: false };
   if (!app) return applied;
   const theme = themeToApply({ enabled: !!themeFollow, hostDark: !!hostDark, currentTheme: app.state?.theme });
@@ -16,17 +23,18 @@ export function applyCanvasPrefs(app, { themeFollow, hostDark, fitOnOpen } = {})
     applied.theme = theme;
   }
   if (fitOnOpen && typeof app.scrollToContent === "function") {
-    app.scrollToContent(undefined, { fitToContent: true, animate: false });
+    app.scrollToContent(undefined, fitOptions(fitZoomMax));
     applied.fit = true;
   }
   return applied;
 }
 
-// Fits every element in view without animation. False when the editor has no scrollToContent or it throws.
-export function fitToContent(app) {
+// Fits every element in view without animation, stopping at maxZoom when given.
+// False when the editor has no scrollToContent or it throws.
+export function fitToContent(app, { maxZoom } = {}) {
   if (!app || typeof app.scrollToContent !== "function") return false;
   try {
-    app.scrollToContent(undefined, { fitToContent: true, animate: false });
+    app.scrollToContent(undefined, fitOptions(maxZoom));
     return true;
   } catch (error) {
     console.warn("[plexus] fit to content failed", error);

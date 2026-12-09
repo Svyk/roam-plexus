@@ -1,0 +1,101 @@
+/* Settings dialog, second pass: one open section at a time, help under each label, a dot on changed rows, a reset line per section. */
+dialog.plexus-portal.plexus-settings.plexus-settings {
+  width: 560px;
+  max-width: min(560px, calc(100vw - 32px));
+}
+
+.plexus-settings .plexus-settings-sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.plexus-settings .plexus-settings-sechead:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section::before {
+  content: "\25B8";
+  display: inline-block;
+  width: 12px;
+  margin-right: 4px;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section[aria-expanded="true"]::before {
+  content: "\25BE";
+}
+
+.plexus-settings .plexus-settings-section:focus-visible,
+.plexus-settings .plexus-settings-reset:focus-visible,
+.plexus-settings .plexus-settings-actions .plexus-toolbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-settings .plexus-settings-reset {
+  padding: 0 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--plexus-accent, #1971c2);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.plexus-settings .plexus-settings-reset:hover {
+  text-decoration: underline;
+}
+
+.plexus-settings .plexus-settings-confirm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 4px;
+}
+
+.plexus-settings .plexus-settings-confirm-text {
+  flex: 1 1 auto;
+}
+
+.plexus-settings .plexus-settings-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.plexus-settings .plexus-settings-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--plexus-accent, #1971c2);
+}
+
+:root.bp3-dark .plexus-settings .plexus-settings-confirm {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root.bp3-dark .plexus-settings .plexus-settings-reset,
+:root.bp3-dark .plexus-settings .plexus-settings-dot {
+  --plexus-accent: #74c0fc;
+}

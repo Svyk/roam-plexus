@@ -1,13 +1,16 @@
 // Canvas preferences pack: double-click text switch, canvas right-click menu switch, reversed wheel zoom, zoom limits,
-// refit on resize and a toolbar tint taken from the scene background. It writes no scene elements and makes no undo steps.
+// refit on resize, a fit zoom limit, a canvas theme that follows Roam while a drawing is open, and a toolbar tint taken from the scene background. It writes no scene elements and makes no undo steps.
 // setup(env) installs five capture listeners on the document (dblclick, contextmenu, wheel, pointerup, keydown). Each one
 // returns after a single cheap test (event target, key or modifier) unless its setting is switched on. Settings are read
 // through a 250 ms cache, so a busy wheel never rebuilds the whole settings object.
+// While a drawing is open, one MutationObserver watches the class attribute of body and html (no subtree), and only the
+// theme follow setting acts on it. It is disconnected when the drawing closes.
 // The commands change a setting through env.setSetting when the host offers it. Without it the value lives until Roam reloads.
-import { clampZoomPatch, invertedWheelPatch, limitsAreNative, shouldRefit, tintModeOf, tintVars, viewOf, TINT_VARS } from "../model/canvas-prefs-tools.js";
+import { clampZoomPatch, fitZoomFactor, invertedWheelPatch, limitsAreNative, shouldRefit, themeFlip, tintModeOf, tintVars, viewOf, TINT_VARS } from "../model/canvas-prefs-tools.js";
 import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { fitToContent } from "../host/canvas-prefs.js";
+import { isHostDark, resetThemeMemo } from "../host/theme.js";
 
 export const id = "canvasprefs";
 export const group = "Canvas";
@@ -42,6 +45,9 @@ function readPrefs(env) {
     zoomMin: Number(pick("zoomMin", s.zoomMin ?? 10)),
     zoomMax: Number(pick("zoomMax", s.zoomMax ?? 3000)),
     dynamicStyle: tintModeOf(pick("dynamicStyle", s.dynamicStyle ?? "none")),
+    themeFollow: flag(s.themeFollow, true),
+    fitOnOpen: s.fitOnOpen === true || s.fitOnOpen === "true",
+    fitZoomMax: fitZoomFactor(s.fitZoomMax ?? 100),
   };
 }
 
@@ -153,6 +159,7 @@ export function setup(env) {
   let tint = null;
   let tintTimer = null;
   let session = null;
+  let themeWatch = null;
   const timers = new Set();
   const later = (fn, ms) => {
     const set = typeof win.setTimeout === "function" ? win.setTimeout.bind(win) : globalThis.setTimeout;
@@ -278,6 +285,44 @@ export function setup(env) {
     session = null;
   };
 
+  const closeThemeWatch = () => {
+    if (!themeWatch) return;
+    try { themeWatch.mo?.disconnect?.(); } catch { /* already gone */ }
+    cancel(themeWatch.timer);
+    themeWatch = null;
+  };
+  const classSig = () => `${env.doc?.documentElement?.className ?? ""}|${env.doc?.body?.className ?? ""}`;
+  const onHostClass = (mine) => {
+    if (themeWatch !== mine) return;
+    const sig = classSig();
+    if (sig === mine.sig) return;
+    mine.sig = sig;
+    cancel(mine.timer);
+    mine.timer = later(() => {
+      mine.timer = null;
+      if (themeWatch !== mine) return;
+      resetThemeMemo();
+      const nowDark = isHostDark(env.doc);
+      const lastDark = mine.dark;
+      mine.dark = nowDark;
+      const cur = env.editor();
+      if (!cur || cur.app !== mine.ed.app) return;
+      const want = themeFlip({ enabled: prefs().themeFollow, lastDark, nowDark, appTheme: cur.app.state?.theme });
+      if (want) env.setAppState(cur, { theme: want });
+    }, CLAMP_MS);
+  };
+  const openThemeWatch = (ed) => {
+    closeThemeWatch();
+    const MO = win.MutationObserver;
+    if (typeof MO !== "function") return;
+    const mine = { ed, mo: null, sig: classSig(), dark: isHostDark(env.doc), timer: null };
+    try {
+      mine.mo = new MO(() => onHostClass(mine));
+      for (const node of [env.doc?.documentElement, env.doc?.body]) if (node) mine.mo.observe(node, { attributes: true, attributeFilter: ["class"] });
+    } catch (error) { console.warn("[plexus] theme observer failed", error); mine.mo = null; }
+    themeWatch = mine;
+  };
+
   const onResize = (mine) => {
     if (session !== mine) return;
     if (mine.first) { mine.first = false; return; }
@@ -289,7 +334,7 @@ export function setup(env) {
       const cur = env.editor();
       if (!cur || cur.app !== mine.ed.app) return;
       if (!shouldRefit({ enabled: prefs().fitOnResize, base: mine.base, state: cur.app.state })) return;
-      if (!fitToContent(cur.app)) return;
+      if (!fitToContent(cur.app, { maxZoom: prefs().fitZoomMax })) return;
       mine.base = null;
       cancel(mine.baseTimer);
       mine.baseTimer = later(() => {
@@ -314,10 +359,12 @@ export function setup(env) {
       } catch (error) { console.warn("[plexus] resize observer failed", error); mine.ro = null; }
     }
     const p = prefs();
+    if (p.fitOnOpen && env.live(ed.app).length) fitToContent(ed.app, { maxZoom: p.fitZoomMax });
     if (!limitsAreNative(p.zoomMin, p.zoomMax)) scheduleClamp();
     if (p.dynamicStyle !== "none") scheduleTint();
+    openThemeWatch(ed);
   };
-  const onClose = () => { closeSession(); clearTint(); cancel(clampTimer); cancel(tintTimer); };
+  const onClose = () => { closeSession(); closeThemeWatch(); clearTint(); cancel(clampTimer); cancel(tintTimer); };
 
   const offs = [
     env.listen(env.doc, "dblclick", onDblClick, { capture: true }),
@@ -332,6 +379,7 @@ export function setup(env) {
   return () => {
     for (const off of offs) off();
     closeSession();
+    closeThemeWatch();
     clearTint();
     for (const handle of [...timers]) clear(handle);
     timers.clear();

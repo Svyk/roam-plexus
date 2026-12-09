@@ -109,3 +109,12 @@ export function parseStored(text) {
 }
 
 export const serialize = (list) => JSON.stringify((Array.isArray(list) ? list : []).slice(-MAX_CUSTOM));
+
+export const PEN_OPEN_MODES = Object.freeze(["never", "touch", "always"]);
+
+// Whether a drawing should open with pen mode on. `touch` means the device reports a coarse pointer or a pen.
+export function wantsPenOnOpen(mode, { coarse = false, pen = false } = {}) {
+  if (mode === "always") return true;
+  if (mode === "touch") return !!coarse || !!pen;
+  return false;
+}

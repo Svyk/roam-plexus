@@ -121,7 +121,7 @@ test("Esc (cancel event) and the Close button commit and close; no write when no
   assert.equal(a.changed(), 0);
   const b = setup();
   field(b.dlg, "dark-crops").checked = false;
-  flat(b.dlg).find((n) => n.tag === "button").fire("click", { stopPropagation() {} });
+  flat(b.dlg).find((n) => n.tag === "button" && n.textContent === "Close").fire("click", { stopPropagation() {} });
   await tick();
   assert.deepEqual(b.writes, [["dark-crops", false]]);
 });
@@ -158,7 +158,7 @@ test("an out-of-range number is rewritten on screen to the stored clamped value"
 
 test("show backlinks checkbox defaults on and saves a boolean; every setting has one control", async () => {
   const { dlg, writes } = setup();
-  assert.equal(inputs(dlg).length, 51);
+  assert.equal(inputs(dlg).length, 57);
   const box = field(dlg, "show-backlinks");
   assert.equal(box.checked, true);
   box.checked = false; box.fire("change");
@@ -363,9 +363,9 @@ test("the filter also finds shortcuts and help lines", () => {
   assert.equal(kbdRows.filter((r) => !r.hidden).length, 1);
 });
 
-test("help lines show only where a label is not enough", () => {
+test("every setting row has one help line of at most 80 characters", () => {
   const { dlg } = setup();
   const helps = flat(dlg).filter((n) => n.className === "plexus-settings-help").map((n) => n.textContent);
-  assert.ok(helps.length >= 4 && helps.length <= 8);
-  assert.ok(helps.every((t) => t.length <= 60));
+  assert.equal(helps.length, 56);
+  assert.ok(helps.every((t) => t && t.length <= 80), helps.filter((t) => !t || t.length > 80).join("|"));
 });

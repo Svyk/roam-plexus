@@ -37,7 +37,9 @@ test("canvas preference settings: ids, defaults and normalisation", () => {
     [false, false, true, true, "50", "800", "grey", "long"],
   );
   assert.deepEqual([stored.embedWrap, stored.embedLimit, stored.embedStripQuote, stored.linkCtrlClick, stored.linkDblClick, stored.linkLongPress, stored.linkTarget], ["80", "500", true, false, false, false, "sidebar"]);
-  assert.deepEqual([stored.thumbRename, stored.openMode, stored.pasteMultiline, stored.autoShape, stored.selectionBar, stored.toolbarPins], ["never", "zen", "each", true, false, '["a","b"]']);
+  assert.deepEqual([stored.thumbRename, stored.openMode, stored.pasteMultiline, stored.autoShape, stored.selectionBar, stored.toolbarPins], ["never", "zen", "lines", true, false, '["a","b"]']);
+  assert.equal(readSettings(fakeApi({ "paste-multiline": "lines" })).pasteMultiline, "lines");
+  assert.equal(readSettings(fakeApi({ "paste-multiline": "one" })).pasteMultiline, "one");
   const bad = readSettings(fakeApi({
     "zoom-min": "1", "zoom-max": "999999", "dynamic-style": "zzz", "laser-length": 5, "embed-wrap": "-3", "embed-limit": "abc", "link-target": "x",
     "thumb-rename": "", "open-mode": null, "paste-multiline": "many", "toolbar-pins": "{not json", "dblclick-text": "weird",

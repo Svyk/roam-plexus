@@ -289,7 +289,7 @@ test("SET-35 fit on resize: refits after the debounce, only while the view is wh
   assert.equal(s.timers[0].ms, 150);
   s.flush();
   assert.equal(s.fits.length, 1);
-  assert.deepEqual(s.fits[0], [undefined, { fitToContent: true, animate: false }]);
+  assert.deepEqual(s.fits[0], [undefined, { fitToContent: true, animate: false, maxZoom: 1 }]);
   ro.cb();
   s.flush();
   assert.equal(s.fits.length, 2, "after a fit the new camera is the baseline");

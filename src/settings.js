@@ -59,6 +59,14 @@ export const SETTING_IDS = Object.freeze({
   autoShape: "auto-shape",
   selectionBar: "selection-bar",
   toolbarPins: "toolbar-pins",
+  fitZoomMax: "fit-zoom-max",
+  penOnOpen: "pen-on-open",
+  offerFrameworks: "offer-frameworks",
+  canvasFind: "canvas-find",
+  zoomStep: "zoom-step",
+  gestureKeys: "gesture-keys",
+  pasteUrl: "paste-url",
+  markerFrames: "marker-frames",
 });
 
 const DEFAULTS = Object.freeze({
@@ -120,6 +128,14 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.autoShape]: false,
   [SETTING_IDS.selectionBar]: true,
   [SETTING_IDS.toolbarPins]: "[]",
+  [SETTING_IDS.fitZoomMax]: "100",
+  [SETTING_IDS.penOnOpen]: "never",
+  [SETTING_IDS.offerFrameworks]: true,
+  [SETTING_IDS.canvasFind]: true,
+  [SETTING_IDS.zoomStep]: "",
+  [SETTING_IDS.gestureKeys]: "{}",
+  [SETTING_IDS.pasteUrl]: "ask",
+  [SETTING_IDS.markerFrames]: true,
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -136,7 +152,9 @@ export const LASER_LENGTHS = Object.freeze(["short", "medium", "long"]);
 export const LINK_TARGETS = Object.freeze(["main", "sidebar"]);
 export const THUMB_RENAMES = Object.freeze(["always", "ask", "never"]);
 export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
-export const PASTE_MULTILINES = Object.freeze(["ask", "one", "each"]);
+export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
+export const PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
+export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
 export const HOTKEYS = Object.freeze([
@@ -228,7 +246,13 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.thumbRename, name: "Renaming a thumbnail frame", description: "always: the thumbnail follows the new name. ask: prompt first. never: keep the old thumbnail.", action: { type: "select", items: ["always", "ask", "never"] } },
       { id: SETTING_IDS.laserLength, name: "Laser trail length", description: "How long the presenter laser trail is.", action: { type: "select", items: ["short", "medium", "long"] } },
       { id: SETTING_IDS.openMode, name: "Open drawings in", description: "edit: normal. view: read-only. zen: no toolbar.", action: { type: "select", items: ["edit", "view", "zen"] } },
-      { id: SETTING_IDS.pasteMultiline, name: "Paste several lines", description: "ask: choose each time. one: one text. each: one text per line.", action: { type: "select", items: ["ask", "one", "each"] } },
+      { id: SETTING_IDS.pasteMultiline, name: "Paste several lines", description: "ask: choose each time. one: one text. lines: each line its own text.", action: { type: "select", items: ["ask", "one", "lines"] } },
+      { id: SETTING_IDS.fitZoomMax, name: "Fit zoom limit (%)", description: "Highest zoom when a drawing is fitted to its contents, 10 to 3000.", action: { type: "input", placeholder: "100" } },
+      { id: SETTING_IDS.penOnOpen, name: "Pen mode on open", description: "never: leave it off. touch: on when the device has a pen or touch screen. always: on for every drawing.", action: { type: "select", items: ["never", "touch", "always"] } },
+      { id: SETTING_IDS.offerFrameworks, name: "Offer frameworks on blank drawings", description: "A new empty drawing offers a starting layout.", action: { type: "switch" } },
+      { id: SETTING_IDS.canvasFind, name: "Cmd/Ctrl+F searches the canvas", description: "Off leaves the key to Roam and the browser.", action: { type: "switch" } },
+      { id: SETTING_IDS.zoomStep, name: "Wheel zoom step (%)", description: "How much one wheel notch zooms. Blank keeps the native step.", action: { type: "input", placeholder: "" } },
+      { id: SETTING_IDS.pasteUrl, name: "Pasted web addresses", description: "ask: choose each time. card: a link card. text: plain text.", action: { type: "select", items: ["ask", "card", "text"] } },
       { id: SETTING_IDS.autoShape, name: "Turn rough shapes into clean ones", description: "A freehand shape is redrawn as a clean one when you lift the pen.", action: { type: "switch" } },
       { id: SETTING_IDS.debug, name: "Debug logging", description: "Log Plexus diagnostics to the console.", action: { type: "switch" } },
       { id: SETTING_IDS.cardAltArrows, name: "Card Alt+arrows", description: "Selects the nearest card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
@@ -250,6 +274,22 @@ const clampNumber = (value, fallback, min, max) => {
 };
 
 const oneOf = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+
+// Wheel step in percent: blank keeps the native step, otherwise 1 to 50.
+export const zoomStepOf = (value) => {
+  if (value == null || (typeof value === "string" && value.trim() === "")) return "";
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? String(Math.round(Math.min(50, Math.max(1, n)))) : "";
+};
+
+export const gestureKeysOf = (value) => {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? JSON.stringify(parsed) : "{}";
+  } catch {
+    return "{}";
+  }
+};
 
 const on = (value) => value !== false && value !== "false";
 const onlyTrue = (value) => value === true || value === "true";
@@ -348,10 +388,18 @@ export function readSettings(extensionAPI) {
     linkTarget: oneOf(get(SETTING_IDS.linkTarget), LINK_TARGETS, "main"),
     thumbRename: oneOf(get(SETTING_IDS.thumbRename), THUMB_RENAMES, "always"),
     openMode: oneOf(get(SETTING_IDS.openMode), OPEN_MODES, "edit"),
-    pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),
+    pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline) === "each" ? "lines" : get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),
     autoShape: onlyTrue(get(SETTING_IDS.autoShape)),
     selectionBar: on(get(SETTING_IDS.selectionBar)),
     toolbarPins: toolbarPinsOf(get(SETTING_IDS.toolbarPins)),
+    fitZoomMax: String(clampNumber(get(SETTING_IDS.fitZoomMax), 100, 10, 3000)),
+    penOnOpen: oneOf(get(SETTING_IDS.penOnOpen), PEN_ON_OPEN, "never"),
+    offerFrameworks: on(get(SETTING_IDS.offerFrameworks)),
+    canvasFind: on(get(SETTING_IDS.canvasFind)),
+    zoomStep: zoomStepOf(get(SETTING_IDS.zoomStep)),
+    gestureKeys: gestureKeysOf(get(SETTING_IDS.gestureKeys)),
+    pasteUrl: oneOf(get(SETTING_IDS.pasteUrl), PASTE_URLS, "ask"),
+    markerFrames: on(get(SETTING_IDS.markerFrames)),
   };
 }
 

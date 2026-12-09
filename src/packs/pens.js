@@ -2,7 +2,7 @@
 // Same contract as arrows.js. Pure logic lives in model/pen-tools.js. Custom presets live in memory and in localStorage.
 import { bump, replaceById } from "../model/elements.js";
 import {
-  STORAGE_KEY, allPens, appStatePatch, clashesBuiltin, findPen, mergeCustom, parseStored, presetFromState, removeCustom, serialize, strokePatch, takeStash,
+  STORAGE_KEY, allPens, appStatePatch, clashesBuiltin, findPen, mergeCustom, parseStored, presetFromState, removeCustom, serialize, strokePatch, takeStash, wantsPenOnOpen,
 } from "../model/pen-tools.js";
 
 export const id = "pens";
@@ -37,7 +37,23 @@ export function setup(env) {
     const t = later(() => { timers.delete(t); try { check(); } catch (error) { console.warn("[plexus] pens restore failed", error); } });
     timers.add(t);
   };
-  const removers = [env.listen(env.doc, "pointerup", onEvent, { capture: true }), env.listen(env.doc, "keyup", onEvent, { capture: true })];
+  // "Pen mode on open": once per open, through appState only. Nothing is written to the drawing.
+  const onOpen = (ed) => {
+    const mode = String(env.settings?.().penOnOpen ?? "never");
+    if (mode === "never") return;
+    const win = env.win;
+    const media = (q) => { try { return !!win?.matchMedia?.(q)?.matches; } catch { return false; } };
+    const coarse = media("(pointer: coarse)") || media("(any-pointer: coarse)");
+    const pen = Number(win?.navigator?.maxTouchPoints) > 0;
+    if (!wantsPenOnOpen(mode, { coarse, pen })) return;
+    if (ed.app?.state?.penMode) return;
+    env.setAppState(ed, { penMode: true });
+  };
+  const removers = [
+    env.listen(env.doc, "pointerup", onEvent, { capture: true }),
+    env.listen(env.doc, "keyup", onEvent, { capture: true }),
+    env.onEditorOpen?.(onOpen),
+  ].filter((r) => typeof r === "function");
   return () => {
     for (const r of removers) r();
     for (const t of timers) (env.win?.clearTimeout ?? clearTimeout)(t);

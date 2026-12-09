@@ -130,3 +130,14 @@ export function tintVars(background, mode, { dark = false } = {}) {
 }
 
 export const tintModeOf = (value) => (TINT_MODES.includes(value) ? value : "none");
+
+// Highest zoom for a fit, as a factor, from the "Fit zoom limit (%)" setting. Anything unusable means 100%.
+export const fitZoomFactor = (value) => clamp(Math.round(num(value, 100)), 10, 3000) / 100;
+
+// The canvas theme to switch to after Roam's theme changed while a drawing is open, or null for "leave it".
+// Only a real flip of the host counts, so a theme the person picked inside the canvas stays until Roam flips again.
+export function themeFlip({ enabled, lastDark, nowDark, appTheme }) {
+  if (!enabled || !!lastDark === !!nowDark) return null;
+  const want = nowDark ? "dark" : "light";
+  return appTheme === want ? null : want;
+}
