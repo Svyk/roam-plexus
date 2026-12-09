@@ -1,6 +1,7 @@
 import { openFormPrompt } from "../view/form-prompt.js";
 import { expandSelection } from "../model/elements.js";
 import { healRefs } from "../model/ref-heal.js";
+import { followBound } from "../model/arrow-follow.js";
 import { viewportToScene } from "../model/scene.js";
 
 // The only door a pack command has to the host. Everything is injected, so tests run it with fakes.
@@ -42,11 +43,16 @@ export function createPackEnv({
     if (els.length < min) { toast(message); return null; }
     return els;
   };
-  const healed = (next) => (typeof next === "function" ? (current) => healRefs(next(current)) : healRefs(next));
+  const healed = (ed, next) => {
+    if (typeof next === "function") return (current) => healRefs(followBound(current, next(current)));
+    let before = null;
+    try { before = all(ed.app); } catch { /* no before scene: skip the follow pass */ }
+    return healRefs(before ? followBound(before, next) : next);
+  };
   const apply = (ed, label, next, { select, appState } = {}) => {
     try {
       const state = select ? { ...appState, selectedElementIds: Object.fromEntries(select.map((id) => [id, true])), selectedGroupIds: {} } : appState;
-      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(next), ...(state ? { appState: state } : {}) });
+      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(ed, next), ...(state ? { appState: state } : {}) });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
       toast("Could not change the drawing", { kind: "error" });

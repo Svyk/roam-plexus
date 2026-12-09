@@ -16060,6 +16060,576 @@ function healRefs(elements) {
   return out ?? elements;
 }
 
+// src/model/connector-tools.js
+var BINDING_GAP = 4;
+var TIDY_GAP = 8;
+var EPS = 1e-6;
+var num4 = (v) => Number.isFinite(v) ? v : 0;
+var fin2 = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
+var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
+var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
+var area = (el) => Math.abs(num4(el.width) * num4(el.height));
+function representative(unit2) {
+  let best = null;
+  for (const el of unit2?.elements ?? []) {
+    if (!isConnectable(el) || el.locked) continue;
+    if (!best || area(el) > area(best)) best = el;
+  }
+  return best;
+}
+function outlinePoint(el, toward, gap = 0) {
+  if (!el || !fin2(toward)) return null;
+  const c = centerOf(el);
+  const angle = num4(el.angle);
+  const t = angle ? rotatePoint(toward, c, -angle) : toward;
+  let dx = t[0] - c[0];
+  let dy = t[1] - c[1];
+  const len = Math.hypot(dx, dy);
+  if (len < EPS) {
+    dx = 1;
+    dy = 0;
+  } else {
+    dx /= len;
+    dy /= len;
+  }
+  const a = Math.abs(num4(el.width)) / 2;
+  const b = Math.abs(num4(el.height)) / 2;
+  let reach;
+  if (a < EPS || b < EPS) reach = 0;
+  else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
+  else if (el.type === "diamond") reach = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
+  else reach = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
+  if (!Number.isFinite(reach)) return null;
+  const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
+  const out = angle ? rotatePoint(local, c, angle) : local;
+  return fin2(out) ? out : null;
+}
+var SIDES = [
+  { side: "right", normal: [1, 0], fixed: [1, 0.5] },
+  { side: "bottom", normal: [0, 1], fixed: [0.5, 1] },
+  { side: "left", normal: [-1, 0], fixed: [0, 0.5] },
+  { side: "top", normal: [0, -1], fixed: [0.5, 0] }
+];
+var worldNormal = (el, normal) => {
+  const angle = num4(el.angle);
+  return angle ? rotatePoint(normal, [0, 0], angle) : normal;
+};
+function sidePoint(el, dir, gap = 0) {
+  let best = null;
+  for (const s of SIDES) {
+    const n = worldNormal(el, s.normal);
+    const score = n[0] * dir[0] + n[1] * dir[1];
+    if (!best || score > best.score) best = { ...s, n, score };
+  }
+  const c = centerOf(el);
+  const local = [num4(el.x) + best.fixed[0] * num4(el.width), num4(el.y) + best.fixed[1] * num4(el.height)];
+  const onEdge = num4(el.angle) ? rotatePoint(local, c, num4(el.angle)) : local;
+  return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
+}
+var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
+function fixedPointOf(el, point) {
+  const c = centerOf(el);
+  const p = num4(el.angle) ? rotatePoint(point, c, -num4(el.angle)) : point;
+  const w = Math.abs(num4(el.width)) || 1;
+  const h = Math.abs(num4(el.height)) || 1;
+  const clamp6 = (v) => Math.min(1, Math.max(0, v));
+  return [clamp6((p[0] - num4(el.x)) / w), clamp6((p[1] - num4(el.y)) / h)];
+}
+function headingAtPoint(el, point) {
+  const [fx, fy] = fixedPointOf(el, point);
+  const edges = [[fx, [-1, 0]], [1 - fx, [1, 0]], [fy, [0, -1]], [1 - fy, [0, 1]]];
+  edges.sort((p, q) => p[0] - q[0]);
+  return axisOf(worldNormal(el, edges[0][1]));
+}
+function orthogonalRoute(p0, ax0, p1, ax1) {
+  let pts;
+  if (ax0 === ax1) {
+    if (ax0 === "h") {
+      if (Math.abs(p0[1] - p1[1]) < 0.5) pts = [p0, [p1[0], p0[1]]];
+      else {
+        const mx = (p0[0] + p1[0]) / 2;
+        pts = [p0, [mx, p0[1]], [mx, p1[1]], p1];
+      }
+    } else if (Math.abs(p0[0] - p1[0]) < 0.5) pts = [p0, [p0[0], p1[1]]];
+    else {
+      const my = (p0[1] + p1[1]) / 2;
+      pts = [p0, [p0[0], my], [p1[0], my], p1];
+    }
+  } else {
+    pts = ax0 === "h" ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
+  }
+  const out = [];
+  for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > 0.01) out.push([p[0], p[1]]);
+  if (out.length < 2) out.push([p1[0], p1[1]]);
+  return out;
+}
+function styleOf(el) {
+  return {
+    strokeColor: el?.strokeColor || "#1e1e1e",
+    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num4(el?.strokeWidth) || 1),
+    strokeStyle: el?.strokeStyle || "solid",
+    roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
+    opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
+  };
+}
+var withBound = (el, arrowId) => [...el.boundElements ?? [], { id: arrowId, type: "arrow" }];
+function headsFor(mode) {
+  if (mode === "both") return { startArrowhead: "arrow", endArrowhead: "arrow" };
+  if (mode === "none") return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: "arrow" };
+}
+var ARROW_KINDS = /* @__PURE__ */ new Set(["straight", "curved", "elbow"]);
+function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {}) {
+  if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
+  const ca = centerOf(a);
+  const cb = centerOf(b);
+  if (!fin2(ca) || !fin2(cb)) return null;
+  const k = ARROW_KINDS.has(kind) ? kind : "straight";
+  const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
+  if (k === "elbow") {
+    const dx = cb[0] - ca[0];
+    const dy = cb[1] - ca[1];
+    const dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+    const sa = sidePoint(a, dir, gap);
+    const sb = sidePoint(b, [-dir[0], -dir[1]], gap);
+    if (dist(sa.point, sb.point) < 1) return null;
+    const pts2 = orthogonalRoute(sa.point, axisOf(sa.normal), sb.point, axisOf(sb.normal));
+    return { points: pts2, startBinding: bind(a, sa.fixedPoint), endBinding: bind(b, sb.fixedPoint), elbowed: true, roundness: null };
+  }
+  const p0 = outlinePoint(a, cb, gap);
+  const p1 = outlinePoint(b, ca, gap);
+  if (!p0 || !p1) return null;
+  const len = dist(p0, p1);
+  const forward = (p1[0] - p0[0]) * (cb[0] - ca[0]) + (p1[1] - p0[1]) * (cb[1] - ca[1]);
+  if (len < 1 || forward <= 0) return null;
+  let pts = [p0, p1];
+  if (k === "curved") {
+    const bow = Math.min(60, len * 0.2);
+    const mid = [(p0[0] + p1[0]) / 2 + -(p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow];
+    pts = [p0, mid, p1];
+  }
+  return { points: pts, startBinding: bind(a), endBinding: bind(b), elbowed: false, roundness: k === "curved" ? { type: 2 } : null };
+}
+var elbowFlags = (on) => on ? { elbowed: true, roundness: null, fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : { elbowed: false };
+function buildConnection(a, b, { kind = "straight", heads = "end", gap = BINDING_GAP } = {}, newId) {
+  const geo = connectionGeometry(a, b, { kind, gap });
+  if (!geo) return null;
+  const patch = withAbsPoints({}, geo.points);
+  return newElement("arrow", {
+    ...styleOf(a),
+    ...patch,
+    points: patch.points,
+    startBinding: geo.startBinding,
+    endBinding: geo.endBinding,
+    ...headsFor(heads),
+    ...geo.elbowed ? elbowFlags(true) : { elbowed: false, roundness: geo.roundness },
+    frameId: a.frameId && a.frameId === b.frameId ? a.frameId : null
+  }, { newId });
+}
+function buildConnections(shapes, pairs, opts, newId) {
+  const arrows = [];
+  const bound = /* @__PURE__ */ new Map();
+  let skipped2 = 0;
+  for (const [i, j] of pairs) {
+    const arrow = buildConnection(shapes[i], shapes[j], opts, newId);
+    if (!arrow) {
+      skipped2 += 1;
+      continue;
+    }
+    arrows.push(arrow);
+    for (const s of [shapes[i], shapes[j]]) bound.set(s.id, withBound({ ...s, boundElements: bound.get(s.id) ?? s.boundElements }, arrow.id));
+  }
+  return { arrows, bound, skipped: skipped2 };
+}
+var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
+var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
+function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
+  const rank = new Map((selectionIds2 || []).map((id19, i) => [id19, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id19) => rank.get(id19) ?? Infinity)) })).filter((it) => it.el);
+  const cx = (el) => centerOf(el)[0];
+  const cy = (el) => centerOf(el)[1];
+  if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  else if (order === "y") items.sort((p, q) => cy(p.el) - cy(q.el) || cx(p.el) - cx(q.el));
+  else if (items.some((it) => Number.isFinite(it.at))) items.sort((p, q) => p.at - q.at);
+  else items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
+  return items.map((it) => it.el);
+}
+function connectionPoint(text, groupId, newId) {
+  if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
+  const size = Math.max(2, num4(text.fontSize) / 2 || 10);
+  const lineH = num4(text.fontSize) * (num4(text.lineHeight) || 1.25);
+  const tc = centerOf(text);
+  const raw = [num4(text.x) - 10 - size / 2, num4(text.y) + lineH / 2];
+  const c = num4(text.angle) ? rotatePoint(raw, tc, num4(text.angle)) : raw;
+  if (!fin2(c)) return null;
+  const groupIds = [groupId, ...text.groupIds ?? []];
+  const bullet = newElement("ellipse", {
+    x: c[0] - size / 2,
+    y: c[1] - size / 2,
+    width: size,
+    height: size,
+    strokeColor: text.strokeColor || "#1e1e1e",
+    backgroundColor: text.strokeColor || "#1e1e1e",
+    fillStyle: "solid",
+    strokeWidth: 1,
+    opacity: Number.isFinite(text.opacity) ? text.opacity : 100,
+    groupIds,
+    frameId: text.frameId ?? null
+  }, { newId });
+  return { textPatch: { groupIds }, bullet };
+}
+var stripFixed = (b) => {
+  if (!b) return b ?? null;
+  const { fixedPoint: _f, ...rest } = b;
+  return rest;
+};
+var endpoints = (el) => {
+  const abs = absPoints(el);
+  return abs.length >= 2 && abs.every(fin2) ? abs : null;
+};
+function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
+  if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  const p0 = abs[0];
+  const p1 = abs[abs.length - 1];
+  const isArrow = el.type === "arrow";
+  const sShape = isArrow ? byId.get(el.startBinding?.elementId) : null;
+  const eShape = isArrow ? byId.get(el.endBinding?.elementId) : null;
+  const dominant = Math.abs(p1[0] - p0[0]) >= Math.abs(p1[1] - p0[1]) ? "h" : "v";
+  const ax0 = sShape ? headingAtPoint(sShape, p0) : dominant;
+  const ax1 = eShape ? headingAtPoint(eShape, p1) : dominant;
+  const pts = orthogonalRoute(p0, ax0, p1, ax1);
+  const patch = { ...withAbsPoints(el, pts), roundness: null };
+  if (!isArrow) return patch;
+  const bind = (b, shape, pt2) => b && shape ? { ...b, focus: 0, fixedPoint: fixedPointOf(shape, pt2) } : b ?? null;
+  return { ...patch, ...elbowFlags(true), startBinding: bind(el.startBinding, sShape, p0), endBinding: bind(el.endBinding, eShape, p1) };
+}
+function straightPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  if (abs.length === 2 && !el.elbowed && el.roundness == null) return null;
+  const patch = { ...withAbsPoints(el, [abs[0], abs[abs.length - 1]]), roundness: null };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function curvedPatch(el) {
+  if (!el || el.type !== "arrow" && el.type !== "line") return null;
+  const abs = endpoints(el);
+  if (!abs) return null;
+  let pts = abs;
+  if (abs.length === 2) {
+    const [p0, p1] = abs;
+    const len = dist(p0, p1);
+    if (len < 1) return null;
+    const bow = Math.min(60, len * 0.2);
+    pts = [p0, [(p0[0] + p1[0]) / 2 - (p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow], p1];
+  } else if (el.roundness && !el.elbowed) return null;
+  const patch = { ...withAbsPoints(el, pts), roundness: { type: 2 } };
+  if (el.type !== "arrow") return patch;
+  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
+}
+function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
+  if (!el || el.type !== "arrow" || el.elbowed || num4(el.angle)) return null;
+  const abs = endpoints(el);
+  if (!abs || !multi && abs.length !== 2) return null;
+  const n = abs.length;
+  const sShape = el.startBinding ? byId.get(el.startBinding.elementId) : null;
+  const eShape = el.endBinding ? byId.get(el.endBinding.elementId) : null;
+  const sOk = sShape && isConnectable(sShape);
+  const eOk = eShape && isConnectable(eShape);
+  if (!sOk && !eOk) return null;
+  const g = (b) => gap == null ? num4(b?.gap) : gap;
+  const next = abs.map((p) => [p[0], p[1]]);
+  const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
+  const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
+  if (sOk) {
+    const p = outlinePoint(sShape, sTarget, g(el.startBinding));
+    if (p) next[0] = p;
+  }
+  if (eOk) {
+    const p = outlinePoint(eShape, eTarget, g(el.endBinding));
+    if (p) next[n - 1] = p;
+  }
+  if (n === 2) {
+    const before = [abs[1][0] - abs[0][0], abs[1][1] - abs[0][1]];
+    const after = [next[1][0] - next[0][0], next[1][1] - next[0][1]];
+    if (Math.hypot(...after) < 1 || before[0] * after[0] + before[1] * after[1] < 0 && Math.hypot(...before) > 1) return null;
+  }
+  const moved = next.some((p, i) => Math.abs(p[0] - abs[i][0]) > 0.01 || Math.abs(p[1] - abs[i][1]) > 0.01);
+  const rebind = (b, ok) => b && ok ? { ...b, focus: 0, ...gap == null ? {} : { gap } } : b ?? null;
+  const startBinding = rebind(el.startBinding, sOk);
+  const endBinding = rebind(el.endBinding, eOk);
+  const bindChanged = (b, o) => (b?.focus ?? 0) !== (o?.focus ?? 0) || (b?.gap ?? 0) !== (o?.gap ?? 0);
+  if (!moved && !bindChanged(startBinding, el.startBinding) && !bindChanged(endBinding, el.endBinding)) return null;
+  return { ...withAbsPoints(el, next), startBinding, endBinding };
+}
+function cycleHeads(el) {
+  if (!el || el.type !== "arrow") return null;
+  const head = el.endArrowhead ?? el.startArrowhead ?? "arrow";
+  const s = !!el.startArrowhead;
+  const e = !!el.endArrowhead;
+  if (!s && e) return { startArrowhead: head, endArrowhead: head };
+  if (s && e) return { startArrowhead: head, endArrowhead: null };
+  if (s) return { startArrowhead: null, endArrowhead: null };
+  return { startArrowhead: null, endArrowhead: head };
+}
+function arrowLabelPosition(arrow, text) {
+  const abs = endpoints(arrow);
+  if (!abs) return null;
+  let total = 0;
+  for (let i = 1; i < abs.length; i += 1) total += dist(abs[i - 1], abs[i]);
+  let left = total / 2;
+  let at = abs[0];
+  for (let i = 1; i < abs.length; i += 1) {
+    const seg = dist(abs[i - 1], abs[i]);
+    if (left <= seg || i === abs.length - 1) {
+      const f = seg ? Math.min(1, left / seg) : 0;
+      at = [abs[i - 1][0] + (abs[i][0] - abs[i - 1][0]) * f, abs[i - 1][1] + (abs[i][1] - abs[i - 1][1]) * f];
+      break;
+    }
+    left -= seg;
+  }
+  const pos = { x: at[0] - num4(text.width) / 2, y: at[1] - num4(text.height) / 2 };
+  return fin2([pos.x, pos.y]) ? pos : null;
+}
+var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
+var innerWidth2 = (box) => {
+  const w = Math.abs(num4(box.width));
+  if (box.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
+  if (box.type === "diamond") return Math.max(10, w / 2 - 10);
+  return Math.max(10, w - 10);
+};
+function wrapLines3(text, maxWidth, measure3, fontSize) {
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    let cur = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const trial = cur ? `${cur} ${word}` : word;
+      if (cur && measure3(trial, fontSize) > maxWidth) {
+        out.push(cur);
+        cur = word;
+      } else cur = trial;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, measure: measure3 }, newId) {
+  const dir = DIRECTIONS[direction];
+  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
+  const g = Math.max(0, gap);
+  const fontSrc = src.type === "text" ? src : srcText;
+  const fontSize = num4(fontSrc?.fontSize) || 20;
+  const fontFamily = fontSrc?.fontFamily ?? 5;
+  const lineHeight = num4(fontSrc?.lineHeight) || 1.25;
+  const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
+  const container = isContainer(src);
+  const style = styleOf(src);
+  let width = Math.abs(num4(src.width));
+  let height = Math.abs(num4(src.height));
+  if (src.type === "text") {
+    width = Math.max(120, width + 40);
+    height = Math.max(60, height + 24);
+  }
+  if (width < 1 || height < 1) return null;
+  const proto = { type: container ? src.type : "rectangle", width, height };
+  let lines = [];
+  let textW = 0;
+  let textH = 0;
+  if (String(text).trim()) {
+    lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
+    textW = Math.max(...lines.map((l) => num4(measure3(l, fontSize))));
+    textH = lines.length * fontSize * lineHeight;
+    if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
+    if (textH > height - 10) height = textH + 10;
+  }
+  const sc = centerOf(src);
+  const cx = sc[0] + dir[0] * (Math.abs(num4(src.width)) / 2 + g + width / 2);
+  const cy = sc[1] + dir[1] * (Math.abs(num4(src.height)) / 2 + g + height / 2);
+  const boxX = (dir[0] ? cx : sc[0]) - width / 2;
+  const boxY = (dir[1] ? cy : sc[1]) - height / 2;
+  const box = newElement(proto.type, {
+    ...style,
+    x: boxX,
+    y: boxY,
+    width,
+    height,
+    backgroundColor: container ? src.backgroundColor ?? "transparent" : "transparent",
+    fillStyle: container ? src.fillStyle ?? "solid" : "solid",
+    roundness: container ? src.roundness ?? null : { type: 3 },
+    frameId: src.frameId ?? null
+  }, { newId });
+  if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
+  const arrow = buildConnection(src, box, { kind: "straight", heads: "end", gap: BINDING_GAP }, newId);
+  if (!arrow) return null;
+  let textEl = null;
+  const boundRefs = [];
+  if (lines.length) {
+    textEl = newElement("text", {
+      x: 0,
+      y: 0,
+      width: textW,
+      height: textH,
+      text: lines.join("\n"),
+      originalText: String(text).trim(),
+      fontSize,
+      fontFamily,
+      strokeColor: textColor,
+      textAlign: "center",
+      verticalAlign: "middle",
+      containerId: box.id,
+      lineHeight,
+      frameId: box.frameId
+    }, { newId });
+    Object.assign(textEl, computeBoundTextPosition(box, textEl));
+    boundRefs.push({ id: textEl.id, type: "text" });
+  }
+  boundRefs.push({ id: arrow.id, type: "arrow" });
+  box.boundElements = boundRefs;
+  return { box, textEl, arrow, srcBound: withBound(src, arrow.id) };
+}
+function branchLines(parent, children, newId) {
+  const kids2 = (children || []).filter((k) => isConnectable(k) && k.id !== parent?.id);
+  if (!isConnectable(parent) || !kids2.length) return { error: "Select a parent and at least one more shape" };
+  const pb = elementBounds(parent);
+  const kb = kids2.map((k) => elementBounds(k));
+  const pc = centerOf(parent);
+  const mean = (i) => kids2.reduce((s, k) => s + centerOf(k)[i], 0) / kids2.length;
+  const dx = mean(0) - pc[0];
+  const dy = mean(1) - pc[1];
+  const down = dy > 0 && dy >= Math.abs(dx);
+  if (!down && dx <= 0) return { error: "Put the other shapes to the right of or below the first" };
+  const a = down ? 1 : 0;
+  const c = 1 - a;
+  const edgeEnd = pb[a + 2];
+  const nearest = Math.min(...kb.map((b) => b[a]));
+  if (nearest - edgeEnd < 16) return { error: "Leave some space between the first shape and the others" };
+  const trunk = edgeEnd + (nearest - edgeEnd) / 2;
+  const real = (along, across) => down ? [across, along] : [along, across];
+  const style = styleOf(parent);
+  const elements = [];
+  const bound = /* @__PURE__ */ new Map();
+  const bind = (shape, arrowId) => bound.set(shape.id, withBound({ ...shape, boundElements: bound.get(shape.id) ?? shape.boundElements }, arrowId));
+  const arrowFrom = (p0, p1, extra) => {
+    const patch = withAbsPoints({}, [p0, p1]);
+    return newElement("arrow", { ...style, ...patch, points: patch.points, elbowed: false, startArrowhead: null, endArrowhead: null, ...extra }, { newId });
+  };
+  const parentStart = outlinePoint(parent, real(trunk, pc[c]), BINDING_GAP);
+  if (!parentStart) return { error: "Could not place the branch" };
+  const lead = arrowFrom(parentStart, real(trunk, pc[c]), { endArrowhead: "dot", startBinding: { elementId: parent.id, focus: 0, gap: BINDING_GAP } });
+  elements.push(lead);
+  bind(parent, lead.id);
+  const crosses = [pc[c]];
+  for (const k of kids2) {
+    const kc = centerOf(k);
+    const from = real(trunk, kc[c]);
+    const end = outlinePoint(k, from, BINDING_GAP);
+    if (!end) continue;
+    const stub = arrowFrom(from, end, { endBinding: { elementId: k.id, focus: 0, gap: BINDING_GAP } });
+    elements.push(stub);
+    bind(k, stub.id);
+    crosses.push(kc[c]);
+  }
+  if (elements.length < 2) return { error: "Could not place the branch" };
+  const lo = Math.min(...crosses);
+  const hi = Math.max(...crosses);
+  if (hi - lo > 0.5) {
+    const patch = withAbsPoints({}, [real(trunk, lo), real(trunk, hi)]);
+    elements.push(newElement("line", { ...style, ...patch, points: patch.points }, { newId }));
+  }
+  return { elements, bound, direction: down ? "down" : "right" };
+}
+
+// src/model/arrow-follow.js
+var num5 = (v) => Number.isFinite(v) ? v : 0;
+var GEOM = ["x", "y", "width", "height", "angle"];
+var TOL2 = 1e-6;
+function reroute(el, byId, prev, sId, eId) {
+  const abs = absPoints(el);
+  if (abs.length < 2 || !abs.every(([px, py]) => Number.isFinite(px) && Number.isFinite(py))) return null;
+  const s = sId ? byId.get(sId) : null;
+  const e = eId ? byId.get(eId) : null;
+  const sOk = isConnectable(s);
+  const eOk = isConnectable(e);
+  if (abs.length === 2 && sOk && eOk && !num5(el.angle) && !num5(s.angle) && !num5(e.angle)) {
+    const routed = routeArrow(el, s, e);
+    if (routed) return routed;
+  }
+  const next = abs.map((p) => [...p]);
+  const shift = (target, index) => {
+    const old = prev.get(target.id);
+    if (!old) return;
+    const [ax, ay] = centerOf(target);
+    const [bx, by] = centerOf(old);
+    next[index][0] += ax - bx;
+    next[index][1] += ay - by;
+  };
+  if (sOk) shift(s, 0);
+  if (eOk) shift(e, next.length - 1);
+  if (next.every((p, i) => p[0] === abs[i][0] && p[1] === abs[i][1])) return null;
+  return withAbsPoints(el, next);
+}
+function followBound(before, after) {
+  if (!Array.isArray(before) || !Array.isArray(after) || before === after) return after;
+  const prev = /* @__PURE__ */ new Map();
+  for (const el of before) if (el) prev.set(el.id, el);
+  const byId = /* @__PURE__ */ new Map();
+  const deltas = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (!el) continue;
+    byId.set(el.id, el);
+    if (el.isDeleted || el.type === "arrow") continue;
+    const old = prev.get(el.id);
+    if (!old || old === el) continue;
+    if (!GEOM.some((k) => Math.abs(num5(el[k]) - num5(old[k])) > TOL2)) continue;
+    const pure = Math.abs(num5(el.width) - num5(old.width)) <= TOL2 && Math.abs(num5(el.height) - num5(old.height)) <= TOL2 && Math.abs(num5(el.angle) - num5(old.angle)) <= TOL2;
+    deltas.set(el.id, { dx: num5(el.x) - num5(old.x), dy: num5(el.y) - num5(old.y), pure });
+  }
+  if (!deltas.size) return after;
+  const labels = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (el && !el.isDeleted && el.type === "text" && el.containerId) {
+      const list2 = labels.get(el.containerId);
+      if (list2) list2.push(el);
+      else labels.set(el.containerId, [el]);
+    }
+  }
+  const patches = /* @__PURE__ */ new Map();
+  for (const el of after) {
+    if (!el || el.isDeleted || el.type !== "arrow") continue;
+    const sId = el.startBinding?.elementId;
+    const eId = el.endBinding?.elementId;
+    const sd = sId ? deltas.get(sId) : null;
+    const ed = eId ? deltas.get(eId) : null;
+    if (!sd && !ed) continue;
+    const old = prev.get(el.id);
+    if (old && old !== el && old.version !== el.version) continue;
+    const patch = reaimArrow(el, byId, { multi: true }) ?? (el.elbowed ? null : reroute(el, byId, prev, sId, eId));
+    if (patch) {
+      const arrow = bump2(el, patch);
+      patches.set(el.id, arrow);
+      for (const t of labels.get(el.id) ?? []) {
+        const pos = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num5(t.width), num5(t.height));
+        if (Number.isFinite(pos.x) && Number.isFinite(pos.y)) patches.set(t.id, bump2(t, pos));
+      }
+      continue;
+    }
+    const ends = [];
+    if (sId) ends.push(sd);
+    if (eId) ends.push(ed);
+    const first = ends[0];
+    if (!first || !first.pure) continue;
+    if (!ends.every((d) => d && d.pure && Math.abs(d.dx - first.dx) < TOL2 && Math.abs(d.dy - first.dy) < TOL2)) continue;
+    patches.set(el.id, translate(el, first.dx, first.dy));
+    for (const t of labels.get(el.id) ?? []) patches.set(t.id, translate(t, first.dx, first.dy));
+  }
+  if (!patches.size) return after;
+  return after.map((el) => el && patches.has(el.id) ? patches.get(el.id) : el);
+}
+
 // src/packs/env.js
 function createPackEnv({
   doc,
@@ -16130,11 +16700,19 @@ function createPackEnv({
     }
     return els;
   };
-  const healed = (next) => typeof next === "function" ? (current8) => healRefs(next(current8)) : healRefs(next);
+  const healed = (ed, next) => {
+    if (typeof next === "function") return (current8) => healRefs(followBound(current8, next(current8)));
+    let before = null;
+    try {
+      before = all(ed.app);
+    } catch {
+    }
+    return healRefs(before ? followBound(before, next) : next);
+  };
   const apply = (ed, label, next, { select: select2, appState } = {}) => {
     try {
       const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id19) => [id19, true])), selectedGroupIds: {} } : appState;
-      return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(next), ...state ? { appState: state } : {} });
+      return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(ed, next), ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
       toast("Could not change the drawing", { kind: "error" });
@@ -16965,7 +17543,7 @@ var PAD_Y3 = 10;
 var FONT2 = 20;
 var LINE = 1.25;
 var BIND_GAP2 = 4;
-var num4 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var num6 = (v, d = 0) => Number.isFinite(v) ? v : d;
 var usable = (ref) => ref && (ref.kind === "block" || ref.kind === "page") ? ref : null;
 function refOfElement2(el) {
   if (!el || el.isDeleted) return null;
@@ -17063,7 +17641,7 @@ function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, ne
   const mk = (type, props) => newElement(type, props, newId ? { newId } : void 0);
   const width = (line) => {
     const w = measure3 ? measure3(line, FONT2) : line.length * FONT2 * 0.6;
-    return Math.max(1, Math.ceil(num4(w, line.length * FONT2 * 0.6)));
+    return Math.max(1, Math.ceil(num6(w, line.length * FONT2 * 0.6)));
   };
   const rows = entries.map((entry) => {
     const lines = String(entry.title).split("\n");
@@ -17072,8 +17650,8 @@ function chainElements(entries, { origin = { x: 0, y: 0 }, measure: measure3, ne
     return { entry, text: lines.join("\n"), tw, th, w: tw + PAD_X3 * 2, h: th + PAD_Y3 * 2 };
   });
   const total = rows.reduce((s, r) => s + r.w, 0) + GAP5 * (rows.length - 1);
-  let x = num4(origin.x) - total / 2;
-  const cy = num4(origin.y);
+  let x = num6(origin.x) - total / 2;
+  const cy = num6(origin.y);
   const out = [];
   const boxes = [];
   for (const r of rows) {
@@ -17167,7 +17745,7 @@ function relationEnds(selected, elements) {
   }
   if (found.length !== 2) return null;
   const [p, q] = found;
-  const left = num4(p.el.x) + num4(p.el.width) / 2 <= num4(q.el.x) + num4(q.el.width) / 2;
+  const left = num6(p.el.x) + num6(p.el.width) / 2 <= num6(q.el.x) + num6(q.el.width) / 2;
   return left ? { arrow: null, from: p, to: q } : { arrow: null, from: q, to: p };
 }
 function relationStringsFor(block, name) {
@@ -17189,14 +17767,14 @@ function attributeChild(block, name) {
 function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = {}) {
   const label = String(name ?? "").trim();
   if (!arrow || arrow.type !== "arrow" || !label) return null;
-  const w = Math.max(1, Math.ceil(num4(measure3 ? measure3(label, FONT2) : label.length * FONT2 * 0.6, label.length * FONT2 * 0.6)));
+  const w = Math.max(1, Math.ceil(num6(measure3 ? measure3(label, FONT2) : label.length * FONT2 * 0.6, label.length * FONT2 * 0.6)));
   const h = Math.ceil(FONT2 * LINE);
   const live5 = liveElements(elements || []);
   const current8 = live5.find((el) => el.id === arrow.id) || arrow;
   const pts = Array.isArray(current8.points) && current8.points.length ? current8.points : [[0, 0]];
   const mid = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[Math.floor(pts.length / 2)];
-  const cx = num4(current8.x) + num4(mid[0]);
-  const cy = num4(current8.y) + num4(mid[1]);
+  const cx = num6(current8.x) + num6(mid[0]);
+  const cy = num6(current8.y) + num6(mid[1]);
   const place2 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
   const existing = boundTextOf(live5, current8);
   if (existing) {
@@ -17256,7 +17834,7 @@ function cardSize(title, measure3) {
   const lines = String(title ?? "").split("\n");
   const widest = Math.max(1, ...lines.map((line) => {
     const fallback = line.length * FONT_SIZE * 0.6;
-    return Math.max(1, Math.ceil(num4(measure3 ? measure3(line, FONT_SIZE) : fallback, fallback)));
+    return Math.max(1, Math.ceil(num6(measure3 ? measure3(line, FONT_SIZE) : fallback, fallback)));
   }));
   const textHeight = Math.max(1, Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT3));
   return { lines, textWidth: widest, textHeight, width: widest + PAD_X2 * 2, height: textHeight + PAD_Y2 * 2 };
@@ -17265,8 +17843,8 @@ function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, 
   const size = cardSize(node?.title, measure3);
   const opts = newId ? { newId } : void 0;
   const rect = newElement("rectangle", {
-    x: num4(x),
-    y: num4(y),
+    x: num6(x),
+    y: num6(y),
     width: size.width,
     height: size.height,
     strokeWidth: 2,
@@ -17278,8 +17856,8 @@ function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, 
   }, opts);
   const body = size.lines.join("\n");
   const text = newElement("text", {
-    x: num4(x) + (size.width - size.textWidth) / 2,
-    y: num4(y) + (size.height - size.textHeight) / 2,
+    x: num6(x) + (size.width - size.textWidth) / 2,
+    y: num6(y) + (size.height - size.textHeight) / 2,
     width: size.textWidth,
     height: size.textHeight,
     text: body,
@@ -17295,10 +17873,10 @@ function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, 
 }
 function singleCard(node, at, { measure: measure3, newId } = {}) {
   const size = cardSize(node?.title, measure3);
-  const { rect, text } = cardElements({ node, zone: "center", x: num4(at?.x) - size.width / 2, y: num4(at?.y) - size.height / 2, measure: measure3, newId });
+  const { rect, text } = cardElements({ node, zone: "center", x: num6(at?.x) - size.width / 2, y: num6(at?.y) - size.height / 2, measure: measure3, newId });
   return [rect, text];
 }
-var boxOf = (el) => ({ x: num4(el.x), y: num4(el.y), width: Math.max(0, num4(el.width)), height: Math.max(0, num4(el.height)) });
+var boxOf = (el) => ({ x: num6(el.x), y: num6(el.y), width: Math.max(0, num6(el.width)), height: Math.max(0, num6(el.height)) });
 var overlaps2 = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 function layoutZone(items, zone, centre, push, right) {
   const total = (key) => items.reduce((sum2, item) => sum2 + item[key], 0) + CARD_GAP * Math.max(0, items.length - 1);
@@ -17713,491 +18291,6 @@ __export(connectors_exports, {
   group: () => group5,
   id: () => id5
 });
-
-// src/model/connector-tools.js
-var BINDING_GAP = 4;
-var TIDY_GAP = 8;
-var EPS = 1e-6;
-var num5 = (v) => Number.isFinite(v) ? v : 0;
-var fin2 = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
-var dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
-var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
-var area = (el) => Math.abs(num5(el.width) * num5(el.height));
-function representative(unit2) {
-  let best = null;
-  for (const el of unit2?.elements ?? []) {
-    if (!isConnectable(el) || el.locked) continue;
-    if (!best || area(el) > area(best)) best = el;
-  }
-  return best;
-}
-function outlinePoint(el, toward, gap = 0) {
-  if (!el || !fin2(toward)) return null;
-  const c = centerOf(el);
-  const angle = num5(el.angle);
-  const t = angle ? rotatePoint(toward, c, -angle) : toward;
-  let dx = t[0] - c[0];
-  let dy = t[1] - c[1];
-  const len = Math.hypot(dx, dy);
-  if (len < EPS) {
-    dx = 1;
-    dy = 0;
-  } else {
-    dx /= len;
-    dy /= len;
-  }
-  const a = Math.abs(num5(el.width)) / 2;
-  const b = Math.abs(num5(el.height)) / 2;
-  let reach;
-  if (a < EPS || b < EPS) reach = 0;
-  else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
-  else if (el.type === "diamond") reach = 1 / (Math.abs(dx) / a + Math.abs(dy) / b);
-  else reach = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
-  if (!Number.isFinite(reach)) return null;
-  const local = [c[0] + dx * (reach + gap), c[1] + dy * (reach + gap)];
-  const out = angle ? rotatePoint(local, c, angle) : local;
-  return fin2(out) ? out : null;
-}
-var SIDES = [
-  { side: "right", normal: [1, 0], fixed: [1, 0.5] },
-  { side: "bottom", normal: [0, 1], fixed: [0.5, 1] },
-  { side: "left", normal: [-1, 0], fixed: [0, 0.5] },
-  { side: "top", normal: [0, -1], fixed: [0.5, 0] }
-];
-var worldNormal = (el, normal) => {
-  const angle = num5(el.angle);
-  return angle ? rotatePoint(normal, [0, 0], angle) : normal;
-};
-function sidePoint(el, dir, gap = 0) {
-  let best = null;
-  for (const s of SIDES) {
-    const n = worldNormal(el, s.normal);
-    const score = n[0] * dir[0] + n[1] * dir[1];
-    if (!best || score > best.score) best = { ...s, n, score };
-  }
-  const c = centerOf(el);
-  const local = [num5(el.x) + best.fixed[0] * num5(el.width), num5(el.y) + best.fixed[1] * num5(el.height)];
-  const onEdge = num5(el.angle) ? rotatePoint(local, c, num5(el.angle)) : local;
-  return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
-}
-var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
-function fixedPointOf(el, point) {
-  const c = centerOf(el);
-  const p = num5(el.angle) ? rotatePoint(point, c, -num5(el.angle)) : point;
-  const w = Math.abs(num5(el.width)) || 1;
-  const h = Math.abs(num5(el.height)) || 1;
-  const clamp6 = (v) => Math.min(1, Math.max(0, v));
-  return [clamp6((p[0] - num5(el.x)) / w), clamp6((p[1] - num5(el.y)) / h)];
-}
-function headingAtPoint(el, point) {
-  const [fx, fy] = fixedPointOf(el, point);
-  const edges = [[fx, [-1, 0]], [1 - fx, [1, 0]], [fy, [0, -1]], [1 - fy, [0, 1]]];
-  edges.sort((p, q) => p[0] - q[0]);
-  return axisOf(worldNormal(el, edges[0][1]));
-}
-function orthogonalRoute(p0, ax0, p1, ax1) {
-  let pts;
-  if (ax0 === ax1) {
-    if (ax0 === "h") {
-      if (Math.abs(p0[1] - p1[1]) < 0.5) pts = [p0, [p1[0], p0[1]]];
-      else {
-        const mx = (p0[0] + p1[0]) / 2;
-        pts = [p0, [mx, p0[1]], [mx, p1[1]], p1];
-      }
-    } else if (Math.abs(p0[0] - p1[0]) < 0.5) pts = [p0, [p0[0], p1[1]]];
-    else {
-      const my = (p0[1] + p1[1]) / 2;
-      pts = [p0, [p0[0], my], [p1[0], my], p1];
-    }
-  } else {
-    pts = ax0 === "h" ? [p0, [p1[0], p0[1]], p1] : [p0, [p0[0], p1[1]], p1];
-  }
-  const out = [];
-  for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > 0.01) out.push([p[0], p[1]]);
-  if (out.length < 2) out.push([p1[0], p1[1]]);
-  return out;
-}
-function styleOf(el) {
-  return {
-    strokeColor: el?.strokeColor || "#1e1e1e",
-    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num5(el?.strokeWidth) || 1),
-    strokeStyle: el?.strokeStyle || "solid",
-    roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
-    opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
-  };
-}
-var withBound = (el, arrowId) => [...el.boundElements ?? [], { id: arrowId, type: "arrow" }];
-function headsFor(mode) {
-  if (mode === "both") return { startArrowhead: "arrow", endArrowhead: "arrow" };
-  if (mode === "none") return { startArrowhead: null, endArrowhead: null };
-  return { startArrowhead: null, endArrowhead: "arrow" };
-}
-var ARROW_KINDS = /* @__PURE__ */ new Set(["straight", "curved", "elbow"]);
-function connectionGeometry(a, b, { kind = "straight", gap = BINDING_GAP } = {}) {
-  if (!isConnectable(a) || !isConnectable(b) || a.id === b.id) return null;
-  const ca = centerOf(a);
-  const cb = centerOf(b);
-  if (!fin2(ca) || !fin2(cb)) return null;
-  const k = ARROW_KINDS.has(kind) ? kind : "straight";
-  const bind = (el, fixedPoint) => ({ elementId: el.id, focus: 0, gap, ...fixedPoint ? { fixedPoint } : {} });
-  if (k === "elbow") {
-    const dx = cb[0] - ca[0];
-    const dy = cb[1] - ca[1];
-    const dir = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
-    const sa = sidePoint(a, dir, gap);
-    const sb = sidePoint(b, [-dir[0], -dir[1]], gap);
-    if (dist(sa.point, sb.point) < 1) return null;
-    const pts2 = orthogonalRoute(sa.point, axisOf(sa.normal), sb.point, axisOf(sb.normal));
-    return { points: pts2, startBinding: bind(a, sa.fixedPoint), endBinding: bind(b, sb.fixedPoint), elbowed: true, roundness: null };
-  }
-  const p0 = outlinePoint(a, cb, gap);
-  const p1 = outlinePoint(b, ca, gap);
-  if (!p0 || !p1) return null;
-  const len = dist(p0, p1);
-  const forward = (p1[0] - p0[0]) * (cb[0] - ca[0]) + (p1[1] - p0[1]) * (cb[1] - ca[1]);
-  if (len < 1 || forward <= 0) return null;
-  let pts = [p0, p1];
-  if (k === "curved") {
-    const bow = Math.min(60, len * 0.2);
-    const mid = [(p0[0] + p1[0]) / 2 + -(p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow];
-    pts = [p0, mid, p1];
-  }
-  return { points: pts, startBinding: bind(a), endBinding: bind(b), elbowed: false, roundness: k === "curved" ? { type: 2 } : null };
-}
-var elbowFlags = (on) => on ? { elbowed: true, roundness: null, fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : { elbowed: false };
-function buildConnection(a, b, { kind = "straight", heads = "end", gap = BINDING_GAP } = {}, newId) {
-  const geo = connectionGeometry(a, b, { kind, gap });
-  if (!geo) return null;
-  const patch = withAbsPoints({}, geo.points);
-  return newElement("arrow", {
-    ...styleOf(a),
-    ...patch,
-    points: patch.points,
-    startBinding: geo.startBinding,
-    endBinding: geo.endBinding,
-    ...headsFor(heads),
-    ...geo.elbowed ? elbowFlags(true) : { elbowed: false, roundness: geo.roundness },
-    frameId: a.frameId && a.frameId === b.frameId ? a.frameId : null
-  }, { newId });
-}
-function buildConnections(shapes, pairs, opts, newId) {
-  const arrows = [];
-  const bound = /* @__PURE__ */ new Map();
-  let skipped2 = 0;
-  for (const [i, j] of pairs) {
-    const arrow = buildConnection(shapes[i], shapes[j], opts, newId);
-    if (!arrow) {
-      skipped2 += 1;
-      continue;
-    }
-    arrows.push(arrow);
-    for (const s of [shapes[i], shapes[j]]) bound.set(s.id, withBound({ ...s, boundElements: bound.get(s.id) ?? s.boundElements }, arrow.id));
-  }
-  return { arrows, bound, skipped: skipped2 };
-}
-var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
-var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
-function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id19, i) => [id19, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id19) => rank.get(id19) ?? Infinity)) })).filter((it) => it.el);
-  const cx = (el) => centerOf(el)[0];
-  const cy = (el) => centerOf(el)[1];
-  if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
-  else if (order === "y") items.sort((p, q) => cy(p.el) - cy(q.el) || cx(p.el) - cx(q.el));
-  else if (items.some((it) => Number.isFinite(it.at))) items.sort((p, q) => p.at - q.at);
-  else items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
-  return items.map((it) => it.el);
-}
-function connectionPoint(text, groupId, newId) {
-  if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
-  const size = Math.max(2, num5(text.fontSize) / 2 || 10);
-  const lineH = num5(text.fontSize) * (num5(text.lineHeight) || 1.25);
-  const tc = centerOf(text);
-  const raw = [num5(text.x) - 10 - size / 2, num5(text.y) + lineH / 2];
-  const c = num5(text.angle) ? rotatePoint(raw, tc, num5(text.angle)) : raw;
-  if (!fin2(c)) return null;
-  const groupIds = [groupId, ...text.groupIds ?? []];
-  const bullet = newElement("ellipse", {
-    x: c[0] - size / 2,
-    y: c[1] - size / 2,
-    width: size,
-    height: size,
-    strokeColor: text.strokeColor || "#1e1e1e",
-    backgroundColor: text.strokeColor || "#1e1e1e",
-    fillStyle: "solid",
-    strokeWidth: 1,
-    opacity: Number.isFinite(text.opacity) ? text.opacity : 100,
-    groupIds,
-    frameId: text.frameId ?? null
-  }, { newId });
-  return { textPatch: { groupIds }, bullet };
-}
-var stripFixed = (b) => {
-  if (!b) return b ?? null;
-  const { fixedPoint: _f, ...rest } = b;
-  return rest;
-};
-var endpoints = (el) => {
-  const abs = absPoints(el);
-  return abs.length >= 2 && abs.every(fin2) ? abs : null;
-};
-function elbowPatch(el, byId = /* @__PURE__ */ new Map()) {
-  if (!el || el.type !== "arrow" && el.type !== "line" || el.elbowed) return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  const p0 = abs[0];
-  const p1 = abs[abs.length - 1];
-  const isArrow = el.type === "arrow";
-  const sShape = isArrow ? byId.get(el.startBinding?.elementId) : null;
-  const eShape = isArrow ? byId.get(el.endBinding?.elementId) : null;
-  const dominant = Math.abs(p1[0] - p0[0]) >= Math.abs(p1[1] - p0[1]) ? "h" : "v";
-  const ax0 = sShape ? headingAtPoint(sShape, p0) : dominant;
-  const ax1 = eShape ? headingAtPoint(eShape, p1) : dominant;
-  const pts = orthogonalRoute(p0, ax0, p1, ax1);
-  const patch = { ...withAbsPoints(el, pts), roundness: null };
-  if (!isArrow) return patch;
-  const bind = (b, shape, pt2) => b && shape ? { ...b, focus: 0, fixedPoint: fixedPointOf(shape, pt2) } : b ?? null;
-  return { ...patch, ...elbowFlags(true), startBinding: bind(el.startBinding, sShape, p0), endBinding: bind(el.endBinding, eShape, p1) };
-}
-function straightPatch(el) {
-  if (!el || el.type !== "arrow" && el.type !== "line") return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  if (abs.length === 2 && !el.elbowed && el.roundness == null) return null;
-  const patch = { ...withAbsPoints(el, [abs[0], abs[abs.length - 1]]), roundness: null };
-  if (el.type !== "arrow") return patch;
-  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
-}
-function curvedPatch(el) {
-  if (!el || el.type !== "arrow" && el.type !== "line") return null;
-  const abs = endpoints(el);
-  if (!abs) return null;
-  let pts = abs;
-  if (abs.length === 2) {
-    const [p0, p1] = abs;
-    const len = dist(p0, p1);
-    if (len < 1) return null;
-    const bow = Math.min(60, len * 0.2);
-    pts = [p0, [(p0[0] + p1[0]) / 2 - (p1[1] - p0[1]) / len * bow, (p0[1] + p1[1]) / 2 + (p1[0] - p0[0]) / len * bow], p1];
-  } else if (el.roundness && !el.elbowed) return null;
-  const patch = { ...withAbsPoints(el, pts), roundness: { type: 2 } };
-  if (el.type !== "arrow") return patch;
-  return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
-}
-function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
-  if (!el || el.type !== "arrow" || el.elbowed || num5(el.angle)) return null;
-  const abs = endpoints(el);
-  if (!abs || !multi && abs.length !== 2) return null;
-  const n = abs.length;
-  const sShape = el.startBinding ? byId.get(el.startBinding.elementId) : null;
-  const eShape = el.endBinding ? byId.get(el.endBinding.elementId) : null;
-  const sOk = sShape && isConnectable(sShape);
-  const eOk = eShape && isConnectable(eShape);
-  if (!sOk && !eOk) return null;
-  const g = (b) => gap == null ? num5(b?.gap) : gap;
-  const next = abs.map((p) => [p[0], p[1]]);
-  const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
-  const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
-  if (sOk) {
-    const p = outlinePoint(sShape, sTarget, g(el.startBinding));
-    if (p) next[0] = p;
-  }
-  if (eOk) {
-    const p = outlinePoint(eShape, eTarget, g(el.endBinding));
-    if (p) next[n - 1] = p;
-  }
-  if (n === 2) {
-    const before = [abs[1][0] - abs[0][0], abs[1][1] - abs[0][1]];
-    const after = [next[1][0] - next[0][0], next[1][1] - next[0][1]];
-    if (Math.hypot(...after) < 1 || before[0] * after[0] + before[1] * after[1] < 0 && Math.hypot(...before) > 1) return null;
-  }
-  const moved = next.some((p, i) => Math.abs(p[0] - abs[i][0]) > 0.01 || Math.abs(p[1] - abs[i][1]) > 0.01);
-  const rebind = (b, ok) => b && ok ? { ...b, focus: 0, ...gap == null ? {} : { gap } } : b ?? null;
-  const startBinding = rebind(el.startBinding, sOk);
-  const endBinding = rebind(el.endBinding, eOk);
-  const bindChanged = (b, o) => (b?.focus ?? 0) !== (o?.focus ?? 0) || (b?.gap ?? 0) !== (o?.gap ?? 0);
-  if (!moved && !bindChanged(startBinding, el.startBinding) && !bindChanged(endBinding, el.endBinding)) return null;
-  return { ...withAbsPoints(el, next), startBinding, endBinding };
-}
-function cycleHeads(el) {
-  if (!el || el.type !== "arrow") return null;
-  const head = el.endArrowhead ?? el.startArrowhead ?? "arrow";
-  const s = !!el.startArrowhead;
-  const e = !!el.endArrowhead;
-  if (!s && e) return { startArrowhead: head, endArrowhead: head };
-  if (s && e) return { startArrowhead: head, endArrowhead: null };
-  if (s) return { startArrowhead: null, endArrowhead: null };
-  return { startArrowhead: null, endArrowhead: head };
-}
-function arrowLabelPosition(arrow, text) {
-  const abs = endpoints(arrow);
-  if (!abs) return null;
-  let total = 0;
-  for (let i = 1; i < abs.length; i += 1) total += dist(abs[i - 1], abs[i]);
-  let left = total / 2;
-  let at = abs[0];
-  for (let i = 1; i < abs.length; i += 1) {
-    const seg = dist(abs[i - 1], abs[i]);
-    if (left <= seg || i === abs.length - 1) {
-      const f = seg ? Math.min(1, left / seg) : 0;
-      at = [abs[i - 1][0] + (abs[i][0] - abs[i - 1][0]) * f, abs[i - 1][1] + (abs[i][1] - abs[i - 1][1]) * f];
-      break;
-    }
-    left -= seg;
-  }
-  const pos = { x: at[0] - num5(text.width) / 2, y: at[1] - num5(text.height) / 2 };
-  return fin2([pos.x, pos.y]) ? pos : null;
-}
-var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
-var innerWidth2 = (box) => {
-  const w = Math.abs(num5(box.width));
-  if (box.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
-  if (box.type === "diamond") return Math.max(10, w / 2 - 10);
-  return Math.max(10, w - 10);
-};
-function wrapLines3(text, maxWidth, measure3, fontSize) {
-  const out = [];
-  for (const para of String(text).split("\n")) {
-    let cur = "";
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      const trial = cur ? `${cur} ${word}` : word;
-      if (cur && measure3(trial, fontSize) > maxWidth) {
-        out.push(cur);
-        cur = word;
-      } else cur = trial;
-    }
-    out.push(cur);
-  }
-  return out;
-}
-function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, measure: measure3 }, newId) {
-  const dir = DIRECTIONS[direction];
-  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
-  const g = Math.max(0, gap);
-  const fontSrc = src.type === "text" ? src : srcText;
-  const fontSize = num5(fontSrc?.fontSize) || 20;
-  const fontFamily = fontSrc?.fontFamily ?? 5;
-  const lineHeight = num5(fontSrc?.lineHeight) || 1.25;
-  const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
-  const container = isContainer(src);
-  const style = styleOf(src);
-  let width = Math.abs(num5(src.width));
-  let height = Math.abs(num5(src.height));
-  if (src.type === "text") {
-    width = Math.max(120, width + 40);
-    height = Math.max(60, height + 24);
-  }
-  if (width < 1 || height < 1) return null;
-  const proto = { type: container ? src.type : "rectangle", width, height };
-  let lines = [];
-  let textW = 0;
-  let textH = 0;
-  if (String(text).trim()) {
-    lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
-    textW = Math.max(...lines.map((l) => num5(measure3(l, fontSize))));
-    textH = lines.length * fontSize * lineHeight;
-    if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
-    if (textH > height - 10) height = textH + 10;
-  }
-  const sc = centerOf(src);
-  const cx = sc[0] + dir[0] * (Math.abs(num5(src.width)) / 2 + g + width / 2);
-  const cy = sc[1] + dir[1] * (Math.abs(num5(src.height)) / 2 + g + height / 2);
-  const boxX = (dir[0] ? cx : sc[0]) - width / 2;
-  const boxY = (dir[1] ? cy : sc[1]) - height / 2;
-  const box = newElement(proto.type, {
-    ...style,
-    x: boxX,
-    y: boxY,
-    width,
-    height,
-    backgroundColor: container ? src.backgroundColor ?? "transparent" : "transparent",
-    fillStyle: container ? src.fillStyle ?? "solid" : "solid",
-    roundness: container ? src.roundness ?? null : { type: 3 },
-    frameId: src.frameId ?? null
-  }, { newId });
-  if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
-  const arrow = buildConnection(src, box, { kind: "straight", heads: "end", gap: BINDING_GAP }, newId);
-  if (!arrow) return null;
-  let textEl = null;
-  const boundRefs = [];
-  if (lines.length) {
-    textEl = newElement("text", {
-      x: 0,
-      y: 0,
-      width: textW,
-      height: textH,
-      text: lines.join("\n"),
-      originalText: String(text).trim(),
-      fontSize,
-      fontFamily,
-      strokeColor: textColor,
-      textAlign: "center",
-      verticalAlign: "middle",
-      containerId: box.id,
-      lineHeight,
-      frameId: box.frameId
-    }, { newId });
-    Object.assign(textEl, computeBoundTextPosition(box, textEl));
-    boundRefs.push({ id: textEl.id, type: "text" });
-  }
-  boundRefs.push({ id: arrow.id, type: "arrow" });
-  box.boundElements = boundRefs;
-  return { box, textEl, arrow, srcBound: withBound(src, arrow.id) };
-}
-function branchLines(parent, children, newId) {
-  const kids2 = (children || []).filter((k) => isConnectable(k) && k.id !== parent?.id);
-  if (!isConnectable(parent) || !kids2.length) return { error: "Select a parent and at least one more shape" };
-  const pb = elementBounds(parent);
-  const kb = kids2.map((k) => elementBounds(k));
-  const pc = centerOf(parent);
-  const mean = (i) => kids2.reduce((s, k) => s + centerOf(k)[i], 0) / kids2.length;
-  const dx = mean(0) - pc[0];
-  const dy = mean(1) - pc[1];
-  const down = dy > 0 && dy >= Math.abs(dx);
-  if (!down && dx <= 0) return { error: "Put the other shapes to the right of or below the first" };
-  const a = down ? 1 : 0;
-  const c = 1 - a;
-  const edgeEnd = pb[a + 2];
-  const nearest = Math.min(...kb.map((b) => b[a]));
-  if (nearest - edgeEnd < 16) return { error: "Leave some space between the first shape and the others" };
-  const trunk = edgeEnd + (nearest - edgeEnd) / 2;
-  const real = (along, across) => down ? [across, along] : [along, across];
-  const style = styleOf(parent);
-  const elements = [];
-  const bound = /* @__PURE__ */ new Map();
-  const bind = (shape, arrowId) => bound.set(shape.id, withBound({ ...shape, boundElements: bound.get(shape.id) ?? shape.boundElements }, arrowId));
-  const arrowFrom = (p0, p1, extra) => {
-    const patch = withAbsPoints({}, [p0, p1]);
-    return newElement("arrow", { ...style, ...patch, points: patch.points, elbowed: false, startArrowhead: null, endArrowhead: null, ...extra }, { newId });
-  };
-  const parentStart = outlinePoint(parent, real(trunk, pc[c]), BINDING_GAP);
-  if (!parentStart) return { error: "Could not place the branch" };
-  const lead = arrowFrom(parentStart, real(trunk, pc[c]), { endArrowhead: "dot", startBinding: { elementId: parent.id, focus: 0, gap: BINDING_GAP } });
-  elements.push(lead);
-  bind(parent, lead.id);
-  const crosses = [pc[c]];
-  for (const k of kids2) {
-    const kc = centerOf(k);
-    const from = real(trunk, kc[c]);
-    const end = outlinePoint(k, from, BINDING_GAP);
-    if (!end) continue;
-    const stub = arrowFrom(from, end, { endBinding: { elementId: k.id, focus: 0, gap: BINDING_GAP } });
-    elements.push(stub);
-    bind(k, stub.id);
-    crosses.push(kc[c]);
-  }
-  if (elements.length < 2) return { error: "Could not place the branch" };
-  const lo = Math.min(...crosses);
-  const hi = Math.max(...crosses);
-  if (hi - lo > 0.5) {
-    const patch = withAbsPoints({}, [real(trunk, lo), real(trunk, hi)]);
-    elements.push(newElement("line", { ...style, ...patch, points: patch.points }, { newId }));
-  }
-  return { elements, bound, direction: down ? "down" : "right" };
-}
-
-// src/packs/connectors.js
 var id5 = "connectors";
 var group5 = "Arrows";
 var remembered = /* @__PURE__ */ new Map();
@@ -18487,8 +18580,8 @@ __export(frames_exports, {
 // src/model/select-tools.js
 var MIN_ZOOM = 0.1;
 var MAX_ZOOM = 30;
-var num6 = (v, fallback) => Number.isFinite(v) ? v : fallback;
-var clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, num6(z, 1)));
+var num7 = (v, fallback) => Number.isFinite(v) ? v : fallback;
+var clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, num7(z, 1)));
 var pickable = (elements) => liveElements(elements).filter((el) => !el.locked && !(el.type === "text" && el.containerId));
 var PLURAL = {
   rectangle: "Rectangles",
@@ -18592,10 +18685,10 @@ function textIds(elements) {
   return [...out];
 }
 function fitView(bounds, canvas, padding = 40) {
-  const w = num6(canvas?.width, 0);
-  const h = num6(canvas?.height, 0);
+  const w = num7(canvas?.width, 0);
+  const h = num7(canvas?.height, 0);
   if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].every(Number.isFinite) || w <= 0 || h <= 0) return null;
-  const pad2 = Math.max(0, num6(padding, 0));
+  const pad2 = Math.max(0, num7(padding, 0));
   const bw = Math.max(0, bounds.maxX - bounds.minX);
   const bh = Math.max(0, bounds.maxY - bounds.minY);
   const fits = [];
@@ -18613,17 +18706,17 @@ function boundsOf3(elements) {
 function zoomAboutCenter(state, newZoom) {
   const old = clampZoom(state?.zoom?.value);
   const zoom = clampZoom(newZoom);
-  const w = num6(state?.width, 0);
-  const h = num6(state?.height, 0);
-  const sx = num6(state?.scrollX, 0);
-  const sy = num6(state?.scrollY, 0);
+  const w = num7(state?.width, 0);
+  const h = num7(state?.height, 0);
+  const sx = num7(state?.scrollX, 0);
+  const sy = num7(state?.scrollY, 0);
   const cx = w / 2 / old - sx;
   const cy = h / 2 / old - sy;
   return { zoom: { value: zoom }, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };
 }
 function gridPatch({ size, step, show }) {
-  const s = Math.round(num6(size, 20));
-  const t = Math.round(num6(step, 5));
+  const s = Math.round(num7(size, 20));
+  const t = Math.round(num7(step, 5));
   if (s < 1 || s > 1e3 || t < 1 || t > 50) return null;
   return { gridSize: s, gridStep: t, gridModeEnabled: !!show };
 }
@@ -18655,11 +18748,11 @@ function stylePatch(el) {
 
 // src/model/frame-tools.js
 var collator2 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num7 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num8 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var isFrame = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 var nameOf = (el) => String(el?.name ?? "").trim();
 var liveFrames = (elements) => liveElements(elements).filter(isFrame);
-var byPosition = (a, b) => num7(a.y) - num7(b.y) || num7(a.x) - num7(b.x) || String(a.id).localeCompare(String(b.id));
+var byPosition = (a, b) => num8(a.y) - num8(b.y) || num8(a.x) - num8(b.x) || String(a.id).localeCompare(String(b.id));
 function readingOrder3(frames) {
   const list2 = (Array.isArray(frames) ? frames : []).filter(isFrame);
   if (!list2.length) return [];
@@ -18668,8 +18761,8 @@ function readingOrder3(frames) {
   }
   const rows = [];
   for (const f of [...list2].sort(byPosition)) {
-    const top = num7(f.y);
-    const height = Math.max(0, num7(f.height));
+    const top = num8(f.y);
+    const height = Math.max(0, num8(f.height));
     const bottom = top + height;
     const row = rows.find((r) => {
       const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
@@ -18679,7 +18772,7 @@ function readingOrder3(frames) {
     if (row) row.items.push(f);
     else rows.push({ top, bottom, items: [f] });
   }
-  return rows.flatMap((r) => r.items.sort((a, b) => num7(a.x) - num7(b.x) || byPosition(a, b)));
+  return rows.flatMap((r) => r.items.sort((a, b) => num8(a.x) - num8(b.x) || byPosition(a, b)));
 }
 function frameChoices(frames) {
   return readingOrder3(frames).map((frame2, i) => ({ id: frame2.id, label: nameOf(frame2) || `Frame ${i + 1}`, frame: frame2 }));
@@ -18692,8 +18785,8 @@ function unitIds(elements, frame2) {
 }
 var emptyFrames = (elements) => liveFrames(elements).filter((f) => !childrenOf2(elements, f).length);
 function viewCentre(state) {
-  const zoom = num7(state?.zoom?.value, 1) || 1;
-  return { x: num7(state?.width) / 2 / zoom - num7(state?.scrollX), y: num7(state?.height) / 2 / zoom - num7(state?.scrollY) };
+  const zoom = num8(state?.zoom?.value, 1) || 1;
+  return { x: num8(state?.width) / 2 / zoom - num8(state?.scrollX), y: num8(state?.height) / 2 / zoom - num8(state?.scrollY) };
 }
 function zoomPatch(frame2, state, margin = 48) {
   const [minX, minY, maxX, maxY] = elementBounds(frame2);
@@ -18713,7 +18806,7 @@ function stepFrame(ordered, start, dir) {
   return ordered[(at + (dir < 0 ? -1 : 1) + ordered.length) % ordered.length];
 }
 function numberedNames(ordered, prefix = "", start = 1) {
-  const first = Math.trunc(num7(start, 1));
+  const first = Math.trunc(num8(start, 1));
   const p = String(prefix ?? "").trim();
   return new Map(ordered.map((f, i) => [f.id, p ? `${p} ${first + i}` : `${first + i}`]));
 }
@@ -18728,7 +18821,7 @@ function renamePatches(elements, names) {
   return out;
 }
 function fitPatches(elements, frames, padding = 24) {
-  const pad2 = Math.max(0, num7(padding, 24));
+  const pad2 = Math.max(0, num8(padding, 24));
   const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
   const changed = /* @__PURE__ */ new Map();
   let skipped2 = 0;
@@ -18751,18 +18844,18 @@ function fitPatches(elements, frames, padding = 24) {
 }
 function gridSlots(ordered, columns = 3, gap = 80) {
   if (!ordered.length) return /* @__PURE__ */ new Map();
-  const cols = Math.min(Math.max(1, Math.trunc(num7(columns, 3))), ordered.length);
-  const g = Math.max(0, num7(gap, 80));
+  const cols = Math.min(Math.max(1, Math.trunc(num8(columns, 3))), ordered.length);
+  const g = Math.max(0, num8(gap, 80));
   const colW = Array(cols).fill(0);
   const rowH = [];
   ordered.forEach((f, i) => {
     const c = i % cols;
     const r = Math.floor(i / cols);
-    colW[c] = Math.max(colW[c], Math.max(0, num7(f.width)));
-    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num7(f.height)));
+    colW[c] = Math.max(colW[c], Math.max(0, num8(f.width)));
+    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num8(f.height)));
   });
-  const x0 = Math.min(...ordered.map((f) => num7(f.x)));
-  const y0 = Math.min(...ordered.map((f) => num7(f.y)));
+  const x0 = Math.min(...ordered.map((f) => num8(f.x)));
+  const y0 = Math.min(...ordered.map((f) => num8(f.y)));
   const colX = colW.map((_, c) => x0 + colW.slice(0, c).reduce((s, w) => s + w + g, 0));
   const rowY = rowH.map((_, r) => y0 + rowH.slice(0, r).reduce((s, h) => s + h + g, 0));
   return new Map(ordered.map((f, i) => [f.id, { x: colX[i % cols], y: rowY[Math.floor(i / cols)] }]));
@@ -18774,8 +18867,8 @@ function tidyPatches(elements, ordered, columns = 3, gap = 80) {
   for (const f of ordered) {
     if (f.locked) continue;
     const slot = slots.get(f.id);
-    const dx = slot.x - num7(f.x);
-    const dy = slot.y - num7(f.y);
+    const dx = slot.x - num8(f.x);
+    const dy = slot.y - num8(f.y);
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx === 0 && dy === 0) continue;
     out.set(f.id, translate(f, dx, dy));
     for (const id19 of unitIds(elements, f)) {
@@ -19854,11 +19947,11 @@ var PAD = 12;
 var HEADER_FILL = "#e9ecef";
 var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "#e3fafc", "#f8f9fa"];
 var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
-var num8 = (v, d) => Number.isFinite(v) ? v : d;
+var num9 = (v, d) => Number.isFinite(v) ? v : d;
 var sum = (arr) => arr.reduce((a, b) => a + b, 0);
 function wrapWords(text, size, maxW, measure3) {
   const lines = [];
-  const limit = Math.max(size, num8(maxW, 1e9));
+  const limit = Math.max(size, num9(maxW, 1e9));
   for (const para of String(text ?? "").split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
@@ -20001,8 +20094,8 @@ function makeKit({ measure: measure3, newId }) {
     backgroundColor: o.fill ?? "transparent"
   }, { newId }));
   const finish2 = (origin) => {
-    const ox = num8(origin?.x, 0);
-    const oy = num8(origin?.y, 0);
+    const ox = num9(origin?.x, 0);
+    const oy = num9(origin?.y, 0);
     if (ox || oy) {
       for (const el of els) {
         el.x += ox;
@@ -20421,8 +20514,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   for (const [id19, b] of fits) fits.set(id19, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box = commonBounds(elements);
-  const fx = num8(origin.x, 0);
-  const fy = num8(origin.y, 0);
+  const fx = num9(origin.x, 0);
+  const fy = num9(origin.y, 0);
   const dx = fx + FRAME_PAD2 - box[0];
   const dy = fy + FRAME_PAD2 - box[1];
   translateElements2(elements, dx, dy);
@@ -20440,8 +20533,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
 var buildFramework = (fw2, ctx) => buildFrameworkDetailed(fw2, ctx).elements;
 function placeFramework(elements, centre, size, gap = 80) {
   const live5 = (Array.isArray(elements) ? elements : []).filter((el) => el && !el.isDeleted);
-  const cx = num8(centre?.x, 0);
-  const cy = num8(centre?.y, 0);
+  const cx = num9(centre?.x, 0);
+  const cy = num9(centre?.y, 0);
   const x = cx - size.width / 2;
   const y = cy - size.height / 2;
   const all = commonBounds(live5);
@@ -20464,8 +20557,8 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   const body = lines.join("\n");
   const w = Math.max(...lines.map((l) => measure3(l, 16)));
   return newElement("text", {
-    x: num8(origin.x, 0) - w / 2,
-    y: num8(origin.y, 0) - lines.length * 16 * LH / 2,
+    x: num9(origin.x, 0) - w / 2,
+    y: num9(origin.y, 0) - lines.length * 16 * LH / 2,
     width: w,
     height: lines.length * 16 * LH,
     text: body,
@@ -21041,10 +21134,10 @@ function tokenize(src) {
       i++;
       continue;
     }
-    const num12 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
-    if (num12) {
-      toks.push({ t: "num", v: Number(num12[0]), pos: i + 1 });
-      i += num12[0].length;
+    const num13 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
+    if (num13) {
+      toks.push({ t: "num", v: Number(num13[0]), pos: i + 1 });
+      i += num13[0].length;
       continue;
     }
     const id19 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
@@ -21320,18 +21413,18 @@ function parseTable(text, { header: headerMode = "auto" } = {}) {
   const delimiter = detectDelimiter(lines);
   const rows = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
   const width = Math.max(...rows.map((r) => r.length));
-  const num12 = (cell2) => toNumber(cell2);
+  const num13 = (cell2) => toNumber(cell2);
   let header = false;
   if (headerMode === "yes" || headerMode === true) header = rows.length > 1;
   else if (headerMode === "auto" && rows.length > 1) {
     const first = rows[0];
     if (width > 1) {
-      const firstText = first[0].trim() !== "" && num12(first[0]) === null;
-      const laterText = first.slice(1).some((c) => c.trim() !== "" && num12(c) === null);
-      const laterNums = rows.slice(1).some((r) => r.slice(1).some((c) => num12(c) !== null));
+      const firstText = first[0].trim() !== "" && num13(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num13(c) === null);
+      const laterNums = rows.slice(1).some((r) => r.slice(1).some((c) => num13(c) !== null));
       header = laterNums && firstText && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
     } else {
-      header = num12(first[0]) === null && rows.slice(1).some((r) => num12(r[0]) !== null);
+      header = num13(first[0]) === null && rows.slice(1).some((r) => num13(r[0]) !== null);
     }
   }
   const body = header ? rows.slice(1) : rows;
@@ -21340,11 +21433,11 @@ function parseTable(text, { header: headerMode = "auto" } = {}) {
   const series = [];
   if (width === 1) {
     labels = body.map((_, i) => String(i + 1));
-    series.push({ name: header ? rows[0][0] || "Values" : "Values", values: body.map((r) => num12(r[0])) });
+    series.push({ name: header ? rows[0][0] || "Values" : "Values", values: body.map((r) => num13(r[0])) });
   } else {
     labels = body.map((r, i) => r[0] || String(i + 1));
     for (let c = 1; c < width; c++) {
-      const values = body.map((r) => num12(r[c]));
+      const values = body.map((r) => num13(r[c]));
       if (values.some((v) => v !== null)) series.push({ name: header && rows[0][c] || `Series ${series.length + 1}`, values });
     }
   }
@@ -21696,11 +21789,11 @@ __export(gestures_exports, {
 
 // src/model/hit-tools.js
 var live2 = (el) => !!el && !el.isDeleted;
-var num9 = (v) => Number.isFinite(v) ? v : 0;
+var num10 = (v) => Number.isFinite(v) ? v : 0;
 var isBoundText = (el) => el.type === "text" && !!el.containerId;
 var isLinearLike = (el) => el.type === "line" || el.type === "arrow" || el.type === "freedraw";
 var isTransparent = (el) => !el.backgroundColor || el.backgroundColor === "transparent";
-var centerPt = (el) => [num9(el.x) + num9(el.width) / 2, num9(el.y) + num9(el.height) / 2];
+var centerPt = (el) => [num10(el.x) + num10(el.width) / 2, num10(el.y) + num10(el.height) / 2];
 function rotate2([x, y], [cx, cy], angle) {
   if (!angle) return [x, y];
   const cos = Math.cos(angle);
@@ -21740,23 +21833,23 @@ function segmentsIntersect(a, b, c, d) {
   return false;
 }
 function boxCorners(el) {
-  const x = num9(el.x);
-  const y = num9(el.y);
-  const w = num9(el.width);
-  const h = num9(el.height);
+  const x = num10(el.x);
+  const y = num10(el.y);
+  const w = num10(el.width);
+  const h = num10(el.height);
   return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 }
 function diamondVerts(el) {
-  const x = num9(el.x);
-  const y = num9(el.y);
-  const w = num9(el.width);
-  const h = num9(el.height);
+  const x = num10(el.x);
+  const y = num10(el.y);
+  const w = num10(el.width);
+  const h = num10(el.height);
   return [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
 }
 function ellipsePoints(el, count = 16) {
   const [cx, cy] = centerPt(el);
-  const rx = num9(el.width) / 2;
-  const ry = num9(el.height) / 2;
+  const rx = num10(el.width) / 2;
+  const ry = num10(el.height) / 2;
   const out = [];
   for (let i = 0; i < count; i++) {
     const t = 2 * Math.PI * i / count;
@@ -21770,7 +21863,7 @@ var midpoints = (poly) => poly.map((p, i) => {
 });
 function linearPoints(el) {
   if (!Array.isArray(el.points) || !el.points.length) return boxCorners(el);
-  return el.points.map(([px, py]) => [num9(el.x) + num9(px), num9(el.y) + num9(py)]);
+  return el.points.map(([px, py]) => [num10(el.x) + num10(px), num10(el.y) + num10(py)]);
 }
 function rotatedRing(el) {
   let pts;
@@ -21782,13 +21875,13 @@ function rotatedRing(el) {
     closed = false;
   } else pts = boxCorners(el);
   const c = centerPt(el);
-  const angle = num9(el.angle);
+  const angle = num10(el.angle);
   return { pts: pts.map((p) => rotate2(p, c, angle)), closed };
 }
 function outlinePoints(el) {
   if (!el) return [];
   const c = centerPt(el);
-  const angle = num9(el.angle);
+  const angle = num10(el.angle);
   let pts;
   if (el.type === "ellipse") pts = ellipsePoints(el);
   else if (el.type === "diamond") {
@@ -21860,9 +21953,9 @@ function outlineDistance(el, p) {
 }
 function insideShape(el, p) {
   const c = centerPt(el);
-  const [lx, ly] = rotate2(p, c, -num9(el.angle));
-  const w = num9(el.width);
-  const h = num9(el.height);
+  const [lx, ly] = rotate2(p, c, -num10(el.angle));
+  const w = num10(el.width);
+  const h = num10(el.height);
   if (el.type === "ellipse") {
     if (w <= 0 || h <= 0) return false;
     return ((lx - c[0]) / (w / 2)) ** 2 + ((ly - c[1]) / (h / 2)) ** 2 <= 1;
@@ -21871,14 +21964,14 @@ function insideShape(el, p) {
     if (w <= 0 || h <= 0) return false;
     return Math.abs(lx - c[0]) / (w / 2) + Math.abs(ly - c[1]) / (h / 2) <= 1;
   }
-  return lx >= num9(el.x) && lx <= num9(el.x) + w && ly >= num9(el.y) && ly <= num9(el.y) + h;
+  return lx >= num10(el.x) && lx <= num10(el.x) + w && ly >= num10(el.y) && ly <= num10(el.y) + h;
 }
 function inBoundingBox(el, p, margin) {
-  const [lx, ly] = rotate2(p, centerPt(el), -num9(el.angle));
-  return lx >= num9(el.x) - margin && lx <= num9(el.x) + num9(el.width) + margin && ly >= num9(el.y) - margin && ly <= num9(el.y) + num9(el.height) + margin;
+  const [lx, ly] = rotate2(p, centerPt(el), -num10(el.angle));
+  return lx >= num10(el.x) - margin && lx <= num10(el.x) + num10(el.width) + margin && ly >= num10(el.y) - margin && ly <= num10(el.y) + num10(el.height) + margin;
 }
 function strictHit(el, p, tolerance) {
-  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num9(el.strokeWidth) / 2;
+  if (isLinearLike(el)) return outlineDistance(el, p) <= tolerance + num10(el.strokeWidth) / 2;
   if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse") {
     if (!isTransparent(el) && insideShape(el, p)) return true;
     return outlineDistance(el, p) <= tolerance;
@@ -21927,12 +22020,12 @@ var MIN_ZOOM2 = 0.1;
 var MAX_ZOOM2 = 30;
 function zoomAtPoint(state, clientX, clientY, deltaY) {
   const zoom = (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
-  const scrollX = num9(state?.scrollX);
-  const scrollY = num9(state?.scrollY);
-  const left = num9(state?.offsetLeft);
-  const top = num9(state?.offsetTop);
+  const scrollX = num10(state?.scrollX);
+  const scrollY = num10(state?.scrollY);
+  const left = num10(state?.offsetLeft);
+  const top = num10(state?.offsetTop);
   if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return { zoom, scrollX, scrollY };
-  const next = Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, zoom * (1 - num9(deltaY) * 15e-4)));
+  const next = Math.min(MAX_ZOOM2, Math.max(MIN_ZOOM2, zoom * (1 - num10(deltaY) * 15e-4)));
   const sceneX = (clientX - left) / zoom - scrollX;
   const sceneY = (clientY - top) / zoom - scrollY;
   return { zoom: next, scrollX: (clientX - left) / next - sceneX, scrollY: (clientY - top) / next - sceneY };
@@ -22238,7 +22331,7 @@ __export(images_exports, {
 var COPY_OFFSET = 24;
 var FRAME_PADDING = 16;
 var MAX_REPLACE_BYTES = 4 * 1024 * 1024;
-var num10 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var num11 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive = (v) => Number.isFinite(v) && v > 0;
 var isEditableImage = (el) => el?.type === "image" && !el.locked && !el.isDeleted;
 function naturalSizeOf(el, loaded) {
@@ -22248,8 +22341,8 @@ function naturalSizeOf(el, loaded) {
   return null;
 }
 function resizedAroundCentre(el, width, height) {
-  const cx = num10(el.x) + num10(el.width) / 2;
-  const cy = num10(el.y) + num10(el.height) / 2;
+  const cx = num11(el.x) + num11(el.width) / 2;
+  const cy = num11(el.y) + num11(el.height) / 2;
   return { x: cx - width / 2, y: cy - height / 2, width, height };
 }
 function originalSizePatch(el, loaded) {
@@ -22259,7 +22352,7 @@ function originalSizePatch(el, loaded) {
 }
 function restoreRatioPatch(el, loaded) {
   const nat = naturalSizeOf(el, loaded);
-  const width = num10(el?.width);
+  const width = num11(el?.width);
   if (!nat || !positive(width)) return null;
   return resizedAroundCentre(el, width, width * nat.height / nat.width);
 }
@@ -22268,8 +22361,8 @@ function duplicateImage(el, { id: id19, fileId, now = Date.now(), seed = Math.fl
     ...el,
     id: id19,
     fileId,
-    x: num10(el.x) + COPY_OFFSET,
-    y: num10(el.y) + COPY_OFFSET,
+    x: num11(el.x) + COPY_OFFSET,
+    y: num11(el.y) + COPY_OFFSET,
     boundElements: null,
     isDeleted: false,
     version: 1,
@@ -22280,21 +22373,21 @@ function duplicateImage(el, { id: id19, fileId, now = Date.now(), seed = Math.fl
   };
 }
 function fitIntoFramePatch(el, frame2, padding = FRAME_PADDING) {
-  const w = num10(el?.width);
-  const h = num10(el?.height);
-  const availW = num10(frame2?.width) - padding * 2;
-  const availH = num10(frame2?.height) - padding * 2;
+  const w = num11(el?.width);
+  const h = num11(el?.height);
+  const availW = num11(frame2?.width) - padding * 2;
+  const availH = num11(frame2?.height) - padding * 2;
   if (!positive(w) || !positive(h) || !positive(availW) || !positive(availH)) return null;
-  const cos = Math.abs(Math.cos(num10(el.angle)));
-  const sin = Math.abs(Math.sin(num10(el.angle)));
+  const cos = Math.abs(Math.cos(num11(el.angle)));
+  const sin = Math.abs(Math.sin(num11(el.angle)));
   const boxW = w * cos + h * sin;
   const boxH = w * sin + h * cos;
   if (!positive(boxW) || !positive(boxH)) return null;
   const scale = Math.min(availW / boxW, availH / boxH);
   const width = w * scale;
   const height = h * scale;
-  const cx = num10(frame2.x) + num10(frame2.width) / 2;
-  const cy = num10(frame2.y) + num10(frame2.height) / 2;
+  const cx = num11(frame2.x) + num11(frame2.width) / 2;
+  const cy = num11(frame2.y) + num11(frame2.height) / 2;
   return { x: cx - width / 2, y: cy - height / 2, width, height };
 }
 function replacePatch(el, { fileId, width, height }) {
@@ -24949,7 +25042,7 @@ function parsePathData(d) {
     SEP.exec(s);
     i = SEP.lastIndex;
   };
-  const num12 = () => {
+  const num13 = () => {
     skip();
     NUMBER2.lastIndex = i;
     const m = NUMBER2.exec(s);
@@ -25006,7 +25099,7 @@ function parsePathData(d) {
     }
     const vals = [];
     for (let k = 0; k < ARGS[up]; k++) {
-      const v = up === "A" && (k === 3 || k === 4) ? flag() : num12();
+      const v = up === "A" && (k === 3 || k === 4) ? flag() : num13();
       if (v == null || !Number.isFinite(v)) {
         error = `Bad ${cmd} arguments`;
         break;
@@ -25288,9 +25381,9 @@ function arcToCubics(x0, y0, rx, ry, rotDeg, large, sweep, x, y) {
     rx *= k2;
     ry *= k2;
   }
-  const num12 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const num13 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
   const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num12 / den));
+  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num13 / den));
   if (!!large === !!sweep) coef = -coef;
   const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
   const cx = cos * cxp - sin * cyp + (x0 + x) / 2;
@@ -25453,30 +25546,30 @@ function collect(root) {
   const using = /* @__PURE__ */ new Set();
   const shape = (node, m, style) => {
     const a = node.attrs;
-    const num12 = (k, d = 0) => parseLength(a[k], d);
+    const num13 = (k, d = 0) => parseLength(a[k], d);
     const name = localName(node.name);
     if (name === "path") {
       const parsed = parsePathData(a.d);
       if (parsed.error) stats.skipped += parsed.subpaths.length ? 0 : 1;
       if (parsed.subpaths.length) items.push({ kind: "path", subpaths: normalise(parsed.subpaths), m, style });
     } else if (name === "line") {
-      items.push({ kind: "path", subpaths: [{ start: [num12("x1"), num12("y1")], segs: [["L", num12("x2"), num12("y2")]], closed: false }], m, style, open: true });
+      items.push({ kind: "path", subpaths: [{ start: [num13("x1"), num13("y1")], segs: [["L", num13("x2"), num13("y2")]], closed: false }], m, style, open: true });
     } else if (name === "polyline" || name === "polygon") {
       const pts = parsePoints(a.points);
       if (pts.length >= 2) items.push({ kind: "path", subpaths: [{ start: pts[0], segs: pts.slice(1).map((p) => ["L", p[0], p[1]]), closed: name === "polygon" }], m, style });
     } else if (name === "rect") {
-      const w = num12("width"), h = num12("height");
+      const w = num13("width"), h = num13("height");
       if (!(w > 0 && h > 0)) return;
       let rx = parseLength(a.rx, null), ry = parseLength(a.ry, null);
       if (rx == null) rx = ry ?? 0;
       if (ry == null) ry = rx;
-      items.push({ kind: "rect", x: num12("x"), y: num12("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
+      items.push({ kind: "rect", x: num13("x"), y: num13("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
     } else if (name === "circle") {
-      const r = num12("r");
-      if (r > 0) items.push({ kind: "ellipse", cx: num12("cx"), cy: num12("cy"), rx: r, ry: r, m, style });
+      const r = num13("r");
+      if (r > 0) items.push({ kind: "ellipse", cx: num13("cx"), cy: num13("cy"), rx: r, ry: r, m, style });
     } else if (name === "ellipse") {
-      const rx = num12("rx"), ry = num12("ry");
-      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num12("cx"), cy: num12("cy"), rx, ry, m, style });
+      const rx = num13("rx"), ry = num13("ry");
+      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num13("cx"), cy: num13("cy"), rx, ry, m, style });
     }
   };
   const walk2 = (node, m, parentStyle, depth) => {
@@ -31563,7 +31656,7 @@ function createLiveShow({
 }
 
 // src/view/export-dialog.js
-var num11 = (value, fallback, min, max) => {
+var num12 = (value, fallback, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -31617,8 +31710,8 @@ function createExportDialog({ doc } = {}) {
       theme.value = "light";
       const read = (output) => ({
         scope: scope.value === "selection" && hasSelection2 ? "selection" : "all",
-        scale: num11(scale.value, 2, 1, 4),
-        padding: num11(padding.value, 10, 0, 80),
+        scale: num12(scale.value, 2, 1, 4),
+        padding: num12(padding.value, 10, 0, 80),
         theme: theme.value === "dark" ? "dark" : "light",
         output
       });
