@@ -571,3 +571,47 @@ test("dispose during a print job disposes the kit job and revokes the URLs", asy
   release();
   await run;
 });
+
+// ---- C10: skipped slides, frame ids, E to edit ----
+
+const skippedDeck = () => [fr("f1", "One", 0, 0, { order: 1 }), fr("f2", "Two", 200, 0, { order: 2, el: { customData: { plexus: { order: 2, skip: true } } } }), fr("f3", "Three", 400, 0, { order: 3 })];
+
+test("presentDrawing leaves skipped slides out and tells the presenter each slide's frame and drawing", async () => {
+  const t = make({ elements: skippedDeck() });
+  await t.actions.presentDrawing({ drawingUid: UID });
+  assert.deepEqual(t.opened[0].slides.map((s) => s.frameId), ["f1", "f3"]);
+  assert.deepEqual(t.opened[0].slides.map((s) => s.drawingUid), [UID, UID]);
+  assert.deepEqual(t.captured, ["f1", "f3"]);
+});
+
+test("presentDrawing from a skipped frame starts at the next slide that is shown", async () => {
+  const t = make({ elements: skippedDeck() });
+  await t.actions.presentDrawing({ drawingUid: UID, from: "f2" });
+  assert.equal(t.opened[0].index, 1);
+  assert.equal(t.notices.length, 1);
+  assert.match(t.notices[0], /skipped/);
+});
+
+test("presentDrawing with every slide skipped says so and opens nothing", async () => {
+  const all = [fr("f1", "One", 0, 0, { order: 1, el: { customData: { plexus: { order: 1, skip: true } } } })];
+  const t = make({ elements: all });
+  assert.equal(await t.actions.presentDrawing({ drawingUid: UID }), null);
+  assert.equal(t.opened.length, 0);
+  assert.equal(t.toasts[0][0], "Every slide is skipped");
+});
+
+test("pressing E in the presenter selects that slide's frame in the open drawing", async () => {
+  const t = make({ elements: deck() });
+  await t.actions.presentDrawing({ drawingUid: UID });
+  assert.equal(typeof t.opened[0].onEdit, "function");
+  const sel = [];
+  t.app.updateScene = (o) => { sel.push(o.appState?.selectedElementIds); };
+  t.opened[0].onEdit({ frameId: "f2", index: 1, build: 0 });
+  assert.deepEqual(sel, [{ f2: true }]);
+});
+
+test("presentDrawing for a drawing that is not open has no edit key", async () => {
+  const t = make({ elements: deck(), editor: null, savedElements: deck(), cold: { renderDrawing: async () => null } });
+  await t.actions.presentDrawing({ drawingUid: UID });
+  assert.equal(t.opened[0].onEdit, undefined);
+});

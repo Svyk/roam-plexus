@@ -5,7 +5,7 @@ import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live
 import { createExportDialog } from "./view/export-dialog.js";
 import { QUERY_REF, embedAnchors, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
 import { LEGACY_QUERY, isLegacyDrawingString, legacyReport, legacySummary, legacyToElements, parseLegacyDrawing, rowsFromQuery } from "./model/legacy.js";
-import { orderFrames, buildTier, containingRegion, coverBoxes, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
+import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
 import { DEFAULT_PRESET, frameId, applyOrderRewrite, bumped, childrenOutside, frameAt, layoutFrames, nearestFrame, nextSlideSlot, planOrders, presetFrame, presetSize, reformatRect, selectedFrameOf, withOrder } from "./model/frames.js";
 import { captionRefsFromElements, captionRefsInfo } from "./model/caption.js";
 import { clipSvgToPolygon, parseImageRefs, polyBBox, polyToLocal, simplifyPoly, thumbnailSize } from "./model/image.js";
@@ -4827,9 +4827,11 @@ export function createActions({
     const mounted = editor && editor.drawingUid === uid ? editor : null;
     const drawing = host.drawing(uid);
     const elements = mounted ? sceneElements(mounted.app) : drawing?.elements ?? [];
-    const frames = orderFrames(elements);
+    const allFrames = orderFrames(elements);
+    // Slides the sorter marked "skip" are left out here, as in Present live.
+    const frames = presentFrames(elements);
     if (!frames.length) {
-      toaster.show("No frames in this drawing", { kind: "error" });
+      toaster.show(allFrames.length ? "Every slide is skipped" : "No frames in this drawing", { kind: "error" });
       return null;
     }
     if (!drawing) {
@@ -4849,8 +4851,14 @@ export function createActions({
       }
     } else if (from !== "start" && from != null) {
       const at0 = frames.findIndex((f) => f.id === from);
+      const wasSkipped = at0 < 0 && allFrames.some((f) => f.id === from);
       if (at0 >= 0) start = at0;
-      else startNotice = "That frame was not found; starting at the first slide";
+      else if (wasSkipped) {
+        // A skipped slide starts at the next one that is shown.
+        const later = allFrames.slice(allFrames.findIndex((f) => f.id === from)).find((f) => frames.includes(f));
+        start = Math.max(0, frames.indexOf(later));
+        startNotice = "That slide is skipped; starting at the next one";
+      } else startNotice = "That frame was not found; starting at the first slide";
     }
     // Mounted slides are captured from the live scene, so key them on the live scene, not the last saved hash.
     const slideHash = mounted ? fnv1a(JSON.stringify(sceneElements(mounted.app))) : drawing.hash;
@@ -4890,9 +4898,15 @@ export function createActions({
       slide.url = entry?.url ?? null;
     }
     const handle = presenter.open({
-      slides: slides.map(({ name, url, notes }) => ({ name, url, notes })),
+      slides: slides.map(({ name, url, notes, frame, build }) => ({ name, url, notes, frameId: frame.id, build, drawingUid: uid })),
       index: openAt,
       onClose: () => { release?.(); afterPresent(added); },
+      // E leaves the presenter and selects that slide's frame in the open drawing.
+      onEdit: mounted ? ({ frameId }) => safe(() => {
+        const target = sceneElements(mounted.app).find((el) => el.id === frameId && !el.isDeleted);
+        mounted.app.updateScene({ appState: { selectedElementIds: { [frameId]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+        if (target) mounted.app.scrollToContent?.(target, { animate: true });
+      }) : undefined,
       laser: laserNow(),
     });
     const notice = (text) => { if (handle.isOpen()) safe(() => handle.notice?.(text)); };

@@ -138,3 +138,28 @@
 @media (prefers-reduced-motion: reduce) {
   .plexus-portal.plexus-present .plexus-present-slide.plexus-present-reveal { animation: none; }
 }
+
+/* Build effects and slide transitions draw the new slide over the old one, which sits underneath. */
+.plexus-portal.plexus-present .plexus-present-under {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.plexus-portal.plexus-present .plexus-present-under[hidden] { display: none; }
+/* Presenting options: a slide is never drawn larger than the chosen share of its own size. */
+.plexus-portal.plexus-present[data-cap] .plexus-present-slide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: min(100%, var(--plexus-cap-w, 100%));
+  height: min(100%, var(--plexus-cap-h, 100%));
+}
+.plexus-portal.plexus-present[data-cap][data-notes] .plexus-present-slide {
+  right: var(--plexus-present-notes-w, 340px);
+  width: min(calc(100% - var(--plexus-present-notes-w, 340px)), var(--plexus-cap-w, 100%));
+}

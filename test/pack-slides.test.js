@@ -75,7 +75,7 @@ test("exports id, group, setup; every row has a plain label, a when and a short 
   assert.equal(slides.group, "Present");
   assert.equal(typeof slides.setup, "function");
   const rows = setup().rows();
-  assert.deepEqual(rows.map((r) => r.id), ["sorter", "path-order", "show-path", "timer", "step-order"]);
+  assert.deepEqual(rows.map((r) => r.id), ["sorter", "path-order", "show-path", "timer", "present", "present-options", "step-order"]);
   const labels = rows.map((r) => r.label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
   for (const r of rows) {
@@ -92,7 +92,7 @@ test("exports id, group, setup; every row has a plain label, a when and a short 
 });
 
 test("without an editor no command writes", async () => {
-  for (const id of ["sorter", "path-order", "show-path", "timer", "step-order"]) {
+  for (const id of ["sorter", "path-order", "show-path", "timer", "present", "step-order"]) {
     const s = setup({ editor: false });
     await cmd(s, id).run();
     assert.equal(s.state.writes.length, 0, id);
@@ -121,15 +121,37 @@ test("the sorter reorders and skips through undoable writes and presents from a 
   assert.equal(sorterRoot(s).children[1].children.length, 3);
   assert.equal(sorterRoot(s).children[1].children[1].attrs.tabindex, "0", "starts on the selected frame");
   press(s, key("ArrowLeft", { altKey: true }));
-  assert.equal(s.state.writes.at(-1).label, "Reorder slides");
-  assert.deepEqual(order(s.state), ["b", "a", "c"]);
   press(s, key("x"));
-  assert.equal(s.state.writes.at(-1).label, "Skip slide");
-  assert.equal(skipOf(s.state.elements.find((e) => e.id === "b")), true);
+  assert.equal(s.state.writes.length, 0, "nothing is written while the sorter is open");
   press(s, key("Enter"));
+  assert.equal(s.state.writes.length, 1, "closing writes once");
+  assert.equal(s.state.writes[0].label, "Edit slides");
+  assert.deepEqual(order(s.state), ["b", "a", "c"]);
+  assert.equal(skipOf(s.state.elements.find((e) => e.id === "b")), true);
   assert.deepEqual(s.state.selects.at(-1), ["b"]);
   assert.deepEqual(s.state.ran, ["presentHere"]);
   assert.equal(sorterRoot(s).removed, true);
+});
+
+test("a sorter session with several edits is one undo step, and none when nothing changed", async () => {
+  const s = setup();
+  await cmd(s, "sorter").run();
+  press(s, key("ArrowRight", { altKey: true }));
+  press(s, key("ArrowRight", { altKey: true }));
+  press(s, key("x"));
+  press(s, key("F2"));
+  const input = sorterRoot(s).children[1].children[2].children[1].children[0].children[0];
+  input.value = "Intro";
+  for (const f of input.listeners.keydown) f({ key: "Enter", stopPropagation() {}, preventDefault() {} });
+  assert.equal(s.state.writes.length, 0);
+  press(s, key("Escape"));
+  assert.equal(s.state.writes.length, 1);
+  assert.equal(s.state.writes[0].label, "Edit slides");
+  assert.equal(order(s.state).at(-1), "a");
+  const idle = setup();
+  await cmd(idle, "sorter").run();
+  press(idle, key("Escape"));
+  assert.equal(idle.state.writes.length, 0);
 });
 
 test("the sorter renames a slide and sets its seconds", async () => {
@@ -140,12 +162,12 @@ test("the sorter renames a slide and sets its seconds", async () => {
   const input = card.children[1].children[0].children[0];
   input.value = "Intro";
   for (const f of input.listeners.keydown) f({ key: "Enter", stopPropagation() {}, preventDefault() {} });
-  assert.equal(s.state.writes.at(-1).label, "Rename slide");
-  assert.equal(s.state.elements.find((e) => e.id === "a").name, "Intro");
   const secs = sorterRoot(s).children[1].children[0].children[1].children[1];
   secs.value = "20";
   for (const f of secs.listeners.change) f({});
-  assert.equal(s.state.writes.at(-1).label, "Set slide seconds");
+  press(s, key("Escape"));
+  assert.equal(s.state.writes.length, 1);
+  assert.equal(s.state.elements.find((e) => e.id === "a").name, "Intro");
   assert.equal(secondsOf(s.state.elements.find((e) => e.id === "a")), 20);
 });
 

@@ -42,6 +42,18 @@ export function stepOf(el) {
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
+export const STEP_EFFECTS = Object.freeze(["appear", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "zoom"]);
+export const STEP_DURATIONS = Object.freeze({ fast: 120, normal: 240, slow: 480 });
+const MAX_FX_MS = 2000;
+
+// The build effect of a stepped element: { effect, ms }, or null when none was chosen (the presenter then fades quickly).
+export function fxOf(el) {
+  const p = el?.customData?.plexus;
+  if (!STEP_EFFECTS.includes(p?.stepFx)) return null;
+  const ms = Number(p.stepMs);
+  return { effect: p.stepFx, ms: Number.isFinite(ms) && ms >= 0 && ms <= MAX_FX_MS ? ms : STEP_DURATIONS.normal };
+}
+
 export function occludeOf(el) {
   const v = el?.customData?.plexus?.occlude;
   return typeof v === "string" && v.length > 0 ? v : null;

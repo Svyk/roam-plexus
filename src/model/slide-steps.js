@@ -5,8 +5,10 @@ import { frameAt } from "./frames.js";
 import { classifyLink, hasLink } from "./link-tools.js";
 import { elementBounds, liveElements } from "./scene.js";
 import {
-  frameMembers, hiddenIds, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf,
+  STEP_DURATIONS, STEP_EFFECTS, frameMembers, fxOf, hiddenIds, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf,
 } from "./slides.js";
+
+export { STEP_DURATIONS, STEP_EFFECTS };
 
 export const LASER_LENGTHS = Object.freeze({ short: 0.5, medium: 1, long: 2 });
 export const SLIDE_PATH_COLOR = "#2d72d2";
@@ -147,7 +149,10 @@ const reading = (a, b) => {
 // Assign step numbers to the selected elements that sit inside a frame. Bound text follows its container.
 // start: first step (blank or invalid continues after the highest step the frame already uses outside the selection).
 // together: every element gets the same step, otherwise one step each in reading order.
-export function stepPatches(elements, ids, { start = null, together = false } = {}) {
+// effect and duration (STEP_EFFECTS id, STEP_DURATIONS id or milliseconds) are stored beside the step; left out, they stay as they were.
+export function stepPatches(elements, ids, { start = null, together = false, effect = null, duration = null } = {}) {
+  const fx = STEP_EFFECTS.includes(effect) ? effect : null;
+  const dur = STEP_DURATIONS[duration] ?? (Number.isFinite(Number(duration)) && duration !== null && duration !== "" ? Math.min(2000, Math.max(0, Math.round(Number(duration)))) : STEP_DURATIONS.normal);
   const live = liveElements(elements);
   const want = new Set(ids);
   const picked = live.filter((el) => want.has(el.id) && el.frameId && el.type !== "frame" && el.type !== "magicframe"
@@ -170,7 +175,9 @@ export function stepPatches(elements, ids, { start = null, together = false } = 
     }
     list.sort(reading).forEach((el, i) => {
       const step = together ? base : base + i;
-      if (stepOf(el) !== step) out.set(el.id, patched(el, { step }));
+      const own = el.customData?.plexus;
+      const fxChanged = fx !== null && (own?.stepFx !== fx || own?.stepMs !== dur);
+      if (stepOf(el) !== step || fxChanged) out.set(el.id, patched(el, fx ? { step, stepFx: fx, stepMs: dur } : { step }));
     });
   }
   return { patches: out, frames: groups.size, count: picked.length };
@@ -179,7 +186,7 @@ export function stepPatches(elements, ids, { start = null, together = false } = 
 export function clearStepPatches(elements, ids) {
   const want = new Set(ids);
   const out = new Map();
-  for (const el of liveElements(elements)) if (want.has(el.id) && stepOf(el) !== null) out.set(el.id, patched(el, { step: null }));
+  for (const el of liveElements(elements)) if (want.has(el.id) && stepOf(el) !== null) out.set(el.id, patched(el, { step: null, stepFx: null, stepMs: null }));
   return out;
 }
 
@@ -212,9 +219,12 @@ export function linkBoxes(elements, frame, build = 0) {
   return boxesOf(frame, frameMembers(elements, frame.id), new Set(hiddenIds(elements, frame, build)));
 }
 
-// Extra fields for the presenter's slides, or null when the list does not match what the presenter built.
-// One pass over the scene, however many frames there are.
-export function slideExtras(elements, count) {
+// Extra fields for the presenter's slides: one entry per slide, { links, seconds, group, effect, ms }, or null for a slide
+// that is not a build of a frame in this scene. Slides are matched by frame id (slide.frameId, slide.build), never by
+// position, so a different drawing with the same number of slides gets nothing. One pass over the scene.
+export function slideExtras(elements, slides) {
+  const list = Array.isArray(slides) ? slides : [];
+  if (!list.some((s) => typeof s?.frameId === "string")) return list.map(() => null);
   const live = liveElements(elements);
   const byId = new Map(live.map((el) => [el.id, el]));
   const members = new Map();
@@ -229,18 +239,31 @@ export function slideExtras(elements, count) {
     const parent = el.containerId ? byId.get(el.containerId) : null;
     return parent ? stepOf(parent) : null;
   };
-  const frames = orderFrames(elements);
-  const tops = frames.map((f) => (members.get(f.id) ?? []).reduce((m, el) => Math.max(m, stepFor(el) ?? 0), 0));
-  if (tops.reduce((n, top) => n + top + 1, 0) !== count) return null;
-  const out = [];
-  frames.forEach((frame, i) => {
-    const list = members.get(frame.id) ?? [];
-    for (let build = 0; build <= tops[i]; build++) {
-      const hidden = new Set(list.filter((el) => (stepFor(el) ?? 0) > build).map((el) => el.id));
-      out.push({ links: boxesOf(frame, list, hidden), seconds: secondsOf(frame), group: frame.id });
+  const frames = new Map(orderFrames(elements).map((f) => [f.id, f]));
+  // The effect of a build is the one set on its first element in reading order.
+  const fxByBuild = new Map();
+  const fxOfFrame = (frameId) => {
+    if (fxByBuild.has(frameId)) return fxByBuild.get(frameId);
+    const best = new Map();
+    for (const el of members.get(frameId) ?? []) {
+      const step = stepFor(el);
+      const fx = step === null ? null : fxOf(el) ?? (el.containerId ? fxOf(byId.get(el.containerId)) : null);
+      if (!fx) continue;
+      const cur = best.get(step);
+      if (!cur || reading(el, cur.el) < 0) best.set(step, { el, fx });
     }
+    fxByBuild.set(frameId, best);
+    return best;
+  };
+  return list.map((slide) => {
+    const frame = typeof slide?.frameId === "string" ? frames.get(slide.frameId) : null;
+    if (!frame) return null;
+    const build = Number.isInteger(slide.build) && slide.build >= 0 ? slide.build : 0;
+    const mine = members.get(frame.id) ?? [];
+    const hidden = new Set(mine.filter((el) => (stepFor(el) ?? 0) > build).map((el) => el.id));
+    const fx = fxOfFrame(frame.id).get(build)?.fx ?? null;
+    return { links: boxesOf(frame, mine, hidden), seconds: secondsOf(frame), group: frame.id, effect: fx?.effect ?? null, ms: fx?.ms ?? null };
   });
-  return out;
 }
 
 // ----- laser and timer -----
@@ -274,6 +297,63 @@ export function createSlideTimer() {
     },
     isPaused: () => paused,
   };
+}
+
+// ----- effects, transitions and presenting options -----
+
+const SLIDE_OFFSET = "6%";
+const FADE = [{ opacity: 0 }, { opacity: 1 }];
+const FROM = {
+  "slide-left": `translateX(-${SLIDE_OFFSET})`,
+  "slide-right": `translateX(${SLIDE_OFFSET})`,
+  "slide-up": `translateY(-${SLIDE_OFFSET})`,
+  "slide-down": `translateY(${SLIDE_OFFSET})`,
+  zoom: "scale(0.92)",
+};
+
+// Keyframes for the new image of a build step. Null means "just appear": no effect chosen, Appear, or reduced motion.
+export function effectFrames(effect, reduced = false) {
+  if (reduced || !effect || effect === "appear" || !STEP_EFFECTS.includes(effect)) return null;
+  if (effect === "fade") return FADE;
+  return [{ opacity: 0, transform: FROM[effect] }, { opacity: 1, transform: "none" }];
+}
+
+export const TRANSITIONS = Object.freeze(["none", "fade", "slide"]);
+export const DEFAULT_OPTIONS = Object.freeze({ transition: "none", transitionMs: 240, dim: 100, maxZoom: 0 });
+
+const clampNum = (v, lo, hi, d) => {
+  if (v === "" || v == null) return d;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d;
+};
+
+// Presenting options from a form or from settings (strings are fine). Anything unusable falls back to the default.
+export function normaliseOptions(input) {
+  const o = input && typeof input === "object" ? input : {};
+  return {
+    transition: TRANSITIONS.includes(o.transition) ? o.transition : DEFAULT_OPTIONS.transition,
+    transitionMs: clampNum(o.transitionMs, 0, 2000, DEFAULT_OPTIONS.transitionMs),
+    dim: clampNum(o.dim, 0, 100, DEFAULT_OPTIONS.dim),
+    maxZoom: (() => { const n = clampNum(o.maxZoom, 0, 800, 0); return n >= 25 ? n : 0; })(),
+  };
+}
+
+// { enter, exit } keyframes for moving between two slides (dir 1 forward, -1 back), or null for no transition.
+export function transitionFrames(kind, dir = 1, reduced = false) {
+  if (reduced || kind === "none" || !TRANSITIONS.includes(kind)) return null;
+  if (kind === "fade") return { enter: FADE, exit: null };
+  const d = dir < 0 ? -1 : 1;
+  return {
+    enter: [{ transform: `translateX(${d * 100}%)` }, { transform: "none" }],
+    exit: [{ transform: "none" }, { transform: `translateX(${-d * 100}%)` }],
+  };
+}
+
+// The colour behind the slide for a dim level: 100 is the deep default, lower levels lift toward a soft grey.
+export function dimColour(dim) {
+  const t = 1 - clampNum(dim, 0, 100, 100) / 100;
+  const mix = (a, b) => Math.round(a + (b - a) * t).toString(16).padStart(2, "0");
+  return `#${mix(0x0b, 0x4a)}${mix(0x0d, 0x50)}${mix(0x0f, 0x5a)}`;
 }
 
 // ----- sorter rows -----

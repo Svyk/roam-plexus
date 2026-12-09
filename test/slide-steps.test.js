@@ -5,7 +5,7 @@ import { baseElement } from "../src/model/embeds.js";
 import { absPoints } from "../src/model/elements.js";
 import { orderFrames, presentFrames, secondsOf, skipOf, stepOf } from "../src/model/slides.js";
 import {
-  clearStepPatches, createSlideTimer, deckRows, isSlidePath, laserScale, linkBoxes, moveSlide, normaliseTimer, pathOrder,
+  STEP_EFFECTS, clearStepPatches, createSlideTimer, deckRows, dimColour, effectFrames, normaliseOptions, transitionFrames, isSlidePath, laserScale, linkBoxes, moveSlide, normaliseTimer, pathOrder,
   pathPatches, renameSlide, setSeconds, shiftSlide, slideExtras, slidePathProps, sorterRows, stepPatches,
   toggleSkip, withSlidePath,
 } from "../src/model/slide-steps.js";
@@ -238,18 +238,83 @@ test("slideExtras follows one slide per reveal step and hides links not yet show
     rect("later", 50, 50, 20, 20, { frameId: "f", link: "[[B]]", customData: { plexus: { step: 2 } } }),
     frame("g", 200, 0, 100, 100, plex(2)),
   ];
-  const extras = slideExtras(els, 4);
+  const extras = slideExtras(els, [{ frameId: "f", build: 0 }, { frameId: "f", build: 1 }, { frameId: "f", build: 2 }, { frameId: "g", build: 0 }]);
   assert.deepEqual(extras.map((e) => e.group), ["f", "f", "f", "g"]);
   assert.deepEqual(extras.map((e) => e.links.length), [1, 1, 2, 0]);
 });
 
-test("slideExtras decorates only when the counts match", () => {
+test("slideExtras matches by frame id, so another drawing with the same slide count gets nothing", () => {
   const els = [frame("f", 0, 0, 100, 100, plex(1, { seconds: 8 })), rect("r", 10, 10, 20, 20, { frameId: "f", link: "[[P]]" })];
-  const extras = slideExtras(els, 1);
+  const extras = slideExtras(els, [{ frameId: "f", build: 0 }]);
   assert.equal(extras[0].seconds, 8);
   assert.equal(extras[0].group, "f");
   assert.equal(extras[0].links.length, 1);
-  assert.equal(slideExtras(els, 2), null);
+  assert.deepEqual(slideExtras(els, [{ frameId: "other", build: 0 }]), [null]);
+  assert.deepEqual(slideExtras(els, [{ name: "no frame id" }, null]), [null, null]);
+  assert.deepEqual(slideExtras(els, undefined), []);
+});
+
+test("slideExtras decorates only the slides it knows and never mixes two decks", () => {
+  const els = [
+    frame("f", 0, 0, 100, 100, plex(1)), rect("r", 10, 10, 20, 20, { frameId: "f", link: "[[P]]" }),
+    frame("g", 200, 0, 100, 100, plex(2, { seconds: 5 })),
+  ];
+  const out = slideExtras(els, [{ frameId: "g", build: 0 }, { frameId: "gone", build: 0 }, { frameId: "f", build: 0 }]);
+  assert.equal(out[0].seconds, 5);
+  assert.equal(out[1], null);
+  assert.equal(out[2].links.length, 1);
+});
+
+test("slideExtras carries the effect of the first element of each step", () => {
+  const els = [
+    frame("f", 0, 0, 200, 200, plex(1)),
+    rect("p", 100, 100, 20, 20, { frameId: "f", customData: { plexus: { step: 1, stepFx: "zoom", stepMs: 480 } } }),
+    rect("q", 10, 10, 20, 20, { frameId: "f", customData: { plexus: { step: 1, stepFx: "fade", stepMs: 120 } } }),
+    rect("r", 10, 150, 20, 20, { frameId: "f", customData: { plexus: { step: 2 } } }),
+  ];
+  const out = slideExtras(els, [0, 1, 2].map((build) => ({ frameId: "f", build })));
+  assert.equal(out[0].effect, null);
+  assert.deepEqual([out[1].effect, out[1].ms], ["fade", 120], "reading order picks the top-left element");
+  assert.equal(out[2].effect, null);
+});
+
+test("stepPatches stores an effect and a speed beside the step; clearing removes all three", () => {
+  const els = [frame("f", 0, 0, 200, 200, plex(1)), rect("p", 10, 10, 20, 20, { frameId: "f" })];
+  const set = stepPatches(els, ["p"], { effect: "slide-left", duration: "slow" }).patches.get("p");
+  assert.deepEqual(set.customData.plexus, { step: 1, stepFx: "slide-left", stepMs: 480 });
+  const again = apply(els, new Map([["p", set]]));
+  assert.equal(stepPatches(again, ["p"], { effect: "slide-left", duration: "slow" }).patches.size, 0);
+  assert.equal(stepPatches(again, ["p"], { effect: "zoom", duration: "slow" }).patches.size, 1);
+  assert.equal(stepPatches(again, ["p"], { effect: "nonsense" }).patches.size, 0, "an unknown effect is ignored");
+  const cleared = clearStepPatches(again, ["p"]).get("p");
+  assert.equal(cleared.customData.plexus?.stepFx, undefined);
+  assert.equal(stepOf(cleared), null);
+});
+
+test("effectFrames and transitionFrames are off under reduced motion", () => {
+  for (const fx of STEP_EFFECTS) assert.equal(effectFrames(fx, true), null, fx);
+  assert.equal(effectFrames("appear"), null);
+  assert.equal(effectFrames(null), null);
+  assert.ok(effectFrames("fade").length === 2);
+  assert.match(effectFrames("slide-left")[0].transform, /translateX\(-/);
+  assert.match(effectFrames("slide-up")[0].transform, /translateY\(-/);
+  assert.match(effectFrames("slide-down")[0].transform, /translateY\(/);
+  assert.match(effectFrames("zoom")[0].transform, /scale/);
+  assert.equal(transitionFrames("slide", 1, true), null);
+  assert.equal(transitionFrames("none"), null);
+  assert.equal(transitionFrames("fade").exit, null);
+  assert.match(transitionFrames("slide", -1).enter[0].transform, /-100%/);
+});
+
+test("normaliseOptions clamps and falls back; dimColour spans the range", () => {
+  assert.deepEqual(normaliseOptions(undefined), { transition: "none", transitionMs: 240, dim: 100, maxZoom: 0 });
+  assert.deepEqual(normaliseOptions({ transition: "slide", transitionMs: "9000", dim: "-5", maxZoom: "300" }), { transition: "slide", transitionMs: 2000, dim: 0, maxZoom: 300 });
+  assert.equal(normaliseOptions({ transition: "spin", maxZoom: 10 }).transition, "none");
+  assert.equal(normaliseOptions({ maxZoom: 10 }).maxZoom, 0, "a cap below 25 percent is no cap");
+  assert.equal(dimColour(100), "#0b0d0f");
+  assert.match(dimColour(0), /^#[0-9a-f]{6}$/);
+  assert.notEqual(dimColour(40), dimColour(100));
+  assert.equal(dimColour("junk"), "#0b0d0f");
 });
 
 test("sorterRows keys follow contents, not order, skip or name", () => {
@@ -302,7 +367,8 @@ test("a 5,000 element scene stays fast", () => {
     return min;
   };
   assert.ok(best(() => sorterRows(els)) < 50);
-  assert.ok(best(() => slideExtras(els, 40)) < 50);
+  const wanted = Array.from({ length: 40 }, (_, i) => ({ frameId: `f${i}`, build: 0 }));
+  assert.ok(best(() => slideExtras(els, wanted)) < 50);
   assert.ok(best(() => stepPatches(els, els.slice(40, 400).map((e) => e.id))) < 50);
 });
 

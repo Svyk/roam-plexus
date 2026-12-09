@@ -1,5 +1,5 @@
 // Full-screen slide presenter on a modal <dialog>. Keys are handled on the dialog only.
-import { createSlideTimer, laserScale, normaliseTimer } from "../model/slide-steps.js";
+import { createSlideTimer, dimColour, effectFrames, laserScale, normaliseOptions, normaliseTimer, transitionFrames } from "../model/slide-steps.js";
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Spacebar", "Enter"]);
 const PREV_KEYS = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 const NOTES_CHILD_CAP = 30;
@@ -52,10 +52,12 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
     state.dialog.removeEventListener?.("click", state.onClick);
     state.dialog.removeEventListener?.("cancel", state.onCancel);
     state.dialog.removeEventListener?.("close", state.onClosed);
+    const info = safe(() => state.info?.()) ?? {};
+    try { if (doc.fullscreenElement === state.dialog) Promise.resolve(doc.exitFullscreen?.()).catch(() => {}); } catch { /* leaving full screen is best effort */ }
     try { if (state.dialog.open) state.dialog.close?.(); } catch (error) { console.warn("[plexus] dialog close failed", error); }
     state.preload.src = "";
     state.dialog.remove();
-    try { state.onClose?.(); } catch (error) { console.warn("[plexus] present close hook failed", error); }
+    try { state.onClose?.(info); } catch (error) { console.warn("[plexus] present close hook failed", error); }
   };
 
   return {
@@ -64,6 +66,9 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
     dispose: close,
     // slides: [{ name, url|null, notes?: { rootUid, onAdd? }, links?: [{ x, y, w, h, link }], seconds?, group? }].
     // laser: { color, decay, length }. timer: { seconds, loop }. onLink(link, { close }) runs when the laser clicks a link box.
+    // Slides may carry frameId, build, effect ("fade", "zoom", ...) and ms for the build effect of that step.
+    // fullscreen: ask for full screen on open. notes: open with the notes pane. options: { transition, transitionMs, dim, maxZoom }.
+    // onEdit({ frameId, index, build }) runs after the presenter closed because the user pressed E. onClose({ index, frameId, build, name }).
     // Returns a handle; setSlide fills a slide that was not ready yet.
     open(input = {}) {
       close();
@@ -71,13 +76,18 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       if (openHook) {
         try { args = openHook({ ...input }) ?? input; } catch (error) { warn("present hook failed", error); args = input; }
       }
-      const { slides, index = 0, onClose, laser, onLink } = args;
+      const { slides, index = 0, onClose, laser, onLink, onEdit } = args;
+      const opts = normaliseOptions(args.options);
       const timerCfg = normaliseTimer(args.timer);
       const list = slides.map((s) => ({
         name: s.name ?? "", url: s.url ?? null, notes: s.notes,
         links: Array.isArray(s.links) ? s.links : null,
         seconds: Number(s.seconds) > 0 ? Number(s.seconds) : null,
         group: s.group ?? BUILD_NAME.exec(String(s.name ?? ""))?.[1] ?? null,
+        frameId: typeof s.frameId === "string" ? s.frameId : null,
+        build: Number.isInteger(s.build) ? s.build : 0,
+        effect: typeof s.effect === "string" ? s.effect : null,
+        ms: Number(s.ms) >= 0 && s.ms != null ? Number(s.ms) : null,
       }));
       const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR;
       const decay = (Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS) * laserScale(laser?.length);
@@ -90,6 +100,11 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       img.className = "plexus-present-slide";
       img.draggable = false;
       img.alt = "";
+      const under = doc.createElement("img");
+      under.className = "plexus-present-slide plexus-present-under";
+      under.draggable = false;
+      under.alt = "";
+      under.hidden = true;
       const wait = doc.createElement("div");
       wait.className = "plexus-present-wait";
       wait.textContent = "Rendering...";
@@ -140,8 +155,9 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const pauseBtn = button("Pause", "pause", "Pause the timer (P)");
       pauseBtn.hidden = !timerCfg;
       // Loading text shows only while the current slide has no image; a loaded image always clears it.
-      img.addEventListener?.("load", () => { if (list[at]?.url) wait.hidden = true; });
-      dialog.append(img, wait, canvas, hud, bar, timerBar, controls, pane, status);
+      img.addEventListener?.("load", () => { if (list[at]?.url) wait.hidden = true; capZoom(); });
+      dialog.append(under, img, wait, canvas, hud, bar, timerBar, controls, pane, status);
+      if (opts.dim !== 100) dialog.style.background = dimColour(opts.dim);
       const preload = doc.createElement("img");
       let at = Math.min(Math.max(0, index), list.length - 1);
       let notesOpen = false;
@@ -157,10 +173,79 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       let auto = !!timerCfg;
       let timerFrame = null;
       const clockTimer = createSlideTimer();
+      const anims = [];
       let cssW = 0;
       let cssH = 0;
       const ctx = safe(() => canvas.getContext?.("2d")) ?? null;
       const live = () => current?.dialog === dialog;
+
+      // ----- motion: build effects and slide transitions, on the new image over the old one -----
+      const reduced = () => safe(() => view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) === true;
+      const stopMotion = () => {
+        for (const a of anims.splice(0)) { try { a.cancel?.(); } catch { /* already finished */ } }
+        under.hidden = true;
+      };
+      const play = (node, frames, ms) => {
+        if (!frames || !(ms > 0) || typeof node.animate !== "function") return;
+        try {
+          const a = node.animate(frames, { duration: ms, easing: "ease-out" });
+          anims.push(a);
+          const done = () => { const i = anims.indexOf(a); if (i >= 0) anims.splice(i, 1); if (!anims.length) under.hidden = true; };
+          a.onfinish = done;
+          a.oncancel = done;
+        } catch (error) { warn("slide animation failed", error); }
+      };
+      const motion = (prev, forward, same) => {
+        const slide = list[at];
+        if (!prev?.url || !slide.url || typeof img.animate !== "function") return;
+        const isReduced = reduced();
+        let enter = null;
+        let exit = null;
+        let ms = 0;
+        if (same) {
+          if (!forward || !slide.effect) return;
+          enter = effectFrames(slide.effect, isReduced);
+          ms = slide.ms ?? 240;
+        } else {
+          const t = transitionFrames(opts.transition, forward ? 1 : -1, isReduced);
+          enter = t?.enter ?? null;
+          exit = t?.exit ?? null;
+          ms = opts.transitionMs;
+        }
+        if (!enter || !(ms > 0)) return;
+        under.src = prev.url;
+        under.hidden = false;
+        play(img, enter, ms);
+        play(under, exit, ms);
+        if (!anims.length) under.hidden = true;
+      };
+      // Largest size a slide may be drawn at, as a share of its own size. Applied through CSS variables on load.
+      function capZoom() {
+        if (!opts.maxZoom) return;
+        const nw = Number(img.naturalWidth);
+        const nh = Number(img.naturalHeight);
+        if (!(nw > 0) || !(nh > 0)) return;
+        dialog.style.setProperty?.("--plexus-cap-w", `${Math.round((nw * opts.maxZoom) / 100)}px`);
+        dialog.style.setProperty?.("--plexus-cap-h", `${Math.round((nh * opts.maxZoom) / 100)}px`);
+        dialog.setAttribute("data-cap", "1");
+      }
+      const toggleFull = async () => {
+        try {
+          if (doc.fullscreenElement) await doc.exitFullscreen?.();
+          else if (typeof dialog.requestFullscreen === "function") await dialog.requestFullscreen();
+          else notice("Full screen is not available here");
+        } catch (error) {
+          warn("full screen failed", error);
+          notice("Full screen was blocked. Press F to try again");
+        }
+      };
+      const editSlide = () => {
+        const slide = list[at];
+        if (typeof onEdit !== "function" || !slide?.frameId) { notice("This slide has no frame to edit"); return; }
+        const info = { frameId: slide.frameId, index: at, build: slide.build };
+        close();
+        try { onEdit(info); } catch (error) { warn("present edit failed", error); }
+      };
 
       // ----- notes pane -----
       const unmountNotes = () => {
@@ -478,9 +563,14 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         const clamped = Math.min(list.length - 1, Math.max(0, to));
         if (clamped === at) return;
         const prev = list[at];
+        const forward = clamped > at;
         at = clamped;
         wipe();
-        show(!!prev?.group && prev.group === list[at].group);
+        stopMotion();
+        const same = !!prev?.group && prev.group === list[at].group;
+        // A step with its own effect animates itself; one without keeps the quick fade.
+        show(same && !(forward && list[at].effect));
+        motion(prev, forward, same);
         renderNotes();
         if (fromTimer) startTimer();
       }
@@ -497,6 +587,8 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
           else if (e.key === "End") go(list.length - 1);
+          else if (plain && k === "e") editSlide();
+          else if (plain && k === "f") toggleFull();
           else if (plain && k === "n") setNotes(!notesOpen);
           else if (plain && k === "l") setTool("laser");
           else if (plain && k === "p" && auto) setPaused(!clockTimer.isPaused());
@@ -531,18 +623,26 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       dialog.addEventListener("cancel", onCancel);
       dialog.addEventListener("close", onClosed);
       const teardown = () => {
+        stopMotion();
         stopNotes();
         stopFrame();
         stopTimerFrame();
         if (noticeTimer != null) { unlater(noticeTimer); noticeTimer = null; }
         view?.removeEventListener?.("resize", onResize);
       };
-      current = { dialog, preload, onKey, onKeyUp, onClick, onCancel, onClosed, onClose, teardown };
+      const info = () => ({ index: at, frameId: list[at]?.frameId ?? null, build: list[at]?.build ?? 0, name: list[at]?.name ?? "" });
+      current = { dialog, preload, onKey, onKeyUp, onClick, onCancel, onClosed, onClose, teardown, info };
       doc.body.append(dialog);
       show();
       dialog.showModal();
       sizeCanvas();
       dialog.focus?.();
+      if (args.notes === true) setNotes(true);
+      if (args.fullscreen === true) {
+        if (typeof dialog.requestFullscreen === "function") {
+          Promise.resolve().then(() => dialog.requestFullscreen()).catch(() => { notice("Press F for full screen"); });
+        } else notice("Full screen is not available here");
+      }
       startTimer();
       const state = current;
       return {
