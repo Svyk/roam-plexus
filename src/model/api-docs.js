@@ -5,7 +5,7 @@
 
 const T = (description, args = "") => Object.freeze({ description, args });
 
-export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color", "selectionActions"]);
+export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color", "selectionActions", "panel"]);
 
 export const METHODS = Object.freeze({
   // ---- RoamPlexus ----
@@ -20,7 +20,11 @@ export const METHODS = Object.freeze({
   drawingsOn: T("The drawing block uids on a page.", "pageUid:string"),
   scene: T("The scene object of an open drawing, or null.", "uid:string"),
   build: T("A builder that makes elements off-screen; commit(uid) adds them to the open drawing.", "options?:object"),
-  whenOpen: T("Resolves with the scene of a drawing once it is open and loaded.", "uid:string, options?:object"),
+  whenOpen: T("Resolves with the scene of a drawing once it is open and loaded; options mode (edit, view or zen), sidebar, timeoutMs.", "uid:string, options?:object"),
+  "panel.open": T("Shows the side panel of the open drawing, on a tab when one is given.", "tabId?:string"),
+  "panel.close": T("Closes the side panel."),
+  "panel.isOpen": T("True while the side panel is showing."),
+  "panel.registerTab": T("Adds a tab { id, title, render(pane, ctx) } to the side panel; returns a function that removes it.", "tab:object"),
   cloneElements: T("Copies of elements with new ids and remapped bound text, containers, bindings, groups and frames.", "elements:any, options?:object"),
   boundText: T("The bound text of a container or arrow, or null.", "elements:array, target:any"),
   newId: T("A new element id."),
@@ -30,8 +34,8 @@ export const METHODS = Object.freeze({
   templates: T("Starter templates and the templates saved on the Plexus/Templates page."),
   readDrawing: T("Saved elements of a drawing by block uid, whether or not it is open.", "uid:string"),
   icons: T("Names of the built-in icons that match a search; all-purpose set when empty.", "query?:string, options?:object"),
-  on: T("Subscribe to viewmode, linkhover, canvascolor, scene or create; returns an unsubscribe function.", "name:string, handler:function, options?:object"),
-  hook: T("Runs the handlers of a hook and returns false when one vetoed it.", "name:string, detail?:any"),
+  on: T("Subscribe to viewmode, linkhover, canvascolor, paste, drop, scene or create; a paste or drop handler may return false to stop Plexus.", "name:string, handler:function, options?:object"),
+  hook: T("Runs a hook: paste { uid, text, types }, drop { uid, types, files, text }, linkhover; false when a handler vetoed it.", "name:string, detail?:any"),
   execute: T("Runs an agent tool by name: execute({ tool, args }).", "request:object"),
   commands: T("The command list: id, label, group, and when/hint where set."),
   run: T("Runs a command by id; answers fills its forms and picks.", "id:string, options?:object"),

@@ -1,6 +1,7 @@
 import { withLock, lockName } from "./host/locks.js";
 import { fnv1a } from "./model/hash.js";
 import { elementsToOutline, outlineToMarkdown } from "./model/outline.js";
+import { notesNodes, notesRegionFor } from "./model/slide-notes.js";
 import { openOutlinePreview } from "./view/outline-preview.js";
 
 export const OUTLINE_CONTAINER = "{{[[plexus-outline]]}}";
@@ -46,6 +47,22 @@ export function createOutlineActions({
   };
   const today = () => { try { return api.util.dateToPageTitle(new Date()); } catch { return undefined; } };
 
+  // Slide notes by frame id, read from the frame's region block (where the presenter reads them). Nothing when unreadable.
+  function slideNotes(drawingUid, elements) {
+    const out = new Map();
+    try {
+      const regions = host.regionsOf?.(drawingUid);
+      if (!Array.isArray(regions) || !regions.length) return out;
+      const pull = (uid) => host.pullBlock?.(uid);
+      for (const frame of elements.filter((el) => el && !el.isDeleted && (el.type === "frame" || el.type === "magicframe"))) {
+        const found = notesRegionFor(regions, frame.id, (uid) => pull(uid)?.children?.length || 0);
+        const nodes = found ? notesNodes(pull, found.uid) : [];
+        if (nodes.length) out.set(frame.id, nodes);
+      }
+    } catch (err) { console.warn("[plexus] slide notes failed", err); }
+    return out;
+  }
+
   // { outline, message } - message is set when there is nothing to build.
   function build(drawingUid, selection) {
     const editor = app(drawingUid);
@@ -60,7 +77,7 @@ export function createOutlineActions({
     if (editor) elements = editor.getSceneElements?.() ?? editor.getSceneElementsIncludingDeleted?.() ?? [];
     else elements = host.drawing?.(drawingUid)?.elements ?? null;
     if (!Array.isArray(elements)) return { message: "That drawing could not be read" };
-    const outline = elementsToOutline(elements, { selection: ids, today: today() });
+    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements) });
     if (!outline.count) return { message: "Nothing to outline" };
     return { outline };
   }

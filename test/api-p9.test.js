@@ -48,7 +48,7 @@ test("apiVersion is 10 and every addition is described by spec()", () => {
   assert.equal(API_VERSION, 10);
   assert.equal(api.apiVersion, 10);
   const spec = api.spec();
-  assert.deepEqual(spec.hooks, ["viewmode", "linkhover", "canvascolor"]);
+  assert.deepEqual(spec.hooks, ["viewmode", "linkhover", "canvascolor", "paste", "drop"]);
   for (const name of ["cloneElements", "boundText", "newId", "measureText", "wrapText", "refreshTextSize", "templates", "readDrawing", "on", "hook", "execute"]) {
     assert.ok(spec.methods.includes(name), name);
     assert.equal(typeof spec.described[name], "string", name);

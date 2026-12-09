@@ -58,7 +58,7 @@ test("the real packs are well formed with unique ids and labels", () => {
     assert.equal(typeof p.group, "string");
     assert.equal(typeof p.commands, "function");
     const rows = p.commands(env);
-    assert.ok(Array.isArray(rows) && rows.length > 0, `${p.id} has rows`);
+    assert.ok(Array.isArray(rows) && (rows.length > 0 || typeof p.setup === "function"), `${p.id} has rows`);
     for (const r of rows) {
       assert.equal(typeof r.id, "string");
       assert.ok(r.label.trim());

@@ -1,5 +1,6 @@
 import { parseEmbedRef } from "../model/embeds.js";
 import { viewportToScene } from "../model/scene.js";
+import { transferFiles, transferText, transferTypes, vetoed, windowApi } from "../host/script-hooks.js";
 
 const PLEXUS_MIME = "application/x-plexus-ref";
 const PARENTS = "roam/block-uid-list-only-parents";
@@ -134,6 +135,7 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
   const onDropEvent = (e) => {
     try {
       if (disposed || !claimed(e)) return;
+      if (vetoed(windowApi(win), "drop", { uid: exclude ?? null, types: transferTypes(e.dataTransfer), files: transferFiles(e.dataTransfer), text: transferText(e.dataTransfer) })) { hideGhost(); return; }
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
       e.stopPropagation?.();

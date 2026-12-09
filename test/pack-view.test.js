@@ -8,13 +8,14 @@ const el = (id, type = "rectangle", extra = {}) => ({ ...baseElement(id, type, 0
 const arrow = (id, from, to) => el(id, "arrow", { points: [[0, 0], [10, 0]], startBinding: { elementId: from }, endBinding: { elementId: to } });
 
 let uidCounter = 0;
-function setup({ elements = [], selection = [], state = {}, answers = [], noEditor = false } = {}) {
+function setup({ elements = [], selection = [], state = {}, answers = [], noEditor = false, settings = {} } = {}) {
   const calls = { select: [], state: [], toasts: [], forms: [], picks: [] };
   const app = { getAppState: () => ({ zoom: { value: 1 }, scrollX: 0, scrollY: 0, width: 800, height: 600, gridSize: 20, ...state }) };
   const ed = { app, drawingUid: `uid${++uidCounter}` };
   const queue = [...answers];
   const env = {
     need: () => (noEditor ? null : ed),
+    settings: () => settings,
     live: () => elements.filter((e) => !e.isDeleted),
     selectedIds: () => selection,
     select: (_ed, ids) => { calls.select.push([...ids]); return true; },
@@ -154,11 +155,14 @@ test("zoom to: form default is the current zoom, writes zoom and scroll about th
 
 test("zoom menu: fit drawing, fit selection, fixed levels, custom, cancel, empty", async () => {
   const els = [el("a", "rectangle", { x: 0, y: 0, width: 400, height: 200 })];
-  const fitAll = setup({ elements: els, state: { width: 880, height: 600 }, answers: ["fit"] });
+  const fitAll = setup({ elements: els, state: { width: 880, height: 600 }, answers: ["fit"], settings: { fitZoomMax: "300" } });
   await fitAll.rows.zoomMenu.run();
   assert.equal(fitAll.calls.picks[0].items.length, 6);
   assert.equal(fitAll.calls.state[0].zoom.value, 2);
-  const fitSel = setup({ elements: els, selection: ["a"], state: { width: 880, height: 600 }, answers: ["selection"] });
+  const fitSel = setup({ elements: els, selection: ["a"], state: { width: 880, height: 600 }, answers: ["selection"], settings: { fitZoomMax: "300" } });
+  const capped = setup({ elements: els, state: { width: 880, height: 600 }, answers: ["fit"] });
+  await capped.rows.zoomMenu.run();
+  assert.equal(capped.calls.state[0].zoom.value, 1);
   await fitSel.rows.zoomMenu.run();
   assert.equal(fitSel.calls.state[0].zoom.value, 2);
   const fitNone = setup({ elements: els, answers: ["selection"] });

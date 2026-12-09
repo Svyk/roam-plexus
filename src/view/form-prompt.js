@@ -2,6 +2,9 @@
 // Excalidraw. Enter submits (not from a button or a textarea), Escape and Cancel close, one prompt is open at a time.
 const ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 
+const MAX_SWATCHES = 6;
+const SWATCH = /^(#[0-9a-f]{3}|#[0-9a-f]{6}|transparent)$/i;
+
 let current = null;
 
 const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
@@ -23,6 +26,21 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   root.setAttribute?.("role", "dialog");
   const error = mk("div", "plexus-form-error", "");
   const controls = [];
+  const radios = [];
+  const swatchHolders = new Map();
+  const swatchRow = (f, value) => {
+    const list = f.swatches?.[value];
+    if (!Array.isArray(list)) return null;
+    const colours = list.filter((c) => typeof c === "string" && SWATCH.test(c)).slice(0, MAX_SWATCHES);
+    if (!colours.length) return null;
+    const wrap = mk("span", "plexus-form-swatches");
+    for (const c of colours) {
+      const chip = mk("span", "plexus-form-swatch");
+      chip.style.backgroundColor = c;
+      wrap.append(chip);
+    }
+    return wrap;
+  };
 
   const build = (f) => {
     const type = f.type ?? "text";
@@ -32,6 +50,23 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     if (type === "textarea") {
       input = mk("textarea", "plexus-form-input");
       input.value = String(f.value ?? "");
+    } else if (type === "radio") {
+      input = mk("div", "plexus-form-radios");
+      const name = `plexus-radio-${f.key}`;
+      const chosen = String(f.value ?? f.options?.[0]?.value ?? "");
+      for (const o of f.options ?? []) {
+        const item = mk("label", "plexus-form-radio");
+        const dot = mk("input", "plexus-form-input");
+        dot.type = "radio";
+        dot.name = name;
+        dot.value = String(o.value);
+        dot.checked = String(o.value) === chosen;
+        item.append(dot, mk("span", "", o.label ?? o.value));
+        const chips = swatchRow(f, o.value);
+        if (chips) item.append(chips);
+        input.append(item);
+        radios.push({ key: f.key, dot });
+      }
     } else if (type === "select") {
       input = mk("select", "plexus-form-input");
       for (const o of f.options ?? []) {
@@ -40,6 +75,18 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
         input.append(opt);
       }
       input.value = String(f.value ?? f.options?.[0]?.value ?? "");
+      if (f.swatches) {
+        const holder = mk("span", "plexus-form-swatch-holder");
+        let shown = null;
+        const show = () => {
+          shown?.remove?.();
+          shown = swatchRow(f, input.value);
+          if (shown) holder.append(shown);
+        };
+        show();
+        on(input, "change", show);
+        swatchHolders.set(f.key, holder);
+      }
     } else {
       input = mk("input", "plexus-form-input");
       input.type = type === "number" || type === "checkbox" || type === "color" ? type : "text";
@@ -57,6 +104,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     } else {
       row.append(label, input);
     }
+    if (swatchHolders.has(f.key)) row.append(swatchHolders.get(f.key));
     if (f.hint) row.append(mk("div", "plexus-form-hint", f.hint));
     controls.push({ f, type, input });
     return row;
@@ -66,6 +114,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     const values = {};
     for (const { f, type, input } of controls) {
       if (type === "checkbox") { values[f.key] = !!input.checked; continue; }
+      if (type === "radio") { values[f.key] = String(radios.find((r) => r.key === f.key && r.dot.checked)?.dot.value ?? ""); continue; }
       if (type === "number") {
         const raw = String(input.value ?? "").trim();
         const n = raw === "" ? NaN : Number(raw);

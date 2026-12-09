@@ -116,7 +116,9 @@ const countNodes = (nodes) => nodes.reduce((n, node) => n + 1 + countNodes(node.
 // elements: the drawing's elements (deleted ones are ignored). selection: an array/Set of element ids limits the
 // outline to those elements (a bound text maps to its container, a frame brings its children); null means all.
 // Returns { nodes: [{ string, heading, children }], count }; count includes headings.
-export function elementsToOutline(elements, { selection = null, today } = {}) {
+// notes: a Map of frame id to outline nodes; they are written as the last children of that frame's heading.
+// Frames are written in slide order (orderFrames).
+export function elementsToOutline(elements, { selection = null, today, notes = null } = {}) {
   const live = liveElements(elements);
   const frames = orderFrames(live);
   const frameIds = new Set(frames.map((f) => f.id));
@@ -198,7 +200,8 @@ export function elementsToOutline(elements, { selection = null, today } = {}) {
   for (const f of frames) {
     const bucket = buckets.get(f.id) || [];
     if (allowed && !bucket.length && !selectedFrames.has(f.id)) continue;
-    nodes.push({ string: frameName.get(f.id), heading: 2, children: buildBucket(bucket, edgesByBucket.get(f.id) || []) });
+    const slideNotes = notes instanceof Map ? notes.get(f.id) : null;
+    nodes.push({ string: frameName.get(f.id), heading: 2, children: [...buildBucket(bucket, edgesByBucket.get(f.id) || []), ...(Array.isArray(slideNotes) ? slideNotes : [])] });
   }
   nodes.push(...buildBucket(buckets.get(null) || [], edgesByBucket.get(null) || []));
   return { nodes, count: countNodes(nodes) };

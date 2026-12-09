@@ -12,6 +12,7 @@ import { expandSelection, replaceById } from "../model/elements.js";
 import { urlCardElements } from "../model/paste-tools.js";
 import { elementBounds, viewportToScene } from "../model/scene.js";
 import { applyPlan, joinTexts, splitTextLines } from "../model/text-tools.js";
+import { transferFiles, vetoed } from "../host/script-hooks.js";
 
 export const id = "behaviours";
 export const group = "Canvas";
@@ -273,6 +274,7 @@ export function setup(env) {
     if (!ed) return;
     const inside = t === doc.body || t === doc.documentElement || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
     if (!inside || ed.app?.state?.editingTextElement) return;
+    if (vetoed(env.plexus, "paste", { uid: ed.drawingUid, text, types })) return;
     const last = ed.app.lastViewportPosition;
     const c = Number.isFinite(last?.x) && Number.isFinite(last?.y) ? sceneAt(ed, last.x, last.y) : env.center(ed.app);
     const el = multilineText({ text, center: { x: Number.isFinite(c?.x) ? c.x : 0, y: Number.isFinite(c?.y) ? c.y : 0 }, measure: env.measure, newId: env.newId });
@@ -304,6 +306,7 @@ export function setup(env) {
     if (!ed || typeof ed.el?.contains !== "function" || !ed.el.contains(e.target)) return;
     const url = urlFromTransfer(dt);
     if (!url) return;
+    if (vetoed(env.plexus, "drop", { uid: ed.drawingUid, types, files: transferFiles(dt), text: url })) return;
     e.preventDefault();
     e.stopImmediatePropagation?.();
     const p = sceneAt(ed, e.clientX, e.clientY);

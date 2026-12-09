@@ -347,7 +347,7 @@ test("Sketch here returns an empty string so Roam removes the typed slash text",
   await cleanup();
 });
 
-test("the command list carries all 85 core labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
+test("the command list carries all 86 core labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
   const g = globalThis;
   const saved = g.roamAlphaAPI;
   let focused = "first0001";
@@ -370,7 +370,7 @@ test("the command list carries all 85 core labels and hotkeys, and captures the 
       "Toggle outline dock", "Outline dock: show parent",
       "Refresh crops for open drawing", "Clear crop cache", "Audit regions on this page", "Audit regions in graph",
       "Restore before last Plexus change",
-      "Restore an earlier version\u2026", "Cause-and-effect from JSON\u2026", "Drawing to outline\u2026", "Copy as Roam markdown",
+      "Restore an earlier version\u2026", "Remove old versions\u2026", "Cause-and-effect from JSON\u2026", "Drawing to outline\u2026", "Copy as Roam markdown",
       "Mind map layout: Right", "Mind map layout: Cause", "Mind map layout: Fishbone", "Mind map layout: Flow",
       "Mind map layout: Both sides", "Mind map layout: Org chart",
       "Insert template\u2026", "New drawing from template\u2026", "Save selection as template\u2026", "Mind map: attribute blocks as edges",

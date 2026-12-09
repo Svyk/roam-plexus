@@ -115,7 +115,7 @@ export function textIds(elements) {
 }
 
 // zoom + scroll that fit `bounds` ({ minX, minY, maxX, maxY }) into the canvas with `padding` px around it.
-export function fitView(bounds, canvas, padding = 40) {
+export function fitView(bounds, canvas, padding = 40, maxZoom = Infinity) {
   const w = num(canvas?.width, 0);
   const h = num(canvas?.height, 0);
   if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].every(Number.isFinite) || w <= 0 || h <= 0) return null;
@@ -125,7 +125,7 @@ export function fitView(bounds, canvas, padding = 40) {
   const fits = [];
   if (bw > 0) fits.push(Math.max(1, w - 2 * pad) / bw);
   if (bh > 0) fits.push(Math.max(1, h - 2 * pad) / bh);
-  const zoom = clampZoom(fits.length ? Math.min(...fits) : 1);
+  const zoom = clampZoom(Math.min(fits.length ? Math.min(...fits) : 1, Number.isFinite(maxZoom) && maxZoom > 0 ? maxZoom : Infinity));
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cy = (bounds.minY + bounds.maxY) / 2;
   return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy };

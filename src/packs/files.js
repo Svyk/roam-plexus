@@ -12,7 +12,8 @@ import {
   isAnnotateFrame, isHttpUrl, maskPatch, maskPlan, nameFromSource, parseUploadResult, repointPatch, shapeOutline, shapeUnit,
   shortName, webSourceOf,
 } from "../model/file-tools.js";
-import { invertRasterIn, loadSizeIn, pickImageFileIn, readDataURLIn, withMime } from "./images.js";
+import { subscribeThemeChange } from "../host/theme-watch.js";
+import { invertRasterIn,loadSizeIn, pickImageFileIn, readDataURLIn, withMime } from "./images.js";
 
 export const id = "files";
 export const group = "Images";
@@ -21,6 +22,50 @@ const last = new Map();
 const filesOf = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const EXT_OF_MIME = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg", "application/pdf": "pdf" };
+
+// Puts the light or dark file of every image marked "invert in dark mode" on the canvas theme. Writes (one undo step)
+// only when an image has to change. Returns the plan so a command can say what it found.
+export function matchImagesToTheme(env, editor) {
+  const files = filesOf(editor);
+  const dark = editor.app?.state?.theme === "dark";
+  const plan = invertDarkPlan(env.live(editor.app), dark, (fileId) => !!files[fileId]);
+  if (!plan.patches.size) return plan;
+  env.apply(editor, "Match images to theme", (current) => {
+    const again = invertDarkPlan(current, dark, (fileId) => !!files[fileId]);
+    return replaceById(current, new Map(current.filter((el) => again.patches.has(el.id)).map((el) => [el.id, bump(el, again.patches.get(el.id))])));
+  }, { select: [...plan.patches.keys()] });
+  return plan;
+}
+
+const THEME_SETTLE_MS = 150;
+
+// While a drawing is open, Roam switching between light and dark re-draws the images that are marked to match the theme.
+// The canvas theme follows Roam a moment later (canvas settings), so this waits for it before it looks.
+export function setup(env) {
+  const win = env.win ?? env.doc?.defaultView ?? globalThis;
+  let stop = null;
+  let timer = null;
+  const clear = () => { if (timer != null) { win.clearTimeout?.(timer); timer = null; } };
+  const settle = () => {
+    timer = null;
+    const cur = env.editor?.();
+    if (!cur) return;
+    try { matchImagesToTheme(env, cur); } catch (error) { console.warn("[plexus] theme image match failed", error); }
+  };
+  const onFlip = () => {
+    clear();
+    timer = win.setTimeout?.(settle, THEME_SETTLE_MS) ?? null;
+  };
+  const open = () => { if (!stop) stop = subscribeThemeChange(env.doc, onFlip); };
+  const close = () => { clear(); stop?.(); stop = null; };
+  const offOpen = env.onEditorOpen?.(open);
+  const offClose = env.onEditorClose?.(close);
+  return () => {
+    try { offOpen?.(); } catch { /* already gone */ }
+    try { offClose?.(); } catch { /* already gone */ }
+    close();
+  };
+}
 
 // Real-browser wrappers. Tests inject their own through the second argument of commands().
 export function renderMaskIn(doc, win) {
@@ -366,15 +411,9 @@ export function commands(env, deps = {}) {
   function matchTheme() {
     const editor = env.need();
     if (!editor) return;
-    const files = filesOf(editor);
-    const dark = editor.app?.state?.theme === "dark";
-    const plan = invertDarkPlan(env.live(editor.app), dark, (fileId) => !!files[fileId]);
+    const plan = matchImagesToTheme(env, editor);
     if (plan.missing.length) env.toast(`${plural(plan.missing.length, "image")} had no file to show`);
-    if (!plan.patches.size) { if (!plan.missing.length) env.toast("Images already match the theme"); return; }
-    env.apply(editor, "Match images to theme", (current) => {
-      const again = invertDarkPlan(current, dark, (fileId) => !!files[fileId]);
-      return replaceById(current, new Map(current.filter((el) => again.patches.has(el.id)).map((el) => [el.id, bump(el, again.patches.get(el.id))])));
-    }, { select: [...plan.patches.keys()] });
+    if (!plan.patches.size && !plan.missing.length) env.toast("Images already match the theme");
   }
 
   return [

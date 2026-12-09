@@ -214,14 +214,40 @@ const quickChoice = (env, ed, state, format, output) => ({
   remember: false,
 });
 
+const needDrawing = (env) => {
+  const ed = env.need();
+  if (!ed) return null;
+  const state = readState(env, ed.drawingUid);
+  if (!state) { env.toast("Could not read the drawing", { kind: "error" }); return null; }
+  return { ed, state };
+};
+
+// "Export drawing…": the form (or full dialog) starts from this drawing's saved export options and the last values used.
+// The core command of that name runs this, so there is one export path.
+export async function exportWithOptions(env) {
+  const got = needDrawing(env);
+  if (!got) return;
+  const { ed, state } = got;
+  const hasSelection = env.selectedIds(ed.app).length > 0;
+  const initial = { ...mergeExport(state.options, lastExport.value), scope: hasSelection ? "selection" : "all" };
+  if (env.scripted()) {
+    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, withOutput: true }), submitLabel: "Export" });
+    if (!form) return;
+    const parsed = readChoice(form, { hasSelection });
+    if (parsed.error) return env.toast(parsed.error);
+    return finishExport(env, ed, parsed.choice);
+  }
+  let dialog = dialogs.get(env.doc);
+  if (!dialog) { dialog = createExportDialog({ doc: env.doc }); dialogs.set(env.doc, dialog); }
+  dialog.open({
+    hasSelection,
+    fields: exportFields(initial, { hasSelection }),
+    onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error)); },
+  });
+}
+
 export function commands(env) {
-  const need = () => {
-    const ed = env.need();
-    if (!ed) return null;
-    const state = readState(env, ed.drawingUid);
-    if (!state) { env.toast("Could not read the drawing", { kind: "error" }); return null; }
-    return { ed, state };
-  };
+  const need = () => needDrawing(env);
 
   const setThumbnail = async (ed, state, frame, frames) => {
     const value = thumbnailValue(frame, frames);
@@ -337,34 +363,6 @@ export function commands(env) {
         if (!pick) return;
         const result = await save(env, got.ed, got.state, { mode: pick.id === "same" ? null : pick.id });
         if (result) env.toast(pick.id === "same" ? "Opens as the setting says" : `Opens in ${MODE_LABELS[pick.id].toLowerCase()} mode`);
-      },
-    },
-    {
-      id: "export",
-      label: "Export with options…",
-      keywords: ["png", "svg", "image", "download", "transparent", "padding", "scale", "embed scene"],
-      when: "any",
-      hint: "PNG or SVG with background, theme, padding and scale",
-      run: async () => {
-        const got = need();
-        if (!got) return;
-        const { ed, state } = got;
-        const hasSelection = env.selectedIds(ed.app).length > 0;
-        const initial = { ...mergeExport(state.options, lastExport.value), scope: hasSelection ? "selection" : "all" };
-        if (env.scripted()) {
-          const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, withOutput: true }), submitLabel: "Export" });
-          if (!form) return;
-          const parsed = readChoice(form, { hasSelection });
-          if (parsed.error) return env.toast(parsed.error);
-          return finishExport(env, ed, parsed.choice);
-        }
-        let dialog = dialogs.get(env.doc);
-        if (!dialog) { dialog = createExportDialog({ doc: env.doc }); dialogs.set(env.doc, dialog); }
-        dialog.open({
-          hasSelection,
-          fields: exportFields(initial, { hasSelection }),
-          onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error)); },
-        });
       },
     },
     {

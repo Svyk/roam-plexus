@@ -4,6 +4,7 @@ import { subscribeViewport } from "../host/native.js";
 import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
 import { queryPageTitles } from "../model/query-live.js";
+import { ALREADY_SHOWN, isDrawingString, nestGuard } from "../model/nesting.js";
 
 export const EMBED_BLOCK_CAP = 30;
 export const SCALE_MIN = 0.05;
@@ -108,6 +109,8 @@ export function createEmbedOverlay({
   onToggleTask = null,
   onAttrEdit = null,
   menuSelector = ROAM_MENU_SELECTOR,
+  drawingUid = null,
+  nestedOf = null,
 }) {
   const view = doc.defaultView;
   const portals = new Map();
@@ -306,6 +309,19 @@ export function createEmbedOverlay({
       portal.title.textContent = content ? (content.kind === "page" ? content.title : content.pageTitle) || "" : "Block not found";
     }
     if (!content) return;
+    // A drawing inside a drawing is never drawn twice: a small card stands in for one that loops back or sits too deep.
+    if (!today && content.kind !== "page" && drawingUid && isDrawingString(content.string)) {
+      let guard = { ok: true };
+      try { guard = nestGuard(drawingUid, content.uid ?? parseEmbedRef(portal.ref)?.uid, nestedOf); } catch (error) { console.warn("[plexus] nesting check failed", error); }
+      if (!guard.ok) {
+        portal.root.className = "plexus-portal plexus-embed plexus-embed--shown";
+        const card = doc.createElement("div");
+        card.className = "plexus-embed-empty plexus-embed-shown";
+        card.textContent = guard.label || ALREADY_SHOWN;
+        portal.body.append(card);
+        return;
+      }
+    }
     if (!today && content.kind === "page" && portal.attrs?.length) {
       paintAttrs(portal, content);
       return;

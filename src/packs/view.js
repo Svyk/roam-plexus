@@ -5,6 +5,8 @@ import {
   invertIds, similarIds, stylePatch, textIds, typeCounts, zoomAboutCenter,
 } from "../model/select-tools.js";
 
+import { fitZoomFactor } from "../model/canvas-prefs-tools.js";
+
 export const id = "view";
 export const group = "Select and view";
 
@@ -52,7 +54,7 @@ export function commands(env) {
   const fit = (ed, elements, none) => {
     const bounds = boundsOf(elements);
     if (!bounds) return env.toast(none);
-    const view = fitView(bounds, stateOf(ed), 40);
+    const view = fitView(bounds, stateOf(ed), 40, fitZoomFactor(env.settings?.().fitZoomMax));
     if (!view) return env.toast("The canvas has no size yet");
     env.setAppState(ed, { zoom: { value: view.zoom }, scrollX: view.scrollX, scrollY: view.scrollY });
   };

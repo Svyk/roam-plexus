@@ -244,8 +244,7 @@ test("Export with options opens the full dialog, prefilled, when the run is not 
     setAppState: () => true,
     plexus: () => ({ scene: () => ({ exportSvg: async (ids) => { exported.push(ids); return '<svg width="10" height="10"></svg>'; } }) }),
   };
-  const row = options.commands(env).find((r) => r.id === "export");
-  await row.run({});
+  await options.exportWithOptions(env);
   const root = doc.body.children[0];
   assert.ok(root);
   assert.equal(control(root, "Padding (px)").value, "44");

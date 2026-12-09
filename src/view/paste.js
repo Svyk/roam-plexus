@@ -1,5 +1,6 @@
 import { parseEmbedRef } from "../model/embeds.js";
 import { viewportToScene } from "../model/scene.js";
+import { vetoed, windowApi } from "../host/script-hooks.js";
 
 const PLAIN_WINDOW_MS = 100;
 
@@ -25,7 +26,7 @@ export function pastedRef(text) {
 
 // Capture-phase paste on the mounted editor: a single ref on the canvas becomes an embed or a link node
 // (the caller decides from the setting). Everything else passes through untouched.
-export function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, now = () => Date.now() }) {
+export function installRefPaste({ doc, containerEl, app, getSettings, exists, onRef, uid = null, now = () => Date.now() }) {
   let last = null;
   let plainAt = -Infinity;
 
@@ -49,6 +50,7 @@ export function installRefPaste({ doc, containerEl, app, getSettings, exists, on
       if (!cd || cd.files?.length || [...(cd.types ?? [])].includes("Files")) return;
       const parsed = pastedRef(cd.getData?.("text/plain"));
       if (!parsed || !exists?.(parsed.ref)) return;
+      if (vetoed(windowApi(doc.defaultView), "paste", { uid, text: String(cd.getData?.("text/plain") ?? ""), types: [...(cd.types ?? [])] })) return;
       e.preventDefault?.();
       e.stopPropagation?.();
       const st = app?.state ?? {};

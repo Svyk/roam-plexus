@@ -117,10 +117,12 @@ export function commands(env, deps = {}) {
     return sizes;
   }
 
-  const resizeRow = (rowId, label, keywords, patchOf) => ({
+  const resizeRow = (rowId, label, keywords, patchOf, hint) => ({
     id: rowId,
     label,
     keywords,
+    when: { min: 1, types: ["image"] },
+    hint,
     run: async () => {
       const editor = env.need();
       if (!editor) return;
@@ -146,6 +148,7 @@ export function commands(env, deps = {}) {
       id: "duplicate",
       label: "Duplicate image as copy",
       keywords: ["copy", "clone", "image file"],
+      when: { min: 1, types: ["image"] }, hint: "Makes a separate copy of the image file",
       run: () => {
         const editor = env.need();
         if (!editor) return;
@@ -168,12 +171,13 @@ export function commands(env, deps = {}) {
         if (missing) env.toast(`${plural(missing, "image")} had no file to copy`);
       },
     },
-    resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch),
-    resizeRow("restore-ratio", "Restore image proportions", ["aspect", "ratio", "stretch", "unsquash"], (el, loaded) => restoreRatioPatch(el, loaded)),
+    resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch, "Sets the image back to its own pixel size"),
+    resizeRow("restore-ratio", "Restore image proportions", ["aspect", "ratio", "stretch", "unsquash"], (el, loaded) => restoreRatioPatch(el, loaded), "Undoes stretching and keeps the width"),
     {
       id: "invert",
       label: "Invert image colours",
       keywords: ["negative", "dark mode", "reverse colours", "svg"],
+      when: { min: 1, types: ["image"] }, hint: "Flips the colours of the selected images",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -212,6 +216,7 @@ export function commands(env, deps = {}) {
       id: "replace",
       label: "Replace image…",
       keywords: ["swap", "new picture", "file", "upload"],
+      when: { min: 1, types: ["image"] }, hint: "Swaps the picture and keeps the size and place",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
@@ -248,6 +253,7 @@ export function commands(env, deps = {}) {
       id: "fit-frame",
       label: "Fit image to frame",
       keywords: ["frame", "scale", "contain", "padding"],
+      when: { min: 1, types: ["image"] }, hint: "Scales the image to sit inside its frame",
       run: () => {
         const editor = env.need();
         if (!editor) return;

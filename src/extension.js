@@ -29,8 +29,11 @@ import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
+import { exportWithOptions } from "./packs/options.js";
 import { packCommands, packSetups } from "./packs/registry.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
+import { removeOldVersions } from "./host/version-prune.js";
+import { nestedDrawingUids } from "./host/nested.js";
 import { openRestoreDialog } from "./view/restore-dialog.js";
 import { openChartDialog } from "./view/chart-dialog.js";
 import { createOutlineActions } from "./actions-outline.js";
@@ -44,7 +47,7 @@ import { installRegionLanding } from "./view/landing.js";
 import { auditOpenTarget, openAuditDialog } from "./view/audit-dialog.js";
 import { createMeasurer } from "./host/measure.js";
 import { createActions } from "./actions.js";
-import { drawingName } from "./model/drawing-name.js";
+import { nameOfDrawing } from "./model/drawing-name.js";
 import { paintDrawingName } from "./view/drawing-name.js";
 import { clearImageMemo } from "./host/image-source.js";
 import { createLinkSuggest, installSuggestAutoAttach } from "./view/link-suggest.js";
@@ -514,6 +517,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         onDrawingName: (uid, value) => {
           if (mounted?.uid === uid) mounted.paintName?.(value);
         },
+        exportRunner: () => exportWithOptions(packEnv),
       });
       lifecycle.add(() => actions.dispose());
       const templates = createTemplateActions({
@@ -711,6 +715,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       };
       tools = {
         restore: restoreDialog,
+        removeVersions: () => removeOldVersions({ store: snapshotStore, drawingUid: native.activeEditor(doc)?.drawingUid ?? null, form: (spec) => packEnv.form(spec), toast: (message, opts) => toaster.show(message, opts), scripted: () => packEnv.scripted() }),
         chart: chartDialog,
         outline: (ctx) => withTarget(ctx, (uid) => outline.drawingToOutline(uid, { selection: !!native.activeEditor(doc) && native.selectedElementIds(native.activeEditor(doc).app).length > 0 })),
         copyMarkdown: (ctx) => withTarget(ctx, (uid) => outline.copyMarkdown(uid, { selection: !!native.activeEditor(doc) && native.selectedElementIds(native.activeEditor(doc).app).length > 0 })),
@@ -734,7 +739,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(
         installPlexusExtensionTools(
           flagTarget,
-          createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, version: extension?.version || "development" }),
+          createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted: () => packEnv.scripted(), version: extension?.version || "development" }),
         ),
       );
 
@@ -787,6 +792,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         doc,
         onOpen: (uid, opts) => actions.openRegion(uid, opts).catch((error) => console.warn("[plexus] open failed", error)),
         onReveal: (uid) => actions.revealRegion?.(uid),
+        setRefOverride: (blockUid, refUid, patch) => setRefOverride(extensionAPI, blockUid, refUid, patch),
+        renderSharp: (uid, opts) => actions.renderSharp(uid, opts),
       });
       lifecycle.add(() => regionref.releaseAll());
       refreshAll = () => regionref.refreshAll();
@@ -1365,8 +1372,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           if (outer && mountUid) {
             try {
-              const named = drawingName(host.pullBlock(mountUid)?.children);
-              paintDrawingName(outer, named?.value || "");
+              paintDrawingName(outer, nameOfDrawing((u) => host.pullBlock(u), mountUid));
               mounted.paintName = (value) => { paintDrawingName(outer, value); };
               mounted.disposers.push(() => {
                 for (const node of [...(outer.querySelectorAll?.(".plexus-drawing-name") ?? [])]) node.remove?.();
@@ -1409,6 +1415,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }));
           const overlay = createEmbedOverlay({
             doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
+            drawingUid: mountUid, nestedOf: (uid) => nestedDrawingUids(host, uid),
             toast: (message) => toaster.show(message, { kind: "error" }),
             onStateChange: () => toolbar.refresh(),
             onLoaded: (info) => {
@@ -1538,7 +1545,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             return false;
           };
           mounted.disposers.push(installRefPaste({
-            doc, containerEl: el, app, getSettings, exists: refExists,
+            doc, containerEl: el, app, getSettings, exists: refExists, uid: mountUid,
             onRef: ({ ref, scenePoint }) => {
               const out = getSettings().pasteRefs === "link"
                 ? actions.placeBlocks([ref], { mode: "link", scenePoint, app })
@@ -1812,6 +1819,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "auditGraph", group: "Maintenance", when: "any", hint: "Checks the whole graph for broken regions", keywords: ["regions", "check", "repair"], interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
       { id: "restore", group: "Drawing", when: "any", hint: "Puts the drawing back as it was before Plexus changed it", keywords: ["undo", "revert", "history"], label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
       { id: "restoreVersion", group: "Drawing", when: "any", hint: "Pick an older saved version of this drawing", keywords: ["history", "revert", "undo"], interactive: true, label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
+      { id: "removeOldVersions", group: "Maintenance", when: "any", hint: "Deletes older saved versions of this drawing", keywords: ["history", "clean", "prune", "snapshots"], label: "Remove old versions\u2026", run: () => (tools ? Promise.resolve(tools.removeVersions()).catch((error) => console.warn("[plexus] remove versions failed", error)) : unavailable("removeOldVersions")) },
       { id: "chartFromJson", group: "Mind map", when: "any", hint: "Builds a cause-and-effect chart from JSON you paste", keywords: ["fishbone", "import", "diagram"], interactive: true, label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
       { id: "drawingToOutline", group: "Drawing", when: "any", hint: "Writes the drawing's text into blocks on the page", keywords: ["export", "blocks", "text"], interactive: true, label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },
       { id: "copyMarkdown", group: "Drawing", when: "any", hint: "Copies the drawing as Roam markdown", keywords: ["clipboard", "export", "text"], label: "Copy as Roam markdown", run: (ctx) => (tools ? tools.copyMarkdown(ctx) : unavailable("copyMarkdown")) },

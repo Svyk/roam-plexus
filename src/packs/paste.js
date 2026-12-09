@@ -7,6 +7,7 @@ import {
 } from "../model/paste-tools.js";
 import { linkedTextElement } from "../model/behaviour-tools.js";
 import { viewportToScene } from "../model/scene.js";
+import { vetoed } from "../host/script-hooks.js";
 
 export const id = "paste";
 export const group = "Paste";
@@ -162,6 +163,7 @@ export function setup(env) {
     if (!ed) return;
     const inside = target === doc.body || target === doc.documentElement || (target && typeof ed.el?.contains === "function" && ed.el.contains(target));
     if (!inside || ed.app?.state?.editingTextElement) return;
+    if (vetoed(env.plexus, "paste", { uid: ed.drawingUid, text: raw, types })) return;
     const mode = urlPasteMode(env.settings?.().pasteUrl);
     const last = ed.app.lastViewportPosition;
     let c = null;

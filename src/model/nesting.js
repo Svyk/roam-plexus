@@ -58,6 +58,18 @@ export function walkNesting(rootUid, childrenOf, { max = NEST_MAX_DEPTH, maxNode
   return { shown, refused, capped };
 }
 
+// May the drawing `uid`, embedded in the open drawing `rootUid`, be drawn? { ok: true } or { ok: false, reason, label }.
+// It is refused when it is the open drawing itself, when drawing it would lead back to a drawing above it (childrenOf
+// says which drawings each one shows), or when it would sit deeper than NEST_MAX_DEPTH.
+export function nestGuard(rootUid, uid, childrenOf, { max = NEST_MAX_DEPTH } = {}) {
+  const first = nestStep([rootUid], uid, max);
+  if (!first.ok) return { ok: false, reason: first.reason, label: first.label };
+  if (typeof childrenOf !== "function") return { ok: true };
+  const walk = walkNesting(rootUid, (parent) => (parent === rootUid ? [uid] : childrenOf(parent)), { max });
+  const cut = walk.refused[0];
+  return cut ? { ok: false, reason: cut.reason, label: ALREADY_SHOWN } : { ok: true };
+}
+
 export function isDrawingString(value) {
   return DRAWING_RE.test(String(value ?? "").trim());
 }

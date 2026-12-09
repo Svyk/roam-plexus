@@ -1,4 +1,5 @@
 import { directGuard } from "./host/guard.js";
+import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "./view/side-panel.js";
 import { drawingTitleOf, imageAltAt, isImageKind, regionLabel } from "./model/label.js";
 import { linksIn } from "./model/links.js";
 import { framesIn } from "./model/frames.js";
@@ -27,10 +28,19 @@ import { dataURLToBytes, parseUploadResult } from "./model/file-tools.js";
 import { buildStarter, remapForInsert } from "./model/templates.js";
 
 export const API_VERSION = 10;
-export const API_HOOKS = Object.freeze(["viewmode", "linkhover", "canvascolor"]);
+export const API_HOOKS = Object.freeze(["viewmode", "linkhover", "canvascolor", "paste", "drop"]);
 const TEMPLATES_PAGE = "Plexus/Templates";
 const EXTENSION_TOOLS_KEY = "roam-plexus";
 const TEMPLATE_LIST_CAP = 200;
+const SCRIPT_TAB = "script:";
+const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
+const OPEN_MODE_STATE = { edit: { viewModeEnabled: false, zenModeEnabled: false }, view: { viewModeEnabled: true, zenModeEnabled: false }, zen: { viewModeEnabled: false, zenModeEnabled: true } };
+function applyOpenMode(app, mode) {
+  const patch = OPEN_MODE_STATE[mode];
+  const st = app?.state ?? {};
+  if (!patch || (!!st.viewModeEnabled === patch.viewModeEnabled && !!st.zenModeEnabled === patch.zenModeEnabled)) return;
+  try { app.updateScene({ appState: { ...patch } }); } catch (error) { console.warn("[plexus] open mode failed", error); }
+}
 export const API_EVENTS = Object.freeze(["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
 const EVENT_TYPES = new Set(API_EVENTS);
 
@@ -93,7 +103,7 @@ const API9_DOCS = Object.freeze({
   refreshTextSize: "A copy of a text element with its size recomputed (optionally wrapped, optionally re-centred in its container).",
   templates: "Starter templates and the templates saved on the Plexus/Templates page.",
   readDrawing: "Saved elements of a drawing by block uid, whether or not it is open.",
-  on: "Subscribe to viewmode, linkhover (return false to stop the hover preview) or canvascolor; returns an unsubscribe function.",
+  on: "Subscribe to viewmode, linkhover, paste or drop (return false to stop Plexus) or canvascolor; returns an unsubscribe function.",
   hook: "Runs the handlers of a hook and returns false when one vetoed it; called by the code that owns the event.",
   execute: "Runs an agent tool by name: execute({ tool, args }).",
   "geometry.bounds": "Bounding box { x, y, width, height } of elements.",
@@ -731,6 +741,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
     },
     activeApp() { return native.activeEditor(doc)?.app ?? null; },
     activeUid() { return native.activeEditor(doc)?.drawingUid ?? null; },
+    activeOuter() { return native.activeEditor(doc)?.outer ?? null; },
     ready(app, timeoutMs) { return native.waitNotLoading(app, timeoutMs, { doc }); },
     release(app) {
       scenes.get(app)?.release();
@@ -889,6 +900,9 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
   }
   scenes?.onDispose?.(() => { sceneWatchers.clear(); detachScene(); while (sceneOffs.length) sceneOffs.pop()(); });
 
+  const panelTabs = new Map();
+  scenes?.onDispose?.(() => { for (const remove of [...panelTabs.values()]) remove(); panelTabs.clear(); });
+
   // Elements of a template by name: a starter first, then a saved one on the Plexus/Templates page.
   function templateElements(name) {
     const want = name.trim().toLowerCase();
@@ -1029,7 +1043,8 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       };
       return Object.freeze(pub);
     },
-    whenOpen(uid, { timeoutMs = 10000, sidebar = false } = {}) {
+    whenOpen(uid, { timeoutMs = 10000, sidebar = false, mode } = {}) {
+      if (mode !== undefined && mode !== null && !OPEN_MODES.includes(mode)) return Promise.reject(new Error(`mode must be one of ${OPEN_MODES.join(", ")}`));
       if (opening.has(uid)) return opening.get(uid).promise;
       if (opening.size) return Promise.reject(new Error(`Busy opening ${[...opening.keys()][0]}`));
       let timer = null;
@@ -1052,6 +1067,12 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
           if (!(await scenes.ready(app, timeoutMs))) throw new Error("Timed out");
           const scene = scenes.sceneFor(app, uid);
           if (!scene) throw new Error("Plexus unloaded");
+          if (mode) {
+            // The drawing's own "Drawing mode" option runs when the editor opens and may land after this, so the choice is put back once.
+            applyOpenMode(app, mode);
+            await new Promise((done) => setTimeout(done, 0));
+            if (scenes.activeApp?.() === app) applyOpenMode(app, mode);
+          }
           return scene;
         })().then(resolve, reject);
       });
@@ -1061,6 +1082,59 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       promise.then(done, done);
       return promise;
     },
+    // The panel docked to the right edge of the open drawing. Tabs a script registers live until its remove function
+    // runs or Plexus unloads; render(pane, ctx) may return a cleanup function.
+    panel: Object.freeze({
+      open(tabId) {
+        if (tabId !== undefined && tabId !== null && (typeof tabId !== "string" || !tabId)) throw new Error("tabId must be a tab id");
+        const inner = tabId == null ? null : (panelTabs.has(tabId) ? SCRIPT_TAB + tabId : tabId);
+        const panelDoc = win?.document;
+        if (!panelDoc) throw new Error("The panel needs a page");
+        let offset = 0;
+        try {
+          const w = panelDoc.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
+          offset = Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
+        } catch { offset = 0; }
+        const handle = openSidePanel({ doc: panelDoc, tab: inner, host: scenes?.activeOuter?.() ?? null, rightOffset: offset });
+        if (!handle) throw new Error("Could not open the panel");
+        if (inner && !handle.show(inner)) throw new Error(`Unknown tab ${tabId}`);
+        return true;
+      },
+      close() { closeSidePanel(); },
+      isOpen() { return !!sidePanelHandle()?.isOpen?.(); },
+      registerTab(tab) {
+        if (!isPlain(tab) || typeof tab.id !== "string" || !tab.id || tab.id.length > 64) throw new Error("tab needs an id of 1 to 64 characters");
+        if (typeof tab.title !== "string" || !tab.title) throw new Error("tab needs a title");
+        if (typeof tab.render !== "function") throw new Error("tab needs a render function");
+        panelTabs.get(tab.id)?.();
+        let cleanup = null;
+        const inner = {
+          id: SCRIPT_TAB + tab.id,
+          title: tab.title,
+          render(pane, ctx) {
+            try {
+              const out = tab.render(pane, ctx);
+              if (typeof out === "function") cleanup = out;
+            } catch (error) {
+              pane.textContent = `${tab.title} could not load: ${String(error?.message || error).split("\n")[0]}`;
+            }
+          },
+          dispose() {
+            const run = cleanup;
+            cleanup = null;
+            try { run?.(); } catch (error) { console.warn("[plexus] panel tab cleanup failed", error); }
+          },
+        };
+        const off = registerPanelTab(inner);
+        const remove = () => {
+          if (panelTabs.get(tab.id) !== remove) return;
+          panelTabs.delete(tab.id);
+          off();
+        };
+        panelTabs.set(tab.id, remove);
+        return remove;
+      },
+    }),
     // Copies with new ids and every internal pointer remapped (bound text, containers, arrow bindings, groups, frames).
     cloneElements(input, opts) { return cloneElements(input, opts); },
     boundText(elements, target) { const el = boundTextFor(elements, target); return el ? structuredClone(el) : null; },
@@ -1224,7 +1298,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       return searchIcons(query ?? "", { limit: o.limit ?? 60 }).map((icon) => icon.n);
     },
     help() {
-      return "RoamPlexus apiVersion 10. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
+      return "RoamPlexus apiVersion 10. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | paste | drop | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
     },
     validate(name, value) {
       // 6 to 9 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 10.

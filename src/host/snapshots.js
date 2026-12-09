@@ -268,6 +268,35 @@ export function createSnapshotStore({
     }
   }
 
+  // Deletes the given versions of one drawing (keys from list). Never the newest one. Returns how many went.
+  async function prune(drawingUid, keys) {
+    if (!enabled || disposed || !drawingUid || !Array.isArray(keys) || !keys.length) return 0;
+    try {
+      const db = await openDb();
+      if (!db || disposed) return 0;
+      const tx = db.transaction([META, DATA], "readwrite");
+      const metaStore = tx.objectStore(META);
+      const dataStore = tx.objectStore(DATA);
+      const finished = done(tx);
+      finished.catch(() => {});
+      const rows = await request(metaStore.getAll(drawingRange(drawingUid)));
+      const newest = rows.reduce((best, r) => (!best || r.t > best.t ? r : best), null);
+      const own = new Set(rows.filter((r) => r !== newest).map((r) => r.key[2]));
+      let removed = 0;
+      for (const key of keys) {
+        if (!Array.isArray(key) || key[0] !== graph || key[1] !== drawingUid || !own.has(key[2])) continue;
+        metaStore.delete(key);
+        dataStore.delete(key);
+        removed += 1;
+      }
+      await finished;
+      return removed;
+    } catch (error) {
+      console.warn("[plexus] snapshot prune failed", error);
+      return 0;
+    }
+  }
+
   async function get(key) {
     if (!enabled || disposed || !Array.isArray(key) || key[0] !== graph) return null;
     try {
@@ -299,7 +328,7 @@ export function createSnapshotStore({
     }
   }
 
-  return { put, list, get, dispose, isEnabled: () => enabled && !disposed };
+  return { put, list, get, prune, dispose, isEnabled: () => enabled && !disposed };
 }
 
 const BUSY_STATE = ["editingTextElement", "newElement", "resizingElement", "isResizing", "isRotating"];

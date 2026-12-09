@@ -85,14 +85,14 @@ function makeEnv({ elements = [rect("r1")], selection = [], blocks = {}, editor 
   return { env, calls, store, app, ed, strings: () => store.get(D).children.map((c) => store.get(c).string) };
 }
 
-const row = (env, rowId) => options.commands(env).find((r) => r.id === rowId);
+const row = (env, rowId) => (rowId === "export" ? { run: () => options.exportWithOptions(env) } : options.commands(env).find((r) => r.id === rowId));
 
 test("pack identity and rows: labels, when and hint", () => {
   const { env } = makeEnv();
   const rows = options.commands(env);
   assert.equal(options.id, "options");
   assert.equal(options.group, "Drawing options");
-  assert.deepEqual(rows.map((r) => r.id), ["options", "thumb-set", "thumb-clear", "open-mode", "export", "export-svg", "export-svg-block", "import-image"]);
+  assert.deepEqual(rows.map((r) => r.id), ["options", "thumb-set", "thumb-clear", "open-mode", "export-svg", "export-svg-block", "import-image"]);
   const labels = rows.map((r) => r.label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
   for (const r of rows) {
@@ -107,6 +107,7 @@ test("pack identity and rows: labels, when and hint", () => {
 test("every row toasts and writes nothing without an open drawing", async () => {
   const t = makeEnv({ editor: false });
   for (const r of options.commands(t.env)) await r.run({});
+  await options.exportWithOptions(t.env);
   assert.equal(t.calls.toasts.length, 8);
   assert.deepEqual(t.calls.create, []);
   assert.deepEqual(t.calls.update, []);

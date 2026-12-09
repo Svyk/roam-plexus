@@ -24,7 +24,8 @@ import { createLegacyDialog } from "./view/legacy-dialog.js";
 import { createCleanupDialog } from "./view/cleanup-dialog.js";
 import { IMAGE_SETTLE_MS, PLAIN_SETTLE_MS, displayedPoly, displayedRect, displayedToNatural, isImageKind, renderRegionCrop, resolveRegionTarget } from "./view/regionref.js";
 import { EXPORT_MARK, LINKS_MARK, appendTagText, collectTargets, elementsToAdd, exportPlan, linkPlan, parseSceneDocument, sceneDocument, tagToken } from "./model/carry.js";
-import { drawingName, namePlan } from "./model/drawing-name.js";
+import { drawingName, nameOfDrawing, nameState, namePlan } from "./model/drawing-name.js";
+import { notesRegionFor } from "./model/slide-notes.js";
 import { cappedBounds, fitSize, imageParts, placedImage, reuseFileId, stageReusedFile } from "./model/image-insert.js";
 import { blockRef, dropElement, imageMarkdown, pageRef, sourceText, splitTitleBody, turnBackToText, turnIntoEmbed, turnIntoLink } from "./model/turninto.js";
 import { taskLabel, toggleTaskString } from "./model/task-card.js";
@@ -34,7 +35,7 @@ import { openInsertPicker } from "./view/insert-picker.js";
 import { nextStampNumber, stackCopies, stampElements, stickyElements } from "./model/stamps.js";
 import { MERMAID_BLOCK, flowchartElements, flowchartFromCards, parseFlowchart } from "./model/flowchart.js";
 import { EXPAND_ROLES, appendExpanded, chooseNeighbours, expandElements, neighbourRows, presentUids, selectedCard } from "./model/neighbours.js";
-import { breadcrumbRows, drawingNameOf, inboxList, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
+import { breadcrumbRows, inboxList, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
 import { createBuilder } from "./model/build.js";
 import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
@@ -51,7 +52,6 @@ const refTokens = (text) => new Set(String(text ?? "").match(REFS_RE) || []);
 const REGION_HEAD_RE = /^\s*\{\{\[\[plexus-region\]\]:[^}]*\}\}/;
 const PRESENT_CAP = 100;
 const OUTLINE_REF_RES = [/^\(\(([A-Za-z0-9_-]{9})\)\)$/, /^\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9})\)\)\)$/];
-const KIND_RANK = { cframe: 0, frame: 1 };
 const PRINT_CAP = 50;
 const PRINT_SIZES = ["letter", "a4", "16:9"];
 const LABEL_DEBOUNCE_MS = 1500;
@@ -290,6 +290,7 @@ export function createActions({
   chooseKind = null,
   onDrawingName = () => {},
   openInsert = openInsertPicker,
+  exportRunner = null,
 }) {
   let disposed = false;
   let activeTool = null;
@@ -616,7 +617,7 @@ export function createActions({
       return title ? { isPage: true, title } : null;
     }
     let name = "";
-    try { name = drawingNameOf(host.pullBlock?.(uid)?.children || []); }
+    try { name = nameOfDrawing((u) => host.pullBlock?.(u), uid); }
     catch (error) { console.warn("[plexus] drawing name failed", error); }
     return {
       string: info.string,
@@ -706,7 +707,7 @@ export function createActions({
     const children = (block?.children || []).map((child) => {
       if (!String(child?.string ?? "").includes("excalidraw")) return child;
       let name = "";
-      try { name = drawingNameOf(host.pullBlock?.(child.uid)?.children || []); }
+      try { name = nameOfDrawing((u) => host.pullBlock?.(u), child.uid); }
       catch (error) { console.warn("[plexus] inbox name failed", error); }
       return name ? { ...child, name } : child;
     });
@@ -1718,8 +1719,8 @@ export function createActions({
         if (!child?.uid || child.uid === skipUid) continue;
         const string = String(child.string ?? "");
         if (DRAWING_BLOCK_RE.test(string)) {
-          const named = drawingName(safe(() => host.pullBlock(child.uid)?.children));
-          rows.push({ kind: "drawing", uid: child.uid, label: named?.value || "Drawing" });
+          const named = safe(() => nameOfDrawing((u) => host.pullBlock(u), child.uid));
+          rows.push({ kind: "drawing", uid: child.uid, label: named || "Drawing" });
           continue;
         }
         const image = imageParts(string);
@@ -1911,11 +1912,11 @@ export function createActions({
         toaster.show("Open a drawing full-screen first", { kind: "error" });
         return null;
       }
-      const children = safe(() => host.pullBlock(drawingUid)?.children) || [];
-      const current = drawingName(children);
+      const { children, metaChildren } = safe(() => nameState((u) => host.pullBlock(u), drawingUid)) || { children: [], metaChildren: null };
+      const current = drawingName(children, metaChildren);
       const value = await askCaption({ initial: current?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
-      const plan = namePlan(children, value);
+      const plan = namePlan(children, value, metaChildren);
       if (plan.action === "none") {
         try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
         return "none";
@@ -2562,8 +2563,8 @@ export function createActions({
       }
       const elements = sceneElements(editor.app);
       const frames = orderFrames(elements);
-      if (!frames.length) {
-        toaster.show("No frames in this drawing", { kind: "error" });
+      if (!frames.length || !presentFrames(elements).length) {
+        toaster.show(frames.length ? "Every slide is skipped" : "No frames in this drawing", { kind: "error" });
         return null;
       }
       liveStop?.();
@@ -2664,6 +2665,8 @@ export function createActions({
     renderSharp: (uid, opts) => renderSharp(uid, opts),
 
     exportDrawing: () => {
+      // Production passes exportRunner (the options pack's export), so the drawing's saved export options always apply.
+      if (typeof exportRunner === "function") return Promise.resolve(exportRunner()).then(() => true);
       const editor = native.activeEditor(doc);
       if (!editor?.app) {
         toaster.show("Open a drawing full-screen first", { kind: "error" });
@@ -4812,11 +4815,7 @@ export function createActions({
   }
 
   function notesFor(regions, frameId) {
-    const cands = regions
-      .filter((r) => r?.region?.supported && (r.region.kind === "cframe" || r.region.kind === "frame") && r.region.frameId === frameId)
-      .sort((a, b) => KIND_RANK[a.region.kind] - KIND_RANK[b.region.kind]);
-    const kids = (r) => safe(() => host.pullBlock?.(r.uid)?.children?.length) || 0;
-    return cands.find((r) => kids(r) > 0) ?? cands[0] ?? null;
+    return notesRegionFor(regions, frameId, (uid) => safe(() => host.pullBlock?.(uid)?.children?.length) || 0);
   }
 
   // Idempotent: re-reads the notes first, so a second press (or a note written meanwhile) adds nothing. No toasts:
@@ -5066,13 +5065,16 @@ export function createActions({
     }
     const mounted = editor && editor.drawingUid === uid ? editor : null;
     const drawing = safe(() => host.drawing(uid));
-    let frames = orderFrames(mounted ? sceneElements(mounted.app) : drawing?.elements ?? []);
+    const frameSource = mounted ? sceneElements(mounted.app) : drawing?.elements ?? [];
+    const allFrames = orderFrames(frameSource);
+    // Slides marked "skip" in the sorter are left out of printing, as they are when presenting.
+    let frames = presentFrames(frameSource);
     if (!drawing && !mounted) {
       toaster.show("Drawing not found", { kind: "error" });
       return null;
     }
     if (!frames.length) {
-      toaster.show("No frames in this drawing", { kind: "error" });
+      toaster.show(allFrames.length ? "Every slide is skipped" : "No frames in this drawing", { kind: "error" });
       return null;
     }
     if (frames.length > PRINT_CAP) {
