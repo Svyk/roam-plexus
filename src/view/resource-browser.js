@@ -1,0 +1,422 @@
+import { LIST_CAP, MORE_STEP, collectionKeys, filterItems, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
+
+// One browsable list for the side panel: search, a Favourites chip, a collection filter, tiles with lazy
+// thumbnails, multi-select and a batch bar. The spec says where items come from and what a click does;
+// everything that touches the drawing or the graph lives in the pack.
+const SVG_NS = "http://www.w3.org/2000/svg";
+const ARROWS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
+
+const warn = (what, error) => console.warn(`[plexus] resource browser ${what} failed`, error);
+
+// createResourceTab(spec, deps) -> a side-panel tab.
+// spec: { id, title, empty(state) | string, load(state) -> items | Promise, search?(items, query), search placeholder,
+//   thumb(item) -> { url } | { shapes } | { markup } | null (or a promise of one), onActivate(items, { multi }),
+//   onInsert?(items), insertLabel, batch?: [{ label, run(items) }], controls?(slot, { reload, state }), sorts?: [{ id, label }] }
+// deps: { doc, store, queue, thumbCache, toast, askCollection(keys), removeFromCollection(keys, name), deleteCollection(name) }
+export function createResourceTab(spec, deps) {
+  const { doc, store, queue, thumbCache } = deps;
+  const state = { query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent", shown: LIST_CAP, error: "" };
+  let items = [];
+  let selected = new Set();
+  let nodes = new Map();
+  let ui = null;
+  let observer = null;
+  let alive = false;
+  let visible = [];
+  let lastReload = 0;
+  let loadToken = 0;
+  let unsubscribe = null;
+  const removers = [];
+
+  const mk = (tag, className, text) => {
+    const n = doc.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = String(text);
+    return n;
+  };
+  const on = (node, type, fn, opts) => { node.addEventListener(type, fn, opts); removers.push(() => node.removeEventListener?.(type, fn, opts)); };
+  const setPressed = (node, value) => {
+    node.setAttribute?.("aria-pressed", value ? "true" : "false");
+    try { value ? node.classList?.add("is-on") : node.classList?.remove("is-on"); } catch { /* detached */ }
+  };
+  const emptyText = () => (typeof spec.empty === "function" ? spec.empty(state) : spec.empty ?? "Nothing here yet.");
+
+  // ---- thumbnails
+  const drawShapes = (box, thumb) => {
+    const s = thumb.shapes;
+    const svg = doc.createElementNS ? doc.createElementNS(SVG_NS, "svg") : mk("svg");
+    svg.setAttribute("viewBox", `0 0 ${s.width} ${s.height}`);
+    svg.setAttribute("class", "plexus-rb-svg");
+    svg.setAttribute("aria-hidden", "true");
+    for (const shape of s.shapes) {
+      const el = doc.createElementNS ? doc.createElementNS(SVG_NS, shape.tag) : mk(shape.tag);
+      for (const [k, v] of Object.entries(shape.attrs)) el.setAttribute(k, String(v));
+      svg.append(el);
+    }
+    box.append(svg);
+  };
+
+  const showThumb = (rec, thumb) => {
+    if (!alive || !rec.box) return;
+    rec.box.setAttribute?.("data-state", thumb ? "ready" : "none");
+    if (!thumb) return;
+    if (thumb.url) {
+      const img = mk("img", "plexus-rb-img");
+      img.alt = "";
+      img.decoding = "async";
+      img.src = thumb.url;
+      rec.box.append(img);
+    } else if (thumb.shapes) {
+      if (thumb.shapes.empty) { rec.box.setAttribute?.("data-state", "none"); return; }
+      drawShapes(rec.box, thumb);
+    } else if (typeof thumb.markup === "string") {
+      const span = mk("span", "plexus-rb-markup");
+      span.innerHTML = thumb.markup;
+      rec.box.append(span);
+    }
+  };
+
+  const loadThumb = (rec) => {
+    if (rec.loading || rec.done) return;
+    const cacheKey = `${spec.id}|${rec.item.key}|${rec.item.rev ?? ""}`;
+    const hit = thumbCache.get(cacheKey);
+    if (hit !== undefined) { rec.done = true; showThumb(rec, hit); return; }
+    rec.loading = true;
+    rec.box.setAttribute?.("data-state", "loading");
+    queue.add(async () => {
+      try { return await spec.thumb(rec.item); } catch (error) { warn("thumbnail", error); return null; }
+    }).then((thumb) => {
+      rec.loading = false;
+      if (!alive) return;
+      rec.done = true;
+      if (thumb) thumbCache.set(cacheKey, thumb);
+      showThumb(rec, thumb);
+    });
+  };
+
+  const watch = (rec) => {
+    if (observer) observer.observe(rec.node);
+    else loadThumb(rec);
+  };
+
+  // ---- tiles
+  const sig = (item) => `${item.name}|${item.meta ?? ""}|${item.rev ?? ""}`;
+
+  const toggleSelect = (key) => {
+    if (selected.has(key)) selected.delete(key); else selected.add(key);
+    syncSelection();
+  };
+
+  const byKeys = (keys) => {
+    const set = new Set(keys);
+    return items.filter((it) => set.has(it.key));
+  };
+
+  const activate = (item, event) => {
+    const multi = !!(event?.shiftKey || event?.metaKey || event?.ctrlKey);
+    if (multi) {
+      toggleSelect(item.key);
+      const chosen = byKeys([...selected]);
+      if (spec.onSelect && chosen.length) {
+        try { spec.onSelect(chosen); } catch (error) { warn("select", error); }
+      }
+      return;
+    }
+    selected = new Set([item.key]);
+    syncSelection();
+    try {
+      const out = spec.onActivate([item], { multi: false });
+      if (out && typeof out.catch === "function") out.catch((error) => warn("action", error));
+    } catch (error) { warn("action", error); }
+  };
+
+  const insertItems = (list) => {
+    if (!spec.onInsert || !list.length) return;
+    try {
+      const out = spec.onInsert(list);
+      if (out && typeof out.catch === "function") out.catch((error) => warn("insert", error));
+    } catch (error) { warn("insert", error); }
+  };
+
+  const buildTile = (item) => {
+    const node = mk("div", "plexus-rb-tile");
+    node.setAttribute?.("role", "listitem");
+    node.setAttribute?.("data-key", item.key);
+    const main = mk("button", "plexus-rb-main");
+    main.type = "button";
+    main.setAttribute?.("aria-label", item.meta ? `${item.name}, ${item.meta}` : item.name);
+    const box = mk("span", "plexus-rb-thumb");
+    box.setAttribute?.("data-state", "idle");
+    const name = mk("span", "plexus-rb-name", item.name);
+    name.title = item.name;
+    main.append(box, name);
+    if (item.meta) main.append(mk("span", "plexus-rb-meta", item.meta));
+    const star = mk("button", "plexus-rb-star", "★");
+    star.type = "button";
+    star.title = "Favourite";
+    const fav = store.read().favourites.includes(item.key);
+    star.setAttribute?.("aria-label", fav ? "Remove from favourites" : "Add to favourites");
+    setPressed(star, fav);
+    const actions = mk("span", "plexus-rb-actions");
+    let add = null;
+    if (spec.onInsert) {
+      add = mk("button", "plexus-rb-act plexus-rb-insert", "+");
+      add.type = "button";
+      add.title = spec.insertLabel ?? "Insert";
+      add.setAttribute?.("aria-label", `${spec.insertLabel ?? "Insert"}: ${item.name}`);
+      actions.append(add);
+    }
+    const more = mk("button", "plexus-rb-act plexus-rb-coll", "⋯");
+    more.type = "button";
+    more.title = "Add to collection";
+    more.setAttribute?.("aria-label", `Add to collection: ${item.name}`);
+    actions.append(more);
+    node.append(main, star, actions);
+    const rec = { item, node, box, star, sig: sig(item), loading: false, done: false };
+    node.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
+      if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
+      if (t === more) { e.preventDefault?.(); deps.askCollection(selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key]); return; }
+      activate(rec.item, e);
+    });
+    return rec;
+  };
+
+  // ---- painting
+  const matches = () => {
+    const s = store.read();
+    const base = spec.search ? spec.search(items, state.query) : items;
+    const sorted = spec.sorts ? sortItems(base, state.sort) : base;
+    return filterItems(sorted, {
+      query: spec.search ? "" : state.query, favouritesOnly: state.favouritesOnly, favourites: s.favourites,
+      collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null,
+    });
+  };
+
+  const paint = () => {
+    if (!ui) return;
+    const all = matches();
+    const slice = windowSlice(all, state.shown);
+    visible = slice.rows;
+    const frag = doc.createDocumentFragment ? doc.createDocumentFragment() : ui.list;
+    const keep = new Set();
+    for (const item of visible) {
+      keep.add(item.key);
+      let rec = nodes.get(item.key);
+      if (rec && rec.sig !== sig(item)) {
+        observer?.unobserve?.(rec.node);
+        rec = null;
+      }
+      if (!rec) {
+        rec = buildTile(item);
+        nodes.set(item.key, rec);
+        watch(rec);
+      } else {
+        rec.item = item;
+      }
+      const fav = store.read().favourites.includes(item.key);
+      if (rec.fav !== fav) {
+        rec.fav = fav;
+        setPressed(rec.star, fav);
+        rec.star.setAttribute?.("aria-label", fav ? "Remove from favourites" : "Add to favourites");
+      }
+      const sel = selected.has(item.key);
+      if (rec.sel !== sel) { rec.sel = sel; try { sel ? rec.node.classList?.add("is-selected") : rec.node.classList?.remove("is-selected"); } catch { /* detached */ } }
+      frag.append(rec.node);
+    }
+    for (const [key, rec] of nodes) {
+      if (!keep.has(key)) { observer?.unobserve?.(rec.node); nodes.delete(key); }
+    }
+    if (frag !== ui.list) ui.list.replaceChildren(frag);
+    ui.more.hidden = slice.more === 0;
+    if (slice.more) ui.more.textContent = `Show more (${slice.more})`;
+    const none = visible.length === 0;
+    ui.empty.hidden = !none;
+    if (none) {
+      ui.empty.textContent = state.error
+        || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : emptyText());
+    }
+    syncBatch();
+  };
+
+  function syncSelection() {
+    for (const rec of nodes.values()) {
+      const sel = selected.has(rec.item.key);
+      if (rec.sel === sel) continue;
+      rec.sel = sel;
+      try { sel ? rec.node.classList?.add("is-selected") : rec.node.classList?.remove("is-selected"); } catch { /* detached */ }
+    }
+    syncBatch();
+  }
+
+  function syncBatch() {
+    if (!ui) return;
+    const n = selected.size;
+    ui.batch.hidden = n < 2;
+    if (n >= 2) ui.batchCount.textContent = `${n} selected`;
+    ui.removeBtn.hidden = !state.collection;
+  }
+
+  const syncCollections = () => {
+    if (!ui) return;
+    const s = store.read();
+    const names = s.collections.map((c) => c.name);
+    if (state.collection && !names.includes(state.collection)) state.collection = "";
+    const sel = ui.coll;
+    sel.replaceChildren?.();
+    const all = mk("option", "", "All items");
+    all.value = "";
+    sel.append(all);
+    for (const name of names) {
+      const o = mk("option", "", name);
+      o.value = name;
+      sel.append(o);
+    }
+    sel.value = state.collection;
+    sel.hidden = names.length === 0;
+    ui.delColl.hidden = !state.collection;
+  };
+
+  const reload = ({ force = false } = {}) => {
+    if (!alive) return;
+    const now = Date.now();
+    if (!force && now - lastReload < 800) return;
+    lastReload = now;
+    const token = ++loadToken;
+    state.error = "";
+    let out;
+    try { out = spec.load(state); } catch (error) { warn("load", error); state.error = "Could not load this list."; out = []; }
+    const apply = (list) => {
+      if (!alive || token !== loadToken) return;
+      items = Array.isArray(list) ? list : [];
+      const keys = new Set(items.map((i) => i.key));
+      selected = new Set([...selected].filter((k) => keys.has(k)));
+      paint();
+    };
+    if (out && typeof out.then === "function") {
+      out.then(apply, (error) => { warn("load", error); state.error = "Could not load this list."; apply([]); });
+    } else apply(out);
+  };
+
+  // ---- the tab itself
+  const render = (container) => {
+    alive = true;
+    container.className = `${container.className} plexus-rb`.trim();
+    const bar = mk("div", "plexus-rb-bar");
+    const search = mk("input", "plexus-rb-search");
+    search.type = "search";
+    search.placeholder = spec.placeholder ?? "Search";
+    search.setAttribute?.("aria-label", `Search ${spec.title.toLowerCase()}`);
+    search.setAttribute?.("spellcheck", "false");
+    bar.append(search);
+    const chips = mk("div", "plexus-rb-chips");
+    const favChip = mk("button", "plexus-rb-chip", "★ Favourites");
+    favChip.type = "button";
+    setPressed(favChip, false);
+    const coll = mk("select", "plexus-rb-select");
+    coll.setAttribute?.("aria-label", "Collection");
+    const delColl = mk("button", "plexus-rb-chip plexus-rb-chip--quiet", "Delete collection");
+    delColl.type = "button";
+    chips.append(favChip, coll, delColl);
+    if (spec.sorts) {
+      const sort = mk("select", "plexus-rb-select");
+      sort.setAttribute?.("aria-label", "Sort");
+      for (const s of spec.sorts) {
+        const o = mk("option", "", s.label);
+        o.value = s.id;
+        sort.append(o);
+      }
+      sort.value = state.sort;
+      on(sort, "change", () => { state.sort = sort.value; paint(); });
+      chips.append(sort);
+    }
+    const slot = mk("div", "plexus-rb-controls");
+    const batch = mk("div", "plexus-rb-batch");
+    batch.hidden = true;
+    const batchCount = mk("span", "plexus-rb-count", "");
+    batch.append(batchCount);
+    const addBatch = (label, fn) => {
+      const b = mk("button", "plexus-rb-chip", label);
+      b.type = "button";
+      on(b, "click", (e) => { e.stopPropagation?.(); fn(byKeys([...selected])); });
+      batch.append(b);
+      return b;
+    };
+    if (spec.onInsert) addBatch("Insert in a row", (list) => insertItems(list));
+    addBatch("Add to collection…", (list) => deps.askCollection(list.map((i) => i.key)));
+    for (const b of spec.batch ?? []) addBatch(b.label, (list) => { try { const out = b.run(list); out?.catch?.((e) => warn("batch", e)); } catch (error) { warn("batch", error); } });
+    const removeBtn = addBatch("Remove from collection", (list) => { if (state.collection) deps.removeFromCollection(list.map((i) => i.key), state.collection); });
+    removeBtn.hidden = true;
+    const clearBtn = addBatch("Clear", () => { selected = new Set(); syncSelection(); });
+    clearBtn.classList?.add("plexus-rb-chip--quiet");
+    const list = mk("div", "plexus-rb-list");
+    list.setAttribute?.("role", "list");
+    const empty = mk("div", "plexus-rb-empty");
+    const more = mk("button", "plexus-rb-more", "Show more");
+    more.type = "button";
+    more.hidden = true;
+    container.append(bar, chips, slot, batch, list, empty, more);
+    ui = { search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, list, empty, more };
+
+    const IO = doc.defaultView?.IntersectionObserver;
+    if (typeof IO === "function") {
+      try {
+        observer = new IO((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            for (const rec of nodes.values()) {
+              if (rec.node === entry.target) { observer.unobserve(entry.target); loadThumb(rec); break; }
+            }
+          }
+        }, { root: container, rootMargin: "120px" });
+      } catch (error) { warn("observer", error); observer = null; }
+    }
+
+    on(search, "input", () => { state.query = search.value; state.shown = LIST_CAP; paint(); });
+    on(favChip, "click", () => { state.favouritesOnly = !state.favouritesOnly; setPressed(favChip, state.favouritesOnly); state.shown = LIST_CAP; paint(); });
+    on(coll, "change", () => { state.collection = coll.value; delColl.hidden = !state.collection; state.shown = LIST_CAP; paint(); });
+    on(delColl, "click", () => { if (state.collection) deps.deleteCollection(state.collection); });
+    on(more, "click", () => { state.shown += MORE_STEP; paint(); });
+    on(list, "keydown", (e) => {
+      if (!ARROWS.has(e.key)) return;
+      const tiles = visible.map((it) => nodes.get(it.key)?.node?.querySelector?.(".plexus-rb-main")).filter(Boolean);
+      const at = tiles.indexOf(e.target);
+      if (at < 0) return;
+      const next = tiles[Math.max(0, Math.min(tiles.length - 1, at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1)))];
+      e.preventDefault?.();
+      next?.focus?.();
+    });
+    on(container, "pointerenter", () => reload());
+
+    syncCollections();
+    unsubscribe = store.subscribe(() => { syncCollections(); paint(); });
+    try { spec.controls?.(slot, { reload: () => reload({ force: true }), state }); } catch (error) { warn("controls", error); }
+    reload({ force: true });
+  };
+
+  const dispose = () => {
+    alive = false;
+    loadToken += 1;
+    for (const off of removers.splice(0)) off();
+    try { observer?.disconnect?.(); } catch { /* already gone */ }
+    observer = null;
+    try { unsubscribe?.(); } catch { /* already gone */ }
+    unsubscribe = null;
+    nodes = new Map();
+    items = [];
+    selected = new Set();
+    ui = null;
+  };
+
+  return {
+    id: spec.id,
+    title: spec.title,
+    render,
+    dispose,
+    onShow: () => reload(),
+    refresh: () => reload({ force: true }),
+    // Test and pack hooks: the current state, without touching the DOM.
+    peek: () => ({ items, visible, selected: [...selected], state: { ...state } }),
+  };
+}
