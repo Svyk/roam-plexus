@@ -13,6 +13,15 @@ export function commands(env) {
     if (env.setAppState(ed, { [key]: next })) env.toast(next ? on : off);
   };
 
+  const frameFlag = (key, label) => () => {
+    const ed = env.need();
+    if (!ed) return;
+    const current = stateOf(ed).frameRendering;
+    if (!current || typeof current !== "object") return env.toast("Not available here");
+    const next = !current[key];
+    if (env.setAppState(ed, { frameRendering: { ...current, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
+  };
+
   return [
     { id: "view-mode", label: "View mode", keywords: ["read only", "present", "lock editing"], run: flag("viewModeEnabled", "View mode on", "View mode off") },
     { id: "zen-mode", label: "Zen mode", keywords: ["focus", "hide toolbar", "distraction"], run: flag("zenModeEnabled", "Zen mode on", "Zen mode off") },
@@ -29,5 +38,8 @@ export function commands(env) {
         env.setAppState(ed, { stats: { ...stats, open: !stats.open } });
       },
     },
+    { id: "frame-names", label: "Frame names", keywords: ["frame", "titles", "show", "hide"], run: frameFlag("name", "Frame names") },
+    { id: "frame-outlines", label: "Frame outlines", keywords: ["frame", "border", "show", "hide"], run: frameFlag("outline", "Frame outlines") },
+    { id: "frame-clip", label: "Clip frame contents", keywords: ["frame", "clipping", "crop", "overflow"], run: frameFlag("clip", "Clip frame contents") },
   ];
 }

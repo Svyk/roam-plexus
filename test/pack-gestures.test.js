@@ -72,8 +72,8 @@ test("pack exports id, group, commands and setup; labels are unique and plain", 
   assert.equal(gestures.group, "Select and view");
   const s = setup();
   const rows = gestures.commands(s.env);
-  assert.deepEqual(rows.map((r) => r.id), ["lasso", "lasso-repeat", "lasso-mode", "wheel-zoom"]);
-  assert.deepEqual(rows.map((r) => r.label), ["Lasso select", "Lasso select (repeat)", "Lasso mode…", "Wheel zooms"]);
+  assert.deepEqual(rows.map((r) => r.id), ["lasso", "lasso-repeat", "lasso-mode", "wheel-zoom", "find"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Lasso select", "Lasso select (repeat)", "Lasso mode…", "Wheel zooms", "Find on canvas"]);
 });
 
 test("setup installs three capture listeners and cleanup removes every one", () => {
@@ -357,4 +357,97 @@ test("Alt-click walks down from what was selected before the click, even when th
   fire(s, "pointerup", ev("pointerup", canvas, { altKey: true }));
   s.timers.splice(0).forEach((fn) => fn?.());
   assert.deepEqual(selectedOf(s.updates), ["a"]);
+});
+
+const line = (id, extra = {}) => ({ ...baseElement(id, "line", 0, 0, 50, 50), points: [[0, 0], [50, 50]], ...extra });
+function keys({ elements = [], selection = [], state = {}, ...rest } = {}) {
+  const s = setup({ elements, selection, state, ...rest });
+  const calls = [];
+  s.app.actionManager = { actions: { toggleLinearEditor: { name: "toggleLinearEditor" }, searchMenu: { name: "searchMenu" } }, executeAction: (a, src) => calls.push([a.name, src]) };
+  s.ed.el.contains = (t) => t === inside;
+  s.calls = calls;
+  gestures.setup(s.env);
+  return s;
+}
+const inside = { tagName: "DIV", matches: () => false };
+
+test("Escape clears the selection and consumes nothing", () => {
+  const s = keys({ elements: [rect("a", 0, 0, 10, 10)], selection: ["a"] });
+  const e = fire(s, "keydown", ev("keydown", inside, { key: "Escape" }));
+  assert.deepEqual(s.updates.at(-1).appState, { selectedElementIds: {}, selectedGroupIds: {} });
+  assert.equal(e.defaultPrevented || e.stopped, false);
+  const b = keys({ elements: [rect("a", 0, 0, 10, 10)], selection: ["a"] });
+  fire(b, "keydown", ev("keydown", b.doc.body, { key: "Escape" }));
+  assert.equal(b.updates.length, 1);
+});
+
+test("Escape is ignored when a guard applies", () => {
+  const cases = [
+    ["text editing", { state: { editingTextElement: { id: "t" } } }, inside],
+    ["point editing", { state: { editingLinearElement: {} } }, inside],
+    ["other tool", { tool: "rectangle" }, inside],
+    ["empty selection", { selection: [] }, inside],
+    ["dialog open", { state: { openDialog: { name: "x" } } }, inside],
+    ["menu open", { state: { openMenu: "canvas" } }, inside],
+    ["popup open", { state: { openPopup: "x" } }, inside],
+    ["context menu", { state: { contextMenu: {} } }, inside],
+    ["target outside", {}, { tagName: "DIV", matches: () => false, other: true }],
+    ["no editor", { editor: false }, inside],
+  ];
+  for (const [name, opts, target] of cases) {
+    const s = keys({ elements: [rect("a", 0, 0, 10, 10)], selection: ["a"], ...opts });
+    fire(s, "keydown", ev("keydown", target, { key: "Escape" }));
+    assert.equal(s.updates.length, 0, name);
+  }
+  const s = keys({ elements: [rect("a", 0, 0, 10, 10)], selection: ["a"] });
+  s.doc.querySelector = () => ({});
+  fire(s, "keydown", ev("keydown", inside, { key: "Escape" }));
+  assert.equal(s.updates.length, 0, "overlay open");
+});
+
+test("Enter on one selected line or arrow opens point editing and prevents the default", () => {
+  for (const type of ["line", "arrow"]) {
+    const s = keys({ elements: [line("l", { type })], selection: ["l"] });
+    const e = fire(s, "keydown", ev("keydown", inside, { key: "Enter" }));
+    assert.deepEqual(s.calls, [["toggleLinearEditor", "api"]]);
+    assert.equal(e.defaultPrevented, true);
+  }
+});
+
+test("Enter is ignored for other selections, modifiers and guards", () => {
+  const two = keys({ elements: [line("l"), line("m")], selection: ["l", "m"] });
+  const rc = keys({ elements: [rect("r", 0, 0, 10, 10)], selection: ["r"] });
+  const none = keys({ elements: [line("l")], selection: [] });
+  const elbow = keys({ elements: [line("l", { type: "arrow", elbowed: true })], selection: ["l"] });
+  const mod = keys({ elements: [line("l")], selection: ["l"] });
+  const text = keys({ elements: [line("l")], selection: ["l"], state: { editingTextElement: {} } });
+  const tool = keys({ elements: [line("l")], selection: ["l"], tool: "line" });
+  const outside = keys({ elements: [line("l")], selection: ["l"] });
+  const overlay = keys({ elements: [line("l")], selection: ["l"] });
+  overlay.doc.querySelector = () => ({});
+  const pe = keys({ elements: [line("l")], selection: ["l"], state: { editingLinearElement: {} } });
+  const cases = [[two, inside], [rc, inside], [none, inside], [elbow, inside], [text, inside], [tool, inside], [outside, other], [overlay, inside], [pe, inside]];
+  for (const [s, target] of cases) {
+    const e = fire(s, "keydown", ev("keydown", target, { key: "Enter" }));
+    assert.deepEqual(s.calls, []);
+    assert.equal(e.defaultPrevented, false);
+  }
+  for (const m of ["ctrlKey", "metaKey", "altKey", "shiftKey"]) {
+    const e = fire(mod, "keydown", ev("keydown", inside, { key: "Enter", [m]: true }));
+    assert.equal(e.defaultPrevented, false);
+  }
+  assert.deepEqual(mod.calls, []);
+});
+
+test("Find on canvas runs the native search action, or says it is not available", () => {
+  const s = keys();
+  gestures.commands(s.env).find((r) => r.id === "find").run();
+  assert.deepEqual(s.calls, [["searchMenu", "api"]]);
+  const n = keys();
+  n.app.actionManager = { actions: {}, executeAction: () => {} };
+  gestures.commands(n.env).find((r) => r.id === "find").run();
+  assert.deepEqual(n.toasts, ["Not available here"]);
+  const none = keys({ editor: false });
+  gestures.commands(none.env).find((r) => r.id === "find").run();
+  assert.deepEqual(none.calls, []);
 });

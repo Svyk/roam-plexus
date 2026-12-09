@@ -1,5 +1,6 @@
 // Gestures pack: Alt-click cycles stacked elements, lasso select, pen key back to selection, wheel zooms.
 // This pack changes selection and view only (env.select / env.setAppState); it writes no scene elements and makes no undo steps.
+// Escape clears the selection and Enter opens point editing on one selected line or arrow, both only while the drawing is idle.
 // setup(env) installs three capture listeners on the document (pointerdown, pointerup, keydown); each returns at once
 // unless a drawing is open full-screen. The wheel listener exists only while "Wheel zooms" is on.
 import { cycleTarget, elementsAtPoint, lassoPick, zoomAtPoint } from "../model/hit-tools.js";
@@ -84,6 +85,10 @@ async function runLasso(env, repeat) {
   }
 }
 
+const overlayOpen = (doc) => {
+  try { return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker"); } catch { return false; }
+};
+
 export function commands(env) {
   return [
     {
@@ -117,6 +122,19 @@ export function commands(env) {
       label: "Wheel zooms",
       keywords: ["mouse", "scroll", "pan", "zoom"],
       run: () => toggleWheel(env),
+    },
+    {
+      id: "find",
+      label: "Find on canvas",
+      keywords: ["search", "text", "locate"],
+      run: () => {
+        const ed = env.need();
+        if (!ed) return;
+        const manager = ed.app?.actionManager;
+        const action = manager?.actions?.searchMenu;
+        if (!action || typeof manager.executeAction !== "function") return env.toast("Not available here");
+        try { manager.executeAction(action, "api"); } catch (error) { console.warn("[plexus] find failed", error); env.toast("Not available here"); }
+      },
     },
   ];
 }
@@ -172,10 +190,52 @@ export function setup(env) {
     e.stopPropagation();
   };
 
+  // Escape and Enter act only when the drawing is idle: selection tool, nothing being edited, no menu, dialog or Plexus overlay.
+  const idleEditor = (e) => {
+    if (e.isComposing) return null;
+    const ed = env.editor();
+    if (!ed) return null;
+    const t = e.target;
+    const inside = t === doc.body || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
+    if (!inside) return null;
+    if (textFocused(doc, t)) return null;
+    const st = ed.app?.state ?? {};
+    if (st.editingTextElement || st.editingLinearElement) return null;
+    if (st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return null;
+    if (toolOf(ed.app) !== "selection") return null;
+    if (overlayOpen(doc)) return null;
+    return ed;
+  };
+
+  const onEscape = (e) => {
+    if (e.key !== "Escape") return;
+    const ed = idleEditor(e);
+    if (!ed) return;
+    if (!(env.selectedIds(ed.app) ?? []).length) return;
+    env.setAppState(ed, { selectedElementIds: {}, selectedGroupIds: {} });
+  };
+
+  const onEnter = (e) => {
+    if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const ed = idleEditor(e);
+    if (!ed) return;
+    const ids = env.selectedIds(ed.app) ?? [];
+    if (ids.length !== 1) return;
+    const el = env.live(ed.app).find((x) => x.id === ids[0]);
+    if (!el || (el.type !== "line" && el.type !== "arrow") || el.elbowed || el.locked) return;
+    const manager = ed.app.actionManager;
+    const action = manager?.actions?.toggleLinearEditor;
+    if (!action || typeof manager.executeAction !== "function") return;
+    try { manager.executeAction(action, "api"); } catch (error) { console.warn("[plexus] point editing failed", error); return; }
+    e.preventDefault();
+  };
+
+  const onKeyAll = (e) => { onKey(e); onEscape(e); onEnter(e); };
+
   const offs = [
     env.listen(doc, "pointerdown", onDown, { capture: true }),
     env.listen(doc, "pointerup", onUp, { capture: true }),
-    env.listen(doc, "keydown", onKey, { capture: true }),
+    env.listen(doc, "keydown", onKeyAll, { capture: true }),
   ];
   return () => {
     for (const off of offs) off();

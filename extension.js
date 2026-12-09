@@ -22219,6 +22219,13 @@ async function runLasso(env, repeat) {
     if (!repeat) return;
   }
 }
+var overlayOpen = (doc) => {
+  try {
+    return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker");
+  } catch {
+    return false;
+  }
+};
 function commands9(env) {
   return [
     {
@@ -22252,6 +22259,24 @@ function commands9(env) {
       label: "Wheel zooms",
       keywords: ["mouse", "scroll", "pan", "zoom"],
       run: () => toggleWheel(env)
+    },
+    {
+      id: "find",
+      label: "Find on canvas",
+      keywords: ["search", "text", "locate"],
+      run: () => {
+        const ed = env.need();
+        if (!ed) return;
+        const manager = ed.app?.actionManager;
+        const action = manager?.actions?.searchMenu;
+        if (!action || typeof manager.executeAction !== "function") return env.toast("Not available here");
+        try {
+          manager.executeAction(action, "api");
+        } catch (error) {
+          console.warn("[plexus] find failed", error);
+          env.toast("Not available here");
+        }
+      }
     }
   ];
 }
@@ -22316,10 +22341,56 @@ function setup(env) {
     e.preventDefault();
     e.stopPropagation();
   };
+  const idleEditor = (e) => {
+    if (e.isComposing) return null;
+    const ed = env.editor();
+    if (!ed) return null;
+    const t = e.target;
+    const inside2 = t === doc.body || t && typeof ed.el?.contains === "function" && ed.el.contains(t);
+    if (!inside2) return null;
+    if (textFocused(doc, t)) return null;
+    const st = ed.app?.state ?? {};
+    if (st.editingTextElement || st.editingLinearElement) return null;
+    if (st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return null;
+    if (toolOf(ed.app) !== "selection") return null;
+    if (overlayOpen(doc)) return null;
+    return ed;
+  };
+  const onEscape = (e) => {
+    if (e.key !== "Escape") return;
+    const ed = idleEditor(e);
+    if (!ed) return;
+    if (!(env.selectedIds(ed.app) ?? []).length) return;
+    env.setAppState(ed, { selectedElementIds: {}, selectedGroupIds: {} });
+  };
+  const onEnter = (e) => {
+    if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const ed = idleEditor(e);
+    if (!ed) return;
+    const ids = env.selectedIds(ed.app) ?? [];
+    if (ids.length !== 1) return;
+    const el = env.live(ed.app).find((x) => x.id === ids[0]);
+    if (!el || el.type !== "line" && el.type !== "arrow" || el.elbowed || el.locked) return;
+    const manager = ed.app.actionManager;
+    const action = manager?.actions?.toggleLinearEditor;
+    if (!action || typeof manager.executeAction !== "function") return;
+    try {
+      manager.executeAction(action, "api");
+    } catch (error) {
+      console.warn("[plexus] point editing failed", error);
+      return;
+    }
+    e.preventDefault();
+  };
+  const onKeyAll = (e) => {
+    onKey(e);
+    onEscape(e);
+    onEnter(e);
+  };
   const offs = [
     env.listen(doc, "pointerdown", onDown, { capture: true }),
     env.listen(doc, "pointerup", onUp, { capture: true }),
-    env.listen(doc, "keydown", onKey, { capture: true })
+    env.listen(doc, "keydown", onKeyAll, { capture: true })
   ];
   return () => {
     for (const off of offs) off();
@@ -23883,6 +23954,14 @@ function commands13(env) {
     const next = !stateOf(ed)[key];
     if (env.setAppState(ed, { [key]: next })) env.toast(next ? on : off);
   };
+  const frameFlag = (key, label) => () => {
+    const ed = env.need();
+    if (!ed) return;
+    const current8 = stateOf(ed).frameRendering;
+    if (!current8 || typeof current8 !== "object") return env.toast("Not available here");
+    const next = !current8[key];
+    if (env.setAppState(ed, { frameRendering: { ...current8, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
+  };
   return [
     { id: "view-mode", label: "View mode", keywords: ["read only", "present", "lock editing"], run: flag("viewModeEnabled", "View mode on", "View mode off") },
     { id: "zen-mode", label: "Zen mode", keywords: ["focus", "hide toolbar", "distraction"], run: flag("zenModeEnabled", "Zen mode on", "Zen mode off") },
@@ -23898,7 +23977,10 @@ function commands13(env) {
         if (!stats || typeof stats !== "object") return env.toast("Not available here");
         env.setAppState(ed, { stats: { ...stats, open: !stats.open } });
       }
-    }
+    },
+    { id: "frame-names", label: "Frame names", keywords: ["frame", "titles", "show", "hide"], run: frameFlag("name", "Frame names") },
+    { id: "frame-outlines", label: "Frame outlines", keywords: ["frame", "border", "show", "hide"], run: frameFlag("outline", "Frame outlines") },
+    { id: "frame-clip", label: "Clip frame contents", keywords: ["frame", "clipping", "crop", "overflow"], run: frameFlag("clip", "Clip frame contents") }
   ];
 }
 
@@ -30564,7 +30646,7 @@ function createRegionsLayer({
     const s = app.state ?? {};
     return GESTURE_KEYS.some((k) => !!s[k]);
   };
-  const overlayOpen = () => {
+  const overlayOpen2 = () => {
     const s = app.state ?? {};
     return OVERLAY_KEYS.some((k) => !!s[k]);
   };
@@ -30816,7 +30898,7 @@ function createRegionsLayer({
       dark = isDark;
       root.className = isDark ? "plexus-portal plexus-regions-layer plexus-regions-layer--dark" : "plexus-portal plexus-regions-layer";
     }
-    const cover = overlayOpen();
+    const cover = overlayOpen2();
     if (cover !== coverHidden) {
       coverHidden = cover;
       root.style.display = cover ? "none" : "";

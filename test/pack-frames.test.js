@@ -38,7 +38,7 @@ test("labels are unique and every row has an id, label and run", () => {
   const rows = [...frames.commands(env), ...modes.commands(env)];
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   assert.equal(frames.commands(env).length, 8);
-  assert.equal(modes.commands(env).length, 4);
+  assert.equal(modes.commands(env).length, 7);
   for (const r of rows) assert.ok(r.id && r.label && typeof r.run === "function");
 });
 
@@ -193,4 +193,25 @@ test("canvas stats toggles stats.open, or says it is not available", () => {
   n.cmd(modes, "stats").run();
   assert.deepEqual(n.toasts, ["Not available here"]);
   assert.equal(n.states.length, 0);
+});
+
+test("frame display toggles flip one key and keep the others", () => {
+  const fr = { enabled: true, clip: true, name: true, outline: false };
+  const t = setup({ state: { frameRendering: fr } });
+  t.cmd(modes, "frame-names").run();
+  t.cmd(modes, "frame-outlines").run();
+  t.cmd(modes, "frame-clip").run();
+  assert.deepEqual(t.states, [
+    { frameRendering: { enabled: true, clip: true, name: false, outline: false } },
+    { frameRendering: { enabled: true, clip: true, name: true, outline: true } },
+    { frameRendering: { enabled: true, clip: false, name: true, outline: false } },
+  ]);
+  assert.deepEqual(t.toasts, ["Frame names off", "Frame outlines on", "Clip frame contents off"]);
+  const n = setup({ state: {} });
+  for (const id of ["frame-names", "frame-outlines", "frame-clip"]) n.cmd(modes, id).run();
+  assert.deepEqual(n.toasts, ["Not available here", "Not available here", "Not available here"]);
+  assert.equal(n.states.length, 0);
+  const none = setup({ editor: false, state: { frameRendering: fr } });
+  for (const id of ["frame-names", "frame-outlines", "frame-clip"]) none.cmd(modes, id).run();
+  assert.equal(none.states.length, 0);
 });
