@@ -180,3 +180,24 @@ test("hitRanges merges token matches and prefers word starts", () => {
   assert.deepEqual(hitRanges("Open map", ["zz"]), []);
   assert.deepEqual(hitRanges("Open map", []), []);
 });
+
+test("when.requires: every entry needs its own count, and whyNot names the missing kind", async () => {
+  const { applies, whyNot, selectionSummary, publicWhen } = await import("../src/model/command-rank.js");
+  const when = {
+    min: 1, types: ["image"],
+    requires: [{ types: ["image"], min: 1, max: 1 }, { types: ["rectangle", "ellipse"], min: 1, match: (el) => el.width > 0 }],
+  };
+  const el = (id, type, width = 10) => ({ id, type, width, isDeleted: false });
+  const sel = (...list) => selectionSummary(list, list.map((e) => e.id));
+  assert.equal(applies(when, sel(el("i", "image"), el("r", "rectangle"))), "yes");
+  assert.equal(applies(when, sel(el("i", "image"), el("r", "ellipse"), el("t", "text"))), "yes");
+  assert.equal(applies(when, sel(el("i", "image"))), "no");
+  assert.equal(applies(when, sel(el("i", "image"), el("j", "image"), el("r", "rectangle"))), "no");
+  assert.equal(applies(when, sel(el("i", "image"), el("r", "rectangle", 0))), "no");
+  assert.equal(applies(when, sel(el("r", "rectangle"))), "no");
+  assert.equal(applies(when, { open: false, count: 0, byType: {} }), "no");
+  assert.equal(whyNot(when, sel(el("i", "image"))), "select a shape");
+  assert.equal(applies({ min: 1, requires: [] }, sel(el("i", "image"))), "yes");
+  assert.equal(applies({ min: 1, requires: [null, 3] }, sel(el("i", "image"))), "yes");
+  assert.equal(publicWhen(when).requires.length, 2);
+});

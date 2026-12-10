@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
-import { applies } from "../src/model/command-rank.js";
+import { applies, whyNot } from "../src/model/command-rank.js";
 import { hasMask } from "../src/model/mask-tools.js";
 import * as pack from "../src/packs/mask.js";
 
@@ -46,13 +46,17 @@ test("pack shape: two rows in the Images group with when, hint, and the mask row
 
 const sel = (...els) => ({ open: true, count: els.length, byType: els.reduce((m, e) => ({ ...m, [e.type]: (m[e.type] ?? 0) + 1 }), {}), selected: els });
 
-test("when: mask fits a selected image, and shapes alone do not; remove needs an image that has a mask", () => {
+test("when: mask needs one image and at least one closed shape; remove needs an image that has a mask", () => {
   const { "mask-image": mask, "remove-mask": remove } = rows(fakeEnv());
   const img = image(0, 0, 100, 100);
   const rect = shape("rectangle", "r", 0, 0, 10, 10);
   assert.equal(applies(mask.when, sel(img, rect)), "yes");
   assert.equal(applies(mask.when, sel(img, closedLine("c", 0, 0))), "yes");
-  assert.equal(applies(mask.when, sel(img)), "yes");
+  assert.equal(applies(mask.when, sel(img)), "no");
+  assert.equal(whyNot(mask.when, sel(img)), "select a shape");
+  assert.equal(applies(mask.when, sel(img, { ...closedLine("c", 0, 0), points: [[0, 0], [5, 5]] })), "no");
+  assert.equal(applies(mask.when, sel(img, image(0, 0, 10, 10))), "no");
+  assert.equal(applies(mask.when, sel(img, rect, { id: "tx", type: "text" })), "yes");
   assert.equal(applies(mask.when, sel(rect)), "no");
   assert.equal(applies(mask.when, sel(rect, shape("ellipse", "e", 0, 0, 5, 5), closedLine("c", 0, 0))), "no");
   assert.equal(applies(mask.when, sel({ ...img, width: 0 }, rect)), "no");

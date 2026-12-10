@@ -14,7 +14,7 @@ const open = new WeakMap();
 
 // Standalone Roam-style search portal. The caller gets exactly one of onPick / onCreate, after the picker closed.
 export function openEmbedPicker({
-  doc, api, anchorRect, zIndex = 0, onPick, onCreate, onClose, semantic = false,
+  doc, api, anchorRect, zIndex = 0, onPick, onCreate, onClose, semantic = false, title = "Embed page or block", placeholder = "Embed page or block",
   now = () => new Date(),
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
   clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a),
@@ -46,7 +46,7 @@ export function openEmbedPicker({
   const input = doc.createElement("input");
   input.className = "plexus-portal plexus-picker-input";
   input.setAttribute("type", "text");
-  input.setAttribute("placeholder", "Embed page or block");
+  input.setAttribute("placeholder", String(placeholder));
   input.setAttribute("spellcheck", "false");
   input.setAttribute("autocomplete", "off");
   const main = doc.createElement("div");
@@ -57,7 +57,7 @@ export function openEmbedPicker({
   footer.className = "rm-autocomplete-footer";
   const footerTitle = doc.createElement("div");
   footerTitle.className = "rm-autocomplete-footer__title";
-  footerTitle.textContent = "Embed page or block";
+  footerTitle.textContent = String(title);
   footer.append(footerTitle);
   main.append(scroll, footer);
   root.append(input, main);

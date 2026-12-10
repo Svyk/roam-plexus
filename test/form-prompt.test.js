@@ -48,7 +48,7 @@ function setup(opts = {}) {
   const submitted = [];
   const closed = [];
   const handle = openFormPrompt({
-    doc, zIndex: 555, title: "Options", fields: opts.fields ?? FIELDS,
+    doc, zIndex: 555, title: "Options", fields: opts.fields ?? FIELDS, buttons: opts.buttons,
     onSubmit: (v) => { submitted.push(v); return opts.onSubmit?.(v); }, onClose: () => closed.push(1),
   });
   const root = doc.body.children[0];
@@ -166,4 +166,33 @@ test("only one prompt is open at a time", () => {
   assert.equal(a.isOpen(), false);
   assert.equal(b.isOpen(), true);
   b.close();
+});
+
+test("extra buttons sit left of submit and Cancel, run onClick and leave the form open", async () => {
+  const clicks = [];
+  const s = setup({ buttons: [{ label: "Open block in sidebar", onClick: () => clicks.push(1) }, { label: "", onClick: () => {} }, { label: "No handler" }, null] });
+  const all = buttons(s.root);
+  assert.deepEqual(all.map((b) => b.textContent), ["Open block in sidebar", "Apply", "Cancel"]);
+  all[0].dispatchEvent(new Event("click"));
+  await tick();
+  assert.deepEqual(clicks, [1]);
+  assert.equal(s.handle.isOpen(), true);
+  assert.equal(s.submitted.length, 0);
+  s.root.dispatchEvent(key("Enter", all[0]));
+  await tick();
+  assert.equal(s.submitted.length, 0);
+  all[2].dispatchEvent(new Event("click"));
+  assert.equal(s.handle.isOpen(), false);
+});
+
+test("an extra button that throws shows its message and does not close the form", async () => {
+  const s = setup({ buttons: [{ label: "Go", onClick: () => { throw new Error("nope"); } }] });
+  buttons(s.root)[0].dispatchEvent(new Event("click"));
+  await tick();
+  assert.equal(s.error.textContent, "nope");
+  assert.equal(s.handle.isOpen(), true);
+});
+
+test("no buttons given keeps the two standard buttons", () => {
+  assert.equal(buttons(setup().root).length, 2);
 });

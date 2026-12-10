@@ -91,7 +91,7 @@ function pickSource(env, ed) {
     try {
       closePicker();
       picker = open({
-        doc: env.doc, api: env.api, anchorRect, zIndex: 0,
+        doc: env.doc, api: env.api, anchorRect, zIndex: 0, title: "Markdown image from block", placeholder: "Search blocks and pages",
         onPick: (got) => { picker = null; refocus(); finish(got && (got.kind === "block" || got.kind === "page") && got.uid ? { uid: got.uid, kind: got.kind } : { invalid: true }); },
         onClose: ({ picked } = {}) => { if (!picked) { picker = null; refocus(); finish(null); } },
       }) ?? null;
@@ -196,14 +196,16 @@ export function commands(env) {
     fields.push(
       { key: "width", label: "Width", type: "number", value: oldWidth, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
       { key: "style", label: "Style", type: "select", value: readStyle(md.style), options: STYLE_OPTIONS },
-      { key: "sidebar", label: page ? "Open the page in the sidebar" : "Open the block in the sidebar", type: "checkbox", value: memory.get("sidebar") ?? false },
     );
-    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields });
+    const openInSidebar = async () => {
+      try { await env.host?.openBlock?.(md.uid, { sidebar: true }); } catch (error) { console.warn("[plexus] open block failed", error); }
+    };
+    const buttons = env.scripted() ? [] : [{ label: page ? "Open page in sidebar" : "Open block in sidebar", onClick: openInSidebar }];
+    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields, buttons });
     if (!got) return;
     const width = readWidth(got.width);
     if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
     const style = readStyle(got.style);
-    memory.set("sidebar", !!got.sidebar);
     let next = source;
     if (!page && typeof got.text === "string" && got.text !== source.tree.string) {
       const update = env.api?.data?.block?.update ?? env.api?.updateBlock;
@@ -220,9 +222,6 @@ export function commands(env) {
     if (!fileId) return env.toast("Could not add the image file");
     const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: next.hash, style, oneToOne: width !== oldWidth });
     env.apply(ed, "Edit markdown image", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
-    if (got.sidebar && !env.scripted()) {
-      try { await env.host?.openBlock?.(md.uid, { sidebar: true }); } catch (error) { console.warn("[plexus] open block failed", error); }
-    }
   };
 
   const refresh = () => {

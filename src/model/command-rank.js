@@ -46,6 +46,18 @@ function matchingCount(when, sel) {
   return n;
 }
 
+// when.requires: [{ types, min, max, match }] asks for several kinds at once (one image and at least one shape). Every
+// entry needs its own count between min (default 1) and max; types and match count as in the row's own `when`.
+function unmetRequirement(when, sel) {
+  if (!Array.isArray(when.requires)) return null;
+  for (const need of when.requires) {
+    if (!need || typeof need !== "object") continue;
+    const n = matchingCount(need, sel);
+    if (n < (need.min ?? 1) || n > (need.max ?? Infinity)) return need;
+  }
+  return null;
+}
+
 export function applies(when, sel) {
   if (when === undefined || when === null) return "unknown";
   if (when === "any") return "any";
@@ -55,7 +67,8 @@ export function applies(when, sel) {
   const matching = matchingCount(when, sel);
   const min = when.min ?? 1;
   const max = when.max ?? Infinity;
-  return matching >= min && total <= max ? "yes" : "no";
+  if (!(matching >= min && total <= max)) return "no";
+  return unmetRequirement(when, sel) ? "no" : "yes";
 }
 
 const TYPE_WORDS = {
@@ -75,6 +88,8 @@ const TYPE_WORDS = {
 export function whyNot(when, sel) {
   if (!sel?.open) return "open a drawing";
   if (!when || typeof when !== "object") return "";
+  const need = unmetRequirement(when, sel);
+  if (need && matchingCount(when, sel) >= (when.min ?? 1)) return whyNot({ types: need.types, min: need.min, match: need.match }, sel);
   const types = Array.isArray(when.types) && when.types.length ? when.types : null;
   const matching = matchingCount(when, sel);
   const min = when.min ?? 1;

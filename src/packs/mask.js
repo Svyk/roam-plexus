@@ -8,6 +8,7 @@ import { FEATHER_MAX, MAX_SIDE, clampFeather, hasMask, isMaskImage, isMaskShape,
 export const id = "mask";
 export const group = "Images";
 
+const MASK_SHAPE_TYPES = ["rectangle", "ellipse", "diamond", "line", "freedraw"];
 const HINT = "Select one image and the shapes that cut it out";
 const UNREADABLE = "Could not read that image";
 const NO_FILE = "Could not add the image file";
@@ -92,8 +93,10 @@ export function commands(env, deps = {}) {
     id: "mask-image",
     label: "Mask image with shapes…",
     keywords: ["crop", "cut out", "clip", "ellipse", "shape", "freehand", "feather"],
-    // The row list can only count one kind of element, so this fits any selected image; the run asks for the shapes.
-    when: { min: 1, types: ["image"], match: (el) => isMaskImage(el) },
+    when: {
+      min: 1, types: ["image"], match: (el) => isMaskImage(el),
+      requires: [{ types: ["image"], min: 1, max: 1, match: (el) => isMaskImage(el) }, { types: MASK_SHAPE_TYPES, min: 1, match: (el) => isMaskShape(el) }],
+    },
     hint: "Keeps the part of the image under the shapes",
     interactive: true,
     run: async () => {

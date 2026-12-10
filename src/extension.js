@@ -432,6 +432,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         doc,
         guard,
         measure: measurer.measure,
+        brackets: () => getSettings().linkBrackets,
         beforeBulk: (app, uid, label) => { if (mounted?.app === app && mounted.uid === uid) mounted.scheduler?.snapshotNow(label); },
       });
       lifecycle.add(() => scenes.dispose());
