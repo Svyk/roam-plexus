@@ -15,6 +15,7 @@ import {
   mergeResults, miniShapes, placeInRow, removeFromCollection, renameLibraryItem, searchIconItems, unionBBox, viewPatch,
 } from "../model/resource-tools.js";
 import { svgToElements } from "../model/svg-to-elements.js";
+import { pagesAll, pagesTab } from "./pages.js";
 import { createResourceTab } from "../view/resource-browser.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
@@ -307,7 +308,8 @@ function controller(env) {
   // One tab over every type: it loads each type with the loader of its own tab and, for drawings, always the whole graph.
   const allSpec = (list) => {
     const by = Object.fromEntries(list.map((t) => [t.id, t]));
-    const kindTab = { drawing: by.drawings, frame: by.frames, icon: by.icons, library: by.library, image: by.images };
+    const kindTab = { drawing: by.drawings, frame: by.frames, icon: by.icons, library: by.library, image: by.images, page: by.pages, block: by.pages };
+    const pages = pagesAll(env);
     const perKind = (items, fn) => {
       const groups = new Map();
       for (const item of items) { if (!groups.has(item.kind)) groups.set(item.kind, []); groups.get(item.kind).push(item); }
@@ -317,14 +319,16 @@ function controller(env) {
       id: "all", title: "All", placeholder: "Search drawings, frames, icons and shapes", insertLabel: "Insert on this canvas",
       kinds: true, badges: true,
       empty: "Nothing to show yet.",
-      loadParts: () => [
+      loadParts: (state) => [
         { kind: "drawing", load: () => listDrawings({}, "graph", "") },
         { kind: "frame", load: () => kindTab.frame.load({}) },
         { kind: "icon", load: () => kindTab.icon.load({}) },
         { kind: "library", load: () => kindTab.library.load({}) },
         { kind: "image", load: () => kindTab.image.load({}) },
+        pages.part(state),
       ],
-      compose: (parts, opts) => mergeResults(parts, { ...opts, searchers: { icon: searchIconItems } }),
+      compose: (parts, opts) => pages.compose(mergeResults(parts, { ...opts, searchers: { icon: searchIconItems } }), opts),
+      controls: (slot, ctx) => pages.controls(slot, ctx),
       thumb: (item) => kindTab[item.kind]?.thumb?.(item) ?? null,
       onActivate: (items, opts) => Promise.all(perKind(items, (t, g) => t?.onActivate?.(g, opts))),
       onSelect: (items) => { perKind(items, (t, g) => t?.onSelect?.(g)); },
@@ -332,7 +336,7 @@ function controller(env) {
       onDrop: (items, at) => { perKind(items, (t, g) => t?.onDrop?.(g, at)); },
       canInsert: (item) => !!kindTab[item.kind]?.onInsert,
       canDrop: (item) => !!kindTab[item.kind]?.onDrop,
-      menu: (item) => (item.kind === "library" ? libraryMenu(item) : []),
+      menu: (item) => (item.kind === "library" ? libraryMenu(item) : item.kind === "page" || item.kind === "block" ? by.pages.menu(item) : []),
       onMore: (row) => { sidePanelHandle()?.show(row.tab); },
     };
   };
@@ -378,7 +382,7 @@ function controller(env) {
       openMenu: async (entries) => (await env.pick({ title: "Actions", items: entries }))?.id ?? null,
       beginDrag, endDrag,
     };
-    const list = specs();
+    const list = [pagesTab(env, deps), ...specs()];
     for (const spec of [allSpec(list), ...list]) unregister.push(registerPanelTab(createResourceTab(spec, deps)));
   };
 
