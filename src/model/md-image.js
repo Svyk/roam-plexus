@@ -89,9 +89,11 @@ export function readWidth(value) {
 
 export const readStyle = (value) => (MD_STYLES.includes(value) ? value : "plain");
 
+// The old upload url is dropped: it points at the old picture, and without one Roam uploads the new render.
 export function mdCustomData(el, { uid, hash, width, style }) {
   const prev = el?.customData && typeof el.customData === "object" ? el.customData : {};
-  return { ...prev, plexusMd: { uid, hash, width, style } };
+  const { firebaseUrl: _old, ...rest } = prev;
+  return { ...rest, plexusMd: { uid, hash, width, style } };
 }
 
 // The patch after a new render: same id and top-left. Width stays (the user may have resized) unless `oneToOne`;

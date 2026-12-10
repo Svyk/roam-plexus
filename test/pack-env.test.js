@@ -74,6 +74,8 @@ test("apply passes the guarded write arguments and the selection", () => {
   assert.deepEqual(writes[1].opts.appState, { selectedElementIds: { a: true, b: true }, selectedGroupIds: {} });
   env.apply(ed, "State", [], { appState: { x: 1 } });
   assert.deepEqual(writes[2].opts.appState, { x: 1 });
+  env.apply(ed, "Quiet", [], { undo: false });
+  assert.equal(writes[3].opts.captureUpdate, "NEVER");
 });
 
 test("apply returns false without a toast when the guard refuses, and toasts when it throws", () => {

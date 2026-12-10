@@ -78,7 +78,38 @@ function closePicker() {
   try { handle?.close?.(); } catch (error) { console.warn("[plexus] markdown picker close failed", error); }
 }
 
-// Opens the block search the Embed command uses. Resolves { uid, kind } or null.
+const PICK_KINDS = new Set(["block", "page", "today", "date"]);
+const NO_DAILY = "That daily page has no blocks yet";
+
+function pageUidByTitle(env, title) {
+  const fn = env.api?.data?.pull;
+  if (typeof fn !== "function" || !title) return null;
+  try { return fn.call(env.api.data, "[:block/uid]", [":node/title", title])?.[":block/uid"] ?? null; } catch (error) {
+    console.warn("[plexus] markdown page lookup failed", error);
+    return null;
+  }
+}
+
+// The uid behind a picked row. A daily page row may come without a uid (by title), Today by date; nothing is created.
+// Returns { uid } or { toast }.
+function resolvePick(env, got) {
+  if (got.kind === "block") return got.uid ? { uid: got.uid } : { toast: "Pick a block or a page" };
+  if (got.kind === "today") {
+    let uid = null;
+    try { uid = env.api?.util?.dateToPageUid?.(new Date()) ?? null; } catch { uid = null; }
+    if (!uid) {
+      let title = null;
+      try { title = env.api?.util?.dateToPageTitle?.(new Date()) ?? null; } catch { title = null; }
+      uid = pageUidByTitle(env, title);
+    }
+    return uid && pull(env, "[:node/title]", uid)?.[":node/title"] != null ? { uid } : { toast: NO_DAILY };
+  }
+  if (got.uid) return { uid: got.uid };
+  const uid = pageUidByTitle(env, got.title);
+  return uid ? { uid } : { toast: got.kind === "date" || got.title ? NO_DAILY : "Pick a block or a page" };
+}
+
+// Opens the block search the Embed command uses. Resolves { uid, kind, title } or null.
 function pickSource(env, ed) {
   const open = typeof env.pickBlock === "function" ? env.pickBlock : openEmbedPicker;
   const refocus = () => { try { ed.el?.focus?.({ preventScroll: true }); } catch { /* best effort */ } };
@@ -92,7 +123,7 @@ function pickSource(env, ed) {
       closePicker();
       picker = open({
         doc: env.doc, api: env.api, anchorRect, zIndex: 0, title: "Markdown image from block", placeholder: "Search blocks and pages",
-        onPick: (got) => { picker = null; refocus(); finish(got && (got.kind === "block" || got.kind === "page") && got.uid ? { uid: got.uid, kind: got.kind } : { invalid: true }); },
+        onPick: (got) => { picker = null; refocus(); finish(got && PICK_KINDS.has(got.kind) ? { uid: got.uid ?? null, kind: got.kind, title: got.title ?? null } : { invalid: true }); },
         onClose: ({ picked } = {}) => { if (!picked) { picker = null; refocus(); finish(null); } },
       }) ?? null;
       if (!picker) finish(null);
@@ -104,7 +135,8 @@ function pickSource(env, ed) {
 }
 
 // Redraws every unlocked markdown image whose block changed. One write when something changed, none otherwise.
-export function refreshScene(env, ed, { measure = makeMeasure(env) } = {}) {
+// `quiet` (the refresh on open) writes without an undo step.
+export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = false } = {}) {
   const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked);
   if (!images.length) return { updated: 0, missing: 0, total: 0 };
   const patches = new Map();
@@ -121,7 +153,7 @@ export function refreshScene(env, ed, { measure = makeMeasure(env) } = {}) {
     patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash: source.hash, style }));
   }
   if (patches.size) {
-    env.apply(ed, "Refresh markdown images", (current) => replaceById(current, new Map(current.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))));
+    env.apply(ed, "Refresh markdown images", (current) => replaceById(current, new Map(current.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : undefined);
   }
   return { updated: patches.size, missing, total: images.length };
 }
@@ -150,7 +182,9 @@ export function commands(env) {
       const got = await pickSource(env, ed);
       if (!got) return;
       if (got.invalid) return env.toast("Pick a block or a page");
-      answer = { uid: got.uid, ...last() };
+      const resolved = resolvePick(env, got);
+      if (!resolved.uid) return env.toast(resolved.toast);
+      answer = { uid: resolved.uid, ...last() };
     }
     const width = readWidth(answer.width);
     if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
@@ -206,7 +240,6 @@ export function commands(env) {
     const width = readWidth(got.width);
     if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
     const style = readStyle(got.style);
-    let next = source;
     if (!page && typeof got.text === "string" && got.text !== source.tree.string) {
       const update = env.api?.data?.block?.update ?? env.api?.updateBlock;
       if (typeof update !== "function") return env.toast("Could not write the block", { kind: "error" });
@@ -214,9 +247,10 @@ export function commands(env) {
         console.warn("[plexus] markdown block write failed", error);
         return env.toast("Could not write the block", { kind: "error" });
       }
-      next = readSource(env, md.uid);
-      if (!next) return env.toast(GONE);
     }
+    // Read again either way: the block or its children may have changed in the sidebar while the form was open.
+    const next = readSource(env, md.uid);
+    if (!next) return env.toast(GONE);
     const render = draw(next, { width, style, measure });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
@@ -274,8 +308,9 @@ export function setup(env) {
     const go = () => {
       if (stopped || (typeof env.editor === "function" && env.editor()?.app !== ed.app)) return;
       if (ed.app?.state?.isLoading === true) { if (tries-- > 0) later(go, 50); return; }
+      if (ed.app?.state?.viewModeEnabled === true) return;
       if (!mdImagesIn(env.all(ed.app)).length) return;
-      try { refreshScene(env, ed); } catch (error) { console.warn("[plexus] markdown refresh failed", error); }
+      try { refreshScene(env, ed, { quiet: true }); } catch (error) { console.warn("[plexus] markdown refresh failed", error); }
     };
     go();
   };

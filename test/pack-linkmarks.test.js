@@ -53,10 +53,12 @@ function world({ elements = [], settings = {}, state = {} } = {}) {
     host: { pageUidByTitle: (t) => (t === "Plan" ? "pageuid01" : null) },
     api: {
       ui: {
-        mainWindow: { openPage: (a) => opened.push(["page", a.page.title]), openBlock: (a) => opened.push(["block", a.block.uid]) },
+        mainWindow: { openPage: (a) => opened.push(["page", a.page.title ?? a.page.uid]), openBlock: (a) => opened.push(["block", a.block.uid]) },
         rightSidebar: { addWindow: (a) => opened.push(["side", a.window.type, a.window["block-uid"]]) },
       },
+      data: { pull: (_p, [, title]) => (title === "Plan" ? { ":block/uid": "pageuid01" } : null) },
     },
+    editor: () => w.editorEl ? { app, drawingUid: "u1", el: w.editorEl } : null,
   };
   return w;
 }
@@ -219,9 +221,26 @@ test("a click on a mark opens the page, the block or the address; Shift opens th
   click(block, { shiftKey: true });
   click(url, { shiftKey: true });
   assert.deepEqual(w.opened, [
-    ["page", "Plan"], ["block", "abcdefghi"], ["win", "https://example.com/x", "_blank", "noopener"],
+    ["page", "pageuid01"], ["block", "abcdefghi"], ["win", "https://example.com/x", "_blank", "noopener"],
     ["side", "outline", "pageuid01"], ["side", "block", "abcdefghi"], ["win", "https://example.com/x", "_blank", "noopener"],
   ]);
+  off();
+});
+
+test("a plain click minimises the full-screen editor first, like an ordinary link click; Shift does not", () => {
+  const w = world({ elements: [shape("a", 100, 200, 50, 40, { link: "[[Plan]]" })] });
+  const steps = [];
+  const minimize = { click: () => steps.push("minimize") };
+  const outer = { querySelector: (sel) => (sel === ".bp3-icon-minimize" ? minimize : null) };
+  w.editorEl = { closest: (sel) => (sel === ".excalidraw-outer-container" ? outer : null), ownerDocument: { querySelectorAll: () => [] } };
+  w.env.api.ui.mainWindow.openPage = (a) => steps.push(["page", a.page.uid]);
+  const off = pack.setup(w.env);
+  w.open();
+  click(w.nodes()[0]);
+  assert.deepEqual(steps, ["minimize", ["page", "pageuid01"]]);
+  click(w.nodes()[0], { shiftKey: true });
+  assert.deepEqual(steps, ["minimize", ["page", "pageuid01"]]);
+  assert.deepEqual(w.opened, [["side", "outline", "pageuid01"]]);
   off();
 });
 

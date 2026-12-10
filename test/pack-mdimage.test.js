@@ -22,7 +22,14 @@ function fakeApi(blocks, { failWrite = false } = {}) {
   };
   const api = {
     data: {
-      pull: (pattern, [, uid]) => { pulls.push([pattern, uid]); return build(uid); },
+      pull: (pattern, [attr, uid]) => {
+        pulls.push([pattern, uid]);
+        if (attr === ":node/title") {
+          const hit = Object.keys(blocks).find((k) => blocks[k].title === uid);
+          return hit ? { ":block/uid": hit } : null;
+        }
+        return build(uid);
+      },
       block: {
         update: async ({ block }) => {
           if (failWrite) throw new Error("nope");
@@ -141,10 +148,37 @@ test("insert: a page links by title; a cancelled or odd pick writes nothing", as
   const cancel = fakeEnv({ blocks: BLOCKS(), pick: null });
   await row(cancel.env, "insert").run({});
   assert.deepEqual([cancel.writes, cancel.toasts, cancel.files], [[], [], []]);
-  const today = fakeEnv({ blocks: BLOCKS(), pick: { kind: "today", ref: "plexus:today" } });
+  const odd = fakeEnv({ blocks: BLOCKS(), pick: { kind: "create", title: "New" } });
+  await row(odd.env, "insert").run({});
+  assert.deepEqual(odd.toasts, ["Pick a block or a page"]);
+  assert.deepEqual(odd.writes, []);
+});
+
+test("insert: a daily page row without a uid resolves by title; Today resolves by date; a missing day writes nothing", async () => {
+  const daily = () => ({ ...BLOCKS(), "12-09-2026": { title: "December 9th, 2026", children: ["kid000001"] } });
+  const util = { dateToPageUid: () => "12-09-2026", dateToPageTitle: () => "December 9th, 2026" };
+  const byTitle = fakeEnv({ blocks: daily(), pick: { kind: "page", title: "December 9th, 2026", ref: "[[December 9th, 2026]]" } });
+  await row(byTitle.env, "insert").run({});
+  assert.equal(byTitle.writes.length, 1);
+  assert.equal(byTitle.writes[0].elements[0].link, "[[December 9th, 2026]]");
+  assert.equal(byTitle.writes[0].elements[0].customData.plexusMd.uid, "12-09-2026");
+  const date = fakeEnv({ blocks: daily(), pick: { kind: "date", title: "December 9th, 2026" } });
+  await row(date.env, "insert").run({});
+  assert.equal(date.writes[0].elements[0].customData.plexusMd.uid, "12-09-2026");
+  const today = fakeEnv({ blocks: daily(), pick: { kind: "today", ref: "plexus:today", title: "Today" } });
+  today.env.api.util = util;
   await row(today.env, "insert").run({});
-  assert.deepEqual(today.toasts, ["Pick a block or a page"]);
-  assert.deepEqual(today.writes, []);
+  assert.deepEqual(today.toasts, []);
+  assert.equal(today.writes[0].elements[0].link, "[[December 9th, 2026]]");
+  const noDay = fakeEnv({ blocks: BLOCKS(), pick: { kind: "today", ref: "plexus:today" } });
+  noDay.env.api.util = util;
+  await row(noDay.env, "insert").run({});
+  const noTitle = fakeEnv({ blocks: BLOCKS(), pick: { kind: "page", title: "December 10th, 2026" } });
+  await row(noTitle.env, "insert").run({});
+  for (const x of [noDay, noTitle]) {
+    assert.deepEqual(x.toasts, ["That daily page has no blocks yet"]);
+    assert.deepEqual([x.writes, x.files, x.blockWrites], [[], [], []]);
+  }
 });
 
 test("insert: scripted answers need no UI; bad width, unknown block and file failure write nothing", async () => {
@@ -193,6 +227,33 @@ test("edit: writes the block, re-renders, keeps id and top-left, selects the ima
   const svg = Buffer.from(f.files[0].dataURL.split(",")[1], "base64").toString("utf8");
   assert.match(svg, /New /);
   assert.match(svg, /rx="8"/);
+});
+
+test("edit: re-reads the source after Save, so sidebar edits made meanwhile show; drops the old upload url", async () => {
+  const blocks = BLOCKS();
+  const el = mdEl("m1", "blk000001", { customData: { firebaseUrl: "https://x/old.png", plexusMd: { uid: "blk000001", hash: "stale", width: 500, style: "plain" } } });
+  const f = fakeEnv({ blocks, live: [el] });
+  f.env.form = async (spec) => {
+    blocks.kid000001 = { string: "changed in the sidebar" };
+    return { text: spec.fields[0].value, width: 500, style: "plain" };
+  };
+  await row(f.env, "edit").run({});
+  assert.deepEqual(f.blockWrites, []);
+  const svg = Buffer.from(f.files[0].dataURL.split(",")[1], "base64").toString("utf8");
+  assert.match(svg, /changed in the sidebar/);
+  const out = f.writes[0].next.find((e) => e.id === "m1");
+  assert.equal(out.customData.plexusMd.hash, hashOf(blocks, "blk000001"));
+  assert.equal(out.customData.firebaseUrl, undefined);
+});
+
+test("refresh drops the old upload url so Roam uploads the new render", async () => {
+  const el = mdEl("old", "kid000001", { customData: { firebaseUrl: "https://x/old.png", keep: 1, plexusMd: { uid: "kid000001", hash: "stale", width: 500, style: "plain" } } });
+  const f = fakeEnv({ blocks: BLOCKS(), live: [el] });
+  await row(f.env, "refresh").run({});
+  const out = f.writes[0].next[0];
+  assert.equal(out.customData.firebaseUrl, undefined);
+  assert.equal(out.customData.keep, 1);
+  assert.equal(f.writes[0].opts, undefined);
 });
 
 test("edit: a new width draws 1:1; unchanged text does not write the block", async () => {
@@ -287,12 +348,24 @@ test("setup: refreshes changed images when a drawing opens and cleans up", async
   opener(f.env.need());
   assert.equal(f.writes.length, 1);
   assert.equal(f.writes[0].label, "Refresh markdown images");
+  assert.deepEqual(f.writes[0].opts, { undo: false });
   assert.deepEqual(f.toasts, []);
   opener(f.env.need());
   assert.equal(f.writes.length, 2);
   stop();
   assert.equal(opener, null);
   assert.equal(closer, null);
+});
+
+test("setup: a drawing open in view mode is not refreshed", () => {
+  let opener = null;
+  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("old", "kid000001")] });
+  f.env.need().app.state.viewModeEnabled = true;
+  f.env.onEditorOpen = (cb) => { opener = cb; return () => {}; };
+  const stop = md.setup(f.env);
+  opener(f.env.need());
+  assert.deepEqual([f.writes, f.pulls], [[], []]);
+  stop();
 });
 
 test("setup: no markdown images means no Roam reads and no write", () => {

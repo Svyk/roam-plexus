@@ -6,6 +6,7 @@
 // Idle cost: one scene-change check per editor change (the scene nonce) and nothing at all when no shape links.
 import { areaOf, markedElements, placeMarks } from "../model/link-marks.js";
 import { createGlyphLayer } from "../view/link-glyphs.js";
+import { openLinkRef } from "../host/link-open.js";
 
 export const id = "linkmarks";
 export const group = "Links";
@@ -31,26 +32,17 @@ function sceneSignature(app) {
   return `v${sum}:${elements.length}`;
 }
 
-// Opens what a mark points at. Pages and blocks open in the main window, or in the sidebar with Shift.
+// Opens what a mark points at, through the helper ordinary link clicks use: the main window (the full-screen editor
+// is minimised first, so its close work runs), or the sidebar with Shift. A web address opens in a new tab.
 export function openMark(env, ref, { sidebar = false } = {}) {
   if (!ref || env.scripted?.()) return false;
-  try {
-    if (ref.kind === "url") { env.win?.open?.(ref.url, "_blank", "noopener"); return true; }
-    if (sidebar) {
-      let uid = ref.uid ?? null;
-      if (ref.kind === "page") uid = env.host?.pageUidByTitle?.(ref.title) ?? null;
-      if (!uid) { env.toast("That page was not found"); return false; }
-      env.api.ui.rightSidebar.addWindow({ window: { type: ref.kind === "page" ? "outline" : "block", "block-uid": uid } });
-      return true;
-    }
-    if (ref.kind === "page") env.api.ui.mainWindow.openPage({ page: { title: ref.title } });
-    else env.api.ui.mainWindow.openBlock({ block: { uid: ref.uid } });
-    return true;
-  } catch (error) {
-    console.warn("[plexus] open link mark failed", error);
-    env.toast("Could not open that link", { kind: "error" });
-    return false;
-  }
+  let containerEl = null;
+  try { containerEl = env.editor?.()?.el ?? null; } catch { containerEl = null; }
+  const out = openLinkRef(env, ref, { sidebar: ref.kind === "url" ? false : sidebar, containerEl });
+  if (out === "opened") return true;
+  if (out === "missing") env.toast("That page was not found");
+  else env.toast("Could not open that link", { kind: "error" });
+  return false;
 }
 
 export function setup(env) {
