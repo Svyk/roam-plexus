@@ -33,7 +33,15 @@ export function registerPanelTab(tab) {
   };
 }
 
+const openPanels = new Set();
+
 export const closeSidePanel = () => { current?.close(); };
+// Closes every open panel that belongs to this document. Safe to call with none open.
+export const closeAllSidePanels = (doc) => {
+  for (const handle of [...openPanels]) {
+    if (doc === undefined || handle.doc === doc) handle.close();
+  }
+};
 export const sidePanelHandle = () => current;
 export const rememberedPanelWidth = () => memory.width;
 
@@ -282,6 +290,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     if (e.key !== "Escape") { if (armed && !inside(e.target)) armed = false; return; }
     if (e.isComposing) return;
     if (inside(e.target) || inside(doc.activeElement)) {
+      // A text box with something in it takes Escape itself (it clears); an empty one lets the panel act.
+      const tag = String(e.target?.tagName ?? e.target?.tag ?? "").toLowerCase();
+      if ((tag === "input" || tag === "textarea") && String(e.target.value ?? "") !== "") return;
       e.preventDefault?.();
       e.stopPropagation?.();
       focusOnCanvas();
@@ -336,6 +347,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       unNarrow();
       try { root.remove?.(); } catch (error) { warn("remove", error); }
       if (current === handle) current = null;
+      openPanels.delete(handle);
       try { onClose?.(); } catch (error) { warn("close callback", error); }
     },
   };
@@ -350,6 +362,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     return null;
   }
   current = handle;
+  openPanels.add(handle);
   const first = tab && tabList().some((t) => t.id === tab) ? tab : tabList()[0]?.id;
   if (first) show(first);
   focus();

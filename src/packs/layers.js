@@ -4,7 +4,7 @@
 // written. The tab is src/view/layers-panel.js; the pure logic is src/model/layer-tools.js.
 import { applyChangedTo, hideIds, renameChanged, renameTarget, showAllChanged, storedName } from "../model/layer-tools.js";
 import { createLayersTab } from "../view/layers-panel.js";
-import { openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
+import { closeAllSidePanels, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
 export const id = "layers";
 export const group = "Select and view";
@@ -86,10 +86,11 @@ export function setup(env) {
   const c = controller(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
-  const offClose = env.onEditorClose?.(() => c.onEditor(null));
+  const offClose = env.onEditorClose?.(() => closeAllSidePanels(env.doc));
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
+    closeAllSidePanels(env.doc);
     c.dispose();
   };
 }
@@ -151,7 +152,7 @@ function showAll(env) {
 export function commands(env) {
   return [
     {
-      id: "layers", label: "Layers", keywords: ["panel", "tree", "hide", "lock", "order", "frames", "groups", "side", "sidebar"], when: "any",
+      id: "layers", label: "Layers", keywords: ["panel", "tree", "hide", "lock", "order", "frames", "groups", "side", "sidebar"], when: "any", interactive: true,
       hint: "Opens the layer list in the side panel",
       run: () => { controller(env).open(); },
     },

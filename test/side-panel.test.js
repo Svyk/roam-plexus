@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clampWidth, closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../src/view/side-panel.js";
+import { clampWidth, closeAllSidePanels, closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../src/view/side-panel.js";
 import { FakeDoc, countListeners, fire } from "./helpers-fake-dom.js";
 
 function tabSpec(id, log, extra = {}) {
@@ -130,6 +130,43 @@ test("typing inside the panel never reaches the page; Escape from inside goes to
   assert.deepEqual(reached, []);
   fire(s.canvas, "keydown", { key: "Escape" });
   assert.equal(handle.isOpen(), false);
+  s.cleanup();
+});
+
+test("Escape in a text box with text reaches the box and leaves the panel alone; an empty box behaves as before", () => {
+  const s = setup();
+  let focusedCanvas = 0;
+  const handle = openSidePanel({ doc: s.doc, host: s.host, focusCanvas: () => { focusedCanvas += 1; s.canvas.focus(); return true; } });
+  const input = s.doc.createElement("input");
+  handle.el.findAll("plexus-sp-pane")[0].append(input);
+  const seen = [];
+  input.addEventListener("keydown", (e) => seen.push(e.key));
+  input.value = "abc";
+  const first = fire(input, "keydown", { key: "Escape", target: input });
+  assert.deepEqual(seen, ["Escape"]);
+  assert.equal(first.defaultPrevented, false);
+  assert.equal(focusedCanvas, 0);
+  input.value = "";
+  const second = fire(input, "keydown", { key: "Escape", target: input });
+  assert.equal(second.defaultPrevented, true);
+  assert.equal(focusedCanvas, 1);
+  assert.deepEqual(seen, ["Escape"]);
+  s.cleanup();
+});
+
+test("closeAllSidePanels closes this document's panel, removes its document listeners and is safe with none open", () => {
+  const s = setup();
+  closeAllSidePanels(s.doc);
+  const handle = openSidePanel({ doc: s.doc, host: s.host });
+  const count = () => s.doc.listeners.filter((l) => l.type === "keydown" || l.type === "pointerdown").length;
+  assert.ok(count() > 0);
+  closeAllSidePanels(new FakeDoc());
+  assert.ok(handle.isOpen());
+  closeAllSidePanels(s.doc);
+  assert.equal(handle.isOpen(), false);
+  assert.equal(count(), 0);
+  assert.equal(sidePanelHandle(), null);
+  assert.equal(s.doc.body.children.filter((c) => c.className.split(" ").includes("plexus-sp")).length, 0);
   s.cleanup();
 });
 

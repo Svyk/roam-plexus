@@ -338,10 +338,10 @@ export function setup(env) {
 export function commands(env) {
   const opener = (tab) => () => { controller(env).open(tab); };
   return [
-    { id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library"], when: "any", hint: "Opens the side panel on the tab you used last", run: opener(null) },
-    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites"], when: "any", hint: "Lists drawings in the graph and places them on the canvas", run: opener("drawings") },
-    { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", hint: "Search icons and place them in the middle of the view", run: opener("icons") },
-    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", hint: "Lists the frames of this drawing and jumps to one", run: opener("frames") },
+    { id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library"], when: "any", interactive: true, hint: "Opens the side panel on the tab you used last", run: opener(null) },
+    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites"], when: "any", interactive: true, hint: "Lists drawings in the graph and places them on the canvas", run: opener("drawings") },
+    { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
+    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists the frames of this drawing and jumps to one", run: opener("frames") },
     {
       id: "close", label: "Close panel", keywords: ["panel", "hide", "side"], when: "any", hint: "Closes the side panel",
       run: () => { const h = sidePanelHandle(); if (h?.isOpen() && h.doc === env.doc) closeSidePanel(); },

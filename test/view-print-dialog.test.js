@@ -97,6 +97,51 @@ test("thumbnails load one at a time, lazily, and each item once", async () => {
   assert.deepEqual(asked.sort(), [0, 1]);
 });
 
+test("thumbnails paint when card.children is a real collection (no array methods) and the pump ends", async () => {
+  class Collection {
+    constructor() { this.length = 0; }
+    push(c) { this[this.length] = c; this.length += 1; return this.length; }
+    *[Symbol.iterator]() { for (let i = 0; i < this.length; i += 1) yield this[i]; }
+  }
+  const dom = makeDom();
+  dom.win.URL = { createObjectURL: () => "blob:x", revokeObjectURL() {} };
+  const made = dom.doc.createElement.bind(dom.doc);
+  dom.doc.createElement = (tag) => {
+    const node = made(tag);
+    if (tag === "div") {
+      Object.defineProperty(node, "className", {
+        configurable: true,
+        get() { return [...node.classes].join(" "); },
+        set(v) {
+          node.classes = new Set(String(v).split(/\s+/).filter(Boolean));
+          if (node.classes.has("plexus-print-page")) node.children = new Collection();
+        },
+      });
+    }
+    return node;
+  };
+  let pages = [page(1, 0)];
+  const handle = openPrintDialog({
+    doc: dom.doc, fields: fields(), plan: () => ({ summary: "x", preview: { pages, more: 0 } }),
+    thumb: async (item) => ({ item }),
+  });
+  await flush();
+  await flush();
+  await flush();
+  const strip = handle.el.querySelector("div.plexus-print-strip");
+  const imgs = (card) => Array.from(card.children).filter((c) => c.tag === "img").length;
+  assert.equal(strip.children[0].attrs["data-state"], "ready");
+  assert.equal(imgs(strip.children[0]), 1);
+  pages = [page(1, 0), page(2, 1)];
+  handle.refresh();
+  await flush();
+  await flush();
+  await flush();
+  assert.equal(strip.children[1].attrs["data-state"], "ready");
+  assert.equal(imgs(strip.children[1]), 1);
+  handle.close();
+});
+
 test("a thumbnail that fails marks the card failed and does not stop the rest", async () => {
   const t = open({
     thumb: async (item) => { if (item === 0) throw new Error("no"); return { item }; },

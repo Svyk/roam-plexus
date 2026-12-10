@@ -123,9 +123,43 @@ test("opening a drawing while the panel is open re-aims it at the new editor", a
   await byId(layers.commands(f.env), "layers").run();
   for (const fn of f.handlers.open) fn(f.ed);
   assert.ok(sidePanelHandle().isOpen());
-  for (const fn of f.handlers.close) fn({ drawingUid: "uid000001" });
-  assert.ok(sidePanelHandle().isOpen());
   finish(cleanup);
+});
+
+const panelsIn = (doc) => doc.body.children.filter((c) => c.className.split(" ").includes("plexus-sp"));
+const docListeners = (doc) => doc.listeners.filter((l) => l.type === "keydown" || l.type === "pointerdown").length;
+
+test("closing the editor closes the side panel and removes its document listeners; opening again works", async () => {
+  const f = fakeEnv({ elements: [el("a", "rectangle")] });
+  const cleanup = layers.setup(f.env);
+  const rows = layers.commands(f.env);
+  await byId(rows, "layers").run();
+  assert.equal(panelsIn(f.doc).length, 1);
+  assert.ok(docListeners(f.doc) > 0);
+  for (const fn of f.handlers.close) fn({ drawingUid: "uid000001" });
+  assert.equal(panelsIn(f.doc).length, 0);
+  assert.equal(docListeners(f.doc), 0);
+  assert.equal(sidePanelHandle(), null);
+  await byId(rows, "layers").run();
+  assert.equal(panelsIn(f.doc).length, 1);
+  finish(cleanup);
+});
+
+test("the pack cleanup closes an open side panel", async () => {
+  const f = fakeEnv({ elements: [el("a", "rectangle")] });
+  const cleanup = layers.setup(f.env);
+  await byId(layers.commands(f.env), "layers").run();
+  assert.equal(panelsIn(f.doc).length, 1);
+  cleanup();
+  assert.equal(panelsIn(f.doc).length, 0);
+  assert.equal(docListeners(f.doc), 0);
+  closeSidePanel();
+});
+
+test("the panel openers are interactive rows", () => {
+  const { env } = fakeEnv();
+  assert.equal(byId(layers.commands(env), "layers").interactive, true);
+  assert.equal(byId(layers.commands(env), "hide").interactive, undefined);
 });
 
 test("Name layer: no editor, nothing selected and several things selected write nothing", async () => {

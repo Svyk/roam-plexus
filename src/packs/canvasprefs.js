@@ -52,10 +52,10 @@ function readPrefs(env) {
 }
 
 // Changes a setting for good when the host can, else for this session. Returns true when it was saved.
-function persist(env, key, value) {
+async function persist(env, key, value) {
   let saved = false;
   if (typeof env.setSetting === "function") {
-    try { saved = (env.setSetting(SETTING_ID[key], typeof value === "number" ? String(value) : value)) !== false; } catch { saved = false; }
+    try { saved = (await env.setSetting(SETTING_ID[key], typeof value === "number" ? String(value) : value)) !== false; } catch { saved = false; }
   }
   if (saved) delete overrides[key];
   else overrides[key] = value;
@@ -95,8 +95,8 @@ export function commands(env) {
           return;
         }
         last.zoom = { min, max };
-        const savedMin = persist(env, "zoomMin", min);
-        const savedMax = persist(env, "zoomMax", max);
+        const savedMin = await persist(env, "zoomMin", min);
+        const savedMax = await persist(env, "zoomMax", max);
         const ed = env.editor();
         const patch = ed ? clampZoomPatch(ed.app.state, min, max) : null;
         if (patch) env.setAppState(ed, patch);
@@ -109,9 +109,9 @@ export function commands(env) {
       keywords: ["fit", "refit", "window", "sidebar", "resize"],
       when: "any",
       hint: "Refits the drawing when its window changes size",
-      run: () => {
+      run: async () => {
         const next = !readPrefs(env).fitOnResize;
-        const saved = persist(env, "fitOnResize", next);
+        const saved = await persist(env, "fitOnResize", next);
         env.toast(`Fit on resize: ${next ? "on" : "off"}${sessionNote(saved)}`);
       },
     },
@@ -135,7 +135,7 @@ export function commands(env) {
         });
         if (!values) return;
         const mode = tintModeOf(values.mode);
-        const saved = persist(env, "dynamicStyle", mode);
+        const saved = await persist(env, "dynamicStyle", mode);
         refreshNow();
         env.toast(`Canvas tint: ${mode === "none" ? "off" : mode}${sessionNote(saved)}`);
       },

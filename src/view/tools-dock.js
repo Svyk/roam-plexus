@@ -14,6 +14,12 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
 
   const listeners = [];
   const on = (node, type, fn) => { node.addEventListener(type, fn); listeners.push([node, type, fn]); };
+  // The buttons render() makes; their listeners go when render() replaces them.
+  const buttonListeners = [];
+  const onButton = (node, type, fn) => { node.addEventListener(type, fn); buttonListeners.push([node, type, fn]); };
+  const dropButtonListeners = () => {
+    for (const [node, type, fn] of buttonListeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
+  };
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
     if (className) n.className = className;
@@ -25,8 +31,8 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
     b.type = "button";
     b.setAttribute?.("tabindex", "-1");
     b.setAttribute?.("title", title);
-    if (handlers.click) on(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
-    if (handlers.contextmenu) on(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
+    if (handlers.click) onButton(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
+    if (handlers.contextmenu) onButton(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
     return b;
   };
 
@@ -60,6 +66,7 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
     // view: { minimised, count, pins: [{ id, glyph, title, dim }], pens: [{ id, title, swatch, pressed }], morePens }
     render(view) {
       if (dead) return;
+      dropButtonListeners();
       for (const child of [...root.children]) { try { child.remove?.(); } catch { /* gone */ } }
       root.classList?.toggle?.("plexus-dock-min", !!view.minimised);
       root.append(grip);
@@ -106,6 +113,7 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
     remove() {
       if (dead) return;
       dead = true;
+      dropButtonListeners();
       for (const [node, type, fn] of listeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
       try { root.remove?.(); } catch { /* gone */ }
     },

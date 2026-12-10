@@ -313,7 +313,9 @@ test("font step rows: shape", () => {
   for (const id of ["font-step", "font-next-step", "font-prev-step", "font-match-zoom"]) {
     const r = rows.find((x) => x.id === id);
     assert.ok(r.label.length <= 30, r.label);
-    assert.deepEqual(r.when, { min: 1, types: ["text"] });
+    assert.equal(r.when.min, 1);
+    assert.deepEqual(r.when.types, ["text", "rectangle", "diamond", "ellipse"]);
+    assert.equal(typeof r.when.match, "function");
     assert.ok(r.hint.length <= 60);
   }
   assert.equal(rows.find((r) => r.id === "font-step").label, "Font size step…");

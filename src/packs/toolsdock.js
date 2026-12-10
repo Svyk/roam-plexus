@@ -53,12 +53,18 @@ export function setup(env) {
   const editorNow = () => snap?.editor ?? null;
 
   // The selection summary costs a pass over the scene, so it is read only when a pinned row cares about the selection.
+  // It is kept for as long as the selection signal gives the same snapshot (it emits a new one when the selection key
+  // changes) and is dropped after a pinned command has run, so a pointer move alone never walks the scene.
+  let cached = null; // { snap, value }
   const summary = (rows) => {
     const ed = editorNow();
     if (!ed || !rows.some((r) => r.when && typeof r.when === "object")) return { open: !!ed, count: snap?.sig?.count ?? 0, byType: {}, lazy: true };
+    if (cached && cached.snap === snap) return cached.value;
     const ids = new Set();
     for (const k in ed.app?.state?.selectedElementIds ?? {}) if (ed.app.state.selectedElementIds[k]) ids.add(k);
-    return selectionSummary(env.live(ed.app).filter((el) => ids.has(el.id)), ids);
+    const value = selectionSummary(env.live(ed.app).filter((el) => ids.has(el.id)), ids);
+    cached = { snap, value };
+    return value;
   };
 
   const refocus = (editor) => refocusCanvas(env, editor, (n) => !!view?.contains(n));
@@ -66,8 +72,8 @@ export function setup(env) {
   const runRow = (row) => {
     const editor = editorNow();
     let out;
-    try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); refocus(editor); return; }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => refocus(editor));
+    try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); cached = null; refocus(editor); return; }
+    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => { cached = null; refocus(editor); });
   };
 
   const writePins = (list) => Promise.resolve(env.setSetting?.("toolbarPins", JSON.stringify(list.slice(-PIN_CAP)))).then(() => evaluate());
@@ -113,9 +119,34 @@ export function setup(env) {
   const onMove = (pos, final) => { userPlaced = true; place(pos, final); };
   const onMinimise = () => { minimised = !minimised; save(); lastRender = ""; evaluate(); };
 
+  // The element the Plexus side panel narrows; its size changes when the panel opens or closes.
+  let box = null;
+  let boxWatch = null;
+  const unwatchBox = () => {
+    try { boxWatch?.disconnect(); } catch { /* gone */ }
+    boxWatch = null;
+    box = null;
+  };
+  const watchBox = () => {
+    const ed = snap?.editor;
+    const target = ed ? (ed.el?.closest?.(".excalidraw-outer-container") ?? ed.el ?? null) : null;
+    if (!target) { unwatchBox(); return; }
+    if (target === box && boxWatch) return;
+    unwatchBox();
+    const Watch = win?.ResizeObserver;
+    if (typeof Watch !== "function") return;
+    try {
+      boxWatch = new Watch(() => reflow());
+      boxWatch.observe(target);
+      box = target;
+    } catch { boxWatch = null; }
+  };
+
   const remove = () => {
+    unwatchBox();
     if (view) { view.remove(); view = null; }
     lastRender = "";
+    cached = null;
   };
   const ensure = () => {
     if (view) return;
@@ -148,6 +179,7 @@ export function setup(env) {
     const text = JSON.stringify(model);
     const fresh = !view;
     ensure();
+    watchBox();
     const changed = text !== lastRender;
     if (changed) { lastRender = text; view.render(model); }
     if (userPlaced) {
@@ -178,7 +210,11 @@ export function setup(env) {
     evaluate();
   });
   const offSetting = env.onSettingChange?.(() => evaluate());
-  const offResize = env.listen?.(win, "resize", () => { if (!view) return; if (userPlaced) { if (placed) place(placed, false); } else evaluate(); });
+  function reflow() {
+    if (!view) return;
+    if (userPlaced) { if (placed) place(placed, false); } else evaluate();
+  }
+  const offResize = env.listen?.(win, "resize", reflow);
 
   return () => {
     try { offState(); } catch { /* gone */ }

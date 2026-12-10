@@ -92,7 +92,7 @@ export function openPrintDialog({
     for (const card of strip.children) {
       if (card.getAttribute?.("data-item") !== String(item)) continue;
       card.setAttribute?.("data-state", url ? "ready" : "failed");
-      if (!url || card.children.some((c) => tagOf(c) === "img")) continue;
+      if (!url || Array.from(card.children).some((c) => tagOf(c) === "img")) continue;
       const img = mk("img", "plexus-print-thumb");
       img.src = url;
       img.alt = "";
@@ -103,19 +103,22 @@ export function openPrintDialog({
   const pump = async () => {
     if (pumping || state.done) return;
     pumping = true;
-    while (queue.length && !state.done) {
-      const item = queue.shift();
-      if (urls.has(item) || failed.has(item) || !thumb) continue;
-      let url = null;
-      try {
-        const blob = await thumb(item);
-        if (blob && !state.done) url = makeUrl(blob);
-      } catch (e) { console.warn("[plexus] print thumbnail failed", e); }
-      if (state.done) { if (url) view?.URL?.revokeObjectURL?.(url); break; }
-      if (url) urls.set(item, url); else failed.add(item);
-      paintThumb(item);
+    try {
+      while (queue.length && !state.done) {
+        const item = queue.shift();
+        if (urls.has(item) || failed.has(item) || !thumb) continue;
+        let url = null;
+        try {
+          const blob = await thumb(item);
+          if (blob && !state.done) url = makeUrl(blob);
+        } catch (e) { console.warn("[plexus] print thumbnail failed", e); }
+        if (state.done) { if (url) view?.URL?.revokeObjectURL?.(url); break; }
+        if (url) urls.set(item, url); else failed.add(item);
+        paintThumb(item);
+      }
+    } finally {
+      pumping = false;
     }
-    pumping = false;
   };
 
   const refresh = () => {

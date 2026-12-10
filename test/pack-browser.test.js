@@ -107,6 +107,12 @@ test("rows: group, ids, short sentence-case labels, when any and a hint of at mo
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
 });
 
+test("the panel openers are interactive rows and Close panel is not", () => {
+  const rows = browser.commands(fakeEnv().env);
+  for (const id of ["browse", "drawings", "icons", "frames"]) assert.equal(rows.find((r) => r.id === id).interactive, true, id);
+  assert.equal(rows.find((r) => r.id === "close").interactive, undefined);
+});
+
 test("a scripted run never opens the panel", async () => {
   const s = fakeEnv({ scripted: true });
   const cleanup = browser.setup(s.env);

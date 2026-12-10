@@ -13,6 +13,12 @@ const memory = new Map();
 const recall = (key, defaults) => ({ ...defaults, ...(memory.get(key) ?? {}) });
 const remember = (key, values) => memory.set(key, { ...values });
 
+// A text, or a box with a label: selecting the box counts as selecting its text, and the runners resize that label.
+const FONT_WHEN = {
+  min: 1,
+  types: ["text", "rectangle", "diamond", "ellipse"],
+  match: (el) => el.type === "text" || (isContainer(el) && Array.isArray(el.boundElements) && el.boundElements.some((b) => b?.type === "text")),
+};
 const FREE = { groups: true, boundText: false };
 const ALL = { groups: true, boundText: true };
 
@@ -164,7 +170,7 @@ export function commands(env) {
       id: "font-up",
       label: "Font size up",
       keywords: ["bigger", "larger", "increase", "text size"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Makes the text one size larger",
       run: fontCommand("Font size up", 1, "Already at the largest size"),
     },
@@ -172,7 +178,7 @@ export function commands(env) {
       id: "font-down",
       label: "Font size down",
       keywords: ["smaller", "decrease", "shrink", "text size"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Makes the text one size smaller",
       run: fontCommand("Font size down", -1, "Already at the smallest size"),
     },
@@ -180,7 +186,7 @@ export function commands(env) {
       id: "font-step",
       label: "Font size step…",
       keywords: ["xs", "small", "medium", "large", "xl", "text size", "fibonacci", "set size"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Sets the text to XS, S, M, L, XL or a larger step",
       run: async () => {
         const editor = env.need();
@@ -209,7 +215,7 @@ export function commands(env) {
       id: "font-next-step",
       label: "Font size: next step",
       keywords: ["bigger", "larger", "fibonacci", "text size", "step up"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Moves the text to the next size on the step ladder",
       run: stepCommand("Font size: next step", 1, "Already at the largest step"),
     },
@@ -217,7 +223,7 @@ export function commands(env) {
       id: "font-prev-step",
       label: "Font size: previous step",
       keywords: ["smaller", "fibonacci", "text size", "step down"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Moves the text to the previous size on the step ladder",
       run: stepCommand("Font size: previous step", -1, "Already at the smallest step"),
     },
@@ -225,7 +231,7 @@ export function commands(env) {
       id: "font-match-zoom",
       label: "Font size to match zoom",
       keywords: ["zoom", "screen", "readable", "text size", "scale"],
-      when: { min: 1, types: ["text"] },
+      when: FONT_WHEN,
       hint: "Sizes the text so it reads as M at this zoom",
       run: () => {
         const editor = env.need();
