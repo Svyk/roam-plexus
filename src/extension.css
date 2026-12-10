@@ -393,36 +393,6 @@ body.bt-theme-dark .plexus-portal.plexus-toast {
   border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.bp3-light) .plexus-root.plexus-chip {
-    color: #abb3bf;
-    background: transparent;
-    border: 1px solid rgba(171, 179, 191, 0.5);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-toolbar {
-    --plexus-bg: #252a31;
-    --plexus-fg: #f6f7f9;
-    --plexus-border: rgba(255, 255, 255, 0.3);
-    --plexus-accent: #74c0fc;
-  }
-
-  :root:not(.bp3-light) .plexus-portal .plexus-toolbar-button {
-    color: #f6f7f9;
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-hover {
-    background: #252a31;
-    color: #f6f7f9;
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-toast {
-    background: #252a31;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-  }
-}
-
 .plexus-portal .plexus-toolbar-button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -1570,16 +1540,6 @@ body.bt-theme-dark .plexus-settings .plexus-settings-input[type="color"] {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.bp3-light) .plexus-portal.plexus-frames-popover {
-    background: #252a31;
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-frames-popover .plexus-frames-heading {
-    color: #abb3bf;
-  }
-}
 
 /* == p12:restore == */
 /* P12 unit S: Restore an earlier version dialog. Append to src/extension.css. */
