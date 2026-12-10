@@ -27,6 +27,7 @@ export function setup(env) {
   let view = null;
   let snap = null; // the last { editor, state, sig }
   let placed = null; // the position in use
+  let userPlaced = false; // a stored or dragged position: never recomputed
   let minimised = false;
   let loaded = false;
   let lastClick = null;
@@ -41,6 +42,7 @@ export function setup(env) {
     const got = raw ? parseStored(raw) : null;
     minimised = !!got?.min;
     placed = got && got.x !== null ? { x: got.x, y: got.y } : null;
+    userPlaced = placed !== null;
   };
   const save = () => {
     try { store()?.setItem(DOCK_STORAGE_KEY, serializeStored({ x: placed?.x, y: placed?.y, min: minimised })); } catch { /* this device only */ }
@@ -108,7 +110,7 @@ export function setup(env) {
     view.place(next);
     if (persist) save();
   };
-  const onMove = (pos, final) => place(pos, final);
+  const onMove = (pos, final) => { userPlaced = true; place(pos, final); };
   const onMinimise = () => { minimised = !minimised; save(); lastRender = ""; evaluate(); };
 
   const remove = () => {
@@ -148,14 +150,26 @@ export function setup(env) {
     ensure();
     const changed = text !== lastRender;
     if (changed) { lastRender = text; view.render(model); }
-    if (fresh || changed) place(placed ?? defaultPosition(view.size(), viewport(), clearLeft()), false);
+    if (userPlaced) {
+      if (fresh || changed) place(placed, false);
+      return;
+    }
+    const spot = defaultPosition(view.size(), viewport(), rightObstacleLeft());
+    if (fresh || changed || !placed || spot.x !== placed.x || spot.y !== placed.y) place(spot, false);
   }
-  const clearLeft = () => {
-    try {
-      const panel = snap?.editor?.el?.querySelector?.(".App-menu__left, .App-menu_left");
-      const r = panel?.getBoundingClientRect?.();
-      return r && r.width > 0 ? r.right : 0;
-    } catch { return 0; }
+  // The left edge of the leftmost right-side panel on screen: Excalidraw's sidebar or the Plexus panel. Null when none.
+  const rightObstacleLeft = () => {
+    let best = null;
+    const vw = win?.innerWidth ?? 0;
+    for (const [scope, selector] of [[snap?.editor?.el, ".sidebar"], [doc, ".plexus-sp"]]) {
+      try {
+        for (const node of scope?.querySelectorAll?.(selector) ?? []) {
+          const r = node.getBoundingClientRect?.();
+          if (r && r.width > 0 && r.height > 0 && r.left > vw / 2 && (best === null || r.left < best)) best = r.left;
+        }
+      } catch { /* detached */ }
+    }
+    return best;
   };
 
   const offState = signal.onState((next) => {
@@ -164,7 +178,7 @@ export function setup(env) {
     evaluate();
   });
   const offSetting = env.onSettingChange?.(() => evaluate());
-  const offResize = env.listen?.(win, "resize", () => { if (view && placed) place(placed, false); });
+  const offResize = env.listen?.(win, "resize", () => { if (!view) return; if (userPlaced) { if (placed) place(placed, false); } else evaluate(); });
 
   return () => {
     try { offState(); } catch { /* gone */ }

@@ -3,8 +3,8 @@
 // click leaves the selection and the canvas focus alone. pointerdown is left alone. The caller owns the timing (when to show, where to place); this file builds, places and removes.
 import { FADE_MS } from "../model/selection-bar-tools.js";
 
-const EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer"];
-const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island"];
+const EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer", ".Island.App-menu__left", ".layer-ui__wrapper__top-right"];
+const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-minimap", ".plexus-crumbs"];
 
 // The boxes of the visible panels the bar must not cover. Reads layout once per call; the caller runs it on selection
 // settle, never per frame.

@@ -144,12 +144,16 @@ export function clampPosition(pos, size, view) {
   return { x: Math.round(Math.min(Math.max(x, MARGIN), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN), maxY)) };
 }
 
-// Left edge, vertically centred; `clearLeft` is the right edge of Excalidraw's own side panel when it is on screen.
-export function defaultPosition(size, view, clearLeft = 0) {
+// Right edge, vertically centred. `obstacleLeft` is the left edge of the leftmost right-side panel on screen (Excalidraw's
+// sidebar or the Plexus panel); with none the dock sits against the window edge.
+export function defaultPosition(size, view, obstacleLeft = null) {
+  const w = finite(size?.width) ?? 0;
   const h = finite(size?.height) ?? 0;
+  const vw = finite(view?.width) ?? 0;
   const vh = finite(view?.height) ?? 0;
-  const x = Math.max(MARGIN, (finite(clearLeft) ?? 0) + MARGIN);
-  return clampPosition({ x, y: (vh - h) / 2 }, size, view);
+  const edge = finite(obstacleLeft);
+  const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
+  return clampPosition({ x: right - w - MARGIN, y: (vh - h) / 2 }, size, view);
 }
 
 // { x, y, min }: a bad or missing value gives null, so the caller uses the default place.

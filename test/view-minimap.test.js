@@ -4,7 +4,7 @@ import test from "node:test";
 import { openSettingsDialog } from "../src/view/settings-dialog.js";
 import { SETTING_IDS, createSettingsPanel, readSettings } from "../src/settings.js";
 import {
-  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
+  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, minimapTop, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
 } from "../src/view/minimap.js";
 
 const rect = (id, x, y, w, h, extra = {}) => ({ id, type: "rectangle", x, y, width: w, height: h, angle: 0, version: 1, isDeleted: false, ...extra });
@@ -203,4 +203,12 @@ test("minimap defaults on, turns off for false, and is the field after preview",
   };
   assert.equal(control("Preview links only while holding Ctrl/Cmd").checked, false);
   assert.equal(control("Minimap").checked, true);
+});
+
+test("minimap top: 8 px under the top-right island, else 12 px under the container", () => {
+  assert.equal(minimapTop(0, null), 12);
+  assert.equal(minimapTop(5, undefined), 17);
+  assert.equal(minimapTop(0, { bottom: 50, width: 253, height: 36 }), 58);
+  assert.equal(minimapTop(0, { bottom: 50, width: 0, height: 0 }), 12);
+  assert.equal(minimapTop(0, { bottom: NaN, width: 10, height: 10 }), 12);
 });

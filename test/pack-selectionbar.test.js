@@ -3,6 +3,7 @@ import test from "node:test";
 
 import * as pack from "../src/packs/selectionbar.js";
 import { el, makeWorld, pointer, click } from "./sbar-world.js";
+import { measureObstacles } from "../src/view/selection-bar.js";
 
 const LINK = { id: "pack.links.link-page", label: "Link shapes to page…", hint: "Links shapes to a page", when: { min: 1 } };
 
@@ -388,4 +389,13 @@ test("hidden panels (zero size) are ignored when measuring", () => {
   const { w } = world();
   w.editorPanels[".App-menu__left .Island"] = [{ left: 40, top: 40, right: 40, bottom: 40 }];
   assert.deepEqual([showBar(w).style.left, showBar(w).style.top], ["125px", "92px"]);
+});
+
+test("measureObstacles reads the properties panel, the top-right island, the minimap and the breadcrumbs", () => {
+  const box = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) });
+  const table = (rows) => ({ querySelectorAll: (sel) => rows[sel] ?? [] });
+  const root = table({ ".Island.App-menu__left": [box(14, 66, 189, 601)], ".layer-ui__wrapper__top-right": [box(829, 14, 1082, 50)], ".App-menu__left .Island": [] });
+  const doc = table({ ".plexus-minimap": [box(923, 58, 1083, 168)], ".plexus-crumbs": [box(8, 48, 300, 70), box(0, 0, 0, 0)] });
+  const got = measureObstacles({ doc, root });
+  assert.deepEqual(got.map((r) => [r.left, r.top]), [[14, 66], [829, 14], [923, 58], [8, 48]]);
 });

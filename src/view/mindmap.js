@@ -1,6 +1,7 @@
 import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, nearestInDirection } from "../model/mindmap.js";
 import { flowStructure } from "../model/flow.js";
 import { resolveDrop } from "../model/mmdrop.js";
+import { ROOT_H, ROOT_W, elementBoxes, freeRootSpot } from "../model/mm-place.js";
 import { viewportToScene } from "../model/scene.js";
 import { linkTarget, parseIndent } from "../model/mmextra.js";
 import { applyOps, boundaryId, bump, edgeId, idPrefix, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
@@ -1458,7 +1459,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const zoom = st.zoom?.value || 1;
       const cx = (st.width || 0) / (2 * zoom) - (st.scrollX || 0);
       const cy = (st.height || 0) / (2 * zoom) - (st.scrollY || 0);
-      rootPos.set(root, { x: cx - 70, y: cy - 24 });
+      rootPos.set(root, freeRootSpot({ x: cx - 70, y: cy - 24, width: ROOT_W, height: ROOT_H }, elementBoxes(els())));
       rootDefaults.set(root, { attrEdges: true });
       trees.set(root, { uid: root, string: PLACEHOLDER_ROOT, open: true, children: [] });
       const job = writer.createChild(root, drawingUid, { uid: root, string: PLACEHOLDER_ROOT, unfold: false });

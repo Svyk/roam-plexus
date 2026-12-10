@@ -139,7 +139,7 @@ test("Alt+click and right-click unpin: the new list is written, a toast offers U
   assert.equal(w.toasts.at(-1)[0], "Unpinned Link shapes to page");
 });
 
-test("position: a stored place is used, a bad value falls back to the left edge centred, and it is clamped into the window", () => {
+test("position: a stored place is used, a bad value falls back to the right edge centred, and it is clamped into the window", () => {
   const stored = world();
   stored.w.store.set("plexus-tools-dock", JSON.stringify({ x: 300, y: 200, min: false }));
   const a = dockOf(stored.w);
@@ -148,7 +148,7 @@ test("position: a stored place is used, a bad value falls back to the left edge 
   const bad = world();
   bad.w.store.set("plexus-tools-dock", "{{{");
   const b = dockOf(bad.w);
-  assert.equal(b.style.left, "8px");
+  assert.equal(b.style.left, `${1400 - 120 - 8}px`);
   assert.equal(b.style.top, `${Math.round((900 - 36) / 2)}px`);
 
   const off = world();
@@ -156,6 +156,30 @@ test("position: a stored place is used, a bad value falls back to the left edge 
   const c = dockOf(off.w);
   assert.equal(c.style.left, `${1400 - 120 - 8}px`);
   assert.equal(c.style.top, "8px");
+});
+
+test("default spot: right edge, left of an open sidebar or Plexus panel, follows a resize, and a dragged place is kept", () => {
+  const { w } = world();
+  const dock = dockOf(w);
+  assert.equal(dock.style.left, `${1400 - 120 - 8}px`);
+  w.editorPanels[".sidebar"] = [{ left: 1100, top: 0, right: 1400, bottom: 900 }];
+  w.docPanels[".plexus-sp"] = [{ left: 1000, top: 0, right: 1400, bottom: 900 }];
+  w.win.dispatchEvent(new Event("resize"));
+  assert.equal(dock.style.left, `${1000 - 120 - 8}px`);
+  delete w.docPanels[".plexus-sp"];
+  w.win.dispatchEvent(new Event("resize"));
+  assert.equal(dock.style.left, `${1100 - 120 - 8}px`);
+  w.win.innerWidth = 800;
+  delete w.editorPanels[".sidebar"];
+  w.win.dispatchEvent(new Event("resize"));
+  assert.equal(dock.style.left, `${800 - 120 - 8}px`);
+
+  const kept = world();
+  kept.w.store.set("plexus-tools-dock", JSON.stringify({ x: 300, y: 200 }));
+  const d = dockOf(kept.w);
+  kept.w.docPanels[".plexus-sp"] = [{ left: 1000, top: 0, right: 1400, bottom: 900 }];
+  kept.w.win.dispatchEvent(new Event("resize"));
+  assert.equal(d.style.left, "300px");
 });
 
 test("a window resize clamps the dock back inside", () => {

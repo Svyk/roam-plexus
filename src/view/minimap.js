@@ -89,11 +89,20 @@ export function layout(elements, appState, { enabled = true, cache } = {}) {
   };
 }
 
+// Top of the minimap: 8 px under the top-right island when it has a size, else 12 px under the container top.
+export function minimapTop(containerTop, island) {
+  const bottom = Number(island?.bottom);
+  if (Number.isFinite(bottom) && Number(island?.width) > 0 && Number(island?.height) > 0) return bottom + 8;
+  return containerTop + 12;
+}
+
 function place(node, outer, zIndex) {
   const rect = outer?.getBoundingClientRect?.();
   if (!rect) return;
+  let island = null;
+  try { island = outer.querySelector?.(".layer-ui__wrapper__top-right")?.getBoundingClientRect?.() ?? null; } catch { island = null; }
   node.style.position = "fixed";
-  node.style.top = `${rect.top + 12}px`;
+  node.style.top = `${minimapTop(rect.top, island)}px`;
   node.style.left = `${rect.right - 12 - MINIMAP_W}px`;
   node.style.zIndex = String(zIndex || 1);
 }

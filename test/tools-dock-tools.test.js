@@ -100,15 +100,21 @@ test("dock modes: auto needs a pin, always and off decide alone, view and zen hi
   assert.equal(nextDockMode("off", 5), "always");
 });
 
-test("clampPosition keeps the dock 8 px inside the viewport; defaultPosition is left edge, centred, clear of a panel", () => {
+test("clampPosition keeps the dock 8 px inside the viewport; defaultPosition is right edge, centred, left of a panel", () => {
   const view = { width: 1000, height: 600 };
   const size = { width: 40, height: 200 };
   assert.deepEqual(clampPosition({ x: -50, y: -50 }, size, view), { x: 8, y: 8 });
   assert.deepEqual(clampPosition({ x: 5000, y: 5000 }, size, view), { x: 952, y: 392 });
   assert.deepEqual(clampPosition({ x: NaN, y: undefined }, size, view), { x: 8, y: 8 });
   assert.deepEqual(clampPosition({ x: 20, y: 20 }, { width: 5000, height: 5000 }, view), { x: 8, y: 8 });
-  assert.deepEqual(defaultPosition(size, view), { x: 8, y: 200 });
-  assert.deepEqual(defaultPosition(size, view, 240), { x: 248, y: 200 });
+  assert.deepEqual(defaultPosition(size, view), { x: 952, y: 200 });
+  assert.deepEqual(defaultPosition(size, view, 700), { x: 652, y: 200 });
+  assert.deepEqual(defaultPosition(size, view, null), { x: 952, y: 200 });
+  assert.deepEqual(defaultPosition(size, view, 5000), { x: 952, y: 200 });
+  assert.deepEqual(defaultPosition(size, { width: 100, height: 100 }), { x: 52, y: 8 });
+  assert.deepEqual(defaultPosition(size, { width: 30, height: 100 }, 20), { x: 8, y: 8 });
+  assert.deepEqual(defaultPosition(undefined, view), { x: 992, y: 300 });
+  assert.deepEqual(defaultPosition(size, undefined), { x: 8, y: 8 });
 });
 
 test("parseStored: a good value, a minimised one without a place, and every kind of bad value", () => {

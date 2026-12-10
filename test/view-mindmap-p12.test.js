@@ -484,3 +484,13 @@ test("a native edit of an attribute label toasts once and writes nothing", () =>
   assert.equal(t.toasts.filter((m) => m === "Edit the attribute block in the outline").length, 1);
   assert.equal(t.calls.filter((c) => c[0] === "updateString").length, 0);
 });
+
+test("a second new map does not land on the first", () => {
+  const raw = blk("R", "Root", [blk("a", "Alpha")]);
+  const t = setup({ raw, mmOpts: {} });
+  const one = t.mm.startRoot({ app: t.app, drawingUid: "D" });
+  const two = t.mm.startRoot({ app: t.app, drawingUid: "D" });
+  const at = (uid) => t.elements().find((e) => e.id === nodeId(uid, uid));
+  assert.ok(at(one) && at(two));
+  assert.ok(at(two).y >= at(one).y + 72, `${at(one).y} ${at(two).y}`);
+});
