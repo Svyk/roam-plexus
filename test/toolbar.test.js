@@ -2,106 +2,56 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createEditorToolbar, syncExcalPopoverClass } from "../src/view/toolbar.js";
+import { makeToolbarWorld, tick } from "./helpers-toolbar.js";
 
-function fakeDoc(barHeight) {
-  const bar = {
-    style: {},
-    className: "",
-    children: [],
-    append(...c) { this.children.push(...c); },
-    remove() { this.removed = true; },
-    getBoundingClientRect: () => ({ height: barHeight }),
-  };
-  const view = {
-    getComputedStyle: () => ({ zIndex: "auto" }),
-    addEventListener() {},
-    removeEventListener() {},
-  };
-  const doc = {
-    defaultView: view,
-    body: { append() {} },
-    createElement: (tag) => (tag === "div" ? bar : { addEventListener() {}, style: {} }),
-  };
-  return { doc, bar };
-}
-
-const outerEl = {
-  parentElement: null,
-  getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 700, right: 1000, bottom: 700 }),
-};
-
-test("toolbar sits bottom-centered, 16px above the outer rect's bottom edge", () => {
-  const { doc, bar } = fakeDoc(36);
-  createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {} }).show(outerEl);
-  assert.equal(bar.style.left, "500px");
-  assert.equal(bar.style.top, `${700 - 16 - 36}px`);
+const BASE = (extra = {}) => ({ onAreaRegion() {}, onImageRegion() {}, ...extra });
+const FULL_KEYS = ["region", "image", "frames", "embed", "note", "mindmap", "present", "regions", "outline", "back", "browse", "tools", "commands"];
+const fullOptions = (w, extra = {}) => BASE({
+  doc: w.doc, onAddFrame() {}, onEmbedPicker() {}, onNote() {}, onMindMap() {}, onPresent() {}, canPresent: () => true,
+  onToggleRegions() {}, regionsVisible: () => false, onToggleDock() {}, dockOpen: () => false, onBack() {}, canBack: () => true,
+  runCommand() {}, hasCommand: () => true, onCommands() {}, ...extra,
 });
 
-test("toolbar falls back to 40px height when it measures 0", () => {
-  const { doc, bar } = fakeDoc(0);
-  createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {} }).show(outerEl);
+test("toolbar sits bottom-centered, 16px above the outer rect's bottom edge", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(BASE({ doc: w.doc })).show(w.outer);
+  const bar = w.bar();
+  assert.equal(bar.style.left, "500px");
   assert.equal(bar.style.top, `${700 - 16 - 40}px`);
 });
 
-test("showing the toolbar twice leaves one bar", () => {
-  const children = [];
-  const body = {
-    append(el) { children.push(el); },
-    querySelectorAll(sel) {
-      return sel === ".plexus-portal.plexus-toolbar" ? children.filter((el) => String(el.className).includes("plexus-toolbar")) : [];
-    },
-  };
-  const doc = {
-    body,
-    defaultView: { getComputedStyle: () => ({ zIndex: "auto" }), addEventListener() {}, removeEventListener() {} },
-    createElement() {
-      const el = {
-        style: {}, className: "", textContent: "", disabled: false, title: "",
-        append() {},
-        remove() { const i = children.indexOf(el); if (i >= 0) children.splice(i, 1); },
-        setAttribute() {},
-        addEventListener() {},
-        getBoundingClientRect: () => ({ height: 36, left: 0, top: 0, width: 10, right: 10, bottom: 36 }),
-      };
-      return el;
-    },
-  };
-  const outer = { ...outerEl, addEventListener() {}, removeEventListener() {}, querySelector() { return null; } };
-  const tb = createEditorToolbar({
-    doc, onAreaRegion() {}, onImageRegion() {}, MutationObserverImpl: class { observe() {} disconnect() {} },
-  });
-  tb.show(outer);
-  tb.show(outer);
-  const bars = children.filter((el) => String(el.className).includes("plexus-toolbar"));
-  assert.equal(bars.length, 1);
+test("showing the toolbar twice leaves one bar, and hide removes it", () => {
+  const w = makeToolbarWorld();
+  const tb = createEditorToolbar(BASE({ doc: w.doc, MutationObserverImpl: class { observe() {} disconnect() {} } }));
+  tb.show(w.outer);
+  tb.show(w.outer);
+  assert.equal(w.all().filter((n) => n.classes().includes("plexus-toolbar")).length, 1);
   tb.hide();
-  assert.equal(children.filter((el) => String(el.className).includes("plexus-toolbar")).length, 0);
+  assert.equal(w.bar(), null);
+  assert.deepEqual(Object.keys(w.outer.handlers), []);
 });
 
 test("toolbar sets plexus-excal-popover only while the mounted editor contains a popover", () => {
+  const w = makeToolbarWorld();
   const classes = new Set();
-  const { doc } = fakeDoc(36);
-  doc.body.classList = {
+  w.body.classList = {
     toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
     remove(name) { classes.delete(name); },
   };
   let pop = null;
-  const outer = {
-    ...outerEl,
-    querySelector(sel) { return sel === ".popover" ? pop : null; },
-  };
+  w.outer.querySelector = (sel) => (sel === ".popover" ? pop : null);
   class Watch {
     constructor(cb) { this.cb = cb; Watch.last = this; }
     observe() { this.observing = true; }
     disconnect() { this.observing = false; }
   }
-  const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, MutationObserverImpl: Watch });
-  tb.show(outer);
+  const tb = createEditorToolbar(BASE({ doc: w.doc, MutationObserverImpl: Watch }));
+  tb.show(w.outer);
   assert.equal(Watch.last.observing, true);
   assert.equal(classes.has("plexus-excal-popover"), false);
   pop = { className: "popover" };
   Watch.last.cb();
-  assert.equal(syncExcalPopoverClass(outer, doc.body), true);
+  assert.equal(syncExcalPopoverClass(w.outer, w.body), true);
   assert.equal(classes.has("plexus-excal-popover"), true);
   pop = null;
   Watch.last.cb();
@@ -113,255 +63,455 @@ test("toolbar sets plexus-excal-popover only while the mounted editor contains a
   assert.equal(classes.has("plexus-excal-popover"), false);
 });
 
-test("Frame button is disabled unless canFrame reports a single frame", async () => {
-  const buttons = [];
-  const { doc, bar } = fakeDoc(36);
-  const create = doc.createElement;
-  doc.createElement = (tag) => {
-    const el = create(tag);
-    if (tag === "button") { el.disabled = false; buttons.push(el); }
-    return el;
-  };
-  let frame = false;
-  const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, onFrameRegion() {}, canFrame: () => frame });
-  tb.show(outerEl);
-  await new Promise((r) => setTimeout(r, 5));
-  const fb = buttons.find((b) => /Frame/.test(b.textContent || ""));
-  assert.ok(fb, "frame button exists");
-  assert.equal(fb.disabled, true);
-  assert.equal(bar.style.left, "500px");
-  tb.hide();
+test("the bar is a toolbar with three groups in the agreed order", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w)).show(w.outer);
+  const bar = w.bar();
+  assert.equal(bar.attrs.role, "toolbar");
+  assert.deepEqual(w.keys(), FULL_KEYS);
+  const groups = w.groups();
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups.map((g) => g.children.map((b) => b.attrs["data-key"])), [
+    ["region", "image", "frames", "embed", "note", "mindmap"],
+    ["present", "regions", "outline", "back"],
+    ["browse", "tools", "commands"],
+  ]);
+  assert.equal(bar.children.at(-1), w.more());
 });
 
-test("Frame button enables on a single frame after a pointerup refresh, fires onFrameRegion, and disables again", async () => {
-  const buttons = [];
-  const { doc } = fakeDoc(36);
-  const create = doc.createElement;
-  doc.createElement = (tag) => {
-    const el = create(tag);
-    if (tag === "button") {
-      el.disabled = false;
-      el.handlers = {};
-      el.addEventListener = (t, f) => { el.handlers[t] = f; };
-      buttons.push(el);
-    }
-    return el;
-  };
-  const listeners = {};
-  const outer = { ...outerEl, addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener: (t) => { delete listeners[t]; } };
-  let frame = false;
-  let framed = 0;
-  const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, onFrameRegion() { framed++; }, canFrame: () => frame });
-  tb.show(outer);
-  const fb = buttons.find((b) => /Frame/.test(b.textContent || ""));
-  assert.equal(fb.disabled, true);
-  frame = true;
-  listeners.pointerup();
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(fb.disabled, false);
-  fb.handlers.click({ stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(framed, 1);
-  frame = false;
-  listeners.keyup();
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(fb.disabled, true);
-  tb.hide();
-  assert.deepEqual(Object.keys(listeners), []);
+test("every button draws an icon and names itself in title and aria-label with its shortcut", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w)).show(w.outer);
+  for (const key of FULL_KEYS) {
+    const b = w.button(key);
+    assert.match(b.innerHTML, /^<svg /, key);
+    assert.match(b.innerHTML, /currentColor/, key);
+    assert.ok(b.title, key);
+    assert.equal(b.attrs["aria-label"], b.title, key);
+    assert.equal(b.textContent, "", `${key} shows no text in icon mode`);
+  }
+  assert.equal(w.button("region").title, "Region (Shift+Option+R)");
+  assert.equal(w.button("image").title, "Image region (Shift+Option+I)");
+  assert.equal(w.button("embed").title, "Embed… (Shift+Option+E)");
+  assert.equal(w.button("note").title, "Note (Shift+Option+N)");
+  assert.equal(w.button("mindmap").title, "Mind map (Shift+Option+M)");
+  assert.equal(w.button("present").title, "Present (Shift+Option+P)");
+  assert.equal(w.button("outline").title, "Outline (Shift+Option+O)");
+  assert.equal(w.button("back").title, "Back (Alt+←)");
+  assert.equal(w.button("frames").title, "Frames");
+  assert.equal(w.button("commands").title, "All commands");
+  assert.match(w.button("frames").innerHTML, /plexus-tb-chev/);
 });
 
-test("toolbar has six buttons in contract order with independent enable rules", async () => {
-  const buttons = [];
-  const { doc, bar } = fakeDoc(36);
-  const create = doc.createElement;
-  doc.createElement = (tag) => {
-    const el = create(tag);
-    if (tag === "button") { el.disabled = false; buttons.push(el); }
-    return el;
+test("toolbarLabels: icons shows no names, names puts a short name beside each icon", () => {
+  const names = (value) => {
+    const w = makeToolbarWorld();
+    createEditorToolbar(fullOptions(w, { settings: () => ({ toolbarLabels: value }) })).show(w.outer);
+    return { w, text: FULL_KEYS.map((k) => w.button(k).children.map((c) => c.textContent).join("")) };
   };
-  const state = { frame: false, crop: true, present: false };
-  const tb = createEditorToolbar({
-    doc, onAreaRegion() {}, onImageRegion() {}, onFrameRegion() {}, onCropRegion() {}, onEmbed() {}, onPresent() {},
-    canFrame: () => state.frame, canCrop: () => state.crop, canPresent: () => state.present,
-  });
-  tb.show(outerEl);
-  assert.deepEqual(bar.children.map((b) => b.textContent), ["Region", "Image region", "Frame (with margin)", "Region from crop", "Embed block", "Present"]);
-  assert.deepEqual(bar.children.map((b) => b.disabled), [false, false, true, false, false, true]);
-  tb.hide();
+  assert.deepEqual(names("icons").text, FULL_KEYS.map(() => ""));
+  assert.deepEqual(names(undefined).text, FULL_KEYS.map(() => ""));
+  assert.deepEqual(names("junk").text, FULL_KEYS.map(() => ""));
+  const on = names("names");
+  assert.deepEqual(on.text, ["Region", "Image", "Frames", "Embed", "Note", "Mind map", "Present", "Regions", "Outline", "Back", "Browse", "Tools", "Commands"]);
+  assert.ok(on.w.bar().className.includes("plexus-toolbar-names"));
+  assert.equal(on.w.button("region").title, "Region (Shift+Option+R)", "the tooltip keeps the full name");
 });
 
-test("Mind map button exists only when onMindMap is given and fires it", async () => {
-  const make = (withMap) => {
-    const buttons = [];
-    const { doc } = fakeDoc(36);
-    const create = doc.createElement;
-    doc.createElement = (tag) => {
-      const el = create(tag);
-      if (tag === "button") { el.handlers = {}; el.addEventListener = (t, f) => { el.handlers[t] = f; }; buttons.push(el); }
-      return el;
-    };
-    let fired = 0;
-    const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, ...(withMap ? { onMindMap: () => { fired += 1; } } : {}) });
-    tb.show(outerEl);
-    return { buttons, fired: () => fired, tb };
-  };
-  const off = make(false);
-  assert.equal(off.buttons.some((b) => /Mind map/.test(b.textContent || "")), false);
-  off.tb.hide();
-  const on = make(true);
-  const b = on.buttons.find((x) => /Mind map/.test(x.textContent || ""));
-  assert.ok(b);
-  b.handlers.click({ stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(on.fired(), 1);
-  on.tb.hide();
+test("a button whose callback is missing is left out", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(BASE({ doc: w.doc })).show(w.outer);
+  assert.deepEqual(w.keys(), ["region", "image", "embed", "present"]);
+  assert.equal(w.groups().length, 2);
 });
 
-test("Edit embed button sits between Embed block and Present, exists only with onEditEmbed, is gated, and fires", async () => {
-  const make = (withEdit, canEdit) => {
-    const buttons = [];
-    const { doc, bar } = fakeDoc(36);
-    const create = doc.createElement;
-    doc.createElement = (tag) => {
-      const el = create(tag);
-      if (tag === "button") { el.disabled = false; el.handlers = {}; el.addEventListener = (t, f) => { el.handlers[t] = f; }; buttons.push(el); }
-      return el;
-    };
-    let fired = 0;
-    const tb = createEditorToolbar({
-      doc, onAreaRegion() {}, onImageRegion() {}, onFrameRegion() {}, onCropRegion() {}, onEmbed() {}, onPresent() {}, onMindMap() {},
-      ...(withEdit ? { onEditEmbed: () => { fired += 1; }, canEditEmbed: () => canEdit } : {}),
-    });
-    tb.show(outerEl);
-    return { buttons, fired: () => fired, tb, bar };
-  };
-  const off = make(false);
-  assert.equal(off.buttons.some((b) => /Edit embed/.test(b.textContent || "")), false);
-  off.tb.hide();
-  const on = make(true, true);
-  await new Promise((r) => setTimeout(r, 5));
-  assert.deepEqual(on.bar.children.map((b) => b.textContent), ["Region", "Image region", "Frame (with margin)", "Region from crop", "Embed block", "Edit embed", "Present", "Mind map"]);
-  const b = on.buttons.find((x) => /Edit embed/.test(x.textContent));
+test("Embed falls back to the clipboard action when there is no picker", async () => {
+  const w = makeToolbarWorld();
+  let clip = 0;
+  createEditorToolbar(BASE({ doc: w.doc, onEmbed() { clip += 1; } })).show(w.outer);
+  const b = w.button("embed");
+  assert.equal(b.title, "Embed block (Shift+Option+E)");
+  b.fire("click");
+  await tick();
+  assert.equal(clip, 1);
+});
+
+test("buttons never take focus or leak pointer events to the canvas", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w)).show(w.outer);
+  const b = w.button("region");
+  assert.equal(b.type, "button");
+  let prevented = 0;
+  let stopped = 0;
+  b.fire("mousedown", { preventDefault() { prevented += 1; } });
+  b.fire("pointerdown", { stopPropagation() { stopped += 1; } });
+  assert.equal(prevented, 1);
+  assert.equal(stopped, 1);
+});
+
+test("a click runs the callback once and a throwing callback only warns", async () => {
+  const w = makeToolbarWorld();
+  const calls = [];
+  const warn = console.warn;
+  const warned = [];
+  console.warn = (...a) => warned.push(a);
+  try {
+    createEditorToolbar(BASE({ doc: w.doc, onAreaRegion: () => calls.push("region"), onImageRegion() { throw new Error("boom"); } })).show(w.outer);
+    w.button("region").fire("click");
+    w.button("image").fire("click");
+    await tick();
+  } finally { console.warn = warn; }
+  assert.deepEqual(calls, ["region"]);
+  assert.equal(warned.length, 1);
+});
+
+test("Present is disabled until the drawing has frames, with aria-disabled, and follows pointerup and keyup", async () => {
+  const w = makeToolbarWorld();
+  let frames = false;
+  const tb = createEditorToolbar(BASE({ doc: w.doc, onPresent() {}, canPresent: () => frames }));
+  tb.show(w.outer);
+  const b = w.button("present");
+  assert.equal(b.disabled, true);
+  assert.equal(b.attrs["aria-disabled"], "true");
+  frames = true;
+  w.outer.handlers.pointerup();
+  await tick();
   assert.equal(b.disabled, false);
-  b.handlers.click({ stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(on.fired(), 1);
-  on.tb.hide();
-  const gated = make(true, false);
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(gated.buttons.find((x) => /Edit embed/.test(x.textContent)).disabled, true);
-  gated.tb.hide();
+  assert.equal(b.attrs["aria-disabled"], "false");
+  frames = false;
+  w.outer.handlers.keyup();
+  await tick();
+  assert.equal(b.disabled, true);
+  tb.hide();
+  assert.deepEqual(Object.keys(w.outer.handlers), []);
 });
 
-test("Outline button follows dockOpen, toggles the dock, and place() centres on the canvas minus the dock inset", async () => {
-  const buttons = [];
-  const { doc, bar } = fakeDoc(36);
-  const create = doc.createElement;
-  doc.createElement = (tag) => {
-    const el = create(tag);
-    if (tag === "button") {
-      el.attrs = {};
-      el.handlers = {};
-      el.setAttribute = (k, v) => { el.attrs[k] = v; };
-      el.addEventListener = (t, f) => { el.handlers[t] = f; };
-      buttons.push(el);
-    }
-    return el;
-  };
+test("Present with no canPresent callback stays disabled, and Back follows canBack", () => {
+  const w = makeToolbarWorld();
+  let back = false;
+  createEditorToolbar(BASE({ doc: w.doc, onPresent() {}, onBack() {}, canBack: () => back })).show(w.outer);
+  assert.equal(w.button("present").disabled, true);
+  assert.equal(w.button("back").disabled, true);
+  assert.equal(w.button("back").attrs["aria-disabled"], "true");
+  assert.equal(back, false);
+});
+
+test("Regions, Outline and Tools show aria-pressed and update after their action", async () => {
+  const w = makeToolbarWorld();
+  let regions = false;
+  let dock = false;
+  const tb = createEditorToolbar(fullOptions(w, {
+    onToggleRegions: () => { regions = !regions; }, regionsVisible: () => regions,
+    onToggleDock: () => { dock = !dock; }, dockOpen: () => dock,
+  }));
+  tb.show(w.outer);
+  assert.equal(w.button("regions").attrs["aria-pressed"], "false");
+  assert.equal(w.button("outline").attrs["aria-pressed"], "false");
+  assert.equal(w.button("tools").attrs["aria-pressed"], "false");
+  assert.equal(w.button("region").attrs["aria-pressed"], undefined, "plain buttons are not toggles");
+  w.button("regions").fire("click");
+  w.button("outline").fire("click");
+  await tick();
+  assert.equal(w.button("regions").attrs["aria-pressed"], "true");
+  assert.equal(w.button("outline").attrs["aria-pressed"], "true");
+  tb.hide();
+});
+
+test("Tools is pressed while the tools panel is in the document and not hidden", async () => {
+  const w = makeToolbarWorld();
+  const tb = createEditorToolbar(fullOptions(w, { runCommand() {} }));
+  tb.show(w.outer);
+  assert.equal(w.button("tools").attrs["aria-pressed"], "false");
+  const island = w.mk("div");
+  island.className = "plexus-portal plexus-dock-island";
+  w.body.append(island);
+  w.button("tools").fire("click");
+  await tick(200);
+  assert.equal(w.button("tools").attrs["aria-pressed"], "true");
+  island.hidden = true;
+  tb.refresh();
+  await tick();
+  assert.equal(w.button("tools").attrs["aria-pressed"], "false");
+  tb.hide();
+});
+
+test("Browse, Tools and All commands run the registry command by id and the command list", async () => {
+  const w = makeToolbarWorld();
+  const ran = [];
+  let opened = 0;
+  createEditorToolbar(fullOptions(w, { runCommand: (id) => ran.push(id), onCommands: () => { opened += 1; } })).show(w.outer);
+  w.button("browse").fire("click");
+  w.button("tools").fire("click");
+  w.button("commands").fire("click");
+  await tick();
+  assert.deepEqual(ran, ["pack.browser.browse", "pack.toolsdock.toggle"]);
+  assert.equal(opened, 1);
+});
+
+test("a command id missing from the registry hides its button, as does a missing runner", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w, { hasCommand: (id) => id !== "pack.browser.browse" })).show(w.outer);
+  assert.equal(w.button("browse"), null);
+  assert.ok(w.button("tools"));
+  const w2 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w2, { hasCommand: () => false })).show(w2.outer);
+  assert.deepEqual(w2.keys().filter((k) => k === "browse" || k === "tools"), []);
+  assert.ok(w2.button("commands"), "the command list button does not depend on the registry");
+  const w3 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w3, { runCommand: undefined })).show(w3.outer);
+  assert.deepEqual(w3.keys().filter((k) => k === "browse" || k === "tools"), []);
+  const w4 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w4, { hasCommand() { throw new Error("not ready"); } })).show(w4.outer);
+  assert.equal(w4.button("browse"), null);
+});
+
+test("the three selection actions are no longer on the bar", () => {
+  const w = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w, { onFrameRegion() {}, onCropRegion() {}, onEditEmbed() {} })).show(w.outer);
+  assert.deepEqual(w.keys(), FULL_KEYS);
+});
+
+test("Outline follows dockOpen, and place() centres on the canvas minus the dock inset", async () => {
+  const w = makeToolbarWorld();
   let open = false;
   let inset = 0;
   let toggled = 0;
-  const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, onToggleDock() { toggled++; open = !open; }, dockOpen: () => open, dockInset: () => inset });
-  tb.show(outerEl);
-  const ob = buttons.find((b) => b.textContent === "Outline");
-  assert.ok(ob, "outline button exists");
+  const tb = createEditorToolbar(BASE({ doc: w.doc, onToggleDock() { toggled += 1; open = !open; }, dockOpen: () => open, dockInset: () => inset }));
+  tb.show(w.outer);
+  const ob = w.button("outline");
   assert.equal(ob.attrs["aria-pressed"], "false");
   assert.match(ob.title, /Shift\+.*O/);
-  ob.handlers.click({ stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 5));
+  ob.fire("click");
+  await tick();
   assert.equal(toggled, 1);
   assert.equal(ob.attrs["aria-pressed"], "true");
   inset = 320;
   tb.place();
-  assert.equal(bar.style.left, "340px");
+  assert.equal(w.bar().style.left, "340px");
   inset = 0;
   tb.place();
-  assert.equal(bar.style.left, "500px");
+  assert.equal(w.bar().style.left, "500px");
   tb.hide();
 });
 
 test("place() caps the bar at the visible canvas width minus 24px, dock inset included", () => {
-  const { doc, bar } = fakeDoc(36);
+  const w = makeToolbarWorld();
   let inset = 0;
-  const tb = createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {}, dockInset: () => inset });
-  tb.show(outerEl);
-  const width = outerEl.getBoundingClientRect().width;
-  assert.equal(bar.style.maxWidth, `${width - 24}px`);
+  const tb = createEditorToolbar(BASE({ doc: w.doc, dockInset: () => inset }));
+  tb.show(w.outer);
+  assert.equal(w.bar().style.maxWidth, "976px");
   inset = 320;
   tb.place();
-  assert.equal(bar.style.maxWidth, `${width - 320 - 24}px`);
+  assert.equal(w.bar().style.maxWidth, `${1000 - 320 - 24}px`);
   inset = 5000;
   tb.place();
-  assert.equal(bar.style.maxWidth, "0px");
+  assert.equal(w.bar().style.maxWidth, "0px");
   tb.hide();
 });
 
-function flyoutDoc() {
-  const mk = (tag) => {
-    const n = {
-      tag, style: {}, className: "", textContent: "", disabled: false, children: [], attrs: {}, handlers: {}, removed: false,
-      append(...c) { for (const x of c) { x.parentNode = this; this.children.push(x); } },
-      remove() { this.removed = true; if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((x) => x !== this); },
-      addEventListener(t, f) { (this.handlers[t] ||= []).push(f); },
-      removeEventListener() {},
-      setAttribute(k, v) { this.attrs[k] = v; },
-      contains(x) { for (let c = x; c; c = c.parentNode) if (c === this) return true; return false; },
-      getBoundingClientRect: () => ({ left: 100, top: 600, width: 80, height: 30 }),
-      fire(t, e = {}) { for (const f of this.handlers[t] || []) f({ stopPropagation() {}, preventDefault() {}, target: this, ...e }); },
-    };
-    return n;
-  };
-  const docListeners = {};
-  const body = mk("body");
-  const doc = {
-    defaultView: { getComputedStyle: () => ({ zIndex: "50" }), addEventListener() {}, removeEventListener() {}, innerWidth: 1200 },
-    body,
-    createElement: mk,
-    addEventListener(t, f, cap) { (docListeners[t] ||= []).push([f, cap]); },
-    removeEventListener(t, f) { docListeners[t] = (docListeners[t] || []).filter(([g]) => g !== f); },
-  };
-  const all = (n) => [n, ...n.children.flatMap(all)];
-  return { doc, body, docListeners, all: () => all(body) };
-}
+test("the bar never wraps: it is one flex row", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8");
+  const rule = css.match(/\.plexus-portal\.plexus-toolbar \{([^}]*)\}/)[1];
+  assert.match(rule, /flex-wrap:\s*nowrap/);
+  assert.match(rule, /border-radius:\s*11px/);
+  const btn = css.match(/\.plexus-portal \.plexus-tb-btn \{([^}]*)\}/)[1];
+  assert.match(btn, /min-width:\s*30px/);
+  assert.match(btn, /height:\s*30px/);
+  assert.match(btn, /border-radius:\s*7px/);
+  assert.match(css, /\.plexus-tb-btn:disabled,[^{]*\{[^}]*opacity:\s*0\.35/);
+  assert.match(css, /\.plexus-tb-btn\[aria-pressed="true"\] \{[^}]*20%/);
+  assert.match(css, /prefers-reduced-motion: no-preference\) \{\s*\.plexus-portal \.plexus-tb-btn \{\s*transition:[^}]*100ms/);
+});
+
+// ---- overflow -------------------------------------------------------------------------------------------------------
+
+test("overflow: a narrow canvas moves groups from the right into the More menu, a wider one brings them back", () => {
+  const w = makeToolbarWorld({ canvasWidth: 1000 });
+  const tb = createEditorToolbar(fullOptions(w));
+  tb.show(w.outer);
+  const hiddenKeys = () => FULL_KEYS.filter((k) => w.button(k).hidden);
+  assert.deepEqual(hiddenKeys(), [], "13 icons fit 976 px");
+  assert.equal(w.more().hidden, true);
+  // Needs 13 x 30 + gaps; keep room for 10 buttons, so the panels group (3) goes.
+  w.canvasWidth = 460;
+  tb.place();
+  assert.deepEqual(hiddenKeys(), ["browse", "tools", "commands"]);
+  assert.equal(w.more().hidden, false);
+  assert.equal(w.groups()[2].hidden, true);
+  assert.equal(w.groups()[1].hidden, false);
+  w.canvasWidth = 400;
+  tb.place();
+  assert.deepEqual(hiddenKeys(), ["present", "regions", "outline", "back", "browse", "tools", "commands"]);
+  assert.equal(w.groups()[1].hidden, true);
+  w.canvasWidth = 250;
+  tb.place();
+  assert.ok(hiddenKeys().includes("mindmap"), "then the tail of Create goes one button at a time");
+  assert.equal(w.button("region").hidden, false);
+  assert.equal(w.more().hidden, false);
+  w.canvasWidth = 1000;
+  tb.place();
+  assert.deepEqual(hiddenKeys(), []);
+  assert.equal(w.more().hidden, true);
+  assert.equal(w.groups().every((g) => !g.hidden), true);
+  tb.hide();
+});
+
+test("overflow: names mode is wider, so it overflows where icons do not", () => {
+  const widthOf = (b) => (b.children.length ? 90 : 30);
+  const w = makeToolbarWorld({ canvasWidth: 700, widthOf });
+  createEditorToolbar(fullOptions(w, { settings: () => ({ toolbarLabels: "names" }) })).show(w.outer);
+  assert.ok(FULL_KEYS.some((k) => w.button(k).hidden));
+  const icons = makeToolbarWorld({ canvasWidth: 700, widthOf });
+  createEditorToolbar(fullOptions(icons)).show(icons.outer);
+  assert.equal(FULL_KEYS.some((k) => icons.button(k).hidden), false);
+});
+
+test("More opens a menu of the hidden buttons with icon and name, runs one, and closes", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 460 });
+  const ran = [];
+  let back = false;
+  const tb = createEditorToolbar(fullOptions(w, { runCommand: (id) => ran.push(id), onCommands: () => ran.push("list"), canBack: () => back }));
+  tb.show(w.outer);
+  w.more().fire("click");
+  await tick();
+  const pop = w.popover();
+  assert.ok(pop, "menu opens");
+  assert.equal(pop.attrs.role, "menu");
+  assert.equal(w.more().attrs["aria-expanded"], "true");
+  const rows = pop.children.filter((n) => n.tag === "button");
+  assert.deepEqual(rows.map((r) => r.children[1].textContent), ["Browse", "Tools", "All commands"]);
+  assert.ok(rows.every((r) => /^<svg /.test(r.children[0].innerHTML)));
+  rows[2].fire("click");
+  await tick();
+  assert.deepEqual(ran, ["list"]);
+  assert.equal(pop.removed, true);
+  assert.equal(w.more().attrs["aria-expanded"], "false");
+  // Hidden Back is greyed in the menu when there is nothing to go back to, and a hidden toggle shows pressed.
+  w.canvasWidth = 400;
+  tb.place();
+  w.more().fire("click");
+  await tick();
+  const rows2 = w.popover().children.filter((n) => n.tag === "button");
+  const backRow = rows2.find((r) => r.children[1].textContent === "Back");
+  assert.equal(backRow.disabled, true);
+  w.docListeners = null;
+  tb.hide();
+  assert.equal(w.popover(), null);
+});
+
+test("the More menu closes on Escape and on an outside click, keeps an inside click, and removes its listeners", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 460 });
+  const tb = createEditorToolbar(fullOptions(w));
+  tb.show(w.outer);
+  const open = async () => { w.more().fire("click"); await tick(); return w.popover(); };
+  let pop = await open();
+  w.fireDoc("pointerdown", { target: pop.children[0] });
+  assert.equal(pop.removed, false, "inside click keeps it");
+  w.fireDoc("pointerdown", { target: w.body });
+  assert.equal(pop.removed, true);
+  assert.deepEqual([w.docListeners.pointerdown, w.docListeners.keydown].map((l) => l.length), [0, 0]);
+  pop = await open();
+  let prevented = 0;
+  w.fireDoc("keydown", { key: "a" });
+  assert.equal(pop.removed, false);
+  w.fireDoc("keydown", { key: "Escape", preventDefault() { prevented += 1; } });
+  assert.equal(pop.removed, true);
+  assert.equal(prevented, 1);
+  pop = await open();
+  w.more().fire("click");
+  await tick();
+  assert.equal(pop.removed, true, "a second click on More closes it");
+  pop = await open();
+  tb.hide();
+  assert.equal(pop.removed, true);
+  assert.deepEqual([w.docListeners.pointerdown, w.docListeners.keydown].map((l) => l.length), [0, 0]);
+});
+
+test("the More menu isolates keys and pointer events from the page", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 460 });
+  createEditorToolbar(fullOptions(w)).show(w.outer);
+  w.more().fire("click");
+  await tick();
+  const pop = w.popover();
+  for (const type of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"]) {
+    let stopped = 0;
+    pop.fire(type, { stopPropagation() { stopped += 1; } });
+    assert.equal(stopped, 1, type);
+  }
+});
+
+test("arrow keys move through the menu rows and Escape puts focus back on the canvas", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 460 });
+  let focused = 0;
+  w.outer.querySelector = (sel) => (sel === ".excalidraw-container" ? { focus() { focused += 1; } } : null);
+  createEditorToolbar(fullOptions(w)).show(w.outer);
+  w.more().fire("click");
+  await tick();
+  const pop = w.popover();
+  const rows = pop.children.filter((n) => n.tag === "button");
+  w.fireDoc("keydown", { key: "ArrowDown" });
+  assert.equal(w.doc.activeElement, rows[0]);
+  w.fireDoc("keydown", { key: "ArrowDown" });
+  assert.equal(w.doc.activeElement, rows[1]);
+  w.fireDoc("keydown", { key: "ArrowUp" });
+  w.fireDoc("keydown", { key: "ArrowUp" });
+  assert.equal(w.doc.activeElement, rows[2], "wraps to the last row");
+  w.fireDoc("keydown", { key: "Escape" });
+  assert.equal(pop.removed, true);
+  assert.equal(focused, 1);
+});
+
+test("a hidden Frames button still opens the flyout from the More menu", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 150 });
+  const added = [];
+  const tb = createEditorToolbar(fullOptions(w, { onAddFrame: (p) => added.push(p) }));
+  tb.show(w.outer);
+  assert.equal(w.button("frames").hidden, true);
+  w.more().fire("click");
+  await tick();
+  const row = w.popover().children.filter((n) => n.tag === "button").find((r) => r.children[1]?.textContent === "Frames");
+  assert.ok(row);
+  row.fire("click");
+  await tick();
+  const frames = w.popover();
+  assert.ok(frames, "the flyout opens");
+  frames.children.filter((n) => n.tag === "button")[3].fire("click");
+  await tick();
+  assert.deepEqual(added, ["4:3"]);
+  tb.hide();
+});
+
+// ---- Frames flyout ---------------------------------------------------------------------------------------------------
 
 test("Frames flyout: presets, gated Reformat group, layouts with the last preset, and popover lifecycle", async () => {
-  const f = flyoutDoc();
+  const w = makeToolbarWorld();
   const calls = [];
   let canR = false;
-  const tb = createEditorToolbar({
-    doc: f.doc, onAreaRegion() {}, onImageRegion() {},
+  const tb = createEditorToolbar(BASE({
+    doc: w.doc,
     onAddFrame: (p) => calls.push(["add", p]), onReformatFrame: (p) => calls.push(["reformat", p]), canReformat: () => canR,
     onMakeSlide: () => calls.push(["slide"]), onLayout: (k, p) => calls.push(["layout", k, p]),
-  });
-  tb.show(outerEl);
-  const btn = () => f.all().find((n) => n.tag === "button" && n.textContent === "Frames ▾");
-  const openIt = async () => { btn().fire("click"); await new Promise((r) => setTimeout(r, 5)); return f.all().find((n) => n.className.includes("plexus-frames-popover")); };
+  }));
+  tb.show(w.outer);
+  const btn = () => w.button("frames");
+  const openIt = async () => { btn().fire("click"); await tick(); return w.popover(); };
   let pop = await openIt();
   assert.ok(pop, "popover opens");
   assert.equal(pop.style.zIndex, "52");
   assert.equal(btn().attrs["aria-expanded"], "true");
+  assert.equal(btn().attrs["aria-haspopup"], "menu");
   const rows = () => pop.children.filter((n) => n.tag === "button");
   assert.deepEqual(rows().map((r) => r.textContent), [
     "A4", "Letter", "16:9", "4:3", "1:1", "Mobile", "A4", "Letter", "16:9", "4:3", "1:1", "Mobile", "Slide", "2x2 · 16:9", "Strip · 16:9",
   ]);
   assert.deepEqual(rows().slice(6, 12).map((r) => r.disabled), Array(6).fill(true));
-  // Disabled reformat rows do nothing and keep the popover open.
   rows()[6].fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   assert.deepEqual(calls, []);
   assert.equal(pop.removed, false);
   rows()[3].fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   assert.deepEqual(calls, [["add", "4:3"]]);
   assert.equal(pop.removed, true, "closes after an action");
   assert.equal(btn().attrs["aria-expanded"], "false");
@@ -370,52 +520,51 @@ test("Frames flyout: presets, gated Reformat group, layouts with the last preset
   assert.deepEqual(rows().slice(6, 12).map((r) => r.disabled), Array(6).fill(false));
   assert.equal(rows()[13].textContent, "2x2 · 4:3");
   rows()[13].fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   pop = await openIt();
   rows()[10].fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   pop = await openIt();
   assert.equal(rows()[14].textContent, "Strip · 1:1");
   rows()[14].fire("click");
   pop = await openIt();
   rows()[12].fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   assert.deepEqual(calls.slice(1), [["layout", "2x2", "4:3"], ["reformat", "1:1"], ["layout", "strip", "1:1"], ["slide"]]);
   tb.hide();
 });
 
 test("Frames flyout closes on outside pointerdown, Esc and hide; inside pointerdown keeps it; listeners removed", async () => {
-  const f = flyoutDoc();
-  const tb = createEditorToolbar({ doc: f.doc, onAreaRegion() {}, onImageRegion() {}, onAddFrame() {} });
-  tb.show(outerEl);
-  const btn = () => f.all().find((n) => n.tag === "button" && n.textContent === "Frames ▾");
-  const open = async () => { btn().fire("click"); await new Promise((r) => setTimeout(r, 5)); return f.all().find((n) => n.className.includes("plexus-frames-popover")); };
-  const fireDoc = (t, e) => { for (const [fn] of [...(f.docListeners[t] || [])]) fn(e); };
+  const w = makeToolbarWorld();
+  const tb = createEditorToolbar(BASE({ doc: w.doc, onAddFrame() {} }));
+  tb.show(w.outer);
+  const btn = () => w.button("frames");
+  const open = async () => { btn().fire("click"); await tick(); return w.popover(); };
   let pop = await open();
-  fireDoc("pointerdown", { target: pop.children[0] });
+  w.fireDoc("pointerdown", { target: pop.children[0] });
   assert.equal(pop.removed, false);
-  fireDoc("pointerdown", { target: f.body });
+  w.fireDoc("pointerdown", { target: w.body });
   assert.equal(pop.removed, true);
-  assert.deepEqual([f.docListeners.pointerdown, f.docListeners.keydown].map((l) => l.length), [0, 0]);
+  assert.deepEqual([w.docListeners.pointerdown, w.docListeners.keydown].map((l) => l.length), [0, 0]);
   pop = await open();
   let prevented = false;
-  fireDoc("keydown", { key: "a" });
+  w.fireDoc("keydown", { key: "a" });
   assert.equal(pop.removed, false);
-  fireDoc("keydown", { key: "Escape", preventDefault() { prevented = true; }, stopPropagation() {} });
+  w.fireDoc("keydown", { key: "Escape", preventDefault() { prevented = true; } });
   assert.equal(pop.removed, true);
   assert.equal(prevented, true);
   pop = await open();
   btn().fire("click");
-  await new Promise((r) => setTimeout(r, 5));
+  await tick();
   assert.equal(pop.removed, true, "second click on the button toggles it closed");
   pop = await open();
   tb.hide();
   assert.equal(pop.removed, true);
-  assert.deepEqual([f.docListeners.pointerdown, f.docListeners.keydown].map((l) => l.length), [0, 0]);
+  assert.deepEqual([w.docListeners.pointerdown, w.docListeners.keydown].map((l) => l.length), [0, 0]);
 });
 
 test("Frames button and Reformat group are absent without their callbacks", () => {
-  const f = flyoutDoc();
-  createEditorToolbar({ doc: f.doc, onAreaRegion() {}, onImageRegion() {} }).show(outerEl);
-  assert.equal(f.all().some((n) => n.textContent === "Frames ▾"), false);
+  const w = makeToolbarWorld();
+  createEditorToolbar(BASE({ doc: w.doc })).show(w.outer);
+  assert.equal(w.button("frames"), null);
 });

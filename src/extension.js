@@ -1,5 +1,6 @@
 import { createLifecycle, sweepExtensionDom } from "./lifecycle.js";
-import { parsePins } from "./model/selection-bar-tools.js";
+import { movedActions, parsePins } from "./model/selection-bar-tools.js";
+import { defaultSelectionActions } from "./model/selection-actions.js";
 import { HOTKEYS, SETTING_IDS, createSettingsPanel, hotkeyFor, initializeSettings, readSettings, setRefOverride, setRegionGallery, writeSetting } from "./settings.js";
 import { createRoamHost } from "./host/roam.js";
 import * as native from "./host/native.js";
@@ -374,10 +375,6 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         doc,
         onAreaRegion: () => actions.createAreaRegion(),
         onImageRegion: () => actions.createImageRegion(),
-        onFrameRegion: () => actions.createFrameRegion(),
-        canFrame: () => actions.isFrameSelected(),
-        onCropRegion: () => actions.regionFromCrop(),
-        canCrop: () => actions.hasCroppedImageSelected(),
         onEmbed: () => actions.insertEmbedFromClipboard(),
         onEmbedPicker: () => openPicker(),
         onNote: () => mounted?.noteTool?.arm(),
@@ -389,8 +386,6 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         onMakeSlide: () => actions.makeSlide(),
         onLayout: (kind, preset) => actions.addFrameLayout({ kind: LAYOUT_KINDS[kind] ?? kind, preset: presetOf(preset) }),
         onMindMap: () => actions.startMindMap().catch((error) => console.warn("[plexus] mind map failed", error)),
-        onEditEmbed: () => actions.editEmbed(),
-        canEditEmbed: () => actions.canEditEmbed(),
         onToggleRegions: () => toggleRegionsLayer(),
         regionsVisible: () => !!mounted?.layer?.visible(),
         onToggleDock: () => toggleDock(),
@@ -401,8 +396,18 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
         onBack: () => goBack(),
         canBack: () => (mounted?.history?.size() ?? 0) > 0,
+        settings: () => getSettings(),
+        runCommand: (id) => commandList.find((c) => c.id === id)?.run({}),
+        hasCommand: (id) => commandList.some((c) => c.id === id),
+        onCommands: () => openCommandList(),
       });
       lifecycle.add(() => toolbar.dispose());
+      lifecycle.add(defaultSelectionActions.add((ctx) => movedActions({
+        elements: ctx?.elements,
+        edit: { can: () => actions?.canEditEmbed(), run: () => actions.editEmbed() },
+        frame: { can: () => actions?.isFrameSelected(), run: () => actions.createFrameRegion() },
+        crop: { can: () => actions?.hasCroppedImageSelected(), run: () => actions.regionFromCrop() },
+      })));
       const guard = createWriteGuard({
         toaster,
         isActive: (app, uid) => {

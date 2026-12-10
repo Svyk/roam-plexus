@@ -234,3 +234,22 @@ export function clampSpot(spot, width, state, win = {}) {
   const x = hi < lo ? (lo + hi) / 2 : Math.min(Math.max(spot.x, lo), hi);
   return { ...spot, x: Math.round(x) };
 }
+
+// The three actions that used to sit on the bottom bar and only apply to one kind of selection: edit an embed, frame a
+// region with a margin, make a region from a crop. Offered as selection bar actions. Each of `edit`, `frame` and `crop`
+// is { can(), run }; `can` is read only when the selection could be of that kind (a cheap look at the element types).
+// Returns [{ id, label, title, run }] for the ones that apply, in bar order.
+export function movedActions({ elements = [], edit, frame, crop } = {}) {
+  const list = Array.isArray(elements) ? elements : [];
+  if (!list.length) return [];
+  const holds = (...types) => list.some((el) => el && types.includes(el.type));
+  const applies = (spec) => {
+    if (!spec || typeof spec.run !== "function") return false;
+    try { return !!spec.can?.(); } catch { return false; }
+  };
+  const out = [];
+  if (list.length <= 2 && holds("embeddable", "iframe", "rectangle") && applies(edit)) out.push({ id: "bar.edit-embed", label: "Edit embed", title: "Edit embed (F2)", run: edit.run });
+  if (holds("frame", "magicframe") && applies(frame)) out.push({ id: "bar.frame-region", label: "Frame region", title: "Frame region (with margin)", run: frame.run });
+  if (holds("image") && applies(crop)) out.push({ id: "bar.crop-region", label: "From crop", title: "Region from crop", run: crop.run });
+  return out;
+}

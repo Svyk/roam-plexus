@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { installCanvasMenu, installRoamMenus, plexusCanvasItems } from "../src/view/context-menus.js";
 import { createEditorToolbar } from "../src/view/toolbar.js";
+import { makeToolbarWorld } from "./helpers-toolbar.js";
 import { openSettingsDialog } from "../src/view/settings-dialog.js";
 import { HOTKEYS, createSettingsPanel, formatHotkey, readSettings, SETTING_IDS } from "../src/settings.js";
 
@@ -248,34 +249,21 @@ test("settings dialog: new fields, text field commits on close only, read-only S
 });
 
 test("toolbar: hotkey titles, Embed… opens the picker, Note button arms", async () => {
-  const buttons = [];
-  const bar = { style: {}, children: [], append(...c) { this.children.push(...c); }, remove() {}, getBoundingClientRect: () => ({ height: 36 }) };
-  const doc = {
-    defaultView: { getComputedStyle: () => ({ zIndex: "auto" }), addEventListener() {}, removeEventListener() {}, navigator: { platform: "MacIntel" } },
-    body: { append() {} },
-    createElement: (tag) => {
-      if (tag === "div") return bar;
-      const el = { style: {}, handlers: {}, addEventListener(t, f) { this.handlers[t] = f; } };
-      buttons.push(el);
-      return el;
-    },
-  };
+  const w = makeToolbarWorld();
   const fired = [];
   const tb = createEditorToolbar({
-    doc, onAreaRegion() {}, onImageRegion() {}, onFrameRegion() {}, onCropRegion() {}, onEmbed() { fired.push("clip"); },
+    doc: w.doc, onAreaRegion() {}, onImageRegion() {}, onEmbed() { fired.push("clip"); },
     onEmbedPicker() { fired.push("picker"); }, onNote() { fired.push("note"); }, onPresent() {}, onMindMap() {},
   });
-  tb.show({ parentElement: null, getBoundingClientRect: () => ({ left: 0, width: 1000, bottom: 700 }) });
-  const labels = bar.children.map((b) => b.textContent);
-  assert.deepEqual(labels, ["Region", "Image region", "Frame (with margin)", "Region from crop", "Embed…", "Note", "Present", "Mind map"]);
-  const title = (label) => bar.children.find((b) => b.textContent === label).title;
-  assert.equal(title("Region"), "Region (Shift+Option+R)");
-  assert.equal(title("Embed…"), "Embed… (Shift+Option+E)");
-  assert.equal(title("Note"), "Note (Shift+Option+N)");
-  assert.equal(title("Present"), "Present (Shift+Option+P)");
-  assert.equal(title("Mind map"), "Mind map (Shift+Option+M)");
-  assert.equal(title("Frame (with margin)"), undefined);
-  for (const l of ["Embed…", "Note"]) bar.children.find((b) => b.textContent === l).handlers.click({ stopPropagation() {} });
+  tb.show(w.outer);
+  assert.deepEqual(w.keys(), ["region", "image", "embed", "note", "mindmap", "present"]);
+  const title = (key) => w.button(key).title;
+  assert.equal(title("region"), "Region (Shift+Option+R)");
+  assert.equal(title("embed"), "Embed… (Shift+Option+E)");
+  assert.equal(title("note"), "Note (Shift+Option+N)");
+  assert.equal(title("present"), "Present (Shift+Option+P)");
+  assert.equal(title("mindmap"), "Mind map (Shift+Option+M)");
+  for (const key of ["embed", "note"]) w.button(key).fire("click");
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(fired, ["picker", "note"]);
   tb.hide();
