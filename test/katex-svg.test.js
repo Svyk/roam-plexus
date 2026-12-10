@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildKatexSvg, cleanSvgBody, escapeXml, faceKey, facesOf, katexFontFile } from "../src/model/katex-svg.js";
+import { buildKatexSvg, cleanSvgBody, cssColor, escapeXml, faceKey, facesOf, katexFontFile, parseColor } from "../src/model/katex-svg.js";
 import { svgSize } from "../src/model/extras-tex.js";
 import { budget } from "./helpers-bench.js";
 
@@ -96,4 +96,15 @@ test("buildKatexSvg: 2,000 runs build fast", () => {
     best = Math.min(best, performance.now() - t0);
   }
   assert.ok(best < budget(50), `took ${best} ms`);
+});
+
+test("parseColor and cssColor: hex, rgb(a) and transparent; anything else passes through", () => {
+  assert.deepEqual(parseColor("#fff"), { r: 1, g: 1, b: 1, a: 1 });
+  assert.equal(parseColor("transparent").a, 0);
+  assert.equal(parseColor("red"), null);
+  assert.equal(cssColor("rgb(30, 30, 30)"), "#1e1e1e");
+  assert.equal(cssColor("#ABC"), "#aabbcc");
+  assert.equal(cssColor("rgba(0, 0, 0, 0.5)"), "rgba(0, 0, 0, 0.5)");
+  assert.equal(cssColor("rgba(0, 0, 0, 0)"), "transparent");
+  assert.equal(cssColor("currentcolor"), "currentcolor");
 });

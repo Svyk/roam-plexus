@@ -697,16 +697,15 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         return { id: el.id, fileId, width: box.width, height: box.height };
       },
       // A LaTeX formula as an image, the same element "LaTeX formula" inserts (it keeps its TeX, so "Edit LaTeX formula" opens
-      // it). Drawn by Roam's KaTeX, or Plexus Extras when chosen and allowed, in the ink of the drawing's theme; rejects
-      // with DEPENDENCY_UNAVAILABLE when neither can run and asks nothing.
+      // it). Drawn by Roam's KaTeX, or Plexus Extras when chosen and allowed; rejects with DEPENDENCY_UNAVAILABLE when
+      // neither can run and asks nothing.
       async addLatex(tex, options) {
         guard();
         if (options !== undefined && options !== null && !isPlain(options)) throw new Error("options must be an object");
         const o = options ?? {};
         if ((o.x === undefined) !== (o.y === undefined)) throw new Error("x and y go together");
         const at = o.x === undefined ? null : checkAt({ x: o.x, y: o.y });
-        const theme = app.state?.theme === "dark" ? "dark" : "light";
-        const out = await latexToSvg(latexWin(), tex, o, { roam: roamTexOf(latexWin()), theme });
+        const out = await latexToSvg(latexWin(), tex, o, { roam: roamTexOf(latexWin()) });
         guard();
         const dataURL = svgDataURLFromText(out.svg);
         const fileId = `plxtex${makeId()}`;
@@ -718,7 +717,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         }
         if (typeof app.addFiles !== "function") throw new Error("This editor cannot take image files");
         app.addFiles([{ id: fileId, dataURL, mimeType: "image/svg+xml", created: Date.now() }]);
-        const el = texImageElement({ id: `plxtex${makeId()}`, fileId, center: centreOf(at), size: { width: out.width, height: out.height }, form: out.form, url: remote, renderer: out.renderer, theme });
+        const el = texImageElement({ id: `plxtex${makeId()}`, fileId, center: centreOf(at), size: { width: out.width, height: out.height }, form: out.form, url: remote, renderer: out.renderer });
         if (!el) throw new Error("Could not draw that formula");
         commitNew(app, uid, [el], "LaTeX formula");
         return { id: el.id };

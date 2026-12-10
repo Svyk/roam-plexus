@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { KATEX_CSS, clearFontCache, colorMapper, createRoamTex, fontUrlFor, roamTexOf, traceKatex } from "../src/host/roam-katex.js";
+import { KATEX_CSS, clearFontCache, createRoamTex, fontUrlFor, roamTexOf, traceKatex } from "../src/host/roam-katex.js";
 import { svgSize } from "../src/model/extras-tex.js";
 
 // A tiny laid-out DOM: every element carries its own box and computed style; text nodes carry a box and a baseline.
@@ -147,15 +147,12 @@ test("tex2svg: Roam's KaTeX output becomes one plain SVG with text, rules, clipp
   assert.equal(w.log.fetched.length, 2, "fonts are fetched once per session");
 });
 
-test("tex2svg: dark theme puts every colour through the canvas filter; ink sets the base colour", async () => {
+test("tex2svg: always the light-theme colours, as drawn; a theme option changes nothing", async () => {
   const w = fakeWorld();
-  const dark = await w.tex.tex2svg("x", { color: "#1e1e1e", theme: "dark" });
-  assert.match(dark, /fill="#d3d3d3" xml:space="preserve">x</);
-  assert.match(dark, /fill="#ff9090" xml:space="preserve">c</);
-  assert.doesNotMatch(dark, /#1e1e1e/);
-  const ink = await w.tex.tex2svg("x", { color: "#1e1e1e", theme: "dark", ink: "#e9ecef" });
-  assert.match(ink, /fill="#e9ecef" xml:space="preserve">x</);
-  assert.match(ink, /fill="#ff9090" xml:space="preserve">c</);
+  const svg = await w.tex.tex2svg("x", { color: "#1e1e1e", theme: "dark", ink: "#e9ecef" });
+  assert.match(svg, /fill="#1e1e1e" xml:space="preserve">x</);
+  assert.match(svg, /fill="#ff0000" xml:space="preserve">c</);
+  assert.doesNotMatch(svg, /#d3d3d3|#e9ecef|#ff9090/);
 });
 
 test("tex2svg: a KaTeX error is TEX_ERROR with KaTeX's message, and the box is still removed", async () => {
@@ -185,15 +182,6 @@ test("tex2svg: renders run one at a time; a preamble string goes in front", asyn
   assert.equal(all.length, 3);
   assert.deepEqual(w.log.boxesAtRender, [1, 1, 1], "never two measuring boxes at once");
   assert.equal(w.log.strings[1], "$$\\def\\R{x} \\displaystyle b$$");
-});
-
-test("colorMapper: base colour to ink, the rest through the theme", () => {
-  const light = colorMapper({ color: "#1e1e1e" });
-  assert.equal(light("rgb(30, 30, 30)"), "#1e1e1e");
-  assert.equal(light("odd"), "odd");
-  const dark = colorMapper({ color: "#1e1e1e", theme: "dark", ink: "#e9ecef" });
-  assert.equal(dark("rgb(30, 30, 30)"), "#e9ecef");
-  assert.equal(dark("rgb(255, 0, 0)"), "#ff9090");
 });
 
 test("traceKatex skips hidden spans and blank text; fontUrlFor reads the stylesheet's own rules", () => {

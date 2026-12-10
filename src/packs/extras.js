@@ -1,19 +1,15 @@
 // LaTeX formulas (EXT-01, EXT-02, EXT-12, EXT-15; CMD-076/077). Formulas draw through Roam's own KaTeX by default, so
 // they need nothing but Roam; the "Formula renderer" setting can pick Plexus Extras (MathJax with the preamble page)
-// when it is installed. A formula image keeps its TeX and user colour, and is drawn in the ink of the drawing's theme;
-// when the theme flips, every formula is swapped for its picture in the new theme's ink (host/tex-pictures.js).
-// Pure logic lives in model/extras-compat.js, model/extras-tex.js, model/tex-engine.js and model/tex-ink.js.
+// when it is installed. A formula image keeps its TeX and colour, and records which renderer drew it.
+// Pure logic lives in model/extras-compat.js, model/extras-tex.js and model/tex-engine.js.
 import { bump, replaceById } from "../model/elements.js";
 import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, preambleInfo, texGate } from "../model/extras-compat.js";
-import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, texColor, texImageElement, texOf, texPictureKey } from "../model/extras-tex.js";
+import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
+import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
 import { extrasRenderer, setTexChoiceSource, texChoiceOf, texEngine } from "../model/tex-engine.js";
-import { inkFor, themeOf } from "../model/tex-ink.js";
 import { roamTexOf } from "../host/roam-katex.js";
-import { watchEditorTheme } from "../host/editor-theme.js";
-import { createTexThemeSync, rememberPicture, stageSvg } from "../host/tex-pictures.js";
 import { openExtrasNeededDialog, openTexDialog } from "../view/extras-dialogs.js";
-import { fetchFileIn } from "./mask.js";
 
 export const id = "extras";
 export const group = "Text";
@@ -74,39 +70,48 @@ export function commands(env, deps = {}) {
     return String(error?.message || error || "Could not draw that formula");
   };
 
-  const draw = async (engine, form, theme) => {
+  const draw = async (engine, form) => {
     try {
-      return await engine.render(form.tex, { display: form.display, color: form.color, fontSize: form.fontSize, theme });
+      return await engine.render(form.tex, { display: form.display, color: form.color, fontSize: form.fontSize });
     } catch (error) {
       throw new Error(errorText(error));
     }
   };
 
   // Rendered SVG to a staged file (uploaded to Roam when it can be). Throws an Error with a short message.
-  const prepare = async (editor, engine, form, theme) => {
-    const got = await draw(engine, form, theme);
-    const staged = await stageSvg(env, editor, got.svg, { win: win() });
-    const file = { ...staged, renderer: got.renderer };
-    rememberPicture(editor.app, texPictureKey(form, inkFor(form.color, theme), got.renderer), file);
-    return file;
+  const prepare = async (editor, engine, form) => {
+    const { svg, renderer } = await draw(engine, form);
+    const size = svgSize(svg);
+    if (!size) throw new Error("Could not draw that formula");
+    const dataURL = svgDataURLFromText(svg);
+    const fileId = env.newId();
+    let url = null;
+    const send = env.api?.file?.upload;
+    const decoded = typeof send === "function" ? dataURLToBytes(dataURL) : null;
+    const FileCtor = win()?.File ?? globalThis.File;
+    if (decoded && typeof FileCtor === "function") {
+      try { url = parseUploadResult(await send.call(env.api.file, { file: new FileCtor([decoded.bytes], "formula.svg", { type: "image/svg+xml" }), toast: { hide: true } }))?.url ?? null; } catch (error) { console.warn("[plexus] formula upload failed", error); }
+    }
+    if (!env.addFiles(editor, [{ id: fileId, dataURL, mimeType: "image/svg+xml", created: Date.now() }])) throw new Error("Could not add the formula image");
+    return { fileId, size, url, renderer };
   };
 
-  const insertFormula = async (editor, engine, form, theme) => {
-    const file = await prepare(editor, engine, form, theme);
-    const el = texImageElement({ id: env.newId(), fileId: file.fileId, center: env.center(editor.app), size: file.size, form, url: file.url, renderer: file.renderer, theme });
+  const insertFormula = async (editor, engine, form) => {
+    const file = await prepare(editor, engine, form);
+    const el = texImageElement({ id: env.newId(), fileId: file.fileId, center: env.center(editor.app), size: file.size, form, url: file.url, renderer: file.renderer });
     if (!el) throw new Error("Could not draw that formula");
     if (!env.insert(editor, "LaTeX formula", [el])) throw new Error("Could not change the drawing");
     return el.id;
   };
 
-  const editFormula = async (editor, engine, target, form, theme) => {
-    const file = await prepare(editor, engine, form, theme);
+  const editFormula = async (editor, engine, target, form) => {
+    const file = await prepare(editor, engine, form);
     let done = false;
     const ok = env.apply(editor, "Edit LaTeX formula", (current) => {
       const changed = new Map();
       for (const el of current) {
         if (el.id !== target.id || el.isDeleted || el.locked) continue;
-        const patch = editTexPatch(el, { fileId: file.fileId, size: file.size, form, url: file.url, renderer: file.renderer, theme });
+        const patch = editTexPatch(el, { fileId: file.fileId, size: file.size, form, url: file.url, renderer: file.renderer });
         if (patch) { changed.set(el.id, bump(el, patch)); done = true; }
       }
       return replaceById(current, changed);
@@ -173,7 +178,6 @@ export function commands(env, deps = {}) {
         return scripted ? { ok: false, code: "BAD_INPUT" } : undefined;
       }
     }
-    const theme = themeOf(editor.app?.state?.theme);
     const stored = target ? texOf(target) : null;
     const remembered = last.get("form") ?? {};
     const values = stored
@@ -194,8 +198,8 @@ export function commands(env, deps = {}) {
       const form = readTexForm(answer);
       if (form.error) return { ok: false, code: "BAD_INPUT", error: form.error };
       try {
-        if (mode === "edit") { await editFormula(editor, engine, target, form, theme); return { ok: true, id: target.id }; }
-        return { ok: true, id: await insertFormula(editor, engine, form, theme) };
+        if (mode === "edit") { await editFormula(editor, engine, target, form); return { ok: true, id: target.id }; }
+        return { ok: true, id: await insertFormula(editor, engine, form) };
       } catch (error) {
         return { ok: false, code: "BAD_INPUT", error: String(error?.message || error) };
       }
@@ -207,7 +211,7 @@ export function commands(env, deps = {}) {
     const preview = ask ? null : async (v) => {
       const form = readTexForm(v);
       if (form.error) throw new Error(form.error);
-      return (await draw(engine, form, theme)).svg;
+      return (await draw(engine, form)).svg;
     };
     let handle = null;
     handle = track(openTex({
@@ -231,9 +235,8 @@ export function commands(env, deps = {}) {
         }
         // The same drawing must still be open: another one may have opened while the dialog was up.
         if (env.editor?.()?.app !== editor.app) throw new Error("Open a drawing full-screen first");
-        const now = themeOf(editor.app?.state?.theme);
-        if (mode === "edit") await editFormula(editor, engine, target, form, now);
-        else await insertFormula(editor, engine, form, now);
+        if (mode === "edit") await editFormula(editor, engine, target, form);
+        else await insertFormula(editor, engine, form);
         last.set("form", { display: form.display, fontSize: form.fontSize });
       },
     }));
@@ -271,20 +274,11 @@ export function commands(env, deps = {}) {
   ];
 }
 
-// No dialog outlives the drawing it was opened for, or the pack. Formulas follow the drawing's theme while it is open.
-export function setup(env, deps = {}) {
+// No dialog outlives the drawing it was opened for, or the pack. The script API follows the Formula renderer setting.
+export function setup(env) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
-  const roamTex = () => deps.roamTex ?? roamTexOf(env.win, env.api);
-  const themeSync = createTexThemeSync(env, {
-    engineFor: (prefer) => texEngine({ choice: choiceOf(env), roam: roamTex(), extras: extrasRenderer(env.win), prefer }),
-    fetchFile: deps.fetchFile ?? fetchFileIn(env),
-  });
-  const offTheme = watchEditorTheme(env, (ed, theme) => {
-    themeSync.sync(ed, theme).catch((error) => console.warn("[plexus] formulas theme follow failed", error));
-  });
   const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {});
   return () => {
-    offTheme();
     offClose();
     offChoice();
     closeDialogs();

@@ -36,7 +36,7 @@ export function latexExtras(win) {
   return win.PlexusExtras;
 }
 
-// The renderer a script, a markdown image or a theme redraw uses (never asks). roam: Roam's renderer object
+// The renderer a script or a markdown image uses (never asks). roam: Roam's renderer object
 // (host/roam-katex.js); choice: the Formula renderer setting; prefer: a formula's stored renderer.
 export function latexEngine(win, { roam = null, choice = texChoice(), prefer = null } = {}) {
   return texEngine({ choice, roam, extras: extrasRenderer(win), prefer });
@@ -65,12 +65,12 @@ export function latexForm(tex, opts) {
 }
 
 // { svg, width, height, form, renderer } for a formula, or a coded error: DEPENDENCY_UNAVAILABLE, or the renderer's own
-// TEX_ERROR, PREAMBLE_ERROR and RENDER_FAILED. deps: { roam, choice, theme } (theme: the canvas theme to draw for).
-export async function latexToSvg(win, tex, opts, { roam = null, choice = texChoice(), theme = "light" } = {}) {
+// TEX_ERROR, PREAMBLE_ERROR and RENDER_FAILED. deps: { roam, choice }.
+export async function latexToSvg(win, tex, opts, { roam = null, choice = texChoice() } = {}) {
   const form = latexForm(tex, opts);
   const engine = latexEngine(win, { roam, choice });
   if (!engine.available()) throw noRenderer(win);
-  const call = { display: form.display, color: form.color, fontSize: form.fontSize, theme };
+  const call = { display: form.display, color: form.color, fontSize: form.fontSize };
   if (opts && opts.preamble !== undefined) call.preamble = opts.preamble;
   let got;
   try {

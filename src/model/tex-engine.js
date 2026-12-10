@@ -1,9 +1,7 @@
 // Which renderer draws a formula: Roam's own KaTeX (host/roam-katex.js, the default) or Plexus Extras (MathJax with the
-// preamble page). A renderer is { id, available(), tex2svg(tex, { display, color, fontSize, theme, ink, preamble }) }.
-// color is the user's colour; theme "dark" puts every colour of the picture through the canvas filter (inkFor); ink, when
-// given, is the base colour as drawn. Pure apart from the renderers it is handed.
+// preamble page). A renderer is { id, available(), tex2svg(tex, { display, color, fontSize, preamble }) }.
+// Pure apart from the renderers it is handed.
 import { checkExtras, texGate } from "./extras-compat.js";
-import { inkFor } from "./tex-ink.js";
 
 export const TEX_CHOICES = Object.freeze(["roam", "extras"]);
 // Errors that come from the TeX itself: shown as they are, never retried with the other renderer.
@@ -24,7 +22,7 @@ export function texChoice() {
 }
 
 // Plexus Extras as a renderer. ask: true counts an Extras whose gate is "ask" (not yet allowed) as usable, because the
-// LaTeX dialog can allow it; background work (scripts, markdown images, theme redraws) never asks.
+// LaTeX dialog can allow it; background work (scripts, markdown images) never asks.
 export function extrasRenderer(win, { ask = false } = {}) {
   const state = () => {
     const check = checkExtras(win);
@@ -36,9 +34,8 @@ export function extrasRenderer(win, { ask = false } = {}) {
     id: "extras",
     available: () => state().ok,
     state,
-    // Extras paints with one colour; it gets the final ink.
-    tex2svg: (tex, { display, color, fontSize, theme, ink, preamble } = {}) => {
-      const call = { display, color: ink || inkFor(color, theme), fontSize };
+    tex2svg: (tex, { display, color, fontSize, preamble } = {}) => {
+      const call = { display, color, fontSize };
       if (preamble !== undefined) call.preamble = preamble;
       return win.PlexusExtras.tex2svg(tex, call);
     },

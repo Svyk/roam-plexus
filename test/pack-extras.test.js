@@ -359,7 +359,7 @@ test("latex-preamble is listed in the commands with a hint and no selection need
 
 const roamTex = ({ ok = true, error = null } = {}) => {
   const log = [];
-  return { id: "roam", log, available: () => ok, tex2svg: async (tex, opts) => { log.push({ tex, ...opts }); if (error) throw error; return SVG(opts.theme === "dark" ? "#d3d3d3" : opts.color); } };
+  return { id: "roam", log, available: () => ok, tex2svg: async (tex, opts) => { log.push({ tex, ...opts }); if (error) throw error; return SVG(opts.color); } };
 };
 const withRoam = (t, roam, choice) => {
   t.deps.roamTex = roam;
@@ -378,21 +378,21 @@ test("latex: works with nothing but Roam: no Extras dialog, preview and insert t
   assert.equal(await spec.preview({ tex: "\\ce{H2O}", display: true, fontSize: 20, color: "#2f9e44" }), SVG("#2f9e44"));
   await spec.onSubmit({ tex: "\\ce{H2O}", display: true, fontSize: 20, color: "#2f9e44" });
   const [el] = t.log.inserts[0].elements;
-  assert.deepEqual([el.customData.plexusTex.renderer, el.customData.plexusTex.theme, el.customData.plexusTex.color], ["roam", "light", "#2f9e44"]);
-  assert.deepEqual(roam.log.at(-1), { tex: "\\ce{H2O}", display: true, color: "#2f9e44", fontSize: 20, theme: "light" });
+  assert.deepEqual([el.customData.plexusTex.renderer, el.customData.plexusTex.color], ["roam", "#2f9e44"]);
+  assert.deepEqual(roam.log.at(-1), { tex: "\\ce{H2O}", display: true, color: "#2f9e44", fontSize: 20 });
 });
 
-test("latex: on a dark canvas the formula is drawn in dark ink and keeps the user's colour", async () => {
+test("latex: on a dark canvas the formula is still drawn in the light-theme colour", async () => {
   const roam = roamTex();
   const t = withRoam(fakeEnv({ extras: null }), roam);
   t.env.app.state.theme = "dark";
   await row(t, "latex").run({});
   await t.log.tex[0].onSubmit({ tex: "x", display: true, fontSize: 20, color: "#1e1e1e" });
   const [el] = t.log.inserts[0].elements;
-  assert.equal(el.customData.plexusTex.theme, "dark");
+  assert.equal(el.customData.plexusTex.theme, undefined);
   assert.equal(el.customData.plexusTex.color, "#1e1e1e");
-  assert.equal(roam.log.at(-1).theme, "dark");
-  assert.match(svgTextFromDataURL(t.log.added[0].dataURL), /#d3d3d3/);
+  assert.equal(roam.log.at(-1).theme, undefined);
+  assert.match(svgTextFromDataURL(t.log.added[0].dataURL), /#1e1e1e/);
 });
 
 test("latex: the Formula renderer setting picks Extras when it can run, else Roam", async () => {
@@ -450,12 +450,11 @@ test("latex: a scripted run with only Roam inserts; with neither renderer it is 
   assert.equal((await row(none, "latex").run({})).code, "DEPENDENCY_UNAVAILABLE");
 });
 
-test("latex-edit: the edit records the renderer and theme, and drops the other theme's stored picture", async () => {
-  const el = formula({ customData: { plexusTex: { tex: "x", display: true, fontSize: 20, color: "#123456", width: 60, height: 30, theme: "dark", urls: { light: "https://x/l.svg", dark: "https://x/d.svg" } } } });
+test("latex-edit: the edit records the renderer", async () => {
+  const el = formula({ customData: { plexusTex: { tex: "x", display: true, fontSize: 20, color: "#123456", width: 60, height: 30 } } });
   const t = withRoam(fakeEnv({ extras: null, scene: [el], selected: [el] }), roamTex());
-  t.env.app.state.theme = "dark";
   await row(t, "latex-edit").run({});
   await t.log.tex[0].onSubmit({ tex: "y", display: true, fontSize: 20, color: "#123456" });
   const out = t.log.writes[0].result.find((e) => e.id === "f1");
-  assert.deepEqual([out.customData.plexusTex.renderer, out.customData.plexusTex.theme, out.customData.plexusTex.urls], ["roam", "dark", undefined]);
+  assert.deepEqual([out.customData.plexusTex.renderer, out.customData.plexusTex.tex], ["roam", "y"]);
 });
