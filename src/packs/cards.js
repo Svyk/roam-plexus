@@ -2,7 +2,7 @@
 // These commands write to the graph, each one only on an explicit run and only blocks they create themselves.
 import { replaceById } from "../model/elements.js";
 import { embedLabel } from "../model/embeds.js";
-import { linkPatches, targetsOf } from "../model/link-tools.js";
+import { canCarry, linkPatches, targetsOf } from "../model/link-tools.js";
 import {
   NOTES_TITLE, TEXT_CAP, blockPlan, boundsOf, cardToPage, cleanTitle, cloneSelection, drawingCard, filesFor, firstNote,
   freeTexts, isBlockCard, noteRows, notesBlockOf, noteLabel, removeSelection, safeBlockString, textsToCards, withInnerArrows,
@@ -253,13 +253,13 @@ export function commands(env) {
   });
 
   return [
-    { id: "addNote", label: "Add note behind shape…", keywords: ["back", "flip", "child block", "notes"], when: { min: 1 }, hint: "Adds a block under Notes and links the shape to it", run: addNote },
+    { id: "addNote", label: "Add note behind shape…", keywords: ["back", "flip", "child block", "notes"], when: { min: 1, match: canCarry }, hint: "Adds a block under Notes and links the shape to it", run: addNote },
     { id: "openNote", label: "Open note behind shape", keywords: ["flip", "back", "sidebar", "image"], when: { min: 1 }, hint: "Opens the linked block in the sidebar", run: openNote(true) },
     { id: "openNoteMain", label: "Open note in main window", keywords: ["flip", "back", "navigate"], when: { min: 1 }, hint: "Opens the linked block in the main window", run: openNote(false) },
-    { id: "pickNote", label: "Pick note…", keywords: ["choose", "link", "notes"], when: { min: 1 }, hint: "Links the shape to a block under Notes", run: pickNote },
+    { id: "pickNote", label: "Pick note…", keywords: ["choose", "link", "notes"], when: { min: 1, match: canCarry }, hint: "Links the shape to a block under Notes", run: pickNote },
     { id: "noteToPage", label: "Move note to its own page…", keywords: ["page", "promote"], when: { min: 1 }, hint: "Moves the note block to a page; references keep working", run: noteToPage },
     { id: "textToBlock", label: "Text to block…", keywords: ["page", "convert", "text"], when: { min: 1, types: ["text"] }, hint: "Turns text into blocks and leaves a card in its place", run: textToBlock },
-    { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1 }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
+    { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
     { id: "selectionToDrawing", label: "Selection to new drawing…", keywords: ["move", "copy", "split", "deconstruct"], when: { min: 1 }, hint: "Creates a drawing below this one and sets the shapes aside", run: selectionToDrawing },
     { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged },
   ];

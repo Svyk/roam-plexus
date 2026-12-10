@@ -4,16 +4,16 @@
 import { bump, replaceById } from "../model/elements.js";
 import { embedCardLabel, parseEmbedRef } from "../model/embeds.js";
 import {
-  ROW_CAP, TREE_DEPTH, applyNarrow, detailsPatch, embedSource, embedsOf, fitEmbedView, flattenBlocks, isRoamCard,
+  ROW_CAP, TREE_DEPTH, applyNarrow, detailsPatch, embedSource, embedsOf, fitEmbedView, flattenBlocks, isEmbed, isRoamCard,
   isWebEmbed, narrowPatch, natural100, openableUrl, readTree, reloadPatch, rowLabel, treePattern, widenPatch, zoomOf,
 } from "../model/embed-tools.js";
 
 export const id = "embedtools";
 export const group = "Embeds";
 
-const WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"] };
+const WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"], match: isEmbed };
 const WHEN_WEB = { min: 1, types: ["embeddable", "iframe"] };
-const WHEN_CARD = { min: 1, types: ["rectangle"] };
+const WHEN_CARD = { min: 1, types: ["rectangle"], match: isEmbed };
 
 const lastAnswers = new Map();
 const WHOLE = "__whole";

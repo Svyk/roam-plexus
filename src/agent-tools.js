@@ -8,6 +8,7 @@ import { MAX_INPUT_BYTES, envelope, inputSize } from "./model/agent-envelope.js"
 import { DEFAULT_PADDING, DEFAULT_SCALE, MAX_EXPORT_IDS, MAX_PADDING, checkArea, fitScale, idsInArea } from "./model/agent-export.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { compassApi } from "./model/compass.js";
+import { publicWhen } from "./model/command-rank.js";
 import { plainText } from "./model/mindmap.js";
 import { liveElements } from "./model/scene.js";
 import { STARTERS, buildStarter, remapForInsert } from "./model/templates.js";
@@ -495,7 +496,7 @@ export function createAgentTools({
       });
       const slice = matches.slice(0, clamp(limit, 1, 500, 500)).map((c) => ({
         ...c,
-        ...(c?.when !== undefined ? { when: c.when } : {}),
+        ...(c?.when !== undefined ? { when: publicWhen(c.when) } : {}),
         ...(typeof c?.hint === "string" && c.hint ? { hint: c.hint } : {}),
       }));
       return { ok: true, commands: slice, count: slice.length, total: matches.length, truncated: matches.length > slice.length };

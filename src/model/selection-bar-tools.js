@@ -16,7 +16,7 @@ export const DEFAULT_ACTIONS = Object.freeze({
   frame: ["pack.frames.rename", "pack.frames.fit", "pack.linkcopy.copy-frame", "pack.options.thumb-set"],
   line: ["pack.connectors.elbow", "pack.connectors.curved", "pack.connectors.straight", "pack.arrows.reverse", "pack.connectors.cycleHeads"],
   shape: ["pack.connectors.nextStep", "pack.style.change-shape", "pack.cards.addNote", "pack.links.link-page"],
-  several: ["pack.spacing.space-evenly", "pack.spacing.same-size", "pack.connectors.connect", "pack.layout.auto"],
+  several: ["pack.align.left", "pack.align.top", "pack.spacing.space-evenly", "pack.connectors.connect", "pack.layout.auto"],
 });
 
 // Short button text for rows whose label does not shorten well on its own.

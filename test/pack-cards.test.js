@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { baseElement, makeEmbedAnchor } from "../src/model/embeds.js";
 import * as cards from "../src/packs/cards.js";
+import { isBlockCard } from "../src/model/card-tools.js";
+import { canCarry } from "../src/model/link-tools.js";
 
 const rect = (id, x = 0, y = 0, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 100, 50), ...extra });
 const text = (id, t, extra = {}) => ({ ...baseElement(id, "text", 0, 0, 80, 20), text: t, originalText: t, fontSize: 16, containerId: null, ...extra });
@@ -67,13 +69,13 @@ const hasCommand = (rows, id, when) => {
 
 test("every row has a short label, a hint and a when", () => {
   const { rows } = setup();
-  hasCommand(rows, "addNote", { min: 1 });
+  hasCommand(rows, "addNote", { min: 1, match: canCarry });
   hasCommand(rows, "openNote", { min: 1 });
   hasCommand(rows, "openNoteMain", { min: 1 });
-  hasCommand(rows, "pickNote", { min: 1 });
+  hasCommand(rows, "pickNote", { min: 1, match: canCarry });
   hasCommand(rows, "noteToPage", { min: 1 });
   hasCommand(rows, "textToBlock", { min: 1, types: ["text"] });
-  hasCommand(rows, "cardToPage", { min: 1 });
+  hasCommand(rows, "cardToPage", { min: 1, match: isBlockCard });
   hasCommand(rows, "selectionToDrawing", { min: 1 });
   hasCommand(rows, "placeStaged", "any");
   assert.equal(cards.id, "cards");

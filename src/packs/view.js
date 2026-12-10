@@ -68,6 +68,8 @@ export function commands(env) {
     {
       id: "selectByType",
       label: "Select by type…",
+      when: "any",
+      hint: "Pick one kind of shape and select every one",
       keywords: ["select all", "rectangles", "text", "arrows", "kind"],
       run: async () => {
         const ed = env.need();
@@ -89,6 +91,8 @@ export function commands(env) {
     {
       id: "selectSimilar",
       label: "Select similar",
+      when: { min: 1 },
+      hint: "Select every shape that matches the first one",
       keywords: ["same", "match", "type", "colour", "color"],
       run: () => {
         const ed = env.need();
@@ -98,6 +102,8 @@ export function commands(env) {
     {
       id: "selectSimilarOptions",
       label: "Select similar…",
+      when: { min: 1 },
+      hint: "Choose which properties must match, then select",
       keywords: ["same", "match", "properties", "stroke", "fill", "font"],
       run: async () => {
         const ed = env.need();
@@ -118,6 +124,8 @@ export function commands(env) {
     {
       id: "invertSelection",
       label: "Invert selection",
+      when: "any",
+      hint: "Select everything that is not selected now",
       keywords: ["opposite", "everything else", "reverse selection"],
       run: () => {
         const ed = env.need();
@@ -128,6 +136,8 @@ export function commands(env) {
     {
       id: "selectConnected",
       label: "Select connected",
+      when: { min: 1 },
+      hint: "Select every shape linked to this one by arrows",
       keywords: ["diagram", "flow", "linked shapes", "arrows"],
       run: () => {
         const ed = env.need();
@@ -140,6 +150,8 @@ export function commands(env) {
     {
       id: "selectFrameContents",
       label: "Select frame contents",
+      when: { types: ["frame", "magicframe"] },
+      hint: "Select everything inside the chosen frame",
       keywords: ["children", "inside frame"],
       run: () => {
         const ed = env.need();
@@ -152,6 +164,8 @@ export function commands(env) {
     {
       id: "selectAllText",
       label: "Select all text",
+      when: "any",
+      hint: "Select every text label in the drawing",
       keywords: ["labels", "words", "captions"],
       run: () => {
         const ed = env.need();
@@ -162,6 +176,8 @@ export function commands(env) {
     {
       id: "zoomTo",
       label: "Zoom to…",
+      when: "any",
+      hint: "Set the zoom to an exact percent",
       keywords: ["percent", "scale", "magnify"],
       run: async () => {
         const ed = env.need();
@@ -171,6 +187,8 @@ export function commands(env) {
     {
       id: "zoomMenu",
       label: "Zoom…",
+      when: "any",
+      hint: "Fit the drawing or selection, or pick a zoom level",
       keywords: ["fit", "100%", "reset zoom", "fit selection"],
       run: async () => {
         const ed = env.need();
@@ -192,6 +210,8 @@ export function commands(env) {
     {
       id: "gridSize",
       label: "Grid size…",
+      when: "any",
+      hint: "Set the grid spacing and show or hide it",
       keywords: ["grid", "snap", "spacing", "lines"],
       run: async () => {
         const ed = env.need();
@@ -215,6 +235,8 @@ export function commands(env) {
     {
       id: "useStyle",
       label: "Use style for new shapes",
+      when: { min: 1 },
+      hint: "New shapes start with the colours of this one",
       keywords: ["default style", "copy style", "current style"],
       run: () => {
         const ed = env.need();
@@ -229,6 +251,8 @@ export function commands(env) {
     {
       id: "lockView",
       label: "Lock view",
+      when: "any",
+      hint: "Remember the current zoom and position",
       keywords: ["remember view", "bookmark view", "save view"],
       run: () => {
         const ed = env.need();
@@ -241,6 +265,8 @@ export function commands(env) {
     {
       id: "backToLockedView",
       label: "Back to locked view",
+      when: "any",
+      hint: "Return to the zoom and position you remembered",
       keywords: ["return view", "restore view"],
       run: () => {
         const ed = env.need();

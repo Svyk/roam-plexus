@@ -382,7 +382,7 @@ test("the command list carries all 86 core labels and hotkeys, and captures the 
       "Sticky note", "Number stamp", "Stack", "Drawing gallery", "Frame list", "Export mermaid", "Import mermaid",
       "Nest drawing", "Inbox tray", "Transclude block", "Comment pin", "Region settings",
     ]);
-    assert.deepEqual(Object.fromEntries(commands.filter((c) => c.hotkey).map((c) => [c.label, c.hotkey])), {
+    assert.deepEqual(Object.fromEntries(commands.filter((c) => c.hotkey && !c.pack).map((c) => [c.label, c.hotkey])), {
       "Create region from selection": "Shift+Alt+R",
       "Create image region": "Shift+Alt+I",
       "Mind map": "Shift+Alt+M",
@@ -390,6 +390,11 @@ test("the command list carries all 86 core labels and hotkeys, and captures the 
       "New note card": "Shift+Alt+N",
       "Present open drawing": "Shift+Alt+P",
       "Toggle outline dock": "Shift+Alt+O",
+    });
+    assert.deepEqual(Object.fromEntries(commands.filter((c) => c.hotkey && c.pack).map((c) => [c.label, c.hotkey])), {
+      "Find on canvas": "Cmd/Ctrl+F",
+      "Wrap or unwrap selection": "W",
+      "Toggle text wrapping": "Alt+W",
     });
     await cleanup();
   } finally {

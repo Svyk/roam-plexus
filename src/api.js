@@ -16,6 +16,7 @@ import { STARTERS } from "./model/templates.js";
 import { plainText } from "./model/mindmap.js";
 import { METHODS, listMethods as listApiMethods, validateCall } from "./model/api-docs.js";
 import { defaultSelectionActions } from "./model/selection-actions.js";
+import { publicWhen } from "./model/command-rank.js";
 import {
   checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
   isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
@@ -1249,7 +1250,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       try { list = getCommands?.() ?? []; } catch { list = []; }
       return list.map((c) => {
         const row = c.interactive ? { id: c.id, label: c.label, group: c.group ?? "", interactive: true } : { id: c.id, label: c.label, group: c.group ?? "" };
-        if (c.when !== undefined) row.when = c.when;
+        if (c.when !== undefined) row.when = publicWhen(c.when);
         if (c.hint !== undefined) row.hint = c.hint;
         return row;
       });

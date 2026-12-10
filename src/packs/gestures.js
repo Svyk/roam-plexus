@@ -126,24 +126,36 @@ function toggleWrapping(env, ed) {
   return env.apply(ed, result.mode === "wrap" ? "Wrap text" : "Auto-size text", (current) => applyPlan(current, result.plan));
 }
 
+// Stores a setting for good when the host can. Returns true when it was saved; false keeps the session value.
+async function persistSetting(env, key, value) {
+  if (typeof env.setSetting !== "function") return false;
+  try { return (await env.setSetting(key, value)) !== false; } catch { return false; }
+}
+
 export function commands(env) {
   return [
     {
       id: "lasso",
       label: "Lasso select",
       keywords: ["select", "freehand", "draw around"],
+      when: "any",
+      hint: "Draw a loop around shapes to select them",
       run: () => runLasso(env, false),
     },
     {
       id: "lasso-repeat",
       label: "Lasso select (repeat)",
       keywords: ["select", "freehand", "keep"],
+      when: "any",
+      hint: "Keep drawing loops one after another",
       run: () => runLasso(env, true),
     },
     {
       id: "lasso-mode",
       label: "Lasso mode…",
       keywords: ["select", "contain", "touching", "overlap"],
+      when: "any",
+      hint: "Choose whether a loop picks touched or enclosed shapes",
       run: async () => {
         const picked = await env.pick({
           title: "Lasso picks",
@@ -158,6 +170,8 @@ export function commands(env) {
       id: "wheel-zoom",
       label: "Wheel zooms",
       keywords: ["mouse", "scroll", "pan", "zoom"],
+      when: "any",
+      hint: "Turn the plain mouse wheel into zoom, or back",
       run: () => toggleWheel(env),
     },
     {
@@ -214,8 +228,10 @@ export function commands(env) {
         const step = parseStep(values.step);
         if (step === null) { env.toast(`Zoom step is ${STEP_MIN} to ${STEP_MAX} percent`); return; }
         stepSession = step;
+        const saved = await persistSetting(env, "zoomStep", String(step));
+        if (saved) stepSession = null;
         dropCache();
-        env.toast(fromSettings !== null && fromSettings !== step ? `Zoom step stays ${fromSettings}% while the setting is set` : `Zoom step: ${step}%`);
+        env.toast(!saved && fromSettings !== null && fromSettings !== step ? `Zoom step stays ${fromSettings}% while the setting is set` : `Zoom step: ${step}%`);
       },
     },
     {
@@ -237,8 +253,11 @@ export function commands(env) {
         });
         if (!values) return;
         for (const k of ["find", "wrap", "autoresize"]) keySession[k] = !!values[k];
+        const chosen = { find: !!values.find, wrap: !!values.wrap, autoresize: !!values.autoresize };
+        const saved = await persistSetting(env, "gestureKeys", JSON.stringify(chosen));
+        if (saved) for (const k of Object.keys(keySession)) delete keySession[k];
         dropCache();
-        const held = Object.keys(fromSettings).filter((k) => fromSettings[k] !== keySession[k]);
+        const held = saved ? [] : Object.keys(fromSettings).filter((k) => fromSettings[k] !== keySession[k]);
         env.toast(held.length ? "Some keys stay as the setting has them" : "Gesture keys updated");
       },
     },

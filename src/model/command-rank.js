@@ -5,15 +5,45 @@ export const noSelection = () => ({ open: false, count: 0, byType: {} });
 export function selectionSummary(elements, selectedIds) {
   const ids = selectedIds instanceof Set ? selectedIds : new Set(Array.isArray(selectedIds) ? selectedIds : Object.keys(selectedIds ?? {}));
   const byType = {};
+  const selected = [];
   let count = 0;
   if (ids.size) {
     for (const el of elements ?? []) {
       if (!el || el.isDeleted || !ids.has(el.id)) continue;
       count++;
+      selected.push(el);
       byType[el.type] = (byType[el.type] ?? 0) + 1;
     }
   }
-  return { open: true, count, byType };
+  return { open: true, count, byType, selected };
+}
+
+// A `when` that is safe to copy, clone or send: the `match` function is dropped.
+export function publicWhen(when) {
+  if (!when || typeof when !== "object" || Array.isArray(when) || !("match" in when)) return when;
+  const { match: _match, ...rest } = when;
+  return rest;
+}
+
+// How many selected elements a row's `when` counts: by type, then by its optional `match` function.
+// Without `match`, or without the selected elements themselves, the type count stands.
+function matchingCount(when, sel) {
+  const total = sel.count ?? 0;
+  const types = Array.isArray(when.types) && when.types.length ? when.types : null;
+  if (typeof when.match === "function" && Array.isArray(sel.selected)) {
+    let n = 0;
+    for (const el of sel.selected) {
+      if (types && !types.includes(el.type)) continue;
+      let ok = false;
+      try { ok = !!when.match(el); } catch { ok = false; }
+      if (ok) n++;
+    }
+    return n;
+  }
+  if (!types) return total;
+  let n = 0;
+  for (const t of types) n += sel.byType?.[t] ?? 0;
+  return n;
 }
 
 export function applies(when, sel) {
@@ -22,12 +52,7 @@ export function applies(when, sel) {
   if (typeof when !== "object") return "unknown";
   if (!sel?.open) return "no";
   const total = sel.count ?? 0;
-  const types = Array.isArray(when.types) && when.types.length ? when.types : null;
-  let matching = total;
-  if (types) {
-    matching = 0;
-    for (const t of types) matching += sel.byType?.[t] ?? 0;
-  }
+  const matching = matchingCount(when, sel);
   const min = when.min ?? 1;
   const max = when.max ?? Infinity;
   return matching >= min && total <= max ? "yes" : "no";
@@ -45,11 +70,7 @@ export function whyNot(when, sel) {
   if (!sel?.open) return "open a drawing";
   if (!when || typeof when !== "object") return "";
   const types = Array.isArray(when.types) && when.types.length ? when.types : null;
-  let matching = sel.count ?? 0;
-  if (types) {
-    matching = 0;
-    for (const t of types) matching += sel.byType?.[t] ?? 0;
-  }
+  const matching = matchingCount(when, sel);
   const min = when.min ?? 1;
   let text;
   if (matching < min) {
@@ -160,19 +181,31 @@ export function search(prepared, query, { sel, recentIds } = {}) {
   return { rows: near.slice(0, 12).map((n) => n.row), fallback: near.length > 0 };
 }
 
-// How narrowly a row's `when` fits this selection: a matching type list, then "two or more", then "one or more".
-function specificity(when, sel) {
+// How well a row's `when` fits this selection. Rows that need two or more and cover the whole selection come first,
+// then rows that need two or more, then rows that cover the whole selection, then rows that fit only part of it.
+function fitScore(when, sel) {
   if (!when || typeof when !== "object") return 0;
-  let score = Array.isArray(when.types) && when.types.length ? 3 : (when.min ?? 1) >= 2 ? 2 : 1;
-  if (when.max !== undefined && when.max === sel.count) score += 0.5;
+  const total = sel.count ?? 0;
+  const matching = matchingCount(when, sel);
+  const cover = total ? matching / total : 0;
+  const min = when.min ?? 1;
+  const typed = (Array.isArray(when.types) && when.types.length > 0) || typeof when.match === "function";
+  let score;
+  if (total >= 2) {
+    if (min >= 2) score = !typed ? 4 : cover >= 1 ? 5 : 2 + cover;
+    else score = !typed ? 1 : cover >= 1 ? 3 : 0.5 + 0.4 * cover;
+  } else score = typed ? 3 : 1;
+  if (when.max !== undefined && when.max === total) score += 0.5;
   return score;
 }
 
 const SELECTION_CAP = 8;
+const SELECTION_RECENT_CAP = 3;
+const PERFECT_FIT = 5;
 const PINNED_CAP = 12;
 const RECENT_CAP = 6;
 
-export function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = [] } = {}) {
+export function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = [], leadIds = [] } = {}) {
   const byId = new Map();
   for (const row of prepared) if (row.cmd.id !== undefined && !byId.has(row.cmd.id)) byId.set(row.cmd.id, row);
   const used = new Set();
@@ -186,13 +219,21 @@ export function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupO
   if (sel?.count > 0) {
     const yes = prepared.filter((r) => applies(r.cmd.when, sel) === "yes");
     const yesSet = new Set(yes);
-    const recentYes = [...new Set(recentRows.filter((r) => yesSet.has(r)))];
+    const recentYes = [...new Set(recentRows.filter((r) => yesSet.has(r)))].slice(0, SELECTION_RECENT_CAP);
     const seen = new Set(recentYes);
-    const rest = yes.filter((r) => !seen.has(r))
-      .map((r) => ({ r, score: specificity(r.cmd.when, sel) }))
-      .sort((x, y) => y.score - x.score || x.r.idx - y.r.idx)
-      .map((x) => x.r);
-    const ordered = [...recentYes, ...rest];
+    const scored = yes.filter((r) => !seen.has(r))
+      .map((r) => ({ r, score: fitScore(r.cmd.when, sel) }))
+      .sort((x, y) => y.score - x.score || x.r.idx - y.r.idx);
+    // A row made for exactly this selection (two or more, all of them its type) outranks the generic lead rows.
+    const exact = scored.filter((x) => x.score >= PERFECT_FIT).map((x) => x.r);
+    for (const r of exact) seen.add(r);
+    const lead = [];
+    for (const id of leadIds ?? []) {
+      const row = byId.get(id);
+      if (row && yesSet.has(row) && !seen.has(row)) { seen.add(row); lead.push(row); }
+    }
+    const rest = scored.filter((x) => !seen.has(x.r)).map((x) => x.r);
+    const ordered = [...recentYes, ...exact, ...lead, ...rest];
     take("For this selection", ordered.slice(0, SELECTION_CAP));
   }
   const pinned = [];
@@ -216,7 +257,7 @@ export function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupO
   return out;
 }
 
-const MAC_KEYS = { ctrl: "⌃", control: "⌃", alt: "⌥", option: "⌥", opt: "⌥", shift: "⇧", cmd: "⌘", command: "⌘", meta: "⌘" };
+const MAC_KEYS = { ctrl: "⌃", control: "⌃", alt: "⌥", option: "⌥", opt: "⌥", shift: "⇧", cmd: "⌘", command: "⌘", meta: "⌘", "cmd/ctrl": "⌘" };
 const MAC_ORDER = ["⌃", "⌥", "⇧", "⌘"];
 
 export function formatHotkey(text, mac) {

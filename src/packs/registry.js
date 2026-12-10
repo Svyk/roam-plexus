@@ -11,9 +11,16 @@ function cleanWhen(when) {
     } else if (key === "min" || key === "max") {
       if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
       out[key] = value;
+    } else if (key === "match") {
+      if (typeof value === "function") out.match = value;
     }
   }
   return out;
+}
+
+function cleanText(value, max) {
+  if (typeof value !== "string") return undefined;
+  return value.trim().slice(0, max).trim() || undefined;
 }
 
 function cleanHint(hint) {
@@ -53,6 +60,12 @@ export function packCommands(env, { warn = console.warn, taken = [], packs = PAC
       const hint = cleanHint(row.hint);
       if (when !== undefined) entry.when = when;
       if (hint !== undefined) entry.hint = hint;
+      const short = cleanText(row.short, 14);
+      const icon = cleanText(row.icon, 32);
+      const hotkey = cleanText(row.hotkey, 24);
+      if (short !== undefined) entry.short = short;
+      if (icon !== undefined) entry.icon = icon;
+      if (hotkey !== undefined) entry.hotkey = hotkey;
       if (row.interactive === true) entry.interactive = true;
       out.push(entry);
     }

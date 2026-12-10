@@ -12,11 +12,13 @@ const labels = (rows) => rows.map((r) => r.cmd.label);
 
 test("selectionSummary counts selected live elements by type", () => {
   const elements = [el("a", "text"), el("b", "text"), el("c", "rectangle"), el("d", "text", { isDeleted: true }), el("e", "arrow")];
-  assert.deepEqual(selectionSummary(elements, ["a", "b", "c", "d"]), { open: true, count: 3, byType: { text: 2, rectangle: 1 } });
-  assert.deepEqual(selectionSummary(elements, new Set(["e"])), { open: true, count: 1, byType: { arrow: 1 } });
-  assert.deepEqual(selectionSummary(elements, { a: true }), { open: true, count: 1, byType: { text: 1 } });
-  assert.deepEqual(selectionSummary([], []), { open: true, count: 0, byType: {} });
-  assert.deepEqual(selectionSummary(undefined, undefined), { open: true, count: 0, byType: {} });
+  const counts = ({ selected: _selected, ...rest }) => rest;
+  assert.deepEqual(counts(selectionSummary(elements, ["a", "b", "c", "d"])), { open: true, count: 3, byType: { text: 2, rectangle: 1 } });
+  assert.deepEqual(selectionSummary(elements, ["a", "b", "c", "d"]).selected.map((e) => e.id), ["a", "b", "c"]);
+  assert.deepEqual(counts(selectionSummary(elements, new Set(["e"]))), { open: true, count: 1, byType: { arrow: 1 } });
+  assert.deepEqual(counts(selectionSummary(elements, { a: true })), { open: true, count: 1, byType: { text: 1 } });
+  assert.deepEqual(counts(selectionSummary([], [])), { open: true, count: 0, byType: {} });
+  assert.deepEqual(counts(selectionSummary(undefined, undefined)), { open: true, count: 0, byType: {} });
   assert.deepEqual(noSelection(), { open: false, count: 0, byType: {} });
 });
 

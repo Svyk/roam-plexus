@@ -2,7 +2,7 @@
 import { replaceById } from "../model/elements.js";
 import { relationField, storeRelation } from "../host/link-relation.js";
 import {
-  canCarry, carriersByLink, firstReference, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
+  canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
   readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
 } from "../model/link-tools.js";
 
@@ -168,7 +168,7 @@ export function commands(env) {
       id: "link-page",
       label: "Link shapes to page…",
       keywords: ["roam", "reference", "attach", "page link"],
-      when: { min: 1 },
+      when: { min: 1, match: canCarry },
       hint: "Links the selected shapes to a page",
       run: setLink({
         relation: true,
@@ -182,7 +182,7 @@ export function commands(env) {
       id: "link-block",
       label: "Link shapes to block…",
       keywords: ["roam", "reference", "attach", "uid", "block ref"],
-      when: { min: 1 },
+      when: { min: 1, match: canCarry },
       hint: "Links the selected shapes to a block",
       run: setLink({
         key: "ref", title: "Link shapes to block", field: "Block reference",
@@ -200,7 +200,7 @@ export function commands(env) {
       id: "link-url",
       label: "Link shapes to URL…",
       keywords: ["web", "http", "address", "attach", "website"],
-      when: { min: 1 },
+      when: { min: 1, match: canCarry },
       hint: "Links the selected shapes to a web address",
       run: setLink({
         key: "url", title: "Link shapes to URL", field: "Web address",
@@ -216,7 +216,7 @@ export function commands(env) {
       id: "unlink",
       label: "Remove links",
       keywords: ["clear", "detach", "delete link", "unlink"],
-      when: { min: 1 },
+      when: { min: 1, match: hasLink },
       hint: "Takes the link off the selected shapes",
       run: () => {
         const ed = env.need();
@@ -227,15 +227,15 @@ export function commands(env) {
           (n) => `Removed ${plural(n, "link", "links")}`);
       },
     },
-    { id: "open", label: "Open link", keywords: ["follow", "go to", "navigate", "visit"], when: { min: 1 }, hint: "Opens the link on the selected shape", run: openTarget(false) },
-    { id: "open-sidebar", label: "Open link in sidebar", keywords: ["right sidebar", "side", "follow", "pane"], when: { min: 1 }, hint: "Opens the link in the right sidebar", run: openTarget(true) },
+    { id: "open", label: "Open link", keywords: ["follow", "go to", "navigate", "visit"], when: { min: 1, match: hasLink }, hint: "Opens the link on the selected shape", run: openTarget(false) },
+    { id: "open-sidebar", label: "Open link in sidebar", keywords: ["right sidebar", "side", "follow", "pane"], when: { min: 1, match: hasLink }, hint: "Opens the link in the right sidebar", run: openTarget(true) },
     { id: "select-linked", label: "Select shapes with links", keywords: ["find", "linked", "has link"], when: "any", hint: "Selects every shape that has a link", run: selectBy(true) },
     { id: "select-unlinked", label: "Select shapes without links", keywords: ["find", "unlinked", "no link", "missing"], when: "any", hint: "Selects every shape that has no link", run: selectBy(false) },
     {
       id: "copy",
       label: "Copy links",
       keywords: ["clipboard", "references", "export", "lines"],
-      when: { min: 1 },
+      when: { min: 1, match: hasLink },
       hint: "Copies the links of the selected shapes",
       run: async () => {
         const ed = env.need();

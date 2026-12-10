@@ -76,6 +76,7 @@ import { isHostDark, motionOk, resetThemeMemo } from "./host/theme.js";
 import { LOCK_ACTION_NAMES, applyCanvasPrefs, captureView, copyText, diagnosticsText, restoreAutomaticView, runNamedAction, shouldReapplyTheme, syncGeneration } from "./host/canvas-prefs.js";
 import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "./model/label.js";
 import { commandsWithCompass, compassApi, compassTarget } from "./model/compass.js";
+import { selectionSummary } from "./model/command-rank.js";
 
 let activeLifecycle = null;
 
@@ -1919,15 +1920,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         const app = native.activeEditor(doc)?.app;
         let selection = { open: false, count: 0, byType: {} };
         if (app) {
-          const ids = new Set(native.selectedElementIds(app));
-          const byType = {};
-          let count = 0;
-          for (const el of app.getSceneElementsIncludingDeleted?.() ?? []) {
-            if (!el || el.isDeleted || !ids.has(el.id)) continue;
-            count++;
-            byType[el.type] = (byType[el.type] ?? 0) + 1;
-          }
-          selection = { open: true, count, byType };
+          selection = selectionSummary(app.getSceneElementsIncludingDeleted?.() ?? [], new Set(native.selectedElementIds(app)));
         }
         let pinned = parsePins(getSettings().toolbarPins);
         if (!pinned.length) pinned = parsePins(extensionAPI.settings.get("toolbarPins"));

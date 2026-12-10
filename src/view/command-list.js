@@ -1,6 +1,7 @@
 import {
   applies, formatHotkey, hitRanges, noSelection, prepare, queryTokens, search, sections as buildSections, whyNot,
 } from "../model/command-rank.js";
+import { DEFAULT_ACTIONS, kindOf } from "../model/selection-bar-tools.js";
 
 const MIN_Z = 100003;
 const WINDOW = 60;
@@ -156,6 +157,7 @@ export function openCommandList({
     } else if (useSections || grouped) {
       const list = buildSections(prepared, {
         sel: useSections ? sel : undefined, pinnedIds: useSections ? pins : [], recentIds: useSections ? recentList : [], groupOrder,
+        leadIds: useSections ? (DEFAULT_ACTIONS[kindOf(sel)] ?? []) : [],
       });
       for (const s of list) {
         entries.push({ header: true, title: s.title, count: s.rows.length, node: null });

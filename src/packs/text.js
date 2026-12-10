@@ -3,7 +3,7 @@ import {
   linesToStickyGrid, parseWidth, repeatTexts, repeatUnits, splitTextLines, textAlongLine, textOnArc, textOutline, textsToSticky,
   unwrapBoxes, wrapInBoxes, MAX_LETTERS,
 } from "../model/text-tools.js";
-import { isLinear } from "../model/elements.js";
+import { isContainer, isLinear } from "../model/elements.js";
 
 export const id = "text";
 export const group = "Text";
@@ -280,7 +280,7 @@ export function commands(env) {
       id: "unwrap-boxes",
       label: "Unwrap boxes",
       keywords: ["container", "release", "free text", "label"],
-      when: { min: 1, types: ["rectangle", "diamond", "ellipse"] },
+      when: { min: 1, types: ["rectangle", "diamond", "ellipse"], match: (el) => isContainer(el) && Array.isArray(el.boundElements) && el.boundElements.some((b) => b?.type === "text") },
       hint: "Frees the label text from its box",
       run: () => {
         const editor = env.need();
