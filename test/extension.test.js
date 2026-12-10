@@ -392,6 +392,7 @@ test("the command list carries all 86 core labels and hotkeys, and captures the 
       "Toggle outline dock": "Shift+Alt+O",
     });
     assert.deepEqual(Object.fromEntries(commands.filter((c) => c.hotkey && c.pack).map((c) => [c.label, c.hotkey])), {
+      "Browse…": "Shift+Alt+B",
       "Find on canvas": "Cmd/Ctrl+F",
       "Wrap or unwrap selection": "W",
       "Toggle text wrapping": "Alt+W",
