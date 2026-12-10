@@ -2143,6 +2143,8 @@ body.bt-theme-dark .excalidraw .reset-zoom-button {
   font: inherit;
 }
 .plexus-form-input[type="checkbox"] { padding: 0; }
+/* A select box draws its text on one normal-height line, so 6 px of padding cuts the descenders off. */
+select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
 .plexus-form-hint { font-size: 12px; opacity: 0.65; }
 .plexus-form-error { min-height: 1.4em; color: #c92a2a; }
 .plexus-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
