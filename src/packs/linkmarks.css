@@ -1,0 +1,57 @@
+/* Link marks: a small button per linked shape, outside its top-left corner. Colours come from the --plexus variables. */
+.plexus-portal.plexus-linkmarks {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--plexus-bg, #fff) 88%, transparent);
+  color: var(--plexus-accent, #1971c2);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.85;
+  transition: opacity 120ms;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark:hover,
+.plexus-portal.plexus-linkmarks .plexus-linkmark:focus-visible {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
+  background: color-mix(in srgb, var(--plexus-bg, #252a31) 88%, transparent);
+  color: var(--plexus-accent, #74c0fc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-linkmarks .plexus-linkmark { transition: none; }
+}
