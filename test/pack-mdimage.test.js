@@ -102,7 +102,7 @@ test("pack shape: ids, labels, when and hints", () => {
   const rows = md.commands(fakeEnv().env);
   assert.equal(md.id, "mdimage");
   assert.equal(md.group, "Embeds");
-  assert.deepEqual(rows.map((r) => r.label), ["Markdown image from block…", "Edit markdown image…", "Refresh markdown images", "Markdown image to text"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Markdown image from block…", "Edit markdown image…", "Refresh markdown images", "Markdown image to text", "Markdown image to live embed", "Live embed to markdown image"]);
   for (const r of rows) {
     assert.ok(r.label.length <= 30 && r.when && r.hint && r.hint.length <= 60);
   }
@@ -203,10 +203,10 @@ test("insert: scripted answers need no UI; bad width, unknown block and file fai
   assert.deepEqual([cancelled.writes, cancelled.toasts], [[], []]);
 });
 
-test("edit: writes the block, re-renders, keeps id and top-left, selects the image", async () => {
+test("edit (scripted): writes the block, re-renders, keeps id and top-left, selects the image", async () => {
   const blocks = BLOCKS();
   const el = mdEl("m1", "blk000001");
-  const f = fakeEnv({ blocks, live: [el], forms: [{ text: "New **text**", width: 500, style: "card" }] });
+  const f = fakeEnv({ blocks, live: [el], scripted: true, forms: [{ text: "New **text**", width: 500, style: "card" }] });
   await row(f.env, "edit").run({});
   assert.equal(f.env.lastForm.fields[0].type, "textarea");
   assert.equal(f.env.lastForm.fields[0].value, "Hello **world** ((ref000001))");
@@ -219,11 +219,7 @@ test("edit: writes the block, re-renders, keeps id and top-left, selects the ima
   assert.equal(out.customData.plexusMd.style, "card");
   assert.deepEqual(f.writes[0].opts.select, ["m1"]);
   assert.deepEqual(f.opened, []);
-  const buttons = f.env.lastForm.buttons;
-  assert.deepEqual(buttons.map((b) => b.label), ["Open block in sidebar"]);
-  assert.equal(f.env.lastForm.fields.some((x) => x.key === "sidebar"), false);
-  await buttons[0].onClick();
-  assert.deepEqual(f.opened, [["blk000001", { sidebar: true }]]);
+  assert.deepEqual(out.customData.plexusMd, { uid: "blk000001", hash: hashOf(blocks, "blk000001"), width: 500, style: "card" });
   const svg = Buffer.from(f.files[0].dataURL.split(",")[1], "base64").toString("utf8");
   assert.match(svg, /New /);
   assert.match(svg, /rx="8"/);
@@ -232,7 +228,7 @@ test("edit: writes the block, re-renders, keeps id and top-left, selects the ima
 test("edit: re-reads the source after Save, so sidebar edits made meanwhile show; drops the old upload url", async () => {
   const blocks = BLOCKS();
   const el = mdEl("m1", "blk000001", { customData: { firebaseUrl: "https://x/old.png", plexusMd: { uid: "blk000001", hash: "stale", width: 500, style: "plain" } } });
-  const f = fakeEnv({ blocks, live: [el] });
+  const f = fakeEnv({ blocks, live: [el], scripted: true });
   f.env.form = async (spec) => {
     blocks.kid000001 = { string: "changed in the sidebar" };
     return { text: spec.fields[0].value, width: 500, style: "plain" };
@@ -257,7 +253,7 @@ test("refresh drops the old upload url so Roam uploads the new render", async ()
 });
 
 test("edit: a new width draws 1:1; unchanged text does not write the block", async () => {
-  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], forms: [{ text: "Hello **world** ((ref000001))", width: 300, style: "plain" }] });
+  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], scripted: true, forms: [{ text: "Hello **world** ((ref000001))", width: 300, style: "plain" }] });
   await row(f.env, "edit").run({});
   assert.deepEqual(f.blockWrites, []);
   assert.equal(f.writes[0].next[0].width, 300);
@@ -268,13 +264,13 @@ test("edit: deleted block, cancelled form, bad width, failed write, locked and w
   const gone = fakeEnv({ blocks: {}, live: [mdEl("m1", "blk000001")] });
   await row(gone.env, "edit").run({});
   assert.deepEqual(gone.toasts, ["The source block is gone"]);
-  const cancel = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], forms: [] });
+  const cancel = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], scripted: true, forms: [] });
   await row(cancel.env, "edit").run({});
   assert.deepEqual([cancel.writes, cancel.blockWrites, cancel.toasts], [[], [], []]);
-  const bad = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], forms: [{ text: "x", width: 9 }] });
+  const bad = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], scripted: true, forms: [{ text: "x", width: 9 }] });
   await row(bad.env, "edit").run({});
   assert.deepEqual(bad.blockWrites, []);
-  const fail = fakeEnv({ blocks: BLOCKS(), failWrite: true, live: [mdEl("m1", "blk000001")], forms: [{ text: "x", width: 500 }] });
+  const fail = fakeEnv({ blocks: BLOCKS(), failWrite: true, live: [mdEl("m1", "blk000001")], scripted: true, forms: [{ text: "x", width: 500 }] });
   await row(fail.env, "edit").run({});
   assert.deepEqual(fail.toasts, ["Could not write the block"]);
   const locked = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001", { locked: true })] });
@@ -287,7 +283,7 @@ test("edit: deleted block, cancelled form, bad width, failed write, locked and w
 });
 
 test("edit: a page source offers no text field", async () => {
-  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "pag000001")], forms: [{ width: 500, style: "plain" }] });
+  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "pag000001")], scripted: true, forms: [{ width: 500, style: "plain" }] });
   await row(f.env, "edit").run({});
   assert.ok(!f.env.lastForm.fields.some((x) => x.key === "text"));
   assert.equal(f.writes.length, 1);

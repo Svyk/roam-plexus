@@ -74,6 +74,7 @@ export const SETTING_IDS = Object.freeze({
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
   libraryTarget: "library-target",
+  mdImageDefaults: "md-image-defaults",
 });
 
 const DEFAULTS = Object.freeze({
@@ -150,6 +151,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
+  [SETTING_IDS.mdImageDefaults]: "{}",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -435,6 +437,7 @@ export function readSettings(extensionAPI) {
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
+    mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
   };
 }
 
