@@ -1,0 +1,57 @@
+/* Capture note form: the page rows under the Target box, the Visual / Outline switch and the relation chips. */
+.plexus-portal.plexus-capture { width: min(420px, calc(100vw - 32px)); }
+.plexus-capture-rows { display: flex; flex-direction: column; gap: 0; max-height: 264px; overflow-y: auto; }
+.plexus-capture-rows:empty { display: none; }
+.plexus-capture-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-capture-row:hover { background: var(--plexus-muted, rgba(128, 128, 128, 0.12)); }
+.plexus-capture-row.is-active { background: var(--plexus-muted, rgba(128, 128, 128, 0.16)); box-shadow: inset 2px 0 0 var(--plexus-accent, #1971c2); }
+.plexus-capture-row.is-chosen .plexus-capture-name { font-weight: 600; }
+.plexus-capture-icon { display: inline-flex; flex: none; width: 16px; height: 16px; align-items: center; justify-content: center; opacity: 0.75; }
+.plexus-capture-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-capture-meta { flex: none; font-size: 12px; opacity: 0.6; }
+.plexus-capture-status:empty { display: none; }
+.plexus-capture-kinds { display: inline-flex; align-self: flex-start; gap: 0; padding: 2px; border: 1px solid var(--plexus-border, #ced4da); border-radius: 8px; }
+.plexus-capture-kind,
+.plexus-capture-chip {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-capture-kind { min-width: 72px; padding: 4px 12px; border-radius: 6px; }
+.plexus-capture-kind.is-active { background: var(--plexus-accent, #1971c2); color: #fff; }
+.plexus-capture-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.plexus-capture-chip { padding: 2px 8px; border: 1px solid var(--plexus-border, #ced4da); border-radius: 12px; }
+.plexus-capture-chip:hover { background: var(--plexus-muted, rgba(128, 128, 128, 0.12)); }
+.plexus-capture-row:focus-visible,
+.plexus-capture-kind:focus-visible,
+.plexus-capture-chip:focus-visible,
+.plexus-capture .plexus-form-input:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+:root.bp3-dark .plexus-capture-kinds,
+:root.bp3-dark .plexus-capture-chip { border-color: #495057; }
+:root.bp3-dark .plexus-capture-row:hover,
+:root.bp3-dark .plexus-capture-row.is-active,
+:root.bp3-dark .plexus-capture-chip:hover { background: rgba(255, 255, 255, 0.08); }
+:root.bp3-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
+body.bt-theme-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
