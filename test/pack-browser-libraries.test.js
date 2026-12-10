@@ -27,6 +27,8 @@ function setup({ device = null, rows = [], seed = true } = {}) {
   const clip = [];
   const nav = { opened: [], sidebar: [] };
   const saved = new Map();
+  const watches = [];
+  const unwatched = [];
   const canvasEl = doc.createElement("div");
   outer.append(canvasEl);
   g.state.editor.el = canvasEl;
@@ -59,14 +61,14 @@ function setup({ device = null, rows = [], seed = true } = {}) {
     host: { ...g.host, blockInfo: () => null },
     api: {
       ...g.api,
-      data: { ...g.api.data, q: (query, ...args) => (query === LIBRARIES_QUERY || query === SHAPES_QUERY ? g.api.data.q(query, ...args) : rows) },
+      data: { ...g.api.data, addPullWatch: (pattern, ident, handler) => watches.push({ ident, handler }), removePullWatch: (pattern, ident) => unwatched.push(ident), q: (query, ...args) => (query === LIBRARIES_QUERY || query === SHAPES_QUERY ? g.api.data.q(query, ...args) : rows) },
       ui: { ...g.api.ui, mainWindow: { openPage: ({ page }) => nav.opened.push(["page", page.uid]) }, rightSidebar: { ...g.api.ui.rightSidebar, addWindow: ({ window }) => nav.sidebar.push(window["block-uid"]) } },
     },
     settings: () => ({}),
     onEditorOpen: () => () => {},
     onEditorClose: () => () => {},
   };
-  return { env, doc, g, toasts, picks, forms, inserts, clip, nav, saved };
+  return { env, doc, g, toasts, picks, forms, inserts, clip, nav, saved, watches, unwatched };
 }
 
 const rowOf = (env, id) => browser.commands(env).find((r) => r.id === id);
@@ -77,7 +79,8 @@ const nameOf = (tile) => tile.findAll("plexus-rb-name")[0].textContent;
 const names = (doc) => tiles(doc).map(nameOf);
 const tabButton = (doc, title) => panelOf(doc).findAll("plexus-sp-tab").find((b) => b.textContent === title);
 const chooser = (doc) => activePane(doc).findAll("plexus-rb-select").find((s) => s.attrs["aria-label"] === "Library");
-const optionLabels = (select) => select.children.map((o) => o.textContent);
+const optionLabels = (select) => select.children.flatMap((o) => (o.tag === "optgroup" ? o.children.map((c) => c.textContent) : [o.textContent]));
+const groupLabels = (select) => select.children.filter((o) => o.tag === "optgroup").map((g) => [g.label, g.children.map((c) => c.textContent)]);
 const tileNamed = (doc, name) => tiles(doc).find((t) => nameOf(t) === name);
 
 async function openLibrary(s) {
@@ -103,7 +106,8 @@ test("Library tab: a chooser lists This device, each named library and New libra
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  assert.deepEqual(optionLabels(chooser(s.doc)), ["This device", "Arrows", "Pumps", "New library…"]);
+  assert.deepEqual(optionLabels(chooser(s.doc)), ["Arrows", "Pumps", "This device", "New library…"]);
+  assert.deepEqual(groupLabels(chooser(s.doc)), [["In this graph", ["Arrows", "Pumps"]], ["On this computer", ["This device"]]]);
   assert.ok(names(s.doc).length > 30, "This device lists the frameworks");
   await choose(s, "lib:Arrows");
   assert.deepEqual(names(s.doc), ["Up arrow", "Down arrow"]);
@@ -369,4 +373,61 @@ test("Resource information for an icon and a frame needs no graph read and has n
   closeResourceInfo();
   cleanup();
   closeSidePanel();
+});
+
+const syncMark = (doc) => activePane(doc).findAll("plexus-rb-sync")[0];
+
+test("Library tab: the sync mark shows for a graph library and is hidden for This device", async () => {
+  const s = setup();
+  const cleanup = browser.setup(s.env);
+  await openLibrary(s);
+  assert.equal(syncMark(s.doc).hidden, true);
+  await choose(s, "lib:Arrows");
+  assert.equal(syncMark(s.doc).hidden, false);
+  assert.equal(syncMark(s.doc).attrs.title ?? syncMark(s.doc).title, "Synced with the graph");
+  await choose(s, "dev");
+  assert.equal(syncMark(s.doc).hidden, true);
+  await finish(s, cleanup);
+});
+
+test("Library tab: a library page that changes in the graph refreshes the tiles while the panel is open", async () => {
+  const s = setup();
+  const cleanup = browser.setup(s.env);
+  await openLibrary(s);
+  assert.equal(s.watches.length, 2, "one pull watch for each library page");
+  s.g.seedPage("Plexus/Libraries/Valves", [{ name: "Gate valve", elements: [el("v", "ellipse", 0, 0, 40, 40)] }]);
+  s.watches[0].handler({ ":block/children": [] }, { ":block/children": [{ ":block/uid": "new" }] });
+  await new Promise((r) => setTimeout(r, 260));
+  await settle();
+  assert.deepEqual(optionLabels(chooser(s.doc)), ["Arrows", "Pumps", "Valves", "This device", "New library…"]);
+  assert.equal(s.watches.length, 3, "the new library page is watched too");
+  await finish(s, cleanup);
+});
+
+test("Library tab: closing the panel ends the pull watches, and a change afterwards does nothing", async () => {
+  const s = setup();
+  const cleanup = browser.setup(s.env);
+  await openLibrary(s);
+  const first = s.watches[0];
+  closeSidePanel();
+  first.handler({ a: 1 }, { a: 2 });
+  await new Promise((r) => setTimeout(r, 260));
+  assert.equal(s.unwatched.length, 2);
+  closeResourceInfo();
+  cleanup();
+});
+
+test("Library tab: a library write refreshes the tiles once it is done", async () => {
+  const s = setup();
+  const cleanup = browser.setup(s.env);
+  await openLibrary(s);
+  await choose(s, "lib:Pumps");
+  assert.deepEqual(names(s.doc), ["Big pump"]);
+  const made = await s.g.host.createBlock({ parentUid: s.g.titles.get("Plexus/Libraries/Pumps"), order: "last", string: "Added elsewhere" });
+  const d = await s.g.host.createDrawing({ parentUid: made, order: "last" });
+  s.g.drawings.set(d.uid, [el("z", "rectangle", 0, 0, 10, 10)]);
+  await (await import("../src/host/library-pages.js")).libraryPages(s.env).create("Another");
+  await settle();
+  assert.deepEqual(names(s.doc), ["Big pump", "Added elsewhere"]);
+  await finish(s, cleanup);
 });

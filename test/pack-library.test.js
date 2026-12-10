@@ -44,9 +44,9 @@ test("labels are unique, short, and ellipsis marks prompts", () => {
   const rows = library.commands(fakeEnv().env);
   assert.deepEqual(rows.map((r) => r.label), [
     "Save selection as library…", "Add selection to library", "Import library file…", "Save selection to library…", "Export library to file…",
-    "New shape library…", "Rename shape library…", "Delete shape library…", "Insert from library file…",
+    "Move device shapes…", "New shape library…", "Rename shape library…", "Delete shape library…", "Insert from library file…",
   ]);
-  assert.deepEqual(rows.map((r) => r.id), ["save", "add", "import", "saveTo", "export", "newLibrary", "renameLibrary", "deleteLibrary", "insert"]);
+  assert.deepEqual(rows.map((r) => r.id), ["save", "add", "import", "saveTo", "export", "moveDevice", "newLibrary", "renameLibrary", "deleteLibrary", "insert"]);
   assert.equal(library.id, "library");
   assert.equal(library.group, "Shape library");
   for (const r of rows) {

@@ -101,10 +101,65 @@ export function planTransfer({ from, to, count, move }) {
 }
 
 // A one-line sentence for the toast after a transfer.
-export function transferMessage({ move, count, to, skipped = 0, failed = 0 }) {
+export function transferMessage({ move, count, to, skipped = 0, failed = 0, kept = [] }) {
   const label = to === DEVICE ? DEVICE_LABEL : to;
   const n = `${count} ${count === 1 ? "shape" : "shapes"}`;
   const verb = move ? "Moved" : "Copied";
-  const tail = [skipped ? `${skipped} left out` : "", failed ? `${failed} failed` : ""].filter(Boolean).join(", ");
+  const names = (kept ?? []).filter(Boolean);
+  const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
+  const failure = failed ? (shown ? `${failed} failed: ${shown}` : `${failed} failed`) : "";
+  const tail = [skipped ? `${skipped} left out` : "", failure].filter(Boolean).join(", ");
   return `${verb} ${n} to ${label}${tail ? ` (${tail})` : ""}`;
+}
+
+// ---- where a library lives
+export const GRAPH_GROUP = "In this graph";
+export const DEVICE_GROUP = "On this computer";
+export const SYNCED_NOTE = "Synced with the graph";
+export const DEVICE_NOTE = "Only on this computer";
+
+// "Saved on this computer only" is what the native Add to library does; the graph libraries are the way out of it.
+export const NATIVE_ADD_NOTE = "Saved on this computer only";
+
+// The target the setting names. Returns { target } (DEVICE or a library name) or { ask: true }. `names` are the
+// libraries that exist. auto: the one library when there is exactly one, else ask. A library that is gone asks.
+export function resolveLibraryTarget(setting, names = []) {
+  const text = String(setting ?? "").replace(/\s+/g, " ").trim();
+  const list = Array.isArray(names) ? names : [];
+  const lower = text.toLowerCase();
+  if (!text || lower === "auto") return list.length === 1 ? { target: list[0] } : { ask: true };
+  if (lower === "ask") return { ask: true };
+  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase()) return { target: DEVICE };
+  const hit = list.find((n) => n.toLowerCase() === lower);
+  return hit ? { target: hit } : { ask: true };
+}
+
+// The label of the toast action after a native Add to library: one graph library is named, else a chooser.
+export function moveActionLabel(names = []) {
+  const list = Array.isArray(names) ? names : [];
+  return list.length === 1 ? `Move to ${list[0]}` : "Move to a library…";
+}
+
+// Ids that appear in `after` and not in `before`, in `after` order. Items without an id are ignored.
+export function newItemIds(before, after) {
+  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id) => id != null));
+  const out = [];
+  const seen = new Set();
+  for (const it of Array.isArray(after) ? after : []) {
+    const id = it?.id;
+    if (id == null || had.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
+}
+
+// Rows of the "Move device shapes" form: one checkbox per device shape, key `i<index>`, all checked.
+export function deviceChoices(rows) {
+  return (Array.isArray(rows) ? rows : []).map((row, i) => ({ key: `i${i}`, label: `${row.name} (${row.meta || "shape"})`, row }));
+}
+
+// The rows whose checkbox is ticked in `values`.
+export function pickedChoices(choices, values) {
+  return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }

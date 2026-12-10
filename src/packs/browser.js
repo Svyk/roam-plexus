@@ -10,8 +10,10 @@ import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
 import { iconSvg } from "../model/icon-set.js";
 import { libraryPages, panelHooks } from "../host/library-pages.js";
+import { asOwn } from "../host/library-watch.js";
 import { instantiateItem } from "../model/library-tools.js";
-import { DEVICE, DEVICE_LABEL, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
+import { DEVICE, DEVICE_GROUP, DEVICE_LABEL, GRAPH_GROUP, SYNCED_NOTE, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
+import { uiIconSvg } from "../model/ui-icons.js";
 import { resourceInfo } from "../model/resource-info.js";
 import {
   RULES, STORE_KEY, TAB_IDS, addCollection, addToCollection, createLoadQueue, createLru, createStoreBinding, deleteCollection,
@@ -57,6 +59,8 @@ function controller(env) {
   const unregister = [];
   let drag = null;
   let chooser = null;
+  let libWatch = null;
+  let offWritten = null;
   const groupName = (gid) => GROUPS.find((g) => g.id === gid)?.name ?? "";
 
   const objectUrl = (blob) => {
@@ -179,6 +183,26 @@ function controller(env) {
   const sourceOf = (item) => (item.source === "page" ? item.library : DEVICE);
   const deviceUsable = () => !!pages().device();
   const refresh = () => { sidePanelHandle()?.refresh(); };
+  const panelOpen = () => { const h = sidePanelHandle(); return !!h?.isOpen() && h.doc === env.doc; };
+  const stopLibraryWatch = () => {
+    libWatch?.stop();
+    libWatch = null;
+    offWritten?.();
+    offWritten = null;
+  };
+  // While the panel is open, a library page that changes in the graph (a shape saved on another computer that has just
+  // synced) refreshes the tiles. Pull watches only; it stops by itself once the panel is closed.
+  const startLibraryWatch = () => {
+    if (libWatch) { libWatch.sync(); return; }
+    const store = pages();
+    if (typeof store.watch !== "function") return;
+    libWatch = store.watch(() => {
+      if (!panelOpen()) { stopLibraryWatch(); return; }
+      if (!pages().busy()) refresh();
+    });
+    offWritten = store.onWritten(() => { if (panelOpen()) refresh(); else stopLibraryWatch(); });
+    libWatch.sync();
+  };
   const bySource = (shapes) => {
     const parts = new Map();
     for (const s of shapes) { const k = sourceOf(s); parts.set(k, [...(parts.get(k) ?? []), s]); }
@@ -195,7 +219,7 @@ function controller(env) {
     try {
       const next = renameLibraryItem(await lib.call(ed.app.library), item.libId, values.name);
       if (!next) { env.toast("Type a name for the shape"); return; }
-      await holder.updateLibrary.call(holder, { libraryItems: next, merge: false });
+      await asOwn(() => holder.updateLibrary.call(holder, { libraryItems: next, merge: false }));
     } catch (error) {
       console.warn("[plexus] rename shape failed", error);
       env.toast("Could not rename that shape", { kind: "error" });
@@ -464,8 +488,9 @@ function controller(env) {
     },
     {
       id: "library", title: "Library", placeholder: "Search shapes and frameworks", insertLabel: "Insert on this canvas",
-      empty: () => (libraryChoice === DEVICE ? "No shapes yet. Add some to the Excalidraw library." : "No shapes in this library yet. Save a selection to it."),
+      empty: () => (libraryChoice === DEVICE ? "No shapes saved on this computer yet. Add some to the Excalidraw library." : "No shapes in this library yet. Save a selection to it."),
       load() {
+        startLibraryWatch();
         const libs = pages().list();
         if (libraryChoice !== DEVICE && !libs.some((l) => l.name === libraryChoice)) libraryChoice = DEVICE;
         chooser?.rebuild(libs);
@@ -483,18 +508,36 @@ function controller(env) {
         const select = doc.createElement("select");
         select.className = "plexus-rb-select";
         select.setAttribute?.("aria-label", "Library");
+        const sync = doc.createElement("span");
+        sync.className = "plexus-rb-sync";
+        const showSync = () => {
+          const graph = select.value.startsWith("lib:");
+          sync.innerHTML = graph ? uiIconSvg("link-2", { size: 14 }) : "";
+          sync.title = graph ? SYNCED_NOTE : "";
+          sync.hidden = !graph;
+        };
         const rebuild = (libs) => {
           select.replaceChildren();
-          const add = (value, text) => {
+          const add = (parent, value, text) => {
             const o = doc.createElement("option");
             o.value = value;
             o.textContent = text;
-            select.append(o);
+            parent.append(o);
           };
-          add("dev", DEVICE_LABEL);
-          for (const l of libs) add(`lib:${l.name}`, l.name);
-          add("new", "New library…");
+          const group = (name) => {
+            const g = doc.createElement("optgroup");
+            g.label = name;
+            select.append(g);
+            return g;
+          };
+          if (libs.length) {
+            const graph = group(GRAPH_GROUP);
+            for (const l of libs) add(graph, `lib:${l.name}`, l.name);
+          }
+          add(group(DEVICE_GROUP), "dev", DEVICE_LABEL);
+          add(select, "new", "New library…");
           select.value = libraryChoice === DEVICE ? "dev" : `lib:${libraryChoice}`;
+          showSync();
         };
         chooser = { rebuild };
         rebuild(pages().list());
@@ -507,10 +550,11 @@ function controller(env) {
             return;
           }
           libraryChoice = select.value === "dev" ? DEVICE : select.value.slice(4);
+          showSync();
           reload();
         });
         label.append(select);
-        wrap.append(label);
+        wrap.append(label, sync);
         slot.append(wrap);
       },
       thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : shapeElements(item)) }),
@@ -523,6 +567,7 @@ function controller(env) {
 
   // Shapes of every library for the All tab, each tile carrying its library's name, plus the built-in frameworks.
   const loadEveryShape = () => {
+    startLibraryWatch();
     const frameworks = frameworkRows(FRAMEWORKS, groupName);
     const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
     return thenRows(deviceRows(), (device) => [...device, ...named, ...frameworks].map(withLibraryLabel));
@@ -642,6 +687,7 @@ function controller(env) {
   const dispose = () => {
     endDrag();
     chooser = null;
+    stopLibraryWatch();
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
     for (const off of unregister.splice(0)) off();

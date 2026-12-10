@@ -71,6 +71,7 @@ export const SETTING_IDS = Object.freeze({
   toolbarLabels: "toolbar-labels",
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
+  libraryTarget: "library-target",
 });
 
 const DEFAULTS = Object.freeze({
@@ -144,6 +145,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.toolbarLabels]: "icons",
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
+  [SETTING_IDS.libraryTarget]: "auto",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -166,6 +168,12 @@ export const TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
 export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 export const TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
 export const LINK_BRACKETS = Object.freeze(["show", "hide"]);
+
+// Where "Add selection to library" puts shapes: auto (the one graph library, else ask), ask, This device, or a library name.
+export const libraryTargetOf = (value) => {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return text || "auto";
+};
 
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
 export const HOTKEYS = Object.freeze([
@@ -249,6 +257,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "icons: icons, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["icons", "names"] } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
+      { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
@@ -419,6 +428,7 @@ export function readSettings(extensionAPI) {
     toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "icons"),
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
+    libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
   };
 }
 
