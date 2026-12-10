@@ -1,5 +1,6 @@
 import { bump, boundTextOf, isContainer } from "../model/elements.js";
 import { detachRemoved } from "../model/line-tools.js";
+import { tagMarker } from "../model/marker-tools.js";
 import {
   FILL_STYLES, SKETCHINESS, STROKE_MAX, STROKE_MIN,
   adjustPatch, fillOpacityPatch, fillStylePatch, invertPatch, labelPatch, markerFrame, roughnessPatch,
@@ -348,8 +349,9 @@ export function commands(env, deps = {}) {
         const editor = env.need();
         if (!editor) return;
         const selection = env.selected(editor.app);
-        const made = markerFrame(selection, { newId: env.newId, measure: env.measure, center: env.center(editor.app) });
-        if (!made) return env.toast("Could not place the marker frame");
+        const pair = markerFrame(selection, { newId: env.newId, measure: env.measure, center: env.center(editor.app) });
+        if (!pair) return env.toast("Could not place the marker frame");
+        const made = tagMarker(pair);
         env.apply(editor, "Marker frame", (current) => [...made, ...current], { select: made.map((el) => el.id) });
       },
     },
