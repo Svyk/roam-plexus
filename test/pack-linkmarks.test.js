@@ -65,7 +65,7 @@ const LINKED = () => [shape("a", 100, 200, 50, 40, { link: "[[Plan]]" }), shape(
 test("pack shape: id, group and one toggle command", () => {
   const w = world();
   assert.equal(pack.id, "linkmarks");
-  assert.equal(pack.group, "View");
+  assert.equal(pack.group, "Links");
   const rows = pack.commands(w.env);
   assert.deepEqual(rows.map((r) => r.id), ["toggle"]);
   assert.equal(rows[0].label, "Toggle link marks");

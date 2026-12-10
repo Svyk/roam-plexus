@@ -277,6 +277,13 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.mindmap.shuffle-colours": "shuffle",
   "pack.mindmap.tree-right": "folder-tree",
   "pack.mindmap.tree-down": "folder-tree",
+  "pack.mdimage.insert": "file-text",
+  "pack.mdimage.edit": "square-pen",
+  "pack.mdimage.refresh": "refresh-cw",
+  "pack.mdimage.toText": "type",
+  "pack.linkmarks.toggle": "link-2",
+  "pack.mask.mask-image": "lasso",
+  "pack.mask.remove-mask": "image",
 });
 
 // The Lucide set has the left-edge and the centre alignment icons only; the others are those turned or mirrored.

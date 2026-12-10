@@ -8,7 +8,7 @@ import { areaOf, markedElements, placeMarks } from "../model/link-marks.js";
 import { createGlyphLayer } from "../view/link-glyphs.js";
 
 export const id = "linkmarks";
-export const group = "View";
+export const group = "Links";
 
 const OVERLAY_KEYS = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 const controllers = new WeakMap();

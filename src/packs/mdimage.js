@@ -12,7 +12,7 @@ import {
 import { openEmbedPicker } from "../view/embed-picker.js";
 
 export const id = "mdimage";
-export const group = "Insert";
+export const group = "Embeds";
 
 const memory = new Map();
 const STYLE_OPTIONS = [{ value: "plain", label: "Plain" }, { value: "card", label: "Card" }];
