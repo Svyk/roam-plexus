@@ -1,6 +1,7 @@
-// Browse pack: a side panel next to the open drawing with tabs for the drawings in the graph, the frames and
-// images of this drawing, the icon set, and the shape library with the thinking frameworks. Favourites and
-// collections live in localStorage under one key (plexus.resources.v1); the graph is never written.
+// Browse pack: a side panel next to the open drawing. The All tab searches every type at once; the type tabs list
+// the drawings in the graph, the frames and images of this drawing, the icon set, and the shape library with the
+// thinking frameworks. Tiles can be dragged onto the canvas. Favourites and collections live in localStorage under
+// one key (plexus.resources.v1); the graph is never written.
 // The panel shell is src/view/side-panel.js (other features add tabs with registerPanelTab); the list is
 // src/view/resource-browser.js; the pure logic is src/model/resource-tools.js.
 import { makeEmbedAnchor } from "../model/embeds.js";
@@ -10,8 +11,8 @@ import { iconSvg } from "../model/icon-set.js";
 import { instantiateItem } from "../model/library-tools.js";
 import {
   RULES, STORE_KEY, TAB_IDS, addCollection, addToCollection, createLoadQueue, createLru, createStoreBinding, deleteCollection,
-  discoveryQuery, drawingItems, frameItems, frameworkRows, iconItems, imageItems, libraryRows, mapDrawingRows, miniShapes,
-  placeInRow, removeFromCollection, searchIconItems, unionBBox, viewPatch,
+  discoveryQuery, drawingItems, dropScenePoint, frameItems, frameworkRows, iconItems, imageItems, libraryRows, mapDrawingRows,
+  mergeResults, miniShapes, placeInRow, removeFromCollection, renameLibraryItem, searchIconItems, unionBBox, viewPatch,
 } from "../model/resource-tools.js";
 import { svgToElements } from "../model/svg-to-elements.js";
 import { createResourceTab } from "../view/resource-browser.js";
@@ -24,7 +25,7 @@ const DEFAULT_COLOR = "#1e1e1e";
 const ICON_SIZE = 96;
 const LIBRARY_WAIT_MS = 1500;
 const controllers = new WeakMap();
-let lastTab = "drawings";
+let lastTab = "all";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const strokeColor = (ed) => {
@@ -32,6 +33,7 @@ const strokeColor = (ed) => {
   return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR;
 };
 const filesOf = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
+const libraryHolder = (app) => [app, app?.library, app?.api].find((h) => typeof h?.updateLibrary === "function") ?? null;
 
 function controller(env) {
   const known = controllers.get(env);
@@ -45,6 +47,7 @@ function controller(env) {
   const urls = new Set();
   const where = { rule: "graph", tag: "" };
   const unregister = [];
+  let drag = null;
   const groupName = (gid) => GROUPS.find((g) => g.id === gid)?.name ?? "";
 
   const objectUrl = (blob) => {
@@ -93,12 +96,12 @@ function controller(env) {
   };
 
   // ---- inserting
-  const insertDrawings = (list) => {
+  const insertDrawings = (list, at = null) => {
     const ed = env.need();
     if (!ed) return;
     const usable = list.filter((i) => i.id !== ed.drawingUid);
     if (!usable.length) { env.toast("That is the drawing you are in"); return; }
-    const c = env.center(ed.app);
+    const c = at ?? env.center(ed.app);
     let elements;
     if (usable.length === 1) {
       elements = makeEmbedAnchor({ ref: `((${usable[0].id}))`, label: usable[0].name, x: c.x - 240, y: c.y - 180, width: 480, height: 360 });
@@ -109,7 +112,7 @@ function controller(env) {
     env.insert(ed, usable.length === 1 ? "Insert drawing" : "Insert drawings", elements);
   };
 
-  const insertIcons = (list) => {
+  const insertIcons = (list, at = null) => {
     const ed = env.need();
     if (!ed) return;
     const color = strokeColor(ed);
@@ -118,7 +121,7 @@ function controller(env) {
       const out = svgToElements(iconSvg(item.icon, { color }), { size: ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
       if (!out.error && out.elements.length) groups.push(out.elements);
     }
-    const elements = placeInRow(groups, env.center(ed.app));
+    const elements = placeInRow(groups, at ?? env.center(ed.app));
     if (!elements.length) { env.toast("Could not place that icon"); return; }
     env.insert(ed, list.length === 1 ? "Insert icon" : "Insert icons", elements);
   };
@@ -127,7 +130,7 @@ function controller(env) {
     ? buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } })
     : instantiateItem({ elements: item.elements }, { x: 0, y: 0 }, { newId: env.newId }));
 
-  const insertLibrary = (list) => {
+  const insertLibrary = (list, at = null) => {
     const ed = env.need();
     if (!ed) return;
     const built = [];
@@ -135,11 +138,11 @@ function controller(env) {
       try { const els = buildItem(item); if (els.length) built.push({ item, els }); } catch (error) { console.warn("[plexus] browse build failed", error); }
     }
     if (!built.length) { env.toast("Could not place that shape"); return; }
-    const c = env.center(ed.app);
+    const c = at ?? env.center(ed.app);
     if (built.length === 1 && built[0].item.framework) {
       const els = built[0].els;
       const frame = els[els.length - 1];
-      const spot = placeFramework(env.live(ed.app), c, { width: frame.width, height: frame.height });
+      const spot = at ? { x: at.x - frame.width / 2, y: at.y - frame.height / 2 } : placeFramework(env.live(ed.app), c, { width: frame.width, height: frame.height });
       translateElements(els, spot.x, spot.y);
       env.apply(ed, `Framework: ${built[0].item.name}`, (current) => [...current, ...els], { select: [frame.id] });
       return;
@@ -148,23 +151,51 @@ function controller(env) {
     env.insert(ed, built.length === 1 ? "Insert shape" : "Insert shapes", elements);
   };
 
-  // ---- the five tabs
+  // ---- renaming a saved shape
+  const renameShape = async (item) => {
+    const ed = env.editor();
+    const holder = libraryHolder(ed?.app);
+    const lib = ed?.app?.library?.getLatestLibrary;
+    if (!holder || typeof lib !== "function") { env.toast("The library is not available here"); return; }
+    const values = await env.form({ title: "Rename shape", submitLabel: "Rename", fields: [{ key: "name", type: "text", label: "Name", value: item.name }] });
+    if (!values) return;
+    try {
+      const next = renameLibraryItem(await lib.call(ed.app.library), item.libId, values.name);
+      if (!next) { env.toast("Type a name for the shape"); return; }
+      await holder.updateLibrary.call(holder, { libraryItems: next, merge: false });
+    } catch (error) {
+      console.warn("[plexus] rename shape failed", error);
+      env.toast("Could not rename that shape", { kind: "error" });
+      return;
+    }
+    sidePanelHandle()?.refresh();
+  };
+
+  const libraryMenu = (item) => {
+    if (item.source !== "library" || item.libId == null) return [];
+    const ed = env.editor();
+    return libraryHolder(ed?.app) && typeof ed?.app?.library?.getLatestLibrary === "function" ? [{ id: "rename", label: "Rename…", run: renameShape }] : [];
+  };
+
+  const listDrawings = (state, rule, tag) => {
+    const ed = env.editor();
+    const pageUid = ed?.drawingUid ? env.host?.blockInfo?.(ed.drawingUid)?.pageUid ?? null : null;
+    const q = discoveryQuery({ rule, pageUid, tag });
+    if (q.error) { state.error = q.error; return []; }
+    try { return drawingItems(mapDrawingRows(env.api.data.q(q.query, ...q.args))); } catch (error) {
+      console.warn("[plexus] browse query failed", error);
+      state.error = "Could not list drawings.";
+      return [];
+    }
+  };
+
+  // ---- the tabs
   const specs = () => [
     {
       id: "drawings", title: "Drawings", placeholder: "Search drawings or pages", insertLabel: "Insert on this canvas",
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
       empty: "No drawings found here. Try a wider place to look.",
-      load(state) {
-        const ed = env.editor();
-        const pageUid = ed?.drawingUid ? env.host?.blockInfo?.(ed.drawingUid)?.pageUid ?? null : null;
-        const q = discoveryQuery({ rule: where.rule, pageUid, tag: where.tag });
-        if (q.error) { state.error = q.error; return []; }
-        try { return drawingItems(mapDrawingRows(env.api.data.q(q.query, ...q.args))); } catch (error) {
-          console.warn("[plexus] browse query failed", error);
-          state.error = "Could not list drawings.";
-          return [];
-        }
-      },
+      load: (state) => listDrawings(state, where.rule, where.tag),
       async thumb(item) {
         const blob = await env.plexus()?.thumbnail?.(item.id, { maxWidth: 160, render: false });
         const url = blob ? objectUrl(blob) : null;
@@ -176,6 +207,7 @@ function controller(env) {
         return Promise.resolve(api.open(item.id)).catch(() => env.toast("Could not open that drawing"));
       },
       onInsert: insertDrawings,
+      onDrop: insertDrawings,
       controls(slot, { reload }) {
         const doc = env.doc;
         const wrap = doc.createElement("div");
@@ -251,6 +283,7 @@ function controller(env) {
       thumb: (item) => ({ markup: iconSvg(item.icon, { color: "currentColor", size: 32 }) }),
       onActivate: (list) => insertIcons(list),
       onInsert: insertIcons,
+      onDrop: insertIcons,
     },
     {
       id: "library", title: "Library", placeholder: "Search shapes and frameworks", insertLabel: "Insert on this canvas",
@@ -266,15 +299,87 @@ function controller(env) {
       thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : item.elements) }),
       onActivate: (list) => insertLibrary(list),
       onInsert: insertLibrary,
+      onDrop: insertLibrary,
+      menu: libraryMenu,
     },
   ];
+
+  // One tab over every type: it loads each type with the loader of its own tab and, for drawings, always the whole graph.
+  const allSpec = (list) => {
+    const by = Object.fromEntries(list.map((t) => [t.id, t]));
+    const kindTab = { drawing: by.drawings, frame: by.frames, icon: by.icons, library: by.library, image: by.images };
+    const perKind = (items, fn) => {
+      const groups = new Map();
+      for (const item of items) { if (!groups.has(item.kind)) groups.set(item.kind, []); groups.get(item.kind).push(item); }
+      return [...groups].map(([kind, group]) => fn(kindTab[kind], group)).filter((x) => x !== undefined);
+    };
+    return {
+      id: "all", title: "All", placeholder: "Search drawings, frames, icons and shapes", insertLabel: "Insert on this canvas",
+      kinds: true, badges: true,
+      empty: "Nothing to show yet.",
+      loadParts: () => [
+        { kind: "drawing", load: () => listDrawings({}, "graph", "") },
+        { kind: "frame", load: () => kindTab.frame.load({}) },
+        { kind: "icon", load: () => kindTab.icon.load({}) },
+        { kind: "library", load: () => kindTab.library.load({}) },
+        { kind: "image", load: () => kindTab.image.load({}) },
+      ],
+      compose: (parts, opts) => mergeResults(parts, { ...opts, searchers: { icon: searchIconItems } }),
+      thumb: (item) => kindTab[item.kind]?.thumb?.(item) ?? null,
+      onActivate: (items, opts) => Promise.all(perKind(items, (t, g) => t?.onActivate?.(g, opts))),
+      onSelect: (items) => { perKind(items, (t, g) => t?.onSelect?.(g)); },
+      onInsert: (items) => { perKind(items, (t, g) => t?.onInsert?.(g)); },
+      onDrop: (items, at) => { perKind(items, (t, g) => t?.onDrop?.(g, at)); },
+      canInsert: (item) => !!kindTab[item.kind]?.onInsert,
+      canDrop: (item) => !!kindTab[item.kind]?.onDrop,
+      menu: (item) => (item.kind === "library" ? libraryMenu(item) : []),
+      onMore: (row) => { sidePanelHandle()?.show(row.tab); },
+    };
+  };
+
+  // ---- dragging a tile onto the canvas: listeners exist only while a drag from the panel is under way
+  const endDrag = () => {
+    if (!drag) return;
+    for (const [type, fn] of drag.off) env.doc.removeEventListener(type, fn, true);
+    drag = null;
+  };
+
+  const beginDrag = (run) => {
+    endDrag();
+    const inEditor = (target) => {
+      const host = env.editor()?.outer ?? env.editor()?.el;
+      try { return !!host && !!target && host.contains(target); } catch { return false; }
+    };
+    const over = (e) => {
+      if (!inEditor(e.target)) return;
+      e.preventDefault?.();
+      try { if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; } catch { /* read-only transfer */ }
+    };
+    const drop = (e) => {
+      if (!inEditor(e.target)) return;
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      const ed = env.editor();
+      const rect = ed?.el?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+      const at = ed ? dropScenePoint(ed.app?.state, rect, e.clientX, e.clientY) : null;
+      endDrag();
+      if (!at) return;
+      try { run(at); } catch (error) { console.warn("[plexus] browse drop failed", error); }
+    };
+    const off = [["dragover", over], ["drop", drop], ["dragend", () => endDrag()]];
+    for (const [type, fn] of off) env.doc.addEventListener(type, fn, true);
+    drag = { off };
+  };
 
   const ensureTabs = () => {
     if (unregister.length) return;
     const deps = {
       doc: env.doc, store, queue, thumbCache, askCollection: chooseCollection, removeFromCollection: removeNamed, deleteCollection: deleteNamed,
+      openMenu: async (entries) => (await env.pick({ title: "Actions", items: entries }))?.id ?? null,
+      beginDrag, endDrag,
     };
-    for (const spec of specs()) unregister.push(registerPanelTab(createResourceTab(spec, deps)));
+    const list = specs();
+    for (const spec of [allSpec(list), ...list]) unregister.push(registerPanelTab(createResourceTab(spec, deps)));
   };
 
   const dockOffset = () => {
@@ -308,6 +413,7 @@ function controller(env) {
   };
 
   const dispose = () => {
+    endDrag();
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
     for (const off of unregister.splice(0)) off();
@@ -338,7 +444,7 @@ export function setup(env) {
 export function commands(env) {
   const opener = (tab) => () => { controller(env).open(tab); };
   return [
-    { id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library"], when: "any", interactive: true, hint: "Opens the side panel on the tab you used last", run: opener(null) },
+    { id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library"], when: "any", interactive: true, hint: "Search every drawing, frame, icon and shape in one panel", run: opener(null) },
     { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites"], when: "any", interactive: true, hint: "Lists drawings in the graph and places them on the canvas", run: opener("drawings") },
     { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
     { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists the frames of this drawing and jumps to one", run: opener("frames") },

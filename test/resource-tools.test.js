@@ -314,3 +314,89 @@ test("the lru keeps the newest entries", () => {
   assert.equal(c.get("a"), 1);
   assert.equal(c.size, 2);
 });
+
+// ---------------------------------------------------------------- the All tab
+
+import { KINDS, MERGE_CAP, dropScenePoint, kindInfo, mergeResults, renameLibraryItem } from "../src/model/resource-tools.js";
+
+const many = (kind, n, label = kind) => Array.from({ length: n }, (_, i) => ({ kind, id: `${kind}${i}`, key: itemKey(kind, `${kind}${i}`), name: `${label} ${i}`, meta: "", search: `${label} ${i}`.toLowerCase(), editTime: i }));
+
+test("mergeResults: types in chip order, each capped at 60 with a Show more row that names the tab", () => {
+  const parts = { drawing: many("drawing", 100), frame: many("frame", 3), icon: many("icon", 61), library: [], image: null };
+  const out = mergeResults(parts, {});
+  const kinds = out.items.map((i) => i.kind);
+  assert.equal(kinds.filter((k) => k === "drawing").length, MERGE_CAP);
+  assert.equal(kinds.filter((k) => k === "frame").length, 3);
+  assert.equal(kinds.filter((k) => k === "icon").length, MERGE_CAP);
+  assert.deepEqual(out.more.map((m) => [m.id, m.count, m.tab]), [["drawing", 40, "drawings"], ["icon", 1, "icons"]]);
+  assert.equal(out.items.find((i) => i.key === "more:drawing").name, "Show more drawings (40)");
+  assert.equal(out.items[MERGE_CAP].more, true);
+  assert.ok(kinds.indexOf("frame") > kinds.indexOf("drawing") && kinds.indexOf("icon") > kinds.indexOf("frame"));
+});
+
+test("mergeResults: the query hits names, page titles and frame names; chips pick types; the filter runs before the cap", () => {
+  const drawing = { kind: "drawing", id: "d1", key: "drawing:d1", name: "Plan", meta: "Garden page", search: "plan garden page", editTime: 1 };
+  const frame = { kind: "frame", id: "f1", key: "frame:f1", name: "Garden beds", meta: "10 × 10", search: "garden beds" };
+  const shape = { kind: "library", id: "l1", key: "library:l1", name: "Shape 1", meta: "", search: "shape 1" };
+  const parts = { drawing: [drawing], frame: [frame], library: [shape] };
+  assert.deepEqual(mergeResults(parts, { query: "garden" }).items.map((i) => i.key), ["drawing:d1", "frame:f1"]);
+  assert.deepEqual(mergeResults(parts, { query: "garden", kinds: new Set(["frame"]) }).items.map((i) => i.key), ["frame:f1"]);
+  assert.deepEqual(mergeResults(parts, { query: "shape 1" }).items.map((i) => i.key), ["library:l1"]);
+  assert.deepEqual(mergeResults(parts, { filter: (list) => list.filter((i) => i.key === "frame:f1") }).items.map((i) => i.key), ["frame:f1"]);
+  const heavy = { icon: many("icon", 100) };
+  const out = mergeResults(heavy, { cap: 5, filter: (list) => list.filter((i) => i.id.endsWith("7")) });
+  assert.equal(out.items.length, 6);
+  assert.deepEqual(out.more.map((m) => m.count), [5]);
+});
+
+test("mergeResults: drawings come newest first without a query, a part still loading adds nothing, inputs are not mutated", () => {
+  const parts = { drawing: many("drawing", 4) };
+  const before = JSON.stringify(parts);
+  assert.deepEqual(mergeResults(parts, {}).items.map((i) => i.id), ["drawing3", "drawing2", "drawing1", "drawing0"]);
+  assert.equal(JSON.stringify(parts), before);
+  assert.deepEqual(mergeResults({ drawing: null }, {}), { items: [], more: [] });
+  assert.deepEqual(mergeResults(undefined, {}), { items: [], more: [] });
+  assert.equal(kindInfo("frame").tab, "frames");
+  assert.equal(kindInfo("nope"), null);
+  assert.equal(KINDS.length, 5);
+});
+
+test("mergeResults: a type's own search ranks its hits", () => {
+  const parts = { icon: [item("b arrow"), item("arrow right")].map((i) => ({ ...i, kind: "icon" })) };
+  const out = mergeResults(parts, { query: "arrow", searchers: { icon: (list) => [...list].reverse() } });
+  assert.deepEqual(out.items.map((i) => i.name), ["arrow right", "b arrow"]);
+});
+
+test("mergeResults: merging and filtering 5,000 items stays fast", () => {
+  const parts = { drawing: many("drawing", 1500), frame: many("frame", 500), icon: many("icon", 2000), library: many("library", 1000) };
+  const t = best(() => { mergeResults(parts, { query: "7", filter: (l) => l }); });
+  assert.ok(t < budget(50), `took ${t.toFixed(1)} ms`);
+});
+
+test("dropScenePoint follows scroll, zoom and the canvas offset; bad input gives null", () => {
+  const state = { zoom: { value: 2 }, scrollX: -10, scrollY: 20 };
+  assert.deepEqual(dropScenePoint(state, { left: 100, top: 50 }, 300, 250), { x: 110, y: 80 });
+  assert.deepEqual(dropScenePoint({ zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, undefined, 5, 6), { x: 5, y: 6 });
+  assert.equal(dropScenePoint(state, { left: 0, top: 0 }, NaN, 1), null);
+  assert.equal(dropScenePoint(state, { left: 0, top: 0 }, 1, undefined), null);
+});
+
+test("renameLibraryItem returns a new list with the cleaned name, or null", () => {
+  const list = [{ id: "a", name: "Old", elements: [] }, { id: "b", elements: [] }];
+  const before = JSON.stringify(list);
+  const next = renameLibraryItem(list, "b", "  Pump   house ");
+  assert.equal(next[1].name, "Pump house");
+  assert.equal(next[0], list[0]);
+  assert.equal(JSON.stringify(list), before);
+  assert.equal(renameLibraryItem(list, "zzz", "x"), null);
+  assert.equal(renameLibraryItem(list, "a", "   "), null);
+  assert.equal(renameLibraryItem(null, "a", "x"), null);
+  assert.equal(renameLibraryItem(list, null, "x"), null);
+});
+
+test("libraryRows: shapes without a name get Shape 1, Shape 2 and keep the library id for renaming", () => {
+  const rows = libraryRows([{ id: "x", elements: [{ id: "e" }] }, { id: "y", name: "Pump", elements: [{ id: "e" }] }]);
+  assert.deepEqual(rows.map((r) => r.name), ["Shape 1", "Pump"]);
+  assert.deepEqual(rows.map((r) => r.libId), ["x", "y"]);
+  assert.deepEqual(rows.map((r) => r.search), ["shape 1", "pump"]);
+});

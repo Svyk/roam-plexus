@@ -277,3 +277,77 @@
   .plexus-rb-star,
   .plexus-rb-actions { transition: opacity 120ms, background-color 120ms; }
 }
+
+/* All tab: type chips, badges, show-more rows, grid and list view */
+.plexus-rb-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.plexus-rb-kinds:empty { display: none; }
+.plexus-rb-chip[aria-pressed="true"] { border-color: var(--plexus-accent); color: var(--plexus-accent); }
+.plexus-rb-view {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.plexus-rb-view:hover { background: var(--plexus-muted); }
+.plexus-rb-view:focus-visible,
+.plexus-rb-morerow:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+.plexus-rb-view svg { width: 16px; height: 16px; }
+.plexus-rb-text { display: flex; flex-direction: column; min-width: 0; }
+.plexus-rb-badge {
+  position: absolute;
+  top: 52px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--plexus-bg);
+  border: 1px solid var(--plexus-border);
+  pointer-events: none;
+}
+.plexus-rb-badge svg { width: 12px; height: 12px; }
+.plexus-rb-morerow {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-rb-morerow:hover { background: var(--plexus-muted); }
+
+.plexus-rb--list .plexus-rb-list { grid-template-columns: 1fr; gap: 4px; }
+.plexus-rb--list .plexus-rb-main { flex-direction: row; align-items: center; gap: 8px; padding: 4px 56px 4px 4px; }
+.plexus-rb--list .plexus-rb-thumb { flex: none; width: 32px; height: 32px; border-radius: 4px; }
+.plexus-rb--list .plexus-rb-text { flex: 1; }
+.plexus-rb--list .plexus-rb-name,
+.plexus-rb--list .plexus-rb-meta { padding: 0; }
+.plexus-rb--list .plexus-rb-markup svg { width: 20px; height: 20px; }
+.plexus-rb--list .plexus-rb-star {
+  top: 50%;
+  right: 4px;
+  left: auto;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+.plexus-rb--list .plexus-rb-actions { top: 50%; right: 32px; transform: translateY(-50%); }
+.plexus-rb--list .plexus-rb-badge { top: 50%; right: 56px; transform: translateY(-50%); }
+.plexus-rb--list .plexus-rb-tile:hover .plexus-rb-badge,
+.plexus-rb--list .plexus-rb-tile:focus-within .plexus-rb-badge { opacity: 0; }
+.plexus-rb-tile[draggable="true"],
+.plexus-rb-main[draggable="true"] { cursor: grab; }
