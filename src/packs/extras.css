@@ -46,8 +46,9 @@
   align-items: flex-end;
   gap: 8px 16px;
 }
-.plexus-tex-options .plexus-form-input[type="number"] { width: 72px; box-sizing: border-box; }
-.plexus-tex-options .plexus-form-input[type="color"] { width: 40px; height: 28px; padding: 2px; box-sizing: border-box; }
+.plexus-tex-options .plexus-form-input[type="number"] { width: 72px; height: 32px; box-sizing: border-box; }
+.plexus-tex-options .plexus-form-input[type="color"] { width: 40px; height: 32px; padding: 2px; box-sizing: border-box; }
+.plexus-tex-options > :first-child { display: flex; align-items: center; gap: 6px; height: 32px; }
 /* Fixed height so the dialog does not jump while the formula draws. */
 .plexus-tex-preview {
   display: flex;
@@ -72,7 +73,7 @@
   border: 1px solid var(--plexus-border, #ced4da);
   border-radius: 6px;
 }
-.plexus-tex-allow legend { padding: 0 4px; }
+.plexus-tex-allow legend { padding: 0 4px; margin: 0; border: 0; width: auto; font-size: 12px; color: inherit; }
 
 .plexus-extras-dialog .plexus-form-input:focus-visible,
 .plexus-extras-dialog .plexus-toolbar-button:focus-visible {

@@ -241,7 +241,7 @@ export function openTexDialog({
     if (pending != null) h.cancelLater(pending);
     pending = h.later(() => { pending = null; runPreview(); }, PREVIEW_MS);
   };
-  if (!preview) showNote(ask ? "Insert allows LaTeX, then shows the formula" : "No preview", "off");
+  if (!preview) showNote(ask ? `${submitLabel} allows LaTeX, then shows the formula` : "No preview", "off");
 
   const state = { busy: false };
   const submit = async () => {
