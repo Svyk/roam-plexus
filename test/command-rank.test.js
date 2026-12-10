@@ -43,11 +43,20 @@ test("whyNot gives short plain reasons", () => {
   assert.equal(whyNot({ min: 1, types: ["image"] }, SEL(0)), "select an image");
   assert.equal(whyNot({ min: 1, types: ["frame"] }, SEL(0)), "select a frame");
   assert.equal(whyNot({ min: 1, types: ["arrow", "line"] }, SEL(0)), "select an arrow or line");
-  assert.equal(whyNot({ min: 1, types: ["diamond"] }, SEL(0)), "select diamond");
+  assert.equal(whyNot({ min: 1, types: ["diamond"] }, SEL(0)), "select a shape");
   assert.equal(whyNot({ min: 1 }, SEL(0)), "select a shape");
   assert.equal(whyNot({ min: 2 }, SEL(1)), "select 2 or more");
   assert.equal(whyNot({ min: 1, max: 1 }, SEL(2)), "select fewer");
   assert.ok(whyNot({ min: 1, types: ["a-very-long-type-name-indeed-yes"] }, SEL(0)).length <= 28);
+});
+
+test("whyNot never cuts a reason mid-phrase", () => {
+  assert.equal(whyNot({ min: 1, types: ["text", "rectangle", "diamond", "ellipse"] }, SEL(0)), "select text or a shape");
+  assert.equal(whyNot({ min: 1, types: ["rectangle", "diamond", "ellipse"] }, SEL(0)), "select a shape");
+  const long = whyNot({ min: 1, types: ["image", "frame", "arrow", "freedraw", "embeddable"] }, SEL(0));
+  assert.ok(long.length <= 28, long);
+  assert.ok(long.startsWith("select "), long);
+  assert.ok(!long.endsWith(" ") && !long.endsWith("or"), long);
 });
 
 test("search ranks prefix, word starts, label contains, then group, keyword or synonym only", () => {

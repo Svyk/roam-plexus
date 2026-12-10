@@ -64,6 +64,12 @@ const TYPE_WORDS = {
   frame: "a frame",
   arrow: "an arrow or line",
   line: "an arrow or line",
+  rectangle: "a shape",
+  diamond: "a shape",
+  ellipse: "a shape",
+  freedraw: "a stroke",
+  embeddable: "an embed",
+  iframe: "an embed",
 };
 
 export function whyNot(when, sel) {
@@ -77,9 +83,14 @@ export function whyNot(when, sel) {
     if (types) {
       const words = [...new Set(types.map((t) => TYPE_WORDS[t] ?? String(t)))];
       text = `select ${words.join(" or ")}`;
+      while (text.length > 28 && words.length > 1) {
+        words.pop();
+        text = `select ${words.join(" or ")}`;
+      }
+      if (text.length > 28) text = "select a matching shape";
     } else text = min <= 1 ? "select a shape" : `select ${min} or more`;
   } else text = "select fewer";
-  return text.length > 28 ? text.slice(0, 28) : text;
+  return text;
 }
 
 // Each set is one idea; every word in it widens the haystack of a row that has any of the others.

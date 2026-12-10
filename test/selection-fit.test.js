@@ -75,7 +75,7 @@ test("match narrows which selected elements count", () => {
   assert.equal(applies(when, marked), "yes");
   assert.equal(applies(when, mixed), "yes");
   assert.equal(applies({ ...when, min: 2 }, mixed), "no");
-  assert.equal(whyNot(when, plain), "select rectangle");
+  assert.equal(whyNot(when, plain), "select a shape");
 });
 
 test("a throwing match counts as false and a row without selected elements keeps the type count", () => {
