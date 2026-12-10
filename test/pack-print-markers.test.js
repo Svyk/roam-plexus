@@ -7,6 +7,7 @@ import { makeDom } from "./viewer-dom.js";
 
 import { tagMarker } from "../src/model/marker-tools.js";
 import { markerFrame } from "../src/model/style-tools.js";
+import { printFields, readPrintChoice } from "../src/model/print-tools.js";
 
 const frame = (id, x, y, w = 160, h = 90, extra = {}) => ({ ...baseElement(id, "frame", x, y, w, h), name: id, ...extra });
 const rect = (id, x, y, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 40, 30), ...extra });
@@ -62,7 +63,7 @@ function setup({ elements = deck(), selection = [], editor = true, answers = [],
 }
 
 
-test("markers never print: the whole drawing renders without them and their titles", async () => {
+test("markers never print: a marker counts as a frame and prints what is inside it, without the marker or its title", async () => {
   const t = setup({ elements: markerScene() });
   const run = t.cmd("print").run({});
   await new Promise((r) => setTimeout(r, 0));
@@ -71,7 +72,31 @@ test("markers never print: the whole drawing renders without them and their titl
   for (const fn of button.listeners.click) fn({ stopPropagation() {} });
   await run;
   assert.equal(t.state.png.length, 1);
+  assert.deepEqual(t.state.png[0].ids, ["r1"]);
+});
+
+test("markers never print: a selection that holds a marker renders without it and its title", async () => {
+  const els = markerScene();
+  const t = setup({ elements: els, selection: els.map((e) => e.id) });
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  const button = dialogNode.querySelector("button.plexus-toolbar-button");
+  for (const fn of button.listeners.click) fn({ stopPropagation() {} });
+  await run;
+  assert.equal(t.state.png.length, 1);
   assert.deepEqual(t.state.png[0].ids.sort(), ["r1", "r2"]);
+});
+
+test("readPrintChoice takes markers: one page per marker, no handout layout, no notes, no skipping", () => {
+  const read = readPrintChoice({ what: "markers", layout: "4", notes: "beside", skipped: true });
+  assert.equal(read.choice.what, "markers");
+  assert.equal(read.choice.layout, "1");
+  assert.equal(read.choice.notes, "none");
+  assert.equal(read.choice.skipped, false);
+  const fields = printFields({}, { hasFrames: true, hasMarkers: true });
+  assert.deepEqual(fields.find((f) => f.key === "what").options.map((o) => o.value), ["frames", "markers", "drawing"]);
+  assert.deepEqual(printFields({}, { hasFrames: true }).find((f) => f.key === "what").options.map((o) => o.value), ["frames", "drawing"]);
 });
 
 test("a selected marker alone is not a print selection", async () => {

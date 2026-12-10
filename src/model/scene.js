@@ -1,5 +1,6 @@
 import { normalizeFrac } from "./region.js";
 import { clipPolyToUnit, polyBBox } from "./image.js";
+import { isMarker } from "./marker-tools.js";
 
 export const VIEW_EXPORT_PADDING = 10;
 
@@ -327,11 +328,13 @@ export function regionSceneBBox(region, elements, appState, index) {
     const id = region.frameId ?? region.fr;
     const frame = lookup(id);
     if (!frame) return { error: "no-elements" };
-    if (frame.type !== "frame" && frame.type !== "magicframe") return { error: "not-frame" };
+    // A marker counts as a frame: its box, without the label row a frame's name takes in exports.
+    const marker = isMarker(frame);
+    if (frame.type !== "frame" && frame.type !== "magicframe" && !marker) return { error: "not-frame" };
     const b = elementBounds(frame);
     const pad = region.kind === "cframe" ? 0 : (region.pad ?? 10);
     let top = b[1] - pad;
-    if (region.kind === "frame" && showsFrameLabel(appState)) top = b[1] - pad - FRAME_LABEL_HEIGHT;
+    if (region.kind === "frame" && !marker && showsFrameLabel(appState)) top = b[1] - pad - FRAME_LABEL_HEIGHT;
     return { bbox: [b[0] - pad, top, b[2] + pad, b[3] + pad], missing: [] };
   }
   return { error: "unsupported-kind" };

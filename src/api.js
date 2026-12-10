@@ -10,6 +10,7 @@ import { chartToElements } from "./model/ce.js";
 import { parseRegion } from "./model/region.js";
 import { commonBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
 import { snapshotElements } from "./model/snapshot.js";
+import { withoutMarkerIds } from "./model/marker-tools.js";
 import * as geometry from "./model/geometry-api.js";
 import * as colorTools from "./model/color-tools.js";
 import { boundTextFor, cloneElements, makeId, reorderElements } from "./model/clone-tools.js";
@@ -280,9 +281,12 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       if (!write(elements, label)) throw new Error(`Not applied: ${label.toLowerCase()} was refused`);
       return moved;
     }
-    // The ids to export: the given ones (all when none), narrowed to what touches opts.rect when that is set.
+    // The ids to export: the given ones (all when none), narrowed to what touches opts.rect when that is set. Marker
+    // frames and their titles never export; what is inside them does.
     function exportIds(ids, opts) {
-      const list = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+      const given = ids?.length ? ids : liveElements(all()).map((e) => e.id);
+      const list = withoutMarkerIds(all(), given);
+      if (given.length && !list.length) throw new Error("Nothing to export: marker frames do not export");
       const o = isPlain(opts) ? opts : {};
       if (o.rect === undefined) return list;
       checkRect(o.rect);

@@ -1,4 +1,5 @@
 import { elementBounds, liveElements, regionSceneBBox } from "./scene.js";
+import { asFrameLike, isMarker, isMarkerTitle, markerMembers, titleOf } from "./marker-tools.js";
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -7,8 +8,19 @@ const orderOf = (el) => {
   return typeof o === "number" && Number.isFinite(o) ? o : null;
 };
 
+// Slides: every frame, and every marker as a frame-shaped copy (asFrameLike: same id and box, name from its title).
+// A copy is for reading only; code that writes a slide back patches the scene element by id (see slide-steps.js).
 export function orderFrames(elements) {
-  const frames = liveElements(elements).filter((el) => el.type === "frame" || el.type === "magicframe");
+  const live = liveElements(elements);
+  const frames = [];
+  const markers = [];
+  const titles = new Map();
+  for (const el of live) {
+    if (el.type === "frame" || el.type === "magicframe") frames.push(el);
+    else if (isMarker(el)) markers.push(el);
+    else if (isMarkerTitle(el)) titles.set(el.customData.plexus.markerTitle, el);
+  }
+  for (const m of markers) frames.push(asFrameLike(m, titles.get(m.id) ?? titleOf(live, m)));
   return frames.sort((a, b) => {
     const oa = orderOf(a), ob = orderOf(b);
     if (oa !== null && ob !== null) {
@@ -68,9 +80,13 @@ function effectiveStep(el, byId) {
   return parent ? stepOf(parent) : null;
 }
 
+// What a slide holds: a frame's children, or the elements inside a marker (markerMembers).
 export function frameMembers(elements, frameId) {
   if (!frameId) return [];
-  return liveElements(elements).filter((el) => el.frameId === frameId && el.id !== frameId);
+  const live = liveElements(elements);
+  const marker = live.find((el) => el.id === frameId && isMarker(el));
+  if (marker) return markerMembers(live, marker);
+  return live.filter((el) => el.frameId === frameId && el.id !== frameId);
 }
 
 export function maxBuild(elements, frame) {

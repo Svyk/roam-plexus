@@ -2,16 +2,19 @@
 // the elements inside it. Pure: no scene writes, nothing here reads the graph.
 import { elementBounds, liveElements } from "./scene.js";
 import { coverBoxes } from "./slides.js";
+import { isMarker, markerMembers } from "./marker-tools.js";
 
 export const isFrameElement = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 
 const touches = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 // Ids of the frame, everything inside it (a frame nested inside it counts, with its own contents) and the text bound
-// to any of those. Empty set when the frame is missing, deleted or not a frame.
+// to any of those. A marker holds what lies inside it (markerMembers). Empty set when the frame is missing, deleted or
+// not a frame or marker.
 export function frameMemberIds(elements, frameId) {
   const live = liveElements(elements);
   const frame = live.find((el) => el.id === frameId);
+  if (isMarker(frame)) return new Set([frame.id, ...markerMembers(live, frame).map((el) => el.id)]);
   if (!isFrameElement(frame)) return new Set();
   const members = new Set([frame.id]);
   const parents = new Map();

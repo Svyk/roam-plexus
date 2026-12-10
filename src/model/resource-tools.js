@@ -1,7 +1,8 @@
 import { DRAWING_GALLERY_QUERY, galleryRows } from "./drawings.js";
 import { ICONS, iconLabel, searchIcons } from "./icon-set.js";
 import { commonBounds, fitZoom, liveElements, viewportToScene } from "./scene.js";
-import { orderFrames } from "./slides.js";
+import { frameMembers, orderFrames } from "./slides.js";
+import { isMarker } from "./marker-tools.js";
 import { absPoints } from "./elements.js";
 
 // Pure logic for the resource browser: item mapping, filtering, favourites and collections, discovery queries,
@@ -226,6 +227,8 @@ export function frameItems(elements) {
     if (!children.has(el.frameId)) children.set(el.frameId, []);
     children.get(el.frameId).push(el);
   }
+  // A marker counts as a frame here: its children are what lies inside it.
+  for (const el of live) if (isMarker(el)) children.set(el.id, frameMembers(live, el.id));
   return orderFrames(live).map((frame, i) => {
     const kids = children.get(frame.id) ?? [];
     const name = String(frame.name ?? "").trim() || `Frame ${i + 1}`;

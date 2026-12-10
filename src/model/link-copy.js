@@ -7,6 +7,8 @@ import { findTokens } from "./tokens.js";
 import { parseRoamLink } from "./links.js";
 import { classifyLink, normalisePage, normaliseUrl, referenceOf, textOfShape } from "./link-tools.js";
 import { rawText } from "./raw-text.js";
+import { asFrameLike, isMarker, titleOf } from "./marker-tools.js";
+import { orderFrames } from "./slides.js";
 
 export const AREA_CAP = 200;
 export const HOP_CAP = 10;
@@ -21,22 +23,25 @@ export function outerGroupId(selection) {
   return null;
 }
 
-// A frame by name (trimmed, case-insensitive): an exact match first, else a unique "starts with". Null when none or ambiguous.
+// A frame or marker by name (trimmed, case-insensitive): an exact match first, else a unique "starts with". Null when
+// none or ambiguous. A marker is named by its title.
 export function frameByName(elements, name) {
   const want = String(name ?? "").trim().toLowerCase();
   if (!want) return null;
-  const frames = liveElements(elements).filter(isFrameLike);
+  const frames = orderFrames(elements);
   const exact = frames.find((f) => String(f.name ?? "").trim().toLowerCase() === want);
   if (exact) return exact;
   const starts = frames.filter((f) => String(f.name ?? "").trim().toLowerCase().startsWith(want));
   return starts.length === 1 ? starts[0] : null;
 }
 
-// The frame a selection points at: a selected frame, else the frame of the first selected shape that sits in one.
+// The frame a selection points at: a selected frame or marker, else the frame of the first selected shape that sits in one.
 export function frameOfSelection(elements, selection) {
   const live = liveElements(selection);
   const direct = live.find(isFrameLike);
   if (direct) return direct;
+  const marker = live.find(isMarker);
+  if (marker) return asFrameLike(marker, titleOf(elements, marker));
   const all = liveElements(elements);
   for (const el of live) {
     if (!el.frameId) continue;

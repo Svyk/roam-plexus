@@ -5,7 +5,8 @@ import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live
 import { createExportDialog } from "./view/export-dialog.js";
 import { QUERY_REF, embedAnchors, embedCardLabel, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
 import { LEGACY_QUERY, isLegacyDrawingString, legacyReport, legacySummary, legacyToElements, parseLegacyDrawing, rowsFromQuery } from "./model/legacy.js";
-import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
+import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, frameMembers, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
+import { isMarker } from "./model/marker-tools.js";
 import { DEFAULT_PRESET, frameId, applyOrderRewrite, bumped, childrenOutside, frameAt, layoutFrames, nearestFrame, nextSlideSlot, planOrders, presetFrame, presetSize, reformatRect, selectedFrameOf, withOrder } from "./model/frames.js";
 import { captionRefsFromElements, captionRefsInfo } from "./model/caption.js";
 import { clipSvgToPolygon, parseImageRefs, polyBBox, polyToLocal, simplifyPoly, thumbnailSize } from "./model/image.js";
@@ -405,6 +406,8 @@ export function createActions({
     const live = elements.filter((el) => el && !el.isDeleted);
     if (region.kind === "group") return live.filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
     const frameId = region.frameId ?? region.fr;
+    // A marker never exports: its region draws what lies inside it.
+    if (live.some((el) => el.id === frameId && isMarker(el))) return frameMembers(live, frameId).map((el) => el.id);
     const children = live.filter((el) => el.frameId === frameId).map((el) => el.id);
     return region.kind === "cframe" ? [frameId] : [frameId, ...children];
   };
@@ -4725,6 +4728,12 @@ export function createActions({
   // Renders the wanted frames one at a time and hands each result to sink(i, result|null). Results are
   // { type: "svg", svg } (mounted, format "svg") or { type: "png", blob, w, h, persist }. Never throws.
   // Mounted png: native 2x, light only, accepted at 2x the frame size +-4 px, else the cold 1x crop.
+  // What a live export of one slide selects: the frame (Excalidraw takes its children along), or a marker's contents.
+  function slideIds(app, frame) {
+    const scene = sceneElements(app);
+    return scene.some((el) => el.id === frame.id && !el.isDeleted && isMarker(el)) ? frameMembers(scene, frame.id).map((el) => el.id) : [frame.id];
+  }
+
   async function frameImages({ uid, drawing, mounted, items, format, alive, sink }) {
     const out = { renderFailed: false };
     let coldState;
@@ -4772,7 +4781,7 @@ export function createActions({
       const live = mounted && native.activeEditor(doc)?.app === mounted.app;
       try {
         if (live && format === "svg" && item.ids?.length !== 0) {
-          const ids = item.ids?.length ? item.ids : [frame.id];
+          const ids = item.ids?.length ? item.ids : slideIds(mounted.app, frame);
           const svg = await captureSafe(mounted.app, ids);
           result = svg ? { type: "svg", svg: normalizeSvgSize(svg) } : null;
         } else if (live && item.ids?.length !== 0 && !item.covers?.length) {
