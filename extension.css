@@ -889,30 +889,143 @@ body[data-plexus-note-armed] .excalidraw canvas.excalidraw__canvas.interactive {
   left: 50%;
   top: 15vh;
   transform: translateX(-50%);
-  width: 440px;
+  width: 520px;
   max-width: calc(100vw - 16px);
+  max-height: none;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.plexus-cmdlist .plexus-cmdlist-inputrow {
+  position: relative;
+  flex: 0 0 40px;
+  height: 40px;
+}
+
+.plexus-cmdlist .rm-autocomplete__results-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.plexus-cmdlist .plexus-picker-input {
+  height: 40px;
+  padding: 0 72px 0 12px;
+}
+
+.plexus-cmdlist .plexus-picker-input:focus-visible {
+  box-shadow: inset 0 -2px 0 var(--plexus-accent, #1971c2);
+}
+
+.plexus-cmdlist .plexus-cmdlist-count {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  line-height: 40px;
+  font-size: 11px;
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .plexus-cmdlist .rm-autocomplete__results-scroll {
-  max-height: min(60vh, 420px);
+  height: min(60vh, 460px);
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.plexus-cmdlist .plexus-cmd-row {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 2px;
+  cursor: pointer;
 }
 
 .plexus-cmdlist .rm-autocomplete-result {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  height: 100%;
   gap: 12px;
+  min-width: 0;
+}
+
+.plexus-cmdlist .plexus-cmd-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-cmdlist .plexus-cmd-hit {
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .plexus-cmdlist .plexus-cmdlist-kbd {
-  margin-left: auto;
+  flex: none;
   font-size: 11px;
   opacity: 0.6;
   white-space: nowrap;
 }
 
 .plexus-cmdlist .plexus-cmdlist-empty {
+  padding: 8px 12px;
   opacity: 0.6;
+}
+
+.plexus-cmdlist .plexus-cmd-dim {
+  opacity: 0.55;
+}
+
+.plexus-cmdlist .plexus-cmd-active {
+  background: rgba(25, 113, 194, 0.12);
+  background: color-mix(in srgb, var(--plexus-accent, #1971c2) 14%, transparent);
+}
+
+:root.bp3-dark .plexus-cmdlist .plexus-cmd-active {
+  background: rgba(116, 192, 252, 0.18);
+  background: color-mix(in srgb, var(--plexus-accent, #74c0fc) 24%, transparent);
+}
+
+.plexus-cmdlist .plexus-cmd-header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.plexus-cmdlist .rm-autocomplete-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.plexus-cmdlist .rm-autocomplete-footer__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-cmdlist .plexus-cmdlist-keys {
+  flex: none;
+  opacity: 0.6;
+  white-space: pre;
 }
 
 /* == p9:ui == */
@@ -1940,6 +2053,32 @@ textarea.plexus-portal.plexus-outline-prompt {
   cursor: default;
 }
 
+:root.bp3-dark .plexus-crumb,
+body.bt-theme-dark .plexus-crumb {
+  color: #f6f7f9;
+  background: rgba(37, 42, 49, 0.92);
+}
+
+:root.bp3-dark .plexus-crumb-sep,
+:root.bp3-dark .plexus-crumb.plexus-crumb-current,
+body.bt-theme-dark .plexus-crumb-sep,
+body.bt-theme-dark .plexus-crumb.plexus-crumb-current {
+  color: #abb3bf;
+}
+
+/* Roam's dark sheet has `.bp3-dark button { color: var(--dark-bg) }`, which hides the text of every plain Plexus button
+   (side panel tabs, layer toggles, form buttons). This rule has the same weight and comes later, so it wins there, and any
+   Plexus rule that names two classes still wins over it. */
+:where(:root.bp3-dark, body.bt-theme-dark) .plexus-portal button {
+  color: inherit;
+}
+
+/* The same Roam rule hides the zoom percentage. */
+:root.bp3-dark .excalidraw .reset-zoom-button,
+body.bt-theme-dark .excalidraw .reset-zoom-button {
+  color: var(--text-primary-color);
+}
+
 .plexus-tray,
 .plexus-thread {
   left: 50%;
@@ -1981,7 +2120,7 @@ textarea.plexus-portal.plexus-outline-prompt {
   flex-direction: column;
   gap: 8px;
   width: min(380px, calc(100vw - 32px));
-  max-height: 76vh;
+  max-height: 82vh;
   overflow-y: auto;
   padding: 12px;
   border: 1px solid var(--plexus-border, #ced4da);
@@ -1994,7 +2133,8 @@ textarea.plexus-portal.plexus-outline-prompt {
 .plexus-form-title { font-weight: 600; }
 .plexus-form-row { display: flex; flex-direction: column; gap: 4px; }
 .plexus-form-row:has(> input[type="checkbox"]) { flex-direction: row; align-items: center; gap: 8px; }
-.plexus-form-label { font-weight: 500; }
+/* Roam gives every label a 5 px bottom margin; the row gap already spaces the label from its field. */
+.plexus-form-label { font-weight: 500; margin-bottom: 0; }
 .plexus-form-input {
   padding: 6px 8px;
   border: 1px solid var(--plexus-border, #ced4da);
@@ -2004,9 +2144,23 @@ textarea.plexus-portal.plexus-outline-prompt {
   font: inherit;
 }
 .plexus-form-input[type="checkbox"] { padding: 0; }
+/* A select box draws its text on one normal-height line, so 6 px of padding cuts the descenders off. */
+select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
 .plexus-form-hint { font-size: 12px; opacity: 0.65; }
 .plexus-form-error { min-height: 1.4em; color: #c92a2a; }
 .plexus-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* A column flex box shrinks its children before it overflows, which squashed the labels of a tall form to nothing.
+   Rows keep their height and the form scrolls; its buttons stay in view. The sticky offset and the negative margin
+   are the form's own 12 px padding, so the button row covers it and nothing shows through underneath. */
+.plexus-portal.plexus-form-prompt > * { flex-shrink: 0; }
+.plexus-portal.plexus-form-prompt > .plexus-form-actions {
+  position: sticky;
+  bottom: -12px;
+  z-index: 1;
+  margin: -8px 0 -12px;
+  padding: 8px 0 12px;
+  background: inherit;
+}
 :root.bp3-dark .plexus-portal.plexus-form-prompt {
   border-color: #495057;
   background: #252a31;
@@ -2015,12 +2169,455 @@ textarea.plexus-portal.plexus-outline-prompt {
 :root.bp3-dark .plexus-form-input { border-color: #495057; }
 
 .plexus-cmdlist .plexus-cmd-group {
-  margin-left: auto;
+  flex: none;
   font-size: 11px;
   opacity: 0.6;
   white-space: nowrap;
 }
-.plexus-cmdlist .plexus-cmd-group + .plexus-cmdlist-kbd { margin-left: 8px; }
+.plexus-form-radios { display: flex; flex-direction: column; gap: 4px; }
+.plexus-form-radio { display: flex; align-items: center; gap: 6px; }
+.plexus-form-swatches { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+.plexus-form-swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; }
+/* pack: browser */
+/* Side panel and resource browser. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-sp-narrowed {
+  right: var(--plexus-sp-w) !important;
+  width: auto !important;
+}
+
+.plexus-portal.plexus-sp {
+  --plexus-bg: #fff;
+  --plexus-fg: #1e1e1e;
+  --plexus-border: #ced4da;
+  --plexus-accent: #1971c2;
+  --plexus-muted: rgba(128, 128, 128, 0.14);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--plexus-border);
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  font: 13px/1.4 system-ui, sans-serif;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+}
+:root.bp3-dark .plexus-portal.plexus-sp {
+  --plexus-bg: #252a31;
+  --plexus-fg: #e9ecef;
+  --plexus-border: #495057;
+  --plexus-accent: #74c0fc;
+}
+
+.plexus-sp-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.plexus-sp-grip:hover,
+.plexus-sp--dragging .plexus-sp-grip,
+.plexus-sp-grip:focus-visible {
+  background: var(--plexus-accent);
+  opacity: 0.55;
+  outline: none;
+}
+
+.plexus-sp-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 4px 12px;
+}
+.plexus-sp-title { flex: 1; font-weight: 600; }
+.plexus-sp-icon,
+.plexus-sp-strip,
+.plexus-sp-tab,
+.plexus-rb-chip,
+.plexus-rb-more,
+.plexus-rb-act,
+.plexus-rb-star {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-sp-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  line-height: 1;
+}
+.plexus-sp-icon:hover,
+.plexus-sp-tab:hover,
+.plexus-rb-chip:hover,
+.plexus-rb-act:hover,
+.plexus-rb-more:hover { background: var(--plexus-muted); }
+.plexus-sp-icon:focus-visible,
+.plexus-sp-tab:focus-visible,
+.plexus-sp-strip:focus-visible,
+.plexus-rb-chip:focus-visible,
+.plexus-rb-more:focus-visible,
+.plexus-rb-act:focus-visible,
+.plexus-rb-star:focus-visible,
+.plexus-rb-main:focus-visible,
+.plexus-rb-search:focus-visible,
+.plexus-rb-select:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+
+.plexus-sp-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--plexus-border);
+  overflow-x: auto;
+}
+.plexus-sp-tab {
+  padding: 6px 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+.plexus-sp-tab.is-active {
+  border-bottom-color: var(--plexus-accent);
+  opacity: 1;
+  font-weight: 600;
+}
+
+.plexus-sp-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.plexus-sp-pane { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; }
+.plexus-sp-pane--off { display: none; }
+
+.plexus-sp-strip { display: none; }
+.plexus-sp--collapsed { box-shadow: none; }
+.plexus-sp--collapsed .plexus-sp-grip,
+.plexus-sp--collapsed .plexus-sp-title,
+.plexus-sp--collapsed .plexus-sp-close,
+.plexus-sp--collapsed .plexus-sp-tabs,
+.plexus-sp--collapsed .plexus-sp-body { display: none; }
+.plexus-sp--collapsed .plexus-sp-head { padding: 8px 2px 0; justify-content: center; }
+.plexus-sp--collapsed .plexus-sp-strip {
+  display: block;
+  flex: 1;
+  padding: 8px 0;
+  writing-mode: vertical-rl;
+  opacity: 0.7;
+}
+
+/* resource list */
+.plexus-rb-bar { display: flex; gap: 4px; }
+.plexus-rb-search,
+.plexus-rb-select {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-rb-search { flex: 1; }
+.plexus-rb-chips,
+.plexus-rb-batch,
+.plexus-rb-controls,
+.plexus-rb-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.plexus-rb-controls:empty { display: none; }
+.plexus-rb-where-label { display: flex; align-items: center; gap: 4px; opacity: 0.85; }
+.plexus-rb-tag { flex: 1 1 100%; }
+.plexus-rb-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 12px;
+}
+.plexus-rb-chip.is-on {
+  border-color: var(--plexus-accent);
+  color: var(--plexus-accent);
+}
+.plexus-rb-chip--quiet { border-color: transparent; opacity: 0.75; }
+.plexus-rb-batch {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--plexus-muted);
+}
+.plexus-rb-count { font-weight: 600; margin-right: 4px; }
+
+.plexus-rb-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.plexus-rb-tile {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.plexus-rb-tile.is-selected { border-color: var(--plexus-accent); box-shadow: 0 0 0 1px var(--plexus-accent); }
+.plexus-rb-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-rb-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 72px;
+  background: var(--plexus-muted);
+  overflow: hidden;
+}
+.plexus-rb-thumb[data-state="loading"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(128, 128, 128, 0.2), transparent);
+}
+.plexus-rb-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.plexus-rb-svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+.plexus-rb-markup { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.plexus-rb-markup svg { width: 32px; height: 32px; }
+.plexus-rb-name,
+.plexus-rb-meta {
+  display: block;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-rb-meta { font-size: 11px; opacity: 0.6; }
+.plexus-rb-actions {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.plexus-rb-tile:hover .plexus-rb-actions,
+.plexus-rb-tile:focus-within .plexus-rb-actions { opacity: 1; pointer-events: auto; }
+.plexus-rb-star {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  opacity: 0;
+}
+.plexus-rb-tile:hover .plexus-rb-star,
+.plexus-rb-tile:focus-within .plexus-rb-star { opacity: 0.7; }
+.plexus-rb-star.is-on,
+.plexus-rb-tile:hover .plexus-rb-star.is-on { color: var(--plexus-accent); opacity: 1; }
+.plexus-rb-star,
+.plexus-rb-actions .plexus-rb-act {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--plexus-bg);
+  border: 1px solid var(--plexus-border);
+  line-height: 1;
+}
+.plexus-rb-empty { margin-top: 16px; padding: 0 8px; text-align: center; opacity: 0.7; }
+.plexus-rb-more { display: block; margin: 8px auto 0; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--plexus-border); }
+.plexus-rb-empty[hidden],
+.plexus-rb-more[hidden],
+.plexus-rb-batch[hidden],
+.plexus-rb-select[hidden],
+.plexus-rb-chip[hidden],
+.plexus-rb-tag[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-sp-tab,
+  .plexus-rb-chip,
+  .plexus-rb-star,
+  .plexus-rb-actions { transition: opacity 120ms, background-color 120ms; }
+}
+/* pack: canvasprefs */
+/* Settings dialog: sections, a filter box and a scrolling body, so about fifty rows stay easy to scan. */
+dialog.plexus-portal.plexus-settings.plexus-settings {
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.plexus-settings [hidden] {
+  display: none !important;
+}
+
+/* The body is the only part that gives way when the dialog is shorter than its rows. */
+.plexus-settings .plexus-settings-title,
+.plexus-settings .plexus-settings-filter {
+  flex: 0 0 auto;
+}
+
+/* Roam's sheet makes every label bold; the row name is medium and its help line regular. */
+.plexus-settings .plexus-settings-row {
+  font-weight: 500;
+}
+
+.plexus-settings .plexus-settings-filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 4px;
+}
+
+.plexus-settings .plexus-settings-filter:focus-visible,
+.plexus-settings .plexus-settings-input:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-settings .plexus-settings-body {
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.plexus-settings .plexus-settings-section {
+  margin-top: 12px;
+  padding-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.plexus-settings .plexus-settings-section:first-child {
+  margin-top: 0;
+}
+
+.plexus-settings .plexus-settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plexus-settings .plexus-settings-help {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.plexus-settings .plexus-settings-empty {
+  padding: 16px 0;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.plexus-settings .plexus-settings-actions {
+  flex: 0 0 auto;
+}
+/* pack: frameworks */
+.plexus-portal.plexus-framework-chip {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  height: 28px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--plexus-fg, #394b59);
+  background: var(--plexus-bg, #fff);
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.15));
+  border-radius: 14px;
+  opacity: 0.92;
+  transition: opacity 0.12s;
+}
+
+.plexus-portal.plexus-framework-chip:hover,
+.plexus-portal.plexus-framework-chip:focus-within {
+  opacity: 1;
+}
+
+.plexus-framework-chip button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.plexus-framework-chip-open {
+  padding: 4px 4px 4px 0;
+}
+
+.plexus-framework-chip-open:hover {
+  color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-framework-chip-close {
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.plexus-framework-chip-close:hover {
+  opacity: 1;
+}
+
+.plexus-framework-chip button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-framework-chip {
+  color: var(--plexus-fg, #e5e8eb);
+  background: var(--plexus-bg, #30404d);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-framework-chip {
+    transition: none;
+  }
+}
 /* pack: gestures */
 .plexus-portal.plexus-lasso-tool {
   position: fixed;
@@ -2032,4 +2629,960 @@ textarea.plexus-portal.plexus-outline-prompt {
 .plexus-portal.plexus-lasso-tool .plexus-lasso path {
   fill: rgba(45, 114, 210, 0.08);
   stroke-dasharray: 6 4;
+}
+/* pack: layers */
+/* Layers tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-sp-pane.plexus-lp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 8px 0 0;
+}
+
+.plexus-lp-bar { padding: 0 8px; }
+.plexus-lp-filter {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-lp-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px;
+}
+.plexus-lp-toggle {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-lp-toggle:hover { background: var(--plexus-muted); }
+.plexus-lp-toggle.is-on {
+  border-color: var(--plexus-accent);
+  color: var(--plexus-accent);
+}
+.plexus-lp-filter:focus-visible,
+.plexus-lp-toggle:focus-visible,
+.plexus-lp-rename:focus-visible,
+.plexus-lp-act:focus-visible,
+.plexus-lp-twist:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+
+.plexus-lp-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+}
+.plexus-lp-list:focus-visible { box-shadow: inset 0 0 0 2px var(--plexus-accent); }
+.plexus-lp-list[hidden] { display: none; }
+.plexus-lp-sizer { position: relative; width: 100%; }
+.plexus-lp-empty {
+  padding: 16px 12px;
+  opacity: 0.7;
+}
+.plexus-lp-empty[hidden] { display: none; }
+
+.plexus-lp-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+  cursor: default;
+  user-select: none;
+}
+.plexus-lp-row:hover { background: var(--plexus-muted); }
+.plexus-lp-row.is-selected { background: var(--plexus-muted); box-shadow: inset 2px 0 0 var(--plexus-accent); }
+.plexus-lp-list:focus-visible .plexus-lp-row.is-focus,
+.plexus-lp-row.is-focus:focus-visible { outline: 1px solid var(--plexus-accent); outline-offset: -1px; }
+.plexus-lp-row.is-hidden .plexus-lp-name,
+.plexus-lp-row.is-hidden .plexus-lp-glyph { opacity: 0.45; }
+.plexus-lp-row.is-drop-into { box-shadow: inset 0 0 0 2px var(--plexus-accent); }
+
+.plexus-lp-twist {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.plexus-lp-twist[hidden] { display: block; visibility: hidden; }
+
+.plexus-lp-glyph {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.plexus-lp-glyph[data-type="ellipse"] { border-radius: 50%; }
+.plexus-lp-glyph[data-type="diamond"] { transform: rotate(45deg) scale(0.78); }
+.plexus-lp-glyph[data-type="frame"] { border-style: dashed; }
+.plexus-lp-glyph[data-type="group"] { box-shadow: 2px 2px 0 -0.5px var(--plexus-bg), 2px 2px 0 0.5px currentColor; }
+.plexus-lp-glyph[data-type="text"],
+.plexus-lp-glyph[data-type="arrow"],
+.plexus-lp-glyph[data-type="line"],
+.plexus-lp-glyph[data-type="freedraw"] { border-color: transparent; }
+.plexus-lp-glyph[data-type="text"]::after,
+.plexus-lp-glyph[data-type="arrow"]::after,
+.plexus-lp-glyph[data-type="freedraw"]::after {
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+.plexus-lp-glyph[data-type="text"]::after { content: "T"; }
+.plexus-lp-glyph[data-type="arrow"]::after { content: "\2197"; }
+.plexus-lp-glyph[data-type="freedraw"]::after { content: "~"; }
+.plexus-lp-glyph[data-type="line"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(-35deg);
+}
+.plexus-lp-glyph[data-type="image"] { border-radius: 2px; background: linear-gradient(135deg, transparent 55%, currentColor 56%); }
+
+.plexus-lp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-lp-rename {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--plexus-accent);
+  border-radius: 4px;
+  background: var(--plexus-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.plexus-lp-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+.plexus-lp-row:hover .plexus-lp-act,
+.plexus-lp-row.is-focus .plexus-lp-act,
+.plexus-lp-act.is-on,
+.plexus-lp-act:focus-visible { opacity: 0.8; }
+.plexus-lp-act:hover { background: var(--plexus-muted); opacity: 1; }
+
+.plexus-lp-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--plexus-accent);
+  pointer-events: none;
+}
+.plexus-lp-drop[hidden] { display: none; }
+.plexus-lp-dragging .plexus-lp-row { cursor: grabbing; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-lp-row,
+  .plexus-lp-act,
+  .plexus-lp-toggle { transition: background-color 0.1s, opacity 0.1s; }
+}
+/* pack: options */
+.plexus-gallery-crop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.plexus-gallery-crop-frame {
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.plexus-gallery-crop-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.plexus-framelist-mark {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--plexus-accent, #1c7ed6);
+  border-radius: 8px;
+  color: var(--plexus-accent, #1c7ed6);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.plexus-framelist-thumb .plexus-framelist-hide { margin-left: auto; }
+
+.plexus-export.plexus-export-extended {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 76vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.plexus-export.plexus-export-extended[open] { display: flex; }
+.plexus-export-extended::backdrop { background: rgba(0, 0, 0, 0.25); }
+.plexus-export-extended .plexus-form-input:focus-visible,
+.plexus-export-extended button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1c7ed6);
+  outline-offset: 1px;
+}
+:root.bp3-dark .plexus-export.plexus-export-extended {
+  border-color: #495057;
+  background: #252a31;
+  color: #e9ecef;
+}
+:root.bp3-dark .plexus-export-extended .plexus-form-input { border-color: #495057; }
+/* pack: print */
+/* Print dialog: fields, a live page count and a strip of page thumbnails. */
+.plexus-portal.plexus-print-dialog {
+  position: fixed;
+  top: 6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+/* A column flex box shrinks its children before it overflows, which squashed every row and hid the labels.
+   Only the fields give way: they scroll, so the page strip and the buttons stay in view. */
+.plexus-portal.plexus-print-dialog > * { flex-shrink: 0; }
+
+/* Two columns: twelve fields fit a small window. The 2 px padding and negative margin keep focus rings inside the scroll box. */
+.plexus-portal.plexus-print-dialog > .plexus-print-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: -2px;
+  padding: 2px;
+}
+.plexus-print-dialog .plexus-print-fields > .plexus-form-row { min-width: 0; }
+.plexus-print-dialog .plexus-print-fields > .plexus-form-row:has(> input[type="checkbox"]) { grid-column: 1 / -1; }
+.plexus-print-dialog .plexus-form-input { box-sizing: border-box; width: 100%; min-width: 0; }
+.plexus-print-dialog .plexus-form-input[type="checkbox"] { width: auto; }
+@media (max-width: 440px) {
+  .plexus-portal.plexus-print-dialog > .plexus-print-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.plexus-print-dialog .plexus-form-input:focus-visible,
+.plexus-print-dialog .plexus-toolbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-print-count {
+  min-height: 20px;
+  font-weight: 600;
+}
+
+.plexus-print-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 72px;
+}
+
+.plexus-print-strip[hidden] {
+  display: none;
+}
+
+.plexus-print-page {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--plexus-border, #ced4da);
+  background: #fff;
+}
+
+.plexus-print-page[data-state="pending"] {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.plexus-print-thumb {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: contain;
+}
+
+.plexus-print-num {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.plexus-print-more {
+  align-self: center;
+  opacity: 0.7;
+}
+
+:root.bp3-dark .plexus-portal.plexus-print-dialog {
+  border-color: #495057;
+  background: #252a31;
+  color: #e9ecef;
+}
+
+:root.bp3-dark .plexus-print-page {
+  border-color: #495057;
+}
+/* pack: selectionbar */
+.plexus-portal.plexus-sbar {
+  position: fixed;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--plexus-fg, #182026);
+  background: var(--plexus-bg, #fff);
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.2));
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
+  opacity: 1;
+  transition: opacity 120ms;
+  user-select: none;
+}
+
+.plexus-portal.plexus-sbar.plexus-faded {
+  opacity: 0.35;
+}
+
+.plexus-portal.plexus-sbar:hover {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-button {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-button:hover {
+  background: rgba(138, 155, 168, 0.2);
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-more {
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-sbar {
+  color: var(--plexus-fg, #f5f8fa);
+  background: var(--plexus-bg, #30404d);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-sbar {
+    transition: none;
+  }
+}
+/* pack: settingsdialog */
+/* Settings dialog, second pass: one open section at a time, help under each label, a dot on changed rows, a reset line per section. */
+dialog.plexus-portal.plexus-settings.plexus-settings {
+  width: 560px;
+  max-width: min(560px, calc(100vw - 32px));
+}
+
+.plexus-settings .plexus-settings-sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.plexus-settings .plexus-settings-sechead:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section::before {
+  content: "\25B8";
+  display: inline-block;
+  width: 12px;
+  margin-right: 4px;
+}
+
+.plexus-settings .plexus-settings-sechead .plexus-settings-section[aria-expanded="true"]::before {
+  content: "\25BE";
+}
+
+.plexus-settings .plexus-settings-section:focus-visible,
+.plexus-settings .plexus-settings-reset:focus-visible,
+.plexus-settings .plexus-settings-actions .plexus-toolbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-settings .plexus-settings-reset {
+  padding: 0 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--plexus-accent, #1971c2);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.plexus-settings .plexus-settings-reset:hover {
+  text-decoration: underline;
+}
+
+.plexus-settings .plexus-settings-confirm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 4px;
+}
+
+.plexus-settings .plexus-settings-confirm-text {
+  flex: 1 1 auto;
+}
+
+.plexus-settings .plexus-settings-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.plexus-settings .plexus-settings-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--plexus-accent, #1971c2);
+}
+
+:root.bp3-dark .plexus-settings .plexus-settings-confirm {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root.bp3-dark .plexus-settings .plexus-settings-reset,
+:root.bp3-dark .plexus-settings .plexus-settings-dot {
+  --plexus-accent: #74c0fc;
+}
+/* pack: slides */
+/* == pack:slides == */
+/* Slide sorter, timer bar, step reveal. Motion is at most 120 ms and off under prefers-reduced-motion. */
+.plexus-portal.plexus-sorter {
+  position: fixed;
+  inset: 5vh 5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.plexus-sorter-head { display: flex; align-items: baseline; gap: 12px; }
+.plexus-sorter-title { font-weight: 600; }
+.plexus-sorter-help { flex: 1; opacity: 0.7; font-size: 12px; }
+.plexus-sorter-close,
+.plexus-sorter-more {
+  padding: 4px 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-sorter-close:focus-visible,
+.plexus-sorter-more:focus-visible,
+.plexus-sorter-eye:focus-visible,
+.plexus-sorter-card:focus-visible,
+.plexus-sorter-secs:focus-visible,
+.plexus-sorter-rename:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 2px;
+}
+.plexus-sorter-more { align-self: center; }
+.plexus-sorter-more[hidden] { display: none; }
+.plexus-sorter-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-content: start;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.plexus-sorter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: grab;
+}
+.plexus-sorter-card[aria-selected="true"] { border-color: var(--plexus-accent, #2d72d2); }
+.plexus-sorter-card[data-dragging] { opacity: 0.4; }
+.plexus-sorter-thumb {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.12);
+}
+.plexus-sorter-thumb[data-state="failed"]::after { content: "No preview"; position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.6; font-size: 12px; }
+.plexus-sorter-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.plexus-sorter-skip .plexus-sorter-thumb { opacity: 0.45; }
+.plexus-sorter-skip .plexus-sorter-label { text-decoration: line-through; opacity: 0.7; }
+.plexus-sorter-num {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+.plexus-sorter-eye {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-sorter-eye[aria-pressed="true"] { background: var(--plexus-accent, #2d72d2); }
+.plexus-sorter-foot { display: flex; align-items: center; gap: 4px; }
+.plexus-sorter-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-sorter-secs,
+.plexus-sorter-rename {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-sorter-secs { width: 48px; flex: none; }
+:root.bp3-dark .plexus-portal.plexus-sorter { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6); }
+
+.plexus-portal.plexus-present .plexus-present-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.plexus-portal.plexus-present .plexus-present-timer[hidden] { display: none; }
+.plexus-portal.plexus-present .plexus-present-timer-fill {
+  width: 0;
+  height: 100%;
+  background: #f08c00;
+}
+.plexus-portal.plexus-present .plexus-present-tool-pause[hidden] { display: none; }
+.plexus-portal.plexus-present .plexus-present-slide.plexus-present-reveal {
+  animation: plexus-present-reveal 120ms ease-out;
+}
+@keyframes plexus-present-reveal {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-present .plexus-present-slide.plexus-present-reveal { animation: none; }
+}
+
+/* Build effects and slide transitions draw the new slide over the old one, which sits underneath. */
+.plexus-portal.plexus-present .plexus-present-under {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.plexus-portal.plexus-present .plexus-present-under[hidden] { display: none; }
+/* Presenting options: a slide is never drawn larger than the chosen share of its own size. */
+.plexus-portal.plexus-present[data-cap] .plexus-present-slide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: min(100%, var(--plexus-cap-w, 100%));
+  height: min(100%, var(--plexus-cap-h, 100%));
+}
+.plexus-portal.plexus-present[data-cap][data-notes] .plexus-present-slide {
+  right: var(--plexus-present-notes-w, 340px);
+  width: min(calc(100% - var(--plexus-present-notes-w, 340px)), var(--plexus-cap-w, 100%));
+}
+/* pack: toolsdock */
+.plexus-portal.plexus-dock-island {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 40px;
+  padding: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--plexus-fg, #182026);
+  background: var(--plexus-bg, #fff);
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.2));
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
+  user-select: none;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-grip {
+  height: 16px;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  letter-spacing: -2px;
+  opacity: 0.6;
+  cursor: grab;
+  touch-action: none;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-grip:active {
+  cursor: grabbing;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-count {
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-button:hover {
+  background: rgba(138, 155, 168, 0.2);
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-button.plexus-dim {
+  opacity: 0.4;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-button[aria-pressed="true"] {
+  background: rgba(45, 114, 210, 0.2);
+  box-shadow: inset 0 0 0 1px var(--plexus-accent, #2d72d2);
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-divider {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--plexus-border, rgba(16, 22, 26, 0.2));
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-swatch {
+  display: block;
+  width: 20px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+:root.bp3-dark .plexus-portal.plexus-dock-island {
+  color: var(--plexus-fg, #f5f8fa);
+  background: var(--plexus-bg, #30404d);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
+}
+/* pack: viewer */
+/* Quick look viewer, hover tools and resize handle for drawing embeds on the page. */
+.plexus-root.plexus-regionref--image,
+.plexus-root.plexus-regionref--thumbnail {
+  position: relative;
+}
+
+.plexus-root .plexus-qtools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plexus-root:hover .plexus-qtools,
+.plexus-root:focus-visible .plexus-qtools,
+.plexus-root:focus-within .plexus-qtools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .plexus-root .plexus-qtools {
+    opacity: 0.85;
+    pointer-events: auto;
+  }
+}
+
+.plexus-qbtn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.plexus-qbtn:hover {
+  border-color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-qbtn:focus-visible,
+.plexus-lightbox-btn:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+:root.bp3-dark .plexus-qbtn {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
+}
+
+.plexus-root .plexus-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px 0 4px 0;
+  background: var(--plexus-accent, #2d72d2);
+  opacity: 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.plexus-root:hover .plexus-resize,
+.plexus-root:focus-within .plexus-resize {
+  opacity: 0.75;
+}
+
+.plexus-root .plexus-resize:hover {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-lightbox {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(16, 22, 26, 0.82);
+  outline: none;
+}
+
+.plexus-lightbox .plexus-lightbox-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.plexus-lightbox .plexus-lightbox-stage:active {
+  cursor: grabbing;
+}
+
+.plexus-lightbox .plexus-lightbox-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  background: #fff;
+  border-radius: 4px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.plexus-lightbox .plexus-lightbox-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 12px;
+}
+
+:root.bp3-dark .plexus-lightbox .plexus-lightbox-bar {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
+}
+
+.plexus-lightbox .plexus-lightbox-zoom {
+  min-width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plexus-lightbox .plexus-lightbox-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.plexus-lightbox .plexus-lightbox-btn:hover {
+  border-color: var(--plexus-accent, #2d72d2);
 }

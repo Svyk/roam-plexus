@@ -466,7 +466,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-58 | Image Occlusion: reveal-on-click masks over image | Had | REF-16 |
 | SCR-59 | Image Occlusion: card generation (Hide One/Hide All Guess One, masked exports, templated card files, delete cards) | Partial | Study: "Add mask", "Mask from selection", "Show or hide masks", "Make flashcards from masks…", "Remove flashcards…"; no file settings |
 | SCR-60 | Printable Layout Wizard | Partial | Print: "Printable layout…" adds page frames with paper, orientation and overlap; no add-page-beside, rotate or numbering by frame name |
-| SCR-61 | Deconstruct selection into new drawing | Partial | Cards: "Selection to new drawing…", "Place staged selection"; the shapes wait in memory until the new drawing is open |
+| SCR-61 | Deconstruct selection into new drawing | Partial | Cards: "Selection to new drawing…", "Place staged selection"; the shapes wait in memory and place themselves when the new drawing opens, and moved originals leave the source when it next opens |
 | SCR-62 | Auto Layout (ELK) | Partial | Arrange: "Auto layout…", "Layout: layered right", "Layout: layered down", "Layout: tree", "Layout: radial"; no ELK options |
 | SCR-63 | Boolean Operations (union, intersect, difference, xor) | Partial | Shapes: "Combine…", "Combine: union", "Combine: intersect", "Combine: subtract", "Combine: exclude overlap"; curved lines use their control polygon |
 | SCR-64 | Palette Loader | Left out | Custom picker palette exists only in the fork |

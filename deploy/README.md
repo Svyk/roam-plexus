@@ -35,29 +35,40 @@ Regions live as children of one collapsed `{{[[plexus-regions]]}}` block, the la
 
 The command palette holds two Plexus entries:
 
-- Plexus: Commands... opens a searchable list of every Plexus action: 242 commands, your recent ones first, search ranked by labels that start with the query, then word starts, then the rest. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, templates, cache and settings. The groups below are added on top.
+- Plexus: Commands... opens a searchable list of every Plexus action: 386 commands. With no query it shows your recent commands, a "For this selection" section that leads with the selection bar's default actions and then ranks rows by how well they fit, and the groups. Search ranks labels that start with the query, then word starts, then the rest. A row shows a hint, its hotkey and why it does not apply when it does not; Alt+click or the pin button pins up to 12 commands for the selection bar and tools dock. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, versions, templates, cache and settings. The groups below are added on top.
 - Plexus: Mind map (Alt+Shift+M).
 
 | Group | For | Examples |
 |---|---|---|
 | Arrows | Connect shapes and shape the arrows | Connect shapes, Make arrows elbow, Add next step…, Cycle arrowheads |
-| Arrange | Spacing and sizing of the selection | Space evenly…, Same size…, Box with padding…, Box each group… |
+| Arrange | Spacing, alignment, layout and sizing of the selection | Align left, Distribute horizontally, Space evenly…, Auto layout…, Box with padding… |
 | Lines | Turn shapes, freehand and lines into each other | Shape to line, Join lines, Taper stroke…, Pie wedge… |
 | Text | Split, join and fit text | Split text into lines, Text to sticky notes, Font size up, Text on arc… |
 | Style | Colours, strokes and fills | Adjust colours…, Darken fill, Stroke width…, Fill pattern… |
 | Generate | Make shapes from rules or data | Year calendar…, Repeat selection…, Plot function…, Chart from table… |
 | Select and view | Selection tools, view modes, zoom | Lasso select, Select similar, Zen mode, Zoom to… |
 | Frames | Move between and tidy frames | Go to frame…, Next frame, Number frames…, Frames in a grid… |
-| Images | Change an image on the canvas | Duplicate image as copy, Image to original size, Replace image…, Fit image to frame |
+| Images | Change an image on the canvas | Insert file…, Replace image…, Annotate image, Crop image to shape…, Invert in dark mode |
 | Shape library | Keep and reuse shapes | Save selection as library…, Add selection to library, Import library file…, Insert from library file… |
 | Import | Bring in SVG and icons | Import SVG…, Image to shapes, Insert icon…, Insert icon as image… |
-| Frameworks | Thinking frameworks | Thinking framework…, Find framework…, Framework list as text |
-| Links | Link shapes to pages, blocks and URLs | Link shapes to page…, Open link, Open link in sidebar, List links… |
+| Frameworks | 74 thinking frameworks | Thinking framework…, Find framework…, Framework list as text |
+| Links | Link shapes to pages, blocks and URLs | Link shapes to page…, Open link, Copy link to frame, clipped, Link details…, List links… |
 | Paste | Clipboard to shapes | Paste as code block, Paste URL as link card, Paste lines as cards…, Paste table as grid… |
 | Pens | Presets for the freehand tool | Pen preset…, Highlighter pen, Fine liner pen, Previous pen |
 | Compass | Work with Roam Compass | Add Compass neighbours, Find page with Compass…, Compass trail to canvas, Show selection in Compass |
 | Boards | Work with Plexus Diagram boards | Send selection to board…, Show on board…, Embed card from board…, Board to drawing… |
 | Agent | Hand the selection to an agent | Copy selection for agent, Agent instructions |
+| Embeds | Look at and tune drawing embeds and web embeds | Quick look at drawing…, Embed display options…, Embed latest drawing…, Embed details…, Narrow to block… |
+| Cards | Notes behind shapes and text as blocks | Add note behind shape…, Text to block…, Selection to new drawing… |
+| Browse | Side panel with tabs | Browse…, Browse drawings, Browse icons, Browse frames |
+| Present | Slide sorter, timers, steps and options | Slide sorter…, Present…, Present with timer…, Step order…, Presenting options… |
+| Print | PDF, handouts and page frames | Print or save as PDF…, Print handouts…, Printable layout… |
+| Study | Flashcards from image masks | Add mask, Mask from selection, Make flashcards from masks… |
+| Canvas | Canvas preferences and behaviours | Zoom limits…, Canvas tint…, Relation ends…, Select newest |
+| Sketch | Clean up freehand | Stroke to shape, Fill region…, Tidy handwriting, Palm guard: on/off |
+| Shapes | Combine shapes and speech bubbles | Combine…, Combine: union, Speech bubble… |
+| Mind map | Layouts, folding, looks and styling | Mind map layout: Radial, Mind map spacing…, Save mind map look…, Mind map: fold to level 1 |
+| Drawing options | Per-drawing settings | Drawing options…, Use frame as thumbnail, Open mode for this drawing…, Download as SVG |
 
 Each command is one undo step. A command that needs input opens one small form.
 
@@ -77,6 +88,26 @@ These work while a drawing is open full-screen. Alt-click, Escape and Enter need
 - P in the freehand tool goes back to the selection tool.
 
 Escape and Enter do nothing while text is being edited, a menu or dialog is open, or a Plexus form or picker is showing.
+
+## Per-drawing options
+
+A drawing keeps its own thumbnail frame, open mode and export choices as Roam attributes. The drawing block is the entity. Its last child is a collapsed `roam/meta::` block, and each option is one `Name:: value` block under it. Clearing an option deletes its block; opening a drawing writes nothing. The names are Drawing thumbnail, Drawing mode, Export background, Export theme, Export padding, Export scale and Export scene; "Drawing options…" edits them.
+
+```
+{{[[excalidraw]]}}
+  roam/meta::
+    Drawing thumbnail:: Cover
+    Drawing mode:: view
+    Export scale:: 2
+```
+
+## Side panel, quick look, slides, print and flashcards
+
+- "Browse…" opens a side panel docked to the open drawing. Tabs: Drawings, Frames, Images, Icons and Library. Star items, group them in collections, and insert several at once. Layers (command "Layers") is a tab of the same panel.
+- A drawing embed shows a quick look button; Space on a focused embed opens it, Enter or Shift+Space opens the editor. "Quick look at drawing…" zooms from 25% to 800%.
+- "Slide sorter…" reorders, skips and times slides. Skipped slides are left out of every presenter. "Present…" asks where to start; E leaves the slide show to edit, F goes full screen.
+- "Print or save as PDF…" prints frames, the selection or the whole drawing with 1, 2, 3, 4 or 6 per page, notes, page ranges, tiling and crop marks. "Print handouts…" is the same dialog set to 4 per page.
+- "Make flashcards from masks…" turns masks over an image into `Flashcards` blocks with a question picture and an answer picture.
 
 ## Compass and Plexus Diagram
 
@@ -104,7 +135,7 @@ Both are optional. The Compass and Boards groups use them when they are loaded; 
 - Mind map layouts "Cause" and "Fishbone" turn an outline into a cause map; "Mind map: attribute blocks as edges" draws `Name::` blocks as labelled edges. Drag a node onto another to reparent it, or between siblings to reorder. Alt+Enter toggles a task node; the "Mind map tag colors" setting fills nodes by `#tag`.
 - "Cause-and-effect from JSON..." inserts a chart from the Plexus Canvas schema. "Drawing to outline..." writes a drawing's text as an outline under a Plexus block; "Copy as Roam markdown" copies it.
 - "Restore an earlier version..." lists this session's changes and versions saved on this device (not kept on encrypted graphs).
-- `RoamPlexus.build()` and `scene(uid).addChart()` script the same from other extensions (`apiVersion` 5). `RoamPlexus.commands()` lists the command list and `RoamPlexus.run(id, { answers, timeoutMs })` runs one from a script (`apiVersion` 8); `timeoutMs` defaults to 20 seconds.
+- `RoamPlexus.build()` and `scene(uid).addChart()` script the same from other extensions (`apiVersion` 5). `RoamPlexus.commands()` lists the command list and `RoamPlexus.run(id, { answers, timeoutMs })` runs one from a script (`apiVersion` 10); `timeoutMs` defaults to 20 seconds. API 10 adds `scene.group`, `addMermaid`, `addIcon`, `importSvg`, `addImage`, `zoomTo`, `exportPng`, `listMethods()`, `validate("call", { method, args })`, `panel` and `selectionActions`, and more `build()` options.
 
 ## Process flows (MM-12)
 
@@ -136,15 +167,23 @@ Plexus registers tools on `window.RoamExtensionTools` (key `roam-plexus`), so an
 | `px_list_drawings` | `page?`, `limit?` (max 200) | `{ uid, pageTitle, pageUid, elementCount?, updated? }` |
 | `px_read_scene` | `uid?`, `selectionOnly?`, `includeText?` | `{ uid, revision, open, elements, truncated }`; a closed drawing is read from its saved scene |
 | `px_revision` | `uid?` | the scene revision, a short hash |
-| `px_apply` | `uid?`, `expectedRevision`, `requestId`, `ops` (max 500) | `{ ok, revision, created, updated, deleted, receipt }` |
+| `px_apply` | `uid`, `expectedRevision`, `requestId`, `ops` (max 500), `dryRun?` | `{ ok, revision, created, updated, deleted, receipt }` |
 | `px_get_selection` | none | selected elements with their labels, bounds and revision |
-| `px_list_commands` | `query?`, `group?`, `limit?` (max 500) | `{ commands: [{ id, label, group, interactive? }], count, total, truncated }`; `query` needs every word in the label, id or group |
-| `px_run_command` | `id`, `answers?` | `{ ok }` or `{ ok: false, error }`; always a scripted run, so nothing opens |
-| `px_export_image` | `uid?`, `format` (`png` or `svg`), `selectionOnly?`, `maxWidth?` | PNG data URL of the saved drawing, or SVG of the open one |
+| `px_list_commands` | `query?`, `group?`, `limit?` (max 500) | `{ commands: [{ id, label, group, when?, hint?, interactive? }], count, total, truncated }`; `query` needs every word in the label, id or group |
+| `px_run_command` | `uid`, `id`, `answers?` | `{ ok }` or `{ ok: false, error }`; always a scripted run, so nothing opens |
+| `px_export_image` | `uid?`, `format` (`png` or `svg`), `selectionOnly?`, `maxWidth?`, `theme?`, `padding?`, `area?` | PNG data URL of the saved drawing, or SVG of the open one |
+| `px_status` | none | readiness, versions, the open drawing, Compass and Diagram, counts and error codes |
+| `px_create_drawing` | `page?`, `parentUid?`, `name?`, `template?`, `ops?` | the new drawing's uid and id map |
+| `px_open_drawing` | `uid`, `mode?` | opens the drawing full-screen |
+| `px_check_layout` | `uid?` | overlaps and overflow findings with fixes, bounds and free space |
+| `px_inspect_library` | `text` (library file JSON, max 5 MB) | counts, per-item bounds, groups, missing images, hash |
+| `px_find_icons` | `query`, `limit?` | icon names for an `icon` op |
+| `px_result` | `requestId` | the stored receipt of an earlier call |
+| `px_guide` | `topic?` | worked examples and rules by topic |
 
-`px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. An arrow or line with both `start` and `end` element ids (existing, or added earlier in the same ops) needs no `x`, `y` or `points`; a label is edited through the shape's `labelId`. A `link` is `[[Page]]`, `((block uid))`, an http(s) address or `null`. Bound arrows the ops did not edit follow the shapes they moved. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
+`px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. An arrow or line with both `start` and `end` element ids (existing, or added earlier in the same ops) needs no `x`, `y` or `points`; a label is edited through the shape's `labelId`. A `link` is `[[Page]]`, `((block uid))`, an http(s) address or `null`. Bound arrows the ops did not edit follow the shapes they moved. `px_apply` and `px_run_command` need a `uid`; a write never guesses the open drawing. Every tool replies in one envelope (`apiVersion`, `session`, `ok`, `status`, `target`, `revision`, `mutation`, `persistence`, `warnings`, and `errorDetail` with a code and a recover line on failure), and arguments over 2 MiB are refused. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
 
-From a script, `window.RoamPlexus.commands()` returns `[{ id, label, group, interactive? }]` for the command list and `window.RoamPlexus.run(id, { answers, timeoutMs })` runs one, resolving to `{ ok: true }` or `{ ok: false, error }`. A run with an `answers` array is scripted: forms and pickers take the answers in order (an object per form, an id or index per picker), nothing opens, file pickers never open (the command shows a toast and stops), and only one scripted run is active at a time. `timeoutMs` defaults to 20000 and is held between 1000 and 120000. Rows that need a person (a dialog, a file, presenting, exporting, moving to another view) carry `interactive: true`; a scripted run of one returns `{ ok: false, error: "This command needs a person" }` and does nothing. A scripted run never downloads a file or starts the lasso. A run without `answers` is interactive and opens its forms and pickers as usual. `px_run_command` uses the same call with the default timeout and is always scripted: with no `answers`, a command that asks for input stops at its first prompt.
+From a script, `window.RoamPlexus.commands()` returns `[{ id, label, group, when?, hint?, interactive? }]` for the command list and `window.RoamPlexus.run(id, { answers, timeoutMs })` runs one, resolving to `{ ok: true }` or `{ ok: false, error }`. A run with an `answers` array is scripted: forms and pickers take the answers in order (an object per form, an id or index per picker), nothing opens, file pickers never open (the command shows a toast and stops), and only one scripted run is active at a time. `timeoutMs` defaults to 20000 and is held between 1000 and 120000. Rows that need a person (a dialog, a file, presenting, exporting, moving to another view) carry `interactive: true`; a scripted run of one returns `{ ok: false, error: "This command needs a person" }` and does nothing. A scripted run never downloads a file or starts the lasso. A run without `answers` is interactive and opens its forms and pickers as usual. `px_run_command` uses the same call with the default timeout and is always scripted: with no `answers`, a command that asks for input stops at its first prompt.
 
 ## Development
 
