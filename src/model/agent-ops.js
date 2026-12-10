@@ -9,6 +9,7 @@ import { ANCHORS, checkImageMeta, imageElement, placedSize, withImageMeta } from
 import { CONNECT_HEADS, CONNECT_KINDS, SIDES, buildConnectArrow } from "./agent-connect.js";
 import { isConnectable } from "./connector-tools.js";
 import { stickyPair } from "./text-tools.js";
+import { expandGroupUnits, gatherMembers } from "./api-tools.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
 export const MAX_OPS = 500;
@@ -176,6 +177,20 @@ function checkField(key, value) {
   }
 }
 
+const SAFE_NUMBER_FIELDS = ["x", "y", "width", "height", "angle", "strokeWidth", "opacity", "fontSize", "roughness"];
+
+// For the script API: a short message when the object holds an unsafe link or a non-finite number, else null.
+export function checkSafeFields(obj) {
+  if (!isPlain(obj)) return null;
+  if (obj.link !== undefined) {
+    const problem = checkField("link", obj.link);
+    if (problem) return problem;
+  }
+  for (const key of SAFE_NUMBER_FIELDS) if (obj[key] !== undefined && !fin(obj[key])) return `${key} must be a finite number`;
+  if (obj.points !== undefined && (!Array.isArray(obj.points) || !obj.points.every((p) => Array.isArray(p) && fin(p[0]) && fin(p[1])))) return "points must be finite [x, y] pairs";
+  return null;
+}
+
 const describe = (op) => (isPlain(op) && typeof op.op === "string" ? op.op : "?");
 
 // Plans a batch of agent ops against the scene. Never mutates `elements` or `ops`.
@@ -291,6 +306,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (spec.text !== undefined && type !== "text" && type !== "sticky") return fail("text is for text elements; use label for a shape");
     if (spec.ref !== undefined && type !== "rectangle") return fail("ref is for rectangles only");
     if (spec.fontSize !== undefined && type !== "text" && type !== "sticky") return fail("fontSize is for text and sticky elements only");
+    if (type === "frame" && spec.groupIds?.length) return fail("A frame cannot be in a group");
     let frameId = null;
     if (spec.frameId !== undefined) {
       frameId = frameFor(spec.frameId, fail);
@@ -416,6 +432,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (el.type === "text" && (set.width !== undefined || set.height !== undefined)) return fail("text sizes itself; leave out width and height");
     if (el.type === "text" && el.containerId && (set.x !== undefined || set.y !== undefined)) return fail("a label follows its container; move the container");
     if (el.type === "frame" && set.frameId) return fail("A frame cannot sit in a frame");
+    if ((el.type === "frame" || el.type === "magicframe") && set.groupIds?.length) return fail("A frame cannot be in a group");
     const patch = {};
     for (const key of ["x", "y", "width", "height", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "locked"]) {
       if (set[key] !== undefined) patch[key] = set[key];
@@ -438,6 +455,20 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     }
     const next = edit(el.id, patch);
     if (["x", "y", "width", "height", "angle"].some((k) => set[k] !== undefined)) moved.add(el.id);
+    if ((el.type === "frame" || el.type === "magicframe") && (set.x !== undefined || set.y !== undefined)) {
+      const dx = (set.x ?? el.x) - el.x;
+      const dy = (set.y ?? el.y) - el.y;
+      if (dx || dy) {
+        const ids = new Set();
+        for (const other of work.values()) if (!other.isDeleted && other.frameId === el.id) ids.add(other.id);
+        for (const other of work.values()) if (!other.isDeleted && other.type === "text" && other.containerId && ids.has(other.containerId)) ids.add(other.id);
+        for (const mid of ids) {
+          const cur = work.get(mid);
+          edit(mid, { x: cur.x + dx, y: cur.y + dy });
+          moved.add(mid);
+        }
+      }
+    }
     if (set.text !== undefined && el.containerId) {
       const owner = get(el.containerId);
       if (owner) placeLabel(owner);
@@ -581,16 +612,21 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       const el = id && get(id);
       if (!el) return fail(`No element ${ref}`);
       if (el.type === "text" && el.containerId) return fail("a label follows its container; group the container");
+      if (el.type === "frame" || el.type === "magicframe") return fail("A frame cannot be grouped");
       if (el.locked) return fail(`Element ${ref} is locked; set locked to false first`);
       members.add(el.id);
     }
     if (members.size < 2) return fail("group needs at least 2 different elements");
+    const liveNow = order.map((id) => work.get(id)).filter((el) => el && !el.isDeleted);
+    const grown = expandGroupUnits(liveNow, members);
+    if (grown.error) return fail(grown.error);
     const groupId = String(makeId());
-    const all = new Set(members);
-    for (const id of members) { const label = labelOf(id); if (label) all.add(label.id); }
-    for (const id of all) edit(id, { groupIds: [...(work.get(id).groupIds || []), groupId] });
-    groups.push({ groupId, ids: [...members] });
-    selection = [...members];
+    for (const id of grown.members) edit(id, { groupIds: [...(work.get(id).groupIds || []), groupId] });
+    const placed = gatherMembers(order.map((id) => work.get(id)), grown.members);
+    order.splice(0, order.length, ...placed.elements.map((el) => el.id));
+    for (const id of placed.shifted) edit(id, {});
+    groups.push({ groupId, ids: [...grown.units] });
+    selection = [...grown.units];
   };
 
   const doUngroup = (op, fail) => {

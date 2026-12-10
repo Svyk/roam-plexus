@@ -142,7 +142,7 @@ test("scene.group counts a listed bound text as its container, skips locked and 
   const s = scene();
   assert.throws(() => s.group(["a", "t"]), /at least two/);
   assert.throws(() => s.group(["a", "b"]), /at least two/);
-  assert.throws(() => s.group(["a", "f"]), /at least two/);
+  assert.throws(() => s.group(["a", "f"]), /frame/);
   assert.throws(() => s.group("a"), /array/);
   assert.equal(app.updates.length, 0);
   const gid = s.group(["t", "c"]);

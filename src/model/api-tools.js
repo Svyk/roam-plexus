@@ -14,8 +14,69 @@ export const ICON_SIZE_MAX = 2000;
 
 // ---- grouping ----
 
-// Gives the listed elements (and the bound text of each) one more outermost group id. Frames and locked elements are
-// skipped. { next: Map id -> element, groupId, units } or { error }.
+const isFrameEl = (el) => el.type === "frame" || el.type === "magicframe";
+
+// The units a group call acts on. Every listed unit that already sits in a group brings the whole outermost group with
+// it. A frame, a locked element that came in through a group, or members in different frames (null counts as a value)
+// give { error }; otherwise { units: Set of ids, members: units plus the bound text of each }.
+export function expandGroupUnits(live, unitIds) {
+  const byId = new Map(live.map((el) => [el.id, el]));
+  const listed = new Set(unitIds);
+  const units = new Set(unitIds);
+  const seen = new Set();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of [...units]) {
+      const gids = byId.get(id)?.groupIds;
+      const outer = Array.isArray(gids) && gids.length ? gids[gids.length - 1] : null;
+      if (!outer || seen.has(outer)) continue;
+      seen.add(outer);
+      for (const other of live) {
+        if (units.has(other.id) || !other.groupIds?.includes(outer)) continue;
+        if (other.type === "text" && other.containerId && byId.has(other.containerId)) continue;
+        units.add(other.id);
+        grew = true;
+      }
+    }
+  }
+  const frames = new Set();
+  for (const id of units) {
+    const el = byId.get(id);
+    if (isFrameEl(el)) return { error: "A frame cannot be grouped" };
+    if (!listed.has(id) && el.locked) return { error: `Element ${id} is locked and sits in a group with the listed elements` };
+    frames.add(el.frameId ?? null);
+  }
+  if (frames.size > 1) return { error: "Elements in different frames cannot be grouped" };
+  const members = new Set(units);
+  for (const el of live) if (el.type === "text" && el.containerId && units.has(el.containerId)) members.add(el.id);
+  return { units, members };
+}
+
+// The array with the members gathered into one block at the place of the topmost member, relative order kept; deleted
+// slots stay put. shifted: ids of non-members whose place in the live order changed.
+export function gatherMembers(arr, memberIds) {
+  const liveSlots = [];
+  arr.forEach((el, i) => { if (el && !el.isDeleted) liveSlots.push(i); });
+  const live = liveSlots.map((i) => arr[i]);
+  let last = -1;
+  live.forEach((el, i) => { if (memberIds.has(el.id)) last = i; });
+  const picked = live.filter((el) => memberIds.has(el.id));
+  const order = [];
+  live.forEach((el, i) => {
+    if (!memberIds.has(el.id)) order.push(el);
+    if (i === last) order.push(...picked);
+  });
+  const shifted = new Set();
+  order.forEach((el, i) => { if (el !== live[i] && !memberIds.has(el.id)) shifted.add(el.id); });
+  const elements = arr.slice();
+  liveSlots.forEach((slot, k) => { elements[slot] = order[k]; });
+  return { elements, shifted };
+}
+
+// Gives the listed elements (and the bound text of each) one more outermost group id. A frame in the list is an error;
+// a listed element that is in a group brings that whole group. Locked listed elements are skipped.
+// { next: Map id -> element, elements: the whole array in its new order, groupId, units } or { error }.
 export function groupPlan(all, ids, groupId) {
   const wanted = new Set(Array.isArray(ids) ? ids : [ids]);
   const live = liveElements(all);
@@ -25,16 +86,20 @@ export function groupPlan(all, ids, groupId) {
     if (!wanted.has(el.id)) continue;
     // A listed bound text stands for its container.
     const unit = el.type === "text" && el.containerId && byId.has(el.containerId) ? byId.get(el.containerId) : el;
-    if (unit.locked || unit.type === "frame" || unit.type === "magicframe") continue;
+    if (isFrameEl(unit)) return { error: "A frame cannot be grouped" };
+    if (unit.locked) continue;
     units.add(unit.id);
   }
   if (units.size < 2) return { error: "Group needs at least two elements" };
+  const grown = expandGroupUnits(live, units);
+  if (grown.error) return { error: grown.error };
   const next = new Map();
   for (const el of live) {
-    const inGroup = units.has(el.id) || (el.type === "text" && el.containerId && units.has(el.containerId));
-    if (inGroup) next.set(el.id, bump(el, { groupIds: [...(el.groupIds || []), groupId] }));
+    if (grown.members.has(el.id)) next.set(el.id, bump(el, { groupIds: [...(el.groupIds || []), groupId] }));
   }
-  return { next, groupId, units: units.size };
+  const placed = gatherMembers(all.map((el) => next.get(el.id) ?? el), grown.members);
+  const elements = placed.elements.map((el) => (placed.shifted.has(el.id) ? bump(el) : el));
+  return { next, elements, groupId, units: grown.units.size };
 }
 
 // Dissolves the outermost group of every listed element. { next: Map id -> element, removed } (removed = groups gone).

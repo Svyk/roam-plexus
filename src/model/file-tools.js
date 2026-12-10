@@ -227,6 +227,7 @@ export function finishAnnotatePlan(elements, { newId, onlyIds = null } = {}) {
     const members = live.filter((el) => el.frameId === frame.id && el.id !== frame.id);
     if (image && !members.some((m) => m.id === image.id)) members.push(image);
     if (!members.length) continue;
+    if (members.some((m) => (m.frameId ?? null) !== frame.id)) continue;
     const gid = String(newId());
     for (const m of members) {
       const patch = { groupIds: [...(m.groupIds ?? []), gid] };

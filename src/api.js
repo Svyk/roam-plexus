@@ -21,6 +21,8 @@ import {
   checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
   isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
 } from "./model/api-tools.js";
+import { checkSafeFields } from "./model/agent-ops.js";
+import { healRefs } from "./model/ref-heal.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { svgToElements } from "./model/svg-to-elements.js";
 import { flowchartElements, parseFlowchart } from "./model/flowchart.js";
@@ -61,6 +63,25 @@ export function nextSceneDetail(previous, elements, uid) {
   let count = 0;
   for (const el of elements || []) if (el && !el.isDeleted) count += 1;
   return { signature, detail: { uid: uid ?? null, count } };
+}
+
+// The change handler behind the "scene" event. Does no work while nothing listens for "scene" (emitter.has, when the
+// emitter has it) and skips events whose scene nonce did not move (app.scene.getSceneNonce, when it exists).
+export function createSceneNotifier({ app, uid, emitter }) {
+  const nonceOf = () => (typeof app.scene?.getSceneNonce === "function" ? app.scene.getSceneNonce() : undefined);
+  let signature = sceneSignature(app.getSceneElementsIncludingDeleted?.() ?? []);
+  let lastNonce = nonceOf();
+  return () => {
+    if (typeof emitter.has === "function" && !emitter.has("scene")) return;
+    const nonce = nonceOf();
+    if (nonce !== undefined && nonce === lastNonce) return;
+    lastNonce = nonce;
+    const step = nextSceneDetail(signature, app.getSceneElementsIncludingDeleted?.() ?? [], uid);
+    signature = step.signature;
+    if (!step.detail) return;
+    try { emitter.emit("scene", step.detail); }
+    catch (error) { console.warn("[plexus] scene emit failed", error); }
+  };
 }
 
 // One line for every method added in apiVersion 9 (scene.*, builder.*, geometry.*, color.* and top-level).
@@ -315,6 +336,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         guard();
         if (!Array.isArray(elements) || !elements.length) throw new Error("add needs a non-empty array");
         if (elements.some((e) => e?.type === "image")) throw new Error("image elements are not supported");
+        for (const e of elements) { const problem = checkSafeFields(e); if (problem) throw new Error(problem); }
         const inputs = elements.map((e) => structuredClone(e));
         const kept = [];
         const copies = [];
@@ -370,6 +392,8 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
         const el = all().find((e) => e.id === id);
         if (!el) throw new Error(`No element ${id}`);
+        const unsafe = checkSafeFields(patch);
+        if (unsafe) throw new Error(unsafe);
         const extra = { ...patch };
         if (patch.customData !== undefined) {
           const merged = { ...(el.customData || {}), ...patch.customData };
@@ -389,7 +413,11 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const doomed = new Set([...hit, ...els.filter((e) => e.containerId && hit.has(e.containerId)).map((e) => e.id)]);
         if (!doomed.size) return 0;
         const n = els.filter((e) => doomed.has(e.id) && !e.isDeleted).length;
-        const applied = write(els.map((e) => (doomed.has(e.id) && !e.isDeleted ? bump(e, { isDeleted: true }) : e)), "Remove", { force: force === true });
+        const marked = els.map((e) => (doomed.has(e.id) && !e.isDeleted ? bump(e, { isDeleted: true }) : e));
+        const healed = healRefs(marked);
+        const frames = new Set(healed.filter((e) => e && e.isDeleted && (e.type === "frame" || e.type === "magicframe")).map((e) => e.id));
+        const cleaned = frames.size ? healed.map((e) => (e && !e.isDeleted && frames.has(e.frameId) ? bump(e, { frameId: null }) : e)) : healed;
+        const applied = write(cleaned, "Remove", { force: force === true });
         if (!applied) throw new Error(`Not applied: would remove ${n} of ${els.filter((e) => !e.isDeleted).length}`);
         return hit.size;
       },
@@ -532,7 +560,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         if (!Array.isArray(ids)) throw new Error("group needs an array of ids");
         const plan = groupPlan(all(), ids, `g${makeId()}`);
         if (plan.error) throw new Error(plan.error);
-        if (!write(all().map((e) => plan.next.get(e.id) ?? e), "Group")) throw new Error("Not applied: group was refused");
+        if (!write(plan.elements, "Group")) throw new Error("Not applied: group was refused");
         return plan.groupId;
       },
       // Dissolves the outermost group of each listed element. Returns how many groups went.

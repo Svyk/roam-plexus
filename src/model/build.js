@@ -4,6 +4,7 @@ import { arrowLabelRect, arrowLabelWrapWidth } from "./arrowlabel.js";
 import { layoutTree, wrapLines, MAX_TEXT_WIDTH, PAD_X, PAD_Y } from "./mindmap.js";
 import { blobPoints } from "./geometry-api.js";
 import { parseColor } from "./color-tools.js";
+import { checkSafeFields } from "./agent-ops.js";
 
 // Pure element builder (P12 API-1). Shapes follow Excalidraw 0.18.0: PointBinding {elementId, focus, gap}, no fixedPoint.
 // Nothing here touches a scene; api.js commits the finished elements through the write guard.
@@ -128,7 +129,9 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
 
   function make(type, x, y, w, h, o = {}) {
     open();
-    const el = baseElement(uniqueId(), type, need(x, "x"), need(y, "y"), w, h);
+    const unsafe = o.link === undefined || o.link === null ? null : checkSafeFields({ link: o.link });
+    if (unsafe) throw new Error(unsafe);
+    const el = baseElement(uniqueId(), type, need(x, "x"), need(y, "y"), need(w, "width"), need(h, "height"));
     const own = (key) => (o[key] !== undefined && o[key] !== null ? NORMALISE[key](o[key]) : undefined);
     el.strokeColor = o.strokeColor ?? st.strokeColor;
     el.backgroundColor = o.backgroundColor ?? st.backgroundColor;
@@ -452,6 +455,8 @@ export function createBuilder({ style: initial, measure, newId } = {}) {
       const width = o.width === undefined ? 360 : need(o.width, "width");
       const height = o.height === undefined ? 200 : need(o.height, "height");
       if (width <= 0 || height <= 0) throw new Error("width and height must be more than 0");
+      const badLink = o.link === undefined || o.link === null ? null : checkSafeFields({ link: o.link });
+      if (badLink) throw new Error(badLink);
       const [rect, text] = makeEmbedAnchor({ ref: parsed.ref, link: typeof o.link === "string" ? o.link : parsed.ref, label: embedLabel(o.label ?? parsed.title ?? parsed.ref), x, y, width, height, wrapAt: o.wrapAt ?? 0 });
       rect.id = uniqueId();
       text.id = uniqueId();

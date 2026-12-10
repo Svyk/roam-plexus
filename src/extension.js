@@ -23,7 +23,7 @@ import { relationPlan } from "./relations.js";
 import { lockName, withLock } from "./host/locks.js";
 import { createHoverPreview } from "./view/hover-preview.js";
 import { clearLinkTooltip, installLinkInterception, linkClickDecision, navigateToTarget } from "./host/links.js";
-import { API_EVENTS, createPublicApi, createSceneRegistry, installPublicApi, nextSceneDetail, sceneSignature, uninstallPublicApi } from "./api.js";
+import { API_EVENTS, createPublicApi, createSceneRegistry, installPublicApi, createSceneNotifier, uninstallPublicApi } from "./api.js";
 import { createPlexusExtensionTools, installPlexusExtensionTools } from "./extension-tools.js";
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
@@ -101,6 +101,7 @@ function createEmitter() {
       listeners.get(type).add(cb);
     },
     off(type, cb) { listeners.get(type)?.delete(cb); },
+    has(type) { return (listeners.get(type)?.size ?? 0) > 0; },
     emit(detailOrType, maybeDetail) {
       const typed = typeof detailOrType === "string";
       const type = typed ? detailOrType : "change";
@@ -1384,15 +1385,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             const off = app.onChangeEmitter?.on?.(() => toolbar.refresh());
             if (typeof off === "function") mounted.disposers.push(off);
           } catch (error) { console.warn("[plexus] toolbar refresh subscribe failed", error); }
-          let sceneSig = sceneSignature(app.getSceneElementsIncludingDeleted?.() ?? []);
-          const onScene = () => {
-            const els = app.getSceneElementsIncludingDeleted?.() ?? [];
-            const step = nextSceneDetail(sceneSig, els, mountUid);
-            sceneSig = step.signature;
-            if (!step.detail) return;
-            try { emitter.emit("scene", step.detail); }
-            catch (error) { console.warn("[plexus] scene emit failed", error); }
-          };
+          const onScene = createSceneNotifier({ app, uid: mountUid, emitter });
           try {
             const offScene = app.onChangeEmitter?.on?.(onScene);
             if (typeof offScene === "function") mounted.disposers.push(offScene);
