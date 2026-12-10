@@ -45,6 +45,8 @@
   border-radius: 6px;
 }
 .plexus-mdp-block { min-height: 28px; }
+/* Roam's separator keeps 116px for the ref count, a third of this narrow panel; the text takes that room here. */
+.plexus-mdp-block .rm-block-separator { min-width: 0; }
 .plexus-mdp-note {
   margin: 0 12px;
   padding: 4px 8px;

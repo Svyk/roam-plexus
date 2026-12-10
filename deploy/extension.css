@@ -572,6 +572,7 @@ dialog.plexus-portal.plexus-legacy {
 /* == p6:regionref == */
 .plexus-root.plexus-regionref--image {
   display: block;
+  width: fit-content;
   margin: 2px 0 4px;
   max-width: 100%;
 }
@@ -2621,6 +2622,46 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 .plexus-rb-tile[draggable="true"],
 .plexus-rb-main[draggable="true"] { cursor: grab; }
 
+/* Browse by Roam's main window: docked left of the right sidebar, below the top bar (top, right, bottom set inline) */
+.plexus-portal.plexus-sp.plexus-sp--main {
+  border-top: 1px solid var(--plexus-border);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Backlink count and frame count under a tile's page */
+.plexus-rb-note {
+  display: block;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.plexus-rb--list .plexus-rb-note { padding: 0; }
+
+/* Drill-down: the chevron on a drawing tile and the way back */
+.plexus-rb-actions .plexus-rb-drill { display: inline-flex; align-items: center; justify-content: center; }
+.plexus-rb-actions .plexus-rb-drill svg { display: block; }
+.plexus-rb--list .plexus-rb-tile:has(.plexus-rb-drill) .plexus-rb-main { padding-right: 80px; }
+.plexus-rb-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+.plexus-rb-crumb[hidden] { display: none; }
+.plexus-rb-crumb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* Resource information popover (the tile menu entry and the i key) */
 .plexus-portal.plexus-ri {
   --plexus-bg: #fff;
@@ -2770,6 +2811,64 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 .plexus-settings .plexus-settings-actions {
   flex: 0 0 auto;
 }
+/* pack: capture */
+/* Capture note form: the page rows under the Target box, the Visual / Outline switch and the relation chips. */
+.plexus-portal.plexus-capture { width: min(420px, calc(100vw - 32px)); }
+.plexus-capture-rows { display: flex; flex-direction: column; gap: 0; max-height: 264px; overflow-y: auto; }
+.plexus-capture-rows:empty { display: none; }
+.plexus-capture-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-capture-row:hover { background: var(--plexus-muted, rgba(128, 128, 128, 0.12)); }
+.plexus-capture-row.is-active { background: var(--plexus-muted, rgba(128, 128, 128, 0.16)); box-shadow: inset 2px 0 0 var(--plexus-accent, #1971c2); }
+.plexus-capture-row.is-chosen .plexus-capture-name { font-weight: 600; }
+.plexus-capture-icon { display: inline-flex; flex: none; width: 16px; height: 16px; align-items: center; justify-content: center; opacity: 0.75; }
+.plexus-capture-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-capture-meta { flex: none; font-size: 12px; opacity: 0.6; }
+.plexus-capture-status:empty { display: none; }
+.plexus-capture-kinds { display: inline-flex; align-self: flex-start; gap: 0; padding: 2px; border: 1px solid var(--plexus-border, #ced4da); border-radius: 8px; }
+.plexus-capture-kind,
+.plexus-capture-chip {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-capture-kind { min-width: 72px; padding: 4px 12px; border-radius: 6px; }
+.plexus-capture-kind.is-active { background: var(--plexus-accent, #1971c2); color: #fff; }
+.plexus-capture-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.plexus-capture-chip { padding: 2px 8px; border: 1px solid var(--plexus-border, #ced4da); border-radius: 12px; }
+.plexus-capture-chip:hover { background: var(--plexus-muted, rgba(128, 128, 128, 0.12)); }
+.plexus-capture-row:focus-visible,
+.plexus-capture-kind:focus-visible,
+.plexus-capture-chip:focus-visible,
+.plexus-capture .plexus-form-input:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+:root.bp3-dark .plexus-capture-kinds,
+:root.bp3-dark .plexus-capture-chip { border-color: #495057; }
+:root.bp3-dark .plexus-capture-row:hover,
+:root.bp3-dark .plexus-capture-row.is-active,
+:root.bp3-dark .plexus-capture-chip:hover { background: rgba(255, 255, 255, 0.08); }
+:root.bp3-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
+body.bt-theme-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
 /* pack: commandicons */
 .plexus-cmdlist .plexus-cmd-icon {
   display: inline-flex;
@@ -2787,6 +2886,248 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   display: block;
   width: 16px;
   height: 16px;
+}
+/* pack: embedlens */
+/* Shared hover bar and zoom lens on drawing embeds in the outline (src/view/embed-bar.js, src/view/embed-lens.js). */
+.plexus-root .plexus-embedbar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: default;
+  animation: plexus-embedbar-in 120ms ease-out;
+}
+
+@keyframes plexus-embedbar-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.plexus-embedbar .plexus-embedbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.plexus-embedbar .plexus-embedbar-btn:hover,
+.plexus-embedbar .plexus-embedbar-btn[aria-expanded="true"],
+.plexus-embedbar .plexus-embedbar-btn[aria-pressed="true"] {
+  border-color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-embedbar .plexus-embedbar-btn[aria-pressed="true"] {
+  color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-embedbar .plexus-embedbar-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.plexus-embedbar .plexus-embedbar-btn:focus-visible,
+.plexus-embedbar .plexus-embedbar-item:focus-visible,
+.plexus-lens-ui button:focus-visible,
+.plexus-lens-ui .plexus-lens-slider:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+.plexus-embedbar .plexus-embedbar-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 280px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+}
+
+.plexus-embedbar .plexus-embedbar-item {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.plexus-embedbar .plexus-embedbar-item--active {
+  background: rgba(45, 114, 210, 0.12);
+}
+
+.plexus-embedbar .plexus-embedbar-item--current {
+  font-weight: 600;
+}
+
+.plexus-root.plexus-lens-on > .plexus-crop,
+.plexus-root.plexus-lens-on > .plexus-occlude {
+  visibility: hidden;
+}
+
+.plexus-root .plexus-lens-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.plexus-lens-stage .plexus-lens-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  transition: transform 120ms ease-out;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.plexus-lens-stage .plexus-lens-marks {
+  position: absolute;
+  inset: 0;
+}
+
+.plexus-lens-marks .plexus-lens-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--plexus-accent, #2d72d2);
+  border-radius: 2px;
+  background: rgba(45, 114, 210, 0.06);
+  cursor: pointer;
+}
+
+.plexus-lens-marks .plexus-lens-mark:hover {
+  background: rgba(45, 114, 210, 0.16);
+}
+
+.plexus-root .plexus-lens-ui {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 12px;
+}
+
+.plexus-lens-ui .plexus-lens-slider {
+  width: 96px;
+  margin: 0;
+  accent-color: var(--plexus-accent, #2d72d2);
+}
+
+.plexus-lens-ui .plexus-lens-keep,
+.plexus-lens-ui .plexus-lens-close {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.plexus-lens-ui .plexus-lens-close {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.plexus-lens-ui .plexus-lens-keep:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.plexus-root .plexus-lens-map {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
+  border-radius: 4px;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.plexus-lens-map .plexus-lens-map-img {
+  display: block;
+  max-width: none;
+  max-height: none;
+}
+
+.plexus-lens-map .plexus-lens-map-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--plexus-accent, #2d72d2);
+  border-radius: 2px;
+  transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-root .plexus-embedbar,
+  .plexus-lens-stage .plexus-lens-img,
+  .plexus-lens-map .plexus-lens-map-box {
+    animation: none;
+    transition: none;
+  }
+}
+
+:root.bp3-dark .plexus-root .plexus-embedbar,
+:root.bp3-dark .plexus-embedbar .plexus-embedbar-menu,
+:root.bp3-dark .plexus-root .plexus-lens-ui {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
+}
+
+body.bt-theme-dark .plexus-root .plexus-embedbar,
+body.bt-theme-dark .plexus-embedbar .plexus-embedbar-menu,
+body.bt-theme-dark .plexus-root .plexus-lens-ui {
+  background: var(--plexus-bg, #252a31);
+  color: var(--plexus-fg, #f5f8fa);
 }
 /* pack: extras */
 /* Plexus Extras dialogs: the "Plexus Extras needed" box and the LaTeX form with its live preview. */
@@ -3184,6 +3525,15 @@ body.bt-theme-dark .plexus-tex-preview { border-color: #495057; }
   .plexus-lp-act,
   .plexus-lp-toggle { transition: background-color 0.1s, opacity 0.1s; }
 }
+/* pack: library */
+.plexus-rb-sync {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  color: var(--plexus-accent);
+}
+.plexus-rb-sync[hidden] { display: none; }
+.plexus-rb-sync svg { display: block; }
 /* pack: linkmarks */
 /* Link marks: a small button per linked shape, outside its top-left corner. Colours come from the --plexus variables. */
 .plexus-portal.plexus-linkmarks {
@@ -3242,6 +3592,138 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
 
 @media (prefers-reduced-motion: reduce) {
   .plexus-portal.plexus-linkmarks .plexus-linkmark { transition: none; }
+}
+/* pack: mdimage */
+/* Markdown image tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-sp-pane.plexus-mdp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.plexus-mdp-empty {
+  padding: 16px 12px;
+  opacity: 0.7;
+}
+.plexus-mdp-empty[hidden],
+.plexus-mdp-body[hidden],
+.plexus-mdp-note[hidden] { display: none; }
+.plexus-mdp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+.plexus-mdp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.plexus-mdp-source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+/* Roam's own block editor: it keeps Roam's styles, only the box is ours. */
+.plexus-mdp-editor {
+  margin: 0 8px;
+  padding: 4px;
+  min-height: 40px;
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+}
+.plexus-mdp-block { min-height: 28px; }
+/* Roam's separator keeps 116px for the ref count, a third of this narrow panel; the text takes that room here. */
+.plexus-mdp-block .rm-block-separator { min-width: 0; }
+.plexus-mdp-note {
+  margin: 0 12px;
+  padding: 4px 8px;
+  border-left: 2px solid var(--plexus-accent);
+  font-size: 12px;
+}
+.plexus-mdp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px;
+}
+.plexus-mdp-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.plexus-mdp-row--wide { align-items: start; }
+.plexus-mdp-label {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.plexus-mdp-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.plexus-mdp-input {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.plexus-mdp-select { flex: 1; }
+.plexus-mdp-range { flex: 1; padding: 0; border: 0; accent-color: var(--plexus-accent); }
+.plexus-mdp-number { width: 72px; }
+.plexus-mdp-color { width: 40px; height: 24px; padding: 0 2px; }
+.plexus-mdp-css {
+  flex: 1;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.plexus-mdp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px 0;
+}
+.plexus-mdp-btn {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-mdp-btn:hover { border-color: var(--plexus-accent); }
+.plexus-mdp-reset[aria-pressed="true"] {
+  border-color: var(--plexus-accent);
+  color: var(--plexus-accent);
+}
+.plexus-mdp-input:focus-visible,
+.plexus-mdp-btn:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+:root.bp3-dark .plexus-mdp-input,
+body.bt-theme-dark .plexus-mdp-input { color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-mdp-btn { transition: border-color 100ms ease; }
 }
 /* pack: options */
 .plexus-gallery-crop {
@@ -3970,57 +4452,9 @@ body.bt-theme-dark .plexus-portal.plexus-dock-island {
   position: relative;
 }
 
-.plexus-root .plexus-qtools {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.plexus-root:hover .plexus-qtools,
-.plexus-root:focus-visible .plexus-qtools,
-.plexus-root:focus-within .plexus-qtools {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .plexus-root .plexus-qtools {
-    opacity: 0.85;
-    pointer-events: auto;
-  }
-}
-
-.plexus-qbtn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
-  border-radius: 4px;
-  background: var(--plexus-bg, #fff);
-  color: var(--plexus-fg, #1e1e1e);
-  font-size: 13px;
-  line-height: 22px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.plexus-qbtn:hover {
-  border-color: var(--plexus-accent, #2d72d2);
-}
-
-.plexus-qbtn:focus-visible,
 .plexus-lightbox-btn:focus-visible {
   outline: 2px solid var(--plexus-accent, #2d72d2);
   outline-offset: 1px;
-}
-
-:root.bp3-dark .plexus-qbtn {
-  background: var(--plexus-bg, #252a31);
-  color: var(--plexus-fg, #f5f8fa);
 }
 
 .plexus-root .plexus-resize {

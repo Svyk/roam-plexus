@@ -418,6 +418,8 @@ function controller(env) {
   };
 
   // ---- swap between the picture and the live embed card of the same block
+  // The live card adds its page title above the block, which the picture does not have; it clips what does not fit.
+  const CARD_HEAD_ROOM = 32;
   const oneSelected = (ed, test = isMdImage, none = "Select one markdown image") => {
     const list = env.selected(ed.app, { groups: false, boundText: false }).filter(test);
     if (list.length !== 1) { env.toast(none); return null; }
@@ -435,7 +437,7 @@ function controller(env) {
     const source = readSource(env, md.uid);
     if (!source) { env.toast(GONE); return false; }
     const card = embedCardLabel(source.tree.string, env.settings?.() ?? {}, { isPage: source.tree.page });
-    const [rect, text] = makeEmbedAnchor({ ref: embedRefOf(source.tree), label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: el.x, y: el.y, width: el.width, height: el.height });
+    const [rect, text] = makeEmbedAnchor({ ref: embedRefOf(source.tree), label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: el.x, y: el.y, width: el.width, height: el.height + CARD_HEAD_ROOM });
     const shared = { groupIds: [...(el.groupIds ?? [])], frameId: el.frameId ?? null };
     const made = [
       { ...rect, ...shared, customData: { ...rect.customData, plexusMdSwap: { width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) } } },
@@ -562,7 +564,13 @@ export function commands(env) {
       strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
       customData: { plexusMd },
     };
-    if (env.insert(ed, "Markdown image from block", [image])) c.watchScene(ed);
+    if (!env.insert(ed, "Markdown image from block", [image])) return;
+    c.watchScene(ed);
+    // Formulas need Plexus Extras; without it they stay as their source text, so say why once.
+    if (formulasOf(source, look).length) {
+      const { error } = extrasNow(env);
+      if (error) env.toast(`Formulas show as text: ${error}`);
+    }
   };
 
   // Scripted runs keep the 0.38 form (text, width, style) plus the new style fields; a person gets the panel.

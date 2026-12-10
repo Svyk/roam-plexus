@@ -458,7 +458,7 @@ function controller(env) {
 
   // Text into the outline: at the caret of the block being edited, else as the last child of the last focused block.
   // One Roam write, so one undo step. `asBlock` puts the text in a block of its own (an image), after the edited one.
-  const writeOutline = async (text, { asBlock = false } = {}) => {
+  const writeOutline = async (text, { asBlock = false, offset = 0 } = {}) => {
     const data = env.api?.data;
     if (!data?.block) { env.toast("Roam is not ready for that yet"); return false; }
     const fUid = focusedBlock()?.["block-uid"] ?? null;
@@ -478,7 +478,7 @@ function controller(env) {
       if (editing && asBlock) {
         const info = env.host?.blockInfo?.(editing.uid);
         if (info?.parentUid) {
-          await data.block.create({ location: { "parent-uid": info.parentUid, order: (Number(info.order) || 0) + 1 }, block: { string: text } });
+          await data.block.create({ location: { "parent-uid": info.parentUid, order: (Number(info.order) || 0) + 1 + offset }, block: { string: text } });
           return true;
         }
       }
@@ -510,15 +510,18 @@ function controller(env) {
   };
 
   const insertOutline = async (list) => {
-    const text = list.map(outlineText).filter(Boolean);
+    const frames = list.map((i) => (i.kind === "dframe" ? outlineText(i) : null)).filter(Boolean);
+    const text = list.filter((i) => i.kind !== "dframe").map(outlineText).filter(Boolean);
     const icons = list.filter((i) => i.kind === "icon");
-    if (!text.length && !icons.length) { env.toast("That cannot go into a block"); return; }
+    if (!text.length && !icons.length && !frames.length) { env.toast("That cannot go into a block"); return; }
     if (text.length) await writeOutline(text.join(" "));
+    // A frame link is a region block, which renders only as the whole block: each frame gets a block of its own.
+    for (let i = 0; i < frames.length; i++) await writeOutline(frames[i], { asBlock: true, offset: i });
     if (!icons.length) return;
     const images = [];
     for (const icon of icons) { const md = await iconImage(icon); if (md) images.push(md); }
     if (!images.length) { env.toast("Could not upload that icon", { kind: "error" }); return; }
-    await writeOutline(images.join(" "), { asBlock: true });
+    await writeOutline(images.join(" "), { asBlock: true, offset: frames.length });
   };
 
   // ---- a drawing's frames and saved regions (the drill-down)
@@ -598,12 +601,12 @@ function controller(env) {
         if (r.length) spec.onDrop?.(r, at);
       },
       canDrop: (item) => {
-        if (outline()) return !!outlineText(item);
+        if (outline()) return item.kind !== "dframe" && !!outlineText(item);
         if (item.kind === "region") return true;
         if (item.kind === "dframe") return false;
         return !!spec.onDrop && (spec.canDrop?.(item) ?? true);
       },
-      dragText: (items) => (outline() ? items.map(outlineText).filter(Boolean).join(" ") : null),
+      dragText: (items) => (outline() ? items.filter((i) => i.kind !== "dframe").map(outlineText).filter(Boolean).join(" ") : null),
     };
   };
 

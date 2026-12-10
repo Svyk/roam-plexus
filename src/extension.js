@@ -1989,7 +1989,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       chords: [{
         code: "KeyC",
         run: (event) => {
-          if (typingInDrawing(event)) return false;
+          // Inside a drawing, Shift+Alt+C stays Excalidraw's "Copy as PNG"; Capture note is in the command list there.
+          if (typingInDrawing(event) || event?.target?.closest?.(".excalidraw")) return false;
           void runPackCommand("pack.capture.capture");
           return true;
         },

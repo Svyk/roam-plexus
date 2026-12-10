@@ -31,8 +31,8 @@ test("usesMap keeps finite counts, drops junk rows; usesNote says it in words", 
   assert.equal(usesMap(null).size, 0);
   assert.equal(usesNote(1), "Used in 1 block");
   assert.equal(usesNote(3), "Used in 3 blocks");
-  assert.equal(usesNote(0), "Not used in a block yet");
-  assert.equal(usesNote(undefined), "Not used in a block yet");
+  assert.equal(usesNote(0), "");
+  assert.equal(usesNote(undefined), "");
   assert.equal(joinNote("2 frames", "", null, "Used in 1 block"), "2 frames · Used in 1 block");
 });
 

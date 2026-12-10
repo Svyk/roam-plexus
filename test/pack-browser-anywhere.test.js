@@ -285,12 +285,12 @@ test("the chevron opens a drawing's frames and regions with their own crops; the
   finish(cleanup);
 });
 
-test("a drilled frame goes into a block as its frame link; a drilled region as its block ref; a click opens them", async () => {
+test("a drilled frame goes into a block of its own after the edited one; a drilled region as its block ref; a click opens them", async () => {
   const s = fakeEnv({
     drawingRows: [["drawUid01", 5, "Plants"]],
     scenes: { drawUid01: [el("fA", "frame", 0, 0, 200, 100, { name: "Beds" })] },
     regions: { drawUid01: [{ uid: "regA00001", string: regionString("fA", "Saved beds") }] },
-    blocks: { abcdefghi: { string: "" } },
+    blocks: { abcdefghi: { string: "", parent: "parentUid", order: 2 } },
     focused: { "block-uid": "abcdefghi", "window-id": "w" },
   });
   const cleanup = browser.setup(s.env);
@@ -303,7 +303,10 @@ test("a drilled frame goes into a block as its frame link; a drilled region as i
   await settle();
   fire(tileNamed(s.doc, "Beds").findAll("plexus-rb-insert")[0], "click", {});
   await settle();
-  assert.equal(s.log.updates.at(-1).string, "{{[[plexus-region]]: k=frame d=drawUid01 fr=fA pad=10}} Beds");
+  // A region block renders only as the whole block, so the frame link never goes into the edited text.
+  assert.equal(s.log.updates.length, 0);
+  assert.notEqual(tileNamed(s.doc, "Beds").findAll("plexus-rb-main")[0].draggable, true);
+  assert.deepEqual(s.log.creates.at(-1), { location: { "parent-uid": "parentUid", order: 3 }, block: { string: "{{[[plexus-region]]: k=frame d=drawUid01 fr=fA pad=10}} Beds" } });
   fire(tileNamed(s.doc, "Saved beds").findAll("plexus-rb-insert")[0], "click", {});
   await settle();
   assert.match(s.log.updates.at(-1).string, /\(\(regA00001\)\)$/);

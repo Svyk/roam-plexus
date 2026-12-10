@@ -32,8 +32,9 @@ export function usesMap(rows) {
   return out;
 }
 
+// Empty when nothing uses it: only a real count earns a line on the tile.
 export function usesNote(n) {
-  if (!finite(n) || n <= 0) return "Not used in a block yet";
+  if (!finite(n) || n <= 0) return "";
   return `Used in ${n} ${n === 1 ? "block" : "blocks"}`;
 }
 

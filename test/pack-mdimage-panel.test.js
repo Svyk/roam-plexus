@@ -224,7 +224,7 @@ test("Set as default stores one JSON setting and new images use it", async () =>
   stop();
 });
 
-test("swap: picture to live embed card and back, one undo step each, same place and size, style kept", async () => {
+test("swap: picture to live embed card and back, one undo step each, same place, room for the card title, style kept", async () => {
   const look = { border: "thin", size: 16, font: "code" };
   const el = mdEl("m1", "blk000001", { groupIds: ["g"], customData: { plexusMd: { uid: "blk000001", hash: "h", width: 600, style: "plain", look } } });
   const w = world({ blocks: BLOCKS(), live: [el], selected: ["m1"] });
@@ -235,7 +235,7 @@ test("swap: picture to live embed card and back, one undo step each, same place 
   const rect = w.state.live.find((e) => e.type === "rectangle" && !e.isDeleted);
   const text = w.state.live.find((e) => e.type === "text");
   assert.equal(w.state.live.find((e) => e.id === "m1").isDeleted, true);
-  assert.deepEqual([rect.x, rect.y, rect.width, rect.height, rect.link], [10, 20, 250, 40, "((blk000001))"]);
+  assert.deepEqual([rect.x, rect.y, rect.width, rect.height, rect.link], [10, 20, 250, 72, "((blk000001))"]);
   assert.equal(rect.customData.plexus.embed, "((blk000001))");
   assert.deepEqual(rect.customData.plexusMdSwap.width, 600);
   assert.deepEqual([rect.groupIds, text.groupIds, text.containerId], [["g"], ["g"], rect.id]);

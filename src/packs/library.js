@@ -4,7 +4,7 @@ import { asOwn, watchNativeAdds } from "../host/library-watch.js";
 import { libraryPages } from "../host/library-pages.js";
 import { fileName, instantiateItem, itemLabel, libraryFile, libraryItems, parseLibraryFile } from "../model/library-tools.js";
 import {
-  DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
+  DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, SYNCED_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
 } from "../model/library-store.js";
 import { libraryRows } from "../model/resource-tools.js";
 
@@ -99,7 +99,7 @@ export function setup(env) {
     const list = names();
     let to = resolveLibraryTarget(env.settings?.().libraryTarget, list).target;
     if (!to || to === DEVICE) {
-      const picked = await env.pick({ title: "Move to library", items: [...list.map((n) => ({ id: `lib:${n}`, label: n })), { id: "new", label: "New library…" }] });
+      const picked = await env.pick({ title: "Move to library", items: [...list.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })), { id: "new", label: "New library…", detail: SYNCED_NOTE }] });
       if (!picked) return;
       if (picked.id === "new") {
         const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
@@ -187,7 +187,11 @@ export function commands(env) {
     if (!names.length && !withNew && !always) return DEVICE;
     const picked = await env.pick({
       title,
-      items: [{ id: "dev", label: DEVICE_LABEL }, ...names.map((n) => ({ id: `lib:${n}`, label: n })), ...(withNew ? [{ id: "new", label: "New library…" }] : [])],
+      items: [
+        { id: "dev", label: DEVICE_LABEL, detail: DEVICE_NOTE },
+        ...names.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })),
+        ...(withNew ? [{ id: "new", label: "New library…", detail: SYNCED_NOTE }] : []),
+      ],
     });
     if (!picked) return null;
     if (picked.id === "new") return createNamed();
