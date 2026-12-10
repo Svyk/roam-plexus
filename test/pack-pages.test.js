@@ -318,7 +318,7 @@ test("Alt+Enter and the row menu insert link text; Open and Open in sidebar navi
   s.picks.push("pages-link");
   fire(more, "click", {});
   await settle();
-  assert.deepEqual(s.env.lastPick.items.map((i) => i.label), ["Add to collection…", "Insert as link", "Open", "Open in sidebar"]);
+  assert.deepEqual(s.env.lastPick.items.map((i) => i.label), ["Add to collection…", "Insert as link", "Open", "Open in sidebar", "Resource information"]);
   assert.equal(s.inserts[1].els[0].text, "[[Garden plan]]");
   s.picks.push("pages-open");
   fire(more, "click", {});
