@@ -4,6 +4,13 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.40.0]
+
+- LaTeX through Roam's own KaTeX: "LaTeX formula…", "Edit LaTeX formula", markdown image formulas and the script API (`scene.addLatex`, `RoamPlexus.latex.toSvg`) draw with the KaTeX Roam uses for `$$…$$` on pages, so formulas work without Plexus Extras, chemistry (`\ce{}`) and `\color` included. The picture is a plain SVG with the KaTeX fonts inside, so PNG export and thumbnails keep working. A TeX mistake shows KaTeX's message. New setting "Formula renderer": roam (default) or extras; when the chosen one cannot run, the other is used. The formula records which renderer drew it. "Edit LaTeX preamble" still needs Plexus Extras.
+- On a dark canvas, formulas and markdown images invert like the strokes around them, as Excalidraw does for every picture.
+- Lens Keep writes into the graph: it saves the kept view as a region block (the shown region with the kept padding, captioned "(padding N)") right after the region it came from, and rewrites the embed block's `((uid))` to the new region. The embed's size, caption and width choices move with it. A notice offers Undo, which puts the block back and removes the region if nothing else uses it. Keeping the same padding again reuses the block. Sliding all the way out still keeps the whole drawing as a choice on that embed.
+- Command list: 415 commands.
+
 ## [0.39.0]
 
 - Markdown image panel: "Edit markdown image…" opens a "Markdown image" tab in the side panel with Roam's own editor for the block, so Roam's shortcuts (undo, `((` search, Cmd+Enter) work there and Excalidraw ignores them. Controls: width, font, font size, text colour, background, border, padding, corners and CSS. "Set as default" stores the look for new images (setting "Markdown image defaults"). Formulas (`$$…$$`) are drawn through Plexus Extras; without it they show as text and the panel says why. Tables draw as a grid.

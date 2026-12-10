@@ -111,21 +111,25 @@ The tools panel holds your pinned commands, then sections for Insert, Arrange, E
 
 - "Markdown image from block…" draws a block and its children as an image linked to the block. "Edit markdown image…" writes changes back to the block, and the image redraws when the block changes and the drawing opens again ("Refresh markdown images" does it at once).
 - Shapes that link to a page, a block or a web address get a small mark at their top-left corner. Setting "Mark linked shapes" turns the marks off. Setting "Link brackets in canvas text" set to hide shows `[[Page]]` as Page on the canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the brackets again.
-- "Edit markdown image…" opens a "Markdown image" tab in the side panel with Roam's own editor for the block, so Roam's shortcuts (undo, `((` search, Cmd+Enter) work there and Excalidraw ignores them. The controls are width, font, font size, text colour, background, border, padding, corners and CSS. "Set as default" stores the look for new images (setting "Markdown image defaults"). Formulas (`$$…$$`) are drawn through Plexus Extras; without it they show as text and the panel says why. Tables draw as a grid.
+- "Edit markdown image…" opens a "Markdown image" tab in the side panel with Roam's own editor for the block, so Roam's shortcuts (undo, `((` search, Cmd+Enter) work there and Excalidraw ignores them. The controls are width, font, font size, text colour, background, border, padding, corners and CSS. "Set as default" stores the look for new images (setting "Markdown image defaults"). Formulas (`$$…$$`) are drawn with Roam's own KaTeX, the same as on your pages, or through Plexus Extras when the setting "Formula renderer" says so. Tables draw as a grid.
 - "Markdown image to live embed" and "Live embed to markdown image" swap a picture and the live card of the same block in place, one undo step each. The look is kept for the way back.
 - "Mask image with shapes…" clips a selected image to the closed shapes selected with it. "Remove image mask" restores it.
 
-## Plexus Extras (LaTeX)
+## LaTeX formulas
 
-Plexus Extras is a second, optional extension that carries MathJax, so Plexus itself stays small. Install it the same way, at:
+"LaTeX formula…" inserts a formula with a live preview, and "Edit LaTeX formula" changes the selected one. Plexus draws it with Roam's own KaTeX, the same renderer as `$$…$$` on your pages, so `\frac`, `\color`, matrices and mhchem chemistry such as `\ce{H2O}` work with no other extension. The picture carries its fonts, so PNG export and thumbnails keep working, and on a dark canvas a formula inverts like the strokes around it. A TeX mistake shows KaTeX's message in the dialog.
+
+### Plexus Extras (optional)
+
+Plexus Extras is a second, optional extension that carries MathJax for the LaTeX preamble page and the larger MathJax package set. Set "Formula renderer" to extras to use it. If it is not installed or not allowed, Plexus falls back to Roam's KaTeX. Install it the same way, at:
 
 ```
 https://svyk.github.io/roam-plexus/extras/
 ```
 
-Then "LaTeX formula…" inserts a formula with a live preview, and "Edit LaTeX formula" changes the selected one. Its setting "LaTeX formulas" is Off, Ask each time, Allow for 30 minutes or Always. Without Extras the commands say what to install.
+Its setting "LaTeX formulas" is Off, Ask each time, Allow for 30 minutes or Always.
 
-Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX preamble" opens it), for example `\newcommand{\R}{\mathbb{R}}`. Extras 0.2.0 carries 32 MathJax packages, among them ams, mhchem, physics, mathtools, cancel, color, braket, bussproofs, cases and empheq. From a script, `RoamPlexus.scene(uid).addLatex(tex, { x, y, display, size, color, preamble })` adds a formula and `RoamPlexus.latex.toSvg(tex, options)` returns `{ svg, width, height }`; pass `preamble: false` to skip the page.
+Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX preamble" opens it), for example `\newcommand{\R}{\mathbb{R}}`. Extras 0.2.0 carries 32 MathJax packages, among them ams, mhchem, physics, mathtools, cancel, color, braket, bussproofs, cases and empheq. From a script, `RoamPlexus.scene(uid).addLatex(tex, { x, y, display, size, color, preamble })` adds a formula and `RoamPlexus.latex.toSvg(tex, options)` returns `{ svg, width, height }` with whichever renderer is in effect; pass `preamble: false` to skip the page.
 
 ## Side panel, quick look, slides, print and flashcards
 
@@ -146,7 +150,7 @@ Shift+Alt+B, or "Plexus: Browse drawings" in Roam's command palette, opens Brows
 
 Hovering a region embed in the outline shows a bar with Show (which region, frame or whole drawing), Lens, Quick look, Open in sidebar, Open drawing and Copy ref. Setting "Embed hover bar" turns it off.
 
-The lens zooms out around the region inside the embed, by a slider or Alt+scroll. A mini-map jumps to another part, and shapes with a link carry a mark. Keep makes the padding stick for that embed.
+The lens zooms out around the region inside the embed, by a slider or Alt+scroll. A mini-map jumps to another part, and shapes with a link carry a mark. Keep saves the view as a region block in the graph, next to the region it came from, and points the embed block at it: the kept view syncs to every computer, shows in Browse's Regions tab and can be referenced elsewhere. A notice offers Undo. Keeping the same padding again reuses that block. Sliding all the way out keeps the whole drawing for that embed.
 
 ## Capture notes
 
