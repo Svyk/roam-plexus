@@ -9,7 +9,7 @@ import { svgDataURLFromText } from "../model/image-tools.js";
 import { openExtrasNeededDialog, openTexDialog } from "../view/extras-dialogs.js";
 
 export const id = "extras";
-export const group = "Insert";
+export const group = "Text";
 
 const HINT_INSERT = "Inserts a TeX formula image; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again; needs Plexus Extras";

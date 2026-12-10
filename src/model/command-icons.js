@@ -284,6 +284,8 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.linkmarks.toggle": "link-2",
   "pack.mask.mask-image": "lasso",
   "pack.mask.remove-mask": "image",
+  "pack.extras.latex": "square-function",
+  "pack.extras.latex-edit": "square-pen",
 });
 
 // The Lucide set has the left-edge and the centre alignment icons only; the others are those turned or mirrored.

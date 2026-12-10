@@ -56,7 +56,7 @@ const formula = (extra = {}) => ({
 
 test("pack metadata and rows: Insert group, two interactive rows with when and hint", () => {
   assert.equal(pack.id, "extras");
-  assert.equal(pack.group, "Insert");
+  assert.equal(pack.group, "Text");
   const list = rows(fakeEnv());
   assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"]]);
   for (const r of list) {
