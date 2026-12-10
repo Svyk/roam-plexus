@@ -124,7 +124,7 @@ test("scene changes in one frame schedule one pass", () => {
   frames = 0;
   for (let i = 0; i < 10; i++) for (const h of [...w.handlers.change]) h();
   for (const h of [...w.handlers.scroll]) h();
-  assert.equal(frames, 1);
+  assert.equal(frames, 2, "one frame for the marks, one for link brackets");
   off();
 });
 
@@ -189,15 +189,16 @@ test("closing the editor removes the marks and the emitter listeners", () => {
   const w = world({ elements: LINKED() });
   const off = pack.setup(w.env);
   w.open();
-  assert.equal(w.handlers.change.length, 1);
+  assert.equal(w.handlers.change.length, 2, "one for the marks, one for link brackets");
   assert.equal(w.handlers.scroll.length, 1);
   w.close();
   assert.equal(w.marks().length, 0);
   assert.equal(w.handlers.change.length, 0);
   assert.equal(w.handlers.scroll.length, 0);
   w.open();
-  assert.equal(w.handlers.change.length, 1);
+  assert.equal(w.handlers.change.length, 2);
   off();
+  assert.equal(w.handlers.change.length, 0);
   assert.equal(w.handlers.change.length, 0);
   assert.equal(w.handlers.scroll.length, 0);
   assert.equal(w.handlers.open.length + w.handlers.close.length + w.handlers.setting.length, 0);

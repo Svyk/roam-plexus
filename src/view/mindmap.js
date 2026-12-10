@@ -1,5 +1,6 @@
 import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, nearestInDirection } from "../model/mindmap.js";
 import { flowStructure } from "../model/flow.js";
+import { rawText } from "../model/raw-text.js";
 import { resolveDrop } from "../model/mmdrop.js";
 import { ROOT_H, ROOT_W, elementBoxes, freeRootSpot } from "../model/mm-place.js";
 import { viewportToScene } from "../model/scene.js";
@@ -661,7 +662,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const flow = isFlow(mm.map);
       const branch = flow && isBranch(tree, mm.uid);
       if (hasMarkup(flow ? flowParts(node.string, { branch }).body : taskParts(node.string).rest)) { toast(MARKUP_HINT); return; }
-      const text = typeof txt.originalText === "string" ? txt.originalText : txt.text;
+      const text = rawText(txt);
       if (text === "" || text === "·") return;
       const next = flow ? flowEditable(findNode(drawnTree(tree, { layout: FLOW_LAYOUT }), mm.uid)?.node ?? node, text, { branch }) : editableText(node, text, { star: starFor(mm.map, mm.uid) });
       if (next === null || next === undefined || next === node.string) return;

@@ -1,6 +1,7 @@
 import { liveElements } from "./scene.js";
 import { orderFrames } from "./slides.js";
 import { parseEmbedRef } from "./embeds.js";
+import { rawText } from "./raw-text.js";
 
 const isFrame = (el) => el.type === "frame" || el.type === "magicframe";
 const mmOf = (el) => el?.customData?.plexus?.mm;
@@ -168,7 +169,7 @@ export function elementsToOutline(elements, { selection = null, today, notes = n
       continue;
     }
     if (allowed && !allowed.has(el.id)) continue;
-    const textOf = (e) => (boundText.get(e.id) ? boundText.get(e.id).originalText ?? boundText.get(e.id).text : e.type === "text" ? e.originalText ?? e.text : "");
+    const textOf = (e) => (boundText.get(e.id) ? rawText(boundText.get(e.id)) : e.type === "text" ? rawText(e) : "");
     const string = itemString(el, textOf, today);
     if (string) items.push(makeItem(el, string));
   }

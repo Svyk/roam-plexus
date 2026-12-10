@@ -2,6 +2,7 @@
 import { embedLabel, parseEmbedRef } from "./embeds.js";
 import { drawingName } from "./drawing-name.js";
 import { liveElements } from "./scene.js";
+import { rawText } from "./raw-text.js";
 
 export const INBOX_CAP = 24;
 export const THREAD_CAP = 20;
@@ -114,7 +115,7 @@ export function referencedUids(elements) {
         if (typeof plexus[key] === "string" && plexus[key]) found.add(plexus[key]);
       }
     }
-    for (const raw of [el?.link, el?.originalText, el?.text]) {
+    for (const raw of [el?.link, el?.type === "text" ? rawText(el) : null, el?.originalText, el?.text]) {
       const ref = parseEmbedRef(String(raw ?? "").trim());
       if (ref?.kind === "block") found.add(ref.uid);
     }
@@ -151,7 +152,7 @@ export function transcludeUid(el) {
   if (!el || el.type !== "text" || el.containerId) return null;
   const stored = el.customData?.plexus?.transclude;
   if (typeof stored === "string" && stored) return stored;
-  const ref = parseEmbedRef(String(el.originalText ?? "").trim()) || parseEmbedRef(String(el.text ?? "").trim());
+  const ref = parseEmbedRef(rawText(el).trim()) || parseEmbedRef(String(el.originalText ?? "").trim()) || parseEmbedRef(String(el.text ?? "").trim());
   return ref?.kind === "block" ? ref.uid : null;
 }
 

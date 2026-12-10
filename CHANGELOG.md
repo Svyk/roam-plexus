@@ -4,6 +4,18 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.38.0]
+
+- Link brackets: with setting "Link brackets in canvas text" set to hide, text on the canvas shows `[[Page]]` as Page, and so do PNG and SVG exports and Roam's thumbnail. The words as written stay in the element, so opening a text to edit it shows the brackets again and links keep working. Split, join, sticky note, mind map edits and every link reader use the words as written. Changing a setting in the Roam Depot panel now applies at once.
+- Pages tab in Browse: search pages, blocks and daily pages ("yesterday", "next friday" and "Dec 3" find the daily page). Chips for Pages, Blocks and Days; with Roam Strata loaded, a Strata toggle searches by meaning. With an empty box it lists today's page and recent pages. Click or drag a row onto the canvas to add a page or block card; a page already on the canvas pulses instead of being added twice. The All tab searches pages too, and a Pages button sits on the toolbar beside Embed.
+- "Add pages it links to" and "Add pages that link here": select one page or block card and add its neighbours in a column, joined by arrows. Pages named only inside `{{ }}` (TODO, excalidraw) are skipped.
+- Named shape libraries: a library is a page `Plexus/Libraries/<Name>` with one block per shape. "New shape library…", "Save selection to library…", "Rename shape library…" and "Delete shape library…", and a library chooser on the Library tab. A shape's menu moves, copies, removes or renames it between libraries and "This device". Writing a shape to a page goes through Roam's editor, so the drawing closes and reopens and its undo history starts again.
+- Resource information: the last row of every Browse tile's menu, or `i` on a focused tile. It shows the name, kind, page or library, last edit, size and element count, with Open and Copy reference.
+- LaTeX: page `Plexus/LaTeX preamble` holds `\newcommand` and other macros for every formula ("Edit LaTeX preamble" opens it). Plexus Extras 0.2.0 has 32 MathJax packages, adding bussproofs, cases, empheq, colortbl, bbox and more; an unknown macro renders red instead of failing. Scripts call `scene.addLatex(tex, { x, y, display, size, color, preamble })` and `RoamPlexus.latex.toSvg(tex, options)`; errors come back as `TEX_ERROR`, `PREAMBLE_ERROR`, `RENDER_FAILED` or `DEPENDENCY_UNAVAILABLE`. Plexus 0.38.0 needs Extras 0.2.0 for the preamble.
+- API: `scene.elements()` and `readDrawing` give each text element a `rawText` with the words as written.
+- Command list: 404 commands.
+- docs/spec-obsidian-parity.md: 324 rows Shipped, 98 Had, 129 Partial, 0 Not yet and 282 Left out of 833.
+
 ## [0.37.0]
 
 - Toolbar: the bottom bar is one row of icons in three groups: Create (Region, Image region, Frames, Embed, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Each button names itself and its shortcut on hover. When the canvas is narrow, groups move into a More menu instead of wrapping. Setting "Toolbar buttons" shows names beside the icons. Frame region, From crop and Edit embed moved to the selection bar, where they show for the selection they apply to.

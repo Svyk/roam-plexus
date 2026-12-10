@@ -57,3 +57,14 @@ test("a setting that throws counts as show", async () => {
   const f = fixture(() => { throw new Error("boom"); });
   assert.match(await f.scene.exportSvg(["t"]), /\[\[Page\]\]/);
 });
+
+test("scene.exportSvg on a drawing that holds the text without brackets: hide as is, show puts them back", async () => {
+  const f = fixture(() => "hide");
+  f.app.els = [{ id: "t", type: "text", text: "Page", originalText: "Page", customData: { plexusRawText: "[[Page]]" }, x: 0, y: 0, width: 50, height: 20, version: 2 }];
+  const svg = '<svg width="10" height="10" viewBox="0 0 10 10"><text><tspan>Page</tspan></text></svg>';
+  const native = { activeEditor: () => ({ drawingUid: "d1", app: f.app }), captureSelectionSvg: async () => svg };
+  const scene = createSceneRegistry({ native, doc: {}, raf: (fn) => fn(), brackets: () => "hide" }).sceneFor(f.app, "d1");
+  assert.match(await scene.exportSvg(["t"]), /<tspan>Page<\/tspan>/);
+  assert.match(await scene.exportSvg(["t"], { brackets: "show" }), /<tspan>\[\[Page\]\]<\/tspan>/);
+  assert.equal(f.app.els[0].version, 2);
+});

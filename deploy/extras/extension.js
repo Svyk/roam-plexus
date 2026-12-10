@@ -1,4 +1,4 @@
-/* Plexus Extras v0.1.0 | MIT (+ bundled licences) | generated */
+/* Plexus Extras v0.2.0 | MIT (+ bundled licences) | generated */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -11955,9 +11955,9 @@ var require_Styles = __commonJS({
         if (cssText === void 0) {
           cssText = "";
         }
-        var PATTERN = this.constructor.pattern;
+        var PATTERN2 = this.constructor.pattern;
         this.styles = {};
-        var parts = cssText.replace(PATTERN.comment, "").split(PATTERN.style);
+        var parts = cssText.replace(PATTERN2.comment, "").split(PATTERN2.style);
         while (parts.length > 1) {
           var _a = __read(parts.splice(0, 3), 3), space = _a[0], name_3 = _a[1], value = _a[2];
           if (space.match(/[^\s\n]/))
@@ -41486,41 +41486,2315 @@ var require_UpgreekConfiguration = __commonJS({
   }
 });
 
+// node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js
+var require_ActionConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.ActionConfiguration = exports.ActionMethods = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var TexParser_js_1 = __importDefault(require_TexParser());
+    var SymbolMap_js_1 = require_SymbolMap();
+    var BaseMethods_js_1 = __importDefault(require_BaseMethods());
+    exports.ActionMethods = {};
+    exports.ActionMethods.Macro = BaseMethods_js_1.default.Macro;
+    exports.ActionMethods.Toggle = function(parser, name) {
+      var children = [];
+      var arg;
+      while ((arg = parser.GetArgument(name)) !== "\\endtoggle") {
+        children.push(new TexParser_js_1.default(arg, parser.stack.env, parser.configuration).mml());
+      }
+      parser.Push(parser.create("node", "maction", children, { actiontype: "toggle" }));
+    };
+    exports.ActionMethods.Mathtip = function(parser, name) {
+      var arg = parser.ParseArg(name);
+      var tip = parser.ParseArg(name);
+      parser.Push(parser.create("node", "maction", [arg, tip], { actiontype: "tooltip" }));
+    };
+    new SymbolMap_js_1.CommandMap("action-macros", {
+      toggle: "Toggle",
+      mathtip: "Mathtip",
+      texttip: ["Macro", "\\mathtip{#1}{\\text{#2}}", 2]
+    }, exports.ActionMethods);
+    exports.ActionConfiguration = Configuration_js_1.Configuration.create("action", { handler: { macro: ["action-macros"] } });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js
+var require_BboxConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.BboxConfiguration = exports.BboxMethods = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var TexError_js_1 = __importDefault(require_TexError());
+    exports.BboxMethods = {};
+    exports.BboxMethods.BBox = function(parser, name) {
+      var bbox = parser.GetBrackets(name, "");
+      var math = parser.ParseArg(name);
+      var parts = bbox.split(/,/);
+      var def, background, style;
+      for (var i = 0, m = parts.length; i < m; i++) {
+        var part = parts[i].trim();
+        var match = part.match(/^(\.\d+|\d+(\.\d*)?)(pt|em|ex|mu|px|in|cm|mm)$/);
+        if (match) {
+          if (def) {
+            throw new TexError_js_1.default("MultipleBBoxProperty", "%1 specified twice in %2", "Padding", name);
+          }
+          var pad = BBoxPadding(match[1] + match[3]);
+          if (pad) {
+            def = {
+              height: "+" + pad,
+              depth: "+" + pad,
+              lspace: pad,
+              width: "+" + 2 * parseInt(match[1], 10) + match[3]
+            };
+          }
+        } else if (part.match(/^([a-z0-9]+|\#[0-9a-f]{6}|\#[0-9a-f]{3})$/i)) {
+          if (background) {
+            throw new TexError_js_1.default("MultipleBBoxProperty", "%1 specified twice in %2", "Background", name);
+          }
+          background = part;
+        } else if (part.match(/^[-a-z]+:/i)) {
+          if (style) {
+            throw new TexError_js_1.default("MultipleBBoxProperty", "%1 specified twice in %2", "Style", name);
+          }
+          style = BBoxStyle(part);
+        } else if (part !== "") {
+          throw new TexError_js_1.default("InvalidBBoxProperty", `"%1" doesn't look like a color, a padding dimension, or a style`, part);
+        }
+      }
+      if (def) {
+        math = parser.create("node", "mpadded", [math], def);
+      }
+      if (background || style) {
+        def = {};
+        if (background) {
+          Object.assign(def, { mathbackground: background });
+        }
+        if (style) {
+          Object.assign(def, { style });
+        }
+        math = parser.create("node", "mstyle", [math], def);
+      }
+      parser.Push(math);
+    };
+    var BBoxStyle = function(styles) {
+      return styles;
+    };
+    var BBoxPadding = function(pad) {
+      return pad;
+    };
+    new SymbolMap_js_1.CommandMap("bbox", { bbox: "BBox" }, exports.BboxMethods);
+    exports.BboxConfiguration = Configuration_js_1.Configuration.create("bbox", { handler: { macro: ["bbox"] } });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js
+var require_BussproofsUtil = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js"(exports) {
+    "use strict";
+    var __read = exports && exports.__read || function(o, n) {
+      var m = typeof Symbol === "function" && o[Symbol.iterator];
+      if (!m) return o;
+      var i = m.call(o), r, ar = [], e;
+      try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+      } catch (error) {
+        e = { error };
+      } finally {
+        try {
+          if (r && !r.done && (m = i["return"])) m.call(i);
+        } finally {
+          if (e) throw e.error;
+        }
+      }
+      return ar;
+    };
+    var __values = exports && exports.__values || function(o) {
+      var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+      if (m) return m.call(o);
+      if (o && typeof o.length === "number") return {
+        next: function() {
+          if (o && i >= o.length) o = void 0;
+          return { value: o && o[i++], done: !o };
+        }
+      };
+      throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    var _a;
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.clearDocument = exports.saveDocument = exports.makeBsprAttributes = exports.removeProperty = exports.getProperty = exports.setProperty = exports.balanceRules = void 0;
+    var NodeUtil_js_1 = __importDefault(require_NodeUtil());
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var doc = null;
+    var item = null;
+    var getBBox = function(node) {
+      item.root = node;
+      var width = doc.outputJax.getBBox(item, doc).w;
+      return width;
+    };
+    var getRule = function(node) {
+      var i = 0;
+      while (node && !NodeUtil_js_1.default.isType(node, "mtable")) {
+        if (NodeUtil_js_1.default.isType(node, "text")) {
+          return null;
+        }
+        if (NodeUtil_js_1.default.isType(node, "mrow")) {
+          node = node.childNodes[0];
+          i = 0;
+          continue;
+        }
+        node = node.parent.childNodes[i];
+        i++;
+      }
+      return node;
+    };
+    var getPremises = function(rule, direction) {
+      return rule.childNodes[direction === "up" ? 1 : 0].childNodes[0].childNodes[0].childNodes[0].childNodes[0];
+    };
+    var getPremise = function(premises, n) {
+      return premises.childNodes[n].childNodes[0].childNodes[0];
+    };
+    var firstPremise = function(premises) {
+      return getPremise(premises, 0);
+    };
+    var lastPremise = function(premises) {
+      return getPremise(premises, premises.childNodes.length - 1);
+    };
+    var getConclusion = function(rule, direction) {
+      return rule.childNodes[direction === "up" ? 0 : 1].childNodes[0].childNodes[0].childNodes[0];
+    };
+    var getColumn = function(inf) {
+      while (inf && !NodeUtil_js_1.default.isType(inf, "mtd")) {
+        inf = inf.parent;
+      }
+      return inf;
+    };
+    var nextSibling = function(inf) {
+      return inf.parent.childNodes[inf.parent.childNodes.indexOf(inf) + 1];
+    };
+    var getParentInf = function(inf) {
+      while (inf && (0, exports.getProperty)(inf, "inference") == null) {
+        inf = inf.parent;
+      }
+      return inf;
+    };
+    var getSpaces = function(inf, rule, right) {
+      if (right === void 0) {
+        right = false;
+      }
+      var result = 0;
+      if (inf === rule) {
+        return result;
+      }
+      if (inf !== rule.parent) {
+        var children_1 = inf.childNodes;
+        var index_1 = right ? children_1.length - 1 : 0;
+        if (NodeUtil_js_1.default.isType(children_1[index_1], "mspace")) {
+          result += getBBox(children_1[index_1]);
+        }
+        inf = rule.parent;
+      }
+      if (inf === rule) {
+        return result;
+      }
+      var children = inf.childNodes;
+      var index = right ? children.length - 1 : 0;
+      if (children[index] !== rule) {
+        result += getBBox(children[index]);
+      }
+      return result;
+    };
+    var adjustValue = function(inf, right) {
+      if (right === void 0) {
+        right = false;
+      }
+      var rule = getRule(inf);
+      var conc = getConclusion(rule, (0, exports.getProperty)(rule, "inferenceRule"));
+      var w = getSpaces(inf, rule, right);
+      var x = getBBox(rule);
+      var y = getBBox(conc);
+      return w + (x - y) / 2;
+    };
+    var addSpace = function(config, inf, space, right) {
+      if (right === void 0) {
+        right = false;
+      }
+      if ((0, exports.getProperty)(inf, "inferenceRule") || (0, exports.getProperty)(inf, "labelledRule")) {
+        var mrow = config.nodeFactory.create("node", "mrow");
+        inf.parent.replaceChild(mrow, inf);
+        mrow.setChildren([inf]);
+        moveProperties(inf, mrow);
+        inf = mrow;
+      }
+      var index = right ? inf.childNodes.length - 1 : 0;
+      var mspace = inf.childNodes[index];
+      if (NodeUtil_js_1.default.isType(mspace, "mspace")) {
+        NodeUtil_js_1.default.setAttribute(mspace, "width", ParseUtil_js_1.default.Em(ParseUtil_js_1.default.dimen2em(NodeUtil_js_1.default.getAttribute(mspace, "width")) + space));
+        return;
+      }
+      mspace = config.nodeFactory.create("node", "mspace", [], { width: ParseUtil_js_1.default.Em(space) });
+      if (right) {
+        inf.appendChild(mspace);
+        return;
+      }
+      mspace.parent = inf;
+      inf.childNodes.unshift(mspace);
+    };
+    var moveProperties = function(src, dest) {
+      var props = ["inference", "proof", "maxAdjust", "labelledRule"];
+      props.forEach(function(x) {
+        var value = (0, exports.getProperty)(src, x);
+        if (value != null) {
+          (0, exports.setProperty)(dest, x, value);
+          (0, exports.removeProperty)(src, x);
+        }
+      });
+    };
+    var adjustSequents = function(config) {
+      var sequents = config.nodeLists["sequent"];
+      if (!sequents) {
+        return;
+      }
+      for (var i = sequents.length - 1, seq = void 0; seq = sequents[i]; i--) {
+        if ((0, exports.getProperty)(seq, "sequentProcessed")) {
+          (0, exports.removeProperty)(seq, "sequentProcessed");
+          continue;
+        }
+        var collect = [];
+        var inf = getParentInf(seq);
+        if ((0, exports.getProperty)(inf, "inference") !== 1) {
+          continue;
+        }
+        collect.push(seq);
+        while ((0, exports.getProperty)(inf, "inference") === 1) {
+          inf = getRule(inf);
+          var premise = firstPremise(getPremises(inf, (0, exports.getProperty)(inf, "inferenceRule")));
+          var sequent = (0, exports.getProperty)(premise, "inferenceRule") ? getConclusion(premise, (0, exports.getProperty)(premise, "inferenceRule")) : premise;
+          if ((0, exports.getProperty)(sequent, "sequent")) {
+            seq = sequent.childNodes[0];
+            collect.push(seq);
+            (0, exports.setProperty)(seq, "sequentProcessed", true);
+          }
+          inf = premise;
+        }
+        adjustSequentPairwise(config, collect);
+      }
+    };
+    var addSequentSpace = function(config, sequent, position, direction, width) {
+      var mspace = config.nodeFactory.create("node", "mspace", [], { width: ParseUtil_js_1.default.Em(width) });
+      if (direction === "left") {
+        var row = sequent.childNodes[position].childNodes[0];
+        mspace.parent = row;
+        row.childNodes.unshift(mspace);
+      } else {
+        sequent.childNodes[position].appendChild(mspace);
+      }
+      (0, exports.setProperty)(sequent.parent, "sequentAdjust_" + direction, width);
+    };
+    var adjustSequentPairwise = function(config, sequents) {
+      var top = sequents.pop();
+      while (sequents.length) {
+        var bottom = sequents.pop();
+        var _a2 = __read(compareSequents(top, bottom), 2), left = _a2[0], right = _a2[1];
+        if ((0, exports.getProperty)(top.parent, "axiom")) {
+          addSequentSpace(config, left < 0 ? top : bottom, 0, "left", Math.abs(left));
+          addSequentSpace(config, right < 0 ? top : bottom, 2, "right", Math.abs(right));
+        }
+        top = bottom;
+      }
+    };
+    var compareSequents = function(top, bottom) {
+      var tr = getBBox(top.childNodes[2]);
+      var br = getBBox(bottom.childNodes[2]);
+      var tl = getBBox(top.childNodes[0]);
+      var bl = getBBox(bottom.childNodes[0]);
+      var dl = tl - bl;
+      var dr = tr - br;
+      return [dl, dr];
+    };
+    var balanceRules = function(arg) {
+      var e_1, _a2;
+      item = new arg.document.options.MathItem("", null, arg.math.display);
+      var config = arg.data;
+      adjustSequents(config);
+      var inferences = config.nodeLists["inference"] || [];
+      try {
+        for (var inferences_1 = __values(inferences), inferences_1_1 = inferences_1.next(); !inferences_1_1.done; inferences_1_1 = inferences_1.next()) {
+          var inf = inferences_1_1.value;
+          var isProof = (0, exports.getProperty)(inf, "proof");
+          var rule = getRule(inf);
+          var premises = getPremises(rule, (0, exports.getProperty)(rule, "inferenceRule"));
+          var premiseF = firstPremise(premises);
+          if ((0, exports.getProperty)(premiseF, "inference")) {
+            var adjust_1 = adjustValue(premiseF);
+            if (adjust_1) {
+              addSpace(config, premiseF, -adjust_1);
+              var w_1 = getSpaces(inf, rule, false);
+              addSpace(config, inf, adjust_1 - w_1);
+            }
+          }
+          var premiseL = lastPremise(premises);
+          if ((0, exports.getProperty)(premiseL, "inference") == null) {
+            continue;
+          }
+          var adjust = adjustValue(premiseL, true);
+          addSpace(config, premiseL, -adjust, true);
+          var w = getSpaces(inf, rule, true);
+          var maxAdjust = (0, exports.getProperty)(inf, "maxAdjust");
+          if (maxAdjust != null) {
+            adjust = Math.max(adjust, maxAdjust);
+          }
+          var column = void 0;
+          if (isProof || !(column = getColumn(inf))) {
+            addSpace(config, (0, exports.getProperty)(inf, "proof") ? inf : inf.parent, adjust - w, true);
+            continue;
+          }
+          var sibling = nextSibling(column);
+          if (sibling) {
+            var pos = config.nodeFactory.create("node", "mspace", [], { width: adjust - w + "em" });
+            sibling.appendChild(pos);
+            inf.removeProperty("maxAdjust");
+            continue;
+          }
+          var parentRule = getParentInf(column);
+          if (!parentRule) {
+            continue;
+          }
+          adjust = (0, exports.getProperty)(parentRule, "maxAdjust") ? Math.max((0, exports.getProperty)(parentRule, "maxAdjust"), adjust) : adjust;
+          (0, exports.setProperty)(parentRule, "maxAdjust", adjust);
+        }
+      } catch (e_1_1) {
+        e_1 = { error: e_1_1 };
+      } finally {
+        try {
+          if (inferences_1_1 && !inferences_1_1.done && (_a2 = inferences_1.return)) _a2.call(inferences_1);
+        } finally {
+          if (e_1) throw e_1.error;
+        }
+      }
+    };
+    exports.balanceRules = balanceRules;
+    var property_prefix = "bspr_";
+    var blacklistedProperties = (_a = {}, _a[property_prefix + "maxAdjust"] = true, _a);
+    var setProperty = function(node, property, value) {
+      NodeUtil_js_1.default.setProperty(node, property_prefix + property, value);
+    };
+    exports.setProperty = setProperty;
+    var getProperty = function(node, property) {
+      return NodeUtil_js_1.default.getProperty(node, property_prefix + property);
+    };
+    exports.getProperty = getProperty;
+    var removeProperty = function(node, property) {
+      node.removeProperty(property_prefix + property);
+    };
+    exports.removeProperty = removeProperty;
+    var makeBsprAttributes = function(arg) {
+      arg.data.root.walkTree(function(mml, _data) {
+        var attr = [];
+        mml.getPropertyNames().forEach(function(x) {
+          if (!blacklistedProperties[x] && x.match(RegExp("^" + property_prefix))) {
+            attr.push(x + ":" + mml.getProperty(x));
+          }
+        });
+        if (attr.length) {
+          NodeUtil_js_1.default.setAttribute(mml, "semantics", attr.join(";"));
+        }
+      });
+    };
+    exports.makeBsprAttributes = makeBsprAttributes;
+    var saveDocument = function(arg) {
+      doc = arg.document;
+      if (!("getBBox" in doc.outputJax)) {
+        throw Error("The bussproofs extension requires an output jax with a getBBox() method");
+      }
+    };
+    exports.saveDocument = saveDocument;
+    var clearDocument = function(_arg) {
+      doc = null;
+    };
+    exports.clearDocument = clearDocument;
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js
+var require_BussproofsItems = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js"(exports) {
+    "use strict";
+    var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
+      var extendStatics = function(d, b) {
+        extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+          d2.__proto__ = b2;
+        } || function(d2, b2) {
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        };
+        return extendStatics(d, b);
+      };
+      return function(d, b) {
+        if (typeof b !== "function" && b !== null)
+          throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() {
+          this.constructor = d;
+        }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+      };
+    })();
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports && exports.__importStar || function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+      }
+      __setModuleDefault(result, mod);
+      return result;
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.ProofTreeItem = void 0;
+    var TexError_js_1 = __importDefault(require_TexError());
+    var StackItem_js_1 = require_StackItem();
+    var Stack_js_1 = __importDefault(require_Stack());
+    var BussproofsUtil = __importStar(require_BussproofsUtil());
+    var ProofTreeItem = (function(_super) {
+      __extends(ProofTreeItem2, _super);
+      function ProofTreeItem2() {
+        var _this = _super !== null && _super.apply(this, arguments) || this;
+        _this.leftLabel = null;
+        _this.rigthLabel = null;
+        _this.innerStack = new Stack_js_1.default(_this.factory, {}, true);
+        return _this;
+      }
+      Object.defineProperty(ProofTreeItem2.prototype, "kind", {
+        get: function() {
+          return "proofTree";
+        },
+        enumerable: false,
+        configurable: true
+      });
+      ProofTreeItem2.prototype.checkItem = function(item) {
+        if (item.isKind("end") && item.getName() === "prooftree") {
+          var node = this.toMml();
+          BussproofsUtil.setProperty(node, "proof", true);
+          return [[this.factory.create("mml", node), item], true];
+        }
+        if (item.isKind("stop")) {
+          throw new TexError_js_1.default("EnvMissingEnd", "Missing \\end{%1}", this.getName());
+        }
+        this.innerStack.Push(item);
+        return StackItem_js_1.BaseItem.fail;
+      };
+      ProofTreeItem2.prototype.toMml = function() {
+        var tree = _super.prototype.toMml.call(this);
+        var start = this.innerStack.Top();
+        if (start.isKind("start") && !start.Size()) {
+          return tree;
+        }
+        this.innerStack.Push(this.factory.create("stop"));
+        var prefix = this.innerStack.Top().toMml();
+        return this.create("node", "mrow", [prefix, tree], {});
+      };
+      return ProofTreeItem2;
+    })(StackItem_js_1.BaseItem);
+    exports.ProofTreeItem = ProofTreeItem;
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js
+var require_BussproofsMethods = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js"(exports) {
+    "use strict";
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports && exports.__importStar || function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+      }
+      __setModuleDefault(result, mod);
+      return result;
+    };
+    var __read = exports && exports.__read || function(o, n) {
+      var m = typeof Symbol === "function" && o[Symbol.iterator];
+      if (!m) return o;
+      var i = m.call(o), r, ar = [], e;
+      try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+      } catch (error) {
+        e = { error };
+      } finally {
+        try {
+          if (r && !r.done && (m = i["return"])) m.call(i);
+        } finally {
+          if (e) throw e.error;
+        }
+      }
+      return ar;
+    };
+    var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
+      if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+          if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+          ar[i] = from[i];
+        }
+      }
+      return to.concat(ar || Array.prototype.slice.call(from));
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var TexError_js_1 = __importDefault(require_TexError());
+    var TexParser_js_1 = __importDefault(require_TexParser());
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var BussproofsUtil = __importStar(require_BussproofsUtil());
+    var BussproofsMethods = {};
+    BussproofsMethods.Prooftree = function(parser, begin) {
+      parser.Push(begin);
+      var newItem = parser.itemFactory.create("proofTree").setProperties({
+        name: begin.getName(),
+        line: "solid",
+        currentLine: "solid",
+        rootAtTop: false
+      });
+      return newItem;
+    };
+    BussproofsMethods.Axiom = function(parser, name) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      var content = paddedContent(parser, parser.GetArgument(name));
+      BussproofsUtil.setProperty(content, "axiom", true);
+      top.Push(content);
+    };
+    var paddedContent = function(parser, content) {
+      var nodes = ParseUtil_js_1.default.internalMath(parser, ParseUtil_js_1.default.trimSpaces(content), 0);
+      if (!nodes[0].childNodes[0].childNodes.length) {
+        return parser.create("node", "mrow", []);
+      }
+      var lpad = parser.create("node", "mspace", [], { width: ".5ex" });
+      var rpad = parser.create("node", "mspace", [], { width: ".5ex" });
+      return parser.create("node", "mrow", __spreadArray(__spreadArray([lpad], __read(nodes), false), [rpad], false));
+    };
+    BussproofsMethods.Inference = function(parser, name, n) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      if (top.Size() < n) {
+        throw new TexError_js_1.default("BadProofTree", "Proof tree badly specified.");
+      }
+      var rootAtTop = top.getProperty("rootAtTop");
+      var childCount = n === 1 && !top.Peek()[0].childNodes.length ? 0 : n;
+      var children = [];
+      do {
+        if (children.length) {
+          children.unshift(parser.create("node", "mtd", [], {}));
+        }
+        children.unshift(parser.create("node", "mtd", [top.Pop()], { "rowalign": rootAtTop ? "top" : "bottom" }));
+        n--;
+      } while (n > 0);
+      var row = parser.create("node", "mtr", children, {});
+      var table = parser.create("node", "mtable", [row], { framespacing: "0 0" });
+      var conclusion = paddedContent(parser, parser.GetArgument(name));
+      var style = top.getProperty("currentLine");
+      if (style !== top.getProperty("line")) {
+        top.setProperty("currentLine", top.getProperty("line"));
+      }
+      var rule = createRule(parser, table, [conclusion], top.getProperty("left"), top.getProperty("right"), style, rootAtTop);
+      top.setProperty("left", null);
+      top.setProperty("right", null);
+      BussproofsUtil.setProperty(rule, "inference", childCount);
+      parser.configuration.addNode("inference", rule);
+      top.Push(rule);
+    };
+    function createRule(parser, premise, conclusions, left, right, style, rootAtTop) {
+      var upper = parser.create("node", "mtr", [parser.create("node", "mtd", [premise], {})], {});
+      var lower = parser.create("node", "mtr", [parser.create("node", "mtd", conclusions, {})], {});
+      var rule = parser.create("node", "mtable", rootAtTop ? [lower, upper] : [upper, lower], { align: "top 2", rowlines: style, framespacing: "0 0" });
+      BussproofsUtil.setProperty(rule, "inferenceRule", rootAtTop ? "up" : "down");
+      var leftLabel, rightLabel;
+      if (left) {
+        leftLabel = parser.create("node", "mpadded", [left], { height: "+.5em", width: "+.5em", voffset: "-.15em" });
+        BussproofsUtil.setProperty(leftLabel, "prooflabel", "left");
+      }
+      if (right) {
+        rightLabel = parser.create("node", "mpadded", [right], { height: "+.5em", width: "+.5em", voffset: "-.15em" });
+        BussproofsUtil.setProperty(rightLabel, "prooflabel", "right");
+      }
+      var children, label;
+      if (left && right) {
+        children = [leftLabel, rule, rightLabel];
+        label = "both";
+      } else if (left) {
+        children = [leftLabel, rule];
+        label = "left";
+      } else if (right) {
+        children = [rule, rightLabel];
+        label = "right";
+      } else {
+        return rule;
+      }
+      rule = parser.create("node", "mrow", children);
+      BussproofsUtil.setProperty(rule, "labelledRule", label);
+      return rule;
+    }
+    BussproofsMethods.Label = function(parser, name, side) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      var content = ParseUtil_js_1.default.internalMath(parser, parser.GetArgument(name), 0);
+      var label = content.length > 1 ? parser.create("node", "mrow", content, {}) : content[0];
+      top.setProperty(side, label);
+    };
+    BussproofsMethods.SetLine = function(parser, _name, style, always) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      top.setProperty("currentLine", style);
+      if (always) {
+        top.setProperty("line", style);
+      }
+    };
+    BussproofsMethods.RootAtTop = function(parser, _name, where) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      top.setProperty("rootAtTop", where);
+    };
+    BussproofsMethods.AxiomF = function(parser, name) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      var line = parseFCenterLine(parser, name);
+      BussproofsUtil.setProperty(line, "axiom", true);
+      top.Push(line);
+    };
+    function parseFCenterLine(parser, name) {
+      var dollar = parser.GetNext();
+      if (dollar !== "$") {
+        throw new TexError_js_1.default("IllegalUseOfCommand", "Use of %1 does not match it's definition.", name);
+      }
+      parser.i++;
+      var axiom = parser.GetUpTo(name, "$");
+      if (axiom.indexOf("\\fCenter") === -1) {
+        throw new TexError_js_1.default("IllegalUseOfCommand", "Missing \\fCenter in %1.", name);
+      }
+      var _a = __read(axiom.split("\\fCenter"), 2), prem = _a[0], conc = _a[1];
+      var premise = new TexParser_js_1.default(prem, parser.stack.env, parser.configuration).mml();
+      var conclusion = new TexParser_js_1.default(conc, parser.stack.env, parser.configuration).mml();
+      var fcenter = new TexParser_js_1.default("\\fCenter", parser.stack.env, parser.configuration).mml();
+      var left = parser.create("node", "mtd", [premise], {});
+      var middle = parser.create("node", "mtd", [fcenter], {});
+      var right = parser.create("node", "mtd", [conclusion], {});
+      var row = parser.create("node", "mtr", [left, middle, right], {});
+      var table = parser.create("node", "mtable", [row], { columnspacing: ".5ex", columnalign: "center 2" });
+      BussproofsUtil.setProperty(table, "sequent", true);
+      parser.configuration.addNode("sequent", row);
+      return table;
+    }
+    BussproofsMethods.FCenter = function(_parser, _name) {
+    };
+    BussproofsMethods.InferenceF = function(parser, name, n) {
+      var top = parser.stack.Top();
+      if (top.kind !== "proofTree") {
+        throw new TexError_js_1.default("IllegalProofCommand", "Proof commands only allowed in prooftree environment.");
+      }
+      if (top.Size() < n) {
+        throw new TexError_js_1.default("BadProofTree", "Proof tree badly specified.");
+      }
+      var rootAtTop = top.getProperty("rootAtTop");
+      var childCount = n === 1 && !top.Peek()[0].childNodes.length ? 0 : n;
+      var children = [];
+      do {
+        if (children.length) {
+          children.unshift(parser.create("node", "mtd", [], {}));
+        }
+        children.unshift(parser.create("node", "mtd", [top.Pop()], { "rowalign": rootAtTop ? "top" : "bottom" }));
+        n--;
+      } while (n > 0);
+      var row = parser.create("node", "mtr", children, {});
+      var table = parser.create("node", "mtable", [row], { framespacing: "0 0" });
+      var conclusion = parseFCenterLine(parser, name);
+      var style = top.getProperty("currentLine");
+      if (style !== top.getProperty("line")) {
+        top.setProperty("currentLine", top.getProperty("line"));
+      }
+      var rule = createRule(parser, table, [conclusion], top.getProperty("left"), top.getProperty("right"), style, rootAtTop);
+      top.setProperty("left", null);
+      top.setProperty("right", null);
+      BussproofsUtil.setProperty(rule, "inference", childCount);
+      parser.configuration.addNode("inference", rule);
+      top.Push(rule);
+    };
+    exports.default = BussproofsMethods;
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js
+var require_BussproofsMappings = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var BussproofsMethods_js_1 = __importDefault(require_BussproofsMethods());
+    var ParseMethods_js_1 = __importDefault(require_ParseMethods());
+    var SymbolMap_js_1 = require_SymbolMap();
+    new SymbolMap_js_1.CommandMap("Bussproofs-macros", {
+      AxiomC: "Axiom",
+      UnaryInfC: ["Inference", 1],
+      BinaryInfC: ["Inference", 2],
+      TrinaryInfC: ["Inference", 3],
+      QuaternaryInfC: ["Inference", 4],
+      QuinaryInfC: ["Inference", 5],
+      RightLabel: ["Label", "right"],
+      LeftLabel: ["Label", "left"],
+      AXC: "Axiom",
+      UIC: ["Inference", 1],
+      BIC: ["Inference", 2],
+      TIC: ["Inference", 3],
+      RL: ["Label", "right"],
+      LL: ["Label", "left"],
+      noLine: ["SetLine", "none", false],
+      singleLine: ["SetLine", "solid", false],
+      solidLine: ["SetLine", "solid", false],
+      dashedLine: ["SetLine", "dashed", false],
+      alwaysNoLine: ["SetLine", "none", true],
+      alwaysSingleLine: ["SetLine", "solid", true],
+      alwaysSolidLine: ["SetLine", "solid", true],
+      alwaysDashedLine: ["SetLine", "dashed", true],
+      rootAtTop: ["RootAtTop", true],
+      alwaysRootAtTop: ["RootAtTop", true],
+      rootAtBottom: ["RootAtTop", false],
+      alwaysRootAtBottom: ["RootAtTop", false],
+      fCenter: "FCenter",
+      Axiom: "AxiomF",
+      UnaryInf: ["InferenceF", 1],
+      BinaryInf: ["InferenceF", 2],
+      TrinaryInf: ["InferenceF", 3],
+      QuaternaryInf: ["InferenceF", 4],
+      QuinaryInf: ["InferenceF", 5]
+    }, BussproofsMethods_js_1.default);
+    new SymbolMap_js_1.EnvironmentMap("Bussproofs-environments", ParseMethods_js_1.default.environment, {
+      prooftree: ["Prooftree", null, false]
+    }, BussproofsMethods_js_1.default);
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js
+var require_BussproofsConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js"(exports) {
+    "use strict";
+    var _a;
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.BussproofsConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var BussproofsItems_js_1 = require_BussproofsItems();
+    var BussproofsUtil_js_1 = require_BussproofsUtil();
+    require_BussproofsMappings();
+    exports.BussproofsConfiguration = Configuration_js_1.Configuration.create("bussproofs", {
+      handler: {
+        macro: ["Bussproofs-macros"],
+        environment: ["Bussproofs-environments"]
+      },
+      items: (_a = {}, _a[BussproofsItems_js_1.ProofTreeItem.prototype.kind] = BussproofsItems_js_1.ProofTreeItem, _a),
+      preprocessors: [
+        [BussproofsUtil_js_1.saveDocument, 1]
+      ],
+      postprocessors: [
+        [BussproofsUtil_js_1.clearDocument, 3],
+        [BussproofsUtil_js_1.makeBsprAttributes, 2],
+        [BussproofsUtil_js_1.balanceRules, 1]
+      ]
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js
+var require_EmpheqUtil = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js"(exports) {
+    "use strict";
+    var __read = exports && exports.__read || function(o, n) {
+      var m = typeof Symbol === "function" && o[Symbol.iterator];
+      if (!m) return o;
+      var i = m.call(o), r, ar = [], e;
+      try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+      } catch (error) {
+        e = { error };
+      } finally {
+        try {
+          if (r && !r.done && (m = i["return"])) m.call(i);
+        } finally {
+          if (e) throw e.error;
+        }
+      }
+      return ar;
+    };
+    var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
+      if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+          if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+          ar[i] = from[i];
+        }
+      }
+      return to.concat(ar || Array.prototype.slice.call(from));
+    };
+    var __values = exports && exports.__values || function(o) {
+      var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+      if (m) return m.call(o);
+      if (o && typeof o.length === "number") return {
+        next: function() {
+          if (o && i >= o.length) o = void 0;
+          return { value: o && o[i++], done: !o };
+        }
+      };
+      throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.EmpheqUtil = void 0;
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var TexParser_js_1 = __importDefault(require_TexParser());
+    exports.EmpheqUtil = {
+      environment: function(parser, env, func, args) {
+        var name = args[0];
+        var item = parser.itemFactory.create(name + "-begin").setProperties({ name: env, end: name });
+        parser.Push(func.apply(void 0, __spreadArray([parser, item], __read(args.slice(1)), false)));
+      },
+      splitOptions: function(text, allowed) {
+        if (allowed === void 0) {
+          allowed = null;
+        }
+        return ParseUtil_js_1.default.keyvalOptions(text, allowed, true);
+      },
+      columnCount: function(table) {
+        var e_1, _a;
+        var m = 0;
+        try {
+          for (var _b = __values(table.childNodes), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var row = _c.value;
+            var n = row.childNodes.length - (row.isKind("mlabeledtr") ? 1 : 0);
+            if (n > m)
+              m = n;
+          }
+        } catch (e_1_1) {
+          e_1 = { error: e_1_1 };
+        } finally {
+          try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+          } finally {
+            if (e_1) throw e_1.error;
+          }
+        }
+        return m;
+      },
+      cellBlock: function(tex, table, parser, env) {
+        var e_2, _a;
+        var mpadded = parser.create("node", "mpadded", [], { height: 0, depth: 0, voffset: "-1height" });
+        var result = new TexParser_js_1.default(tex, parser.stack.env, parser.configuration);
+        var mml = result.mml();
+        if (env && result.configuration.tags.label) {
+          result.configuration.tags.currentTag.env = env;
+          result.configuration.tags.getTag(true);
+        }
+        try {
+          for (var _b = __values(mml.isInferred ? mml.childNodes : [mml]), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var child = _c.value;
+            mpadded.appendChild(child);
+          }
+        } catch (e_2_1) {
+          e_2 = { error: e_2_1 };
+        } finally {
+          try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+          } finally {
+            if (e_2) throw e_2.error;
+          }
+        }
+        mpadded.appendChild(parser.create("node", "mphantom", [
+          parser.create("node", "mpadded", [table], { width: 0 })
+        ]));
+        return mpadded;
+      },
+      topRowTable: function(original, parser) {
+        var table = ParseUtil_js_1.default.copyNode(original, parser);
+        table.setChildren(table.childNodes.slice(0, 1));
+        table.attributes.set("align", "baseline 1");
+        return original.factory.create("mphantom", {}, [parser.create("node", "mpadded", [table], { width: 0 })]);
+      },
+      rowspanCell: function(mtd, tex, table, parser, env) {
+        mtd.appendChild(parser.create("node", "mpadded", [
+          this.cellBlock(tex, ParseUtil_js_1.default.copyNode(table, parser), parser, env),
+          this.topRowTable(table, parser)
+        ], { height: 0, depth: 0, voffset: "height" }));
+      },
+      left: function(table, original, left, parser, env) {
+        var e_3, _a;
+        if (env === void 0) {
+          env = "";
+        }
+        table.attributes.set("columnalign", "right " + (table.attributes.get("columnalign") || ""));
+        table.attributes.set("columnspacing", "0em " + (table.attributes.get("columnspacing") || ""));
+        var mtd;
+        try {
+          for (var _b = __values(table.childNodes.slice(0).reverse()), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var row = _c.value;
+            mtd = parser.create("node", "mtd");
+            row.childNodes.unshift(mtd);
+            mtd.parent = row;
+            if (row.isKind("mlabeledtr")) {
+              row.childNodes[0] = row.childNodes[1];
+              row.childNodes[1] = mtd;
+            }
+          }
+        } catch (e_3_1) {
+          e_3 = { error: e_3_1 };
+        } finally {
+          try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+          } finally {
+            if (e_3) throw e_3.error;
+          }
+        }
+        this.rowspanCell(mtd, left, original, parser, env);
+      },
+      right: function(table, original, right, parser, env) {
+        if (env === void 0) {
+          env = "";
+        }
+        if (table.childNodes.length === 0) {
+          table.appendChild(parser.create("node", "mtr"));
+        }
+        var m = exports.EmpheqUtil.columnCount(table);
+        var row = table.childNodes[0];
+        while (row.childNodes.length < m)
+          row.appendChild(parser.create("node", "mtd"));
+        var mtd = row.appendChild(parser.create("node", "mtd"));
+        exports.EmpheqUtil.rowspanCell(mtd, right, original, parser, env);
+        table.attributes.set("columnalign", (table.attributes.get("columnalign") || "").split(/ /).slice(0, m).join(" ") + " left");
+        table.attributes.set("columnspacing", (table.attributes.get("columnspacing") || "").split(/ /).slice(0, m - 1).join(" ") + " 0em");
+      },
+      adjustTable: function(empheq, parser) {
+        var left = empheq.getProperty("left");
+        var right = empheq.getProperty("right");
+        if (left || right) {
+          var table = empheq.Last;
+          var original = ParseUtil_js_1.default.copyNode(table, parser);
+          if (left)
+            this.left(table, original, left, parser);
+          if (right)
+            this.right(table, original, right, parser);
+        }
+      },
+      allowEnv: {
+        equation: true,
+        align: true,
+        gather: true,
+        flalign: true,
+        alignat: true,
+        multline: true
+      },
+      checkEnv: function(env) {
+        return this.allowEnv.hasOwnProperty(env.replace(/\*$/, "")) || false;
+      }
+    };
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js
+var require_CasesConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js"(exports) {
+    "use strict";
+    var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
+      var extendStatics = function(d, b) {
+        extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+          d2.__proto__ = b2;
+        } || function(d2, b2) {
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        };
+        return extendStatics(d, b);
+      };
+      return function(d, b) {
+        if (typeof b !== "function" && b !== null)
+          throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() {
+          this.constructor = d;
+        }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+      };
+    })();
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    var _a;
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.CasesConfiguration = exports.CasesMethods = exports.CasesTags = exports.CasesBeginItem = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var BaseMethods_js_1 = __importDefault(require_BaseMethods());
+    var TexError_js_1 = __importDefault(require_TexError());
+    var BaseItems_js_1 = require_BaseItems();
+    var AmsConfiguration_js_1 = require_AmsConfiguration();
+    var EmpheqUtil_js_1 = require_EmpheqUtil();
+    var CasesBeginItem = (function(_super) {
+      __extends(CasesBeginItem2, _super);
+      function CasesBeginItem2() {
+        return _super !== null && _super.apply(this, arguments) || this;
+      }
+      Object.defineProperty(CasesBeginItem2.prototype, "kind", {
+        get: function() {
+          return "cases-begin";
+        },
+        enumerable: false,
+        configurable: true
+      });
+      CasesBeginItem2.prototype.checkItem = function(item) {
+        if (item.isKind("end") && item.getName() === this.getName()) {
+          if (this.getProperty("end")) {
+            this.setProperty("end", false);
+            return [[], true];
+          }
+        }
+        return _super.prototype.checkItem.call(this, item);
+      };
+      return CasesBeginItem2;
+    })(BaseItems_js_1.BeginItem);
+    exports.CasesBeginItem = CasesBeginItem;
+    var CasesTags = (function(_super) {
+      __extends(CasesTags2, _super);
+      function CasesTags2() {
+        var _this = _super !== null && _super.apply(this, arguments) || this;
+        _this.subcounter = 0;
+        return _this;
+      }
+      CasesTags2.prototype.start = function(env, taggable, defaultTags) {
+        this.subcounter = 0;
+        _super.prototype.start.call(this, env, taggable, defaultTags);
+      };
+      CasesTags2.prototype.autoTag = function() {
+        if (this.currentTag.tag != null)
+          return;
+        if (this.currentTag.env === "subnumcases") {
+          if (this.subcounter === 0)
+            this.counter++;
+          this.subcounter++;
+          this.tag(this.formatNumber(this.counter, this.subcounter), false);
+        } else {
+          if (this.subcounter === 0 || this.currentTag.env !== "numcases-left")
+            this.counter++;
+          this.tag(this.formatNumber(this.counter), false);
+        }
+      };
+      CasesTags2.prototype.formatNumber = function(n, m) {
+        if (m === void 0) {
+          m = null;
+        }
+        return n.toString() + (m === null ? "" : String.fromCharCode(96 + m));
+      };
+      return CasesTags2;
+    })(AmsConfiguration_js_1.AmsTags);
+    exports.CasesTags = CasesTags;
+    exports.CasesMethods = {
+      NumCases: function(parser, begin) {
+        if (parser.stack.env.closing === begin.getName()) {
+          delete parser.stack.env.closing;
+          parser.Push(parser.itemFactory.create("end").setProperty("name", begin.getName()));
+          var cases = parser.stack.Top();
+          var table = cases.Last;
+          var original = ParseUtil_js_1.default.copyNode(table, parser);
+          var left = cases.getProperty("left");
+          EmpheqUtil_js_1.EmpheqUtil.left(table, original, left + "\\empheqlbrace\\,", parser, "numcases-left");
+          parser.Push(parser.itemFactory.create("end").setProperty("name", begin.getName()));
+          return null;
+        } else {
+          var left = parser.GetArgument("\\begin{" + begin.getName() + "}");
+          begin.setProperty("left", left);
+          var array = BaseMethods_js_1.default.EqnArray(parser, begin, true, true, "ll");
+          array.arraydef.displaystyle = false;
+          array.arraydef.rowspacing = ".2em";
+          array.setProperty("numCases", true);
+          parser.Push(begin);
+          return array;
+        }
+      },
+      Entry: function(parser, name) {
+        if (!parser.stack.Top().getProperty("numCases")) {
+          return BaseMethods_js_1.default.Entry(parser, name);
+        }
+        parser.Push(parser.itemFactory.create("cell").setProperties({ isEntry: true, name }));
+        var tex = parser.string;
+        var braces = 0, i = parser.i, m = tex.length;
+        while (i < m) {
+          var c = tex.charAt(i);
+          if (c === "{") {
+            braces++;
+            i++;
+          } else if (c === "}") {
+            if (braces === 0) {
+              break;
+            } else {
+              braces--;
+              i++;
+            }
+          } else if (c === "&" && braces === 0) {
+            throw new TexError_js_1.default("ExtraCasesAlignTab", "Extra alignment tab in text for numcase environment");
+          } else if (c === "\\" && braces === 0) {
+            var cs = (tex.slice(i + 1).match(/^[a-z]+|./i) || [])[0];
+            if (cs === "\\" || cs === "cr" || cs === "end" || cs === "label") {
+              break;
+            } else {
+              i += cs.length;
+            }
+          } else {
+            i++;
+          }
+        }
+        var text = tex.substr(parser.i, i - parser.i).replace(/^\s*/, "");
+        parser.PushAll(ParseUtil_js_1.default.internalMath(parser, text, 0));
+        parser.i = i;
+      }
+    };
+    new SymbolMap_js_1.EnvironmentMap("cases-env", EmpheqUtil_js_1.EmpheqUtil.environment, {
+      numcases: ["NumCases", "cases"],
+      subnumcases: ["NumCases", "cases"]
+    }, exports.CasesMethods);
+    new SymbolMap_js_1.MacroMap("cases-macros", {
+      "&": "Entry"
+    }, exports.CasesMethods);
+    exports.CasesConfiguration = Configuration_js_1.Configuration.create("cases", {
+      handler: {
+        environment: ["cases-env"],
+        character: ["cases-macros"]
+      },
+      items: (_a = {}, _a[CasesBeginItem.prototype.kind] = CasesBeginItem, _a),
+      tags: { "cases": CasesTags }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js
+var require_ColortblConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js"(exports) {
+    "use strict";
+    var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
+      var extendStatics = function(d, b) {
+        extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+          d2.__proto__ = b2;
+        } || function(d2, b2) {
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        };
+        return extendStatics(d, b);
+      };
+      return function(d, b) {
+        if (typeof b !== "function" && b !== null)
+          throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() {
+          this.constructor = d;
+        }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+      };
+    })();
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.ColortblConfiguration = exports.ColorArrayItem = void 0;
+    var BaseItems_js_1 = require_BaseItems();
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var TexError_js_1 = __importDefault(require_TexError());
+    var ColorArrayItem = (function(_super) {
+      __extends(ColorArrayItem2, _super);
+      function ColorArrayItem2() {
+        var _this = _super !== null && _super.apply(this, arguments) || this;
+        _this.color = {
+          cell: "",
+          row: "",
+          col: []
+        };
+        _this.hasColor = false;
+        return _this;
+      }
+      ColorArrayItem2.prototype.EndEntry = function() {
+        _super.prototype.EndEntry.call(this);
+        var cell = this.row[this.row.length - 1];
+        var color = this.color.cell || this.color.row || this.color.col[this.row.length - 1];
+        if (color) {
+          cell.attributes.set("mathbackground", color);
+          this.color.cell = "";
+          this.hasColor = true;
+        }
+      };
+      ColorArrayItem2.prototype.EndRow = function() {
+        _super.prototype.EndRow.call(this);
+        this.color.row = "";
+      };
+      ColorArrayItem2.prototype.createMml = function() {
+        var mml = _super.prototype.createMml.call(this);
+        var table = mml.isKind("mrow") ? mml.childNodes[1] : mml;
+        if (table.isKind("menclose")) {
+          table = table.childNodes[0].childNodes[0];
+        }
+        if (this.hasColor && table.attributes.get("frame") === "none") {
+          table.attributes.set("frame", "");
+        }
+        return mml;
+      };
+      return ColorArrayItem2;
+    })(BaseItems_js_1.ArrayItem);
+    exports.ColorArrayItem = ColorArrayItem;
+    new SymbolMap_js_1.CommandMap("colortbl", {
+      cellcolor: ["TableColor", "cell"],
+      rowcolor: ["TableColor", "row"],
+      columncolor: ["TableColor", "col"]
+    }, {
+      TableColor: function(parser, name, type) {
+        var lookup = parser.configuration.packageData.get("color").model;
+        var model = parser.GetBrackets(name, "");
+        var color = lookup.getColor(model, parser.GetArgument(name));
+        var top = parser.stack.Top();
+        if (!(top instanceof ColorArrayItem)) {
+          throw new TexError_js_1.default("UnsupportedTableColor", "Unsupported use of %1", parser.currentCS);
+        }
+        if (type === "col") {
+          if (top.table.length) {
+            throw new TexError_js_1.default("ColumnColorNotTop", "%1 must be in the top row", name);
+          }
+          top.color.col[top.row.length] = color;
+          if (parser.GetBrackets(name, "")) {
+            parser.GetBrackets(name, "");
+          }
+        } else {
+          top.color[type] = color;
+          if (type === "row" && (top.Size() || top.row.length)) {
+            throw new TexError_js_1.default("RowColorNotFirst", "%1 must be at the beginning of a row", name);
+          }
+        }
+      }
+    });
+    var config = function(config2, jax) {
+      if (!jax.parseOptions.packageData.has("color")) {
+        Configuration_js_1.ConfigurationHandler.get("color").config(config2, jax);
+      }
+    };
+    exports.ColortblConfiguration = Configuration_js_1.Configuration.create("colortbl", {
+      handler: { macro: ["colortbl"] },
+      items: { "array": ColorArrayItem },
+      priority: 10,
+      config: [config, 10]
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js
+var require_ConfigMacrosConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js"(exports) {
+    "use strict";
+    var __values = exports && exports.__values || function(o) {
+      var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+      if (m) return m.call(o);
+      if (o && typeof o.length === "number") return {
+        next: function() {
+          if (o && i >= o.length) o = void 0;
+          return { value: o && o[i++], done: !o };
+        }
+      };
+      throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    var _a;
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.ConfigMacrosConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var Options_js_1 = require_Options();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var ParseMethods_js_1 = __importDefault(require_ParseMethods());
+    var Symbol_js_1 = require_Symbol();
+    var NewcommandMethods_js_1 = __importDefault(require_NewcommandMethods());
+    var NewcommandItems_js_1 = require_NewcommandItems();
+    var MACROSMAP = "configmacros-map";
+    var ENVIRONMENTMAP = "configmacros-env-map";
+    function configmacrosInit(config) {
+      new SymbolMap_js_1.CommandMap(MACROSMAP, {}, {});
+      new SymbolMap_js_1.EnvironmentMap(ENVIRONMENTMAP, ParseMethods_js_1.default.environment, {}, {});
+      config.append(Configuration_js_1.Configuration.local({
+        handler: {
+          macro: [MACROSMAP],
+          environment: [ENVIRONMENTMAP]
+        },
+        priority: 3
+      }));
+    }
+    function configmacrosConfig(_config, jax) {
+      configMacros(jax);
+      configEnvironments(jax);
+    }
+    function configMacros(jax) {
+      var e_1, _a2;
+      var handler = jax.parseOptions.handlers.retrieve(MACROSMAP);
+      var macros = jax.parseOptions.options.macros;
+      try {
+        for (var _b = __values(Object.keys(macros)), _c = _b.next(); !_c.done; _c = _b.next()) {
+          var cs = _c.value;
+          var def = typeof macros[cs] === "string" ? [macros[cs]] : macros[cs];
+          var macro = Array.isArray(def[2]) ? new Symbol_js_1.Macro(cs, NewcommandMethods_js_1.default.MacroWithTemplate, def.slice(0, 2).concat(def[2])) : new Symbol_js_1.Macro(cs, NewcommandMethods_js_1.default.Macro, def);
+          handler.add(cs, macro);
+        }
+      } catch (e_1_1) {
+        e_1 = { error: e_1_1 };
+      } finally {
+        try {
+          if (_c && !_c.done && (_a2 = _b.return)) _a2.call(_b);
+        } finally {
+          if (e_1) throw e_1.error;
+        }
+      }
+    }
+    function configEnvironments(jax) {
+      var e_2, _a2;
+      var handler = jax.parseOptions.handlers.retrieve(ENVIRONMENTMAP);
+      var environments = jax.parseOptions.options.environments;
+      try {
+        for (var _b = __values(Object.keys(environments)), _c = _b.next(); !_c.done; _c = _b.next()) {
+          var env = _c.value;
+          handler.add(env, new Symbol_js_1.Macro(env, NewcommandMethods_js_1.default.BeginEnv, [true].concat(environments[env])));
+        }
+      } catch (e_2_1) {
+        e_2 = { error: e_2_1 };
+      } finally {
+        try {
+          if (_c && !_c.done && (_a2 = _b.return)) _a2.call(_b);
+        } finally {
+          if (e_2) throw e_2.error;
+        }
+      }
+    }
+    exports.ConfigMacrosConfiguration = Configuration_js_1.Configuration.create("configmacros", {
+      init: configmacrosInit,
+      config: configmacrosConfig,
+      items: (_a = {}, _a[NewcommandItems_js_1.BeginEnvItem.prototype.kind] = NewcommandItems_js_1.BeginEnvItem, _a),
+      options: {
+        macros: (0, Options_js_1.expandable)({}),
+        environments: (0, Options_js_1.expandable)({})
+      }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js
+var require_EmpheqConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js"(exports) {
+    "use strict";
+    var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
+      var extendStatics = function(d, b) {
+        extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+          d2.__proto__ = b2;
+        } || function(d2, b2) {
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        };
+        return extendStatics(d, b);
+      };
+      return function(d, b) {
+        if (typeof b !== "function" && b !== null)
+          throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() {
+          this.constructor = d;
+        }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+      };
+    })();
+    var __read = exports && exports.__read || function(o, n) {
+      var m = typeof Symbol === "function" && o[Symbol.iterator];
+      if (!m) return o;
+      var i = m.call(o), r, ar = [], e;
+      try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+      } catch (error) {
+        e = { error };
+      } finally {
+        try {
+          if (r && !r.done && (m = i["return"])) m.call(i);
+        } finally {
+          if (e) throw e.error;
+        }
+      }
+      return ar;
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    var _a;
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.EmpheqConfiguration = exports.EmpheqMethods = exports.EmpheqBeginItem = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var TexError_js_1 = __importDefault(require_TexError());
+    var BaseItems_js_1 = require_BaseItems();
+    var EmpheqUtil_js_1 = require_EmpheqUtil();
+    var EmpheqBeginItem = (function(_super) {
+      __extends(EmpheqBeginItem2, _super);
+      function EmpheqBeginItem2() {
+        return _super !== null && _super.apply(this, arguments) || this;
+      }
+      Object.defineProperty(EmpheqBeginItem2.prototype, "kind", {
+        get: function() {
+          return "empheq-begin";
+        },
+        enumerable: false,
+        configurable: true
+      });
+      EmpheqBeginItem2.prototype.checkItem = function(item) {
+        if (item.isKind("end") && item.getName() === this.getName()) {
+          this.setProperty("end", false);
+        }
+        return _super.prototype.checkItem.call(this, item);
+      };
+      return EmpheqBeginItem2;
+    })(BaseItems_js_1.BeginItem);
+    exports.EmpheqBeginItem = EmpheqBeginItem;
+    exports.EmpheqMethods = {
+      Empheq: function(parser, begin) {
+        if (parser.stack.env.closing === begin.getName()) {
+          delete parser.stack.env.closing;
+          parser.Push(parser.itemFactory.create("end").setProperty("name", parser.stack.global.empheq));
+          parser.stack.global.empheq = "";
+          var empheq = parser.stack.Top();
+          EmpheqUtil_js_1.EmpheqUtil.adjustTable(empheq, parser);
+          parser.Push(parser.itemFactory.create("end").setProperty("name", "empheq"));
+        } else {
+          ParseUtil_js_1.default.checkEqnEnv(parser);
+          delete parser.stack.global.eqnenv;
+          var opts = parser.GetBrackets("\\begin{" + begin.getName() + "}") || "";
+          var _a2 = __read((parser.GetArgument("\\begin{" + begin.getName() + "}") || "").split(/=/), 2), env = _a2[0], n = _a2[1];
+          if (!EmpheqUtil_js_1.EmpheqUtil.checkEnv(env)) {
+            throw new TexError_js_1.default("UnknownEnv", 'Unknown environment "%1"', env);
+          }
+          if (opts) {
+            begin.setProperties(EmpheqUtil_js_1.EmpheqUtil.splitOptions(opts, { left: 1, right: 1 }));
+          }
+          parser.stack.global.empheq = env;
+          parser.string = "\\begin{" + env + "}" + (n ? "{" + n + "}" : "") + parser.string.slice(parser.i);
+          parser.i = 0;
+          parser.Push(begin);
+        }
+      },
+      EmpheqMO: function(parser, _name, c) {
+        parser.Push(parser.create("token", "mo", {}, c));
+      },
+      EmpheqDelim: function(parser, name) {
+        var c = parser.GetDelimiter(name);
+        parser.Push(parser.create("token", "mo", { stretchy: true, symmetric: true }, c));
+      }
+    };
+    new SymbolMap_js_1.EnvironmentMap("empheq-env", EmpheqUtil_js_1.EmpheqUtil.environment, {
+      empheq: ["Empheq", "empheq"]
+    }, exports.EmpheqMethods);
+    new SymbolMap_js_1.CommandMap("empheq-macros", {
+      empheqlbrace: ["EmpheqMO", "{"],
+      empheqrbrace: ["EmpheqMO", "}"],
+      empheqlbrack: ["EmpheqMO", "["],
+      empheqrbrack: ["EmpheqMO", "]"],
+      empheqlangle: ["EmpheqMO", "⟨"],
+      empheqrangle: ["EmpheqMO", "⟩"],
+      empheqlparen: ["EmpheqMO", "("],
+      empheqrparen: ["EmpheqMO", ")"],
+      empheqlvert: ["EmpheqMO", "|"],
+      empheqrvert: ["EmpheqMO", "|"],
+      empheqlVert: ["EmpheqMO", "‖"],
+      empheqrVert: ["EmpheqMO", "‖"],
+      empheqlfloor: ["EmpheqMO", "⌊"],
+      empheqrfloor: ["EmpheqMO", "⌋"],
+      empheqlceil: ["EmpheqMO", "⌈"],
+      empheqrceil: ["EmpheqMO", "⌉"],
+      empheqbiglbrace: ["EmpheqMO", "{"],
+      empheqbigrbrace: ["EmpheqMO", "}"],
+      empheqbiglbrack: ["EmpheqMO", "["],
+      empheqbigrbrack: ["EmpheqMO", "]"],
+      empheqbiglangle: ["EmpheqMO", "⟨"],
+      empheqbigrangle: ["EmpheqMO", "⟩"],
+      empheqbiglparen: ["EmpheqMO", "("],
+      empheqbigrparen: ["EmpheqMO", ")"],
+      empheqbiglvert: ["EmpheqMO", "|"],
+      empheqbigrvert: ["EmpheqMO", "|"],
+      empheqbiglVert: ["EmpheqMO", "‖"],
+      empheqbigrVert: ["EmpheqMO", "‖"],
+      empheqbiglfloor: ["EmpheqMO", "⌊"],
+      empheqbigrfloor: ["EmpheqMO", "⌋"],
+      empheqbiglceil: ["EmpheqMO", "⌈"],
+      empheqbigrceil: ["EmpheqMO", "⌉"],
+      empheql: "EmpheqDelim",
+      empheqr: "EmpheqDelim",
+      empheqbigl: "EmpheqDelim",
+      empheqbigr: "EmpheqDelim"
+    }, exports.EmpheqMethods);
+    exports.EmpheqConfiguration = Configuration_js_1.Configuration.create("empheq", {
+      handler: {
+        macro: ["empheq-macros"],
+        environment: ["empheq-env"]
+      },
+      items: (_a = {}, _a[EmpheqBeginItem.prototype.kind] = EmpheqBeginItem, _a)
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js
+var require_HtmlMethods = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var NodeUtil_js_1 = __importDefault(require_NodeUtil());
+    var HtmlMethods = {};
+    HtmlMethods.Href = function(parser, name) {
+      var url = parser.GetArgument(name);
+      var arg = GetArgumentMML(parser, name);
+      NodeUtil_js_1.default.setAttribute(arg, "href", url);
+      parser.Push(arg);
+    };
+    HtmlMethods.Class = function(parser, name) {
+      var CLASS = parser.GetArgument(name);
+      var arg = GetArgumentMML(parser, name);
+      var oldClass = NodeUtil_js_1.default.getAttribute(arg, "class");
+      if (oldClass) {
+        CLASS = oldClass + " " + CLASS;
+      }
+      NodeUtil_js_1.default.setAttribute(arg, "class", CLASS);
+      parser.Push(arg);
+    };
+    HtmlMethods.Style = function(parser, name) {
+      var style = parser.GetArgument(name);
+      var arg = GetArgumentMML(parser, name);
+      var oldStyle = NodeUtil_js_1.default.getAttribute(arg, "style");
+      if (oldStyle) {
+        if (style.charAt(style.length - 1) !== ";") {
+          style += ";";
+        }
+        style = oldStyle + " " + style;
+      }
+      NodeUtil_js_1.default.setAttribute(arg, "style", style);
+      parser.Push(arg);
+    };
+    HtmlMethods.Id = function(parser, name) {
+      var ID = parser.GetArgument(name);
+      var arg = GetArgumentMML(parser, name);
+      NodeUtil_js_1.default.setAttribute(arg, "id", ID);
+      parser.Push(arg);
+    };
+    var GetArgumentMML = function(parser, name) {
+      var arg = parser.ParseArg(name);
+      if (!NodeUtil_js_1.default.isInferred(arg)) {
+        return arg;
+      }
+      var children = NodeUtil_js_1.default.getChildren(arg);
+      if (children.length === 1) {
+        return children[0];
+      }
+      var mrow = parser.create("node", "mrow");
+      NodeUtil_js_1.default.copyChildren(arg, mrow);
+      NodeUtil_js_1.default.copyAttributes(arg, mrow);
+      return mrow;
+    };
+    exports.default = HtmlMethods;
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js
+var require_HtmlConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.HtmlConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var HtmlMethods_js_1 = __importDefault(require_HtmlMethods());
+    new SymbolMap_js_1.CommandMap("html_macros", {
+      href: "Href",
+      "class": "Class",
+      style: "Style",
+      cssId: "Id"
+    }, HtmlMethods_js_1.default);
+    exports.HtmlConfiguration = Configuration_js_1.Configuration.create("html", { handler: { macro: ["html_macros"] } });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js
+var require_NoErrorsConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.NoErrorsConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    function noErrors(factory, message, _id, expr) {
+      var mtext = factory.create("token", "mtext", {}, expr.replace(/\n/g, " "));
+      var error = factory.create("node", "merror", [mtext], { "data-mjx-error": message, title: message });
+      return error;
+    }
+    exports.NoErrorsConfiguration = Configuration_js_1.Configuration.create("noerrors", { nodes: { "error": noErrors } });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js
+var require_NoUndefinedConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js"(exports) {
+    "use strict";
+    var __values = exports && exports.__values || function(o) {
+      var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+      if (m) return m.call(o);
+      if (o && typeof o.length === "number") return {
+        next: function() {
+          if (o && i >= o.length) o = void 0;
+          return { value: o && o[i++], done: !o };
+        }
+      };
+      throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.NoUndefinedConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    function noUndefined(parser, name) {
+      var e_1, _a;
+      var textNode = parser.create("text", "\\" + name);
+      var options = parser.options.noundefined || {};
+      var def = {};
+      try {
+        for (var _b = __values(["color", "background", "size"]), _c = _b.next(); !_c.done; _c = _b.next()) {
+          var id = _c.value;
+          if (options[id]) {
+            def["math" + id] = options[id];
+          }
+        }
+      } catch (e_1_1) {
+        e_1 = { error: e_1_1 };
+      } finally {
+        try {
+          if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        } finally {
+          if (e_1) throw e_1.error;
+        }
+      }
+      parser.Push(parser.create("node", "mtext", [], def, textNode));
+    }
+    exports.NoUndefinedConfiguration = Configuration_js_1.Configuration.create("noundefined", {
+      fallback: { macro: noUndefined },
+      options: {
+        noundefined: {
+          color: "red",
+          background: "",
+          size: ""
+        }
+      },
+      priority: 3
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js
+var require_SetOptionsConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js"(exports) {
+    "use strict";
+    var __values = exports && exports.__values || function(o) {
+      var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+      if (m) return m.call(o);
+      if (o && typeof o.length === "number") return {
+        next: function() {
+          if (o && i >= o.length) o = void 0;
+          return { value: o && o[i++], done: !o };
+        }
+      };
+      throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+    };
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.SetOptionsConfiguration = exports.SetOptionsUtil = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var TexError_js_1 = __importDefault(require_TexError());
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var Symbol_js_1 = require_Symbol();
+    var BaseMethods_js_1 = __importDefault(require_BaseMethods());
+    var Options_js_1 = require_Options();
+    exports.SetOptionsUtil = {
+      filterPackage: function(parser, extension) {
+        if (extension !== "tex" && !Configuration_js_1.ConfigurationHandler.get(extension)) {
+          throw new TexError_js_1.default("NotAPackage", "Not a defined package: %1", extension);
+        }
+        var config = parser.options.setoptions;
+        var options = config.allowOptions[extension];
+        if (options === void 0 && !config.allowPackageDefault || options === false) {
+          throw new TexError_js_1.default("PackageNotSettable", `Options can't be set for package "%1"`, extension);
+        }
+        return true;
+      },
+      filterOption: function(parser, extension, option) {
+        var _a;
+        var config = parser.options.setoptions;
+        var options = config.allowOptions[extension] || {};
+        var allow = options.hasOwnProperty(option) && !(0, Options_js_1.isObject)(options[option]) ? options[option] : null;
+        if (allow === false || allow === null && !config.allowOptionsDefault) {
+          throw new TexError_js_1.default("OptionNotSettable", 'Option "%1" is not allowed to be set', option);
+        }
+        if (!((_a = extension === "tex" ? parser.options : parser.options[extension]) === null || _a === void 0 ? void 0 : _a.hasOwnProperty(option))) {
+          if (extension === "tex") {
+            throw new TexError_js_1.default("InvalidTexOption", 'Invalid TeX option "%1"', option);
+          } else {
+            throw new TexError_js_1.default("InvalidOptionKey", 'Invalid option "%1" for package "%2"', option, extension);
+          }
+        }
+        return true;
+      },
+      filterValue: function(_parser, _extension, _option, value) {
+        return value;
+      }
+    };
+    var setOptionsMap = new SymbolMap_js_1.CommandMap("setoptions", {
+      setOptions: "SetOptions"
+    }, {
+      SetOptions: function(parser, name) {
+        var e_1, _a;
+        var extension = parser.GetBrackets(name) || "tex";
+        var options = ParseUtil_js_1.default.keyvalOptions(parser.GetArgument(name));
+        var config = parser.options.setoptions;
+        if (!config.filterPackage(parser, extension))
+          return;
+        try {
+          for (var _b = __values(Object.keys(options)), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var key = _c.value;
+            if (config.filterOption(parser, extension, key)) {
+              (extension === "tex" ? parser.options : parser.options[extension])[key] = config.filterValue(parser, extension, key, options[key]);
+            }
+          }
+        } catch (e_1_1) {
+          e_1 = { error: e_1_1 };
+        } finally {
+          try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+          } finally {
+            if (e_1) throw e_1.error;
+          }
+        }
+      }
+    });
+    function setoptionsConfig(_config, jax) {
+      var require2 = jax.parseOptions.handlers.get("macro").lookup("require");
+      if (require2) {
+        setOptionsMap.add("Require", new Symbol_js_1.Macro("Require", require2._func));
+        setOptionsMap.add("require", new Symbol_js_1.Macro("require", BaseMethods_js_1.default.Macro, ["\\Require{#2}\\setOptions[#2]{#1}", 2, ""]));
+      }
+    }
+    exports.SetOptionsConfiguration = Configuration_js_1.Configuration.create("setoptions", {
+      handler: { macro: ["setoptions"] },
+      config: setoptionsConfig,
+      priority: 3,
+      options: {
+        setoptions: {
+          filterPackage: exports.SetOptionsUtil.filterPackage,
+          filterOption: exports.SetOptionsUtil.filterOption,
+          filterValue: exports.SetOptionsUtil.filterValue,
+          allowPackageDefault: true,
+          allowOptionsDefault: true,
+          allowOptions: (0, Options_js_1.expandable)({
+            tex: {
+              FindTeX: false,
+              formatError: false,
+              package: false,
+              baseURL: false,
+              tags: false,
+              maxBuffer: false,
+              maxMaxros: false,
+              macros: false,
+              environments: false
+            },
+            setoptions: false,
+            autoload: false,
+            require: false,
+            configmacros: false,
+            tagformat: false
+          })
+        }
+      }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js
+var require_TagFormatConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js"(exports) {
+    "use strict";
+    var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
+      var extendStatics = function(d, b) {
+        extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
+          d2.__proto__ = b2;
+        } || function(d2, b2) {
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
+        };
+        return extendStatics(d, b);
+      };
+      return function(d, b) {
+        if (typeof b !== "function" && b !== null)
+          throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() {
+          this.constructor = d;
+        }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+      };
+    })();
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.TagFormatConfiguration = exports.tagformatConfig = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var Tags_js_1 = require_Tags();
+    var tagID = 0;
+    function tagformatConfig(config, jax) {
+      var tags = jax.parseOptions.options.tags;
+      if (tags !== "base" && config.tags.hasOwnProperty(tags)) {
+        Tags_js_1.TagsFactory.add(tags, config.tags[tags]);
+      }
+      var TagClass = Tags_js_1.TagsFactory.create(jax.parseOptions.options.tags).constructor;
+      var TagFormat = (function(_super) {
+        __extends(TagFormat2, _super);
+        function TagFormat2() {
+          return _super !== null && _super.apply(this, arguments) || this;
+        }
+        TagFormat2.prototype.formatNumber = function(n) {
+          return jax.parseOptions.options.tagformat.number(n);
+        };
+        TagFormat2.prototype.formatTag = function(tag) {
+          return jax.parseOptions.options.tagformat.tag(tag);
+        };
+        TagFormat2.prototype.formatId = function(id) {
+          return jax.parseOptions.options.tagformat.id(id);
+        };
+        TagFormat2.prototype.formatUrl = function(id, base) {
+          return jax.parseOptions.options.tagformat.url(id, base);
+        };
+        return TagFormat2;
+      })(TagClass);
+      tagID++;
+      var tagName = "configTags-" + tagID;
+      Tags_js_1.TagsFactory.add(tagName, TagFormat);
+      jax.parseOptions.options.tags = tagName;
+    }
+    exports.tagformatConfig = tagformatConfig;
+    exports.TagFormatConfiguration = Configuration_js_1.Configuration.create("tagformat", {
+      config: [tagformatConfig, 10],
+      options: {
+        tagformat: {
+          number: function(n) {
+            return n.toString();
+          },
+          tag: function(tag) {
+            return "(" + tag + ")";
+          },
+          id: function(id) {
+            return "mjx-eqn:" + id.replace(/\s/g, "_");
+          },
+          url: function(id, base) {
+            return base + "#" + encodeURIComponent(id);
+          }
+        }
+      }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js
+var require_TextcompMappings = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    var SymbolMap_js_1 = require_SymbolMap();
+    var TexConstants_js_1 = require_TexConstants();
+    var TextMacrosMethods_js_1 = require_TextMacrosMethods();
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var TextParser_js_1 = require_TextParser();
+    new SymbolMap_js_1.CommandMap("textcomp-macros", {
+      "textasciicircum": ["Insert", "^"],
+      "textasciitilde": ["Insert", "~"],
+      "textasteriskcentered": ["Insert", "*"],
+      "textbackslash": ["Insert", "\\"],
+      "textbar": ["Insert", "|"],
+      "textbraceleft": ["Insert", "{"],
+      "textbraceright": ["Insert", "}"],
+      "textbullet": ["Insert", "•"],
+      "textdagger": ["Insert", "†"],
+      "textdaggerdbl": ["Insert", "‡"],
+      "textellipsis": ["Insert", "…"],
+      "textemdash": ["Insert", "—"],
+      "textendash": ["Insert", "–"],
+      "textexclamdown": ["Insert", "¡"],
+      "textgreater": ["Insert", ">"],
+      "textless": ["Insert", "<"],
+      "textordfeminine": ["Insert", "ª"],
+      "textordmasculine": ["Insert", "º"],
+      "textparagraph": ["Insert", "¶"],
+      "textperiodcentered": ["Insert", "·"],
+      "textquestiondown": ["Insert", "¿"],
+      "textquotedblleft": ["Insert", "“"],
+      "textquotedblright": ["Insert", "”"],
+      "textquoteleft": ["Insert", "‘"],
+      "textquoteright": ["Insert", "’"],
+      "textsection": ["Insert", "§"],
+      "textunderscore": ["Insert", "_"],
+      "textvisiblespace": ["Insert", "␣"],
+      "textacutedbl": ["Insert", "˝"],
+      "textasciiacute": ["Insert", "´"],
+      "textasciibreve": ["Insert", "˘"],
+      "textasciicaron": ["Insert", "ˇ"],
+      "textasciidieresis": ["Insert", "¨"],
+      "textasciimacron": ["Insert", "¯"],
+      "textgravedbl": ["Insert", "˵"],
+      "texttildelow": ["Insert", "˷"],
+      "textbaht": ["Insert", "฿"],
+      "textcent": ["Insert", "¢"],
+      "textcolonmonetary": ["Insert", "₡"],
+      "textcurrency": ["Insert", "¤"],
+      "textdollar": ["Insert", "$"],
+      "textdong": ["Insert", "₫"],
+      "texteuro": ["Insert", "€"],
+      "textflorin": ["Insert", "ƒ"],
+      "textguarani": ["Insert", "₲"],
+      "textlira": ["Insert", "₤"],
+      "textnaira": ["Insert", "₦"],
+      "textpeso": ["Insert", "₱"],
+      "textsterling": ["Insert", "£"],
+      "textwon": ["Insert", "₩"],
+      "textyen": ["Insert", "¥"],
+      "textcircledP": ["Insert", "℗"],
+      "textcompwordmark": ["Insert", "‌"],
+      "textcopyleft": ["Insert", "🄯"],
+      "textcopyright": ["Insert", "©"],
+      "textregistered": ["Insert", "®"],
+      "textservicemark": ["Insert", "℠"],
+      "texttrademark": ["Insert", "™"],
+      "textbardbl": ["Insert", "‖"],
+      "textbigcircle": ["Insert", "◯"],
+      "textblank": ["Insert", "␢"],
+      "textbrokenbar": ["Insert", "¦"],
+      "textdiscount": ["Insert", "⁒"],
+      "textestimated": ["Insert", "℮"],
+      "textinterrobang": ["Insert", "‽"],
+      "textinterrobangdown": ["Insert", "⸘"],
+      "textmusicalnote": ["Insert", "♪"],
+      "textnumero": ["Insert", "№"],
+      "textopenbullet": ["Insert", "◦"],
+      "textpertenthousand": ["Insert", "‱"],
+      "textperthousand": ["Insert", "‰"],
+      "textrecipe": ["Insert", "℞"],
+      "textreferencemark": ["Insert", "※"],
+      "textlangle": ["Insert", "〈"],
+      "textrangle": ["Insert", "〉"],
+      "textlbrackdbl": ["Insert", "⟦"],
+      "textrbrackdbl": ["Insert", "⟧"],
+      "textlquill": ["Insert", "⁅"],
+      "textrquill": ["Insert", "⁆"],
+      "textcelsius": ["Insert", "℃"],
+      "textdegree": ["Insert", "°"],
+      "textdiv": ["Insert", "÷"],
+      "textdownarrow": ["Insert", "↓"],
+      "textfractionsolidus": ["Insert", "⁄"],
+      "textleftarrow": ["Insert", "←"],
+      "textlnot": ["Insert", "¬"],
+      "textmho": ["Insert", "℧"],
+      "textminus": ["Insert", "−"],
+      "textmu": ["Insert", "µ"],
+      "textohm": ["Insert", "Ω"],
+      "textonehalf": ["Insert", "½"],
+      "textonequarter": ["Insert", "¼"],
+      "textonesuperior": ["Insert", "¹"],
+      "textpm": ["Insert", "±"],
+      "textrightarrow": ["Insert", "→"],
+      "textsurd": ["Insert", "√"],
+      "textthreequarters": ["Insert", "¾"],
+      "textthreesuperior": ["Insert", "³"],
+      "texttimes": ["Insert", "×"],
+      "texttwosuperior": ["Insert", "²"],
+      "textuparrow": ["Insert", "↑"],
+      "textborn": ["Insert", "*"],
+      "textdied": ["Insert", "†"],
+      "textdivorced": ["Insert", "⚮"],
+      "textmarried": ["Insert", "⚭"],
+      "textcentoldstyle": ["Insert", "¢", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textdollaroldstyle": ["Insert", "$", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textzerooldstyle": ["Insert", "0", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textoneoldstyle": ["Insert", "1", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "texttwooldstyle": ["Insert", "2", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textthreeoldstyle": ["Insert", "3", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textfouroldstyle": ["Insert", "4", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textfiveoldstyle": ["Insert", "5", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textsixoldstyle": ["Insert", "6", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textsevenoldstyle": ["Insert", "7", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "texteightoldstyle": ["Insert", "8", TexConstants_js_1.TexConstant.Variant.OLDSTYLE],
+      "textnineoldstyle": ["Insert", "9", TexConstants_js_1.TexConstant.Variant.OLDSTYLE]
+    }, {
+      Insert: function(parser, name, c, font) {
+        if (parser instanceof TextParser_js_1.TextParser) {
+          if (!font) {
+            TextMacrosMethods_js_1.TextMacrosMethods.Insert(parser, name, c);
+            return;
+          }
+          parser.saveText();
+        }
+        parser.Push(ParseUtil_js_1.default.internalText(parser, c, font ? { mathvariant: font } : {}));
+      }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js
+var require_TextcompConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js"(exports) {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.TextcompConfiguration = void 0;
+    var Configuration_js_1 = require_Configuration();
+    require_TextcompMappings();
+    exports.TextcompConfiguration = Configuration_js_1.Configuration.create("textcomp", {
+      handler: { macro: ["textcomp-macros"] }
+    });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js
+var require_UnicodeConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.UnicodeConfiguration = exports.UnicodeMethods = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var TexError_js_1 = __importDefault(require_TexError());
+    var SymbolMap_js_1 = require_SymbolMap();
+    var ParseUtil_js_1 = __importDefault(require_ParseUtil());
+    var NodeUtil_js_1 = __importDefault(require_NodeUtil());
+    var Entities_js_1 = require_Entities();
+    exports.UnicodeMethods = {};
+    var UnicodeCache = {};
+    exports.UnicodeMethods.Unicode = function(parser, name) {
+      var HD = parser.GetBrackets(name);
+      var HDsplit = null;
+      var font = null;
+      if (HD) {
+        if (HD.replace(/ /g, "").match(/^(\d+(\.\d*)?|\.\d+),(\d+(\.\d*)?|\.\d+)$/)) {
+          HDsplit = HD.replace(/ /g, "").split(/,/);
+          font = parser.GetBrackets(name);
+        } else {
+          font = HD;
+        }
+      }
+      var n = ParseUtil_js_1.default.trimSpaces(parser.GetArgument(name)).replace(/^0x/, "x");
+      if (!n.match(/^(x[0-9A-Fa-f]+|[0-9]+)$/)) {
+        throw new TexError_js_1.default("BadUnicode", "Argument to \\unicode must be a number");
+      }
+      var N = parseInt(n.match(/^x/) ? "0" + n : n);
+      if (!UnicodeCache[N]) {
+        UnicodeCache[N] = [800, 200, font, N];
+      } else if (!font) {
+        font = UnicodeCache[N][2];
+      }
+      if (HDsplit) {
+        UnicodeCache[N][0] = Math.floor(parseFloat(HDsplit[0]) * 1e3);
+        UnicodeCache[N][1] = Math.floor(parseFloat(HDsplit[1]) * 1e3);
+      }
+      var variant = parser.stack.env.font;
+      var def = {};
+      if (font) {
+        UnicodeCache[N][2] = def.fontfamily = font.replace(/'/g, "'");
+        if (variant) {
+          if (variant.match(/bold/)) {
+            def.fontweight = "bold";
+          }
+          if (variant.match(/italic|-mathit/)) {
+            def.fontstyle = "italic";
+          }
+        }
+      } else if (variant) {
+        def.mathvariant = variant;
+      }
+      var node = parser.create("token", "mtext", def, (0, Entities_js_1.numeric)(n));
+      NodeUtil_js_1.default.setProperty(node, "unicode", true);
+      parser.Push(node);
+    };
+    new SymbolMap_js_1.CommandMap("unicode", { unicode: "Unicode" }, exports.UnicodeMethods);
+    exports.UnicodeConfiguration = Configuration_js_1.Configuration.create("unicode", { handler: { macro: ["unicode"] } });
+  }
+});
+
+// node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js
+var require_VerbConfiguration = __commonJS({
+  "node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js"(exports) {
+    "use strict";
+    var __importDefault = exports && exports.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.VerbConfiguration = exports.VerbMethods = void 0;
+    var Configuration_js_1 = require_Configuration();
+    var TexConstants_js_1 = require_TexConstants();
+    var SymbolMap_js_1 = require_SymbolMap();
+    var TexError_js_1 = __importDefault(require_TexError());
+    exports.VerbMethods = {};
+    exports.VerbMethods.Verb = function(parser, name) {
+      var c = parser.GetNext();
+      var start = ++parser.i;
+      if (c === "") {
+        throw new TexError_js_1.default("MissingArgFor", "Missing argument for %1", name);
+      }
+      while (parser.i < parser.string.length && parser.string.charAt(parser.i) !== c) {
+        parser.i++;
+      }
+      if (parser.i === parser.string.length) {
+        throw new TexError_js_1.default("NoClosingDelim", "Can't find closing delimiter for %1", parser.currentCS);
+      }
+      var text = parser.string.slice(start, parser.i).replace(/ /g, " ");
+      parser.i++;
+      parser.Push(parser.create("token", "mtext", { mathvariant: TexConstants_js_1.TexConstant.Variant.MONOSPACE }, text));
+    };
+    new SymbolMap_js_1.CommandMap("verb", { verb: "Verb" }, exports.VerbMethods);
+    exports.VerbConfiguration = Configuration_js_1.Configuration.create("verb", { handler: { macro: ["verb"] } });
+  }
+});
+
 // extras/src/tex-render.js
 var tex_render_exports = {};
 __export(tex_render_exports, {
   TEX_PACKAGES: () => TEX_PACKAGES,
   TEX_VERSION: () => TEX_VERSION2,
   createTexRenderer: () => createTexRenderer,
-  finishSvg: () => finishSvg
+  finishSvg: () => finishSvg,
+  makeInert: () => makeInert
 });
 function createTexRenderer() {
   const adaptor = (0, import_liteAdaptor.liteAdaptor)();
   (0, import_html.RegisterHTMLHandler)(adaptor);
-  const tex = new import_tex.TeX({
-    packages: [...TEX_PACKAGES],
-    formatError: (_jax, err) => {
-      throw err;
-    }
-  });
-  const svg = new import_svg.SVG({ fontCache: "none" });
-  const doc = import_mathjax.mathjax.document("", { InputJax: tex, OutputJax: svg });
+  const nodeProto = Object.getPrototypeOf(adaptor.node("g"));
+  if (typeof nodeProto.addEventListener !== "function") nodeProto.addEventListener = () => {
+  };
+  let current = null;
+  const documentFor = (preamble) => {
+    if (current && current.preamble === preamble) return current.doc;
+    const tex = new import_tex.TeX({
+      packages: [...TEX_PACKAGES],
+      formatError: (_jax, err) => {
+        throw err;
+      }
+    });
+    const svg = new import_svg.SVG({ fontCache: "none" });
+    const doc = import_mathjax.mathjax.document("", { InputJax: tex, OutputJax: svg });
+    current = { preamble, doc };
+    return doc;
+  };
+  const convert = (preamble, text, display) => {
+    const doc = documentFor(preamble);
+    return doc.convert(preamble ? `${preamble}
+${text}` : text, { display: !!display, em: 16, ex: 8, containerWidth: 1280 });
+  };
   return {
     version: TEX_VERSION2,
-    render(source, { display = true, color = "#1e1e1e", fontSize = 20 } = {}) {
+    render(source, { display = true, color = "#1e1e1e", fontSize = 20, preamble = "" } = {}) {
       const text = String(source ?? "").trim();
       if (!text) throw texError("Type a formula first");
       if (text.length > MAX_TEX) throw texError("That formula is too long");
+      const pre = typeof preamble === "string" ? preamble.trim() : "";
+      if (pre.length > MAX_PREAMBLE) throw preambleError("it is too long");
       let node;
       try {
-        node = doc.convert(text, { display: !!display, em: 16, ex: 8, containerWidth: 1280 });
+        node = convert(pre, text, display);
       } catch (error) {
+        if (pre) {
+          try {
+            convert(pre, "{}", false);
+          } catch (inPreamble) {
+            throw preambleError(String(inPreamble?.message || inPreamble));
+          }
+        }
         throw texError(String(error?.message || error));
       }
       const markup = adaptor.innerHTML(node);
       return finishSvg(markup, { color, fontSize });
     }
   };
+}
+function preambleError(message) {
+  const error = new Error(`The LaTeX preamble has an error: ${message}`);
+  error.code = "PREAMBLE_ERROR";
+  return error;
 }
 function texError(message) {
   const error = new Error(message);
@@ -41537,6 +43811,7 @@ function finishSvg(markup, { color = "#1e1e1e", fontSize = 20 } = {}) {
     const m = new RegExp(`\\s${attr}="([0-9.]+)ex"`).exec(out.slice(0, out.indexOf(">")));
     return m ? Math.max(1, Math.round(Number(m[1]) * ex * 100) / 100) : null;
   };
+  if (/\swidth="100%"/.test(out.slice(0, out.indexOf(">")))) throw texError("Equation tags (\\tag, numbered equations) cannot be drawn as an image yet");
   const width = px("width");
   const height = px("height");
   if (!width || !height) throw texError("MathJax returned no size");
@@ -41544,12 +43819,37 @@ function finishSvg(markup, { color = "#1e1e1e", fontSize = 20 } = {}) {
   out = head + out.slice(out.indexOf(">"));
   const paint = COLOR.test(String(color)) ? String(color) : "#1e1e1e";
   out = out.replace(/currentColor/g, paint);
+  out = makeInert(out);
   if (!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(out.slice(0, out.indexOf(">")))) {
     out = out.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
   }
   return out;
 }
-var import_mathjax, import_tex, import_svg, import_liteAdaptor, import_html, import_version, import_BaseConfiguration, import_AmsConfiguration, import_AmsCdConfiguration, import_BoldsymbolConfiguration, import_BraketConfiguration, import_CancelConfiguration, import_CenternotConfiguration, import_ColorConfiguration, import_EncloseConfiguration, import_ExtpfeilConfiguration, import_GensymbConfiguration, import_MathtoolsConfiguration, import_MhchemConfiguration, import_NewcommandConfiguration, import_PhysicsConfiguration, import_TextMacrosConfiguration, import_UpgreekConfiguration, TEX_VERSION2, TEX_PACKAGES, EX_PER_EM, MAX_TEX, COLOR;
+function cleanStyle(value) {
+  const kept = [];
+  for (const part of String(value).split(";")) {
+    const at = part.indexOf(":");
+    if (at < 0) continue;
+    const name = part.slice(0, at).trim().toLowerCase();
+    const val = part.slice(at + 1).trim();
+    if (STYLE_OK.has(name) && val && !STYLE_BAD.test(val)) kept.push(`${name}: ${val}`);
+  }
+  return kept.join("; ");
+}
+function makeInert(markup) {
+  let out = String(markup);
+  out = out.replace(/<(script|style|foreignObject|iframe|object|embed|image|use)\b[\s\S]*?<\/\1\s*>/gi, "");
+  out = out.replace(/<(script|style|foreignObject|iframe|object|embed|image|use)\b[^>]*\/?>/gi, "");
+  out = out.replace(/<\/?a\b[^>]*>/gi, "");
+  out = out.replace(/\s(?:xlink:)?href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  out = out.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  out = out.replace(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (_m, a, b) => {
+    const clean = cleanStyle(a ?? b ?? "");
+    return clean ? ` style="${clean.replace(/"/g, "&quot;")}"` : "";
+  });
+  return out;
+}
+var import_mathjax, import_tex, import_svg, import_liteAdaptor, import_html, import_version, import_BaseConfiguration, import_AmsConfiguration, import_AmsCdConfiguration, import_BoldsymbolConfiguration, import_BraketConfiguration, import_CancelConfiguration, import_CenternotConfiguration, import_ColorConfiguration, import_EncloseConfiguration, import_ExtpfeilConfiguration, import_GensymbConfiguration, import_MathtoolsConfiguration, import_MhchemConfiguration, import_NewcommandConfiguration, import_PhysicsConfiguration, import_TextMacrosConfiguration, import_UpgreekConfiguration, import_ActionConfiguration, import_BboxConfiguration, import_BussproofsConfiguration, import_CasesConfiguration, import_ColortblConfiguration, import_ConfigMacrosConfiguration, import_EmpheqConfiguration, import_HtmlConfiguration, import_NoErrorsConfiguration, import_NoUndefinedConfiguration, import_SetOptionsConfiguration, import_TagFormatConfiguration, import_TextcompConfiguration, import_UnicodeConfiguration, import_VerbConfiguration, TEX_VERSION2, TEX_PACKAGES, EX_PER_EM, MAX_TEX, COLOR, MAX_PREAMBLE, STYLE_OK, STYLE_BAD;
 var init_tex_render = __esm({
   "extras/src/tex-render.js"() {
     import_mathjax = __toESM(require_mathjax(), 1);
@@ -41575,6 +43875,21 @@ var init_tex_render = __esm({
     import_PhysicsConfiguration = __toESM(require_PhysicsConfiguration(), 1);
     import_TextMacrosConfiguration = __toESM(require_TextMacrosConfiguration(), 1);
     import_UpgreekConfiguration = __toESM(require_UpgreekConfiguration(), 1);
+    import_ActionConfiguration = __toESM(require_ActionConfiguration(), 1);
+    import_BboxConfiguration = __toESM(require_BboxConfiguration(), 1);
+    import_BussproofsConfiguration = __toESM(require_BussproofsConfiguration(), 1);
+    import_CasesConfiguration = __toESM(require_CasesConfiguration(), 1);
+    import_ColortblConfiguration = __toESM(require_ColortblConfiguration(), 1);
+    import_ConfigMacrosConfiguration = __toESM(require_ConfigMacrosConfiguration(), 1);
+    import_EmpheqConfiguration = __toESM(require_EmpheqConfiguration(), 1);
+    import_HtmlConfiguration = __toESM(require_HtmlConfiguration(), 1);
+    import_NoErrorsConfiguration = __toESM(require_NoErrorsConfiguration(), 1);
+    import_NoUndefinedConfiguration = __toESM(require_NoUndefinedConfiguration(), 1);
+    import_SetOptionsConfiguration = __toESM(require_SetOptionsConfiguration(), 1);
+    import_TagFormatConfiguration = __toESM(require_TagFormatConfiguration(), 1);
+    import_TextcompConfiguration = __toESM(require_TextcompConfiguration(), 1);
+    import_UnicodeConfiguration = __toESM(require_UnicodeConfiguration(), 1);
+    import_VerbConfiguration = __toESM(require_VerbConfiguration(), 1);
     TEX_VERSION2 = import_version.VERSION;
     TEX_PACKAGES = Object.freeze([
       "base",
@@ -41593,18 +43908,36 @@ var init_tex_render = __esm({
       "newcommand",
       "physics",
       "textmacros",
-      "upgreek"
+      "upgreek",
+      "action",
+      "bbox",
+      "bussproofs",
+      "cases",
+      "colortbl",
+      "configmacros",
+      "empheq",
+      "html",
+      "noerrors",
+      "noundefined",
+      "setoptions",
+      "tagformat",
+      "textcomp",
+      "unicode",
+      "verb"
     ]);
     EX_PER_EM = 0.5;
     MAX_TEX = 5e3;
     COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i;
+    MAX_PREAMBLE = 2e4;
+    STYLE_OK = /* @__PURE__ */ new Set(["color", "fill", "stroke", "opacity", "background", "background-color", "font-style", "font-weight", "font-family", "font-size", "text-decoration"]);
+    STYLE_BAD = /url\(|expression|javascript|@|\\|&|<|>/i;
   }
 });
 
 // extras/src/companion.js
 var fail = (code, message) => ({ code, message: String(message ?? code) });
 function createCompanion({ versions, gate, loadRenderer, notice = () => {
-} } = {}) {
+}, preamble = null } = {}) {
   let renderer = null;
   let failed = false;
   let pending = null;
@@ -41653,15 +43986,37 @@ function createCompanion({ versions, gate, loadRenderer, notice = () => {
   async function tex2svg(source, options = {}) {
     if (!gate.isActive()) throw fail("FEATURE_OFF", "LaTeX formulas are off in Plexus Extras");
     const r = await start();
+    const o = { ...options ?? {} };
+    if (o.preamble === false || o.preamble === null) o.preamble = "";
+    else if (typeof o.preamble !== "string") {
+      try {
+        o.preamble = preamble?.text() ?? "";
+      } catch (error) {
+        console.warn("[plexus extras] preamble read failed", error);
+        o.preamble = "";
+      }
+    }
     try {
-      return r.render(source, options ?? {});
+      return r.render(source, o);
     } catch (error) {
-      throw fail(error?.code === "TEX_ERROR" ? "TEX_ERROR" : "RENDER_FAILED", error?.message ?? error);
+      const known = error?.code === "TEX_ERROR" || error?.code === "PREAMBLE_ERROR";
+      throw fail(known ? error.code : "RENDER_FAILED", error?.message ?? error);
     }
   }
+  const preambleApi = Object.freeze({
+    info: () => {
+      try {
+        return preamble?.info() ?? { on: false, lines: 0, uid: null, page: null };
+      } catch {
+        return { on: false, lines: 0, uid: null, page: null };
+      }
+    },
+    ensure: () => preamble ? preamble.ensurePage() : Promise.reject(fail("NO_ROAM", "Roam is not available here"))
+  });
   return Object.freeze({
     versions: Object.freeze({ ...versions }),
     features: Object.freeze({ tex }),
+    preamble: preambleApi,
     tex2svg
   });
 }
@@ -41869,8 +44224,105 @@ function createNotice(doc, { ms = SHOW_MS } = {}) {
   return { show, hide };
 }
 
+// extras/src/preamble.js
+var PREAMBLE_PAGE = "Plexus/LaTeX preamble";
+var PATTERN = "[:block/uid :block/string :block/order {:block/children ...}]";
+var FENCE = /^```([^\n`]*)\n?([\s\S]*?)\n?```\s*$/;
+var CACHE_MS = 1e4;
+function stripFences(text) {
+  const s = String(text ?? "");
+  const m = FENCE.exec(s.trim());
+  if (!m) return s;
+  if (!/\n/.test(s.trim())) return `${m[1]}${m[2]}`.trim();
+  return m[2];
+}
+function pageText(page) {
+  const out = [];
+  const walk = (node) => {
+    const kids = [...node?.[":block/children"] ?? node?.children ?? []];
+    kids.sort((a, b) => Number(a?.[":block/order"] ?? a?.order ?? 0) - Number(b?.[":block/order"] ?? b?.order ?? 0));
+    for (const kid of kids) {
+      const text = stripFences(kid?.[":block/string"] ?? kid?.string ?? "");
+      if (text.trim()) out.push(text);
+      walk(kid);
+    }
+  };
+  walk(page);
+  return out.join("\n");
+}
+var lineCount = (text) => String(text ?? "").split("\n").filter((line) => line.trim()).length;
+function createPreamble({ roam, now = () => Date.now(), ttl = CACHE_MS } = {}) {
+  let cache = null;
+  let watch = null;
+  const ident = [":node/title", PREAMBLE_PAGE];
+  const pull = () => {
+    try {
+      return roam?.data?.pull?.(PATTERN, ident) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const invalidate = () => {
+    cache = null;
+  };
+  const unwatch = () => {
+    const w = watch;
+    watch = null;
+    if (!w) return;
+    try {
+      roam?.data?.removePullWatch?.(w.pattern, w.ident, w.handler);
+    } catch (error) {
+      console.warn("[plexus extras] preamble unwatch failed", error);
+    }
+  };
+  const startWatch = () => {
+    if (watch || typeof roam?.data?.addPullWatch !== "function") return;
+    const handler = () => invalidate();
+    const w = { pattern: PATTERN, ident: `[:node/title "${PREAMBLE_PAGE}"]`, handler };
+    try {
+      roam.data.addPullWatch(w.pattern, w.ident, handler);
+      watch = w;
+    } catch (error) {
+      console.warn("[plexus extras] preamble watch failed", error);
+    }
+  };
+  const read = () => {
+    const t = now();
+    if (cache && t - cache.at < ttl) return cache.value;
+    const page = pull();
+    const value = { text: page ? pageText(page) : "", uid: page?.[":block/uid"] ?? null };
+    if (page) startWatch();
+    cache = { at: t, value };
+    return value;
+  };
+  return {
+    text: () => read().text,
+    info() {
+      const { text, uid } = read();
+      return { on: !!text.trim(), lines: lineCount(text), uid, page: PREAMBLE_PAGE };
+    },
+    invalidate,
+    stop() {
+      unwatch();
+      invalidate();
+    },
+    // The page uid; creates the page with one empty code block when it does not exist. The only graph write.
+    async ensurePage() {
+      const existing = pull()?.[":block/uid"];
+      if (existing) return existing;
+      const data = roam?.data;
+      if (typeof data?.page?.create !== "function" || typeof data?.block?.create !== "function") throw new Error("Roam cannot create the page here");
+      const uid = roam.util?.generateUID?.() ?? `plexus${Math.random().toString(36).slice(2, 11)}`;
+      await data.page.create({ page: { title: PREAMBLE_PAGE, uid } });
+      await data.block.create({ location: { "parent-uid": uid, order: 0 }, block: { uid: roam.util?.generateUID?.() ?? `plexus${Math.random().toString(36).slice(2, 11)}`, string: "```plain text\n\n```" } });
+      invalidate();
+      return pull()?.[":block/uid"] ?? uid;
+    }
+  };
+}
+
 // extras/src/version.js
-var EXTRAS_VERSION = "0.1.0";
+var EXTRAS_VERSION = "0.2.0";
 var EXTRAS_API = 1;
 var TEX_VERSION = "3.2.2";
 
@@ -41896,11 +44348,16 @@ async function installExtras({ win, doc, extensionAPI, loadRenderer = () => Prom
     console.warn("[plexus extras] could not seed the setting", error);
   }
   const notice = createNotice(doc);
-  const gate = createGate({
+  const preamble = createPreamble({ roam: win.roamAlphaAPI });
+  let gate = null;
+  gate = createGate({
     read: () => ({ mode: modeFromItem(settings?.get?.(SETTING_LATEX)), until: Number(settings?.get?.(SETTING_LATEX_UNTIL)) || 0 }),
     write: ({ mode, until }) => {
       settings?.set?.(SETTING_LATEX, itemFromMode(mode));
       settings?.set?.(SETTING_LATEX_UNTIL, until || 0);
+    },
+    onChange: () => {
+      if (!gate?.isActive()) preamble.stop();
     },
     onExpire: () => notice.show("LaTeX formulas in Plexus are off again: the 30 minutes are up."),
     ...timers ?? {}
@@ -41909,7 +44366,8 @@ async function installExtras({ win, doc, extensionAPI, loadRenderer = () => Prom
     versions: { api: EXTRAS_API, extras: EXTRAS_VERSION, tex: TEX_VERSION },
     gate,
     loadRenderer,
-    notice: (message) => notice.show(message)
+    notice: (message) => notice.show(message),
+    preamble
   });
   try {
     await settings?.panel?.create?.({
@@ -41930,6 +44388,7 @@ async function installExtras({ win, doc, extensionAPI, loadRenderer = () => Prom
   emit(win, READY);
   return () => {
     gate.dispose();
+    preamble.stop();
     notice.hide();
     if (win.PlexusExtras === api) delete win.PlexusExtras;
     emit(win, GONE);

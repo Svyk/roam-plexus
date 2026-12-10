@@ -18,6 +18,8 @@ import { installCanvasPaste } from "./view/canvas-paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
 import { createDiscovery } from "./view/discover.js";
 import { applyRegionGalleries } from "./view/gallery.js";
+import { rawText } from "./model/raw-text.js";
+import { createSettingsNotifier, settingKey } from "./settings-notify.js";
 import { focusKeptIds, todoKeptIds, showFocusVeil, showTodoVeil, showSpotlight } from "./view/spotlight.js";
 import { cardsFromQuery, cardsFromChildren } from "./query-cards.js";
 import { relationPlan } from "./relations.js";
@@ -248,6 +250,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     await initializeSettings(extensionAPI);
     let refreshTimer = null;
     let refreshAll = () => {};
+    let settingsNotifier = null;
     let minimapRefresh = () => {};
     const scheduleRefresh = () => {
       try { minimapRefresh(); } catch (error) { console.warn("[plexus] minimap refresh failed", error); }
@@ -258,7 +261,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       }, REFRESH_DEBOUNCE_MS);
     };
     lifecycle.add(() => { if (refreshTimer != null) clearTimeout(refreshTimer); refreshTimer = null; refreshAll = () => {}; });
-    await lifecycle.settingsPanel(extensionAPI, createSettingsPanel({ onChange: scheduleRefresh }));
+    await lifecycle.settingsPanel(extensionAPI, createSettingsPanel({ onChange: () => { scheduleRefresh(); settingsNotifier?.(); } }));
     const getSettings = () => readSettings(extensionAPI);
     // Re-read on each use. Compass can load or unload while Plexus is already running.
     const compassReady = () => {
@@ -827,7 +830,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       openSettings = () => (settingsHandle = openSettingsDialog({
         doc,
         get: (id) => extensionAPI.settings.get(id),
-        set: (id, value) => writeSetting(extensionAPI, id, value),
+        set: (id, value) => {
+          const sent = packEnv.setSetting(settingKey(id), value);
+          return sent === false ? writeSetting(extensionAPI, id, value) : sent;
+        },
         onChanged: () => {
           try { regionref.refreshAll(); } catch (error) { console.warn("[plexus] settings refresh failed", error); }
           try { minimapRefresh(); } catch (error) { console.warn("[plexus] minimap refresh failed", error); }
@@ -967,9 +973,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             return "";
           }
         }
-        if (typeof el?.text === "string") return el.text;
-        if (typeof el?.originalText === "string") return el.originalText;
-        return "";
+        return rawText(el);
       }
       function cardUid(el) {
         if (!el || el.isDeleted) return "";
@@ -1905,6 +1909,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       getCommands: () => commandList,
       openCommands: () => openCommandList(),
     });
+    settingsNotifier = createSettingsNotifier({ read: getSettings, notify: (key, value) => packEnv.setSetting(key, value) });
+    lifecycle.add(() => { settingsNotifier = null; });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));

@@ -1,6 +1,8 @@
-// Shape library: save the selection as an .excalidrawlib file, add it to the editor's Library panel, and bring
-// shapes in from a library file.
+// Shape library: save the selection as an .excalidrawlib file, add it to the editor's Library panel or to a named library
+// (a page under Plexus/Libraries), manage those libraries, and bring shapes in from a library file.
+import { libraryPages } from "../host/library-pages.js";
 import { fileName, instantiateItem, itemLabel, libraryFile, libraryItems, parseLibraryFile } from "../model/library-tools.js";
+import { DEVICE, DEVICE_LABEL } from "../model/library-store.js";
 
 export const id = "library";
 export const group = "Shape library";
@@ -114,6 +116,58 @@ export function commands(env) {
     return true;
   };
 
+  // ---- named libraries (pages under Plexus/Libraries)
+  const store = () => (env.host && env.api ? libraryPages(env) : null);
+  const libraryNames = () => store()?.list().map((l) => l.name) ?? [];
+
+  const createNamed = async () => {
+    const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
+    if (!values) return null;
+    const made = await store().create(values.name);
+    if (made.error) { env.toast(made.error, { kind: "error" }); return null; }
+    return made.name;
+  };
+
+  // DEVICE, a library name, or null when the user cancelled. Without any named library the editor library is the only
+  // target and nothing is asked (unless `always`).
+  const chooseTarget = async (title, { withNew: wantNew = false, always = false } = {}) => {
+    const withNew = wantNew && !!store();
+    const names = libraryNames();
+    if (!names.length && !withNew && !always) return DEVICE;
+    const picked = await env.pick({
+      title,
+      items: [{ id: "dev", label: DEVICE_LABEL }, ...names.map((n) => ({ id: `lib:${n}`, label: n })), ...(withNew ? [{ id: "new", label: "New library…" }] : [])],
+    });
+    if (!picked) return null;
+    if (picked.id === "new") return createNamed();
+    return picked.id === "dev" ? DEVICE : picked.id.slice(4);
+  };
+
+  const chooseNamed = async (title) => {
+    const names = libraryNames();
+    if (!names.length) { env.toast("No libraries yet. Use New shape library…"); return null; }
+    const picked = await env.pick({ title, items: names.map((n) => ({ id: n, label: n })) });
+    return picked ? picked.id : null;
+  };
+
+  // shapes: [{ name, elements }]. Writes them to a library page and says how it went. Returns true when any went in.
+  const writeToPage = async (target, shapes) => {
+    if (env.scripted?.()) { env.toast("Writing to a library page opens the editor; not available in a scripted run"); return false; }
+    env.toast("Writing to the library…");
+    const res = await store().add(target, shapes);
+    if (res.added) {
+      env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.skipped ? `; ${plural(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+      return true;
+    }
+    env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    return false;
+  };
+
+  const itemsOf = (target) => {
+    const pages = store();
+    return pages.shapes(target).map((s, i) => ({ id: `s${i}`, status: "unpublished", created: s.editTime || 0, name: s.name, elements: pages.elementsOf(s) })).filter((it) => it.elements.length);
+  };
+
   return [
     {
       id: "save",
@@ -160,14 +214,107 @@ export function commands(env) {
       label: "Import library file…",
       keywords: ["excalidrawlib", "open", "stencil", "shapes", "load"],
       when: "any",
-      hint: "Adds every shape in a library file to the panel",
+      hint: "Adds every shape in a library file to a library",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
         const items = await readLibraryFile();
         if (!items) return;
+        const target = await chooseTarget("Import into library");
+        if (target == null) return;
+        if (target !== DEVICE) { await writeToPage(target, items); return; }
         if (!(await addAll(ed, items))) return;
         env.toast(`Added ${plural(items.length, "shape")} to the library`);
+      },
+    },
+    {
+      id: "saveTo",
+      label: "Save selection to library…",
+      keywords: ["stencil", "shapes", "named", "collection", "add"],
+      when: { min: 1 },
+      hint: "Saves the selection to a library you pick",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const got = selectedItems(ed);
+        if (!got) return;
+        const target = await chooseTarget("Save selection to library", { withNew: true, always: true });
+        if (target == null) return;
+        if (target === DEVICE) {
+          if (!(await addAll(ed, got.items))) return;
+          env.toast(`Added ${plural(got.items.length, "shape")} to the library${imageNote(got.images)}`);
+          return;
+        }
+        await writeToPage(target, got.items);
+      },
+    },
+    {
+      id: "export",
+      label: "Export library to file…",
+      keywords: ["excalidrawlib", "download", "save", "stencil", "shapes"],
+      when: "any",
+      hint: "Downloads a whole library as a shape library file",
+      run: async () => {
+        const target = await chooseTarget("Export library", { always: true });
+        if (target == null) return;
+        let items;
+        if (target === DEVICE) {
+          const dev = store()?.device();
+          if (!dev) { env.toast(NO_LIBRARY); return; }
+          try { items = await dev.read(); } catch { env.toast("Could not read the library"); return; }
+        } else items = itemsOf(target);
+        if (!items.length) { env.toast("That library has no shapes"); return; }
+        const name = fileName(target === DEVICE ? "plexus-library" : target);
+        if (env.scripted()) { env.toast(`Would save ${plural(items.length, "shape")} as ${name}.excalidrawlib`); return; }
+        const ok = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(items, { source: "plexus" }));
+        if (ok === false) { env.toast("Could not download the file"); return; }
+        env.toast(`Saved ${plural(items.length, "shape")} to ${name}.excalidrawlib`);
+      },
+    },
+    {
+      id: "newLibrary",
+      label: "New shape library…",
+      keywords: ["stencil", "shapes", "create", "named", "page"],
+      when: "any",
+      hint: "Creates a library on the page Plexus/Libraries/<name>",
+      run: async () => {
+        if (!store()) { env.toast("Libraries are not available here"); return; }
+        const name = await createNamed();
+        if (name) env.toast(`Created library ${name}`);
+      },
+    },
+    {
+      id: "renameLibrary",
+      label: "Rename shape library…",
+      keywords: ["stencil", "shapes", "named", "title"],
+      when: "any",
+      hint: "Renames a library and its page",
+      run: async () => {
+        if (!store()) { env.toast("Libraries are not available here"); return; }
+        const from = await chooseNamed("Rename library");
+        if (!from) return;
+        const values = await env.form({ title: "Rename shape library", submitLabel: "Rename", fields: [{ key: "name", type: "text", label: "Name", value: from }] });
+        if (!values) return;
+        const res = await store().rename(from, values.name);
+        if (res.error) { env.toast(res.error, { kind: "error" }); return; }
+        env.toast(`Renamed to ${res.name}`);
+      },
+    },
+    {
+      id: "deleteLibrary",
+      label: "Delete shape library…",
+      keywords: ["stencil", "shapes", "named", "remove"],
+      when: "any",
+      hint: "Deletes a library page; drawings keep their copies",
+      run: async () => {
+        if (!store()) { env.toast("Libraries are not available here"); return; }
+        const name = await chooseNamed("Delete library");
+        if (!name) return;
+        const sure = await env.pick({ title: `Delete “${name}”?`, items: [{ id: "yes", label: "Delete library and its shapes" }, { id: "no", label: "Keep it" }] });
+        if (sure?.id !== "yes") return;
+        const res = await store().remove(name);
+        if (res.error) { env.toast(res.error, { kind: "error" }); return; }
+        env.toast(`Deleted library ${name}`);
       },
     },
     {

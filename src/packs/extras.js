@@ -2,7 +2,7 @@
 // extension Plexus Extras. Plexus keeps zero dependencies: it only finds window.PlexusExtras, checks its version, and
 // calls it on an explicit command. Pure logic lives in model/extras-compat.js and model/extras-tex.js.
 import { bump, replaceById } from "../model/elements.js";
-import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, texGate } from "../model/extras-compat.js";
+import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, preambleInfo, texGate } from "../model/extras-compat.js";
 import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
 import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
@@ -12,6 +12,7 @@ export const id = "extras";
 export const group = "Text";
 
 const HINT_INSERT = "Inserts a TeX formula image; needs Plexus Extras";
+const HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again; needs Plexus Extras";
 const OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
 const last = new Map();
@@ -104,6 +105,34 @@ export function commands(env, deps = {}) {
     return done;
   };
 
+  // Opens the preamble page in the right sidebar (creating it with one empty code block first). Returns the page uid.
+  const openPreamble = async (extras, { open = true } = {}) => {
+    const uid = await extras.preamble.ensure();
+    if (open) {
+      const sidebar = env.api?.ui?.rightSidebar;
+      if (typeof sidebar?.addWindow === "function") await sidebar.addWindow({ window: { type: "outline", "block-uid": uid } });
+      else await env.host?.openBlock?.(uid, { sidebar: true });
+    }
+    return uid;
+  };
+
+  const runPreamble = async () => {
+    const check = checkExtras(win());
+    if (!check.ok) return unavailable(check);
+    const extras = win().PlexusExtras;
+    if (typeof extras?.preamble?.ensure !== "function") return unavailable({ ok: false, reason: "old", found: check.found, needed: { ...check.needed, extras: "0.2.0" } });
+    const scripted = !!env.scripted?.();
+    try {
+      const uid = await openPreamble(extras, { open: !scripted });
+      return scripted ? { ok: true, uid } : undefined;
+    } catch (error) {
+      console.warn("[plexus] LaTeX preamble page failed", error);
+      if (scripted) return { ok: false, code: "BAD_INPUT", error: String(error?.message || error) };
+      env.toast("Could not open the LaTeX preamble page");
+      return undefined;
+    }
+  };
+
   // A scripted run takes its answers through env.form; a person gets the dialog with the live preview.
   const run = async ({ mode }) => {
     const check = checkExtras(win());
@@ -168,6 +197,7 @@ export function commands(env, deps = {}) {
       ask,
       preview,
       toDataURL: svgDataURLFromText,
+      preamble: preambleInfo(win()) ? { info: () => preambleInfo(win()), open: () => openPreamble(extras) } : null,
       onSubmit: async (v) => {
         const form = readTexForm(v);
         if (form.error) throw new Error(form.error);
@@ -205,6 +235,15 @@ export function commands(env, deps = {}) {
       hint: HINT_EDIT,
       interactive: true,
       run: () => run({ mode: "edit" }),
+    },
+    {
+      id: "latex-preamble",
+      label: "Edit LaTeX preamble",
+      keywords: ["tex", "math", "newcommand", "macro", "macros", "definitions", "preamble", "latex"],
+      when: "any",
+      hint: HINT_PREAMBLE,
+      interactive: true,
+      run: () => runPreamble(),
     },
   ];
 }

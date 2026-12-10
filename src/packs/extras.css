@@ -64,6 +64,18 @@
 .plexus-tex-preview .plexus-tex-image { max-width: 100%; max-height: 100%; object-fit: contain; }
 .plexus-tex-note { font-size: 12px; color: #495057; text-align: center; }
 .plexus-tex-preview[data-state="error"] .plexus-tex-note { color: #c92a2a; }
+.plexus-tex-preamble { display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 20px; }
+.plexus-tex-link {
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--plexus-accent, #1971c2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plexus-tex-link:focus-visible { outline: 2px solid var(--plexus-accent, #1971c2); outline-offset: 1px; border-radius: 2px; }
 .plexus-tex-allow {
   display: flex;
   flex-wrap: wrap;

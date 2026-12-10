@@ -1,4 +1,5 @@
 import { findTokens, alignWrapped } from "../model/tokens.js";
+import { RAW_KEY, wrappedToRaw } from "../model/raw-text.js";
 import { viewportToScene } from "../model/scene.js";
 import { chooserRows, textLinkAction } from "../model/compass.js";
 import { isCanvasEvent, linksActive } from "../host/links.js";
@@ -67,7 +68,8 @@ function layoutOf(element, measure) {
   let byId = layouts.get(measure);
   if (!byId) { byId = new Map(); layouts.set(measure, byId); }
   const cached = byId.get(element.id);
-  if (cached && cached.version === element.version && cached.text === element.text && cached.original === element.originalText) return cached;
+  const rawKey = element.customData?.[RAW_KEY];
+  if (cached && cached.version === element.version && cached.text === element.text && cached.original === element.originalText && cached.raw === rawKey) return cached;
 
   const text = String(element.text ?? "");
   const lines = text.split("\n");
@@ -100,11 +102,12 @@ function layoutOf(element, measure) {
     return segs;
   };
 
-  const map = element.originalText != null && element.originalText !== "" ? alignWrapped(text, element.originalText) : null;
+  const hidden = wrappedToRaw(element);
+  const map = hidden ? hidden.map : element.originalText != null && element.originalText !== "" ? alignWrapped(text, element.originalText) : null;
   const nested = [];
   const flat = [];
   if (map) {
-    const orig = String(element.originalText);
+    const orig = hidden ? hidden.raw : String(element.originalText);
     for (const tok of findTokens(orig, { nested: true })) nested.push({ ...tok, segs: segsIn(map, tok) });
     for (const tok of findTokens(orig)) flat.push({ ...tok });
   } else {
@@ -120,7 +123,7 @@ function layoutOf(element, measure) {
       for (const tok of findTokens(b.line)) flat.push({ ...tok });
     });
   }
-  const entry = { version: element.version, text: element.text, original: element.originalText, nested, flat };
+  const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat };
   byId.set(element.id, entry);
   if (byId.size > LAYOUT_CAP) byId.delete(byId.keys().next().value);
   return entry;

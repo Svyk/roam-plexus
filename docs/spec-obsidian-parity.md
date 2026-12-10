@@ -269,7 +269,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-94 | Script engine, field suggester, allow JS | Left out | Needs a script engine that runs arbitrary code |
 | SET-95 | Autostart and onload scripts | Left out | Needs a script engine that runs arbitrary code |
 | SET-96 | Command links (`cmd://`) | Left out | Needs a script engine that runs arbitrary code |
-| SET-97 | LaTeX default, preamble | Partial | The formula form has display style, size and colour; no preamble |
+| SET-97 | LaTeX default, preamble | Shipped | The formula form has display style, size and colour; page `Plexus/LaTeX preamble` holds macros for every formula ("Edit LaTeX preamble") |
 | SET-98 | OCR service and key | Left out | OCR needs an external service |
 | SET-99 | File-type indicator, live-preview immersive, fade markup, suggestions | Left out | Not applicable: Obsidian editor |
 | SET-100 | Linter dummy text, Zotero footnotes, sliding panes, legacy files | Left out | Not applicable in Roam |
@@ -372,7 +372,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-36 | LaTeX prompt and render | Shipped | "LaTeX formula…" asks for TeX and shows a preview (needs Plexus Extras) |
 | VIEWB-37 | Text link syntaxes: page alias, url alias, transclusion with wrap, tag | Partial | page, tag, block refs open; markdown url alias and wrap length unsure |
 | VIEWB-38 | First link becomes element link; several links get a chooser | Had | link chooser on Cmd-click |
-| VIEWB-39 | Link prefix icons and bracket display | Partial | Link marks show the link kind; setting "Link brackets in canvas text" hides `[[ ]]` in SVG export only, not on the live canvas, PNG or thumbnails |
+| VIEWB-39 | Link prefix icons and bracket display | Shipped | Link marks show the link kind; setting "Link brackets in canvas text" set to hide drops `[[ ]]` on the live canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the words as written |
 | VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip |
 | VIEWB-41 | Raw, parsed, locked text mode | Left out | Not applicable: Roam block text is the source and labels follow it |
 | VIEWB-42 | Markdown-as-image core | Had | note card, live block embeds |
@@ -580,7 +580,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-16 | Embeddable of a vault note | Shipped | Script API 10: `builder.embed` |
 | API-17 | Website embeddable / iframe | Left out | Roam's Excalidraw has no embeddable renderer |
 | API-18 | Mermaid text to native elements (`addMermaid`) | Shipped | Script API 10: `scene.addMermaid` (flowchart TD and LR) |
-| API-19 | LaTeX element (`addLaTex`, `tex2dataURL`) | Partial | `window.PlexusExtras.tex2svg`; no `RoamPlexus` scene method |
+| API-19 | LaTeX element (`addLaTex`, `tex2dataURL`) | Shipped | `scene.addLatex(tex, options)` and `RoamPlexus.latex.toSvg(tex, options)`, through Plexus Extras |
 | API-20 | Lucide icon as grouped editable shapes (`addLucideIcon`) | Shipped | Script API 10: `scene.addIcon(name, { at, size, color })`, `icons(query, { limit })` |
 | API-21 | SVG string to editable native geometry and text (`importSVG`) | Shipped | Script API 10: `scene.importSvg` |
 | API-22 | Back-of-card note on a drawing | Had | "New note card" (0.2x) and note cards on the canvas |
@@ -711,7 +711,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CLI-50 | Stroke conversion and concatenation reachable from scripts | Shipped | px_run_command with "Join lines", "Freehand to line…", "Line to freehand" |
 | EXT-01 | Companion split: heavy dependencies and privileged calls in a separate plugin, detected and called by the main one | Shipped | Plexus Extras, a second Roam extension at /extras/, holds MathJax; Plexus finds it through `window.PlexusExtras` |
 | EXT-02 | MathJax TeX to SVG data URL: scale (default 4), display math, file id, size | Shipped | Plexus Extras `tex2svg`: TeX to SVG with display math, size and colour |
-| EXT-03 | MathJax package set (29 packages: ams, mhchem, physics-like set, cancel, color, braket and so on) | Partial | 17 of the 29 MathJax packages, including mhchem, physics and mathtools |
+| EXT-03 | MathJax package set (29 packages: ams, mhchem, physics-like set, cancel, color, braket and so on) | Shipped | 32 MathJax packages in Plexus Extras 0.2.0, including mhchem, physics, mathtools, bussproofs, cases and empheq |
 | EXT-04 | Strict mode: errors thrown instead of soft-rendered | Shipped | A bad formula is an error, never red text in the image |
 | EXT-05 | Preamble with macros, inline and display delimiters | Left out | Plexus Extras has no preamble or custom delimiters; a formula is typed whole |
 | EXT-06 | Renderer init failure contained; one notice; retry on forced enable | Shipped | Plexus Extras: a renderer that fails to start shows one notice and tries again when LaTeX is turned on again |
@@ -736,13 +736,13 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-02 | Thinking Frameworks: 49 framework templates in 8 groups | Shipped | Frameworks: "Thinking framework…", "Find framework…", "Framework list as text" (74 frameworks in 8 groups) |
 | NEW-03 | Framework library browser, update check, install | Partial | Frameworks: "Find framework…"; built in, no download or update check |
 | NEW-04 | Insert a framework into an open drawing (like a stencil) | Shipped | Frameworks: "Thinking framework…" inserts one frame into the open drawing |
-| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Partial | "Browse…" opens on All: one search over drawings, frames, icons, shapes and images with type chips, grid or list, drag onto the canvas; no notes tab |
+| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Shipped | "Browse…" opens on All: one search over pages, drawings, frames, icons, shapes and images; a Pages tab for pages, blocks and daily pages (optional Strata search); "Resource information" in each tile's menu |
 | NEW-06 | VRM discovery rules (regex, folders, property, tag) | Partial | Browse: "Where to look" (whole graph, this page, pages linking here, a `#tag` page); no regex rules |
 | NEW-07 | VRM collections and favorites | Shipped | Browse: star, Favourites chip and named collections (kept in the browser) |
 | NEW-08 | VRM multi-select batch actions | Partial | Browse: Shift or Cmd click selects several; "Insert in a row", "Add to collection…"; no drag onto the canvas |
 | NEW-09 | VRM frame pane ("Browse named frames") | Had | "Frame list" |
 | NEW-10 | VRM thumbnails cache (IndexedDB, LRU, purge) | Had | thumbnails and cache in Plexus |
-| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Partial | Shape library: save, import, and rename a shape from Browse; no move between libraries |
+| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Shipped | Named libraries on pages `Plexus/Libraries/<Name>`; move, copy, remove and rename shapes between them and "This device" |
 | NEW-12 | Insert Lucide icon (picker, three sizes, grouped strokes) | Shipped | Import: "Insert icon…", "Insert icon as image…" |
 | NEW-13 | Import SVG as editable elements | Shipped | Import: "Import SVG…", "Import SVG file…" |
 | NEW-14 | Convert one image to editable elements (right-click) | Shipped | Import: "Image to shapes" |
@@ -951,11 +951,13 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No row is `Not yet` after 0.37.0. The largest `Partial` clusters this release touched:
+No row is `Not yet` after 0.38.0. 0.38.0 closed link brackets on the canvas (VIEWB-39), the LaTeX preamble, packages and API (SET-97, EXT-03, API-19), the Pages tab (NEW-05) and named libraries (NEW-11). Next candidates, from a review of the plugin author's 2024 to 2026 videos:
 
-- Link brackets on the live canvas and in PNG and thumbnails (VIEWB-39).
-- LaTeX preamble, packages and script API (SET-97, EXT-03, API-19, SCR-140).
-- Browse notes tab and library moves (NEW-05, NEW-11).
+- A docked editor for markdown images with live width and style (VIEWB-43, CMD-084).
+- Browse outside an open drawing, with a frame drill-down per drawing (CMD-080, NEW-05).
+- A hover bar on drawing and region embeds in the outline, with a zoom-out lens (VIEW-31, VIEWB-16).
+- Marker frames left out of exports, with their own show and hide toggles (CMD-050, CMD-051).
+- Formulas that stay readable when the theme flips (LaTeX images keep the ink they were drawn with).
 
 ## Deferred, with reasons
 

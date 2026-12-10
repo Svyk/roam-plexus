@@ -3,6 +3,7 @@
 // The first look records both sides and writes nothing. If both sides then change, nothing is written.
 
 import { regionSceneBBox } from "./scene.js";
+import { rawText } from "./raw-text.js";
 
 const MARKUP = /\[\[|\(\(|\{\{|#/;
 export const SYNC_CAP = 20;
@@ -47,7 +48,7 @@ export function syncRows({ regions, elements, appState }) {
     rows.push({
       regionUid: row.uid,
       caption: region.caption || "",
-      text: text.originalText ?? text.text ?? "",
+      text: rawText(text),
       elementId: text.id,
     });
     if (rows.length >= SYNC_CAP) break;

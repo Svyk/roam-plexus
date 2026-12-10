@@ -39,6 +39,7 @@ import { breadcrumbRows, inboxList, refreshTransclusions, threadRows, transclude
 import { createBuilder } from "./model/build.js";
 import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
+import { rawText } from "./model/raw-text.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const noop = () => {};
@@ -1484,7 +1485,7 @@ export function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current) => current.map((el) => {
         if (!el || !ids.has(el.id)) return el;
-        const prev = typeof el.originalText === "string" ? el.originalText : (typeof el.text === "string" ? el.text : "");
+        const prev = rawText(el);
         const nextText = appendTagText(prev, name);
         if (nextText === prev) return el;
         return {

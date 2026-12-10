@@ -125,12 +125,13 @@ export const ALLOW_CHOICES = Object.freeze([
   { value: "permanent", label: "Always" },
 ]);
 
+// preamble: { info() -> { on, lines }, open() } adds the "Preamble: on (N lines)" row with a link that opens the preamble page.
 // values: { tex, display, fontSize, color }. ask: show the "Allow LaTeX" choice (gate set to Ask each time).
 // preview(values) resolves an SVG string or rejects with { message }; null turns the preview off.
 // onSubmit(values) may throw to keep the dialog open with the message; values.allow holds the choice when asked.
 export function openTexDialog({
   doc, title = "LaTeX formula", submitLabel = "Insert", values = {}, ask = false, preview = null,
-  toDataURL, onSubmit = () => {}, onClose = () => {}, zIndex = 100003,
+  toDataURL, preamble: preambleRow = null, onSubmit = () => {}, onClose = () => {}, zIndex = 100003,
 } = {}) {
   const h = shell(doc, "plexus-tex-dialog", title, zIndex);
   h.onClose = onClose;
@@ -184,6 +185,24 @@ export function openTexDialog({
       radios.push(dot);
     }
   }
+  let preambleText = null;
+  let preambleLink = null;
+  let preambleBox = null;
+  if (preambleRow) {
+    preambleBox = mk("div", "plexus-tex-preamble");
+    preambleText = mk("span", "plexus-tex-preamble-text", "");
+    preambleLink = mk("button", "plexus-tex-link", "Edit");
+    preambleLink.type = "button";
+    preambleLink.title = "Open the Plexus/LaTeX preamble page in the sidebar";
+    preambleBox.append(preambleText, preambleLink);
+  }
+  const showPreamble = () => {
+    if (!preambleText) return;
+    let info = null;
+    try { info = preambleRow.info(); } catch { info = null; }
+    preambleText.textContent = info ? (info.on ? `Preamble: on (${info.lines} ${info.lines === 1 ? "line" : "lines"})` : "Preamble: off") : "";
+  };
+  showPreamble();
   const error = mk("div", "plexus-form-error", "");
   const save = mk("button", "plexus-toolbar-button", submitLabel);
   save.type = "button";
@@ -192,6 +211,7 @@ export function openTexDialog({
   const actions = mk("div", "plexus-form-actions");
   actions.append(save, cancel);
   root.append(tex, options, view);
+  if (preambleBox) root.append(preambleBox);
   if (allowRow) root.append(allowRow);
   root.append(error, actions);
 
@@ -223,6 +243,7 @@ export function openTexDialog({
     view.setAttribute?.("data-state", stateName);
   };
   const runPreview = async () => {
+    showPreamble();
     if (!preview) return;
     const mine = ++seq;
     const v = read();
@@ -259,8 +280,16 @@ export function openTexDialog({
       if (!h.state.done) error.textContent = String(e?.message || e);
     }
   };
-  const inputs = [tex, display, size, color, ...radios];
+  const inputs = [tex, display, size, color, ...radios, ...(preambleLink ? [preambleLink] : [])];
   h.isolate([root, ...inputs], submit);
+  if (preambleLink) {
+    on(preambleLink, "click", async (e) => {
+      e.stopPropagation?.();
+      error.textContent = "";
+      try { await preambleRow.open(); } catch (err) { if (!h.state.done) error.textContent = String(err?.message || err); }
+      if (!h.state.done) showPreamble();
+    });
+  }
   for (const node of [tex, size]) on(node, "input", () => schedule());
   for (const node of [display, size, color]) on(node, "change", (e) => { e.stopPropagation?.(); schedule(); });
   on(save, "click", (e) => { e.stopPropagation?.(); submit(); });

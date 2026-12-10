@@ -6,6 +6,7 @@ import { DEFAULT_PAD, isId, serializeRegion } from "./region.js";
 import { findTokens } from "./tokens.js";
 import { parseRoamLink } from "./links.js";
 import { classifyLink, normalisePage, normaliseUrl, referenceOf, textOfShape } from "./link-tools.js";
+import { rawText } from "./raw-text.js";
 
 export const AREA_CAP = 200;
 export const HOP_CAP = 10;
@@ -104,7 +105,7 @@ export function regionLink(kind, { drawingUid, elements, selection, alias = "", 
 }
 
 // Text of a text shape, whole, whitespace folded.
-export const fullText = (el) => String(el?.originalText ?? el?.text ?? "").replace(/\s+/g, " ").trim();
+export const fullText = (el) => rawText(el).replace(/\s+/g, " ").trim();
 
 // What a piece of text points at. `[[Page]]`, `#tag`, `((uid))` and web addresses are read as written; one line of plain
 // words is a page title (`plain: true`; the caller checks it exists). Null otherwise.
@@ -149,7 +150,7 @@ export function linksOfShape(elements, el) {
   };
   add(referenceOf(elements, el), "link");
   const own = el.type === "text" ? el : boundTextOf(Array.isArray(elements) ? elements : [], el);
-  const source = String(own?.originalText ?? own?.text ?? "");
+  const source = rawText(own);
   if (!source) return out;
   const found = [];
   for (const tok of findTokens(source)) {

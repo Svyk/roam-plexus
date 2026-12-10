@@ -1,5 +1,6 @@
 import { parseEmbedRef } from "./embeds.js";
 import { liveElements } from "./scene.js";
+import { rawText } from "./raw-text.js";
 
 export const APP_STATE_KEYS = ["viewBackgroundColor", "gridSize"];
 export const LINKS_MARK = "{{[[plexus-links]]}}";
@@ -64,8 +65,7 @@ export function textHasTag(text, raw) {
 
 export function elementText(el) {
   if (!el || typeof el !== "object") return "";
-  if (typeof el.originalText === "string") return el.originalText;
-  return typeof el.text === "string" ? el.text : "";
+  return rawText(el);
 }
 
 export function taggedElementIds(elements, raw) {

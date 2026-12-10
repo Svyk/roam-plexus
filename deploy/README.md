@@ -103,14 +103,14 @@ A drawing keeps its own thumbnail frame, open mode and export choices as Roam at
 
 ## Toolbar, tools panel and selection bar
 
-The Plexus bar at the bottom of a drawing has three groups of icons: Create (Region, Image region, Frames, Embed, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Hover a button for its name and shortcut. On a narrow canvas, groups move into the More menu. Setting "Toolbar buttons" shows names beside the icons.
+The Plexus bar at the bottom of a drawing has three groups of icons: Create (Region, Image region, Frames, Embed, Pages, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Hover a button for its name and shortcut. On a narrow canvas, groups move into the More menu. Setting "Toolbar buttons" shows names beside the icons.
 
 The tools panel holds your pinned commands, then sections for Insert, Arrange, Export and View, then the pens. Right-click a button to pin or unpin it, drag the panel by its grip, or collapse it. The Tools button shows or hides it. The selection bar above a selection shows the actions for that selection, including Frame region, From crop and Edit embed.
 
 ## Markdown images, link marks and image masks
 
 - "Markdown image from block…" draws a block and its children as an image linked to the block. "Edit markdown image…" writes changes back to the block, and the image redraws when the block changes and the drawing opens again ("Refresh markdown images" does it at once).
-- Shapes that link to a page, a block or a web address get a small mark at their top-left corner. Setting "Mark linked shapes" turns the marks off. Setting "Link brackets in canvas text" set to hide drops `[[ ]]` from text in SVG exports.
+- Shapes that link to a page, a block or a web address get a small mark at their top-left corner. Setting "Mark linked shapes" turns the marks off. Setting "Link brackets in canvas text" set to hide shows `[[Page]]` as Page on the canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the brackets again.
 - "Mask image with shapes…" clips a selected image to the closed shapes selected with it. "Remove image mask" restores it.
 
 ## Plexus Extras (LaTeX)
@@ -123,9 +123,14 @@ https://svyk.github.io/roam-plexus/extras/
 
 Then "LaTeX formula…" inserts a formula with a live preview, and "Edit LaTeX formula" changes the selected one. Its setting "LaTeX formulas" is Off, Ask each time, Allow for 30 minutes or Always. Without Extras the commands say what to install.
 
+Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX preamble" opens it), for example `\newcommand{\R}{\mathbb{R}}`. Extras 0.2.0 carries 32 MathJax packages, among them ams, mhchem, physics, mathtools, cancel, color, braket, bussproofs, cases and empheq. From a script, `RoamPlexus.scene(uid).addLatex(tex, { x, y, display, size, color, preamble })` adds a formula and `RoamPlexus.latex.toSvg(tex, options)` returns `{ svg, width, height }`; pass `preamble: false` to skip the page.
+
 ## Side panel, quick look, slides, print and flashcards
 
 - "Browse…" opens a side panel docked to the open drawing. The All tab searches drawings, frames, icons, shapes and images at once, with chips to narrow it to one type; the Drawings, Frames, Images, Icons and Library tabs show one type each. Switch between grid and list, star items, group them in collections, insert several at once, or drag a tile onto the canvas. Layers (command "Layers") is a tab of the same panel.
+- The Pages tab searches pages, blocks and daily pages ("yesterday" finds the daily page), with chips for each kind and, when Roam Strata is loaded, a Strata toggle. Click or drag a row to add a page or block card. Select a card and run "Add pages it links to" or "Add pages that link here" to add its neighbours. The Pages button on the toolbar opens this tab.
+- The Library tab has a chooser: "This device" or a named library on a page `Plexus/Libraries/<Name>`. A shape's menu moves, copies, removes or renames it. Saving to a page library closes and reopens the drawing, because Roam writes drawings only through its editor.
+- "Resource information", the last row of each tile's menu (or `i` on a focused tile), shows where an item lives, when it was last edited and its size.
 - A drawing embed shows a quick look button; Space on a focused embed opens it, Enter or Shift+Space opens the editor. "Quick look at drawing…" zooms from 25% to 800%.
 - "Slide sorter…" reorders, skips and times slides. Skipped slides are left out of every presenter. "Present…" asks where to start; E leaves the slide show to edit, F goes full screen.
 - "Print or save as PDF…" prints frames, the selection or the whole drawing with 1, 2, 3, 4 or 6 per page, notes, page ranges, tiling and crop marks. "Print handouts…" is the same dialog set to 4 per page.

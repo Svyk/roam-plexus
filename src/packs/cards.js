@@ -8,6 +8,7 @@ import {
   freeTexts, isBlockCard, noteRows, notesBlockOf, noteLabel, removeSelection, safeBlockString, textsToCards, withInnerArrows,
 } from "../model/card-tools.js";
 import { lockName, withLock } from "../host/locks.js";
+import { rawText } from "../model/raw-text.js";
 
 export const id = "cards";
 export const group = "Cards";
@@ -230,7 +231,7 @@ export function commands(env) {
     }
     const jobs = [];
     for (const el of texts) {
-      const plan = blockPlan(el.originalText ?? el.text, !!values.split);
+      const plan = blockPlan(rawText(el), !!values.split);
       const uid = await host.createBlock({ parentUid, order: "last", string: plan.string });
       for (const line of plan.children) await host.createBlock({ parentUid: uid, order: "last", string: line });
       jobs.push({ id: el.id, ref: `((${uid}))`, label: embedLabel(plan.string) || noteLabel(plan.string) });

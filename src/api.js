@@ -2,7 +2,8 @@ import { directGuard } from "./host/guard.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "./view/side-panel.js";
 import { drawingTitleOf, imageAltAt, isImageKind, regionLabel } from "./model/label.js";
 import { linksIn } from "./model/links.js";
-import { displaySvg } from "./model/svg-brackets.js";
+import { rawText } from "./model/raw-text.js";
+import { displaySvg, shownSvg } from "./model/svg-brackets.js";
 import { framesIn } from "./model/frames.js";
 import { createBuilder } from "./model/build.js";
 import { chartToElements } from "./model/ce.js";
@@ -27,7 +28,9 @@ import { healRefs } from "./model/ref-heal.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { svgToElements } from "./model/svg-to-elements.js";
 import { flowchartElements, parseFlowchart } from "./model/flowchart.js";
-import { naturalSizeOf, restoreRatioPatch } from "./model/image-tools.js";
+import { naturalSizeOf, restoreRatioPatch, svgDataURLFromText } from "./model/image-tools.js";
+import { latexToSvg } from "./model/latex-api.js";
+import { texImageElement } from "./model/extras-tex.js";
 import { dataURLToBytes, parseUploadResult } from "./model/file-tools.js";
 import { buildStarter, remapForInsert } from "./model/templates.js";
 
@@ -47,6 +50,12 @@ function applyOpenMode(app, mode) {
 }
 export const API_EVENTS = Object.freeze(["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
 const EVENT_TYPES = new Set(API_EVENTS);
+
+// Text elements of a copy get rawText: the words as written, with [[ ]] in place, even when the drawing shows them hidden.
+export function withRawText(copies) {
+  for (const el of copies) if (el && el.type === "text") el.rawText = rawText(el);
+  return copies;
+}
 
 export function sceneSignature(elements) {
   const parts = [];
@@ -164,7 +173,7 @@ const API10_NAMES = Object.freeze([
   "scene.group", "scene.ungroup", "scene.addMermaid", "scene.addIcon", "scene.importSvg", "scene.addImage", "scene.imageOriginalSize",
   "scene.resetImageRatio", "scene.selected", "scene.inView", "scene.zoomTo", "scene.zoomToFit", "scene.exportSvg", "scene.exportPng",
   "builder.sticky", "builder.arrowThrough", "builder.connect", "builder.label", "builder.group", "builder.embed", "builder.text", "builder.box",
-  "builder.arrow", "builder.line", "builder.style",
+  "builder.arrow", "builder.line", "builder.style", "scene.addLatex", "latex.toSvg",
 ]);
 const API10_DOCS = Object.freeze(Object.fromEntries(API10_NAMES.map((name) => [name, METHODS[name].description])));
 
@@ -226,6 +235,7 @@ function defaultImageTools(win) {
 export function createSceneRegistry({ native, doc = globalThis.document, raf = globalThis.requestAnimationFrame, guard: writeGuard = directGuard, beforeBulk: initialBeforeBulk, measure, imageTools, brackets: bracketMode } = {}) {
   let disposed = false;
   const tools = { ...defaultImageTools(doc?.defaultView ?? globalThis), ...(imageTools || {}) };
+  const latexWin = () => doc?.defaultView ?? globalThis;
   let beforeBulk = typeof initialBeforeBulk === "function" ? initialBeforeBulk : null;
   const runBeforeBulk = (app, uid, label) => {
     try { beforeBulk?.(app, uid, label); } catch (error) { console.warn("[plexus] beforeBulk failed", error); }
@@ -327,7 +337,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
 
     const scene = {
       uid,
-      elements() { guard(); return structuredClone(liveElements(all())); },
+      elements() { guard(); return withRawText(structuredClone(liveElements(all()))); },
       appState() {
         guard();
         const s = app.state || {};
@@ -338,7 +348,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         if (!Array.isArray(elements) || !elements.length) throw new Error("add needs a non-empty array");
         if (elements.some((e) => e?.type === "image")) throw new Error("image elements are not supported");
         for (const e of elements) { const problem = checkSafeFields(e); if (problem) throw new Error(problem); }
-        const inputs = elements.map((e) => structuredClone(e));
+        const inputs = elements.map((e) => { const c = structuredClone(e); delete c.rawText; return c; });
         const kept = [];
         const copies = [];
         inputs.forEach((el, i) => {
@@ -468,8 +478,8 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       // opts { theme: "light" | "dark", background: colour | "transparent" | null, padding, gridSize, rect, margin }: set for
       // the capture only and put back after. The grid is never part of an export, so gridSize is checked and otherwise
       // ignored. rect { x, y, width, height } exports only what touches that area (margin grows the area); the output
-      // is as large as those elements, not cropped to the rectangle. brackets "hide" shows [[Page]] as Page in the text (the
-      // linkBrackets setting by default; PNG exports and the editor's own thumbnails cannot take it).
+      // is as large as those elements, not cropped to the rectangle. brackets "hide" shows [[Page]] as Page in the text,
+      // "show" puts the brackets back into text the drawing shows without them (the linkBrackets setting by default).
       async exportSvg(ids, opts) {
         guard();
         const list = exportIds(ids, opts);
@@ -478,7 +488,10 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const o = isPlain(opts) ? opts : {};
         let mode = o.brackets;
         if (mode === undefined) { try { mode = typeof bracketMode === "function" ? bracketMode() : bracketMode; } catch { mode = "show"; } }
-        return displaySvg(normalizeSvgSize(svg), { brackets: mode });
+        const out = normalizeSvgSize(svg);
+        if (mode === "hide") return displaySvg(out, { brackets: mode });
+        const picked = new Set(list);
+        return shownSvg(out, liveElements(all()).filter((e) => e.type === "text" && (picked.has(e.id) || picked.has(e.containerId))));
       },
       // PNG of the elements as a Blob (null when the capture failed). opts as exportSvg, plus scale 1 to 4.
       async exportPng(ids, opts) {
@@ -677,6 +690,31 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const el = newImageElement({ id: `plximg${makeId()}`, fileId, url: remote, center: centreOf(at), box });
         commitNew(app, uid, [el], "Image");
         return { id: el.id, fileId, width: box.width, height: box.height };
+      },
+      // A LaTeX formula as an image, the same element "LaTeX formula" inserts (it keeps its TeX, so "Edit LaTeX formula" opens
+      // it). Needs Plexus Extras with LaTeX allowed; otherwise it rejects with DEPENDENCY_UNAVAILABLE and asks nothing.
+      async addLatex(tex, options) {
+        guard();
+        if (options !== undefined && options !== null && !isPlain(options)) throw new Error("options must be an object");
+        const o = options ?? {};
+        if ((o.x === undefined) !== (o.y === undefined)) throw new Error("x and y go together");
+        const at = o.x === undefined ? null : checkAt({ x: o.x, y: o.y });
+        const out = await latexToSvg(latexWin(), tex, o);
+        guard();
+        const dataURL = svgDataURLFromText(out.svg);
+        const fileId = `plxtex${makeId()}`;
+        let remote = null;
+        const decoded = dataURLToBytes(dataURL);
+        if (decoded && typeof tools.upload === "function") {
+          try { remote = (await tools.upload(tools.makeFile(decoded.bytes, "formula.svg", "image/svg+xml")))?.url ?? null; } catch (error) { console.warn("[plexus] formula upload failed", error); }
+          guard();
+        }
+        if (typeof app.addFiles !== "function") throw new Error("This editor cannot take image files");
+        app.addFiles([{ id: fileId, dataURL, mimeType: "image/svg+xml", created: Date.now() }]);
+        const el = texImageElement({ id: `plxtex${makeId()}`, fileId, center: centreOf(at), size: { width: out.width, height: out.height }, form: out.form, url: remote });
+        if (!el) throw new Error("Could not draw that formula");
+        commitNew(app, uid, [el], "LaTeX formula");
+        return { id: el.id };
       },
       // Natural pixel size of an image element (its crop when it has one), read from the loaded file.
       async imageOriginalSize(id) {
@@ -1116,6 +1154,14 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       promise.then(done, done);
       return promise;
     },
+    // LaTeX without a drawing: { svg, width, height } through Plexus Extras. Rejects with DEPENDENCY_UNAVAILABLE when Extras
+    // is missing, off or not allowed; it never asks the person.
+    latex: Object.freeze({
+      async toSvg(tex, options) {
+        const { svg, width, height } = await latexToSvg(win, tex, options);
+        return { svg, width, height };
+      },
+    }),
     // The panel docked to the right edge of the open drawing. Tabs a script registers live until its remove function
     // runs or Plexus unloads; render(pane, ctx) may return a cleanup function.
     panel: Object.freeze({
@@ -1193,7 +1239,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       try {
         const drawing = host.drawing(uid);
         if (drawing == null) return null;
-        return { uid, hash: drawing.hash ?? null, elements: structuredClone(liveElements(drawing.elements)), open: !!scenes?.sceneOf?.(uid) };
+        return { uid, hash: drawing.hash ?? null, elements: withRawText(structuredClone(liveElements(drawing.elements))), open: !!scenes?.sceneOf?.(uid) };
       } catch {
         return null;
       }

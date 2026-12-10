@@ -3,6 +3,7 @@ import { newElement } from "./elements.js";
 import { GenError, boundsOf, checkFinite, finish } from "./generate-tools.js";
 import { PALETTE } from "./chart-tools.js";
 import { mindmapToMermaid } from "./mermaid-parse.js";
+import { rawText } from "./raw-text.js";
 
 // Draws parsed Mermaid diagrams (see mermaid-parse.js) as ordinary Excalidraw elements inside one frame.
 // Pure: no DOM, no Roam. Text sizes come from `measure(text, fontSize)`; every number is finite.
@@ -857,7 +858,7 @@ export function sceneToMindmap(elements, rootId, { maxNodes = 1000 } = {}) {
   const root = byId.get(rootId);
   if (!root) return null;
   const labels = new Map();
-  for (const el of live) if (el.type === "text" && el.containerId) labels.set(el.containerId, el.originalText || el.text || "");
+  for (const el of live) if (el.type === "text" && el.containerId) labels.set(el.containerId, rawText(el) || el.text || "");
   const near = (pt, binding) => {
     if (binding?.elementId && byId.has(binding.elementId)) return binding.elementId;
     for (const s of shapes) {

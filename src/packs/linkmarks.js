@@ -2,10 +2,11 @@
 // (and of text that holds such a link). Excalidraw's own link icon sits at the top-right corner of shapes that carry
 // `link`, so the two never overlap; ours adds the kind of link and also marks text with [[Page]], #tag, ((uid)) or a URL
 // and no link of its own. A click opens the link (Shift: sidebar). The setting is linkGlyphs; the command flips it for
-// the session only. Bracket hiding for canvas text is displayText/displayElements in src/model/link-marks.js.
+// the session only. Bracket hiding for canvas text (setting linkBrackets) is installed here too: src/view/link-brackets.js.
 // Idle cost: one scene-change check per editor change (the scene nonce) and nothing at all when no shape links.
 import { areaOf, markedElements, placeMarks } from "../model/link-marks.js";
 import { createGlyphLayer } from "../view/link-glyphs.js";
+import { installLinkBrackets } from "../view/link-brackets.js";
 import { openLinkRef } from "../host/link-open.js";
 
 export const id = "linkmarks";
@@ -120,8 +121,10 @@ export function setup(env) {
   });
 
   ctl.refresh = () => { sig = null; schedule(); };
+  const offBrackets = installLinkBrackets(env);
 
   return () => {
+    try { offBrackets(); } catch { /* gone */ }
     try { offOpen(); } catch { /* gone */ }
     try { offClose?.(); } catch { /* gone */ }
     try { offSetting?.(); } catch { /* gone */ }

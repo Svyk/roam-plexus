@@ -72,3 +72,16 @@ test("texGate reads the feature and survives a broken one", () => {
   const broken = { PlexusExtras: { features: { tex: { isActive: () => { throw new Error("x"); }, mode: () => "off" } } } };
   assert.deepEqual(texGate(broken), { active: false, mode: "off", label: "" });
 });
+
+test("preambleInfo reads Extras' preamble report, or null when this Extras has none", async () => {
+  const { preambleInfo, preambleLabel } = await import("../src/model/extras-compat.js");
+  assert.equal(preambleInfo({}), null);
+  assert.equal(preambleInfo({ PlexusExtras: {} }), null);
+  assert.equal(preambleInfo({ PlexusExtras: { preamble: { info: () => { throw new Error("x"); } } } }), null);
+  assert.deepEqual(preambleInfo({ PlexusExtras: { preamble: { info: () => ({ on: true, lines: 4.7, uid: "u" }) } } }), { on: true, lines: 4, uid: "u" });
+  assert.deepEqual(preambleInfo({ PlexusExtras: { preamble: { info: () => ({ on: "yes", lines: "x", uid: 5 }) } } }), { on: false, lines: 0, uid: null });
+  assert.equal(preambleLabel(null), "");
+  assert.equal(preambleLabel({ on: false, lines: 0 }), "Preamble: off");
+  assert.equal(preambleLabel({ on: true, lines: 1 }), "Preamble: on (1 line)");
+  assert.equal(preambleLabel({ on: true, lines: 12 }), "Preamble: on (12 lines)");
+});

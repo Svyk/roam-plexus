@@ -10,6 +10,7 @@ import { CONNECT_HEADS, CONNECT_KINDS, SIDES, buildConnectArrow } from "./agent-
 import { isConnectable } from "./connector-tools.js";
 import { stickyPair } from "./text-tools.js";
 import { expandGroupUnits, gatherMembers } from "./api-tools.js";
+import { rawText } from "./raw-text.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
 export const MAX_OPS = 500;
@@ -70,13 +71,13 @@ const boundTextIndex = (elements) => {
 export function summarizeElement(el, { labels = new Map(), includeText = true } = {}) {
   const out = { id: el.id, type: el.type, x: r1(el.x), y: r1(el.y), width: r1(el.width), height: r1(el.height) };
   if (el.angle) out.angle = Math.round(el.angle * 10000) / 10000;
-  if (includeText && el.type === "text") out.text = String(el.originalText ?? el.text ?? "");
+  if (includeText && el.type === "text") out.text = rawText(el);
   if (el.type === "text" && el.containerId) out.containerId = el.containerId;
   if (el.type === "frame" && el.name) out.name = String(el.name);
   const label = labels.get(el.id);
   if (label) {
     out.labelId = label.id;
-    if (includeText) out.label = String(label.originalText ?? label.text ?? "");
+    if (includeText) out.label = rawText(label);
   }
   if (el.link) out.link = el.link;
   const ref = el.customData?.plexus?.embed;

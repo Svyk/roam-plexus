@@ -2620,6 +2620,68 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 .plexus-rb--list .plexus-rb-tile:focus-within .plexus-rb-badge { opacity: 0; }
 .plexus-rb-tile[draggable="true"],
 .plexus-rb-main[draggable="true"] { cursor: grab; }
+
+/* Resource information popover (the tile menu entry and the i key) */
+.plexus-portal.plexus-ri {
+  --plexus-bg: #fff;
+  --plexus-fg: #1e1e1e;
+  --plexus-border: #ced4da;
+  --plexus-accent: #1971c2;
+  --plexus-muted: rgba(128, 128, 128, 0.14);
+  position: fixed;
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 12px 12px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  font: 13px/1.4 system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  outline: none;
+}
+:root.bp3-dark .plexus-portal.plexus-ri,
+body.bt-theme-dark .plexus-portal.plexus-ri {
+  --plexus-bg: #252a31;
+  --plexus-fg: #e9ecef;
+  --plexus-border: #495057;
+  --plexus-accent: #74c0fc;
+}
+.plexus-ri .plexus-ri-title { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.plexus-ri .plexus-ri-rows { display: flex; flex-direction: column; gap: 4px; }
+.plexus-ri .plexus-ri-row { display: flex; gap: 8px; align-items: baseline; }
+.plexus-ri .plexus-ri-label { flex: none; width: 72px; opacity: 0.7; }
+.plexus-ri .plexus-ri-value,
+.plexus-ri .plexus-ri-link { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plexus-ri .plexus-ri-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--plexus-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plexus-ri .plexus-ri-actions { display: flex; gap: 8px; margin-top: 12px; }
+.plexus-ri .plexus-ri-act {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-ri .plexus-ri-act:hover { background: var(--plexus-muted); }
+.plexus-ri .plexus-ri-act:focus-visible,
+.plexus-ri .plexus-ri-link:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-ri .plexus-ri-act { transition: background-color 120ms; }
+}
 /* pack: canvasprefs */
 /* Settings dialog: sections, a filter box and a scrolling body, so about fifty rows stay easy to scan. */
 dialog.plexus-portal.plexus-settings.plexus-settings {
@@ -2793,6 +2855,18 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 .plexus-tex-preview .plexus-tex-image { max-width: 100%; max-height: 100%; object-fit: contain; }
 .plexus-tex-note { font-size: 12px; color: #495057; text-align: center; }
 .plexus-tex-preview[data-state="error"] .plexus-tex-note { color: #c92a2a; }
+.plexus-tex-preamble { display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 20px; }
+.plexus-tex-link {
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--plexus-accent, #1971c2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plexus-tex-link:focus-visible { outline: 2px solid var(--plexus-accent, #1971c2); outline-offset: 1px; border-radius: 2px; }
 .plexus-tex-allow {
   display: flex;
   flex-wrap: wrap;
@@ -3232,6 +3306,48 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
   color: #e9ecef;
 }
 :root.bp3-dark .plexus-export-extended .plexus-form-input { border-color: #495057; }
+/* pack: pages */
+/* Pages tab in Browse: the Strata score on a row, the Strata chip, and the ring that points at an embed already on the canvas. */
+.plexus-pg-chips { margin-top: 8px; }
+.plexus-rb-points {
+  position: absolute;
+  top: 52px;
+  left: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid var(--plexus-border);
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.plexus-rb--list .plexus-rb-points { top: 50%; left: auto; right: 76px; transform: translateY(-50%); }
+.plexus-rb--list .plexus-rb-tile:hover .plexus-rb-points,
+.plexus-rb--list .plexus-rb-tile:focus-within .plexus-rb-points { opacity: 0; }
+.plexus-pg-strata { margin-left: auto; }
+
+.plexus-portal.plexus-pg-pulse {
+  --plexus-accent: #1971c2;
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--plexus-accent);
+  border-radius: 8px;
+  pointer-events: none;
+  animation: plexus-pg-pulse 120ms ease-out;
+}
+:root.bp3-dark .plexus-portal.plexus-pg-pulse,
+body.bt-theme-dark .plexus-portal.plexus-pg-pulse { --plexus-accent: #74c0fc; }
+@keyframes plexus-pg-pulse {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-pg-pulse { animation: none; }
+}
 /* pack: print */
 /* Print dialog: fields, a live page count and a strip of page thumbnails. */
 .plexus-portal.plexus-print-dialog {
