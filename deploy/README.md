@@ -35,7 +35,7 @@ Regions live as children of one collapsed `{{[[plexus-regions]]}}` block, the la
 
 The command palette holds two Plexus entries:
 
-- Plexus: Commands... opens a searchable list of every Plexus action: 395 commands. With no query it shows your recent commands, a "For this selection" section that leads with the selection bar's default actions and then ranks rows by how well they fit, and the groups. Search ranks labels that start with the query, then word starts, then the rest. A row shows a hint, its hotkey and why it does not apply when it does not; Alt+click or the pin button pins up to 12 commands for the selection bar and tools dock. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, versions, templates, cache and settings. The groups below are added on top.
+- Plexus: Commands... opens a searchable list of every Plexus action: 415 commands. With no query it shows your recent commands, a "For this selection" section that leads with the selection bar's default actions and then ranks rows by how well they fit, and the groups. Search ranks labels that start with the query, then word starts, then the rest. A row shows a hint, its hotkey and why it does not apply when it does not; Alt+click or the pin button pins up to 12 commands for the selection bar and tools dock. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, versions, templates, cache and settings. The groups below are added on top.
 - Plexus: Mind map (Alt+Shift+M).
 
 | Group | For | Examples |
@@ -111,6 +111,8 @@ The tools panel holds your pinned commands, then sections for Insert, Arrange, E
 
 - "Markdown image from block…" draws a block and its children as an image linked to the block. "Edit markdown image…" writes changes back to the block, and the image redraws when the block changes and the drawing opens again ("Refresh markdown images" does it at once).
 - Shapes that link to a page, a block or a web address get a small mark at their top-left corner. Setting "Mark linked shapes" turns the marks off. Setting "Link brackets in canvas text" set to hide shows `[[Page]]` as Page on the canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the brackets again.
+- "Edit markdown image…" opens a "Markdown image" tab in the side panel with Roam's own editor for the block, so Roam's shortcuts (undo, `((` search, Cmd+Enter) work there and Excalidraw ignores them. The controls are width, font, font size, text colour, background, border, padding, corners and CSS. "Set as default" stores the look for new images (setting "Markdown image defaults"). Formulas (`$$…$$`) are drawn through Plexus Extras; without it they show as text and the panel says why. Tables draw as a grid.
+- "Markdown image to live embed" and "Live embed to markdown image" swap a picture and the live card of the same block in place, one undo step each. The look is kept for the way back.
 - "Mask image with shapes…" clips a selected image to the closed shapes selected with it. "Remove image mask" restores it.
 
 ## Plexus Extras (LaTeX)
@@ -136,6 +138,30 @@ Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX pre
 - "Print or save as PDF…" prints frames, the selection or the whole drawing with 1, 2, 3, 4 or 6 per page, notes, page ranges, tiling and crop marks. "Print handouts…" is the same dialog set to 4 per page.
 - "Make flashcards from masks…" turns masks over an image into `Flashcards` blocks with a question picture and an answer picture.
 
+## Browse on any page
+
+Shift+Alt+B, or "Plexus: Browse drawings" in Roam's command palette, opens Browse beside the main window with Drawings, Frames, Regions, Icons and Pages tabs. A drawing's drill button lists its frames and saved regions as cropped thumbnails, with a breadcrumb back. Insert (Enter, the + button or drag) puts a drawing, region, page or block reference at the caret of the block being edited. A frame goes into a block of its own after it. An icon is uploaded and goes in as an image. Tiles say "Used in N blocks" when something uses them.
+
+## Embed hover bar and lens
+
+Hovering a region embed in the outline shows a bar with Show (which region, frame or whole drawing), Lens, Quick look, Open in sidebar, Open drawing and Copy ref. Setting "Embed hover bar" turns it off.
+
+The lens zooms out around the region inside the embed, by a slider or Alt+scroll. A mini-map jumps to another part, and shapes with a link carry a mark. Keep makes the padding stick for that embed.
+
+## Capture notes
+
+"Capture note…" (Alt+Shift+C outside a drawing, the command list inside one) opens one form: a target page (search, today, recent pages, a date word such as "tomorrow", or a new title), Visual or Outline, an optional relation and a title.
+
+- Visual adds a frame named with the title and time to the page's drawing, creating the drawing if needed, and opens it ready to type.
+- Outline adds a block.
+- Both get `Relation::` and `Captured:: [[today]]`, and today's daily page gets a timed line that references the capture with `Page::`.
+
+"Undo last capture" removes all of it.
+
+## Shape libraries
+
+Named libraries are pages `Plexus/Libraries/<Name>` and sync to every computer signed in to the graph. "This device" is Excalidraw's own library and stays on one computer. Setting "Save shapes to" picks the default target. Excalidraw's own Add to library shows "Saved on this computer only" with a Move action, and "Move device shapes…" moves shapes into a named library. The Library tab groups "In this graph" and "On this computer", and follows changes made on another computer.
+
 ## Compass and Plexus Diagram
 
 Both are optional. The Compass and Boards groups use them when they are loaded; otherwise each command shows a toast ("Roam Compass is not available" or "Plexus Diagram is not available") and changes nothing.
@@ -154,6 +180,7 @@ Both are optional. The Compass and Boards groups use them when they are loaded; 
 
 - Toolbar "Frames": add a frame (A4, Letter, 16:9, 4:3, 1:1, Mobile), reformat the selected frame, "Slide" (wrap the selection), or add a 2x2 grid or a strip of four.
 - Present from here (canvas menu, command list, region and frame refs) starts at a chosen frame. "Present this outline" turns a block's child refs into a deck. Press N for speaker notes ("Add notes" creates the notes block). The laser pointer and pen follow the laser color and fade settings.
+- Marker frames: a marker is a dashed outline that holds nothing, has its own title and never exports. "Frame to marker", "Marker to frame", "Marker title…", "Fit frame to screen…", "Hide marker frames" and "Hide marker titles". Markers count as frames for slides, links and lookup. Present offers Frames and markers, Frames only or Markers only. PNG, SVG, print, clipboard and thumbnails leave markers out.
 - "Print frames..." prints one page per frame; "PNG per frame" downloads one PNG per frame. Page size and margin are in the settings dialog. Real printing in Roam Desktop is worth a check on your machine.
 - Embed labels on the canvas follow the source block after a short delay. Pasting canvas elements into a Roam block pastes their text, one bullet per line.
 
