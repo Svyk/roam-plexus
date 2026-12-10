@@ -9,8 +9,9 @@ let current = null;
 
 const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 
+// buttons: [{ label, onClick }] sit left of the submit and Cancel buttons; a click runs onClick and leaves the form open.
 // onSubmit(values) may throw or reject to show the message in the prompt; otherwise the prompt closes.
-export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {} } = {}) {
+export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {} } = {}) {
   if (current) current.close();
   const handle = { done: false, listeners: [], busy: false };
   const mk = (tag, className, text) => {
@@ -135,7 +136,14 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   const cancel = mk("button", "plexus-toolbar-button", "Cancel");
   cancel.type = "button";
   const actions = mk("div", "plexus-form-actions");
-  actions.append(save, cancel);
+  const extras = (Array.isArray(buttons) ? buttons : [])
+    .filter((b) => b && typeof b.label === "string" && b.label && typeof b.onClick === "function")
+    .map((b) => {
+      const node = mk("button", "plexus-toolbar-button plexus-form-extra", b.label);
+      node.type = "button";
+      return { node, onClick: b.onClick };
+    });
+  actions.append(...extras.map((x) => x.node), save, cancel);
   root.append(mk("div", "plexus-form-title", title));
   for (const f of fields) root.append(build(f));
   root.append(error, actions);
@@ -180,6 +188,12 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   }
   on(save, "click", (e) => { e.stopPropagation?.(); submit(); });
   on(cancel, "click", (e) => { e.stopPropagation?.(); close(); });
+  for (const { node, onClick } of extras) {
+    on(node, "click", async (e) => {
+      e.stopPropagation?.();
+      try { await onClick(); } catch (err) { if (!handle.done) error.textContent = String(err?.message || err); }
+    });
+  }
 
   try {
     doc.body.append(root);

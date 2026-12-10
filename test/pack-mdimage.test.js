@@ -172,7 +172,7 @@ test("insert: scripted answers need no UI; bad width, unknown block and file fai
 test("edit: writes the block, re-renders, keeps id and top-left, selects the image", async () => {
   const blocks = BLOCKS();
   const el = mdEl("m1", "blk000001");
-  const f = fakeEnv({ blocks, live: [el], forms: [{ text: "New **text**", width: 500, style: "card", sidebar: true }] });
+  const f = fakeEnv({ blocks, live: [el], forms: [{ text: "New **text**", width: 500, style: "card" }] });
   await row(f.env, "edit").run({});
   assert.equal(f.env.lastForm.fields[0].type, "textarea");
   assert.equal(f.env.lastForm.fields[0].value, "Hello **world** ((ref000001))");
@@ -184,6 +184,11 @@ test("edit: writes the block, re-renders, keeps id and top-left, selects the ima
   assert.equal(out.customData.plexusMd.hash, hashOf(blocks, "blk000001"));
   assert.equal(out.customData.plexusMd.style, "card");
   assert.deepEqual(f.writes[0].opts.select, ["m1"]);
+  assert.deepEqual(f.opened, []);
+  const buttons = f.env.lastForm.buttons;
+  assert.deepEqual(buttons.map((b) => b.label), ["Open block in sidebar"]);
+  assert.equal(f.env.lastForm.fields.some((x) => x.key === "sidebar"), false);
+  await buttons[0].onClick();
   assert.deepEqual(f.opened, [["blk000001", { sidebar: true }]]);
   const svg = Buffer.from(f.files[0].dataURL.split(",")[1], "base64").toString("utf8");
   assert.match(svg, /New /);
@@ -191,7 +196,7 @@ test("edit: writes the block, re-renders, keeps id and top-left, selects the ima
 });
 
 test("edit: a new width draws 1:1; unchanged text does not write the block", async () => {
-  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], forms: [{ text: "Hello **world** ((ref000001))", width: 300, style: "plain", sidebar: false }] });
+  const f = fakeEnv({ blocks: BLOCKS(), live: [mdEl("m1", "blk000001")], forms: [{ text: "Hello **world** ((ref000001))", width: 300, style: "plain" }] });
   await row(f.env, "edit").run({});
   assert.deepEqual(f.blockWrites, []);
   assert.equal(f.writes[0].next[0].width, 300);

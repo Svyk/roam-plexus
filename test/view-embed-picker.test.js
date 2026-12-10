@@ -350,3 +350,16 @@ test("onClose reports picked false on Escape and true after a commit; mousedown 
   assert.deepEqual(pcloses, [{ picked: true }]);
   assert.equal(p.picks.length, 1);
 });
+
+test("title and placeholder are optional and default to the embed wording", () => {
+  const plain = setup();
+  plain.open();
+  plain.frame();
+  assert.equal(plain.input().attrs.placeholder, "Embed page or block");
+  assert.ok([...walk(plain.root())].some((n) => n.textContent === "Embed page or block" && /footer__title/.test(n.className)));
+  const custom = setup();
+  custom.open({ title: "Markdown image from block", placeholder: "Search blocks and pages" });
+  custom.frame();
+  assert.equal(custom.input().attrs.placeholder, "Search blocks and pages");
+  assert.ok([...walk(custom.root())].some((n) => n.textContent === "Markdown image from block" && /footer__title/.test(n.className)));
+});
