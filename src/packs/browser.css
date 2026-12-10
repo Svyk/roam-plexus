@@ -365,6 +365,45 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 .plexus-rb-tile[draggable="true"],
 .plexus-rb-main[draggable="true"] { cursor: grab; }
 
+/* Browse by Roam's main window: docked left of the right sidebar, below the top bar (top, right, bottom set inline) */
+.plexus-portal.plexus-sp.plexus-sp--main {
+  border-top: 1px solid var(--plexus-border);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Backlink count and frame count under a tile's page */
+.plexus-rb-note {
+  display: block;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.plexus-rb--list .plexus-rb-note { padding: 0; }
+
+/* Drill-down: the chevron on a drawing tile and the way back */
+.plexus-rb-actions .plexus-rb-drill { font-size: 13px; font-weight: 600; }
+.plexus-rb--list .plexus-rb-tile:has(.plexus-rb-drill) .plexus-rb-main { padding-right: 80px; }
+.plexus-rb-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+.plexus-rb-crumb[hidden] { display: none; }
+.plexus-rb-crumb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* Resource information popover (the tile menu entry and the i key) */
 .plexus-portal.plexus-ri {
   --plexus-bg: #fff;

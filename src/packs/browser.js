@@ -5,7 +5,12 @@
 // which change the pages under Plexus/Libraries/.
 // The panel shell is src/view/side-panel.js (other features add tabs with registerPanelTab); the list is
 // src/view/resource-browser.js; the pure logic is src/model/resource-tools.js.
+import {
+  ANYWHERE_TABS, BROWSE_CHORD, MAIN_ANCHORS, PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY, drillItems, imageMarkdown, isBrowseChord,
+  isPaletteChord, joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
+} from "../model/browse-anywhere.js";
 import { makeEmbedAnchor } from "../model/embeds.js";
+import { parseUploadResult } from "../model/file-tools.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
 import { iconSvg } from "../model/icon-set.js";
@@ -31,8 +36,13 @@ export const group = "Browse";
 const DEFAULT_COLOR = "#1e1e1e";
 const ICON_SIZE = 96;
 const LIBRARY_WAIT_MS = 1500;
+const MAIN_Z = 30;
+const THUMB_WIDTH = 160;
+const SCAN_CHUNK = 8;
+const DRILLED = new Set(["dframe", "region"]);
 const controllers = new WeakMap();
 let lastTab = "all";
+let lastMainTab = "drawings";
 let libraryChoice = DEVICE;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -354,35 +364,284 @@ function controller(env) {
     pageOf: (it) => (it.kind === "drawing" && it.meta ? { title: it.meta, uid: null } : null),
   });
 
+  // ---- by Roam's main window: the panel docks there and inserts go into the outline
+  let origin = null;
+  let openToken = 0;
+  let uses = { token: -1, map: new Map() };
+  let caret = null;
+  let tracking = null;
+  let paletteOn = false;
+  let paletteTimer = 0;
+  const frameScan = new Map();
+
+  const outline = () => {
+    const h = sidePanelHandle();
+    return !!h?.isOpen?.() && h.doc === env.doc && h.place?.() === "main";
+  };
+  const focusedBlock = () => { try { return env.api?.ui?.getFocusedBlock?.() ?? null; } catch { return null; } };
+  const mainAnchor = () => {
+    for (const sel of MAIN_ANCHORS) {
+      try { const n = env.doc.querySelector?.(sel); if (n) return n; } catch { /* keep looking */ }
+    }
+    return null;
+  };
+
+  // Backlink counts for every drawing and saved region: one query per panel open, shared by every tab.
+  const usesNow = () => {
+    if (uses.token === openToken) return uses.map;
+    let map = new Map();
+    try { map = usesMap(env.api?.data?.q?.(USES_QUERY)); } catch (error) { console.warn("[plexus] browse backlink count failed", error); }
+    uses = { token: openToken, map };
+    return map;
+  };
+
+  // The block being edited when focus left it for the panel, with its caret. Read from the textarea itself.
+  const isBlockInput = (n) => String(n?.tagName ?? "").toUpperCase() === "TEXTAREA" && String(n?.className ?? "").split(/\s+/).includes("rm-block-input");
+  const capture = (ta) => {
+    if (!isBlockInput(ta)) return false;
+    const loc = focusedBlock();
+    const parsed = parseInputId(ta.id);
+    const uid = loc?.["block-uid"] && String(ta.id ?? "").endsWith(loc["block-uid"]) ? loc["block-uid"] : parsed?.uid ?? loc?.["block-uid"] ?? null;
+    if (!uid) return false;
+    const value = String(ta.value ?? "");
+    const num = (n, d) => (Number.isInteger(n) ? n : d);
+    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num(ta.selectionStart, value.length), end: num(ta.selectionEnd, value.length), value };
+    return true;
+  };
+  const startTracking = () => {
+    if (tracking) return;
+    const out = (e) => { if (isBlockInput(e.target)) capture(e.target); };
+    env.doc.addEventListener("focusout", out, true);
+    tracking = () => env.doc.removeEventListener("focusout", out, true);
+  };
+  const stopTracking = () => { try { tracking?.(); } catch { /* already gone */ } tracking = null; };
+
+  const readString = (uid) => {
+    const info = env.host?.blockInfo?.(uid);
+    if (info) return info.string ?? "";
+    try {
+      const raw = env.api?.data?.pull?.("[:block/string]", [":block/uid", uid]);
+      return raw ? raw[":block/string"] ?? "" : null;
+    } catch { return null; }
+  };
+
+  const giveBackFocus = () => {
+    if (!caret?.uid) return false;
+    try {
+      const out = env.api?.ui?.setBlockFocusAndSelection?.({ location: { "block-uid": caret.uid, "window-id": caret.windowId ?? "main-window" }, selection: { start: caret.end } });
+      out?.catch?.(() => {});
+      return true;
+    } catch { return false; }
+  };
+
+  // Text into the outline: at the caret of the block being edited, else as the last child of the last focused block.
+  // One Roam write, so one undo step. `asBlock` puts the text in a block of its own (an image), after the edited one.
+  const writeOutline = async (text, { asBlock = false } = {}) => {
+    const data = env.api?.data;
+    if (!data?.block) { env.toast("Roam is not ready for that yet"); return false; }
+    const fUid = focusedBlock()?.["block-uid"] ?? null;
+    const editing = caret?.uid && (!fUid || fUid === caret.uid) ? caret : null;
+    try {
+      if (editing && !asBlock) {
+        const current = readString(editing.uid);
+        if (current != null) {
+          const same = current === editing.value;
+          const next = spliceAt(current, same ? editing.start : current.length, same ? editing.end : current.length, text);
+          await data.block.update({ block: { uid: editing.uid, string: next.string } });
+          caret = { ...editing, value: next.string, start: next.caret, end: next.caret };
+          giveBackFocus();
+          return true;
+        }
+      }
+      if (editing && asBlock) {
+        const info = env.host?.blockInfo?.(editing.uid);
+        if (info?.parentUid) {
+          await data.block.create({ location: { "parent-uid": info.parentUid, order: (Number(info.order) || 0) + 1 }, block: { string: text } });
+          return true;
+        }
+      }
+      const parent = fUid ?? caret?.uid ?? null;
+      if (!parent) { env.toast("Click into a block first, then insert"); return false; }
+      await data.block.create({ location: { "parent-uid": parent, order: "last" }, block: { string: text } });
+      env.toast("Added as a child block");
+      return true;
+    } catch (error) {
+      console.warn("[plexus] browse insert failed", error);
+      env.toast("Could not insert that", { kind: "error" });
+      return false;
+    }
+  };
+
+  // An icon goes into the outline as an image: the SVG is uploaded to Roam, then one block holds it.
+  const iconImage = async (item) => {
+    const send = env.api?.file?.upload;
+    const FileCtor = env.win?.File ?? globalThis.File;
+    if (typeof send !== "function" || typeof FileCtor !== "function") { env.toast("Roam file upload is not available"); return null; }
+    try {
+      const file = new FileCtor([iconSvg(item.icon, { color: DEFAULT_COLOR, size: ICON_SIZE })], `${item.icon}.svg`, { type: "image/svg+xml" });
+      const parsed = parseUploadResult(await send.call(env.api.file, { file, toast: { hide: true } }));
+      return parsed?.url ? imageMarkdown(item.name, parsed.url) : null;
+    } catch (error) {
+      console.warn("[plexus] icon upload failed", error);
+      return null;
+    }
+  };
+
+  const insertOutline = async (list) => {
+    const text = list.map(outlineText).filter(Boolean);
+    const icons = list.filter((i) => i.kind === "icon");
+    if (!text.length && !icons.length) { env.toast("That cannot go into a block"); return; }
+    if (text.length) await writeOutline(text.join(" "));
+    if (!icons.length) return;
+    const images = [];
+    for (const icon of icons) { const md = await iconImage(icon); if (md) images.push(md); }
+    if (!images.length) { env.toast("Could not upload that icon", { kind: "error" }); return; }
+    await writeOutline(images.join(" "), { asBlock: true });
+  };
+
+  // ---- a drawing's frames and saved regions (the drill-down)
+  const drillOf = (item) => {
+    let elements = [];
+    let regions = [];
+    try { elements = env.host?.drawing?.(item.id)?.elements ?? []; } catch { elements = []; }
+    try { regions = env.host?.regionsOf?.(item.id) ?? []; } catch { regions = []; }
+    return drillItems(item, { elements, regions, uses: usesNow() });
+  };
+  const drillSpec = {
+    label: "Frames and regions (Right arrow in a list, Alt+Right in a grid)",
+    empty: "No frames or saved regions in this drawing.",
+    can: (item) => item.kind === "drawing",
+    load: drillOf,
+  };
+
+  const blobThumb = async (uid, render) => {
+    const blob = await env.plexus()?.thumbnail?.(uid, { maxWidth: THUMB_WIDTH, render });
+    const url = blob ? objectUrl(blob) : null;
+    return url ? { url } : null;
+  };
+  const drilledThumb = (item) => (item.kind === "dframe" ? { shapes: miniShapes([item.frame, ...item.children]) } : blobThumb(item.id, true));
+
+  const openDrilled = (item) => {
+    const api = env.plexus();
+    if (!api?.open) { env.toast("Could not open that"); return undefined; }
+    const run = item.kind === "dframe" ? api.open(item.drawingUid, { frame: item.frameId }) : api.open(item.id, { region: true });
+    return Promise.resolve(run).catch(() => env.toast("Could not open that"));
+  };
+
+  const regionsOnCanvas = (list, at = null) => {
+    const ed = env.need();
+    if (!ed) return;
+    const c = at ?? env.center(ed.app);
+    const anchors = list.map((i) => makeEmbedAnchor({ ref: `((${i.id}))`, label: i.name, x: 0, y: 0, width: 360, height: 240 }));
+    const elements = list.length === 1
+      ? makeEmbedAnchor({ ref: `((${list[0].id}))`, label: list[0].name, x: c.x - 180, y: c.y - 120, width: 360, height: 240 })
+      : placeInRow(anchors, c);
+    if (elements.length) env.insert(ed, list.length === 1 ? "Insert region" : "Insert regions", elements);
+  };
+
+  // Every tab goes through this: tiles from a drill-down, and inserts into the outline while the panel is by Roam's
+  // main window. The tab's own handlers see only their own kinds.
+  const placed = (spec) => {
+    const own = (items) => items.filter((i) => DRILLED.has(i.kind));
+    const rest = (items) => items.filter((i) => !DRILLED.has(i.kind));
+    return {
+      ...spec,
+      variant: () => (outline() ? "outline" : "canvas"),
+      insertLabel: (item) => (outline() ? "Insert into the block" : spec.insertLabel ?? "Insert on this canvas"),
+      drill: spec.drillable ? drillSpec : undefined,
+      thumb: (item) => (DRILLED.has(item.kind) ? drilledThumb(item) : spec.thumb?.(item) ?? null),
+      onActivate: (items, opts) => {
+        const mine = own(items);
+        if (mine.length) return openDrilled(mine[0]);
+        return spec.onActivate?.(rest(items), opts);
+      },
+      onSelect: spec.onSelect ? (items) => { const r = rest(items); if (r.length) spec.onSelect(r); } : undefined,
+      onInsert: (items) => {
+        if (outline()) return insertOutline(items);
+        const regions = items.filter((i) => i.kind === "region");
+        if (regions.length) regionsOnCanvas(regions);
+        const r = rest(items);
+        return r.length ? spec.onInsert?.(r) : undefined;
+      },
+      canInsert: (item) => {
+        if (outline()) return !!outlineText(item) || item.kind === "icon";
+        if (item.kind === "region") return true;
+        if (item.kind === "dframe") return false;
+        return !!spec.onInsert && (spec.canInsert?.(item) ?? true);
+      },
+      onDrop: (items, at) => {
+        const regions = items.filter((i) => i.kind === "region");
+        if (regions.length) regionsOnCanvas(regions, at);
+        const r = rest(items);
+        if (r.length) spec.onDrop?.(r, at);
+      },
+      canDrop: (item) => {
+        if (outline()) return !!outlineText(item);
+        if (item.kind === "region") return true;
+        if (item.kind === "dframe") return false;
+        return !!spec.onDrop && (spec.canDrop?.(item) ?? true);
+      },
+      dragText: (items) => (outline() ? items.map(outlineText).filter(Boolean).join(" ") : null),
+    };
+  };
+
   const listDrawings = (state, rule, tag) => {
     const ed = env.editor();
-    const pageUid = ed?.drawingUid ? env.host?.blockInfo?.(ed.drawingUid)?.pageUid ?? null : null;
+    let pageUid = ed?.drawingUid ? env.host?.blockInfo?.(ed.drawingUid)?.pageUid ?? null : null;
+    if (!ed) { const f = focusedBlock()?.["block-uid"]; pageUid = f ? env.host?.blockInfo?.(f)?.pageUid ?? null : null; }
     const q = discoveryQuery({ rule, pageUid, tag });
-    if (q.error) { state.error = q.error; return []; }
-    try { return drawingItems(mapDrawingRows(env.api.data.q(q.query, ...q.args))); } catch (error) {
+    if (q.error) { state.error = ed || !outline() ? q.error : "Click into a block on the page first"; return []; }
+    let list;
+    try { list = drawingItems(mapDrawingRows(env.api.data.q(q.query, ...q.args))); } catch (error) {
       console.warn("[plexus] browse query failed", error);
       state.error = "Could not list drawings.";
       return [];
     }
+    const counts = usesNow();
+    return list.map((i) => ({ ...i, note: usesNote(counts.get(i.id) ?? 0) }));
+  };
+
+  // Drawings that have at least one frame. Each drawing is read once per edit, a few at a time so the page stays free.
+  const framedDrawings = async () => {
+    const list = listDrawings({}, "graph", "");
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      let hit = frameScan.get(item.id);
+      if (!hit || hit.rev !== item.rev) {
+        let count = 0;
+        try { count = frameItems(env.host?.drawing?.(item.id)?.elements ?? []).length; } catch { count = 0; }
+        hit = { rev: item.rev, count };
+        frameScan.set(item.id, hit);
+        if (i % SCAN_CHUNK === SCAN_CHUNK - 1) await new Promise((r) => setTimeout(r, 0));
+      }
+      if (hit.count > 0) out.push({ ...item, note: joinNote(plural(hit.count, "frame"), item.note) });
+    }
+    return out;
+  };
+
+  const drawingThumb = (item) => blobThumb(item.id, false);
+  const openDrawing = (item) => {
+    const api = env.plexus();
+    if (!api?.open) { env.toast("Could not open that drawing"); return undefined; }
+    return Promise.resolve(api.open(item.id)).catch(() => env.toast("Could not open that drawing"));
+  };
+
+  const regionList = () => {
+    let rows = [];
+    try { rows = env.api?.data?.q?.(REGION_ROWS_QUERY) ?? []; } catch (error) { console.warn("[plexus] browse regions query failed", error); }
+    return regionItems(rows, usesNow());
   };
 
   // ---- the tabs
   const specs = () => [
     {
-      id: "drawings", title: "Drawings", placeholder: "Search drawings or pages", insertLabel: "Insert on this canvas",
+      id: "drawings", title: "Drawings", placeholder: "Search drawings or pages", insertLabel: "Insert on this canvas", drillable: true,
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
       empty: "No drawings found here. Try a wider place to look.",
       load: (state) => listDrawings(state, where.rule, where.tag),
-      async thumb(item) {
-        const blob = await env.plexus()?.thumbnail?.(item.id, { maxWidth: 160, render: false });
-        const url = blob ? objectUrl(blob) : null;
-        return url ? { url } : null;
-      },
-      onActivate: ([item]) => {
-        const api = env.plexus();
-        if (!api?.open) { env.toast("Could not open that drawing"); return undefined; }
-        return Promise.resolve(api.open(item.id)).catch(() => env.toast("Could not open that drawing"));
-      },
+      thumb: drawingThumb,
+      onActivate: ([item]) => openDrawing(item),
       onInsert: insertDrawings,
       onDrop: insertDrawings,
       controls(slot, { reload }) {
@@ -422,14 +681,21 @@ function controller(env) {
       },
     },
     {
-      id: "frames", title: "Frames", placeholder: "Search frames",
-      empty: () => (env.editor() ? "No frames yet. Draw one with F." : "Open a drawing to see its frames."),
+      id: "frames", title: "Frames", placeholder: "Search frames", drillable: true,
+      // In a drawing: its frames. By Roam's main window: the drawings that have frames, each opening onto them.
+      empty: () => (env.editor() ? "No frames yet. Draw one with F." : outline() ? "No drawing has a frame yet." : "Open a drawing to see its frames."),
       load() {
         const ed = env.editor();
+        if (!ed && outline()) return framedDrawings();
         return ed ? frameItems(env.all(ed.app)) : [];
       },
-      thumb: (item) => ({ shapes: miniShapes([item.frame, ...item.children]) }),
-      onActivate: (list) => { const ed = env.need(); if (ed) goTo(ed, list, "fit"); },
+      thumb: (item) => (item.kind === "drawing" ? drawingThumb(item) : { shapes: miniShapes([item.frame, ...item.children]) }),
+      onActivate: (list) => {
+        if (list[0]?.kind === "drawing") return openDrawing(list[0]);
+        const ed = env.need();
+        if (ed) goTo(ed, list, "fit");
+        return undefined;
+      },
       onSelect: (list) => { const ed = env.editor(); if (ed) goTo(ed, list, "fit"); },
       batch: [{
         label: "Export as images",
@@ -451,6 +717,13 @@ function controller(env) {
       thumb: (item) => (item.dataURL ? { url: item.dataURL } : null),
       onActivate: (list) => { const ed = env.need(); if (ed) goTo(ed, list, "keep"); },
       onSelect: (list) => { const ed = env.editor(); if (ed) goTo(ed, list, "keep"); },
+    },
+    {
+      id: "regions", title: "Regions", placeholder: "Search saved regions", mainOnly: true,
+      empty: "No saved regions yet. In a drawing, select shapes and run Create region.",
+      load: regionList,
+      thumb: (item) => blobThumb(item.id, true),
+      onActivate: ([item]) => openDrilled(item),
     },
     {
       id: "icons", title: "Icons", placeholder: "Search icons", insertLabel: "Insert icon",
@@ -539,7 +812,7 @@ function controller(env) {
       return [...groups].map(([kind, group]) => fn(kindTab[kind], group)).filter((x) => x !== undefined);
     };
     return {
-      id: "all", title: "All", placeholder: "Search pages, drawings, frames, icons and shapes", insertLabel: "Insert on this canvas",
+      id: "all", title: "All", placeholder: "Search pages, drawings, frames, icons and shapes", insertLabel: "Insert on this canvas", drillable: true,
       kinds: true, badges: true,
       empty: "Nothing to show yet.",
       loadParts: (state) => [
@@ -606,7 +879,11 @@ function controller(env) {
       beginDrag, endDrag, resourceInfo: infoFor, openPage, openResource, copyText,
     };
     const list = [pagesTab(env, deps), ...specs()];
-    for (const spec of [allSpec(list), ...list]) unregister.push(registerPanelTab(createResourceTab(spec, deps)));
+    for (const spec of [allSpec(list), ...list]) {
+      const tab = createResourceTab(placed(spec), deps);
+      if (spec.mainOnly) tab.mainOnly = true;
+      unregister.push(registerPanelTab(tab));
+    }
   };
 
   const dockOffset = () => {
@@ -618,29 +895,135 @@ function controller(env) {
 
   const hostOf = (ed) => ed?.outer ?? null;
 
+  const focusCanvas = () => { const el = env.editor()?.el; if (!el?.focus) return false; el.focus(); return true; };
+  const rememberTab = (t) => {
+    if (sidePanelHandle()?.place?.() === "main") lastMainTab = t;
+    else lastTab = t;
+  };
+  const panelClosed = () => {
+    origin = null;
+    stopTracking();
+  };
+
+  // In a drawing: the panel by the drawing, as before.
+  const openInDrawing = (tab) => {
+    const ed = env.editor();
+    const want = TAB_IDS.includes(tab) ? tab : lastTab;
+    const existing = sidePanelHandle();
+    if (existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main") existing.close();
+    if (!(sidePanelHandle()?.isOpen() && sidePanelHandle().doc === env.doc)) openToken += 1;
+    const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas, onTab: rememberTab, onClose: panelClosed });
+    if (handle && origin !== "main") origin = "drawing";
+    return handle;
+  };
+
+  // On any Roam page: the panel docks to the main window and inserts go into the block being edited.
+  const openAnywhere = (tab) => {
+    const want = ANYWHERE_TABS.includes(tab) ? tab : lastMainTab;
+    const existing = sidePanelHandle();
+    const again = existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main";
+    if (!again) {
+      if (existing?.isOpen() && existing.doc === env.doc) existing.close();
+      openToken += 1;
+      caret = null;
+    }
+    capture(env.doc.activeElement);
+    const handle = openSidePanel({
+      doc: env.doc, tab: want, place: "main", anchor: mainAnchor(), only: [...ANYWHERE_TABS], zIndex: MAIN_Z,
+      focusCanvas: giveBackFocus, onTab: rememberTab, onClose: panelClosed,
+    });
+    if (!handle) return null;
+    origin = "main";
+    startTracking();
+    return handle;
+  };
+
   const open = (tab) => {
     if (env.scripted?.()) { env.toast("The panel opens from the command list, not in a scripted run"); return null; }
     ensureTabs();
-    const ed = env.editor();
-    const want = TAB_IDS.includes(tab) ? tab : lastTab;
-    const handle = openSidePanel({
-      doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(),
-      focusCanvas: () => { const el = env.editor()?.el; if (!el?.focus) return false; el.focus(); return true; },
-      onTab: (t) => { lastTab = t; },
-    });
+    const handle = env.editor() ? openInDrawing(tab) : openAnywhere(tab);
     if (!handle) env.toast("Could not open the panel", { kind: "error" });
     return handle;
   };
 
+  // A drawing opening over a panel that began on a page takes the panel along; closing it puts the panel back.
   const onEditor = (ed) => {
     const handle = sidePanelHandle();
     if (!handle?.isOpen() || handle.doc !== env.doc) return;
+    if (ed && handle.place?.() === "main") {
+      handle.setPlace("editor", { zIndex: 100003 });
+      handle.setOnly(null);
+      handle.setFocusCanvas(focusCanvas);
+    } else if (!ed && origin === "main" && handle.place?.() !== "main") {
+      handle.setHost(null);
+      handle.setPlace("main", { anchor: mainAnchor(), zIndex: MAIN_Z });
+      handle.setOnly([...ANYWHERE_TABS]);
+      handle.setFocusCanvas(giveBackFocus);
+      if (ANYWHERE_TABS.includes(lastMainTab)) handle.show(lastMainTab);
+      handle.refresh();
+      return;
+    }
     handle.setHost(hostOf(ed), dockOffset());
     handle.refresh();
   };
 
+  // ---- the hotkey and the Roam command palette entry. The palette entry exists only while the palette is open.
+  const releasePalette = () => {
+    paletteTimer = 0;
+    if (!paletteOn || env.doc.querySelector?.(".rm-command-palette")) return;
+    paletteOn = false;
+    try { env.api?.ui?.commandPalette?.removeCommand?.({ label: PALETTE_LABEL }); } catch { /* already gone */ }
+  };
+  const armPalette = () => {
+    if (paletteOn) return;
+    const palette = env.api?.ui?.commandPalette;
+    if (typeof palette?.addCommand !== "function") return;
+    try {
+      const out = palette.addCommand({ label: PALETTE_LABEL, callback: () => { open("drawings"); } });
+      out?.catch?.((error) => console.warn("[plexus] palette entry failed", error));
+      paletteOn = true;
+    } catch (error) { console.warn("[plexus] palette entry failed", error); }
+  };
+  const settlePalette = () => {
+    if (!paletteOn || paletteTimer) return;
+    paletteTimer = setTimeout(releasePalette, 0);
+  };
+  const onKey = (e) => {
+    if (isPaletteChord(e)) { armPalette(); return; }
+    if (!isBrowseChord(e) || e.isComposing || e.repeat) return;
+    const ed = env.editor();
+    if (ed?.app?.state?.editingTextElement) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    const h = sidePanelHandle();
+    const inPanel = (() => { try { return !!h?.isOpen() && h.el.contains(env.doc.activeElement); } catch { return false; } })();
+    if (inPanel && h.place?.() === "main") { h.close(); giveBackFocus(); return; }
+    open(null);
+  };
+  const keyOn = { done: false };
+  const listenKeys = () => {
+    if (keyOn.done || typeof env.doc?.addEventListener !== "function") return () => {};
+    keyOn.done = true;
+    env.doc.addEventListener("keydown", onKey, true);
+    env.doc.addEventListener("keyup", settlePalette, true);
+    env.doc.addEventListener("pointerup", settlePalette, true);
+    return () => {
+      env.doc.removeEventListener("keydown", onKey, true);
+      env.doc.removeEventListener("keyup", settlePalette, true);
+      env.doc.removeEventListener("pointerup", settlePalette, true);
+      if (paletteTimer) clearTimeout(paletteTimer);
+      paletteTimer = 0;
+      if (paletteOn) { paletteOn = false; try { env.api?.ui?.commandPalette?.removeCommand?.({ label: PALETTE_LABEL }); } catch { /* already gone */ } }
+      keyOn.done = false;
+    };
+  };
+
   const dispose = () => {
     endDrag();
+    stopTracking();
+    caret = null;
+    origin = null;
+    frameScan.clear();
     chooser = null;
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
@@ -667,7 +1050,7 @@ function controller(env) {
     },
   });
 
-  const made = { open, onEditor, dispose, store, queue, where };
+  const made = { open, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
   controllers.set(env, made);
   return made;
 }
@@ -676,20 +1059,27 @@ export function setup(env) {
   const c = controller(env);
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
+  const offKeys = c.listenKeys();
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
+    try { offKeys?.(); } catch { /* already gone */ }
     c.dispose();
   };
 }
 
 export function commands(env) {
   const opener = (tab) => () => { controller(env).open(tab); };
+  let mac = false;
+  try { mac = /mac|iphone|ipad/i.test(String(env.win?.navigator?.platform ?? "")); } catch { mac = false; }
   return [
-    { id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library"], when: "any", interactive: true, hint: "Search every drawing, frame, icon and shape in one panel", run: opener(null) },
-    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites"], when: "any", interactive: true, hint: "Lists drawings in the graph and places them on the canvas", run: opener("drawings") },
+    {
+      id: "browse", label: "Browse…", keywords: ["panel", "resources", "side", "sidebar", "library", "insert", "block"], when: "any", interactive: true,
+      hint: "Search drawings, frames, icons and shapes on any page", hotkey: mac ? BROWSE_CHORD.macLabel : BROWSE_CHORD.label, run: opener(null),
+    },
+    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites", "block", "regions"], when: "any", interactive: true, hint: "Lists drawings to put on the canvas or in a block", run: opener("drawings") },
     { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
-    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists the frames of this drawing and jumps to one", run: opener("frames") },
+    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists frames here, or the drawings that have frames", run: opener("frames") },
     {
       id: "close", label: "Close panel", keywords: ["panel", "hide", "side"], when: "any", hint: "Closes the side panel",
       run: () => { const h = sidePanelHandle(); if (h?.isOpen() && h.doc === env.doc) closeSidePanel(); },
