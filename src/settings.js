@@ -68,6 +68,9 @@ export const SETTING_IDS = Object.freeze({
   gestureKeys: "gesture-keys",
   pasteUrl: "paste-url",
   markerFrames: "marker-frames",
+  toolbarLabels: "toolbar-labels",
+  linkGlyphs: "link-glyphs",
+  linkBrackets: "link-brackets",
 });
 
 const DEFAULTS = Object.freeze({
@@ -138,6 +141,9 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.gestureKeys]: "{}",
   [SETTING_IDS.pasteUrl]: "ask",
   [SETTING_IDS.markerFrames]: true,
+  [SETTING_IDS.toolbarLabels]: "icons",
+  [SETTING_IDS.linkGlyphs]: true,
+  [SETTING_IDS.linkBrackets]: "show",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -158,6 +164,8 @@ export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
 export const PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
 export const TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
 export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
+export const TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
+export const LINK_BRACKETS = Object.freeze(["show", "hide"]);
 
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
 export const HOTKEYS = Object.freeze([
@@ -238,6 +246,9 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.zoomMin, name: "Smallest zoom (%)", description: "Lowest zoom allowed, 10 to 100.", action: { type: "input", placeholder: "10" } },
       { id: SETTING_IDS.zoomMax, name: "Largest zoom (%)", description: "Highest zoom allowed, 100 to 3000.", action: { type: "input", placeholder: "3000" } },
       { id: SETTING_IDS.dynamicStyle, name: "Tint the toolbar from the canvas colour", description: "none: leave the toolbar alone. colourful: take the canvas hue. grey: take only its lightness.", action: { type: "select", items: ["none", "colourful", "grey"] } },
+      { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "icons: icons, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["icons", "names"] } },
+      { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
+      { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets. The saved text keeps them.", action: { type: "select", items: ["show", "hide"] } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools dock", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
@@ -405,6 +416,9 @@ export function readSettings(extensionAPI) {
     gestureKeys: gestureKeysOf(get(SETTING_IDS.gestureKeys)),
     pasteUrl: oneOf(get(SETTING_IDS.pasteUrl), PASTE_URLS, "ask"),
     markerFrames: on(get(SETTING_IDS.markerFrames)),
+    toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "icons"),
+    linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
+    linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
   };
 }
 
