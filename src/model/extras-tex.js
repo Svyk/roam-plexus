@@ -1,4 +1,4 @@
-// LaTeX formula images: the SVG Plexus Extras renders becomes an image element that keeps its TeX in
+// LaTeX formula images: the SVG a formula renderer draws (Roam's KaTeX or Plexus Extras) becomes an image element that keeps its TeX in
 // customData.plexusTex, so the formula can be opened again. Pure: no DOM, no Roam.
 import { placedImage } from "./image-insert.js";
 
@@ -38,7 +38,9 @@ export function readTexForm(values = {}) {
   return { tex, display: values.display !== false && values.display !== "false", fontSize, color: texColor(values.color) };
 }
 
-// The stored formula of an image element, or null.
+const RENDERERS = new Set(["roam", "extras"]);
+
+// The stored formula of an image element, or null. renderer is null for a formula drawn before 0.40 (Plexus Extras).
 export function texOf(el) {
   if (el?.type !== "image" || el.isDeleted) return null;
   const t = el.customData?.plexusTex;
@@ -51,15 +53,20 @@ export function texOf(el) {
     color: texColor(t.color),
     width: finite(Number(t.width)) ? Number(t.width) : null,
     height: finite(Number(t.height)) ? Number(t.height) : null,
+    renderer: RENDERERS.has(t.renderer) ? t.renderer : null,
   };
 }
 
-const record = ({ tex, display, fontSize, color }, size) => ({
-  tex, display: !!display, fontSize, color: texColor(color), width: size.width, height: size.height,
-});
+// The stored record. renderer is written only when known.
+const record = ({ tex, display, fontSize, color }, size, renderer = null) => {
+  const out = { tex, display: !!display, fontSize, color: texColor(color), width: size.width, height: size.height };
+  if (RENDERERS.has(renderer)) out.renderer = renderer;
+  return out;
+};
 
-// A new formula image centred on `center`. url is Roam's copy of the file when the upload worked.
-export function texImageElement({ id, fileId, center = { x: 0, y: 0 }, size, form, url = null }) {
+// A new formula image centred on `center`. url is Roam's copy of the file when the upload worked. renderer says what
+// drew the picture.
+export function texImageElement({ id, fileId, center = { x: 0, y: 0 }, size, form, url = null, renderer = null }) {
   if (!id || !fileId || !size || !finite(size.width) || !finite(size.height)) return null;
   const cx = Number.isFinite(center?.x) ? center.x : 0;
   const cy = Number.isFinite(center?.y) ? center.y : 0;
@@ -69,13 +76,13 @@ export function texImageElement({ id, fileId, center = { x: 0, y: 0 }, size, for
   });
   el.crop = null;
   el.index = null;
-  el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size) } : { plexusTex: record(form, size) };
+  el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size, renderer) } : { plexusTex: record(form, size, renderer) };
   return el;
 }
 
 // Patch for an edited formula: same id, same top-left corner, the new file. A formula the user scaled keeps that
 // scale: the new size is the new picture's size times (current width / the stored picture width).
-export function editTexPatch(el, { fileId, size, form, url = null }) {
+export function editTexPatch(el, { fileId, size, form, url = null, renderer = null }) {
   if (!el || !fileId || !size || !finite(size.width) || !finite(size.height)) return null;
   const old = texOf(el);
   const w = Number(el.width);
@@ -87,7 +94,7 @@ export function editTexPatch(el, { fileId, size, form, url = null }) {
     width: size.width * k,
     height: size.height * k,
     crop: null,
-    customData: { ...rest, ...(url ? { firebaseUrl: url } : {}), plexusTex: record(form, size) },
+    customData: { ...rest, ...(url ? { firebaseUrl: url } : {}), plexusTex: record(form, size, renderer) },
   };
 }
 

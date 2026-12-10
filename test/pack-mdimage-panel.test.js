@@ -324,7 +324,7 @@ test("formulas draw through Plexus Extras; without Extras they stay text and the
   await row(bare.env, "edit").run({});
   const note = tabPane().findAll("plexus-mdp-note")[0];
   assert.equal(note.hidden, false);
-  assert.match(note.textContent, /Formulas show as text\. Plexus Extras is not installed/);
+  assert.match(note.textContent, /^Formulas show as text\. Roam's formula renderer is not available here\. Plexus Extras is not installed/);
   const [range] = panelInputs();
   range.value = "400";
   fire(range, "change");
@@ -407,4 +407,19 @@ test("bench: watching a 5,000-element scene with no markdown images costs nothin
   assert.deepEqual([w.writes, w.watches], [[], []]);
   assert.ok(best < budget(10), `took ${best} ms`);
   stop();
+});
+
+test("theme: on a dark canvas markdown images and their formulas still draw in the light-theme colours", async () => {
+  const calls = [];
+  const blocks = { blk000001: { string: "Euler $$e^{i\\pi}$$" } };
+  const w = world({ blocks, live: [mdEl("m1", "blk000001")], extras: fakeExtras(calls) });
+  w.app.state.theme = "dark";
+  md.refreshScene(w.env, w.ed, { quiet: true });
+  await new Promise((r) => setImmediate(r));
+  const svg = svgOf(w.files.at(-1));
+  assert.match(svg, /#1e1e1e/);
+  assert.doesNotMatch(svg, /#e9ecef|#d3d3d3/);
+  assert.match(w.state.live[0].customData.plexusMd.hash, /[^~]m$/);
+  assert.doesNotMatch(w.state.live[0].customData.plexusMd.hash, /~d/);
+  assert.ok(calls.length && calls.every((c) => c.color === "#1e1e1e" && c.theme === undefined));
 });

@@ -111,7 +111,7 @@ test("scene.addLatex adds one image that keeps its TeX, uploaded, centred on x a
   assert.equal(el.type, "image");
   assert.deepEqual([el.x, el.y, el.width, el.height], [270, 185, 60, 30]);
   assert.equal(el.customData.firebaseUrl, "https://roam/f.svg");
-  assert.deepEqual(texOf(el), { tex: "e^{i\\pi}+1=0", display: false, fontSize: 30, color: "#e03131", width: 60, height: 30 });
+  assert.deepEqual(texOf(el), { tex: "e^{i\\pi}+1=0", display: false, fontSize: 30, color: "#e03131", width: 60, height: 30, renderer: "extras" });
   assert.equal(app.added.length, 1);
   assert.equal(app.added[0].id, el.fileId);
   assert.equal(app.added[0].mimeType, "image/svg+xml");
@@ -167,4 +167,28 @@ test("scene.addLatex and latex.toSvg are in the method table and spec().describe
   assert.equal(api.validate("method", "latex.toSvg").ok, true);
   assert.equal(api.validate("call", { method: "scene.addLatex", args: ["x", { x: 1, y: 2 }] }).ok, true);
   assert.equal(api.validate("call", { method: "scene.addLatex", args: [5] }).ok, false);
+});
+
+test("latexToSvg draws through Roam's KaTeX by default and needs no Extras", async () => {
+  const calls = [];
+  const roam = { id: "roam", available: () => true, tex2svg: async (tex, opts) => { calls.push({ tex, ...opts }); return SVG(opts.color); } };
+  const out = await latexToSvg({}, "\\ce{H2O}", { color: "#2f9e44", preamble: "\\def\\a{1}" }, { roam });
+  assert.equal(out.renderer, "roam");
+  assert.deepEqual(calls[0], { tex: "\\ce{H2O}", display: true, color: "#2f9e44", fontSize: 20, preamble: "\\def\\a{1}" });
+  const extras = fakeExtras();
+  const chosen = await latexToSvg({ PlexusExtras: extras }, "x", {}, { roam, choice: "extras" });
+  assert.equal(chosen.renderer, "extras");
+  const off = { id: "roam", available: () => false, tex2svg: async () => "" };
+  await assert.rejects(latexToSvg({}, "x", {}, { roam: off }), (e) => e.code === "DEPENDENCY_UNAVAILABLE" && /Roam's formula renderer is not available here\. Plexus Extras is not installed/.test(e.message));
+});
+
+test("scene.addLatex on a dark canvas still draws in the light-theme colour", async () => {
+  const { app, scene, extras } = fixture();
+  app.state.theme = "dark";
+  await scene().addLatex("x", { color: "#1e1e1e" });
+  const [el] = live(app);
+  assert.equal(extras.calls[0].color, "#1e1e1e");
+  assert.equal(extras.calls[0].theme, undefined);
+  assert.equal(texOf(el).color, "#1e1e1e");
+  assert.equal(el.customData.plexusTex.theme, undefined);
 });

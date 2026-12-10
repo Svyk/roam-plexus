@@ -2,7 +2,8 @@
 // block. While a drawing is open, a pull watch on each source block (and the blocks it references) redraws the picture
 // 150 ms after the block changes anywhere in Roam. "Edit markdown image…" (or Enter, or the selection bar) opens the
 // Markdown image tab of the side panel: Roam's own editor for the block plus the style controls. Formulas draw through
-// Plexus Extras; tables draw as a grid. A picture swaps to the live embed card of the same block and back.
+// Roam's KaTeX (or Plexus Extras when chosen); tables draw as a grid. A picture swaps to the live embed card of the same
+// block and back.
 // Graph writes happen only through Roam's own editor in the panel, or the scripted Edit command.
 import { bump, newElement, replaceById } from "../model/elements.js";
 import { baseElement, embedCardLabel, makeEmbedAnchor, parseEmbedRef } from "../model/embeds.js";
@@ -15,7 +16,8 @@ import {
 } from "../model/md-image.js";
 import { DEFAULT_LOOK, MD_BORDERS, MD_FONTS, embedRefOf, lookOf, readDefaults, readLook, renderOpts, styleOfLook, swapMemo, writeDefaults } from "../model/md-style.js";
 import { createMathCache, mathLookup, mathMark, pendingMath, renderMath } from "../model/md-math.js";
-import { latexExtras } from "../model/latex-api.js";
+import { latexEngine, noRenderer } from "../model/latex-api.js";
+import { roamTexOf } from "../host/roam-katex.js";
 import { openEmbedPicker } from "../view/embed-picker.js";
 import { openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 import { MD_TAB_ID, createMdPanelTab } from "../view/md-panel.js";
@@ -79,9 +81,13 @@ function readSource(env, uid) {
   return { tree, refs, hash: treeHash(tree, refs) };
 }
 
-// Extras when formulas can be drawn now, else the reason as one sentence. Never opens UI.
-function extrasNow(env) {
-  try { return { extras: latexExtras(env.win) }; } catch (error) { return { error: String(error?.message || error) }; }
+// The formula renderer when formulas can be drawn now (Roam's KaTeX, or Plexus Extras when chosen and allowed), else
+// the reason as one sentence. Never opens UI.
+function mathNow(env) {
+  try {
+    const engine = latexEngine(env.win, { roam: roamTexOf(env.win, env.api), choice: env.settings?.()?.texRenderer });
+    return engine.available() ? { engine } : { error: noRenderer(env.win).message };
+  } catch (error) { return { error: String(error?.message || error) }; }
 }
 
 const mathColor = (look) => look.color || MD_PALETTES.light.text;
@@ -92,16 +98,16 @@ const formulasOf = (source, look) => mathIn(source.tree, { resolveRef: resolver(
 function hashFor(env, source, look) {
   const formulas = formulasOf(source, look);
   if (!formulas.length) return source.hash;
-  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!extrasNow(env).extras)}`;
+  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!mathNow(env).engine)}`;
 }
 
 // Draws every formula of the source not drawn yet. Resolves true when something new was drawn.
 async function warmMath(env, source, look) {
   const formulas = formulasOf(source, look);
   if (!formulas.length || !pendingMath(formulas, MATH, mathColor(look)).length) return false;
-  const { extras } = extrasNow(env);
-  if (!extras) return false;
-  return (await renderMath(extras, formulas, MATH, mathColor(look))) > 0;
+  const { engine } = mathNow(env);
+  if (!engine) return false;
+  return (await renderMath(engine, formulas, MATH, mathColor(look))) > 0;
 }
 
 function draw(source, { width, look, measure }) {
@@ -182,7 +188,7 @@ function pickSource(env, ed) {
 
 // Redraws every unlocked markdown image whose block changed (only those whose uid is in `only`, when given). One write
 // when something changed, none otherwise. `quiet` (the refresh on open and on a block change) writes without an undo
-// step. Formulas not drawn yet are drawn through Extras afterwards, then the images redraw once more, quietly.
+// step. Formulas not drawn yet are drawn by the formula renderer afterwards, then the images redraw once more, quietly.
 export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = false, only = null } = {}) {
   const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
   if (!images.length) return { updated: 0, missing: 0, total: 0 };
@@ -310,7 +316,7 @@ function controller(env) {
     const look = lookOf(md);
     let mathNote = null;
     if (formulasOf(source, look).length) {
-      const { error } = extrasNow(env);
+      const { error } = mathNow(env);
       if (error) mathNote = `Formulas show as text. ${error}`;
     }
     return { uid: md.uid, page: source.tree.page, title: source.tree.page ? source.tree.string : "", width: clampedWidth(md.width ?? MD_WIDTH), look, mathNote };
@@ -566,9 +572,9 @@ export function commands(env) {
     };
     if (!env.insert(ed, "Markdown image from block", [image])) return;
     c.watchScene(ed);
-    // Formulas need Plexus Extras; without it they stay as their source text, so say why once.
+    // Without a formula renderer formulas stay as their source text, so say why once.
     if (formulasOf(source, look).length) {
-      const { error } = extrasNow(env);
+      const { error } = mathNow(env);
       if (error) env.toast(`Formulas show as text: ${error}`);
     }
   };

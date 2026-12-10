@@ -1,5 +1,6 @@
-// Formulas inside markdown images. Plexus Extras draws each one (tex2svg) once; the result is cached by formula, size and
-// colour, so a redraw is synchronous. The cache holds failures too, so a bad formula is not retried on every redraw.
+// Formulas inside markdown images. The effective formula renderer (Roam's KaTeX or Plexus Extras, see tex-engine.js) draws
+// each one (tex2svg) once; the result is cached by formula, size and colour, so a redraw is synchronous. The cache holds
+// failures too, so a bad formula is not retried on every redraw.
 import { svgSize } from "./extras-tex.js";
 
 export const MATH_CACHE_CAP = 500;
@@ -28,13 +29,14 @@ export const mathLookup = (cache, color) => (tex, { display, size }) => {
 
 export const pendingMath = (formulas, cache, color) => (formulas ?? []).filter((f) => !cache.has(mathKey(f.tex, f.display, f.size, color)));
 
-// Draws every formula not cached yet. extras is window.PlexusExtras (already checked). Never throws.
-export async function renderMath(extras, formulas, cache, color) {
+// Draws every formula not cached yet. renderer: anything with tex2svg (window.PlexusExtras, Roam's renderer, or a
+// tex-engine), already checked. Never throws.
+export async function renderMath(renderer, formulas, cache, color) {
   const todo = pendingMath(formulas, cache, color);
   await Promise.all(todo.map(async (f) => {
     const key = mathKey(f.tex, f.display, f.size, color);
     try {
-      const svg = await extras.tex2svg(f.tex, { display: !!f.display, color, fontSize: f.size });
+      const svg = await renderer.tex2svg(f.tex, { display: !!f.display, color, fontSize: f.size });
       const size = svgSize(svg);
       cache.set(key, size ? { svg: String(svg), width: size.width, height: size.height } : { error: "size" });
     } catch (error) {
@@ -44,8 +46,8 @@ export async function renderMath(extras, formulas, cache, color) {
   return todo.length;
 }
 
-// A suffix for the change hash: "" with no formulas, "m" once every formula was tried with Extras, "-" before that.
-// An image drawn without Extras therefore redraws once Extras is there.
+// A suffix for the change hash: "" with no formulas, "m" once every formula was tried with a renderer, "-" before that.
+// An image drawn while no renderer could run therefore redraws once one can.
 export function mathMark(formulas, cache, color, available) {
   if (!formulas?.length) return "";
   return available && !pendingMath(formulas, cache, color).length ? "m" : "-";

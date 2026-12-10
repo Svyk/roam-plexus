@@ -39,7 +39,7 @@ test("readTexForm trims, clamps and rejects", () => {
 });
 
 test("texOf reads a stored formula and ignores anything else", () => {
-  assert.deepEqual(texOf(formula()), { tex: "x^2", display: false, fontSize: 30, color: "#123456", width: 40, height: 20 });
+  assert.deepEqual(texOf(formula()), { tex: "x^2", display: false, fontSize: 30, color: "#123456", width: 40, height: 20, renderer: null });
   assert.equal(texOf({ ...formula(), isDeleted: true }), null);
   assert.equal(texOf({ ...formula(), type: "rectangle" }), null);
   assert.equal(texOf({ ...formula(), customData: { plexusTex: { tex: "  " } } }), null);
@@ -79,6 +79,17 @@ test("editTexPatch keeps the corner, keeps the user's scale, swaps the file and 
   assert.deepEqual([unknown.width, unknown.height], [10, 5]);
   assert.equal(editTexPatch(el, { fileId: "f", size: { width: NaN, height: 5 }, form }), null);
   for (const n of [patch.width, patch.height]) assert.ok(Number.isFinite(n));
+});
+
+test("texImageElement and editTexPatch record the renderer; an unknown one is left out", () => {
+  const el = texImageElement({ id: "e1", fileId: "f1", size: { width: 80, height: 40 }, form, url: "https://x/f.svg", renderer: "roam" });
+  assert.deepEqual(el.customData.plexusTex, { tex: "\\frac{a}{b}", display: true, fontSize: 20, color: "#e03131", width: 80, height: 40, renderer: "roam" });
+  assert.equal(el.customData.firebaseUrl, "https://x/f.svg");
+  const patch = editTexPatch(formula(), { fileId: "f2", size: { width: 40, height: 20 }, form, url: "https://x/new.svg", renderer: "extras" });
+  assert.equal(patch.customData.plexusTex.renderer, "extras");
+  assert.equal(patch.customData.firebaseUrl, "https://x/new.svg");
+  const odd = texImageElement({ id: "e1", fileId: "f1", size: { width: 8, height: 4 }, form, renderer: "mathjax" });
+  assert.deepEqual(Object.keys(odd.customData.plexusTex).sort(), ["color", "display", "fontSize", "height", "tex", "width"]);
 });
 
 test("selectedFormula: exactly one unlocked formula", () => {
