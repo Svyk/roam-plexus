@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement, makeEmbedAnchor } from "../src/model/embeds.js";
@@ -233,5 +234,5 @@ test("5,000 cards: the pure helpers stay fast", () => {
     for (const el of list) natural100(el, 1.5);
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });

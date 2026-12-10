@@ -1,4 +1,5 @@
 import test from "node:test";
+import { budget } from "./helpers-bench.js";
 import assert from "node:assert/strict";
 import {
   buildNode, buildText, buildEdge, buildBoundary, reconcile, applyOps, isEmptyOps, patchMarker, planMap,
@@ -328,7 +329,7 @@ function benchOne(label, tree, extra = {}, expectLive) {
   const warm = performance.now() - t0;
   assert.ok(isEmptyOps(ops), label);
   console.log(`[bench] reconcile ${label}: cold add ${cold.toFixed(2)} ms, warm no-op ${warm.toFixed(2)} ms`);
-  assert.ok(warm < 50, `${label} warm ${warm}`);
+  assert.ok(warm < budget(50), `${label} warm ${warm}`);
   return els;
 }
 
@@ -1038,5 +1039,5 @@ test("flow: bench 200-step flow reconcile stays fast and zero-op", () => {
   const warm = performance.now() - t0;
   assert.ok(isEmptyOps(ops));
   console.log(`[bench] reconcile flow 251 steps: cold add ${cold.toFixed(2)} ms, warm no-op ${warm.toFixed(2)} ms`);
-  assert.ok(warm < 50, `warm ${warm}`);
+  assert.ok(warm < budget(50), `warm ${warm}`);
 });

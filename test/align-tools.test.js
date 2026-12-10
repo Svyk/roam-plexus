@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -163,8 +164,8 @@ test("5,000 elements with 500 selected: each plan under 30 ms", () => {
     for (let i = 0; i < 3; i++) { const t = performance.now(); fn(); low = Math.min(low, performance.now() - t); }
     return low;
   };
-  assert.ok(best(() => alignUnits(els, sel, "left")) < 30);
-  assert.ok(best(() => alignUnits(els, sel, "middle")) < 30);
-  assert.ok(best(() => distributeUnits(els, sel, "horizontal")) < 30);
-  assert.ok(best(() => centreInFrame(els, sel)) < 30);
+  assert.ok(best(() => alignUnits(els, sel, "left")) < budget(30));
+  assert.ok(best(() => alignUnits(els, sel, "middle")) < budget(30));
+  assert.ok(best(() => distributeUnits(els, sel, "horizontal")) < budget(30));
+  assert.ok(best(() => centreInFrame(els, sel)) < budget(30));
 });

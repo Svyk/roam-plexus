@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -73,5 +74,5 @@ test("5,000 elements heal in under 50 ms", () => {
   const out = healRefs(list);
   const ms = performance.now() - t0;
   assert.equal(out[0].boundElements.length, 1);
-  assert.ok(ms < 50, `took ${ms}ms`);
+  assert.ok(ms < budget(50), `took ${ms}ms`);
 });

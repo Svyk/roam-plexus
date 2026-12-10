@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { ALREADY_SHOWN, NEST_MAX_DEPTH, NEST_MAX_NODES, nestStep, walkNesting } from "../src/model/nesting.js";
@@ -88,5 +89,5 @@ test("walkNesting: a deep fan-out finishes quickly", () => {
     walkNesting("r", edges);
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });

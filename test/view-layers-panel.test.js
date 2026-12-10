@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -228,7 +229,7 @@ test("a scene event with nothing changed costs one signature pass (5,000 element
   for (let i = 0; i < 5000; i += 1) els.push(el(`e${i}`, "rectangle"));
   const r = rig(els);
   const t = best(() => r.emit());
-  assert.ok(t < 20, `${t.toFixed(1)} ms`);
+  assert.ok(t < budget(20), `${t.toFixed(1)} ms`);
   r.tab.dispose();
 });
 

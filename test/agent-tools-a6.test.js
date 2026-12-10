@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { createAgentTools } from "../src/agent-tools.js";
@@ -94,7 +95,7 @@ test("checkLayout takes a 5,000 element scene in well under 50 ms", () => {
     best = Math.min(best, performance.now() - t0);
     assert.equal(out.findings.length, 0);
   }
-  assert.ok(best < 50, `best of 3 was ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(50), `best of 3 was ${best.toFixed(1)} ms`);
 });
 
 // ---- library ----

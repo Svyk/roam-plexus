@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { REGION_LAYER_CAP, createRegionsLayer } from "../src/view/regions-layer.js";
@@ -331,5 +332,5 @@ test("layout cost at 50 regions stays small per pan frame", () => {
   s.layer.show();
   const t0 = performance.now();
   for (let i = 0; i < 100; i++) { s.app.state.scrollX = -i; s.subs.cb(); s.flush(); }
-  assert.ok((performance.now() - t0) / 100 < 2);
+  assert.ok((performance.now() - t0) / 100 < budget(2));
 });

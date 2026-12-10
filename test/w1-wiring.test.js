@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { subscribeThemeChange } from "../src/host/theme-watch.js";
@@ -198,7 +199,7 @@ test("scene drop: 5,000 elements merge fast", () => {
     plan.next([]);
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `best of 3 took ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(50), `best of 3 took ${best.toFixed(1)} ms`);
 });
 
 // ---- item 13: fit zoom cap ----

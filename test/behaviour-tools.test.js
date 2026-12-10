@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import {
@@ -282,7 +283,7 @@ test("a 5,000 element scene stays fast for the per-event helpers", () => {
     for (let k = 0; k < 3; k++) { const s = performance.now(); fn(); t = Math.min(t, performance.now() - s); }
     return t;
   };
-  assert.ok(best(() => unlockedUnderPoint(els, [50, 30])) < 50);
-  assert.ok(best(() => nextShapeInDirection(els, "e2550", "right")) < 50);
-  assert.ok(best(() => newestIds(els)) < 50);
+  assert.ok(best(() => unlockedUnderPoint(els, [50, 30])) < budget(50));
+  assert.ok(best(() => nextShapeInDirection(els, "e2550", "right")) < budget(50));
+  assert.ok(best(() => newestIds(els)) < budget(50));
 });

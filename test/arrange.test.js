@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { ARRANGE_OPS, arrange, arrangeUnits, computeBoundTextPosition, routeArrow } from "../src/model/arrange.js";
@@ -242,7 +243,7 @@ test("untangle: deterministic, capped, fast at 200 units", () => {
   const ms = performance.now() - t0;
   const b = arrange(els, ids, "untangle");
   assert.deepEqual(strip(a.next), strip(b.next));
-  assert.ok(ms < 150, `untangle took ${ms.toFixed(1)} ms`);
+  assert.ok(ms < budget(150), `untangle took ${ms.toFixed(1)} ms`);
   for (const e of a.next) assert.ok(Number.isInteger(e.x * 2) && Number.isInteger(e.y * 2));
   const over = Array.from({ length: 201 }, (_, i) => box(`m${i}`, i * 50, 0));
   const r = arrange(over, over.map((e) => e.id), "untangle");

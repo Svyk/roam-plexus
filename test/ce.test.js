@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { CE_MAX_CONNECTIONS, CE_MAX_EDGES, CE_MAX_NODES, chartToElements, parseChart, tintColor } from "../src/model/ce.js";
@@ -133,7 +134,7 @@ test("edges and connections are capped, and many duplicate edges stay fast", () 
   const dup = Array.from({ length: 30000 }, () => ({ effect: "n0", cause: "n1" }));
   const t0 = Date.now();
   assert.equal(parseChart({ nodes, edges: dup }).edges.length, 1);
-  assert.ok(Date.now() - t0 < 500);
+  assert.ok(Date.now() - t0 < budget(500));
 });
 
 test("unreachable nodes stack at the left column", () => {

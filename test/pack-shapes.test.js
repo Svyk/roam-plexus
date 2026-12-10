@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { regionArea, signedArea } from "../src/model/polygon-tools.js";
@@ -213,7 +214,7 @@ test("combining 5,000 other elements in the scene stays fast", async () => {
     assert.equal(writes.length, 1);
   }
   console.log(`# combine with 5000 elements best ${best.toFixed(2)} ms`);
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });
 
 test("speech bubble with nothing selected draws at the view centre, grouped, one write", async () => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { createLightbox } from "../src/view/lightbox.js";
@@ -152,5 +153,5 @@ test("opens fast from a cached picture", () => {
     best = Math.min(best, performance.now() - t0);
     lb.close();
   }
-  assert.ok(best < 100, `took ${best}ms`);
+  assert.ok(best < budget(100), `took ${best}ms`);
 });

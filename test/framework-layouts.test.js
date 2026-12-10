@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { FRAMEWORKS } from "../src/model/framework-catalog.js";
@@ -130,7 +131,7 @@ test("placeFramework on 5,000 elements is fast", () => {
     best = Math.min(best, performance.now() - t0);
     assert.ok(Number.isFinite(at.x) && Number.isFinite(at.y));
   }
-  assert.ok(best < 50, `took ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(50), `took ${best.toFixed(1)} ms`);
 });
 
 test("referenceCard lists every group with its names", () => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -210,7 +211,7 @@ test("two 500-point polygons clip in under 20 ms (best of three)", () => {
     assert.ok(out.length >= 1 && allFinite(out));
   }
   console.log(`# clip 500x500 best ${best.toFixed(2)} ms`);
-  assert.ok(best < 20, `took ${best} ms`);
+  assert.ok(best < budget(20), `took ${best} ms`);
   const inter = combineRings([a, b], "intersect");
   const uni = combineRings([a, b], "union");
   near(regionArea(inter) + regionArea(uni), Math.abs(signedArea(a)) + Math.abs(signedArea(b)), 1e-5);

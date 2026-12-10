@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -381,13 +382,13 @@ test("speed: 500 nodes and 800 edges lay out in under 100 ms (best of 3), 2000 n
     times.push(performance.now() - t);
     assert.equal(plan.ok, true);
   }
-  assert.ok(Math.min(...times) < 100, `best ${Math.min(...times).toFixed(1)} ms`);
+  assert.ok(Math.min(...times) < budget(100), `best ${Math.min(...times).toFixed(1)} ms`);
   const big = randomCrowd(2000, 3000, 11);
   const bigIds = big.filter((e) => e.type === "rectangle").map((e) => e.id);
   const t = performance.now();
   const plan = planLayout(big, bigIds);
   assert.equal(plan.ok, true);
-  assert.ok(performance.now() - t < 3000);
+  assert.ok(performance.now() - t < budget(3000));
   assert.ok(finiteAll(apply(big, plan.changes)));
   const chain = [];
   for (let i = 0; i < 2000; i += 1) chain.push(rect(`c${i}`, i, 0));
@@ -395,6 +396,6 @@ test("speed: 500 nodes and 800 edges lay out in under 100 ms (best of 3), 2000 n
   for (const kind of ["layered", "tree", "radial"]) {
     const start = performance.now();
     assert.equal(planLayout(chain, chain.slice(0, 2000).map((e) => e.id), { kind }).ok, true);
-    assert.ok(performance.now() - start < 5000, kind);
+    assert.ok(performance.now() - start < budget(5000), kind);
   }
 });

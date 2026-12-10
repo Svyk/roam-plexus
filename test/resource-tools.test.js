@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -240,9 +241,9 @@ test("miniShapes fits inside its box and caps big scenes", () => {
 test("a 5,000 element scene maps to frames, images and previews well under 50 ms", () => {
   const els = [];
   for (let i = 0; i < 5000; i++) els.push(i % 100 === 0 ? el(`f${i}`, "frame", i, 0, 100, 100) : el(`e${i}`, i % 7 === 0 ? "image" : "rectangle", i, i, 10, 10, { frameId: i % 3 ? "f0" : null, fileId: "x" }));
-  assert.ok(best(() => frameItems(els)) < 50);
-  assert.ok(best(() => imageItems(els, {})) < 50);
-  assert.ok(best(() => miniShapes(els)) < 50);
+  assert.ok(best(() => frameItems(els)) < budget(50));
+  assert.ok(best(() => imageItems(els, {})) < budget(50));
+  assert.ok(best(() => miniShapes(els)) < budget(50));
 });
 
 test("placeInRow puts groups side by side, centred, without touching the input", () => {

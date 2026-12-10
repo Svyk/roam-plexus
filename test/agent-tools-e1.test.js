@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { createAgentTools } from "../src/agent-tools.js";
@@ -108,7 +109,7 @@ test("idsInArea and fitScale take 5,000 elements in well under 50 ms", () => {
     best = Math.min(best, performance.now() - t0);
     assert.ok(hit.length > 0 && fit.ok);
   }
-  assert.ok(best < 50, `best of 3 was ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(50), `best of 3 was ${best.toFixed(1)} ms`);
 });
 
 // ---- connect ----

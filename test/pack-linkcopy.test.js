@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -479,9 +480,9 @@ test("the listeners do almost nothing for ordinary events, on a 5,000 element sc
     }
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `200 plain clicks took ${best}ms`);
+  assert.ok(best < budget(50), `200 plain clicks took ${best}ms`);
   const t0 = performance.now();
   t.fire("pointerdown", click(t));
   t.fire("pointerup", click(t));
-  assert.ok(performance.now() - t0 < 50);
+  assert.ok(performance.now() - t0 < budget(50));
 });

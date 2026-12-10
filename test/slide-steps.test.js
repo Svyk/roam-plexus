@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -366,10 +367,10 @@ test("a 5,000 element scene stays fast", () => {
     for (let i = 0; i < 3; i++) { const t = performance.now(); fn(); min = Math.min(min, performance.now() - t); }
     return min;
   };
-  assert.ok(best(() => sorterRows(els)) < 50);
+  assert.ok(best(() => sorterRows(els)) < budget(50));
   const wanted = Array.from({ length: 40 }, (_, i) => ({ frameId: `f${i}`, build: 0 }));
-  assert.ok(best(() => slideExtras(els, wanted)) < 50);
-  assert.ok(best(() => stepPatches(els, els.slice(40, 400).map((e) => e.id))) < 50);
+  assert.ok(best(() => slideExtras(els, wanted)) < budget(50));
+  assert.ok(best(() => stepPatches(els, els.slice(40, 400).map((e) => e.id))) < budget(50));
 });
 
 test("absPoints of a new path stay finite", () => {

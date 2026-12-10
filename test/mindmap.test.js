@@ -1,4 +1,5 @@
 import test from "node:test";
+import { budget } from "./helpers-bench.js";
 import assert from "node:assert/strict";
 import {
   plainText, hasMarkup, wrapLines, nodeSize, layoutTree, nearestInDirection, treeFromPull, countHidden,
@@ -197,7 +198,7 @@ test("layout bench: 200 nodes", () => {
     for (let i = 0; i < 5; i++) layoutTree({ tree, sizes, layout });
     const ms = (performance.now() - t0) / 5;
     console.log(`[bench] layoutTree ${layout} 201 nodes: ${ms.toFixed(3)} ms`);
-    assert.ok(ms < 50);
+    assert.ok(ms < budget(50));
   }
 });
 

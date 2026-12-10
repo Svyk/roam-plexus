@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { clampWidth, parseOverrides, serializeOverrides, showPatch, withOverride } from "../src/model/refdisplay.js";
@@ -137,7 +138,7 @@ test("viewRegion and frameChoices stay fast on 5000 elements", () => {
     frameChoices(els);
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `took ${best}ms`);
+  assert.ok(best < budget(50), `took ${best}ms`);
 });
 
 // latest drawings and export source

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { budget } from "./helpers-bench.js";
 import assert from "node:assert/strict";
 import { anyOverlap, layoutTree } from "../src/model/mindmap.js";
 import { setBoxed } from "../src/model/mm-edit.js";
@@ -86,7 +87,7 @@ test("layout speed: 2,000 nodes in every growth mode, best of three under 50 ms"
       best = Math.min(best, performance.now() - t0);
     }
     console.log(`[bench] layoutTree ${layout} 2000 nodes: ${best.toFixed(2)} ms`);
-    assert.ok(best < 50, `${layout} ${best}`);
+    assert.ok(best < budget(50), `${layout} ${best}`);
   }
 });
 

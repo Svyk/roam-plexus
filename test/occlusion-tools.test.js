@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -196,5 +197,5 @@ test("60 masks over a 5,000 element scene plan and draw well under 50 ms", () =>
     for (const m of plan.masks) { questionMasks(plan.masks, m.id, "all"); answerMasks(plan.masks, m.id, "all"); }
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `took ${best}`);
+  assert.ok(best < budget(50), `took ${best}`);
 });

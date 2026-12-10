@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -261,5 +262,5 @@ test("a 5,000 element scene plans and finishes in well under 50 ms", () => {
     invertDarkPlan(scene, true);
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });

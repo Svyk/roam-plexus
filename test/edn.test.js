@@ -1,4 +1,5 @@
 import test from "node:test";
+import { budget } from "./helpers-bench.js";
 import assert from "node:assert/strict";
 import { parseEdn, readEdn } from "../src/model/edn.js";
 
@@ -185,5 +186,5 @@ test("large map parses quickly", () => {
   const ms = performance.now() - t0;
   console.log(`[edn] ${text.length} bytes parsed in ${ms.toFixed(1)} ms`);
   assert.equal(v.elements.length, n);
-  assert.ok(ms < 200, `too slow: ${ms}`);
+  assert.ok(ms < budget(200), `too slow: ${ms}`);
 });

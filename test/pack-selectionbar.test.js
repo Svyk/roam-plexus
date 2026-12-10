@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import * as pack from "../src/packs/selectionbar.js";
@@ -299,7 +300,7 @@ test("the change listener does constant work: 1,000 events on the same selection
     for (let i = 0; i < 1000; i += 1) w.change();
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 20, `took ${best} ms`);
+  assert.ok(best < budget(20), `took ${best} ms`);
   assert.equal(scans, scansBefore);
   assert.equal(w.timers.length, 1);
 });

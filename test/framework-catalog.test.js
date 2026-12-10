@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { FRAMEWORKS, GROUPS, findFramework, frameworksByGroup } from "../src/model/framework-catalog.js";
@@ -59,5 +60,5 @@ test("the whole catalog builds in well under 200 ms", () => {
     for (const f of FRAMEWORKS) buildFramework(f, { measure, newId });
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 200, `built in ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(200), `built in ${best.toFixed(1)} ms`);
 });

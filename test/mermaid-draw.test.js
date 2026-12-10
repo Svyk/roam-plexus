@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { clipToBox, drawMermaid, frameElements, layered, sceneToMindmap } from "../src/model/mermaid-draw.js";
@@ -411,7 +412,7 @@ test("speed: a 200-task gantt builds in under 50 ms", () => {
   let n = 0;
   const ms = best(() => { n = draw(src).elements.length; });
   assert.ok(n > 400 && n < 2000, `elements ${n}`);
-  assert.ok(ms < 50, `gantt took ${ms.toFixed(1)} ms`);
+  assert.ok(ms < budget(50), `gantt took ${ms.toFixed(1)} ms`);
 });
 
 test("speed: a 60-entity ER diagram builds in under 50 ms", () => {
@@ -423,15 +424,15 @@ test("speed: a 60-entity ER diagram builds in under 50 ms", () => {
   let n = 0;
   const ms = best(() => { n = draw(src).elements.length; });
   assert.ok(n > 300 && n < 2000, `elements ${n}`);
-  assert.ok(ms < 50, `ER took ${ms.toFixed(1)} ms`);
+  assert.ok(ms < budget(50), `ER took ${ms.toFixed(1)} ms`);
   assert.ok(finite(draw(src).elements));
 });
 
 test("speed: a 150-state diagram and a 300-node mind map stay quick", () => {
   const st = ["stateDiagram-v2"];
   for (let i = 0; i < 150; i++) st.push(` S${i} --> S${(i * 7 + 1) % 150}`);
-  assert.ok(best(() => draw(st.join("\n"))) < 150);
+  assert.ok(best(() => draw(st.join("\n"))) < budget(150));
   const mm = ["mindmap", " root"];
   for (let i = 0; i < 300; i++) mm.push(`  ${i % 5 ? "   " : ""}node ${i}`);
-  assert.ok(best(() => draw(mm.join("\n"))) < 50);
+  assert.ok(best(() => draw(mm.join("\n"))) < budget(50));
 });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { applies, prepare, publicWhen, sections, selectionSummary, whyNot } from "../src/model/command-rank.js";
@@ -117,5 +118,5 @@ test("sections with 400 rows, 25 of them with match, and 200 selected elements r
     sections(prep, { sel });
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 5, `best of 5 was ${best.toFixed(2)} ms`);
+  assert.ok(best < budget(5), `best of 5 was ${best.toFixed(2)} ms`);
 });

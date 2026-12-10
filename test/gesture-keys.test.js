@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -173,7 +174,7 @@ test("planWrap: a 5,000 element scene plans well under 50 ms", () => {
   const scene = Array.from({ length: 5000 }, (_, i) => rect(`r${i}`, (i % 100) * 30, Math.floor(i / 100) * 30, 20, 20));
   const sel = scene.slice(0, 50);
   const ms = best(() => planWrap(sel, scene, { newId }));
-  assert.ok(ms < 50, `took ${ms} ms`);
+  assert.ok(ms < budget(50), `took ${ms} ms`);
 });
 
 test("toggleAutoResize: auto texts become fixed at their width, fixed texts go back to auto", () => {

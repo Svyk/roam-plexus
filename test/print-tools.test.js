@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import {
@@ -251,7 +252,7 @@ test("500 frames plan in under 50 ms", () => {
       best = Math.min(best, performance.now() - t);
       assert.equal(plan.ok, true);
     }
-    assert.ok(best < 50, `took ${best} ms`);
+    assert.ok(best < budget(50), `took ${best} ms`);
   }
 });
 

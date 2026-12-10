@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { contrast } from "../src/model/color-tools.js";
@@ -115,7 +116,7 @@ test("a 5,000 element apply finishes under 50 ms (best of 3)", () => {
     best = Math.min(best, performance.now() - t);
     assert.ok(p.size > 4000);
   }
-  assert.ok(best < 50, `took ${best}`);
+  assert.ok(best < budget(50), `took ${best}`);
 });
 
 test("captureColours lists colours in order of use, capped, without images or transparent", () => {

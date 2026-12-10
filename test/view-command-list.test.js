@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { filterCommands, openCommandList } from "../src/view/command-list.js";
@@ -720,13 +721,13 @@ test("timing: search over 600 prepared rows is under 3 ms, a keystroke re-render
   const cmds = Array.from({ length: 600 }, (_, i) => ({ id: `c${i}`, label: `Command number ${i} for drawing`, group: `G${i % 12}`, keywords: ["alpha", "beta"], when: i % 3 ? { min: 1 } : "any", run() {} }));
   const prepared = prepare(cmds);
   const best = (fn) => { let b = Infinity; for (let i = 0; i < 5; i++) { const t = performance.now(); fn(); b = Math.min(b, performance.now() - t); } return b; };
-  assert.ok(best(() => search(prepared, "draw num", { sel: SEL(1, { text: 1 }), recentIds: ["c5"] })) < 3);
+  assert.ok(best(() => search(prepared, "draw num", { sel: SEL(1, { text: 1 }), recentIds: ["c5"] })) < budget(3));
   const s = setup();
   const t0 = performance.now();
   s.open({ commands: cmds, selection: SEL(1, { text: 1 }) });
   assert.ok(s.rowNodes().length <= 60);
-  assert.ok(performance.now() - t0 < 50);
+  assert.ok(performance.now() - t0 < budget(50));
   const queries = ["c", "co", "com", "comm", "comma"];
   let i = 0;
-  assert.ok(best(() => s.type(queries[i++ % queries.length])) < 8);
+  assert.ok(best(() => s.type(queries[i++ % queries.length])) < budget(8));
 });

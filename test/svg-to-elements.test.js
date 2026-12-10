@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { decodeEntities } from "../src/model/svg-parse.js";
@@ -204,7 +205,7 @@ test("nested <use> expansion is capped and reports an error quickly", () => {
   const t0 = Date.now();
   const r = svgToElements(svg(`<defs>${defs}</defs><use href="#g7"/>`), { newId });
   assert.ok(r.error && /too detailed/.test(r.error), JSON.stringify(r.error));
-  assert.ok(Date.now() - t0 < 1000);
+  assert.ok(Date.now() - t0 < budget(1000));
 });
 
 test("named colours and entities ignore prototype names", () => {
@@ -228,7 +229,7 @@ test("shapes with non-finite geometry are dropped", () => {
   for (const body of cases) {
     const t0 = Date.now();
     const r = svgToElements(svg(body), { newId });
-    assert.ok(Date.now() - t0 < 1000);
+    assert.ok(Date.now() - t0 < budget(1000));
     if (r.error) continue;
     finite(r.elements);
   }

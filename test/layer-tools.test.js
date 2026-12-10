@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -497,17 +498,17 @@ test("5,000 elements: tree under 30 ms, flatten under 10 ms, outputs finite and 
   const snapshot = JSON.stringify(els.slice(0, 50));
   let tree;
   const tBuild = best(() => { tree = buildTree(els); });
-  assert.ok(tBuild < 30, `build ${tBuild.toFixed(1)} ms`);
+  assert.ok(tBuild < budget(30), `build ${tBuild.toFixed(1)} ms`);
   assert.equal(tree.byKey.has("e:e1"), true);
   let rows;
   const tFlat = best(() => { rows = flatten(tree, new Set(), ""); });
-  assert.ok(tFlat < 10, `flatten ${tFlat.toFixed(1)} ms`);
+  assert.ok(tFlat < budget(10), `flatten ${tFlat.toFixed(1)} ms`);
   assert.ok(rows.length > 4000);
   const tFilter = best(() => flatten(tree, new Set(), "ellipse"));
-  assert.ok(tFilter < 30, `filter ${tFilter.toFixed(1)} ms`);
+  assert.ok(tFilter < budget(30), `filter ${tFilter.toFixed(1)} ms`);
   const tSig = best(() => sceneSignature(els));
-  assert.ok(tSig < 10, `signature ${tSig.toFixed(1)} ms`);
+  assert.ok(tSig < budget(10), `signature ${tSig.toFixed(1)} ms`);
   const tPlan = best(() => planMove(els, tree, ["e:e1"], "e:e4000", "before"));
-  assert.ok(tPlan < 50, `plan ${tPlan.toFixed(1)} ms`);
+  assert.ok(tPlan < budget(50), `plan ${tPlan.toFixed(1)} ms`);
   assert.equal(JSON.stringify(els.slice(0, 50)), snapshot);
 });

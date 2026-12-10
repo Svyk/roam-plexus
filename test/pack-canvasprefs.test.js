@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { createEditorEvents, createPackEnv } from "../src/packs/env.js";
@@ -162,7 +163,7 @@ test("SET-19 double-click on a 5,000 element scene stays well under 50 ms", () =
     fire(s, "dblclick", ev("dblclick", canvas, { clientX: 5, clientY: 5000 }));
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `best of 3 was ${best.toFixed(1)} ms`);
+  assert.ok(best < budget(50), `best of 3 was ${best.toFixed(1)} ms`);
 });
 
 test("SET-20 canvas menu: default keeps it; off stops it on the canvas only, and not without an editor", () => {

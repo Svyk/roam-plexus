@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -260,7 +261,7 @@ test("5,000 point strokes are recognised in under 10 ms", () => {
       best = Math.min(best, performance.now() - t0);
     }
     assert.equal(found.kind, kind);
-    assert.ok(best < 10, `${kind} took ${best.toFixed(2)} ms`);
+    assert.ok(best < budget(10), `${kind} took ${best.toFixed(2)} ms`);
   }
 });
 
@@ -508,7 +509,7 @@ test("planFill on a 5,000 element scene's worth of shapes stays fast for one sel
     planFill(els, { newId });
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });
 
 // ---- handwriting ----------------------------------------------------------------------------------------------------
@@ -566,7 +567,7 @@ test("tidyHandwriting does not mutate its input and is fast for a page of writin
   }
   assert.equal(JSON.stringify(strokes.slice(0, 50)), copy);
   assert.equal(out.lines, 40);
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });
 
 test("dropTouch: only within two seconds after a pen", () => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { boundTextFor, cloneElements, makeId, reorderElements } from "../src/model/clone-tools.js";
@@ -141,7 +142,7 @@ test("reorderElements on 5,000 elements stays fast", () => {
     reorderElements(all, ["e10", "e2000", "e4000"], "front");
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });
 
 const measure = (s, fs) => s.length * fs * 0.5;

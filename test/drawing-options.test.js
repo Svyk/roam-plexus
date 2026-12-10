@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import {
@@ -325,5 +326,5 @@ test("reading and planning over 5,000 sibling blocks stays fast", () => {
     planMany({ children: kids, metaChildren: kids, metaUid: "m" }, { padding: 12, mode: "view", scale: null });
     return performance.now() - start;
   }));
-  assert.ok(best < 50, `took ${best}ms`);
+  assert.ok(best < budget(50), `took ${best}ms`);
 });

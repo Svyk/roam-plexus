@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { blobPoints, bounds, commonGroup, inArea, inFrame, intersectLine, largest, maxGroups, sameGroup } from "../src/model/geometry-api.js";
@@ -86,7 +87,7 @@ test("inArea on 5,000 elements stays fast", () => {
     inArea(list, { x: 100, y: 100, width: 400, height: 400 });
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `took ${best} ms`);
+  assert.ok(best < budget(50), `took ${best} ms`);
 });
 
 test("intersectLine crosses a rectangle twice, nearest first", () => {

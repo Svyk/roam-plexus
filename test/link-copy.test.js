@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -180,5 +181,5 @@ test("a 5,000 element scene is handled quickly", () => {
     regionLink("area", { drawingUid: D, elements: els, selection: els });
     best = Math.min(best, performance.now() - t0);
   }
-  assert.ok(best < 50, `took ${best}ms`);
+  assert.ok(best < budget(50), `took ${best}ms`);
 });

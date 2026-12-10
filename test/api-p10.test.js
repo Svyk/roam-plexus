@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { API_VERSION, createPublicApi, createSceneRegistry } from "../src/api.js";
@@ -571,7 +572,7 @@ test("a tracked scene watch costs little on a 5,000 element scene", () => {
   const got = [];
   api.on("scene", (d) => got.push(d), { track: ["e1", "e2", "e4999"], keys: ["zoom"] });
   const ms = best(() => app.updateScene({ appState: { scrollX: Math.random() } }));
-  assert.ok(ms < 50, `${ms} ms`);
+  assert.ok(ms < budget(50), `${ms} ms`);
   assert.equal(got.length, 0);
   const next = elements.map((e, i) => (i === 4999 ? { ...e, version: 2 } : e));
   app.updateScene({ elements: next });
@@ -716,11 +717,11 @@ test("group and ungroup, selected and inView stay fast on 5,000 elements", () =>
   const { app, scene } = fixture({ elements });
   const s = scene();
   app.state.selectedElementIds = Object.fromEntries(elements.slice(0, 2000).map((e) => [e.id, true]));
-  assert.ok(best(() => s.selected()) < 50);
-  assert.ok(best(() => s.inView()) < 50);
+  assert.ok(best(() => s.selected()) < budget(50));
+  assert.ok(best(() => s.inView()) < budget(50));
   let gid;
-  assert.ok(best(() => { gid = s.group(elements.slice(0, 1000).map((e) => e.id)); }) < 50);
-  assert.ok(best(() => s.ungroup(["e0"])) < 50);
+  assert.ok(best(() => { gid = s.group(elements.slice(0, 1000).map((e) => e.id)); }) < budget(50));
+  assert.ok(best(() => s.ungroup(["e0"])) < budget(50));
   assert.ok(gid);
 });
 
@@ -734,7 +735,7 @@ test("export with a rect on 5,000 elements stays fast", async () => {
     await s.exportSvg(undefined, { rect: { x: 0, y: 0, width: 400, height: 400 } });
     min = Math.min(min, performance.now() - t);
   }
-  assert.ok(min < 50, `${min} ms`);
+  assert.ok(min < budget(50), `${min} ms`);
 });
 
 test("no editor open: scene(uid) is null and the top-level helpers still work", async () => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
@@ -289,5 +290,5 @@ test("500 frames: the page count for the dialog is planned quickly", async () =>
   const start = performance.now();
   const out = await t.cmd("handouts").run({});
   assert.equal(out.total, 84);
-  assert.ok(performance.now() - start < 500);
+  assert.ok(performance.now() - start < budget(500));
 });

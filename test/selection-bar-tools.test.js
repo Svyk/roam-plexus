@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
@@ -155,7 +156,7 @@ test("the selection signature of 200 selected ids is fast when the same object c
     for (let i = 0; i < 1000; i += 1) stateKey({ activeTool: { type: "selection" } }, sig(ids));
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 20, `took ${best} ms`);
+  assert.ok(best < budget(20), `took ${best} ms`);
 });
 
 const SEL = { minX: 100, minY: 300, maxX: 150, maxY: 340 };

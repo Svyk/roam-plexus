@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
 import {
@@ -183,5 +184,5 @@ test("cloneSelection of 5,000 elements stays fast", () => {
     cloneSelection(withInnerArrows(big, big), {});
     best = Math.min(best, performance.now() - t);
   }
-  assert.ok(best < 50, `took ${best}ms`);
+  assert.ok(best < budget(50), `took ${best}ms`);
 });
