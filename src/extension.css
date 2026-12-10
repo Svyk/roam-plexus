@@ -2053,6 +2053,25 @@ textarea.plexus-portal.plexus-outline-prompt {
   cursor: default;
 }
 
+:root.bp3-dark .plexus-crumb,
+body.bt-theme-dark .plexus-crumb {
+  color: #f6f7f9;
+  background: rgba(37, 42, 49, 0.92);
+}
+
+:root.bp3-dark .plexus-crumb-sep,
+:root.bp3-dark .plexus-crumb.plexus-crumb-current,
+body.bt-theme-dark .plexus-crumb-sep,
+body.bt-theme-dark .plexus-crumb.plexus-crumb-current {
+  color: #abb3bf;
+}
+
+/* Roam's dark sheet paints every button's text in the page background colour, which hides the zoom percentage. */
+:root.bp3-dark .excalidraw .reset-zoom-button,
+body.bt-theme-dark .excalidraw .reset-zoom-button {
+  color: var(--text-primary-color);
+}
+
 .plexus-tray,
 .plexus-thread {
   left: 50%;
