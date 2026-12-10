@@ -212,7 +212,8 @@ export const clearFontCache = () => fontCache.clear();
 
 // Waits until the box holds KaTeX output (or an error), at most `ms`. Watches the box only.
 function waitForKatex(box, win, ms) {
-  const found = () => box.querySelector?.(".katex-error") ?? box.querySelector?.(".katex") ?? null;
+  // Roam shows a TeX error as a red span titled "Katex Error: ..." (no .katex-error class).
+  const found = () => box.querySelector?.('.katex-error, [title^="Katex Error"]') ?? box.querySelector?.(".katex") ?? null;
   const now = found();
   if (now) return Promise.resolve(now);
   return new Promise((resolve) => {
@@ -263,8 +264,8 @@ export function createRoamTex({ doc, api = null, fetchFn = null, waitMs = KATEX_
       await components.renderString({ el: box, string: `$$${pre}${display ? "\\displaystyle " : ""}${source}$$` });
       const got = await waitForKatex(box, w, waitMs);
       if (!got) throw coded("RENDER_FAILED", "Roam did not draw the formula");
-      const err = got.classList?.contains?.("katex-error") ? got : box.querySelector?.(".katex-error");
-      if (err) throw coded("TEX_ERROR", String(err.getAttribute?.("title") || err.textContent || "Could not read that formula").replace(/^ParseError:\s*/, ""));
+      const err = got.classList?.contains?.("katex") ? null : got;
+      if (err) throw coded("TEX_ERROR", String(err.getAttribute?.("title") || err.textContent || "Could not read that formula").replace(/^(?:(?:Katex Error|KaTeX parse error|ParseError):\s*)+/i, "").replace(/ at (position \d+|end of input):[\s\S]*$/, (m, where) => (where === "end of input" ? " at the end" : "")));
       const html = got.querySelector?.(".katex-html") ?? got;
       const mapColor = colorMapper({ color: base, theme, ink });
       // Load every face the spans use before measuring, so the layout is final.

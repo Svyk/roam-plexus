@@ -39,10 +39,16 @@ class El {
     this.parentElement = null;
     this.removed = true;
   }
+  matches(sel) {
+    return sel.split(",").map((x) => x.trim()).some((one) => {
+      if (one.startsWith(".")) return this.className.split(" ").includes(one.slice(1));
+      const m = /^\[(\w+)\^="([^"]*)"\]$/.exec(one);
+      return !!m && String(this.attrs[m[1]] ?? "").startsWith(m[2]);
+    });
+  }
   querySelector(sel) {
-    const cls = sel.startsWith(".") ? sel.slice(1) : null;
     for (const c of this.children) {
-      if (cls && c.className.split(" ").includes(cls)) return c;
+      if (c.matches(sel)) return c;
       const deep = c.querySelector(sel);
       if (deep) return deep;
     }
@@ -81,7 +87,8 @@ function fakeWorld({ katex = "ok", log = { strings: [], unmounted: 0, fonts: [],
           log.strings.push(string);
           log.boxesAtRender.push(doc.body.children.filter((c) => c.className === "plexus-tex-measure").length);
           if (katex === "none") return;
-          if (katex === "error") { const e = el("span", "katex-error", { left: 0, top: 0, width: 10, height: 10 }, {}, box); e.attrs.title = "ParseError: KaTeX parse error: Expected '}'"; return; }
+          if (katex === "error") { const e = el("span", "", { left: 0, top: 0, width: 10, height: 10 }, {}, box); e.attrs.title = "Katex Error: KaTeX parse error: Expected '}'"; return; }
+          if (katex === "error-class") { const e = el("span", "katex-error", { left: 0, top: 0, width: 10, height: 10 }, {}, box); e.attrs.title = "ParseError: KaTeX parse error: Expected '}'"; return; }
           const k = el("span", "katex", { left: 100, top: 50, width: 60, height: 40 }, {}, box);
           el("span", "katex-mathml", { left: 0, top: 0, width: 1, height: 1 }, {}, k).appendChild(textNode("x", { left: 0, top: 0, width: 1, height: 1 }, 1));
           const html = el("span", "katex-html", { left: 100, top: 50, width: 60, height: 40 }, {}, k);
@@ -153,10 +160,12 @@ test("tex2svg: dark theme puts every colour through the canvas filter; ink sets 
 
 test("tex2svg: a KaTeX error is TEX_ERROR with KaTeX's message, and the box is still removed", async () => {
   const w = fakeWorld({ katex: "error" });
-  await assert.rejects(w.tex.tex2svg("\\frac{a"), (e) => e.code === "TEX_ERROR" && e.message === "KaTeX parse error: Expected '}'");
+  await assert.rejects(w.tex.tex2svg("\\frac{a"), (e) => e.code === "TEX_ERROR" && e.message === "Expected '}'");
   assert.equal(w.log.unmounted, 1);
   assert.equal(w.doc.body.children.length, 0);
   await assert.rejects(w.tex.tex2svg("a $$ b"), (e) => e.code === "TEX_ERROR");
+  const k = fakeWorld({ katex: "error-class" });
+  await assert.rejects(k.tex.tex2svg("\\frac{a"), (e) => e.code === "TEX_ERROR" && e.message === "Expected '}'");
 });
 
 test("tex2svg: nothing drawn within the wait is RENDER_FAILED; a font that cannot load too", async () => {
