@@ -75,6 +75,7 @@ export const SETTING_IDS = Object.freeze({
   linkBrackets: "link-brackets",
   libraryTarget: "library-target",
   mdImageDefaults: "md-image-defaults",
+  embedHoverBar: "embed-hover-bar",
 });
 
 const DEFAULTS = Object.freeze({
@@ -152,6 +153,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
   [SETTING_IDS.mdImageDefaults]: "{}",
+  [SETTING_IDS.embedHoverBar]: true,
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -190,6 +192,7 @@ export const HOTKEYS = Object.freeze([
   Object.freeze({ id: "embed", spec: "alt-shift-e", label: "Embed page or block" }),
   Object.freeze({ id: "note", spec: "alt-shift-n", label: "New note card" }),
   Object.freeze({ id: "dock", spec: "alt-shift-o", label: "Outline dock" }),
+  Object.freeze({ id: "capture", spec: "alt-shift-c", label: "Capture note" }),
 ]);
 
 // Excalidraw's own kbd wording: "Shift+Alt+R", and "Shift+Option+R" on macOS.
@@ -273,6 +276,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
       { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
+      { id: SETTING_IDS.embedHoverBar, name: "Hover bar on drawing embeds", description: "A small bar of actions (Show, Lens, Quick look, Open) over a drawing or region embed on hover. Alt+scroll still opens the lens.", action: { type: "switch" } },
       { id: SETTING_IDS.thumbRename, name: "Renaming a thumbnail frame", description: "always: the thumbnail follows the new name. ask: prompt first. never: keep the old thumbnail.", action: { type: "select", items: ["always", "ask", "never"] } },
       { id: SETTING_IDS.laserLength, name: "Laser trail length", description: "How long the presenter laser trail is.", action: { type: "select", items: ["short", "medium", "long"] } },
       { id: SETTING_IDS.openMode, name: "Open drawings in", description: "edit: normal. view: read-only. zen: no toolbar.", action: { type: "select", items: ["edit", "view", "zen"] } },
@@ -438,6 +442,7 @@ export function readSettings(extensionAPI) {
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
+    embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
   };
 }
 

@@ -34,6 +34,7 @@ import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { exportWithOptions } from "./packs/options.js";
 import { packCommands, packSetups } from "./packs/registry.js";
+import { PALETTE_LABEL } from "./model/browse-anywhere.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
 import { removeOldVersions } from "./host/version-prune.js";
 import { nestedDrawingUids } from "./host/nested.js";
@@ -130,11 +131,13 @@ function isPaletteChord(event) {
   return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
 }
 
-function isMindMapChord(event) {
+function isAltShiftChord(event, code) {
   if (!event || event.isComposing || event.repeat) return false;
   if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return false;
-  return event.code === "KeyM";
+  return event.code === code;
 }
+
+const isMindMapChord = (event) => isAltShiftChord(event, "KeyM");
 
 // Roam clears the scene before unmount. Sync while the minimize click still has the elements, then let that click close.
 export function holdMinimizeClose({ outer, sync, timeoutMs = 8000 } = {}) {
@@ -185,7 +188,9 @@ export function holdMinimizeClose({ outer, sync, timeoutMs = 8000 } = {}) {
 }
 
 // Roam's keydown walk costs about 0.055 ms per palette entry. Register for the open palette, then drop.
-export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap }) {
+// chords: [{ code, run(event) }] for more Alt+Shift keys that work while the palette entries are dropped; a run that
+// returns false lets the key through.
+export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap, chords = [] }) {
   if (!palette?.addCommand || !palette?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   const enable = () => {
@@ -220,6 +225,12 @@ export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap
       else if (isMindMapChord(event) && onMindMap?.(event) !== false) {
         event.preventDefault?.();
         event.stopImmediatePropagation?.();
+      } else {
+        const chord = chords.find((c) => isAltShiftChord(event, c.code));
+        if (chord && chord.run(event) !== false) {
+          event.preventDefault?.();
+          event.stopImmediatePropagation?.();
+        }
       }
     }, true);
     lifecycle.event(doc, "keyup", () => { if (paletteOn) setTimeout(releaseIfClosed, 0); }, true);
@@ -1764,7 +1775,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
-    // The palette holds two entries. They attach for Cmd/Ctrl+P and drop when it closes, so typing does not scan them.
+    // The palette holds four entries. They attach for Cmd/Ctrl+P and drop when it closes, so typing does not scan them.
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id) => hotkeyFor(id, { mac: isMac });
     const coreCommands = [
@@ -1951,25 +1962,46 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
       } catch (error) { console.warn("[plexus] command list failed", error); }
     };
+    // A pack command by its id, run as the command list would run it.
+    const runPackCommand = (id) => {
+      const row = commandList.find((c) => c.id === id);
+      if (!row) return unavailable(id);
+      const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
+      return Promise.resolve(row.run({ focusedUid })).catch((error) => console.warn("[plexus]", id, "failed", error));
+    };
+    // Typing in a drawing's text or a Plexus panel keeps the key.
+    const typingInDrawing = (event) => {
+      const app = mountedApp?.();
+      const target = event?.target;
+      const tag = String(target?.tagName ?? "").toLowerCase();
+      const typing = tag === "textarea" || tag === "input" || target?.isContentEditable === true;
+      return !!(app && (app.state?.editingTextElement || (typing && target.closest?.(".excalidraw-outer-container, .plexus-portal"))));
+    };
     attachLazyPalette({
       doc,
       palette: extensionAPI.ui.commandPalette,
       lifecycle,
       onMindMap: (event) => {
-        const app = mountedApp?.();
-        const target = event?.target;
-        const tag = String(target?.tagName ?? "").toLowerCase();
-        const typing = tag === "textarea" || tag === "input" || target?.isContentEditable === true;
-        if (app && (app.state?.editingTextElement || (typing && target.closest?.(".excalidraw-outer-container, .plexus-portal")))) return false;
+        if (typingInDrawing(event)) return false;
         runHotkey("mindmap");
         return true;
       },
+      chords: [{
+        code: "KeyC",
+        run: (event) => {
+          if (typingInDrawing(event)) return false;
+          void runPackCommand("pack.capture.capture");
+          return true;
+        },
+      }],
       commands: [
         {
           label: "Plexus: Commands\u2026",
           callback: openCommandList,
         },
         { label: "Plexus: Mind map", callback: () => runHotkey("mindmap"), "default-hotkey": specOf("mindmap") },
+        { label: "Plexus: Capture note\u2026", callback: () => { void runPackCommand("pack.capture.capture"); }, "default-hotkey": specOf("capture") },
+        { label: PALETTE_LABEL, callback: () => { void runPackCommand("pack.browser.drawings"); } },
       ],
     });
     try {

@@ -178,7 +178,7 @@ test("P11 settings: defaults and clamps", () => {
 test("P11 settings ids exist and HOTKEYS is unchanged", async () => {
   const { SETTING_IDS: ids, HOTKEYS, initializeSettings } = await import("../src/settings.js");
   assert.deepEqual([ids.printSize, ids.printMargin, ids.laserColor, ids.laserDecay], ["print-size", "print-margin", "laser-color", "laser-decay"]);
-  assert.deepEqual(HOTKEYS.map((h) => h.id), ["region", "image", "present", "mindmap", "embed", "note", "dock"]);
+  assert.deepEqual(HOTKEYS.map((h) => h.id), ["region", "image", "present", "mindmap", "embed", "note", "dock", "capture"]);
   const api = fakeApi();
   await initializeSettings(api);
   assert.equal(api.store["laser-color"], "#e03131");
@@ -265,4 +265,14 @@ test("previewModifier id, default off, stored true and \"false\", and the panel 
   const panel = createSettingsPanel().settings;
   assert.equal(panel.at(-3).id, "preview-modifier");
   assert.equal(panel.at(-2).id, "minimap");
+});
+
+test("embedHoverBar: on by default and in the panel; only false or \"false\" turns it off", () => {
+  assert.equal(readSettings(fakeApi()).embedHoverBar, true);
+  assert.equal(readSettings(fakeApi({ [SETTING_IDS.embedHoverBar]: false })).embedHoverBar, false);
+  assert.equal(readSettings(fakeApi({ [SETTING_IDS.embedHoverBar]: "false" })).embedHoverBar, false);
+  assert.equal(readSettings(fakeApi({ [SETTING_IDS.embedHoverBar]: true })).embedHoverBar, true);
+  const rows = createSettingsPanel({}).settings.filter((r) => r.id === "embed-hover-bar");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].action.type, "switch");
 });

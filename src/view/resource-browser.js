@@ -215,7 +215,8 @@ export function createResourceTab(spec, deps) {
     }
     let into = null;
     if (canDrill(item)) {
-      into = mk("button", "plexus-rb-act plexus-rb-drill", "›");
+      into = mk("button", "plexus-rb-act plexus-rb-drill");
+      into.innerHTML = uiIconSvg("chevron-right", { size: 14 });
       into.type = "button";
       into.title = spec.drill.label ?? "Open";
       into.setAttribute?.("aria-label", `${spec.drill.label ?? "Open"}: ${item.name}`);

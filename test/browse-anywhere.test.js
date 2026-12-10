@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  ANYWHERE_TABS, PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY, drillItems, frameRefText, imageMarkdown, isBrowseChord, isPaletteChord,
+  ANYWHERE_TABS, PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY, drillItems, frameRefText, imageMarkdown, isBrowseChord,
   joinNote, mainPlacement, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
 } from "../src/model/browse-anywhere.js";
 import { baseElement } from "../src/model/embeds.js";
@@ -148,8 +148,4 @@ test("the chords: Alt+Shift+B by its physical key, and the palette's Cmd/Ctrl+P"
   assert.equal(isBrowseChord({ code: "KeyB", altKey: true, shiftKey: true, metaKey: true }), false);
   assert.equal(isBrowseChord({ code: "KeyB", altKey: true }), false);
   assert.equal(isBrowseChord(null), false);
-  assert.equal(isPaletteChord({ key: "p", metaKey: true }), true);
-  assert.equal(isPaletteChord({ key: "P", ctrlKey: true }), true);
-  assert.equal(isPaletteChord({ key: "p", metaKey: true, shiftKey: true }), false);
-  assert.equal(isPaletteChord({ key: "p" }), false);
 });

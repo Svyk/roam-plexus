@@ -154,9 +154,3 @@ export function mainPlacement(rect, viewport = {}) {
 export function isBrowseChord(e) {
   return !!e && e.code === BROWSE_CHORD.code && !!e.altKey && !!e.shiftKey && !e.ctrlKey && !e.metaKey;
 }
-
-export function isPaletteChord(e) {
-  const key = e?.key;
-  if (typeof key !== "string" || key.toLowerCase() !== "p") return false;
-  return !!(e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
-}

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import extension, { attachLazyPalette } from "../src/extension.js";
 import { createLifecycle } from "../src/lifecycle.js";
+import { hotkeyFor } from "../src/settings.js";
 import { cardsFromChildren, cardsFromQuery } from "../src/query-cards.js";
 import { relationPlan } from "../src/relations.js";
 import { lockName } from "../src/host/locks.js";
@@ -42,10 +43,10 @@ test("extension exports the Roam lifecycle contract and survives repeated unload
   await extension.onunload();
   await extension.onunload();
 
-  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 2);
-  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 2);
+  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 4);
+  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 4);
   assert.ok(api.calls.some(([name, label]) => name === "panel:create" && label === "Plexus"));
-  assert.deepEqual(api.calls.filter(([name]) => name === "command:add").map(([, label]) => label), ["Plexus: Commands\u2026", "Plexus: Mind map"]);
+  assert.deepEqual(api.calls.filter(([name]) => name === "command:add").map(([, label]) => label), ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings"]);
 });
 
 test("a second load disposes the previous runtime before registering again", async () => {
@@ -55,8 +56,8 @@ test("a second load disposes the previous runtime before registering again", asy
   await extension.onload({ extensionAPI: firstApi, extension: { version: "one" } });
   const cleanup = await extension.onload({ extensionAPI: secondApi, extension: { version: "two" } });
 
-  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 2);
-  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 2);
+  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 4);
+  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 4);
   await cleanup();
 });
 
@@ -183,7 +184,7 @@ test("load registers the block context menu command and RoamPlexus; unload remov
   }
 });
 
-test("the palette holds two commands and only Mind map carries a default hotkey; the slash command registers and unregisters", async () => {
+test("the palette holds four commands, Mind map and Capture note carry default hotkeys; the slash command registers and unregisters", async () => {
   const api = fakeExtensionApi();
   const added = new Map();
   const slash = [];
@@ -193,9 +194,11 @@ test("the palette holds two commands and only Mind map carries a default hotkey;
     removeCommand: async ({ label }) => { slash.push(["remove", label]); },
   };
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "t" } });
-  assert.deepEqual([...added.keys()], ["Plexus: Commands\u2026", "Plexus: Mind map"]);
+  assert.deepEqual([...added.keys()], ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings"]);
   assert.equal(added.get("Plexus: Mind map")["default-hotkey"], "alt-shift-m");
-  assert.equal([...added.values()].filter((c) => c["default-hotkey"]).length, 1);
+  assert.equal(added.get("Plexus: Capture note\u2026")["default-hotkey"], "alt-shift-c");
+  assert.equal([...added.values()].filter((c) => c["default-hotkey"]).length, 2);
+  assert.equal(hotkeyFor("capture"), "Shift+Alt+C");
   assert.deepEqual(slash, [["add", "Sketch here"]]);
   await cleanup();
   assert.deepEqual(slash, [["add", "Sketch here"], ["remove", "Sketch here"]]);
@@ -252,6 +255,40 @@ test("palette commands leave the scan list on the next turn and come back for Cm
   listeners.find((entry) => entry.type === "pointerup").fn();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(removed.length, 4);
+  await lifecycle.dispose();
+});
+
+test("extra Alt+Shift chords run while the palette entries are dropped; a run that returns false lets the key through", async () => {
+  const lifecycle = createLifecycle();
+  const listeners = [];
+  const doc = {
+    addEventListener(type, fn) { listeners.push({ type, fn }); },
+    removeEventListener() {},
+    querySelector: () => null,
+  };
+  const ran = [];
+  let allow = true;
+  attachLazyPalette({
+    doc,
+    palette: { addCommand() {}, removeCommand() {} },
+    lifecycle,
+    commands: [],
+    chords: [{ code: "KeyC", run: () => { ran.push("c"); return allow; } }],
+  });
+  const keydown = listeners.find((entry) => entry.type === "keydown").fn;
+  let prevented = 0;
+  const chord = (extra = {}) => ({ key: "ç", code: "KeyC", altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, preventDefault() { prevented += 1; }, stopImmediatePropagation() {}, ...extra });
+  keydown(chord());
+  assert.deepEqual(ran, ["c"]);
+  assert.equal(prevented, 1);
+  keydown(chord({ repeat: true }));
+  keydown(chord({ metaKey: true }));
+  keydown(chord({ code: "KeyX" }));
+  assert.deepEqual(ran, ["c"]);
+  allow = false;
+  keydown(chord());
+  assert.deepEqual(ran, ["c", "c"]);
+  assert.equal(prevented, 1);
   await lifecycle.dispose();
 });
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const FILES = ["linkmarks", "toolsdock", "selectionbar", "browser", "extras", "commandicons"];
+const FILES = ["linkmarks", "toolsdock", "selectionbar", "browser", "extras", "commandicons", "embedlens"];
 
 // Every `:root.bp3-dark X` selector has a `body.bt-theme-dark X` partner, like src/extension.css.
 test("pack CSS: each Blueprint dark selector has a Better Tasks dark twin", async () => {

@@ -6,8 +6,8 @@
 // The panel shell is src/view/side-panel.js (other features add tabs with registerPanelTab); the list is
 // src/view/resource-browser.js; the pure logic is src/model/resource-tools.js.
 import {
-  ANYWHERE_TABS, BROWSE_CHORD, MAIN_ANCHORS, PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY, drillItems, imageMarkdown, isBrowseChord,
-  isPaletteChord, joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
+  ANYWHERE_TABS, BROWSE_CHORD, MAIN_ANCHORS, REGION_ROWS_QUERY, USES_QUERY, drillItems, imageMarkdown, isBrowseChord,
+  joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
 } from "../model/browse-anywhere.js";
 import { makeEmbedAnchor } from "../model/embeds.js";
 import { parseUploadResult } from "../model/file-tools.js";
@@ -17,7 +17,7 @@ import { iconSvg } from "../model/icon-set.js";
 import { libraryPages, panelHooks } from "../host/library-pages.js";
 import { asOwn } from "../host/library-watch.js";
 import { instantiateItem } from "../model/library-tools.js";
-import { DEVICE, DEVICE_GROUP, DEVICE_LABEL, GRAPH_GROUP, SYNCED_NOTE, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
+import { DEVICE, DEVICE_GROUP, DEVICE_LABEL, DEVICE_NOTE, GRAPH_GROUP, SYNCED_NOTE, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
 import { uiIconSvg } from "../model/ui-icons.js";
 import { resourceInfo } from "../model/resource-info.js";
 import {
@@ -394,8 +394,6 @@ function controller(env) {
   let uses = { token: -1, map: new Map() };
   let caret = null;
   let tracking = null;
-  let paletteOn = false;
-  let paletteTimer = 0;
   const frameScan = new Map();
 
   const outline = () => {
@@ -785,9 +783,10 @@ function controller(env) {
         sync.className = "plexus-rb-sync";
         const showSync = () => {
           const graph = select.value.startsWith("lib:");
-          sync.innerHTML = graph ? uiIconSvg("link-2", { size: 14 }) : "";
-          sync.title = graph ? SYNCED_NOTE : "";
-          sync.hidden = !graph;
+          const device = select.value === "dev";
+          sync.innerHTML = graph ? uiIconSvg("cloud", { size: 14 }) : device ? uiIconSvg("laptop", { size: 14 }) : "";
+          sync.title = graph ? SYNCED_NOTE : device ? DEVICE_NOTE : "";
+          sync.hidden = !graph && !device;
         };
         const rebuild = (libs) => {
           select.replaceChildren();
@@ -1012,29 +1011,8 @@ function controller(env) {
     handle.refresh();
   };
 
-  // ---- the hotkey and the Roam command palette entry. The palette entry exists only while the palette is open.
-  const releasePalette = () => {
-    paletteTimer = 0;
-    if (!paletteOn || env.doc.querySelector?.(".rm-command-palette")) return;
-    paletteOn = false;
-    try { env.api?.ui?.commandPalette?.removeCommand?.({ label: PALETTE_LABEL }); } catch { /* already gone */ }
-  };
-  const armPalette = () => {
-    if (paletteOn) return;
-    const palette = env.api?.ui?.commandPalette;
-    if (typeof palette?.addCommand !== "function") return;
-    try {
-      const out = palette.addCommand({ label: PALETTE_LABEL, callback: () => { open("drawings"); } });
-      out?.catch?.((error) => console.warn("[plexus] palette entry failed", error));
-      paletteOn = true;
-    } catch (error) { console.warn("[plexus] palette entry failed", error); }
-  };
-  const settlePalette = () => {
-    if (!paletteOn || paletteTimer) return;
-    paletteTimer = setTimeout(releasePalette, 0);
-  };
+  // ---- the hotkey. The Roam command palette entry "Plexus: Browse drawings" lives in src/extension.js.
   const onKey = (e) => {
-    if (isPaletteChord(e)) { armPalette(); return; }
     if (!isBrowseChord(e) || e.isComposing || e.repeat) return;
     const ed = env.editor();
     if (ed?.app?.state?.editingTextElement) return;
@@ -1050,15 +1028,8 @@ function controller(env) {
     if (keyOn.done || typeof env.doc?.addEventListener !== "function") return () => {};
     keyOn.done = true;
     env.doc.addEventListener("keydown", onKey, true);
-    env.doc.addEventListener("keyup", settlePalette, true);
-    env.doc.addEventListener("pointerup", settlePalette, true);
     return () => {
       env.doc.removeEventListener("keydown", onKey, true);
-      env.doc.removeEventListener("keyup", settlePalette, true);
-      env.doc.removeEventListener("pointerup", settlePalette, true);
-      if (paletteTimer) clearTimeout(paletteTimer);
-      paletteTimer = 0;
-      if (paletteOn) { paletteOn = false; try { env.api?.ui?.commandPalette?.removeCommand?.({ label: PALETTE_LABEL }); } catch { /* already gone */ } }
       keyOn.done = false;
     };
   };

@@ -1239,7 +1239,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         if (drawingKind) {
           actions.push({ id: "view", icon: "layout-list", label: "Show", menu: { label: "Show", items: viewItems, pick: pickView } });
           if (pickNow() && !pickNow().startsWith("ref:") && info.blockUid) actions.push({ id: "keep", icon: "bookmark-plus", label: "Keep this view on this embed", run: () => { void keepPick(); } });
-          if (info.lensCtx?.lensable) actions.push({ id: "lens", icon: "focus", label: lensOn ? "Close the lens" : "Lens: zoom out around the region", shortcut: "Alt+scroll", pressed: lensOn, run: toggleLens });
+          if (info.lensCtx?.lensable) actions.push({ id: "lens", icon: "zoom-out", label: lensOn ? "Close the lens" : "Lens: zoom out around the region", shortcut: "Alt+scroll", pressed: lensOn, run: toggleLens });
         }
         actions.push({ id: "look", icon: "scan-eye", label: "Quick look", shortcut: "Space", run: () => { void quickLook(); } });
         actions.push({ id: "sidebar", icon: "panel-right-open", label: "Open in sidebar", shortcut: "Shift+click", run: () => onOpen(uid, { sidebar: true }) });
@@ -1249,10 +1249,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         return { actions };
       };
       const barWanted = () => info.mode !== "link" && !!info.painted && region.supported === true;
-      root.addEventListener("pointerenter", () => { if (barWanted()) getBar().hover(root, barCtx); });
-      root.addEventListener("pointermove", () => { if (barWanted()) getBar().hover(root, barCtx); });
+      // The embedHoverBar setting turns the bar off; Alt+scroll still opens the lens.
+      const barShown = () => getSettings()?.embedHoverBar !== false && barWanted();
+      root.addEventListener("pointerenter", () => { if (barShown()) getBar().hover(root, barCtx); });
+      root.addEventListener("pointermove", () => { if (barShown()) getBar().hover(root, barCtx); });
       root.addEventListener("pointerleave", () => { bar?.leave(root); });
-      root.addEventListener("focusin", () => { if (barWanted()) getBar().focus(root, barCtx); });
+      root.addEventListener("focusin", () => { if (barShown()) getBar().focus(root, barCtx); });
       root.addEventListener("focusout", (e) => { bar?.blur(root, e.relatedTarget ?? null); });
       // Alt+scroll over the embed moves the lens: down zooms out, up zooms back in.
       root.addEventListener("wheel", (e) => {

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY } from "../src/model/browse-anywhere.js";
 import { baseElement } from "../src/model/embeds.js";
+import { uiIconSvg } from "../src/model/ui-icons.js";
 import * as browser from "../src/packs/browser.js";
 import { closeAllSidePanels, closeSidePanel, sidePanelHandle } from "../src/view/side-panel.js";
 import { budget } from "./helpers-bench.js";
@@ -265,6 +266,7 @@ test("the chevron opens a drawing's frames and regions with their own crops; the
   await settle();
   const chevron = tiles(s.doc)[0].findAll("plexus-rb-drill")[0];
   assert.ok(chevron);
+  assert.equal(chevron.innerHTML, uiIconSvg("chevron-right", { size: 14 }), "the drill button is the Lucide chevron, not a text glyph");
   fire(chevron, "click", {});
   await settle();
   assert.deepEqual(names(s.doc), ["Beds", "Saved beds"]);
@@ -415,37 +417,24 @@ test("Shift+Alt+B opens the panel on any page, and closes it again from inside",
   finish(cleanup);
 });
 
-test("the palette entry exists only while Roam's command palette is open, and runs Browse drawings", async () => {
+test("the pack adds no Roam palette entry of its own (src/extension.js holds Plexus: Browse drawings)", async () => {
   const s = fakeEnv({ drawingRows: [["drawUid01", 5, "Plants"]] });
   const cleanup = browser.setup(s.env);
-  assert.deepEqual(s.log.palette, []);
   fire(s.main, "keydown", { key: "p", metaKey: true });
-  assert.deepEqual(s.log.palette, [["add", PALETTE_LABEL]]);
-  const pal = s.doc.createElement("div");
-  pal.className = "rm-command-palette";
-  s.doc.body.append(pal);
   fire(s.main, "keyup", { key: "p" });
   await settle();
-  assert.equal(s.log.palette.length, 1);
-  s.log.paletteCallback();
-  await settle();
-  assert.equal(sidePanelHandle().activeTab(), "drawings");
-  pal.remove();
-  fire(s.main, "keyup", { key: "Enter" });
-  await settle();
-  assert.deepEqual(s.log.palette.at(-1), ["remove", PALETTE_LABEL]);
+  assert.deepEqual(s.log.palette, []);
+  assert.equal(PALETTE_LABEL, "Plexus: Browse drawings");
   finish(cleanup);
 });
 
-test("setup's cleanup removes the key listeners and the palette entry", async () => {
+test("setup's cleanup removes the key listeners", async () => {
   const s = fakeEnv();
   const before = countListeners(s.doc);
   const cleanup = browser.setup(s.env);
   assert.ok(countListeners(s.doc) > before);
-  fire(s.main, "keydown", { key: "p", ctrlKey: true });
   cleanup();
   assert.equal(countListeners(s.doc), before);
-  assert.deepEqual(s.log.palette.at(-1), ["remove", PALETTE_LABEL]);
   closeSidePanel();
 });
 

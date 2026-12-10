@@ -12,7 +12,6 @@ export const RELATION_CAP = 8;
 export const FRAME_W = 480;
 export const FRAME_H = 320;
 export const CAPTURE_GAP = 80;
-export const FIT_PAD = 24;
 export const TEXT_MAX = 200;
 
 const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));

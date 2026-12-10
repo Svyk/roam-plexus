@@ -6,6 +6,7 @@ import { LIBRARIES_QUERY, SHAPES_QUERY } from "../src/model/library-store.js";
 import * as browser from "../src/packs/browser.js";
 import { closeSidePanel, sidePanelHandle } from "../src/view/side-panel.js";
 import { closeResourceInfo } from "../src/view/resource-info.js";
+import { uiIconSvg } from "../src/model/ui-icons.js";
 import { FakeDoc, fire } from "./helpers-fake-dom.js";
 import { fakeGraph } from "./helpers-library-graph.js";
 
@@ -377,16 +378,20 @@ test("Resource information for an icon and a frame needs no graph read and has n
 
 const syncMark = (doc) => activePane(doc).findAll("plexus-rb-sync")[0];
 
-test("Library tab: the sync mark shows for a graph library and is hidden for This device", async () => {
+test("Library tab: a graph library shows the cloud mark, This device the laptop mark", async () => {
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  assert.equal(syncMark(s.doc).hidden, true);
+  const titleOf = (n) => n.attrs?.title ?? n.title;
+  assert.equal(syncMark(s.doc).hidden, false);
+  assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("laptop", { size: 14 }));
+  assert.equal(titleOf(syncMark(s.doc)), "Only on this computer");
   await choose(s, "lib:Arrows");
   assert.equal(syncMark(s.doc).hidden, false);
-  assert.equal(syncMark(s.doc).attrs.title ?? syncMark(s.doc).title, "Synced with the graph");
+  assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("cloud", { size: 14 }));
+  assert.equal(titleOf(syncMark(s.doc)), "Synced with the graph");
   await choose(s, "dev");
-  assert.equal(syncMark(s.doc).hidden, true);
+  assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("laptop", { size: 14 }));
   await finish(s, cleanup);
 });
 

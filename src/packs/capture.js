@@ -1,12 +1,10 @@
 // Capture note: from anywhere (an open drawing or the Roam outline) pick a page, a kind and a relation, and a named frame
 // lands on that page's drawing (Visual) or a block on that page (Outline), with a line on today's daily page that refs
-// it. "Fit frame to content" sizes a frame to what is in it; "Undo last capture" takes back exactly what was written.
+// it. "Undo last capture" takes back exactly what was written.
 // Pure logic: src/model/capture-tools.js; graph and scene writes: src/host/capture-writes.js; the form:
 // src/view/capture-form.js. Graph writes happen only when the person presses Capture or Undo.
-import { replaceById } from "../model/elements.js";
 import { parseNaturalDate } from "../model/dates.js";
-import { FIT_PAD, KINDS, cleanLine, newPageRow, pushRelation, targetRows } from "../model/capture-tools.js";
-import { fitPatches } from "../model/frame-tools.js";
+import { KINDS, cleanLine, newPageRow, pushRelation, targetRows } from "../model/capture-tools.js";
 import { DEBOUNCE_MS, PER_KIND, RECENT_QUERY, RECENT_TTL_MS, STRATA_LIMIT, createSearcher, dailyUid, pageItem, recentRows, strataRows } from "../model/page-search.js";
 import { captureWriter } from "../host/capture-writes.js";
 import { strataAvailable, strataSearch } from "../host/strata.js";
@@ -19,8 +17,6 @@ const PAGE_KINDS = new Set(["pages", "days"]);
 // Remembered for the session (memory only): the last target, kind and relation, and the recent relations.
 const session = { last: null, kind: "visual", relation: "", relations: [] };
 const controllers = new WeakMap();
-
-const isFrame = (el) => el?.type === "frame" || el?.type === "magicframe";
 
 export const sessionState = () => ({ ...session, relations: [...session.relations] });
 export function resetSession() {
@@ -179,25 +175,6 @@ export function commands(env) {
       hint: "Adds a note to a page and links it from today",
       interactive: true,
       run: () => controller(env).capture(),
-    },
-    {
-      id: "fit",
-      label: "Fit frame to content",
-      keywords: ["shrink", "grow", "wrap", "resize", "capture"],
-      when: { min: 1, max: 1, types: ["frame"] },
-      hint: "Sizes the frame to what is inside it, plus 24 px",
-      run: () => {
-        const ed = env.need();
-        if (!ed) return;
-        const ids = new Set(env.selectedIds(ed.app) ?? []);
-        const frames = env.live(ed.app).filter((el) => ids.has(el.id) && isFrame(el));
-        if (frames.length !== 1) return env.toast("Select one frame");
-        const frame = frames[0];
-        if (frame.locked) return env.toast("That frame is locked");
-        const { changed } = fitPatches(env.live(ed.app), [frame], FIT_PAD);
-        if (!changed.size) return env.toast("The frame is empty");
-        env.apply(ed, "Fit frame to content", (current) => replaceById(current, changed), { select: [frame.id] });
-      },
     },
     {
       id: "undo",

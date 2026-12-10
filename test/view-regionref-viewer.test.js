@@ -5,6 +5,7 @@ import { createRegionRefRenderer } from "../src/view/regionref.js";
 import { serializeRegion } from "../src/model/region.js";
 import { baseElement } from "../src/model/embeds.js";
 import { makeDom } from "./viewer-dom.js";
+import { uiIconSvg } from "../src/model/ui-icons.js";
 
 const regionUid = "reg000001";
 const elements = [
@@ -16,7 +17,7 @@ const regionString = serializeRegion({ kind: "area", drawingUid: "drw000001", id
 const wait = (ms = 8) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // blocks: [{ blockUid, btn }] for each claimed reference; every one shows the same region.
-function setup({ overrides = {}, withSetter = true, openForm, extraBlocks = 0 } = {}) {
+function setup({ overrides = {}, withSetter = true, openForm, extraBlocks = 0, settings = {} } = {}) {
   const dom = makeDom();
   const { doc, makeEl } = dom;
   const writes = [];
@@ -57,7 +58,7 @@ function setup({ overrides = {}, withSetter = true, openForm, extraBlocks = 0 } 
   } : null;
   const r = createRegionRefRenderer({
     host, cache, cold: { renderDrawing: async () => null },
-    getSettings: () => ({ figureHeight: 360, openInSidebar: false, refOverrides: stored }),
+    getSettings: () => ({ figureHeight: 360, openInSidebar: false, refOverrides: stored, ...settings }),
     onOpen: (uid, o) => opened.push([uid, o]), doc, setRefOverride, openForm, hoverDelayMs: 0,
   });
   return { dom, r, blocks, writes, peeks, opened, rootOf: (i = 0) => blocks[i].parent.children[1] };
@@ -89,6 +90,7 @@ test("a painted embed gets the shared hover bar after the hover delay and a resi
   await wait();
   const ids = toolsOf(root).children.map((c) => [...c.classes].find((k) => k.startsWith("plexus-embedbar-btn--")).slice(21));
   assert.deepEqual(ids, ["view", "lens", "look", "sidebar", "open", "copy", "options"]);
+  assert.equal(barButton(root, "lens").innerHTML, uiIconSvg("zoom-out", { size: 16 }));
   engage(dom, root);
   assert.equal(toolNodes(root).length, 2);
   const linked = setup({ overrides: { "blk000001|reg000001": { mode: "link" } } });
@@ -96,6 +98,22 @@ test("a painted embed gets the shared hover bar after the hover delay and a resi
   engage(linked.dom, linked.rootOf());
   await wait();
   assert.equal(toolsOf(linked.rootOf()), undefined);
+});
+
+test("embedHoverBar off: hovering or focusing a painted embed shows no bar; the resize handle stays", async () => {
+  const { dom, r, blocks, rootOf } = setup({ settings: { embedHoverBar: false } });
+  r.claim(blocks[0].btn);
+  const root = rootOf();
+  engage(dom, root);
+  dom.fire(root, "focusin", { target: root });
+  await wait();
+  assert.equal(toolsOf(root), undefined);
+  assert.ok(handleOf(root));
+  const on = setup({ settings: { embedHoverBar: true } });
+  on.r.claim(on.blocks[0].btn);
+  engage(on.dom, on.rootOf());
+  await wait();
+  assert.ok(toolsOf(on.rootOf()));
 });
 
 test("rendering 200 refs builds no hover-tool nodes until one is hovered; the bar is one element moved between embeds", async () => {

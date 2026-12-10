@@ -131,11 +131,11 @@ const rect = (id, x, y, w, h, extra = {}) => ({ ...baseElement(id, "rectangle", 
 
 test.beforeEach(() => capture.resetSession());
 
-test("rows: three commands with when and hint; capture is interactive", () => {
+test("rows: two commands with when and hint; capture is interactive; no duplicate of Fit frame to contents", () => {
   const w = world();
   const rows = capture.commands(w.env);
-  assert.deepEqual(rows.map((r) => r.id), ["capture", "fit", "undo"]);
-  assert.deepEqual(rows.map((r) => r.label), ["Capture note…", "Fit frame to content", "Undo last capture"]);
+  assert.deepEqual(rows.map((r) => r.id), ["capture", "undo"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Capture note…", "Undo last capture"]);
   for (const r of rows) {
     assert.ok(r.when, r.id);
     assert.ok(r.hint && r.hint.length <= 60, r.id);
@@ -335,38 +335,6 @@ test("undo opens a closed drawing in the sidebar to take the frame out, then clo
   assert.equal(w.scenes.get(out.drawingUid).find((e) => e.id === out.frameId).isDeleted, true);
   assert.equal(w.editor(), null);
   assert.deepEqual(w.log.removedWindows, [out.drawingUid]);
-});
-
-test("fit frame: needs an editor and one frame; fits to the children plus 24 px in one write", () => {
-  const none = world();
-  run(none.env, "fit");
-  assert.deepEqual(none.log.toasts, ["Open a drawing full-screen first"]);
-  const frame = { ...baseElement("f1", "frame", 0, 0, 500, 500), name: "F" };
-  const kid = rect("k", 100, 120, 50, 40, { frameId: "f1" });
-  const w = world({ drawings: { Bob: [frame, kid, rect("out", 900, 900, 5, 5)] }, editorOn: "Bob" });
-  w.env.selection = ["k"];
-  run(w.env, "fit");
-  assert.deepEqual(w.log.toasts, ["Select one frame"]);
-  w.env.selection = ["f1"];
-  run(w.env, "fit");
-  const d = w.editor().drawingUid;
-  const got = w.scenes.get(d).find((e) => e.id === "f1");
-  assert.deepEqual([got.x, got.y, got.width, got.height], [76, 96, 98, 88]);
-  assert.equal(w.log.applies.length, 1);
-  assert.deepEqual(w.log.applies[0].opts, { select: ["f1"] });
-});
-
-test("fit frame: an empty frame and a locked frame write nothing", () => {
-  const empty = { ...baseElement("f1", "frame", 0, 0, 500, 500) };
-  const w = world({ drawings: { Bob: [empty] }, editorOn: "Bob" });
-  w.env.selection = ["f1"];
-  run(w.env, "fit");
-  assert.deepEqual(w.log.toasts, ["The frame is empty"]);
-  const locked = world({ drawings: { Bob: [{ ...empty, locked: true }] }, editorOn: "Bob" });
-  locked.env.selection = ["f1"];
-  run(locked.env, "fit");
-  assert.deepEqual(locked.log.toasts, ["That frame is locked"]);
-  assert.equal(w.log.applies.length + locked.log.applies.length, 0);
 });
 
 test("target rows: the empty box offers today; a date word gives that day; Strata is used when installed", async () => {
