@@ -5,6 +5,7 @@ import { baseElement } from "../model/embeds.js";
 import { commonBounds } from "../model/scene.js";
 import { liveFrames, unitIds } from "../model/frame-tools.js";
 import { orderFrames, presentFrames } from "../model/slides.js";
+import { markerPrintItems, withoutMarkerIds } from "../model/marker-tools.js";
 import {
   buildSheetsHtml, defaultChoice, describePlan, layoutFrames, maxMmByItem, nextPageNumber, notesLines, notesRegionFor, planPrint,
   previewPages, printFields, readPrintChoice, renderScale, SLIDE_MM,
@@ -50,20 +51,26 @@ export function commands(env) {
     for (const el of live) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf.has(el.containerId)) byFrame.get(frameOf.get(el.containerId)).push(el.id);
     }
-    const frameItems = (list) => list.map((f, i) => ({ key: f.id, name: String(f.name ?? "").trim() || `Frame ${i + 1}`, w: f.width, h: f.height, ids: [f.id, ...(byFrame.get(f.id) ?? [])], pad: 0, frameId: f.id }));
+    const frameItems = (list) => list.map((f, i) => ({ key: f.id, name: String(f.name ?? "").trim() || `Frame ${i + 1}`, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...(byFrame.get(f.id) ?? [])]), pad: 0, frameId: f.id }));
+    // Markers never print: they and their titles are left out of the ids and of the bounds.
     const group = (els, pad) => {
-      const b = commonBounds(els);
+      const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
+      const kept = els.filter((e) => shown.has(e.id));
+      const b = commonBounds(kept);
       if (!b) return [];
-      const ids = new Set(els.map((e) => e.id));
-      for (const f of els) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
-      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: [...ids], pad }];
+      const ids = new Set(kept.map((e) => e.id));
+      for (const f of kept) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
+      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: withoutMarkerIds(all, [...ids]), pad }];
     };
+    const markerItems = markerPrintItems(live);
     const picked = env.selected(ed.app, { groups: true }).filter((el) => !el.isDeleted);
     const cache = new Map();
     return {
       hasFrames: frames.length > 0,
-      hasSelection: picked.length > 0,
-      items: (what, skipped) => {
+      hasMarkers: markerItems.length > 0,
+      hasSelection: withoutMarkerIds(all, picked.map((el) => el.id)).length > 0,
+      items: (what, skipped, pages) => {
+        if (what === "frames" && pages === "markers") return markerItems;
         const key = what === "frames" ? `frames${skipped ? "-kept" : ""}` : what;
         if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems(skipped ? kept : frames) : group(what === "selection" ? picked : live, PAD));
         return cache.get(key);
@@ -89,19 +96,30 @@ export function commands(env) {
     return out;
   };
 
+  // "Markers only" is one more answer to "Print": it reads as frames, one per page, with the pages taken from the markers.
   const choiceFrom = (values, ctx) => {
-    const read = readPrintChoice(values, last.get("choice") ?? {});
+    const markers = values?.what === "markers";
+    const read = readPrintChoice(markers ? { ...values, what: "frames", layout: "1", notes: "none", skipped: false } : values, last.get("choice") ?? {});
     if (read.error) return read;
+    if (markers) {
+      if (!ctx.hasMarkers) return { error: "No marker frames hold anything" };
+      return { choice: { ...read.choice, pages: "markers" } };
+    }
     if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
     if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
-    return read;
+    return { ...read, choice: { ...read.choice, pages: "frames" } };
   };
+  const withMarkerOption = (fields, ctx) => (!ctx.hasMarkers ? fields : fields.map((f) => {
+    if (f.key !== "what") return f;
+    const at = f.options.findIndex((o) => o.value === "frames") + 1;
+    return { ...f, options: [...f.options.slice(0, at), { value: "markers", label: "Marker frames only" }, ...f.options.slice(at)] };
+  }));
 
   const resolveTheme = (choice, ed) => (choice.theme === "shown" ? (ed.app?.state?.theme === "dark" ? "dark" : "light") : choice.theme);
 
   // Renders what the plan needs, builds the sheet and hands it to the browser. Returns { pages, summary }.
   async function run(ed, ctx, choice) {
-    const items = ctx.items(choice.what, choice.skipped);
+    const items = ctx.items(choice.what, choice.skipped, choice.pages);
     const plan = planPrint(items, choice);
     if (!plan.ok) { env.toast(plan.error); return null; }
     if (!plan.total) { env.toast(choice.what === "frames" ? "No frames to print" : "Nothing to print"); return null; }
@@ -151,7 +169,7 @@ export function commands(env) {
       const printable = shown.filter((p) => p.cells.every((cell) => urls.has(cell.item)));
       if (!printable.length) { env.toast("Could not render the pages", { kind: "error" }); return null; }
       if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
-      const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
+      const texts = choice.what === "frames" && choice.pages !== "markers" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
       const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" ? "Frames" : "Drawing", texts, names });
       active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
@@ -176,7 +194,7 @@ export function commands(env) {
     };
     if (preset?.what) initial.what = preset.what;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
-    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames });
+    const fields = withMarkerOption(printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames }), ctx);
     if (env.scripted?.()) {
       const values = await env.form({ title: "Print or save as PDF", submitLabel: "Print", fields });
       if (!values) return null;
@@ -188,7 +206,7 @@ export function commands(env) {
     const thumbs = new Map();
     const thumb = async (item) => {
       const choice = thumbs.get("choice");
-      const list = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false);
+      const list = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false, choice?.pages);
       const it = list[item];
       const api = scene(ed);
       if (!it || !api?.exportSvg) return null;
@@ -204,13 +222,13 @@ export function commands(env) {
           const read = choiceFrom(values, ctx);
           if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
           thumbs.set("choice", read.choice);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.pages), read.choice);
           return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
         },
         onSubmit: (values) => {
           const read = choiceFrom(values, ctx);
           if (read.error) throw new Error(read.error);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.pages), read.choice);
           if (!plan.ok) throw new Error(plan.error);
           if (!plan.total) throw new Error(read.choice.what === "frames" ? "No frames to print" : "Nothing to print");
           result = read.choice;
