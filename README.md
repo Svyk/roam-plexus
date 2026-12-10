@@ -7,7 +7,7 @@ Plexus turns part of a `{{[[excalidraw]]}}` drawing into a real Roam block (a "r
 ## Create a region
 
 1. Open a drawing full-screen (the expand icon on the drawing).
-2. Select the elements you want, then press **Region** in the Plexus bar at the bottom of the editor. For part of a picture, select one image, press **Image region**, and drag a rectangle over it.
+2. Select the elements you want, then press **Region** (the dashed square) in the Plexus bar at the bottom of the editor. For part of a picture, select one image, press **Image region**, and drag a rectangle over it.
 3. Plexus adds the region block under the drawing and copies `((uid))` to your clipboard. Paste it anywhere.
 
 The caption defaults to the text inside the selection. Edit it like any block.
@@ -35,7 +35,7 @@ Regions live as children of one collapsed `{{[[plexus-regions]]}}` block, the la
 
 The command palette holds two Plexus entries:
 
-- Plexus: Commands... opens a searchable list of every Plexus action: 386 commands. With no query it shows your recent commands, a "For this selection" section that leads with the selection bar's default actions and then ranks rows by how well they fit, and the groups. Search ranks labels that start with the query, then word starts, then the rest. A row shows a hint, its hotkey and why it does not apply when it does not; Alt+click or the pin button pins up to 12 commands for the selection bar and tools dock. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, versions, templates, cache and settings. The groups below are added on top.
+- Plexus: Commands... opens a searchable list of every Plexus action: 395 commands. With no query it shows your recent commands, a "For this selection" section that leads with the selection bar's default actions and then ranks rows by how well they fit, and the groups. Search ranks labels that start with the query, then word starts, then the rest. A row shows a hint, its hotkey and why it does not apply when it does not; Alt+click or the pin button pins up to 12 commands for the selection bar and tools dock. The core commands cover new drawings, regions, mind maps, embeds, note cards, presenting, printing, audits, restore, versions, templates, cache and settings. The groups below are added on top.
 - Plexus: Mind map (Alt+Shift+M).
 
 | Group | For | Examples |
@@ -101,9 +101,31 @@ A drawing keeps its own thumbnail frame, open mode and export choices as Roam at
     Export scale:: 2
 ```
 
+## Toolbar, tools panel and selection bar
+
+The Plexus bar at the bottom of a drawing has three groups of icons: Create (Region, Image region, Frames, Embed, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Hover a button for its name and shortcut. On a narrow canvas, groups move into the More menu. Setting "Toolbar buttons" shows names beside the icons.
+
+The tools panel holds your pinned commands, then sections for Insert, Arrange, Export and View, then the pens. Right-click a button to pin or unpin it, drag the panel by its grip, or collapse it. The Tools button shows or hides it. The selection bar above a selection shows the actions for that selection, including Frame region, From crop and Edit embed.
+
+## Markdown images, link marks and image masks
+
+- "Markdown image from block…" draws a block and its children as an image linked to the block. "Edit markdown image…" writes changes back to the block, and the image redraws when the block changes and the drawing opens again ("Refresh markdown images" does it at once).
+- Shapes that link to a page, a block or a web address get a small mark at their top-left corner. Setting "Mark linked shapes" turns the marks off. Setting "Link brackets in canvas text" set to hide drops `[[ ]]` from text in SVG exports.
+- "Mask image with shapes…" clips a selected image to the closed shapes selected with it. "Remove image mask" restores it.
+
+## Plexus Extras (LaTeX)
+
+Plexus Extras is a second, optional extension that carries MathJax, so Plexus itself stays small. Install it the same way, at:
+
+```
+https://svyk.github.io/roam-plexus/extras/
+```
+
+Then "LaTeX formula…" inserts a formula with a live preview, and "Edit LaTeX formula" changes the selected one. Its setting "LaTeX formulas" is Off, Ask each time, Allow for 30 minutes or Always. Without Extras the commands say what to install.
+
 ## Side panel, quick look, slides, print and flashcards
 
-- "Browse…" opens a side panel docked to the open drawing. Tabs: Drawings, Frames, Images, Icons and Library. Star items, group them in collections, and insert several at once. Layers (command "Layers") is a tab of the same panel.
+- "Browse…" opens a side panel docked to the open drawing. The All tab searches drawings, frames, icons, shapes and images at once, with chips to narrow it to one type; the Drawings, Frames, Images, Icons and Library tabs show one type each. Switch between grid and list, star items, group them in collections, insert several at once, or drag a tile onto the canvas. Layers (command "Layers") is a tab of the same panel.
 - A drawing embed shows a quick look button; Space on a focused embed opens it, Enter or Shift+Space opens the editor. "Quick look at drawing…" zooms from 25% to 800%.
 - "Slide sorter…" reorders, skips and times slides. Skipped slides are left out of every presenter. "Present…" asks where to start; E leaves the slide show to edit, F goes full screen.
 - "Print or save as PDF…" prints frames, the selection or the whole drawing with 1, 2, 3, 4 or 6 per page, notes, page ranges, tiling and crop marks. "Print handouts…" is the same dialog set to 4 per page.
@@ -198,4 +220,4 @@ To add a command pack, create `src/packs/<name>.js` that exports `id`, `group` a
 
 ## Licensing
 
-MIT. Obsidian Excalidraw and K-Plex are AGPL; only their ideas were used, no code. Bundled icons are from Lucide (ISC); see THIRD_PARTY_NOTICES.md.
+MIT. Obsidian Excalidraw and K-Plex are AGPL; only their ideas were used, no code. Bundled icons are from Lucide (ISC); see THIRD_PARTY_NOTICES.md. Plexus Extras bundles MathJax (Apache-2.0); its licence texts ship as `extras/THIRD-PARTY-LICENSES.txt`.

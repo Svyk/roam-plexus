@@ -46,3 +46,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+## MathJax (Plexus Extras only)
+
+The separate Plexus Extras extension (`extras/`, published at `/extras/`) bundles mathjax-full 3.2.2 and mhchemparser 4.2.1, both under the Apache License 2.0. Plexus itself does not include them. The full licence texts are generated into `deploy/extras/THIRD-PARTY-LICENSES.txt` at build time.

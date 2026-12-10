@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-09. Statuses were re-read after the 0.36.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-09. Statuses were re-read after the 0.37.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -8,15 +8,15 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 51 | 10 | 2 | 64 |
-| Settings (SET) | 104 | 13 | 23 | 14 | 2 | 52 |
-| View interactions (VIEW) | 47 | 14 | 12 | 11 | 1 | 9 |
-| View interactions, rest (VIEWB) | 67 | 14 | 14 | 18 | 1 | 20 |
-| Script library (SCR) | 151 | 10 | 72 | 31 | 0 | 38 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 81 | 15 | 4 | 48 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 55 | 10 | 0 | 62 |
+| Settings (SET) | 104 | 13 | 25 | 15 | 0 | 51 |
+| View interactions (VIEW) | 47 | 14 | 14 | 11 | 0 | 8 |
+| View interactions, rest (VIEWB) | 67 | 14 | 15 | 19 | 0 | 19 |
+| Script library (SCR) | 151 | 10 | 73 | 32 | 0 | 36 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 87 | 17 | 0 | 44 |
 | New since 2.28 (NEW, REL) | 77 | 8 | 26 | 15 | 0 | 28 |
-| Excalidraw fork canvas features (FORK) | 78 | 5 | 22 | 15 | 0 | 36 |
-| Total | 833 | 98 | 301 | 129 | 10 | 295 |
+| Excalidraw fork canvas features (FORK) | 78 | 5 | 23 | 16 | 0 | 34 |
+| Total | 833 | 98 | 318 | 135 | 0 | 282 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -99,14 +99,14 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-073 | Convert image SVG to editable elements | Shipped | Import: "Image to shapes" |
 | CMD-074 | Insert ANY file | Shipped | Images: "Insert file…" |
 | CMD-075 | Universal modal: heading/frame dropdown, Anchor to 100% | Shipped | Images: "Insert file…" (picture or link card, optional frame) |
-| CMD-076 | Insert LaTeX symbol | Left out | LaTeX needs a math renderer outside a Roam extension |
-| CMD-077 | Edit LaTeX formula (selected-element button) | Left out | LaTeX needs a math renderer outside a Roam extension |
+| CMD-076 | Insert LaTeX symbol | Shipped | Text: "LaTeX formula…" with a live preview (needs Plexus Extras) |
+| CMD-077 | Edit LaTeX formula (selected-element button) | Shipped | Text: "Edit LaTeX formula" (needs Plexus Extras) |
 | CMD-078 | Insert Lucide icon | Shipped | Import: "Insert icon…", "Insert icon as image…" |
 | CMD-079 | Icon Library command | Shipped | Browse: "Browse icons"; Import: "Insert icon…" |
 | CMD-080 | Visual Resource Manager | Shipped | Browse: "Browse…" |
 | CMD-081 | Open sidepanel | Shipped | Browse: "Browse…", "Close panel"; script API `RoamPlexus.panel` |
-| CMD-082 | Insert editable markdown image | Not yet | Size L; no command yet |
-| CMD-083 | Edit selected markdown image | Not yet | Size L; no command yet |
+| CMD-082 | Insert editable markdown image | Shipped | Embeds: "Markdown image from block…" draws a block and its children as an SVG image linked to the block |
+| CMD-083 | Edit selected markdown image | Shipped | Embeds: "Edit markdown image…" edits the block text, width and style and writes the block back |
 | CMD-084 | Convert markdown image to embeddable (and back) | Left out | A picture needs the web image fetched, which fails without CORS |
 | CMD-085 | Paste code block | Shipped | Paste: "Paste as code block" makes a monospace text card; no syntax colouring |
 | CMD-086 | Add back-of-note card | Shipped | Cards: "Add note behind shape…" |
@@ -231,7 +231,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-56 | Default link target (adjacent pane / main / new tab) | Shipped | Setting "Open links in" (main window or sidebar) |
 | SET-57 | Focus existing tab | Left out | Not applicable: Obsidian tabs |
 | SET-58 | Link brackets | Left out | Not applicable: Roam shows brackets |
-| SET-59 | Link prefix, URL prefix | Not yet | Size M; overlay glyphs |
+| SET-59 | Link prefix, URL prefix | Shipped | Links: a mark beside each shape that links to a page, block or web address; "Toggle link marks"; setting "Mark linked shapes" |
 | SET-60 | Link opacity | Left out | Low value |
 | SET-61 | Parse todo and icons in text | Partial | Part of it exists; detail not recorded |
 | SET-62 | Transclusion wrap, default wrap | Shipped | Setting "Wrap embedded text at (characters)" |
@@ -269,13 +269,13 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-94 | Script engine, field suggester, allow JS | Left out | Needs a script engine that runs arbitrary code |
 | SET-95 | Autostart and onload scripts | Left out | Needs a script engine that runs arbitrary code |
 | SET-96 | Command links (`cmd://`) | Left out | Needs a script engine that runs arbitrary code |
-| SET-97 | LaTeX default, preamble | Left out | LaTeX needs a math renderer outside a Roam extension |
+| SET-97 | LaTeX default, preamble | Partial | The formula form has display style, size and colour; no preamble |
 | SET-98 | OCR service and key | Left out | OCR needs an external service |
 | SET-99 | File-type indicator, live-preview immersive, fade markup, suggestions | Left out | Not applicable: Obsidian editor |
 | SET-100 | Linter dummy text, Zotero footnotes, sliding panes, legacy files | Left out | Not applicable in Roam |
 | SET-101 | Settings recovery, copy settings, promo | Left out | Not applicable in Roam |
 | SET-102 | Per-drawing option storage (attribute child blocks) | Shipped | Drawing options: "Drawing options…"; options are `Name::` blocks under one `roam/meta::` child (see Per-drawing options) |
-| SET-103 | Drawing as crop mask (`mask`) | Not yet | Hard; needs own code |
+| SET-103 | Drawing as crop mask (`mask`) | Shipped | Images: "Mask image with shapes…" clips an image to closed shapes; "Remove image mask" restores it |
 | SET-104 | Plugin marker, open-md, embed-md keys | Left out | Not applicable: file format |
 
 ## View interactions (VIEW)
@@ -305,7 +305,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-21 | Embeddable card header menu (open, zoom, color, transparent, interaction lock) | Partial | Plexus embeds have an editing lock and fit; menu coverage is smaller |
 | VIEW-22 | Website / YouTube / Vimeo embeddable with start time | Left out | Roam's Excalidraw has no embeddable renderer |
 | VIEW-23 | PDF page embed with crop, bookmark and capture | Left out | Needs a PDF renderer; Roam has its own PDF annotator |
-| VIEW-24 | Markdown-as-image (note rendered to SVG on canvas) | Not yet | Size L; side-panel editor, image reference round-trip |
+| VIEW-24 | Markdown-as-image (note rendered to SVG on canvas) | Shipped | Markdown images render a block tree as SVG text and refresh when the drawing opens; editing is a form, not a side panel |
 | VIEW-25 | Raw vs parsed text mode toggle for a text element | Shipped | Canvas: "Toggle link text" |
 | VIEW-26 | Text element with link syntax shows resolved label | Partial | 0.32.0 block-ref words; page ref display is labels (refdisplay.js), no on-canvas live resolve for arbitrary text |
 | VIEW-27 | Image-reference link: `#^group`, `#^area`, `#^frame`, `#^clippedframe` | Shipped | Links: "Copy link to group", "Copy link to frame", "Copy link to frame, clipped", "Copy link to area" |
@@ -320,7 +320,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-36 | Zoom to fit on open, max zoom level, search | Left out | Native in Roam: Excalidraw native |
 | VIEW-37 | Theme following (dark/light) of the drawing | Had | 0.16.0 |
 | VIEW-38 | Per-image dark-mode invert | Shipped | Images: "Invert in dark mode", "Match images to theme" |
-| VIEW-39 | LaTeX equation images on canvas | Left out | LaTeX needs a math renderer outside a Roam extension |
+| VIEW-39 | LaTeX equation images on canvas | Shipped | LaTeX formulas sit on the canvas as SVG images (needs Plexus Extras) |
 | VIEW-40 | Visual Resources panel (drop folders of images) | Left out | Not applicable: Obsidian vault file browser; Roam equivalent is the insert picker (0.26.0) |
 | VIEW-41 | Image embed inserted from file chooser | Had | insert-picker.js / image-insert.js 0.26.0 |
 | VIEW-42 | Link clipboard: copy element link | Left out | Native in Roam: native copyElementLink |
@@ -369,10 +369,10 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-33 | Recent-first, alias kept, `[` wraps selection, Enter/Tab/click | Partial | recent items ship; selection wrap unsure |
 | VIEWB-34 | Ontology completion (K-Plex) | Left out | Not applicable: another Obsidian plugin |
 | VIEWB-35 | Prompt library: input, suggester, multi-option with remember toggle | Partial | caption prompt and command list; no "remember my choice" |
-| VIEWB-36 | LaTeX prompt and render | Left out | LaTeX needs a math renderer outside a Roam extension |
+| VIEWB-36 | LaTeX prompt and render | Shipped | "LaTeX formula…" asks for TeX and shows a preview (needs Plexus Extras) |
 | VIEWB-37 | Text link syntaxes: page alias, url alias, transclusion with wrap, tag | Partial | page, tag, block refs open; markdown url alias and wrap length unsure |
 | VIEWB-38 | First link becomes element link; several links get a chooser | Had | link chooser on Cmd-click |
-| VIEWB-39 | Link prefix icons and bracket display | Not yet | Size S; no command yet |
+| VIEWB-39 | Link prefix icons and bracket display | Partial | Link marks show the link kind; setting "Link brackets in canvas text" hides `[[ ]]` in SVG export only, not on the live canvas, PNG or thumbnails |
 | VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip |
 | VIEWB-41 | Raw, parsed, locked text mode | Left out | Not applicable: Roam block text is the source and labels follow it |
 | VIEWB-42 | Markdown-as-image core | Had | note card, live block embeds |
@@ -538,14 +538,14 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-130 | Palm Guard | Shipped | Sketch: "Palm guard: on/off" |
 | SCR-131 | Comicbook Callout Editor | Partial | Shapes: "Speech bubble…", "Aim bubble tail" (rounded, oval, cloud, shout, thought); no live preview panel or other bases |
 | SCR-132 | Comic Strip Director | Left out | Content packs are external and commercial |
-| SCR-133 | ExcaliMath (formula tab) | Left out | LaTeX needs a math renderer outside a Roam extension |
+| SCR-133 | ExcaliMath (formula tab) | Shipped | "LaTeX formula…" (needs Plexus Extras) |
 | SCR-134 | ExcaliMath (graph plotter tab) | Shipped | Generate: "Plot function…" |
 | SCR-135 | Icon Library | Shipped | Browse: "Browse icons" |
 | SCR-136 | LayerManager | Partial | Select and view: "Layers", "Name layer…", "Hide selection", "Show all hidden"; no group, delete or quick-move controls |
 | SCR-137 | Capture Note | Partial | "Turn into page" and Embed exist; no note-type rules |
 | SCR-138 | Excalidraw Collaboration Frame | Left out | Roam's Excalidraw has no embeddable renderer |
 | SCR-139 | Hardware Eraser Support / Auto Draw for Pen | Left out | Behaviour unconfirmed; nothing to port |
-| SCR-140 | Reset LaTeX Size | Left out | LaTeX needs a math renderer outside a Roam extension |
+| SCR-140 | Reset LaTeX Size | Partial | "Edit LaTeX formula" sets the size; no one-step reset |
 | SCR-141 | Rename Image | Left out | Not applicable: Renames a vault file |
 | SCR-142 | Create new markdown file and embed | Left out | Not applicable: Roam equivalent is "Turn into page" (shipped) |
 | SCR-143 | PDF Page Text to Clipboard | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
@@ -580,7 +580,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-16 | Embeddable of a vault note | Shipped | Script API 10: `builder.embed` |
 | API-17 | Website embeddable / iframe | Left out | Roam's Excalidraw has no embeddable renderer |
 | API-18 | Mermaid text to native elements (`addMermaid`) | Shipped | Script API 10: `scene.addMermaid` (flowchart TD and LR) |
-| API-19 | LaTeX element (`addLaTex`, `tex2dataURL`) | Left out | LaTeX needs a math renderer outside a Roam extension |
+| API-19 | LaTeX element (`addLaTex`, `tex2dataURL`) | Partial | `window.PlexusExtras.tex2svg`; no `RoamPlexus` scene method |
 | API-20 | Lucide icon as grouped editable shapes (`addLucideIcon`) | Shipped | Script API 10: `scene.addIcon(name, { at, size, color })`, `icons(query, { limit })` |
 | API-21 | SVG string to editable native geometry and text (`importSVG`) | Shipped | Script API 10: `scene.importSvg` |
 | API-22 | Back-of-card note on a drawing | Had | "New note card" (0.2x) and note cards on the canvas |
@@ -677,7 +677,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CLI-16 | `apply` group and ungroup | Shipped | Agent tool `px_apply` ops `group` and `ungroup` |
 | CLI-17 | `apply` image: place an image or another drawing, scale and anchor | Shipped | Agent tool `px_apply` op `image` |
 | CLI-18 | `apply` imageMetadata: label and tags on an image | Shipped | Agent tool `px_apply` op `imageMeta` |
-| CLI-19 | `apply` latex | Left out | LaTeX needs a math renderer outside a Roam extension |
+| CLI-19 | `apply` latex | Left out | No agent tool calls Plexus Extras yet |
 | CLI-20 | `icons` discovery and `apply` lucide with group map | Shipped | Agent tools `px_find_icons` and `px_apply` op `icon` |
 | CLI-21 | `export` SVG or PNG to a path: theme, padding 0-200, scale, area, selection, live or disk | Shipped | Agent tool `px_export_image` with theme, padding, area and selection |
 | CLI-22 | Export `imagePolicy`: per-image original, thumbnail or placeholder, rules, labels, size and byte budgets, receipt | Partial | Agent tool `px_export_image` with `images`, `originalIds`, `maxBytes`, `maxPixels`; no thumbnail mode |
@@ -709,21 +709,21 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CLI-48 | Mermaid and SVG import guidance (native vs image output) | Shipped | Agent tool `px_guide` topic `import` |
 | CLI-49 | Custom script development workflow | Left out | Needs a script engine that runs arbitrary code |
 | CLI-50 | Stroke conversion and concatenation reachable from scripts | Shipped | px_run_command with "Join lines", "Freehand to line…", "Line to freehand" |
-| EXT-01 | Companion split: heavy dependencies and privileged calls in a separate plugin, detected and called by the main one | Not yet | Size M; a second Depot extension keeps Plexus at zero dependencies |
-| EXT-02 | MathJax TeX to SVG data URL: scale (default 4), display math, file id, size | Left out | LaTeX needs a math renderer outside a Roam extension |
-| EXT-03 | MathJax package set (29 packages: ams, mhchem, physics-like set, cancel, color, braket and so on) | Left out | Too deep for an extension: tied to EXT-02 |
-| EXT-04 | Strict mode: errors thrown instead of soft-rendered | Left out | Too deep for an extension: tied to EXT-02 |
-| EXT-05 | Preamble with macros, inline and display delimiters | Left out | Too deep for an extension: tied to EXT-02 |
-| EXT-06 | Renderer init failure contained; one notice; retry on forced enable | Not yet | Size S; pattern for any companion |
+| EXT-01 | Companion split: heavy dependencies and privileged calls in a separate plugin, detected and called by the main one | Shipped | Plexus Extras, a second Roam extension at /extras/, holds MathJax; Plexus finds it through `window.PlexusExtras` |
+| EXT-02 | MathJax TeX to SVG data URL: scale (default 4), display math, file id, size | Shipped | Plexus Extras `tex2svg`: TeX to SVG with display math, size and colour |
+| EXT-03 | MathJax package set (29 packages: ams, mhchem, physics-like set, cancel, color, braket and so on) | Partial | 17 of the 29 MathJax packages, including mhchem, physics and mathtools |
+| EXT-04 | Strict mode: errors thrown instead of soft-rendered | Shipped | A bad formula is an error, never red text in the image |
+| EXT-05 | Preamble with macros, inline and display delimiters | Left out | Plexus Extras has no preamble or custom delimiters; a formula is typed whole |
+| EXT-06 | Renderer init failure contained; one notice; retry on forced enable | Shipped | Plexus Extras: a renderer that fails to start shows one notice and tries again when LaTeX is turned on again |
 | EXT-07 | Mermaid converter module | Left out | Needs a Mermaid parser dependency |
 | EXT-08 | Mermaid legacy `flowchart.curve` linear or basis | Left out | Follows EXT-07 |
 | EXT-09 | PDF export via desktop IPC print | Shipped | Print: "Print or save as PDF…"; the browser print dialog stands in for desktop IPC print |
 | EXT-10 | Page size table (A0-A6, Legal, Letter, Tabloid, Ledger, HD Screen, match image) and custom page | Partial | Print: "Print or save as PDF…" offers A4, A3, Letter, Legal and custom mm; no A0 to A2, A5, A6, Tabloid, Ledger or screen sizes |
 | EXT-11 | Local file system read, text and binary, outside the vault | Left out | Not applicable: browser sandbox; Roam has file upload |
-| EXT-12 | Per-component feature gate: setting toggles, `isActive`, `enable(minutes / session / permanent)`, `disable`, expiry notice, "temporarily enabled" label | Not yet | Size S; consent pattern for companion features |
+| EXT-12 | Per-component feature gate: setting toggles, `isActive`, `enable(minutes / session / permanent)`, `disable`, expiry notice, "temporarily enabled" label | Shipped | Plexus Extras setting "LaTeX formulas": Off, Ask each time, Allow for 30 minutes, Always, with an expiry notice |
 | EXT-13 | Caller check by stack name | Left out | Not applicable: source calls it a diagnostic, not security |
 | EXT-14 | Settings migration from the main plugin | Left out | Not applicable in Roam |
-| EXT-15 | Version handshake: component versions object; main plugin refuses incompatible and shows an update-required dialog; CLI preflight reports `DEPENDENCY_UNAVAILABLE` | Not yet | Size S; needed once EXT-01 exists |
+| EXT-15 | Version handshake: component versions object; main plugin refuses incompatible and shows an update-required dialog; CLI preflight reports `DEPENDENCY_UNAVAILABLE` | Shipped | Plexus checks the Extras versions and shows "Plexus Extras needed" with the install address; scripted runs return `DEPENDENCY_UNAVAILABLE` |
 | EXT-16 | LaTeX editor tooltip positioning fix (per window, anchor CSS) | Left out | Not applicable: CodeMirror in Obsidian |
 | EXT-17 | Typed API package for consumers | Left out | Not applicable in Roam |
 | EXT-18 | Declarative settings tab with search | Left out | Not applicable: Obsidian 1.13 |
@@ -736,13 +736,13 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-02 | Thinking Frameworks: 49 framework templates in 8 groups | Shipped | Frameworks: "Thinking framework…", "Find framework…", "Framework list as text" (74 frameworks in 8 groups) |
 | NEW-03 | Framework library browser, update check, install | Partial | Frameworks: "Find framework…"; built in, no download or update check |
 | NEW-04 | Insert a framework into an open drawing (like a stencil) | Shipped | Frameworks: "Thinking framework…" inserts one frame into the open drawing |
-| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Partial | Browse: "Browse…", "Browse drawings", "Browse frames", "Browse icons"; no notes or stencil tab |
+| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Partial | "Browse…" opens on All: one search over drawings, frames, icons, shapes and images with type chips, grid or list, drag onto the canvas; no notes tab |
 | NEW-06 | VRM discovery rules (regex, folders, property, tag) | Partial | Browse: "Where to look" (whole graph, this page, pages linking here, a `#tag` page); no regex rules |
 | NEW-07 | VRM collections and favorites | Shipped | Browse: star, Favourites chip and named collections (kept in the browser) |
 | NEW-08 | VRM multi-select batch actions | Partial | Browse: Shift or Cmd click selects several; "Insert in a row", "Add to collection…"; no drag onto the canvas |
 | NEW-09 | VRM frame pane ("Browse named frames") | Had | "Frame list" |
 | NEW-10 | VRM thumbnails cache (IndexedDB, LRU, purge) | Had | thumbnails and cache in Plexus |
-| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Partial | Shape library: "Save selection as library…", "Import library file…"; no rename or move |
+| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Partial | Shape library: save, import, and rename a shape from Browse; no move between libraries |
 | NEW-12 | Insert Lucide icon (picker, three sizes, grouped strokes) | Shipped | Import: "Insert icon…", "Insert icon as image…" |
 | NEW-13 | Import SVG as editable elements | Shipped | Import: "Import SVG…", "Import SVG file…" |
 | NEW-14 | Convert one image to editable elements (right-click) | Shipped | Import: "Image to shapes" |
@@ -876,7 +876,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-60 | Grid: separate horizontal/vertical lines, regular and bold colours, grid size | Left out | Too deep for an extension: static renderer |
 | FORK-61 | Command palette: recents, selection-aware commands, view-mode rules | Shipped | Command list: recents, sections, "For this selection", pins, `when` rows |
 | FORK-62 | Context menu redesign with submenus and icons | Had | Flyout submenus in the context menu |
-| FORK-63 | Library: search, display names | Left out | Too deep for an extension: unsure Roam exposes the library |
+| FORK-63 | Library: search, display names | Shipped | Browse: shapes are searchable by name, unnamed ones show "Shape 1", "Shape 2", and can be renamed |
 | FORK-64 | Export dialog: display's pixel scale, output size shown | Partial | Plexus export dialog (0.24.0) has scale, no display scale |
 | FORK-65 | Export sizing: width/height, fit, position, export a region | Partial | whole drawing or selection only |
 | FORK-66 | Colour picker: customizable top picks, eyedropper fixes, invalid-hex message | Left out | Too deep for an extension: React UI |
@@ -890,7 +890,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-74 | Pen mode and stylus handling | Left out | Native in Roam: in 0.18.0 |
 | FORK-75 | Dark-mode canvas without CSS filter; image inversion flags; device-pixel snapping; text legibility flag | Left out | Not applicable: rendering inside Roam's bundle; not reachable |
 | FORK-76 | Host APIs and props (`interaction`, `ui`, `activeTool`, Region API, `onExport`, `onDuplicate`, selection API, `onEvent`, `exportScene`, `ExcalidrawAPIProvider`) | Left out | Not applicable: embedding-host surface; the imperative equivalents are already used through the fiber |
-| FORK-77 | UI chrome (regions layout, compact/tray/mobile toolbars, zen polish, hint viewer, viewport status frame, focus indicator, sidebars) | Left out | Not applicable: Roam hosts the editor UI |
+| FORK-77 | UI chrome (regions layout, compact/tray/mobile toolbars, zen polish, hint viewer, viewport status frame, focus indicator, sidebars) | Partial | Plexus has its own icon toolbar with groups and a More menu, a tools panel with sections, and a selection bar; Roam hosts the rest of the editor chrome |
 | FORK-78 | Obsidian-only | Left out | Not applicable: vault, plugin and Obsidian window APIs have no Roam meaning |
 ## Added beyond parity
 
@@ -951,18 +951,11 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-The ten `Not yet` rows left after the 0.36.0 work.
+No row is `Not yet` after 0.37.0. The largest `Partial` clusters this release touched:
 
-1. CMD-082: insert an editable markdown image.
-2. CMD-083: edit the selected markdown image.
-3. VIEW-24: a note rendered to SVG on the canvas.
-4. SET-103: a drawing as a crop mask.
-5. SET-59: link prefix and URL prefix glyphs.
-6. VIEWB-39: link prefix icons and bracket display.
-7. EXT-01: a companion plugin for heavy dependencies.
-8. EXT-06: a contained renderer failure with one notice.
-9. EXT-12: per-component feature gates with expiry.
-10. EXT-15: a version handshake between companion components.
+- Link brackets on the live canvas and in PNG and thumbnails (VIEWB-39).
+- LaTeX preamble, packages and script API (SET-97, EXT-03, API-19, SCR-140).
+- Browse notes tab and library moves (NEW-05, NEW-11).
 
 ## Deferred, with reasons
 
@@ -970,10 +963,3 @@ The ten `Not yet` rows left after the 0.36.0 work.
 - Elbow arrows after a command moves one of their two shapes: the arrow keeps its route until the shape is next dragged, because the bundled Excalidraw does not expose its elbow router. Auto layout writes its own elbow routes, and an elbow arrow whose two shapes move together moves with them.
 - Favicons and rich link cards for pasted or dropped web addresses: they need a network fetch, so the cards show the address.
 - Extra print paper sizes and a custom paper colour (EXT-10, SET-83): print offers A4, A3, Letter, Legal and custom millimetres.
-- Companion plugin rows (EXT-01, EXT-06, EXT-12, EXT-15): Plexus has no companion plugin.
-
-Other `Not yet` clusters of two or more rows:
-
-- Markdown images: CMD-082, CMD-083, VIEW-24 (3 rows).
-- Link prefix glyphs: SET-59, VIEWB-39 (2 rows).
-- Companion plugin: EXT-01, EXT-06, EXT-12, EXT-15 (4 rows).

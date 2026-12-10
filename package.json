@@ -1,6 +1,6 @@
 {
   "name": "roam-plexus",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "private": true,
   "description": "Region refs, crops, and Compass hooks for Roam's native Excalidraw",
   "type": "module",
@@ -10,7 +10,7 @@
     "dev": "node scripts/gen-packs.mjs && node build.mjs --watch",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "pretest": "node scripts/gen-packs.mjs",
-    "test":"node --test test/*.test.js",
+    "test": "node --test test/*.test.js",
     "verify:generated": "node scripts/verify-generated.mjs",
     "check": "npm run build && npm run scan:secrets && node --check extension.js && npm test && npm run verify:generated"
   },
