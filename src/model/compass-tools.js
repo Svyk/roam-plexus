@@ -3,6 +3,7 @@
 import { parseEmbedRef } from "./embeds.js";
 import { bump, newElement, boundTextOf, containerOf, isTextEl } from "./elements.js";
 import { liveElements } from "./scene.js";
+import { rawText } from "./raw-text.js";
 import { FILLS, FONT_SIZE, LINE_HEIGHT, PAD_X as CARD_PAD_X, PAD_Y as CARD_PAD_Y, BIND_GAP as CARD_BIND_GAP, arrowGeometry, cardLink } from "./snapshot.js";
 
 export const NEIGHBOUR_CAP = 24;
@@ -27,7 +28,7 @@ export function refOfElement(el) {
     const ref = usable(parseEmbedRef(el.link));
     if (ref) return ref;
   }
-  if (el.type === "text" && typeof el.text === "string" && TEXT_REF_RE.test(el.text.trim())) return usable(parseEmbedRef(el.text));
+  if (el.type === "text" && typeof el.text === "string" && TEXT_REF_RE.test(rawText(el).trim())) return usable(parseEmbedRef(rawText(el)));
   return null;
 }
 

@@ -1,6 +1,7 @@
 // Link commands: set, remove, open, copy, select and list the links on shapes. Pure logic lives in src/model/link-tools.js.
 import { replaceById } from "../model/elements.js";
 import { relationField, storeRelation } from "../host/link-relation.js";
+import { rawText } from "../model/raw-text.js";
 import {
   canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
   readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
@@ -130,7 +131,7 @@ export function commands(env) {
     const ed = env.need();
     if (!ed) return;
     const picked = env.selected(ed.app).find((el) => el.type === "text" && !el.containerId);
-    const fromText = picked ? normalisePage(picked.originalText ?? picked.text) : null;
+    const fromText = picked ? normalisePage(rawText(picked)) : null;
     const values = await env.form({
       title: "Insert page link text",
       submitLabel: "Insert",

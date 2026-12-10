@@ -1,4 +1,5 @@
 import { parseRoamLink } from "./links.js";
+import { rawText } from "./raw-text.js";
 
 const MAX_CAPTION = 200;
 const UID_RE = /^[A-Za-z0-9_-]+$/;
@@ -18,7 +19,7 @@ export function captionFromElements(elements, ids) {
   for (const el of elements) {
     if (!el || el.isDeleted || el.type !== "text") continue;
     if (!wanted.has(el.id) && !(el.containerId && wanted.has(el.containerId))) continue;
-    const text = cleanText(el.originalText ?? el.text);
+    const text = cleanText(rawText(el));
     if (text) parts.push(text);
   }
   return parts.join(" ; ").slice(0, MAX_CAPTION).trim();
@@ -109,7 +110,7 @@ export function captionRefsInfo(elements, ids, { frameName, words = true } = {})
       continue;
     }
     if (!isText || !words) continue;
-    const text = firstSentence(cleanText(el.originalText ?? el.text));
+    const text = firstSentence(cleanText(rawText(el)));
     if (text) (live ? bound : free).push({ value: text, box, seq: seq++ });
   }
   const name = words ? cleanText(frameName) : "";

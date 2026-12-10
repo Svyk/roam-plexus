@@ -6,6 +6,7 @@ import { frameOf } from "./hit-tools.js";
 import { detachRemoved } from "./line-tools.js";
 import { wrapLines } from "./mindmap.js";
 import { STICKY_FILL } from "./stamps.js";
+import { rawText } from "./raw-text.js";
 
 // Pure text tools for the text pack. Every function takes `measure(text, fontSize) -> width` so tests can fake it.
 // Plans: { changed: Map(id -> element), added: [], before: Map(id -> [elements put just under that id]), select: [] }.
@@ -38,7 +39,7 @@ const meas = (measure, text, size) => {
 };
 
 export const isFreeText = (el) => !!el && el.type === "text" && !el.containerId && !el.isDeleted && !el.locked;
-const sourceText = (el) => String(el.originalText ?? el.text ?? "");
+const sourceText = (el) => rawText(el);
 const byPosition = (a, b) => (fin(a.y) - fin(b.y)) || (fin(a.x) - fin(b.x));
 
 export function measureBlock(text, fontSize, lineHeight, measure) {

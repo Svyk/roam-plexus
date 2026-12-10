@@ -2,7 +2,7 @@ import { directGuard } from "./host/guard.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "./view/side-panel.js";
 import { drawingTitleOf, imageAltAt, isImageKind, regionLabel } from "./model/label.js";
 import { linksIn } from "./model/links.js";
-import { displaySvg } from "./model/svg-brackets.js";
+import { displaySvg, shownSvg } from "./model/svg-brackets.js";
 import { framesIn } from "./model/frames.js";
 import { createBuilder } from "./model/build.js";
 import { chartToElements } from "./model/ce.js";
@@ -468,8 +468,8 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       // opts { theme: "light" | "dark", background: colour | "transparent" | null, padding, gridSize, rect, margin }: set for
       // the capture only and put back after. The grid is never part of an export, so gridSize is checked and otherwise
       // ignored. rect { x, y, width, height } exports only what touches that area (margin grows the area); the output
-      // is as large as those elements, not cropped to the rectangle. brackets "hide" shows [[Page]] as Page in the text (the
-      // linkBrackets setting by default; PNG exports and the editor's own thumbnails cannot take it).
+      // is as large as those elements, not cropped to the rectangle. brackets "hide" shows [[Page]] as Page in the text,
+      // "show" puts the brackets back into text the drawing shows without them (the linkBrackets setting by default).
       async exportSvg(ids, opts) {
         guard();
         const list = exportIds(ids, opts);
@@ -478,7 +478,10 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const o = isPlain(opts) ? opts : {};
         let mode = o.brackets;
         if (mode === undefined) { try { mode = typeof bracketMode === "function" ? bracketMode() : bracketMode; } catch { mode = "show"; } }
-        return displaySvg(normalizeSvgSize(svg), { brackets: mode });
+        const out = normalizeSvgSize(svg);
+        if (mode === "hide") return displaySvg(out, { brackets: mode });
+        const picked = new Set(list);
+        return shownSvg(out, liveElements(all()).filter((e) => e.type === "text" && (picked.has(e.id) || picked.has(e.containerId))));
       },
       // PNG of the elements as a Blob (null when the capture failed). opts as exportSvg, plus scale 1 to 4.
       async exportPng(ids, opts) {

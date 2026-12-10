@@ -6,6 +6,7 @@ import { blockCardTitle, parseHttpUrl, urlLabel } from "./paste-tools.js";
 import { elementBounds } from "./scene.js";
 import { growContainerFor, measureBlock, placeBound, relayoutText } from "./text-tools.js";
 import { findTokens } from "./tokens.js";
+import { rawText } from "./raw-text.js";
 
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const isLive = (el) => !!el && !el.isDeleted;
@@ -300,7 +301,7 @@ export function toggleReadable(text, container, { blockText, measure } = {}) {
     rest = { ...plexus };
     delete rest.raw;
   } else {
-    const original = String(text.originalText ?? text.text ?? "");
+    const original = rawText(text);
     if (!hasRefs(original)) return null;
     next = readableText(original, blockText);
     if (next === original) return null;

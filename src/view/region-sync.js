@@ -1,5 +1,6 @@
 // GRAPH-11 installer. One plain text inside a region follows that region's caption, and the caption follows the text.
 import { stepSync, syncRows } from "../model/region-sync.js";
+import { rawText } from "../model/raw-text.js";
 
 const PATTERN = "[:block/uid :block/string]";
 
@@ -37,7 +38,7 @@ export function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion,
     let changed = false;
     const next = elements.map((el) => {
       if (!el || el.id !== id || el.isDeleted) return el;
-      const current = el.originalText ?? el.text ?? "";
+      const current = rawText(el);
       if (current === text && el.text === text) return el;
       changed = true;
       return {

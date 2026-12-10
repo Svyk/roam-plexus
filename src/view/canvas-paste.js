@@ -1,3 +1,5 @@
+import { rawText } from "../model/raw-text.js";
+
 const PREFIX = '{"type":"excalidraw/clipboard"';
 const MAX_LINES = 100;
 const NOTHING = "Nothing to paste as text; paste inside a code block to keep the JSON";
@@ -43,7 +45,7 @@ export function excalidrawClipboardToText(json) {
       lines.push(el.customData.plexus.embed);
     } else if (el.type === "text") {
       if (el.containerId && anchors.has(el.containerId)) continue;
-      const text = String(el.originalText ?? el.text ?? "").trim();
+      const text = rawText(el).trim();
       if (text) lines.push(text);
     } else if (el.type === "image") {
       const url = el.customData?.firebaseUrl;

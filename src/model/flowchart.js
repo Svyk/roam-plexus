@@ -2,6 +2,7 @@
 import { createBuilder } from "./build.js";
 import { cardElement } from "./neighbours.js";
 import { layoutTree } from "./mindmap.js";
+import { rawText } from "./raw-text.js";
 
 export const MERMAID_BLOCK = "{{[[mermaid]]}}";
 
@@ -121,7 +122,7 @@ function cleanLabel(value, fallback) {
 function cardLabel(el, byId) {
   for (const child of byId.values()) {
     if (!child || child.isDeleted || child.type !== "text" || child.containerId !== el.id) continue;
-    const text = child.originalText || child.text;
+    const text = rawText(child) || child.text;
     if (text && String(text).trim()) return String(text);
   }
   const embed = el.customData?.plexus?.embed;
@@ -193,7 +194,7 @@ export function flowchartFromCards(elements, selectedIds) {
     let label = "";
     for (const child of byId.values()) {
       if (child.type === "text" && child.containerId === el.id && !child.isDeleted) {
-        label = cleanLabel(child.originalText || child.text, "");
+        label = cleanLabel(rawText(child) || child.text, "");
         if (label) break;
       }
     }

@@ -4,6 +4,7 @@
 import { classifyLink } from "./link-tools.js";
 import { findTokens } from "./tokens.js";
 import { elementBounds } from "./scene.js";
+import { hideText, rawText } from "./raw-text.js";
 
 export const GLYPH_SIZE = 14;
 export const GLYPH_GAP = 2;
@@ -42,7 +43,8 @@ export function textRef(text) {
 const textCache = new WeakMap();
 
 // What a shape links to: { kind, title? | uid? | url? } or null. The element's own link wins; a text element without
-// one reads its first reference. Pages and tags are both "page".
+// one reads its first reference (in its words as written, so a text shown without brackets still links). Pages and
+// tags are both "page".
 export function linkRef(el) {
   if (!el || el.isDeleted) return null;
   if (typeof el.link === "string" && el.link.trim()) {
@@ -51,8 +53,8 @@ export function linkRef(el) {
     return null;
   }
   if (el.type !== "text") return null;
-  const text = el.originalText ?? el.text;
-  if (typeof text !== "string") return null;
+  if (typeof (el.originalText ?? el.text) !== "string") return null;
+  const text = rawText(el);
   const hit = textCache.get(el);
   if (hit && hit.text === text) return hit.ref;
   const ref = textRef(text);
@@ -133,17 +135,7 @@ export function areaOf(state) {
 export function displayText(text, { brackets = "show" } = {}) {
   const src = String(text ?? "");
   if (brackets !== "hide" || !src.includes("[[")) return src;
-  let out = "";
-  let at = 0;
-  for (const t of findTokens(src)) {
-    if (t.kind === "block" || t.start < at) continue;
-    const raw = src.slice(t.start, t.end);
-    const hash = raw.startsWith("#[[");
-    if (!(hash || raw.startsWith("[[")) || !raw.endsWith("]]")) continue;
-    out += src.slice(at, t.start) + (hash ? "#" : "") + raw.slice(hash ? 3 : 2, -2);
-    at = t.end;
-  }
-  return out + src.slice(at);
+  return hideText(src);
 }
 
 // The scene with every text element shown without brackets, for exports and thumbnails. New element objects only
