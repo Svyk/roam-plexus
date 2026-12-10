@@ -23,7 +23,8 @@
   font: 13px/1.4 system-ui, sans-serif;
   box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
 }
-:root.bp3-dark .plexus-portal.plexus-sp {
+:root.bp3-dark .plexus-portal.plexus-sp,
+body.bt-theme-dark .plexus-portal.plexus-sp {
   --plexus-bg: #252a31;
   --plexus-fg: #e9ecef;
   --plexus-border: #495057;

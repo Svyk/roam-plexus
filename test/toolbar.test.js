@@ -235,6 +235,23 @@ test("Tools is pressed while the tools panel is in the document and not hidden",
   tb.hide();
 });
 
+test("Tools follows the panel when it opens with the drawing or closes by its own button (panel event, no click)", () => {
+  const w = makeToolbarWorld();
+  const tb = createEditorToolbar(fullOptions(w, { runCommand() {} }));
+  tb.show(w.outer);
+  assert.equal(w.docListeners["plexus-tools-dock"].length, 1);
+  const island = w.mk("div");
+  island.className = "plexus-portal plexus-dock-island";
+  w.body.append(island);
+  for (const [f] of w.docListeners["plexus-tools-dock"]) f({ detail: { shown: true } });
+  assert.equal(w.button("tools").attrs["aria-pressed"], "true");
+  island.remove();
+  for (const [f] of w.docListeners["plexus-tools-dock"]) f({ detail: { shown: false } });
+  assert.equal(w.button("tools").attrs["aria-pressed"], "false");
+  tb.hide();
+  assert.equal(w.docListeners["plexus-tools-dock"].length, 0);
+});
+
 test("Browse, Tools and All commands run the registry command by id and the command list", async () => {
   const w = makeToolbarWorld();
   const ran = [];

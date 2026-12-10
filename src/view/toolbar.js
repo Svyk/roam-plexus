@@ -2,6 +2,7 @@ import { hotkeyFor } from "../settings.js";
 import { placeToolbar } from "../model/toolbar-place.js";
 import { ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
 import { uiIconSvg } from "../model/ui-icons.js";
+import { TOOLS_DOCK_EVENT } from "./tools-dock.js";
 
 export function baseZIndex(doc, outerEl) {
   const view = doc.defaultView;
@@ -343,6 +344,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     if (laterTimer != null) { clearTimeout(laterTimer); laterTimer = null; }
     outer?.removeEventListener?.("pointerup", scheduleRefresh, true);
     outer?.removeEventListener?.("keyup", scheduleRefresh, true);
+    doc.removeEventListener?.(TOOLS_DOCK_EVENT, refresh);
     // A second mount can leave the previous bar attached if this closure no longer points at it.
     for (const el of doc.body?.querySelectorAll?.(".plexus-portal.plexus-toolbar") || []) el.remove?.();
     bar?.remove();
@@ -425,6 +427,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       refresh();
       outerEl.addEventListener?.("pointerup", scheduleRefresh, true);
       outerEl.addEventListener?.("keyup", scheduleRefresh, true);
+      doc.addEventListener?.(TOOLS_DOCK_EVENT, refresh);
       place();
       view?.addEventListener("resize", place);
       const RO = view?.ResizeObserver;

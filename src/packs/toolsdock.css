@@ -140,7 +140,8 @@
   background: currentColor;
 }
 
-:root.bp3-dark .plexus-portal.plexus-dock-island {
+:root.bp3-dark .plexus-portal.plexus-dock-island,
+body.bt-theme-dark .plexus-portal.plexus-dock-island {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
