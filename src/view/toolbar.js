@@ -1,4 +1,5 @@
 import { hotkeyFor } from "../settings.js";
+import { placeToolbar } from "../model/toolbar-place.js";
 
 export function baseZIndex(doc, outerEl) {
   const view = doc.defaultView;
@@ -46,6 +47,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
   let popover = null;
   let popoverButton = null;
   let popoverWatch = null;
+  let sizeWatch = null;
   let lastPreset = DEFAULT_PRESET;
   const stopPopoverWatch = () => {
     try { popoverWatch?.disconnect?.(); } catch { /* already gone */ }
@@ -96,11 +98,27 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     const rect = outer.getBoundingClientRect();
     let inset = 0;
     try { inset = Math.max(0, Number(dockInset?.()) || 0); } catch { inset = 0; }
-    const visible = Math.max(0, rect.width - inset);
-    bar.style.maxWidth = `${Math.max(0, visible - 24)}px`;
-    bar.style.left = `${rect.left + visible / 2}px`;
+    const boxes = (sels) => {
+      const out = [];
+      for (const sel of sels) {
+        let nodes = [];
+        try { nodes = Array.from(outer.querySelectorAll?.(sel) ?? []); } catch { nodes = []; }
+        for (const n of nodes) {
+          const r = n.getBoundingClientRect?.();
+          if (r) out.push({ left: r.left, right: r.right ?? r.left + r.width, top: r.top, bottom: r.bottom ?? r.top + r.height });
+        }
+      }
+      return out;
+    };
+    const leftBoxes = boxes([".zoom-actions", ".undo-redo-buttons", ".layer-ui__wrapper__footer-left"]);
+    const rightBoxes = boxes([".help-icon", ".layer-ui__wrapper__footer-right"]);
+    const first = placeToolbar({ rect, inset, leftBoxes, rightBoxes, barHeight: 40 });
+    bar.style.width = "max-content";
+    bar.style.maxWidth = `${first.maxWidth}px`;
+    bar.style.left = `${first.left}px`;
     const height = bar.getBoundingClientRect().height || 40;
-    bar.style.top = `${rect.bottom - 16 - height}px`;
+    const final = placeToolbar({ rect, inset, leftBoxes, rightBoxes, barHeight: height });
+    bar.style.top = `${final.top}px`;
   };
 
   const button = (label, handler, hotkey) => {
@@ -187,6 +205,8 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     stopPopoverWatch();
     popoverButton = null;
     view?.removeEventListener("resize", place);
+    try { sizeWatch?.disconnect?.(); } catch { /* already gone */ }
+    sizeWatch = null;
     if (refreshTimer != null) { clearTimeout(refreshTimer); refreshTimer = null; }
     outer?.removeEventListener?.("pointerup", scheduleRefresh, true);
     outer?.removeEventListener?.("keyup", scheduleRefresh, true);
@@ -267,6 +287,13 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       outerEl.addEventListener?.("keyup", scheduleRefresh, true);
       place();
       view?.addEventListener("resize", place);
+      const RO = view?.ResizeObserver;
+      if (typeof RO === "function") {
+        try {
+          sizeWatch = new RO(() => place());
+          sizeWatch.observe(outerEl);
+        } catch { sizeWatch = null; }
+      }
     },
     refresh: scheduleRefresh,
     place,
