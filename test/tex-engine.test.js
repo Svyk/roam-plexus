@@ -61,7 +61,7 @@ test("texEngine: a failure that is not TeX tries the other; a TeX error is shown
   assert.ok(isTexError({ code: "PREAMBLE_ERROR" }) && !isTexError({ code: "RENDER_FAILED" }) && !isTexError(null));
 });
 
-test("extrasRenderer: usable when allowed; ask counts an Ask-each-time gate only for the dialog; gets the final ink", async () => {
+test("extrasRenderer: usable when allowed; ask counts an Ask-each-time gate only for the dialog; gets the colour as given", async () => {
   assert.equal(extrasRenderer({}).available(), false);
   assert.equal(extrasRenderer(extrasWin()).available(), true);
   assert.equal(extrasRenderer(extrasWin({ mode: "ask" })).available(), false);
@@ -70,9 +70,9 @@ test("extrasRenderer: usable when allowed; ask counts an Ask-each-time gate only
   const log = [];
   const r = extrasRenderer(extrasWin({ log }));
   await r.tex2svg("x", { display: true, color: "#1e1e1e", fontSize: 20, theme: "dark" });
-  await r.tex2svg("y", { display: false, color: "#1e1e1e", fontSize: 20, ink: "#e9ecef", preamble: false });
+  await r.tex2svg("y", { display: false, color: "#e03131", fontSize: 20, preamble: false });
   assert.deepEqual(log, [
-    { tex: "x", display: true, color: "#d3d3d3", fontSize: 20 },
-    { tex: "y", display: false, color: "#e9ecef", fontSize: 20, preamble: false },
+    { tex: "x", display: true, color: "#1e1e1e", fontSize: 20 },
+    { tex: "y", display: false, color: "#e03131", fontSize: 20, preamble: false },
   ]);
 });

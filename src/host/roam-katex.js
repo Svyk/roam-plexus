@@ -2,8 +2,7 @@
 // "$$...$$" with the KaTeX bundled in Roam. This renders into an offscreen box, traces KaTeX's laid-out spans into text
 // runs, rules and KaTeX's inner <svg> pieces (model/katex-svg.js), embeds the KaTeX faces it used, and removes the box.
 // Same call shape as window.PlexusExtras.tex2svg. Renders run one at a time so measuring never races.
-import { buildKatexSvg, facesOf, katexFontFile } from "../model/katex-svg.js";
-import { formatColor, inkFor, parseColor } from "../model/tex-ink.js";
+import { buildKatexSvg, cssColor, facesOf, katexFontFile, parseColor } from "../model/katex-svg.js";
 
 export const KATEX_CSS = "https://roamresearch.com/assets/css/npm/katex/dist/katex.min.css";
 export const KATEX_WAIT_MS = 2000;
@@ -30,26 +29,6 @@ const visibleColor = (c) => {
   return !!p && p.a > 0;
 };
 
-// The colour mapper for one render: the base colour becomes `ink` when given; with theme "dark" every other colour goes
-// through the canvas filter; anything else is normalised.
-export function colorMapper({ color, theme, ink } = {}) {
-  const base = parseColor(color) ? formatColor(parseColor(color)) : null;
-  const memo = new Map();
-  return (value) => {
-    const key = String(value ?? "");
-    if (memo.has(key)) return memo.get(key);
-    const p = parseColor(key);
-    let out = key;
-    if (p) {
-      const norm = formatColor(p);
-      if (ink && base && norm === base) out = ink;
-      else out = theme === "dark" ? inkFor(norm, "dark") : norm;
-    }
-    memo.set(key, out);
-    return out;
-  };
-}
-
 // Every element under root in document order (KaTeX's own <svg> subtrees are not entered).
 function walk(root, visit) {
   for (const el of elementsOf(root)) {
@@ -70,7 +49,7 @@ const SIDES = ["Top", "Right", "Bottom", "Left"];
 
 // The drawing items of a laid-out .katex-html element. Coordinates are viewport px (any origin works for the builder).
 // win: getComputedStyle; doc: createRange and createElement (for the zero-size baseline marker).
-export function traceKatex(htmlEl, { doc, win, mapColor = (c) => c } = {}) {
+export function traceKatex(htmlEl, { doc, win, mapColor = cssColor } = {}) {
   const cs = (el) => win.getComputedStyle(el);
   const backgrounds = [];
   const items = [];
@@ -246,13 +225,13 @@ export function createRoamTex({ doc, api = null, fetchFn = null, waitMs = KATEX_
     try { return typeof roam()?.ui?.components?.renderString === "function" && !!doc?.body && typeof win()?.getComputedStyle === "function"; } catch { return false; }
   };
 
-  const renderOnce = async (tex, { display = true, color = "#1e1e1e", fontSize = 20, theme = "light", ink = null, preamble } = {}) => {
+  const renderOnce = async (tex, { display = true, color = "#1e1e1e", fontSize = 20, preamble } = {}) => {
     const source = String(tex ?? "");
     if (source.includes("$$")) throw coded("TEX_ERROR", "A formula cannot contain $$");
     const components = roam()?.ui?.components;
     if (typeof components?.renderString !== "function") throw coded("RENDER_FAILED", "Roam cannot draw formulas here");
     const w = win();
-    const base = parseColor(color) ? formatColor(parseColor(color)) : "#1e1e1e";
+    const base = parseColor(color) ? cssColor(color) : "#1e1e1e";
     const size = Math.max(1, Number(fontSize) || 20);
     const box = doc.createElement("div");
     box.setAttribute?.("aria-hidden", "true");
@@ -267,12 +246,11 @@ export function createRoamTex({ doc, api = null, fetchFn = null, waitMs = KATEX_
       const err = got.classList?.contains?.("katex") ? null : got;
       if (err) throw coded("TEX_ERROR", String(err.getAttribute?.("title") || err.textContent || "Could not read that formula").replace(/^(?:(?:Katex Error|KaTeX parse error|ParseError):\s*)+/i, "").replace(/ at (position \d+|end of input):[\s\S]*$/, (m, where) => (where === "end of input" ? " at the end" : "")));
       const html = got.querySelector?.(".katex-html") ?? got;
-      const mapColor = colorMapper({ color: base, theme, ink });
       // Load every face the spans use before measuring, so the layout is final.
-      const first = traceKatex(html, { doc, win: w, mapColor });
+      const first = traceKatex(html, { doc, win: w });
       const faces = facesOf(first.items);
       if (doc.fonts?.load) await Promise.all(faces.map((f) => doc.fonts.load(`${f.style} ${f.weight} ${size}px "${f.family}"`).catch(() => null)));
-      const traced = faces.length ? traceKatex(html, { doc, win: w, mapColor }) : first;
+      const traced = faces.length ? traceKatex(html, { doc, win: w }) : first;
       const fonts = await Promise.all(facesOf(traced.items).map(async (f) => {
         const url = fontUrlFor(doc, f);
         if (!url) throw coded("RENDER_FAILED", "Could not load the formula fonts");

@@ -409,48 +409,17 @@ test("bench: watching a 5,000-element scene with no markdown images costs nothin
   stop();
 });
 
-test("theme: markdown images redraw in the dark palette when the canvas flips, quietly, and flipping back reuses the picture", async () => {
+test("theme: on a dark canvas markdown images and their formulas still draw in the light-theme colours", async () => {
   const calls = [];
   const blocks = { blk000001: { string: "Euler $$e^{i\\pi}$$" } };
   const w = world({ blocks, live: [mdEl("m1", "blk000001")], extras: fakeExtras(calls) });
-  w.app.files = {};
-  const add = w.env.addFiles;
-  w.env.addFiles = (ed, list) => { for (const f of list) w.app.files[f.id] = f; return add(ed, list); };
-  const stop = md.setup(w.env);
-  w.openDrawing();
-  await new Promise((r) => setImmediate(r));
-  const light = w.state.live[0];
-  assert.match(svgOf(w.files.at(-1)), /#1e1e1e/);
-  assert.doesNotMatch(light.customData.plexusMd.hash, /~d/);
-  w.writes.length = 0;
-  w.app.state.theme = "dark";
-  w.select([]);
-  await new Promise((r) => setImmediate(r));
-  const dark = w.state.live[0];
-  assert.ok(w.writes.length >= 1);
-  assert.ok(w.writes.every((x) => x.opts?.undo === false), "no undo step");
-  assert.match(dark.customData.plexusMd.hash, /~dm$/);
-  assert.match(svgOf(w.app.files[dark.fileId]), /#e9ecef/);
-  assert.doesNotMatch(svgOf(w.app.files[dark.fileId]), /fill="#1e1e1e"/);
-  assert.ok(calls.some((c) => c.color === "#e9ecef"), "formulas use the dark palette's text colour");
-  const filesBefore = w.files.length;
-  w.app.state.theme = "light";
-  w.select([]);
-  assert.equal(w.state.live[0].fileId, light.fileId, "the light picture comes back");
-  assert.equal(w.files.length, filesBefore, "no new file");
-  w.writes.length = 0;
-  w.select([]);
-  assert.equal(w.writes.length, 0, "no theme change, no write");
-  stop();
-});
-
-test("theme: a chosen text colour on the dark canvas reads like a stroke of that colour", () => {
-  const blocks = { blk000001: { string: "Hello" } };
-  const el = mdEl("m1", "blk000001", { customData: { plexusMd: { uid: "blk000001", hash: "stale", width: 500, style: "plain", look: { color: "#1e1e1e", background: "#ffffff" } } } });
-  const w = world({ blocks, live: [el] });
   w.app.state.theme = "dark";
   md.refreshScene(w.env, w.ed, { quiet: true });
+  await new Promise((r) => setImmediate(r));
   const svg = svgOf(w.files.at(-1));
-  assert.match(svg, /#d3d3d3/);
-  assert.match(svg, /#121212/);
+  assert.match(svg, /#1e1e1e/);
+  assert.doesNotMatch(svg, /#e9ecef|#d3d3d3/);
+  assert.match(w.state.live[0].customData.plexusMd.hash, /[^~]m$/);
+  assert.doesNotMatch(w.state.live[0].customData.plexusMd.hash, /~d/);
+  assert.ok(calls.length && calls.every((c) => c.color === "#1e1e1e" && c.theme === undefined));
 });

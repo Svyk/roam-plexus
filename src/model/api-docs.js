@@ -80,7 +80,7 @@ export const METHODS = Object.freeze({
   // ---- scene ----
   "scene.elements": T("Copies of the live elements."),
   "scene.appState": T("Scroll, zoom, selection, theme and size of the view."),
-  "scene.addLatex": T("Adds a LaTeX formula image { x, y, display, size, color } in the drawing's theme ink; DEPENDENCY_UNAVAILABLE when no renderer can draw.", "tex:string, options?:object"),
+  "scene.addLatex": T("Adds a LaTeX formula image { x, y, display, size, color }; DEPENDENCY_UNAVAILABLE when no renderer can draw.", "tex:string, options?:object"),
   "scene.add": T("Adds elements with new ids as one undo step; returns their ids.", "elements:array, options?:object"),
   "scene.update": T("Patches one element and returns the new copy.", "id:string, patch:object"),
   "scene.remove": T("Deletes elements and their bound text; returns how many.", "ids:ids, options?:object"),

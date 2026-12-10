@@ -9,6 +9,42 @@
 // extent { x0, y0, x1, y1 } is the box a text run covers (for the picture's bounds).
 
 const r2 = (n) => Math.round(Number(n) * 100) / 100;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+// { r, g, b, a } in 0..1 for "#rgb", "#rrggbb", "#rrggbbaa", "rgb(...)", "rgba(...)" and "transparent"; null otherwise.
+export function parseColor(value) {
+  const c = String(value ?? "").trim().toLowerCase();
+  if (c === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+  let m = /^#([0-9a-f]{3})$/.exec(c);
+  if (m) {
+    const [r, g, b] = m[1].split("").map((d) => parseInt(d + d, 16) / 255);
+    return { r, g, b, a: 1 };
+  }
+  m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/.exec(c);
+  if (m) {
+    const n = (i) => parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return { r: n(0), g: n(2), b: n(4), a: m[2] ? parseInt(m[2], 16) / 255 : 1 };
+  }
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(c);
+  if (m) {
+    const ch = (s) => clamp01(Number(s) / 255);
+    let a = 1;
+    if (m[4] != null) a = m[4].endsWith("%") ? Number(m[4].slice(0, -1)) / 100 : Number(m[4]);
+    if (![m[1], m[2], m[3]].every((s) => Number.isFinite(Number(s))) || !Number.isFinite(a)) return null;
+    return { r: ch(m[1]), g: ch(m[2]), b: ch(m[3]), a: clamp01(a) };
+  }
+  return null;
+}
+
+// A CSS colour as "#rrggbb", "rgba(r, g, b, a)" or "transparent"; a colour that does not parse comes back as it was.
+export function cssColor(value) {
+  const p = parseColor(value);
+  if (!p) return value;
+  if (p.a <= 0) return "transparent";
+  const n = (v) => Math.round(clamp01(v) * 255);
+  if (p.a >= 1) return `#${[p.r, p.g, p.b].map((v) => n(v).toString(16).padStart(2, "0")).join("")}`;
+  return `rgba(${n(p.r)}, ${n(p.g)}, ${n(p.b)}, ${Math.round(p.a * 1000) / 1000})`;
+}
 const finite = (...ns) => ns.every((n) => Number.isFinite(Number(n)));
 
 export function escapeXml(value) {
