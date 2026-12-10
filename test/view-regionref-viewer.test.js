@@ -58,13 +58,14 @@ function setup({ overrides = {}, withSetter = true, openForm, extraBlocks = 0 } 
   const r = createRegionRefRenderer({
     host, cache, cold: { renderDrawing: async () => null },
     getSettings: () => ({ figureHeight: 360, openInSidebar: false, refOverrides: stored }),
-    onOpen: (uid, o) => opened.push([uid, o]), doc, setRefOverride, openForm,
+    onOpen: (uid, o) => opened.push([uid, o]), doc, setRefOverride, openForm, hoverDelayMs: 0,
   });
   return { dom, r, blocks, writes, peeks, opened, rootOf: (i = 0) => blocks[i].parent.children[1] };
 }
 
 const imgOf = (root) => root.children.find((c) => c.tag === "img");
-const toolsOf = (root) => root.children.find((c) => c.classes.has("plexus-qtools"));
+const toolsOf = (root) => root.children.find((c) => c.classes.has("plexus-embedbar"));
+const barButton = (root, id) => toolsOf(root)?.children.find((c) => c.classes.has(`plexus-embedbar-btn--${id}`));
 const handleOf = (root) => root.children.find((c) => c.classes.has("plexus-resize"));
 const lightboxes = (dom) => dom.doc.body.children.filter((c) => c.classes.has("plexus-lightbox"));
 
@@ -72,28 +73,32 @@ const lightboxes = (dom) => dom.doc.body.children.filter((c) => c.classes.has("p
 const engage = (dom, root) => dom.fire(root, "pointermove", { target: root, clientX: 1, clientY: 1 });
 const toolNodes = (root) => {
   const found = [];
-  const walk = (n) => { for (const c of n.children ?? []) { if (c.classes.has("plexus-qtools") || c.classes.has("plexus-resize")) found.push(c); walk(c); } };
+  const walk = (n) => { for (const c of n.children ?? []) { if (c.classes.has("plexus-embedbar") || c.classes.has("plexus-resize")) found.push(c); walk(c); } };
   walk(root);
   return found;
 };
 
-test("a painted embed gets hover tools and a resize handle on first hover; a link-mode embed never does", () => {
+test("a painted embed gets the shared hover bar after the hover delay and a resize handle; a link-mode embed never does", async () => {
   const { dom, r, blocks, rootOf } = setup();
   r.claim(blocks[0].btn);
   const root = rootOf();
   assert.equal(toolNodes(root).length, 0);
   engage(dom, root);
-  assert.equal(toolsOf(root).children.length, 2);
   assert.ok(handleOf(root));
+  assert.equal(toolsOf(root), undefined);
+  await wait();
+  const ids = toolsOf(root).children.map((c) => [...c.classes].find((k) => k.startsWith("plexus-embedbar-btn--")).slice(21));
+  assert.deepEqual(ids, ["view", "lens", "look", "sidebar", "open", "copy", "options"]);
   engage(dom, root);
   assert.equal(toolNodes(root).length, 2);
   const linked = setup({ overrides: { "blk000001|reg000001": { mode: "link" } } });
   linked.r.claim(linked.blocks[0].btn);
   engage(linked.dom, linked.rootOf());
+  await wait();
   assert.equal(toolsOf(linked.rootOf()), undefined);
 });
 
-test("rendering 200 refs builds no hover-tool nodes until one is hovered", () => {
+test("rendering 200 refs builds no hover-tool nodes until one is hovered; the bar is one element moved between embeds", async () => {
   const { dom, r, blocks, rootOf } = setup({ extraBlocks: 199 });
   assert.equal(blocks.length, 200);
   for (const b of blocks) r.claim(b.btn);
@@ -101,8 +106,15 @@ test("rendering 200 refs builds no hover-tool nodes until one is hovered", () =>
   for (let i = 0; i < blocks.length; i += 1) nodes += toolNodes(rootOf(i)).length;
   assert.equal(nodes, 0);
   engage(dom, rootOf(7));
+  await wait();
   assert.equal(toolNodes(rootOf(7)).length, 2);
   assert.equal(toolNodes(rootOf(8)).length, 0);
+  const first = toolsOf(rootOf(7));
+  dom.fire(rootOf(7), "pointerleave", { target: rootOf(7) });
+  engage(dom, rootOf(8));
+  await wait();
+  assert.equal(toolsOf(rootOf(7)), undefined);
+  assert.equal(toolsOf(rootOf(8)), first);
 });
 
 test("a stored width sets the picture width; a stored Show choice gets its own cache key", () => {
@@ -129,7 +141,8 @@ test("the expand button opens the viewer; the click does not open the editor", a
   r.claim(blocks[0].btn);
   const root = rootOf();
   engage(dom, root);
-  const look = toolsOf(root).children[0];
+  await wait();
+  const look = barButton(root, "look");
   dom.fire(root, "mousedown", { target: look });
   const click = dom.fire(root, "click", { target: look });
   assert.equal(click.defaultPrevented, false);
