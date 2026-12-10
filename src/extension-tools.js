@@ -13,7 +13,7 @@ function clampLimit(raw, fallback = 50, max = 200) {
   return Math.max(1, Math.min(max, raw));
 }
 
-export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted = null, version = "0.35.0" } = {}) {
+export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted = null, version = "0.36.0" } = {}) {
   const session = `ses${Math.floor(Math.random() * 36 ** 8).toString(36).padStart(8, "0")}`;
   const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, isScripted, version, extraToolCount: 2, session });
   return {
