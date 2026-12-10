@@ -572,6 +572,7 @@ dialog.plexus-portal.plexus-legacy {
 /* == p6:regionref == */
 .plexus-root.plexus-regionref--image {
   display: block;
+  width: fit-content;
   margin: 2px 0 4px;
   max-width: 100%;
 }

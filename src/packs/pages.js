@@ -48,13 +48,11 @@ function selectedKeys(root) {
 }
 
 // The data-key of the tile that holds `target`, looking no higher than `root`.
-function tileKey(target, root) {
-  for (let n = target; n && n !== root; n = n.parentNode) {
-    const key = n.getAttribute?.("data-key");
-    if (key) return key;
-  }
+function tileOf(target, root) {
+  for (let n = target; n && n !== root; n = n.parentNode) if (n.getAttribute?.("data-key")) return n;
   return null;
 }
+const tileKey = (target, root) => tileOf(target, root)?.getAttribute?.("data-key") ?? null;
 
 function controller(env) {
   const known = controllers.get(env);
@@ -229,7 +227,8 @@ function controller(env) {
     { id: "pages-sidebar", label: "Open in sidebar", run: (it) => open(it, true) },
   ] : []);
 
-  // Keys and double-click on a list of rows: Alt+Enter inserts link text, double-click inserts the embed.
+  // Keys and double-click on a list of rows: Alt+Enter inserts link text, double-click inserts the embed. With no
+  // drawing open (the panel by Roam's main window) both are left to the panel, which inserts into the block.
   const hookList = (container, itemOf) => {
     if (!container?.addEventListener || lists.has(container)) return;
     lists.add(container);
@@ -241,7 +240,7 @@ function controller(env) {
       return keys.length > 1 && keys.includes(key) ? keys.map(itemOf).filter(Boolean) : [item];
     };
     container.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" || !e.altKey || e.metaKey || e.ctrlKey || e.isComposing) return;
+      if (e.key !== "Enter" || !e.altKey || e.metaKey || e.ctrlKey || e.isComposing || !env.editor?.()) return;
       const list = pick(e.target);
       if (!list.length) return;
       e.preventDefault?.();
@@ -251,6 +250,12 @@ function controller(env) {
     container.addEventListener("dblclick", (e) => {
       const list = pick(e.target);
       if (!list.length) return;
+      if (!env.editor?.()) {
+        // The tile's own insert button: it inserts the selection when the tile is part of it.
+        const button = tileOf(e.target, container)?.querySelector?.(".plexus-rb-insert");
+        if (button) { e.preventDefault?.(); button.click?.(); }
+        return;
+      }
       e.preventDefault?.();
       Promise.resolve(insert(list)).catch((error) => warn("insert", error));
     });

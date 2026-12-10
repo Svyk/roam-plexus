@@ -6,6 +6,7 @@ import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAct
 import { exportAppState, exportFields, exportOptionChanges, mergeExport, pngWithScene, readChoice, readSceneFromImage, svgWithScene } from "../model/export-tools.js";
 import { importElements } from "../model/import-scene.js";
 import { sceneDocument } from "../model/carry.js";
+import { withoutMarkerIds } from "../model/marker-tools.js";
 import { createExportDialog } from "../view/export-dialog.js";
 import { downloadBlob, pickImageFile, svgToPngBlob } from "../view/export-render.js";
 
@@ -223,7 +224,8 @@ export async function runExport(env, ed, choice) {
   const win = env.win;
   const live = env.live(ed.app);
   const selected = env.selectedIds(ed.app);
-  const ids = choice.scope === "selection" && selected.length ? selected : live.map((el) => el.id);
+  // Marker frames and their titles never export; what is inside them does.
+  const ids = withoutMarkerIds(live, choice.scope === "selection" && selected.length ? selected : live.map((el) => el.id));
   if (!ids.length) { env.toast("Nothing to export"); return null; }
   const scene = env.plexus()?.scene?.(ed.drawingUid);
   if (!scene?.exportSvg) { env.toast("Export is not available here", { kind: "error" }); return null; }

@@ -1,6 +1,11 @@
 // A panel docked to the right edge of the open drawing (not Roam's sidebar). One instance, tabs that render the
 // first time they are shown, a title bar, a draggable width, collapse to a strip, and keys that never leave it.
 // Other features add tabs with registerPanelTab; openSidePanel shows the panel and closeSidePanel removes it.
+// With place "main" the panel docks instead to the right edge of Roam's main window (left of the right sidebar),
+// follows that window's size through one ResizeObserver, and shows only the tabs named in `only` (a tab with
+// mainOnly: true shows only there). closeAllSidePanels leaves a main-window panel alone: its owner closes it.
+import { mainPlacement } from "../model/browse-anywhere.js";
+
 const ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
@@ -14,6 +19,24 @@ let current = null;
 const memory = { width: DEFAULT_WIDTH, collapsed: false };
 
 const warn = (what, error) => console.warn(`[plexus] side panel ${what} failed`, error);
+
+const TEXT_INPUTS = new Set(["", "text", "search", "url", "email", "tel", "password", "number"]);
+const writable = (node) => {
+  const tag = String(node?.tagName ?? "").toLowerCase();
+  if (tag === "textarea") return true;
+  if (tag === "input") return TEXT_INPUTS.has(String(node.type ?? "").toLowerCase());
+  return node?.isContentEditable === true;
+};
+const marked = (node) => {
+  try { return (node?.getAttribute?.("data-plexus-passkeys") ?? null) !== null; } catch { return false; }
+};
+
+// True when a key on `target` should go on to Roam: a text box inside a data-plexus-passkeys subtree of `root`.
+export function passKeys(root, target) {
+  if (!root || !writable(target)) return false;
+  for (let node = target; node && node !== root; node = node.parentNode) if (marked(node)) return true;
+  return false;
+}
 
 const hasTab = (tab) => !!tab && typeof tab.id === "string" && tab.id && typeof tab.title === "string" && typeof tab.render === "function";
 
@@ -36,10 +59,10 @@ export function registerPanelTab(tab) {
 const openPanels = new Set();
 
 export const closeSidePanel = () => { current?.close(); };
-// Closes every open panel that belongs to this document. Safe to call with none open.
+// Closes every open drawing panel that belongs to this document. Safe to call with none open.
 export const closeAllSidePanels = (doc) => {
   for (const handle of [...openPanels]) {
-    if (doc === undefined || handle.doc === doc) handle.close();
+    if ((doc === undefined || handle.doc === doc) && handle.place() !== "main") handle.close();
   }
 };
 export const sidePanelHandle = () => current;
@@ -54,11 +77,14 @@ export const clampWidth = (px, viewport = 1200) => {
 const addClass = (el, c) => { try { el.classList?.add(c); } catch { /* detached */ } };
 const removeClass = (el, c) => { try { el.classList?.remove(c); } catch { /* detached */ } };
 
-// openSidePanel({ doc, tab, tabs, host, rightOffset, zIndex, focusCanvas, onClose, onTab }) -> handle.
+// openSidePanel({ doc, tab, tabs, host, rightOffset, zIndex, focusCanvas, onClose, onTab, place, anchor, only }) -> handle.
 // host is the full-screen editor container the panel narrows; tabs are extra tabs for this panel only.
-export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas = null, onClose = null, onTab = null } = {}) {
+// place "main" docks to `anchor` (Roam's main window) instead; `only` lists the tab ids to show, in that order.
+export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas = null, onClose = null, onTab = null, place, anchor = null, only } = {}) {
   if (!doc?.createElement || !doc.body) return null;
   if (current && current.doc === doc) {
+    if (place !== undefined) current.setPlace(place, { anchor, zIndex });
+    if (only !== undefined) current.setOnly(only);
     current.setHost(host, rightOffset);
     if (focusCanvas) current.setFocusCanvas(focusCanvas);
     if (tab) current.show(tab);
@@ -70,7 +96,16 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   const view = doc.defaultView ?? null;
   const own = new Map();
   for (const t of tabs) if (hasTab(t)) own.set(t.id, t);
-  const tabList = () => [...registry.values(), ...[...own.values()].filter((t) => !registry.has(t.id))];
+  let where = place === "main" ? "main" : "editor";
+  let anchorEl = anchor ?? null;
+  let onlyIds = Array.isArray(only) ? [...only] : null;
+  let placeOff = [];
+  const everyTab = () => [...registry.values(), ...[...own.values()].filter((t) => !registry.has(t.id))];
+  const tabList = () => {
+    const list = everyTab().filter((t) => where === "main" || !t.mainOnly);
+    if (!onlyIds) return list;
+    return onlyIds.map((id) => list.find((t) => t.id === id)).filter(Boolean);
+  };
   const panes = new Map();
   const buttons = new Map();
   const listeners = [];
@@ -120,17 +155,35 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   root.append(grip, head, tabBar, body, strip);
 
   const viewportWidth = () => Number(view?.innerWidth) || 1200;
+  const spot = () => {
+    let rect = null;
+    try { rect = anchorEl?.getBoundingClientRect?.() ?? null; } catch { rect = null; }
+    return mainPlacement(rect, { width: viewportWidth(), height: Number(view?.innerHeight) || 800 });
+  };
+  // The width the panel may use: 60% of the viewport by a drawing, 60% of the main window in it.
+  const room = () => (where === "main" ? spot().room : viewportWidth());
 
   const layout = () => {
     const w = collapsed ? STRIP_WIDTH : width;
     root.style.width = `${w}px`;
-    root.style.right = `${offset}px`;
+    if (where === "main") {
+      const at = spot();
+      root.style.right = `${at.right}px`;
+      root.style.top = `${at.top}px`;
+      root.style.bottom = `${at.bottom}px`;
+      addClass(root, "plexus-sp--main");
+    } else {
+      root.style.right = `${offset}px`;
+      root.style.top = "";
+      root.style.bottom = "";
+      removeClass(root, "plexus-sp--main");
+    }
     if (collapsed) addClass(root, "plexus-sp--collapsed"); else removeClass(root, "plexus-sp--collapsed");
     collapseBtn.textContent = collapsed ? "‹" : "›";
     collapseBtn.title = collapsed ? "Open panel" : "Collapse panel";
     collapseBtn.setAttribute?.("aria-label", collapsed ? "Open panel" : "Collapse panel");
     grip.setAttribute?.("aria-valuenow", String(width));
-    if (hostEl) {
+    if (hostEl && where !== "main") {
       try { hostEl.style.setProperty("--plexus-sp-w", `${offset + w}px`); } catch { /* detached */ }
       addClass(hostEl, "plexus-sp-narrowed");
     }
@@ -147,6 +200,45 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     hostEl = el ?? null;
     offset = Math.max(0, Number(right) || 0);
     layout();
+  };
+
+  // ---- docking to the main window: one ResizeObserver on the anchor and the window's resize, only while docked there
+  const unwatchPlace = () => {
+    for (const off of placeOff.splice(0)) { try { off(); } catch { /* already gone */ } }
+  };
+  const watchPlace = () => {
+    unwatchPlace();
+    if (where !== "main") return;
+    const relayout = () => { if (!dead) layout(); };
+    const RO = view?.ResizeObserver;
+    if (anchorEl && typeof RO === "function") {
+      try {
+        const ro = new RO(relayout);
+        ro.observe(anchorEl);
+        placeOff.push(() => ro.disconnect());
+      } catch (error) { warn("resize watch", error); }
+    }
+    if (typeof view?.addEventListener === "function") {
+      view.addEventListener("resize", relayout);
+      placeOff.push(() => view.removeEventListener?.("resize", relayout));
+    }
+  };
+
+  const setPlace = (next, { anchor: a = null, zIndex: z } = {}) => {
+    const to = next === "main" ? "main" : "editor";
+    if (to === "main") { unNarrow(); hostEl = null; }
+    where = to;
+    anchorEl = to === "main" ? a ?? anchorEl : null;
+    if (z != null) root.style.zIndex = String(z);
+    width = memory.width = clampWidth(width, room());
+    syncTabs();
+    layout();
+    watchPlace();
+  };
+
+  const setOnly = (ids) => {
+    onlyIds = Array.isArray(ids) ? [...ids] : null;
+    syncTabs();
   };
 
   const focusOnCanvas = () => {
@@ -233,10 +325,32 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     }
   };
 
+  // Tab buttons for exactly the tabs this place shows, in their order; a hidden tab keeps its pane, out of sight.
+  function syncTabs() {
+    const list = tabList();
+    const ids = new Set(list.map((t) => t.id));
+    for (const [bid, b] of [...buttons]) {
+      if (ids.has(bid)) continue;
+      b.remove?.();
+      buttons.delete(bid);
+      const pane = panes.get(bid);
+      if (pane) { pane.setAttribute?.("hidden", ""); addClass(pane, "plexus-sp-pane--off"); }
+    }
+    for (const t of list) {
+      if (!buttons.has(t.id)) addTabButton(t);
+      tabBar.append(buttons.get(t.id));
+    }
+    if (dead) return;
+    if (!active || !ids.has(active)) {
+      active = null;
+      if (list[0]) show(list[0].id);
+    }
+  }
+
   const onRegistry = (what, t) => {
     if (dead) return;
-    if (what === "add") { addTabButton(t); if (!active) show(t.id); }
-    else dropTab(t);
+    if (what === "add") syncTabs();
+    else { dropTab(t); syncTabs(); }
   };
   registryListeners.add(onRegistry);
 
@@ -252,7 +366,8 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     if (collapsed) return;
     addClass(root, "plexus-sp--dragging");
     const move = (ev) => {
-      const next = clampWidth(viewportWidth() - (Number(ev.clientX) || 0) - offset, viewportWidth());
+      const right = where === "main" ? spot().right : offset;
+      const next = clampWidth(viewportWidth() - (Number(ev.clientX) || 0) - right, room());
       if (next === width) return;
       width = memory.width = next;
       layout();
@@ -266,7 +381,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   on(grip, "keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault?.();
-    width = memory.width = clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16), viewportWidth());
+    width = memory.width = clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16), room());
     layout();
   });
 
@@ -280,10 +395,14 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   on(closeBtn, "click", (e) => { e.stopPropagation?.(); handle.close(); });
 
   // ---- keys: nothing typed here reaches Roam or Excalidraw; Escape goes to the canvas first, then closes
+  // A tab can mark a subtree with data-plexus-passkeys (a Roam block editor): keys typed into a text box there go on
+  // to Roam's document handlers. The panel sits on <body>, outside Excalidraw's container, so only Excalidraw's
+  // document keydown could see them, and it ignores keys whose target is a text box (all but Escape, kept here).
   const inside = (node) => { try { return !!node && root.contains(node); } catch { return false; } };
-  for (const type of ISOLATED) on(root, type, (e) => e.stopPropagation?.());
+  const passes = (e) => passKeys(root, e.target) && e.key !== "Escape";
+  for (const type of ISOLATED) on(root, type, (e) => { if (!passes(e)) e.stopPropagation?.(); });
   on(root, "keydown", (e) => {
-    e.stopPropagation?.();
+    if (!passes(e)) e.stopPropagation?.();
     if (e.key !== "Escape") armed = false;
   });
   on(doc, "keydown", (e) => {
@@ -295,6 +414,8 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       if ((tag === "input" || tag === "textarea") && String(e.target.value ?? "") !== "") return;
       e.preventDefault?.();
       e.stopPropagation?.();
+      // By Roam's main window there is no canvas to go back to: Escape closes and hands focus back to the page.
+      if (where === "main") { handle.close(); focusOnCanvas(); return; }
       focusOnCanvas();
       armed = true;
       return;
@@ -315,6 +436,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     doc,
     el: root,
     isOpen: () => !dead,
+    place: () => where,
+    setPlace,
+    setOnly,
     activeTab: () => active,
     tabIds: () => tabList().map((t) => t.id),
     isCollapsed: () => collapsed,
@@ -324,7 +448,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     setHost,
     setFocusCanvas: (fn) => { canvasFocus = fn; },
     collapse: setCollapsed,
-    setWidth: (px) => { width = memory.width = clampWidth(px, viewportWidth()); layout(); },
+    setWidth: (px) => { width = memory.width = clampWidth(px, room()); layout(); },
     // Tells every rendered tab that the drawing behind the panel changed.
     refresh() {
       for (const t of tabList()) {
@@ -337,8 +461,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       dead = true;
       registryListeners.delete(onRegistry);
       endDrag();
+      unwatchPlace();
       for (const [node, type, fn, opts] of listeners.splice(0)) node.removeEventListener?.(type, fn, opts);
-      for (const t of tabList()) {
+      for (const t of everyTab()) {
         if (!panes.has(t.id)) continue;
         try { t.dispose?.(panes.get(t.id)); } catch (error) { warn(`tab ${t.id} dispose`, error); }
       }
@@ -353,7 +478,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   };
 
   for (const t of tabList()) addTabButton(t);
+  if (where === "main") width = memory.width = clampWidth(width, room());
   layout();
+  watchPlace();
   try {
     doc.body.append(root);
   } catch (error) {

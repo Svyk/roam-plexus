@@ -60,6 +60,7 @@ const FIELDS = [
   { section: "Embeds", id: SETTING_IDS.embedWrap, label: "Wrap embedded text at (characters)", type: "number", fallback: 0, min: 0, max: 500, help: "0 keeps each line as written." },
   { section: "Embeds", id: SETTING_IDS.embedLimit, label: "Page embed length (characters)", type: "number", fallback: 200, min: 1, max: 2000, help: "How much of a page an embed shows before it is cut." },
   { section: "Embeds", id: SETTING_IDS.embedStripQuote, label: "Remove leading > from embedded text", type: "checkbox", fallback: false, help: "Drops the quote sign at the start of a line." },
+  { section: "Embeds", id: SETTING_IDS.embedHoverBar, label: "Hover bar on drawing embeds", type: "checkbox", fallback: true, help: "Show, Lens, Quick look and Open over an embed on hover." },
   { section: "Embeds", id: SETTING_IDS.thumbRename, label: "Renaming a thumbnail frame", type: "select", options: [["always", "Rename the thumbnail too"], ["ask", "Ask first"], ["never", "Keep the old thumbnail"]], help: "What happens to a thumbnail when its frame is renamed." },
   { section: "Presenting", id: SETTING_IDS.printSize, label: "Print page size", type: "select", options: [["letter", "Letter"], ["a4", "A4"], ["16:9", "16:9 slide"]], help: "Page size used when printing slides." },
   { section: "Presenting", id: SETTING_IDS.printMargin, label: "Print margin (mm)", type: "number", fallback: 10, min: 0, max: 30, help: "White space around each printed page." },

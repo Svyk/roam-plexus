@@ -6,6 +6,7 @@ import * as behaviours from "./behaviours.js";
 import * as boards from "./boards.js";
 import * as browser from "./browser.js";
 import * as canvasprefs from "./canvasprefs.js";
+import * as capture from "./capture.js";
 import * as cards from "./cards.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
@@ -24,6 +25,7 @@ import * as lines from "./lines.js";
 import * as linkcopy from "./linkcopy.js";
 import * as linkmarks from "./linkmarks.js";
 import * as links from "./links.js";
+import * as markers from "./markers.js";
 import * as mask from "./mask.js";
 import * as mdimage from "./mdimage.js";
 import * as mermaid from "./mermaid.js";
@@ -55,6 +57,7 @@ export const PACKS = [
   boards,
   browser,
   canvasprefs,
+  capture,
   cards,
   compass,
   connectors,
@@ -73,6 +76,7 @@ export const PACKS = [
   linkcopy,
   linkmarks,
   links,
+  markers,
   mask,
   mdimage,
   mermaid,

@@ -276,7 +276,8 @@ export function readPrintChoice(values, base = {}) {
     customW = w.n;
     customH = h.n;
   }
-  const what = oneOf(v.what, ["frames", "selection", "drawing"], "frames");
+  // "markers" prints one page per marker frame that holds something; it takes no handout layout and no notes.
+  const what = oneOf(v.what, ["frames", "markers", "selection", "drawing"], "frames");
   const range = String(v.range ?? "").trim().slice(0, 200);
   if (range) {
     const r = parsePageRange(range, 100000);
@@ -286,8 +287,8 @@ export function readPrintChoice(values, base = {}) {
     choice: {
       what,
       layout: what === "frames" ? oneOf(v.layout, HANDOUT_LAYOUTS, "1") : "1",
-      notes: oneOf(v.notes, ["none", "beside", "under"], "none"),
-      skipped: v.skipped === true || v.skipped === "yes",
+      notes: what === "markers" ? "none" : oneOf(v.notes, ["none", "beside", "under"], "none"),
+      skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
       paper: oneOf(v.paper, ["a4", "a3", "letter", "legal", "custom"], "letter"),
       customW: Number(customW) || SLIDE_MM[0],
       customH: Number(customH) || SLIDE_MM[1],
@@ -306,11 +307,12 @@ export function readPrintChoice(values, base = {}) {
 }
 
 // The dialog and the scripted form share this list. `show(values)` hides a row that does not apply.
-export function printFields(initial, { hasSelection = false, hasFrames = true } = {}) {
+export function printFields(initial, { hasSelection = false, hasFrames = true, hasMarkers = false } = {}) {
   const v = { ...defaultChoice(), ...initial };
   const opt = (value, label) => ({ value, label });
   const whats = [];
   if (hasFrames) whats.push(opt("frames", "Frames, in slide order"));
+  if (hasMarkers) whats.push(opt("markers", "Marker frames only"));
   if (hasSelection) whats.push(opt("selection", "The selection"));
   whats.push(opt("drawing", "The whole drawing"));
   const isFrames = (x) => x.what === "frames";

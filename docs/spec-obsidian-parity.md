@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-09. Statuses were re-read after the 0.37.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-10. Statuses were re-read after the 0.39.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -8,15 +8,15 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 55 | 10 | 0 | 62 |
-| Settings (SET) | 104 | 13 | 25 | 15 | 0 | 51 |
-| View interactions (VIEW) | 47 | 14 | 14 | 11 | 0 | 8 |
-| View interactions, rest (VIEWB) | 67 | 14 | 15 | 19 | 0 | 19 |
-| Script library (SCR) | 151 | 10 | 73 | 32 | 0 | 36 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 87 | 17 | 0 | 44 |
-| New since 2.28 (NEW, REL) | 77 | 8 | 26 | 15 | 0 | 28 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 58 | 8 | 0 | 61 |
+| Settings (SET) | 104 | 13 | 26 | 14 | 0 | 51 |
+| View interactions (VIEW) | 47 | 14 | 15 | 10 | 0 | 8 |
+| View interactions, rest (VIEWB) | 67 | 14 | 19 | 16 | 0 | 18 |
+| Script library (SCR) | 151 | 10 | 74 | 31 | 0 | 36 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 89 | 15 | 0 | 44 |
+| New since 2.28 (NEW, REL) | 77 | 8 | 29 | 12 | 0 | 28 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 23 | 16 | 0 | 34 |
-| Total | 833 | 98 | 318 | 135 | 0 | 282 |
+| Total | 833 | 98 | 333 | 122 | 0 | 280 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -73,8 +73,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-047 | Toggle inverted binding behavior | Left out | Native in Roam: native binding toggle |
 | CMD-048 | Toggle frame rendering | Left out | Native in Roam: native |
 | CMD-049 | Toggle frame clipping | Left out | Native in Roam: native |
-| CMD-050 | Marker frames visible toggle (empty-canvas menu) | Partial | Select and view: "Marker frames" hides or shows every frame; there is no marker-only mark |
-| CMD-051 | Marker frame titles visible toggle | Partial | Select and view: "Frame names" shows or hides the names of all frames; no marker-only switch |
+| CMD-050 | Marker frames visible toggle (empty-canvas menu) | Shipped | "Hide marker frames" |
+| CMD-051 | Marker frame titles visible toggle | Shipped | "Hide marker titles" |
 | CMD-052 | Set or clear drawing thumbnail frame | Shipped | Drawing options: "Use frame as thumbnail", "Clear drawing thumbnail" |
 | CMD-053 | Copy element link (plain) | Left out | Native in Roam: native copyElementLink / linkToElement |
 | CMD-054 | Copy link, group variant | Shipped | Links: "Copy link to group" |
@@ -103,11 +103,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-077 | Edit LaTeX formula (selected-element button) | Shipped | Text: "Edit LaTeX formula" (needs Plexus Extras) |
 | CMD-078 | Insert Lucide icon | Shipped | Import: "Insert icon…", "Insert icon as image…" |
 | CMD-079 | Icon Library command | Shipped | Browse: "Browse icons"; Import: "Insert icon…" |
-| CMD-080 | Visual Resource Manager | Shipped | Browse: "Browse…" |
+| CMD-080 | Visual Resource Manager | Shipped | Browse: "Browse…"; also on any page (Shift+Alt+B), with a frame drill-down |
 | CMD-081 | Open sidepanel | Shipped | Browse: "Browse…", "Close panel"; script API `RoamPlexus.panel` |
 | CMD-082 | Insert editable markdown image | Shipped | Embeds: "Markdown image from block…" draws a block and its children as an SVG image linked to the block |
 | CMD-083 | Edit selected markdown image | Shipped | Embeds: "Edit markdown image…" edits the block text, width and style and writes the block back |
-| CMD-084 | Convert markdown image to embeddable (and back) | Left out | A picture needs the web image fetched, which fails without CORS |
+| CMD-084 | Convert markdown image to embeddable (and back) | Shipped | "Markdown image to live embed" and "Live embed to markdown image" |
 | CMD-085 | Paste code block | Shipped | Paste: "Paste as code block" makes a monospace text card; no syntax colouring |
 | CMD-086 | Add back-of-note card | Shipped | Cards: "Add note behind shape…" |
 | CMD-087 | Back-of-note section picker (SelectCard) | Shipped | Cards: "Pick note…" |
@@ -312,7 +312,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-28 | Image width and size suffixes, padding on embedded drawing | Partial | padding exists in region embeds (override.pad); no `/WxH` grammar |
 | VIEW-29 | PDF rect and rotation reference grammar | Left out | Needs a PDF renderer |
 | VIEW-30 | Drawing embed in a note: click to open, long-press and double-click variants | Partial | Plexus embeds open on click/menu; only click path |
-| VIEW-31 | Drawing embed toolbar (open, frame picker, padding slider, fullscreen, copy) | Partial | Plexus has region/crop popover and hover crop; no frame picker or padding slider in note embeds |
+| VIEW-31 | Drawing embed toolbar (open, frame picker, padding slider, fullscreen, copy) | Shipped | Embed hover bar on region embeds: Show menu (region, frame, whole drawing), lens with padding Keep, quick look, sidebar, open, copy ref |
 | VIEW-32 | Drag-resize embed that rewrites the embed link | Shipped | Drag handle and Alt+Arrow resize an embed; the width is stored with the embed |
 | VIEW-33 | Fullscreen preview of a drawing embed with PNG upgrade | Shipped | Embeds: "Quick look at drawing…"; sharper image after 150%; works with an editor open |
 | VIEW-34 | Frame thumbnails and the marker-frame UI | Partial | frame-list.js 0.30.0; thumbnails only |
@@ -349,7 +349,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-13 | Preview lightbox: zoom 0.25..8, wheel, pan, pinch, keys, read-only, movable window | Shipped | Embeds: "Quick look at drawing…" (zoom 25% to 800%, wheel, pinch, drag, keys); Space on a focused embed |
 | VIEWB-14 | Lightbox modifier-click opens the drawing | Had | click opens zoomed with spotlight, Shift-click sidebar |
 | VIEWB-15 | Hover image preview popover | Had | `hover-preview.js`, Ctrl/Cmd option |
-| VIEWB-16 | Embed toolbar with on/off setting | Partial | same actions sit in the ref context menu; no hover toolbar |
+| VIEWB-16 | Embed toolbar with on/off setting | Shipped | Embed hover bar; setting "Embed hover bar" |
 | VIEWB-17 | Open-action modifier map with tooltip | Partial | click, Shift, Alt exist; no tooltip legend |
 | VIEWB-18 | Long-press (500 ms, 10 px) and double-click open | Partial | Long press (500 ms) opens the quick look; a plain click already opens the editor, so no double-click handler |
 | VIEWB-19 | Frame picker on an existing embed | Shipped | Embeds: "Embed display options…" picks the saved region, whole drawing or a named frame |
@@ -376,9 +376,9 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip |
 | VIEWB-41 | Raw, parsed, locked text mode | Left out | Not applicable: Roam block text is the source and labels follow it |
 | VIEWB-42 | Markdown-as-image core | Had | note card, live block embeds |
-| VIEWB-43 | Per-element markdown style: font, color, border, CSS, width, padding | Partial | card size, bare, padding only |
+| VIEWB-43 | Per-element markdown style: font, color, border, CSS, width, padding | Shipped | Markdown image panel: Roam's editor for the block, font, colour, border, CSS, width, padding, corners; "Set as default" |
 | VIEWB-44 | Side-panel markdown editor | Had | embeds edit mode, one live block editor per anchor |
-| VIEWB-45 | Convert markdown image to or from embeddable | Left out | Not applicable: no embeddable renderer in Roam 0.18 |
+| VIEWB-45 | Convert markdown image to or from embeddable | Shipped | same commands |
 | VIEWB-46 | Extract markdown image to a note | Partial | Cards: "Card to its own page…" for notes under this drawing's `Notes` block |
 | VIEWB-47 | Crop and mask image (mask shapes, alpha result) | Shipped | Images: "Crop image to shape…" |
 | VIEWB-48 | Crop and mask a PDF page | Left out | Needs a PDF renderer |
@@ -542,7 +542,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-134 | ExcaliMath (graph plotter tab) | Shipped | Generate: "Plot function…" |
 | SCR-135 | Icon Library | Shipped | Browse: "Browse icons" |
 | SCR-136 | LayerManager | Partial | Select and view: "Layers", "Name layer…", "Hide selection", "Show all hidden"; no group, delete or quick-move controls |
-| SCR-137 | Capture Note | Partial | "Turn into page" and Embed exist; no note-type rules |
+| SCR-137 | Capture Note | Shipped | "Capture note…" (Visual or Outline, relation, daily line, "Undo last capture") |
 | SCR-138 | Excalidraw Collaboration Frame | Left out | Roam's Excalidraw has no embeddable renderer |
 | SCR-139 | Hardware Eraser Support / Auto Draw for Pen | Left out | Behaviour unconfirmed; nothing to port |
 | SCR-140 | Reset LaTeX Size | Partial | "Edit LaTeX formula" sets the size; no one-step reset |
@@ -736,19 +736,19 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-02 | Thinking Frameworks: 49 framework templates in 8 groups | Shipped | Frameworks: "Thinking framework…", "Find framework…", "Framework list as text" (74 frameworks in 8 groups) |
 | NEW-03 | Framework library browser, update check, install | Partial | Frameworks: "Find framework…"; built in, no download or update check |
 | NEW-04 | Insert a framework into an open drawing (like a stencil) | Shipped | Frameworks: "Thinking framework…" inserts one frame into the open drawing |
-| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Shipped | "Browse…" opens on All: one search over pages, drawings, frames, icons, shapes and images; a Pages tab for pages, blocks and daily pages (optional Strata search); "Resource information" in each tile's menu |
+| NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Shipped | "Browse…" opens on All: one search over pages, drawings, frames, icons, shapes and images; a Pages tab for pages, blocks and daily pages (optional Strata search); "Resource information" in each tile's menu; also on any page (Shift+Alt+B), with a frame drill-down |
 | NEW-06 | VRM discovery rules (regex, folders, property, tag) | Partial | Browse: "Where to look" (whole graph, this page, pages linking here, a `#tag` page); no regex rules |
 | NEW-07 | VRM collections and favorites | Shipped | Browse: star, Favourites chip and named collections (kept in the browser) |
 | NEW-08 | VRM multi-select batch actions | Partial | Browse: Shift or Cmd click selects several; "Insert in a row", "Add to collection…"; no drag onto the canvas |
 | NEW-09 | VRM frame pane ("Browse named frames") | Had | "Frame list" |
 | NEW-10 | VRM thumbnails cache (IndexedDB, LRU, purge) | Had | thumbnails and cache in Plexus |
-| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Shipped | Named libraries on pages `Plexus/Libraries/<Name>`; move, copy, remove and rename shapes between them and "This device" |
+| NEW-11 | Stencil libraries as vault files, rename/move between libraries | Shipped | Named libraries on pages `Plexus/Libraries/<Name>`; move, copy, remove and rename shapes between them and "This device"; setting "Save shapes to"; "Move device shapes…" |
 | NEW-12 | Insert Lucide icon (picker, three sizes, grouped strokes) | Shipped | Import: "Insert icon…", "Insert icon as image…" |
 | NEW-13 | Import SVG as editable elements | Shipped | Import: "Import SVG…", "Import SVG file…" |
 | NEW-14 | Convert one image to editable elements (right-click) | Shipped | Import: "Image to shapes" |
 | NEW-15 | Mermaid: Gantt, quadrant, timeline, ERD, state diagrams | Shipped | Generate: "Mermaid diagram…" draws gantt, timeline, quadrant, ER, state, mindmap and flowchart |
 | NEW-16 | Mermaid convert-or-keep-SVG prompt | Left out | Not applicable: Plexus never inserts Mermaid SVG |
-| NEW-17 | Drawing embed hover toolbar (fullscreen, frame picker, padding, resize) | Partial | region ref padding and size exist; no hover toolbar |
+| NEW-17 | Drawing embed hover toolbar (fullscreen, frame picker, padding, resize) | Shipped | Embed hover bar with lens and Show menu; size and padding as before |
 | NEW-18 | Fullscreen drawing preview with zoom and pan | Had | Present / focus mode |
 | NEW-19 | Configure drawing preview in scene (view, padding, anchor, apply to copies) | Partial | "Region settings" |
 | NEW-20 | Frame as drawing thumbnail (`excalidraw-thumbnail`) | Shipped | Drawing options: "Use frame as thumbnail", "Clear drawing thumbnail"; the gallery tile and frame list use it |
@@ -845,7 +845,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-29 | Custom pen presets (finetip, fountain, marker, thick-thin, thin-thick-thin) | Partial | Pens: "Pen preset…", "Fine liner pen", "Marker pen" set width, opacity and colour; Lines: "Taper stroke…" profiles through pressure; no toolbar pens and no pressure curves |
 | FORK-30 | Highlighter pen (translucent, behind content) | Shipped | Lines: "Highlighter stroke"; Pens: "Highlighter pen" |
 | FORK-31 | Constant-width freedraw mode | Shipped | Lines: "Even-width stroke" |
-| FORK-32 | Marker (outline-only) frames, `frameRole` | Shipped | Style: "Marker frame" |
+| FORK-32 | Marker (outline-only) frames, `frameRole` | Shipped | Markers: dashed outline frames that never export; "Frame to marker", "Marker to frame" |
 | FORK-33 | Arrows are not clipped to their frame and may cross frames | Left out | Too deep for an extension: renderer and frame membership |
 | FORK-34 | A frame snaps to its children | Left out | Too deep for an extension: snapping internals |
 | FORK-35 | Elbow arrow: hold Alt to bind inline (end stays where dropped, inside the shape) | Left out | Too deep for an extension: binding logic |
@@ -951,13 +951,19 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No row is `Not yet` after 0.38.0. 0.38.0 closed link brackets on the canvas (VIEWB-39), the LaTeX preamble, packages and API (SET-97, EXT-03, API-19), the Pages tab (NEW-05) and named libraries (NEW-11). Next candidates, from a review of the plugin author's 2024 to 2026 videos:
+No row is `Not yet` after 0.39.0. 0.39.0 closed the markdown image panel (VIEWB-43, CMD-084), Browse on any page (CMD-080, NEW-05), the embed hover bar and lens (VIEW-31, VIEWB-16, NEW-17), capture notes (SCR-137) and marker frames (CMD-050, CMD-051). Next candidates:
 
-- A docked editor for markdown images with live width and style (VIEWB-43, CMD-084).
-- Browse outside an open drawing, with a frame drill-down per drawing (CMD-080, NEW-05).
-- A hover bar on drawing and region embeds in the outline, with a zoom-out lens (VIEW-31, VIEWB-16).
-- Marker frames left out of exports, with their own show and hide toggles (CMD-050, CMD-051).
 - Formulas that stay readable when the theme flips (LaTeX images keep the ink they were drawn with).
+- A docked slides panel.
+- A frame suggester.
+- Annotating an image from a block.
+- Deconstructing a selection into a nested drawing.
+- A palette remapper.
+- Mind map decorations.
+- A print wizard.
+- An inspector panel.
+- Hidden tags.
+- Flood fill.
 
 ## Deferred, with reasons
 

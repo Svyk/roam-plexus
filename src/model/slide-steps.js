@@ -4,6 +4,7 @@ import { absPoints, bump, newElement } from "./elements.js";
 import { frameAt } from "./frames.js";
 import { classifyLink, hasLink } from "./link-tools.js";
 import { elementBounds, liveElements } from "./scene.js";
+import { isMarker } from "./marker-tools.js";
 import {
   STEP_DURATIONS, STEP_EFFECTS, frameMembers, fxOf, hiddenIds, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf,
 } from "./slides.js";
@@ -18,6 +19,11 @@ const LINK_BOX_CAP = 200;
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const patched = (el, patch) => ({ ...patchPlexus(el, patch), updated: Date.now() });
+// orderFrames gives markers as frame-shaped copies; a patch must start from the scene element itself.
+const sceneOf = (elements) => {
+  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
+  return (frame) => byId.get(frame.id) ?? frame;
+};
 
 // ----- sorter -----
 
@@ -33,13 +39,14 @@ export const slideLabel = (row) => row.name.trim() || `Slide ${row.index + 1}`;
 // Patches that number the frames 1..n in the given id sequence. Only frames whose order changes are returned.
 export function renumberPatches(elements, sequence) {
   const byId = new Map(orderFrames(elements).map((f) => [f.id, f]));
+  const real = sceneOf(elements);
   const out = new Map();
   let n = 0;
   for (const id of sequence) {
     const frame = byId.get(id);
     if (!frame) continue;
     n += 1;
-    if (frame.customData?.plexus?.order !== n) out.set(id, patched(frame, { order: n }));
+    if (frame.customData?.plexus?.order !== n) out.set(id, patched(real(frame), { order: n }));
   }
   return out;
 }
@@ -66,7 +73,8 @@ export function toggleSkip(elements, ids) {
   const out = new Map();
   if (!frames.length) return { patches: out, skipped: false };
   const skipped = !frames.every(skipOf);
-  for (const f of frames) if (skipOf(f) !== skipped) out.set(f.id, patched(f, { skip: skipped ? true : null }));
+  const real = sceneOf(elements);
+  for (const f of frames) if (skipOf(f) !== skipped) out.set(f.id, patched(real(f), { skip: skipped ? true : null }));
   return { patches: out, skipped };
 }
 
@@ -75,15 +83,16 @@ export function setSeconds(elements, ids, seconds) {
   const n = Number(seconds);
   const value = Number.isFinite(n) && n > 0 ? Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(n))) : null;
   const out = new Map();
-  for (const f of orderFrames(elements)) if (want.has(f.id) && secondsOf(f) !== value) out.set(f.id, patched(f, { seconds: value }));
+  const real = sceneOf(elements);
+  for (const f of orderFrames(elements)) if (want.has(f.id) && secondsOf(f) !== value) out.set(f.id, patched(real(f), { seconds: value }));
   return out;
 }
 
-// The frame name is the slide title.
+// The frame name is the slide title. A marker's title is a text element: "Marker title…" changes it, not this.
 export function renameSlide(elements, id, name) {
   const frame = orderFrames(elements).find((f) => f.id === id);
   const next = String(name ?? "").trim();
-  if (!frame || next === String(frame.name ?? "").trim()) return new Map();
+  if (!frame || isMarker(sceneOf(elements)(frame)) || next === String(frame.name ?? "").trim()) return new Map();
   return new Map([[id, bump(frame, { name: next || null })]]);
 }
 
@@ -240,6 +249,9 @@ export function slideExtras(elements, slides) {
     return parent ? stepOf(parent) : null;
   };
   const frames = new Map(orderFrames(elements).map((f) => [f.id, f]));
+  // A marker holds what lies inside it, not what names it as frameId. Only the markers a slide shows are measured.
+  const wanted = new Set(list.map((sl) => sl?.frameId));
+  for (const el of live) if (isMarker(el) && wanted.has(el.id)) members.set(el.id, frameMembers(live, el.id));
   // The effect of a build is the one set on its first element in reading order.
   const fxByBuild = new Map();
   const fxOfFrame = (frameId) => {
@@ -362,12 +374,16 @@ export function dimColour(dim) {
 // contents only, so reordering, skipping and renaming do not redraw any thumbnail.
 export function sorterRows(elements) {
   const sums = new Map();
-  for (const el of liveElements(elements)) {
-    if (!el.frameId) continue;
-    const s = sums.get(el.frameId) ?? { n: 0, v: 0 };
+  const live = liveElements(elements);
+  const add = (key, el) => {
+    const s = sums.get(key) ?? { n: 0, v: 0 };
     s.n += 1;
     s.v += num(el.version);
-    sums.set(el.frameId, s);
+    sums.set(key, s);
+  };
+  for (const el of live) {
+    if (el.frameId) add(el.frameId, el);
+    if (isMarker(el)) for (const m of frameMembers(live, el.id)) add(el.id, m);
   }
   return deckRows(elements).map((row) => {
     const w = num(row.frame.width);

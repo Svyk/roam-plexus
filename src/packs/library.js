@@ -1,8 +1,12 @@
 // Shape library: save the selection as an .excalidrawlib file, add it to the editor's Library panel or to a named library
 // (a page under Plexus/Libraries), manage those libraries, and bring shapes in from a library file.
+import { asOwn, watchNativeAdds } from "../host/library-watch.js";
 import { libraryPages } from "../host/library-pages.js";
 import { fileName, instantiateItem, itemLabel, libraryFile, libraryItems, parseLibraryFile } from "../model/library-tools.js";
-import { DEVICE, DEVICE_LABEL } from "../model/library-store.js";
+import {
+  DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, SYNCED_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
+} from "../model/library-store.js";
+import { libraryRows } from "../model/resource-tools.js";
 
 export const id = "library";
 export const group = "Shape library";
@@ -70,7 +74,7 @@ export async function addToLibrary(app, items) {
   for (const holder of [app, app?.library, app?.api]) {
     const fn = holder?.updateLibrary;
     if (typeof fn !== "function") continue;
-    await fn.call(holder, { libraryItems: items, merge: true });
+    await asOwn(() => fn.call(holder, { libraryItems: items, merge: true }));
     return { ok: true };
   }
   return { missing: true };
@@ -78,6 +82,53 @@ export async function addToLibrary(app, items) {
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const NO_LIBRARY = "The library is not available here";
+const MAX_DEVICE_ROWS = 200;
+
+// Watches the open drawing for the editor's own "Add to library" and offers to move what it saved to the graph.
+export function setup(env) {
+  if (typeof env.onEditorOpen !== "function") return () => {};
+  let stop = () => {};
+  const names = () => { try { return libraryPages(env).list().map((l) => l.name); } catch { return []; } };
+  const moveTo = async (ids) => {
+    const pages = libraryPages(env);
+    const dev = pages.device();
+    if (!dev) { env.toast(NO_LIBRARY); return; }
+    let rows;
+    try { const have = new Set(ids); rows = libraryRows((await dev.read()).filter((it) => have.has(it?.id))); } catch { env.toast("Could not read the library"); return; }
+    if (!rows.length) { env.toast("Those shapes are gone"); return; }
+    const list = names();
+    let to = resolveLibraryTarget(env.settings?.().libraryTarget, list).target;
+    if (!to || to === DEVICE) {
+      const picked = await env.pick({ title: "Move to library", items: [...list.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })), { id: "new", label: "New library…", detail: SYNCED_NOTE }] });
+      if (!picked) return;
+      if (picked.id === "new") {
+        const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
+        if (!values) return;
+        const made = await pages.create(values.name);
+        if (made.error) { env.toast(made.error, { kind: "error" }); return; }
+        to = made.name;
+      } else to = picked.id.slice(4);
+    }
+    env.toast("Writing to the library…");
+    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true });
+    if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
+    else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
+  };
+  const onAdded = (ids) => {
+    if (env.scripted?.()) return;
+    env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => { moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error)); } } });
+  };
+  const offOpen = env.onEditorOpen((ed) => {
+    stop();
+    stop = watchNativeAdds(ed?.app, onAdded);
+  });
+  const offClose = env.onEditorClose?.(() => { stop(); stop = () => {}; });
+  return () => {
+    stop();
+    try { offOpen?.(); } catch { /* already gone */ }
+    try { offClose?.(); } catch { /* already gone */ }
+  };
+}
 
 export function commands(env) {
   const selectedItems = (ed) => {
@@ -136,7 +187,11 @@ export function commands(env) {
     if (!names.length && !withNew && !always) return DEVICE;
     const picked = await env.pick({
       title,
-      items: [{ id: "dev", label: DEVICE_LABEL }, ...names.map((n) => ({ id: `lib:${n}`, label: n })), ...(withNew ? [{ id: "new", label: "New library…" }] : [])],
+      items: [
+        { id: "dev", label: DEVICE_LABEL, detail: DEVICE_NOTE },
+        ...names.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })),
+        ...(withNew ? [{ id: "new", label: "New library…", detail: SYNCED_NOTE }] : []),
+      ],
     });
     if (!picked) return null;
     if (picked.id === "new") return createNamed();
@@ -148,6 +203,15 @@ export function commands(env) {
     if (!names.length) { env.toast("No libraries yet. Use New shape library…"); return null; }
     const picked = await env.pick({ title, items: names.map((n) => ({ id: n, label: n })) });
     return picked ? picked.id : null;
+  };
+
+  // The library the setting names, else the user is asked. DEVICE, a library name, or null when cancelled.
+  const targetFor = async (title, ask = { withNew: true, always: true }) => {
+    const names = libraryNames();
+    const set = resolveLibraryTarget(env.settings?.().libraryTarget, names);
+    if (set.target && (set.target === DEVICE || store())) return set.target;
+    if (!store()) return DEVICE;
+    return chooseTarget(title, ask);
   };
 
   // shapes: [{ name, elements }]. Writes them to a library page and says how it went. Returns true when any went in.
@@ -199,14 +263,17 @@ export function commands(env) {
       label: "Add selection to library",
       keywords: ["stencil", "shapes", "panel", "save"],
       when: { min: 1 },
-      hint: "Puts the selection into the editor's library panel",
+      hint: "Puts the selection into your default library",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
         const got = selectedItems(ed);
         if (!got) return;
+        const target = await targetFor("Add selection to library");
+        if (target == null) return;
+        if (target !== DEVICE) { await writeToPage(target, got.items); return; }
         if (!(await addAll(ed, got.items))) return;
-        env.toast(`Added ${plural(got.items.length, "shape")} to the library${imageNote(got.images)}`);
+        env.toast(`Added ${plural(got.items.length, "shape")} to the library${store() ? ` (${DEVICE_NOTE.toLowerCase()})` : ""}${imageNote(got.images)}`);
       },
     },
     {
@@ -220,7 +287,7 @@ export function commands(env) {
         if (!ed) return;
         const items = await readLibraryFile();
         if (!items) return;
-        const target = await chooseTarget("Import into library");
+        const target = await targetFor("Import into library", {});
         if (target == null) return;
         if (target !== DEVICE) { await writeToPage(target, items); return; }
         if (!(await addAll(ed, items))) return;
@@ -269,6 +336,50 @@ export function commands(env) {
         const ok = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(items, { source: "plexus" }));
         if (ok === false) { env.toast("Could not download the file"); return; }
         env.toast(`Saved ${plural(items.length, "shape")} to ${name}.excalidrawlib`);
+      },
+    },
+    {
+      id: "moveDevice",
+      label: "Move device shapes…",
+      keywords: ["stencil", "shapes", "computer", "sync", "graph", "copy"],
+      when: "any",
+      interactive: true,
+      hint: "Moves shapes from this computer into a graph library",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        if (env.scripted?.()) { env.toast("Choose the shapes in the form; not available in a scripted run"); return; }
+        const pages = store();
+        if (!pages) { env.toast("Libraries are not available here"); return; }
+        const dev = pages.device();
+        if (!dev) { env.toast(NO_LIBRARY); return; }
+        let rows;
+        try { rows = libraryRows(await dev.read()); } catch { env.toast("Could not read the library"); return; }
+        if (!rows.length) { env.toast("No shapes are saved on this computer"); return; }
+        const choices = deviceChoices(rows.slice(0, MAX_DEVICE_ROWS));
+        const names = libraryNames();
+        const prev = last.get("moveDevice") ?? {};
+        const hold = names.includes(prev.target) ? prev.target : names[0] ?? "new";
+        const values = await env.form({
+          title: "Move device shapes",
+          submitLabel: "Go",
+          fields: [
+            ...choices.map((c) => ({ key: c.key, type: "checkbox", label: c.label, value: true })),
+            { key: "target", type: "select", label: "Library", value: hold, options: [...names.map((n) => ({ value: n, label: n })), { value: "new", label: "New library…" }] },
+            { key: "mode", type: "radio", label: "Then", value: prev.mode ?? "move", options: [{ value: "move", label: "Move (remove from this computer)" }, { value: "copy", label: "Copy (keep here too)" }] },
+          ],
+        });
+        if (!values) return;
+        const picked = pickedChoices(choices, values);
+        if (!picked.length) { env.toast("Tick at least one shape"); return; }
+        let to = values.target;
+        if (to === "new") { to = await createNamed(); if (!to) return; }
+        const move = values.mode !== "copy";
+        last.set("moveDevice", { target: to, mode: move ? "move" : "copy" });
+        env.toast("Writing to the library…");
+        const res = await pages.transfer({ from: DEVICE, to, items: picked, move });
+        if (!res.count) { env.toast(res.error ?? "Nothing was copied", { kind: "error" }); return; }
+        env.toast(`${transferMessage({ move, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
       },
     },
     {

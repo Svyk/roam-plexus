@@ -270,3 +270,19 @@ test("regionsOf labels: caption, derived from labelSource, and Region on failure
   const bad = createPublicApi({ host: { regionsOf: () => [{ uid: "z", region: { kind: "nope", caption: "" } }], labelSource: () => src }, actions: {}, emitter: null, version: "x" }).regionsOf("d");
   assert.equal(bad[0].label, "Wing · region");
 });
+
+test("exportSvg leaves marker frames and their titles out and refuses a markers-only list", async () => {
+  const { app, reg, native } = sceneFixture();
+  app.els.push(
+    { id: "m", type: "rectangle", x: 50, y: 0, width: 40, height: 40, version: 1, customData: { plexus: { marker: true } } },
+    { id: "mt", type: "text", x: 50, y: -20, width: 20, height: 16, text: "Intro", version: 1, customData: { plexus: { markerTitle: "m" } } },
+  );
+  let seen = null;
+  native.captureSelectionSvg = async (a, ids) => { seen = ids; return '<svg width="10" height="10" viewBox="0 0 10 10"></svg>'; };
+  const s = reg.sceneFor(app, "d1");
+  await s.exportSvg(["a", "m", "mt"]);
+  assert.deepEqual(seen, ["a"]);
+  await s.exportSvg();
+  assert.deepEqual(seen, ["a", "t"]);
+  await assert.rejects(s.exportSvg(["m", "mt"]), /marker frames do not export/);
+});

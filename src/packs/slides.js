@@ -5,7 +5,8 @@
 import { replaceById } from "../model/elements.js";
 import { unitIds } from "../model/frame-tools.js";
 import { classifyLink } from "../model/link-tools.js";
-import { orderFrames, presentFrames } from "../model/slides.js";
+import { frameMembers, orderFrames, presentFrames } from "../model/slides.js";
+import { isMarker } from "../model/marker-tools.js";
 import {
   MAX_SECONDS, MIN_SECONDS, STEP_DURATIONS, STEP_EFFECTS, TRANSITIONS, clearStepPatches, moveSlide, normaliseOptions, normaliseTimer,
   pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
@@ -69,7 +70,10 @@ export function commands(env) {
       if (!scene?.exportSvg) return null;
       const frame = env.live(ed.app).find((el) => el.id === row.id);
       if (!frame) return null;
-      const svg = await scene.exportSvg([frame.id, ...unitIds(env.all(ed.app), frame)]);
+      // A marker never exports: its thumbnail is what lies inside it.
+      const ids = isMarker(frame) ? frameMembers(env.all(ed.app), frame.id).map((el) => el.id) : [frame.id, ...unitIds(env.all(ed.app), frame)];
+      if (!ids.length) return null;
+      const svg = await scene.exportSvg(ids);
       return typeof svg === "string" && svg ? new env.win.Blob([svg], { type: "image/svg+xml" }) : null;
     };
     sorter?.close();
@@ -147,7 +151,13 @@ export function commands(env) {
     if (env.scripted?.()) return env.toast("Presenting needs a person");
     if (!orderFrames(env.all(ed.app)).length) return noFrames();
     if (!presentFrames(env.all(ed.app)).length) return env.toast("Every slide is skipped");
-    const prev = last.get("launch") ?? { start: "first", window: "window", notes: "slides" };
+    const prev = last.get("launch") ?? { start: "first", window: "window", notes: "slides", source: "all" };
+    const hasMarkers = env.all(ed.app).some((el) => !el.isDeleted && isMarker(el));
+    const sourceField = { key: "source", label: "Slides from", type: "select", value: prev.source ?? "all", options: [
+      { value: "all", label: "Frames and markers" },
+      { value: "frames", label: "Frames only" },
+      { value: "markers", label: "Markers only" },
+    ] };
     const values = await env.form({
       title: "Present",
       submitLabel: "Present",
@@ -165,6 +175,7 @@ export function commands(env) {
           { value: "slides", label: "Slides only" },
           { value: "notes", label: "Slides with notes" },
         ] },
+        ...(hasMarkers ? [sourceField] : []),
       ],
     });
     if (!values) return;
@@ -172,6 +183,7 @@ export function commands(env) {
       start: ["first", "left", "here"].includes(values.start) ? values.start : "first",
       window: values.window === "full" ? "full" : "window",
       notes: values.notes === "notes" ? "notes" : "slides",
+      source: hasMarkers && ["frames", "markers"].includes(values.source) ? values.source : "all",
     };
     last.set("launch", choice);
     pending = { launch: choice, at: Date.now() };
@@ -333,6 +345,21 @@ export function setup(env) {
         const at = list.findIndex((sl) => sl?.frameId === mark.frameId && sl.build === mark.build);
         const same = at >= 0 ? at : list.findIndex((sl) => sl?.frameId === mark.frameId);
         if (same >= 0) out.index = same;
+      }
+      if (scene && choice.source && choice.source !== "all") {
+        const markerIds = new Set(scene.filter((el) => !el.isDeleted && isMarker(el)).map((el) => el.id));
+        const wantMarkers = choice.source === "markers";
+        const slidesIn = Array.isArray(out.slides) ? out.slides : list;
+        const keep = slidesIn.map((sl) => sl?.drawingUid !== uid || markerIds.has(sl?.frameId) === wantMarkers);
+        if (!keep.some((k, i) => k && slidesIn[i]?.drawingUid === uid)) {
+          env.toast(wantMarkers ? "No marker slides; showing every slide" : "No frame slides; showing every slide");
+        } else {
+          const from = Number.isInteger(out.index) ? out.index : 0;
+          let next = keep.findIndex((k, i) => k && i >= from);
+          if (next < 0) next = keep.indexOf(true);
+          out.index = keep.slice(0, next).filter(Boolean).length;
+          out.slides = slidesIn.filter((_, i) => keep[i]);
+        }
       }
     }
     return out;

@@ -1,4 +1,5 @@
 import { fitZoom, sceneToViewport } from "../model/scene.js";
+import { withoutMarkerIds } from "../model/marker-tools.js";
 
 export function findApp(excalidrawEl) {
   if (!excalidrawEl) return null;
@@ -37,9 +38,21 @@ let capturing = 0;
 // True from captureSelectionSvg entry until its finally has restored the clipboard (grace period included).
 export const clipboardBusy = () => capturing > 0;
 
+// Markers and their titles never export (src/model/marker-tools.js). Excalidraw exports the whole scene for an empty
+// selection, so a list that held only markers is refused instead.
+function exportable(app, ids) {
+  let scene = [];
+  try { scene = app?.getSceneElementsIncludingDeleted?.() ?? []; } catch { scene = []; }
+  const list = Array.isArray(ids) ? ids : [];
+  const kept = withoutMarkerIds(scene, list);
+  return list.length && !kept.length ? null : kept;
+}
+
 export function captureSelectionSvg(app, ids, opts = {}) {
+  const list = exportable(app, ids);
+  if (!list) return Promise.reject(new Error("[plexus] nothing to export: markers do not export"));
   capturing += 1;
-  const run = captureTail.then(() => captureOnce(app, ids, opts));
+  const run = captureTail.then(() => captureOnce(app, list, opts));
   const done = () => { capturing -= 1; };
   run.then(done, done);
   captureTail = run.catch(() => {});
@@ -49,8 +62,10 @@ export function captureSelectionSvg(app, ids, opts = {}) {
 // Native "Copy as PNG" of the given elements at scale x, optionally the dark export. Queues behind other captures on
 // the same tail (so clipboardBusy/withClipboard cover it) and resolves a Blob, or null on any failure. Never throws.
 export function captureSelectionPng(app, ids, opts = {}) {
+  const list = exportable(app, ids);
+  if (!list) return Promise.resolve(null);
   capturing += 1;
-  const run = captureTail.then(() => capturePngOnce(app, ids, opts).catch((error) => {
+  const run = captureTail.then(() => capturePngOnce(app, list, opts).catch((error) => {
     console.warn("[plexus] png capture failed", error);
     return null;
   }));

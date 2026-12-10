@@ -1,0 +1,131 @@
+/* Markdown image tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-sp-pane.plexus-mdp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.plexus-mdp-empty {
+  padding: 16px 12px;
+  opacity: 0.7;
+}
+.plexus-mdp-empty[hidden],
+.plexus-mdp-body[hidden],
+.plexus-mdp-note[hidden] { display: none; }
+.plexus-mdp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+.plexus-mdp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.plexus-mdp-source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+/* Roam's own block editor: it keeps Roam's styles, only the box is ours. */
+.plexus-mdp-editor {
+  margin: 0 8px;
+  padding: 4px;
+  min-height: 40px;
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+}
+.plexus-mdp-block { min-height: 28px; }
+/* Roam's separator keeps 116px for the ref count, a third of this narrow panel; the text takes that room here. */
+.plexus-mdp-block .rm-block-separator { min-width: 0; }
+.plexus-mdp-note {
+  margin: 0 12px;
+  padding: 4px 8px;
+  border-left: 2px solid var(--plexus-accent);
+  font-size: 12px;
+}
+.plexus-mdp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px;
+}
+.plexus-mdp-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.plexus-mdp-row--wide { align-items: start; }
+.plexus-mdp-label {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.plexus-mdp-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.plexus-mdp-input {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.plexus-mdp-select { flex: 1; }
+.plexus-mdp-range { flex: 1; padding: 0; border: 0; accent-color: var(--plexus-accent); }
+.plexus-mdp-number { width: 72px; }
+.plexus-mdp-color { width: 40px; height: 24px; padding: 0 2px; }
+.plexus-mdp-css {
+  flex: 1;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.plexus-mdp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px 0;
+}
+.plexus-mdp-btn {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-mdp-btn:hover { border-color: var(--plexus-accent); }
+.plexus-mdp-reset[aria-pressed="true"] {
+  border-color: var(--plexus-accent);
+  color: var(--plexus-accent);
+}
+.plexus-mdp-input:focus-visible,
+.plexus-mdp-btn:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+:root.bp3-dark .plexus-mdp-input,
+body.bt-theme-dark .plexus-mdp-input { color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-mdp-btn { transition: border-color 100ms ease; }
+}

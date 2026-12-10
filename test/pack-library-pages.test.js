@@ -111,18 +111,19 @@ test("Save selection to library: nothing selected, a cancelled pick and a script
   assert.match(scripted.toasts.at(-1), /scripted run/);
 });
 
-test("Import library file: with named libraries it asks where; a page target gets every shape", async () => {
+test("Import library file: with several libraries it asks where; a page target gets every shape", async () => {
   const items = JSON.parse(libraryFile([{ id: "i1", name: "One", elements: [rect("a")] }, { id: "i2", name: "Two", elements: [rect("b")] }])).libraryItems;
   const file = { size: 100, text: async () => libraryFile(items) };
   const s = setup({ file, picks: ["lib:Arrows"] });
   s.g.seedPage("Plexus/Libraries/Arrows");
+  s.g.seedPage("Plexus/Libraries/Pumps");
   await row(s.env, "import").run({});
-  assert.deepEqual(s.picked[0].items.map((i) => i.id), ["dev", "lib:Arrows"]);
+  assert.deepEqual(s.picked[0].items.map((i) => i.id), ["dev", "lib:Arrows", "lib:Pumps"]);
   assert.deepEqual(s.g.host.pullBlock(s.g.titles.get("Plexus/Libraries/Arrows")).children.map((c) => c.string), ["One", "Two"]);
   const plain = setup({ file, device: { items: [], calls: [] } });
   await row(plain.env, "import").run({});
   assert.equal(plain.picked.length, 0);
-  assert.equal(plain.toasts.at(-1), "Added 2 shapes to the library");
+  assert.match(plain.toasts.at(-1), /^Added 2 shapes to the library/);
 });
 
 test("Export library to file downloads a named library or the editor library under its own name", async () => {

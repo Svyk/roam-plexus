@@ -5,6 +5,7 @@ import { baseElement } from "../model/embeds.js";
 import { commonBounds } from "../model/scene.js";
 import { liveFrames, unitIds } from "../model/frame-tools.js";
 import { orderFrames, presentFrames } from "../model/slides.js";
+import { isMarker, markerPrintItems, withoutMarkerIds } from "../model/marker-tools.js";
 import {
   buildSheetsHtml, defaultChoice, describePlan, layoutFrames, maxMmByItem, nextPageNumber, notesLines, notesRegionFor, planPrint,
   previewPages, printFields, readPrintChoice, renderScale, SLIDE_MM,
@@ -50,20 +51,33 @@ export function commands(env) {
     for (const el of live) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf.has(el.containerId)) byFrame.get(frameOf.get(el.containerId)).push(el.id);
     }
-    const frameItems = (list) => list.map((f, i) => ({ key: f.id, name: String(f.name ?? "").trim() || `Frame ${i + 1}`, w: f.width, h: f.height, ids: [f.id, ...(byFrame.get(f.id) ?? [])], pad: 0, frameId: f.id }));
+    const markerItems = markerPrintItems(live);
+    const markerItem = new Map(markerItems.map((it) => [it.key, it]));
+    const markerIds = new Set(live.filter(isMarker).map((el) => el.id));
+    // Markers count as frames: a marker's page is what lies inside it (markerPrintItems); an empty marker has none.
+    const frameItems = (list) => list.flatMap((f, i) => {
+      const name = String(f.name ?? "").trim() || `Frame ${i + 1}`;
+      if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
+      return [{ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...(byFrame.get(f.id) ?? [])]), pad: 0, frameId: f.id }];
+    });
+    // Markers never print: they and their titles are left out of the ids and of the bounds.
     const group = (els, pad) => {
-      const b = commonBounds(els);
+      const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
+      const kept = els.filter((e) => shown.has(e.id));
+      const b = commonBounds(kept);
       if (!b) return [];
-      const ids = new Set(els.map((e) => e.id));
-      for (const f of els) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
-      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: [...ids], pad }];
+      const ids = new Set(kept.map((e) => e.id));
+      for (const f of kept) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
+      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: withoutMarkerIds(all, [...ids]), pad }];
     };
     const picked = env.selected(ed.app, { groups: true }).filter((el) => !el.isDeleted);
     const cache = new Map();
     return {
       hasFrames: frames.length > 0,
-      hasSelection: picked.length > 0,
+      hasMarkers: markerItems.length > 0,
+      hasSelection: withoutMarkerIds(all, picked.map((el) => el.id)).length > 0,
       items: (what, skipped) => {
+        if (what === "markers") return markerItems;
         const key = what === "frames" ? `frames${skipped ? "-kept" : ""}` : what;
         if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems(skipped ? kept : frames) : group(what === "selection" ? picked : live, PAD));
         return cache.get(key);
@@ -92,6 +106,7 @@ export function commands(env) {
   const choiceFrom = (values, ctx) => {
     const read = readPrintChoice(values, last.get("choice") ?? {});
     if (read.error) return read;
+    if (read.choice.what === "markers" && !ctx.hasMarkers) return { error: "No marker frames hold anything" };
     if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
     if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
     return read;
@@ -104,7 +119,7 @@ export function commands(env) {
     const items = ctx.items(choice.what, choice.skipped);
     const plan = planPrint(items, choice);
     if (!plan.ok) { env.toast(plan.error); return null; }
-    if (!plan.total) { env.toast(choice.what === "frames" ? "No frames to print" : "Nothing to print"); return null; }
+    if (!plan.total) { env.toast(choice.what === "frames" || choice.what === "markers" ? "No frames to print" : "Nothing to print"); return null; }
     const summary = describePlan(plan);
     if (env.scripted?.()) {
       env.toast(`Would print ${summary}`);
@@ -153,7 +168,7 @@ export function commands(env) {
       if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
       const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" ? "Frames" : "Drawing", texts, names });
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names });
       active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
       await active.done;
       return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
@@ -176,7 +191,7 @@ export function commands(env) {
     };
     if (preset?.what) initial.what = preset.what;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
-    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames });
+    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
     if (env.scripted?.()) {
       const values = await env.form({ title: "Print or save as PDF", submitLabel: "Print", fields });
       if (!values) return null;
@@ -212,7 +227,7 @@ export function commands(env) {
           if (read.error) throw new Error(read.error);
           const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
           if (!plan.ok) throw new Error(plan.error);
-          if (!plan.total) throw new Error(read.choice.what === "frames" ? "No frames to print" : "Nothing to print");
+          if (!plan.total) throw new Error(read.choice.what === "frames" || read.choice.what === "markers" ? "No frames to print" : "Nothing to print");
           result = read.choice;
         },
         onClose: () => { if (dialog === handle) dialog = null; resolve(result); },

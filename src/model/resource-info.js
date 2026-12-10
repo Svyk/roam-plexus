@@ -1,5 +1,5 @@
 import { commonBounds, liveElements } from "./scene.js";
-import { libraryTitle } from "./library-store.js";
+import { DEVICE_NOTE, SYNCED_NOTE, libraryTitle } from "./library-store.js";
 
 // "Resource information" for a tile of the resource browser. Pure: the rows the popover shows, what Open does and
 // what Copy reference puts on the clipboard. Anything that needs the graph comes in through `deps`.
@@ -134,11 +134,15 @@ export function resourceInfo(item, deps = {}) {
     else if (item.source === "page") {
       const title = libraryTitle(item.library);
       rows.push({ label: "Library", value: item.library, link: pageLink(title) });
+      rows.push({ label: "Stored", value: SYNCED_NOTE });
       const edited = formatEditTime(item.editTime);
       if (edited) rows.push({ label: "Last edit", value: edited });
       reference = item.blockUid ? `((${item.blockUid}))` : null;
       open = true;
-    } else rows.push({ label: "Library", value: item.library || "This device" });
+    } else {
+      rows.push({ label: "Library", value: item.library || "This device" });
+      rows.push({ label: "Stored", value: DEVICE_NOTE });
+    }
     const sz = elements ? sizeRow(size) : null;
     if (sz) rows.push(sz);
     if (elements) rows.push(countRow(size));

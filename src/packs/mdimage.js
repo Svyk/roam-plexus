@@ -1,15 +1,25 @@
 // Markdown images: a Roam block (with its children) drawn on the canvas as an SVG picture that keeps a link to the
-// block. Refresh redraws the ones whose block changed (also when a drawing opens); Edit writes the block text back.
-// Graph writes happen only from Edit, an explicit command.
+// block. While a drawing is open, a pull watch on each source block (and the blocks it references) redraws the picture
+// 150 ms after the block changes anywhere in Roam. "Edit markdown image…" (or Enter, or the selection bar) opens the
+// Markdown image tab of the side panel: Roam's own editor for the block plus the style controls. Formulas draw through
+// Plexus Extras; tables draw as a grid. A picture swaps to the live embed card of the same block and back.
+// Graph writes happen only through Roam's own editor in the panel, or the scripted Edit command.
 import { bump, newElement, replaceById } from "../model/elements.js";
-import { baseElement } from "../model/embeds.js";
+import { baseElement, embedCardLabel, makeEmbedAnchor, parseEmbedRef } from "../model/embeds.js";
+import { isRoamCard } from "../model/embed-tools.js";
 import { svgToDataURL } from "../model/svg-to-elements.js";
-import { MD_WIDTH, mdPlainText, renderBlockSvg } from "../model/md-render.js";
+import { MD_PALETTES, MD_WIDTH, mathIn, mdPlainText, renderBlockSvg } from "../model/md-render.js";
 import {
   MD_MAX_WIDTH, MD_MIN_WIDTH, clampedWidth, isMdImage, mdImagesIn, mdMeta, mdTreePattern, readMdTree, readStyle,
   readWidth, refUids, refreshPatch, treeHash,
 } from "../model/md-image.js";
+import { DEFAULT_LOOK, MD_BORDERS, MD_FONTS, embedRefOf, lookOf, readDefaults, readLook, renderOpts, styleOfLook, swapMemo, writeDefaults } from "../model/md-style.js";
+import { createMathCache, mathLookup, mathMark, pendingMath, renderMath } from "../model/md-math.js";
+import { latexExtras } from "../model/latex-api.js";
 import { openEmbedPicker } from "../view/embed-picker.js";
+import { openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
+import { MD_TAB_ID, createMdPanelTab } from "../view/md-panel.js";
+import { selectionSignal } from "./selectionbar.js";
 
 export const id = "mdimage";
 export const group = "Embeds";
@@ -17,7 +27,14 @@ export const group = "Embeds";
 const memory = new Map();
 const STYLE_OPTIONS = [{ value: "plain", label: "Plain" }, { value: "card", label: "Card" }];
 const WHEN_ONE = { min: 1, max: 1, types: ["image"], match: isMdImage };
+const WHEN_CARD = { min: 1, max: 1, types: ["rectangle"], match: isRoamCard };
 const GONE = "The source block is gone";
+export const WATCH_DEBOUNCE_MS = 150;
+export const WATCH_CAP = 200;
+const WATCH_PATTERN = "[:block/uid :block/string :block/heading :block/order :node/title {:block/children ...}]";
+const REF_WATCH_PATTERN = "[:block/uid :block/string :node/title]";
+const MATH = createMathCache();
+const controllers = new WeakMap();
 let picker = null;
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -62,8 +79,34 @@ function readSource(env, uid) {
   return { tree, refs, hash: treeHash(tree, refs) };
 }
 
-function draw(source, { width, style, measure }) {
-  return renderBlockSvg(source.tree, { width, style, measure, resolveRef: (uid) => source.refs.get(uid) ?? null });
+// Extras when formulas can be drawn now, else the reason as one sentence. Never opens UI.
+function extrasNow(env) {
+  try { return { extras: latexExtras(env.win) }; } catch (error) { return { error: String(error?.message || error) }; }
+}
+
+const mathColor = (look) => look.color || MD_PALETTES.light.text;
+const resolver = (source) => (uid) => source.refs.get(uid) ?? null;
+const formulasOf = (source, look) => mathIn(source.tree, { resolveRef: resolver(source), size: look.size });
+
+// The stored change hash: the block's hash plus a mark for its formulas (see mathMark).
+function hashFor(env, source, look) {
+  const formulas = formulasOf(source, look);
+  if (!formulas.length) return source.hash;
+  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!extrasNow(env).extras)}`;
+}
+
+// Draws every formula of the source not drawn yet. Resolves true when something new was drawn.
+async function warmMath(env, source, look) {
+  const formulas = formulasOf(source, look);
+  if (!formulas.length || !pendingMath(formulas, MATH, mathColor(look)).length) return false;
+  const { extras } = extrasNow(env);
+  if (!extras) return false;
+  return (await renderMath(extras, formulas, MATH, mathColor(look))) > 0;
+}
+
+function draw(source, { width, look, measure }) {
+  const l = readLook(look);
+  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
 }
 
 function addRender(env, ed, render) {
@@ -71,6 +114,9 @@ function addRender(env, ed, render) {
   const ok = env.addFiles(ed, [{ id: fileId, dataURL: svgToDataURL(render.svg), mimeType: "image/svg+xml", created: Date.now() }]);
   return ok ? fileId : null;
 }
+
+// What a stored image keeps: a 0.37/0.38 image keeps its old shape (no look) until someone changes its style.
+const storedLook = (md) => (md?.look ? lookOf(md) : undefined);
 
 function closePicker() {
   const handle = picker;
@@ -134,33 +180,339 @@ function pickSource(env, ed) {
   });
 }
 
-// Redraws every unlocked markdown image whose block changed. One write when something changed, none otherwise.
-// `quiet` (the refresh on open) writes without an undo step.
-export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = false } = {}) {
-  const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked);
+// Redraws every unlocked markdown image whose block changed (only those whose uid is in `only`, when given). One write
+// when something changed, none otherwise. `quiet` (the refresh on open and on a block change) writes without an undo
+// step. Formulas not drawn yet are drawn through Extras afterwards, then the images redraw once more, quietly.
+export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = false, only = null } = {}) {
+  const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
   if (!images.length) return { updated: 0, missing: 0, total: 0 };
   const patches = new Map();
+  const warm = [];
   let missing = 0;
   for (const el of images) {
     const md = mdMeta(el);
     const source = readSource(env, md.uid);
     if (!source) { missing++; continue; }
-    if (source.hash === md.hash) continue;
-    const style = readStyle(md.style);
-    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), style, measure });
+    const look = lookOf(md);
+    const hash = hashFor(env, source, look);
+    if (hash.endsWith("-")) warm.push({ source, look, uid: md.uid });
+    if (hash === md.hash) continue;
+    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure });
     const fileId = addRender(env, ed, render);
     if (!fileId) continue;
-    patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash: source.hash, style }));
+    patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
   }
   if (patches.size) {
     env.apply(ed, "Refresh markdown images", (current) => replaceById(current, new Map(current.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : undefined);
   }
+  if (warm.length) {
+    Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn) => {
+      if (!drawn.some(Boolean) || env.editor?.()?.app !== ed.app) return;
+      refreshScene(env, ed, { measure, quiet: true, only: new Set(warm.map((w) => w.uid)) });
+    }).catch((error) => console.warn("[plexus] markdown formulas failed", error));
+  }
   return { updated: patches.size, missing, total: images.length };
 }
 
-export function commands(env) {
+// ---- the controller: panel, watches and the swap, one per env -----------------------------------------------------
+
+function controller(env) {
+  const known = controllers.get(env);
+  if (known) return known;
   const measure = makeMeasure(env);
-  const last = () => ({ width: memory.get("width") ?? MD_WIDTH, style: memory.get("style") ?? "plain" });
+  const win = env.win;
+  const setT = (fn, ms) => (win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms));
+  const clearT = (t) => (win?.clearTimeout ? win.clearTimeout(t) : clearTimeout(t));
+  const raf = (fn) => (typeof win?.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : setT(fn, 16));
+  const caf = (t) => (typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(t) : clearT(t));
+
+  let target = null;
+  let unregister = null;
+  let offSelection = null;
+  let live = null;
+  let watchedApp = null;
+  const watches = new Map();
+  const pending = new Set();
+  let flushTimer = null;
+  let dead = false;
+
+  const liveEls = (ed) => env.all(ed.app).filter((el) => !el.isDeleted);
+  const targetEl = (ed) => (target && ed ? liveEls(ed).find((el) => el.id === target && isMdImage(el)) ?? null : null);
+
+  // ---- pull watches: every source block and the blocks it references, while the drawing is open
+  const api = () => env.api?.data;
+  const unwatch = (key) => {
+    const w = watches.get(key);
+    if (!w) return;
+    watches.delete(key);
+    try { api()?.removePullWatch?.(w.pattern, w.ident, w.cb); } catch (error) { console.warn("[plexus] removePullWatch failed", error); }
+  };
+  const unwatchAll = () => { for (const key of [...watches.keys()]) unwatch(key); watchedApp = null; pending.clear(); if (flushTimer != null) { clearT(flushTimer); flushTimer = null; } };
+  const flush = () => {
+    flushTimer = null;
+    if (dead || !pending.size) return;
+    const ed = env.editor?.();
+    if (!ed || ed.app !== watchedApp || ed.app?.state?.viewModeEnabled === true) { pending.clear(); return; }
+    const only = new Set(pending);
+    pending.clear();
+    try { refreshScene(env, ed, { measure, quiet: true, only }); } catch (error) { console.warn("[plexus] markdown live redraw failed", error); }
+    syncPanel();
+  };
+  const schedule = (uids) => {
+    for (const uid of uids) pending.add(uid);
+    if (flushTimer != null) clearT(flushTimer);
+    flushTimer = setT(flush, WATCH_DEBOUNCE_MS);
+  };
+  const addWatch = (key, pattern, uid, owners) => {
+    const known = watches.get(key);
+    if (known) { known.owners = owners; return; }
+    const data = api();
+    if (typeof data?.addPullWatch !== "function" || watches.size >= WATCH_CAP) return;
+    const w = { pattern, ident: `[:block/uid "${uid.replace(/["\\]/g, "")}"]`, owners, cb: null };
+    w.cb = () => { if (!dead) schedule(w.owners); };
+    try { data.addPullWatch(w.pattern, w.ident, w.cb); watches.set(key, w); } catch (error) { console.warn("[plexus] addPullWatch failed", error); }
+  };
+  // Brings the watches in line with the markdown images in the drawing. Linear in the scene.
+  const watchScene = (ed) => {
+    if (dead || !ed?.app) return;
+    if (watchedApp && watchedApp !== ed.app) unwatchAll();
+    watchedApp = ed.app;
+    const wanted = new Map();
+    const refOwners = new Map();
+    for (const el of mdImagesIn(env.all(ed.app))) {
+      const uid = mdMeta(el).uid;
+      if (wanted.has(`b:${uid}`)) continue;
+      wanted.set(`b:${uid}`, uid);
+    }
+    if (!wanted.size) { unwatchAll(); return; }
+    for (const uid of wanted.values()) {
+      const tree = readMdTree(pull(env, mdTreePattern(), uid));
+      for (const ref of tree ? refUids(tree) : []) {
+        if (!refOwners.has(ref)) refOwners.set(ref, new Set());
+        refOwners.get(ref).add(uid);
+      }
+    }
+    for (const key of [...watches.keys()]) {
+      if (key.startsWith("b:") ? !wanted.has(key) : !refOwners.has(key.slice(2))) unwatch(key);
+    }
+    for (const [key, uid] of wanted) addWatch(key, WATCH_PATTERN, uid, new Set([uid]));
+    for (const [ref, owners] of refOwners) addWatch(`r:${ref}`, REF_WATCH_PATTERN, ref, owners);
+  };
+
+  // ---- the panel
+  const panelState = () => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return null;
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) return null;
+    const look = lookOf(md);
+    let mathNote = null;
+    if (formulasOf(source, look).length) {
+      const { error } = extrasNow(env);
+      if (error) mathNote = `Formulas show as text. ${error}`;
+    }
+    return { uid: md.uid, page: source.tree.page, title: source.tree.page ? source.tree.string : "", width: clampedWidth(md.width ?? MD_WIDTH), look, mathNote };
+  };
+
+  // Redraws the target with a new width or look. `commit` makes one undo step; live changes (slider drag) write
+  // without one, at most once a frame.
+  const writeStyle = (patch, commit) => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return false;
+    if (el.locked) { env.toast("That image is locked"); return false; }
+    const md = mdMeta(el);
+    const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
+    const width = patch.width == null ? oldWidth : readWidth(patch.width);
+    if (width == null) return false;
+    const look = readLook({ ...lookOf(md), ...(patch.look ?? {}) });
+    const source = readSource(env, md.uid);
+    if (!source) { env.toast(GONE); return false; }
+    const render = draw(source, { width, look, measure });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) { env.toast("Could not add the image file"); return false; }
+    const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
+    env.apply(ed, "Style markdown image", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
+    warmMath(env, source, look).then((drawn) => { if (drawn && !dead) writeStyle({}, false); }).catch(() => {});
+    return true;
+  };
+  const onStyle = (patch, { commit = true } = {}) => {
+    if (commit) {
+      if (live) { caf(live.handle); live = null; }
+      writeStyle(patch, true);
+      syncPanel();
+      return;
+    }
+    if (live) { live.patch = { width: patch.width ?? live.patch.width, look: { ...live.patch.look, ...(patch.look ?? {}) } }; return; }
+    live = { patch: { width: patch.width, look: { ...(patch.look ?? {}) } }, handle: null };
+    live.handle = raf(() => { const p = live?.patch; live = null; if (p && !dead) writeStyle(p, false); });
+  };
+
+  const onDefault = async () => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return;
+    const md = mdMeta(el);
+    const value = writeDefaults({ width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) });
+    const done = await env.setSetting?.("mdImageDefaults", value);
+    env.toast(done ? "New markdown images use this style" : "Could not save the default", done ? undefined : { kind: "error" });
+  };
+
+  const openSidebar = async (uid) => {
+    try { await env.host?.openBlock?.(uid, { sidebar: true }); } catch (error) { console.warn("[plexus] open block failed", error); }
+  };
+
+  const tabSpec = createMdPanelTab({
+    doc: env.doc,
+    components: () => env.api?.ui?.components ?? null,
+    state: panelState,
+    onStyle,
+    onDefault,
+    onSwap: () => toEmbed(),
+    onOpenSidebar: () => { const st = panelState(); if (st) openSidebar(st.uid); },
+  });
+  const stopFollow = () => { try { offSelection?.(); } catch { /* gone */ } offSelection = null; };
+  const tab = { ...tabSpec, dispose: (pane) => { tabSpec.dispose(pane); stopFollow(); } };
+  function syncPanel() {
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) tab.sync();
+  }
+
+  // While the tab is open, selecting another single markdown image points the tab at it.
+  const follow = () => {
+    if (offSelection) return;
+    offSelection = selectionSignal(env).onState(({ editor, state, closed }) => {
+      if (closed || !editor) return;
+      const ids = Object.keys(state?.selectedElementIds ?? {}).filter((k) => state.selectedElementIds[k]);
+      if (ids.length !== 1 || ids[0] === target) return;
+      const el = liveEls(editor).find((e) => e.id === ids[0]);
+      if (!isMdImage(el)) return;
+      target = el.id;
+      syncPanel();
+    });
+  };
+
+  const dockOffset = () => {
+    try {
+      const w = env.doc?.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
+      return Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
+    } catch { return 0; }
+  };
+
+  const openPanel = (ed, el) => {
+    if (env.scripted?.()) { env.toast("The panel opens from the command list, not in a scripted run"); return null; }
+    if (!unregister) unregister = registerPanelTab(tab);
+    target = el.id;
+    const handle = openSidePanel({
+      doc: env.doc, tab: MD_TAB_ID, host: ed.outer ?? null, rightOffset: dockOffset(),
+      focusCanvas: () => { const node = env.editor?.()?.el; if (!node?.focus) return false; node.focus(); return true; },
+    });
+    if (!handle) { env.toast("Could not open the panel", { kind: "error" }); return null; }
+    handle.collapse?.(false);
+    tab.sync();
+    follow();
+    watchScene(ed);
+    return handle;
+  };
+
+  // ---- swap between the picture and the live embed card of the same block
+  // The live card adds its page title above the block, which the picture does not have; it clips what does not fit.
+  const CARD_HEAD_ROOM = 32;
+  const oneSelected = (ed, test = isMdImage, none = "Select one markdown image") => {
+    const list = env.selected(ed.app, { groups: false, boundText: false }).filter(test);
+    if (list.length !== 1) { env.toast(none); return null; }
+    if (list[0].locked) { env.toast(test === isMdImage ? "That image is locked" : "That card is locked"); return null; }
+    return list[0];
+  };
+
+  function toEmbed() {
+    const ed = env.need();
+    if (!ed) return false;
+    const el = target && !env.scripted?.() && sidePanelHandle()?.activeTab?.() === MD_TAB_ID ? targetEl(ed) ?? oneSelected(ed) : oneSelected(ed);
+    if (!el) return false;
+    if (el.locked) { env.toast("That image is locked"); return false; }
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) { env.toast(GONE); return false; }
+    const card = embedCardLabel(source.tree.string, env.settings?.() ?? {}, { isPage: source.tree.page });
+    const [rect, text] = makeEmbedAnchor({ ref: embedRefOf(source.tree), label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: el.x, y: el.y, width: el.width, height: el.height + CARD_HEAD_ROOM });
+    const shared = { groupIds: [...(el.groupIds ?? [])], frameId: el.frameId ?? null };
+    const made = [
+      { ...rect, ...shared, customData: { ...rect.customData, plexusMdSwap: { width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) } } },
+      { ...text, ...shared },
+    ];
+    const ok = env.apply(ed, "Markdown image to live embed", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), made), { select: [made[0].id] });
+    if (ok) { watchScene(ed); syncPanel(); }
+    return ok;
+  }
+
+  const defaultsNow = () => readDefaults(env.settings?.()?.mdImageDefaults);
+
+  async function toImage() {
+    const ed = env.need();
+    if (!ed) return;
+    const el = oneSelected(ed, isRoamCard, "Select one page or block card");
+    if (!el) return;
+    const ref = parseEmbedRef(el.customData?.plexus?.embed);
+    const uid = ref?.kind === "block" ? ref.uid : ref?.kind === "page" ? pageUidByTitle(env, ref.title) : null;
+    const source = uid ? readSource(env, uid) : null;
+    if (!source) return env.toast(GONE);
+    const memo = swapMemo(el);
+    const defaults = defaultsNow();
+    const look = memo?.look ?? defaults?.look ?? readLook(DEFAULT_LOOK);
+    const width = clampedWidth(memo?.width ?? (el.width > 0 ? el.width : defaults?.width ?? MD_WIDTH));
+    await warmMath(env, source, look);
+    if (env.editor?.()?.app !== ed.app) return;
+    const render = draw(source, { width, look, measure });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) return env.toast("Could not add the image file");
+    const w = el.width > 0 ? el.width : render.width;
+    const h = Math.max(1, Math.round((w * render.height) / Math.max(1, render.width) * 100) / 100);
+    const image = {
+      ...baseElement(env.newId(), "image", el.x, el.y, w, h),
+      strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
+      groupIds: [...(el.groupIds ?? [])], frameId: el.frameId ?? null,
+      customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style: styleOfLook(look), look } },
+    };
+    const gone = new Set([el.id, ...env.all(ed.app).filter((e) => e.containerId === el.id).map((e) => e.id)]);
+    const ok = env.apply(ed, "Live embed to markdown image", (current) => replaceById(current, new Map(current.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
+    if (ok) watchScene(ed);
+  }
+
+  const dispose = () => {
+    dead = true;
+    if (live) { caf(live.handle); live = null; }
+    stopFollow();
+    unwatchAll();
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) h.close();
+    try { unregister?.(); } catch { /* gone */ }
+    unregister = null;
+    target = null;
+    controllers.delete(env);
+  };
+
+  const made = {
+    measure, openPanel, toEmbed, toImage, watchScene, unwatchAll, syncPanel, panelState, onStyle, onDefault, oneSelected, dispose,
+    tab, watches, defaultsNow, target: () => target,
+  };
+  controllers.set(env, made);
+  return made;
+}
+
+export const controllerFor = controller;
+
+export function commands(env) {
+  const c = controller(env);
+  const measure = c.measure;
+  // "Set as default" wins; without it the last answers of this session, as in 0.38.
+  const last = () => {
+    const d = c.defaultsNow();
+    if (d) return { width: d.width, style: styleOfLook(d.look), look: d.look };
+    return { width: memory.get("width") ?? MD_WIDTH, style: memory.get("style") ?? "plain", look: null };
+  };
 
   const insert = async () => {
     const ed = env.need();
@@ -177,7 +529,7 @@ export function commands(env) {
         ],
       });
       if (!got) return;
-      answer = { uid: String(got.uid ?? "").replace(/^\(\(|\)\)$/g, "").trim(), width: got.width, style: got.style };
+      answer = { uid: String(got.uid ?? "").replace(/^\(\(|\)\)$/g, "").trim(), width: got.width, style: got.style, look: last().look };
     } else {
       const got = await pickSource(env, ed);
       if (!got) return;
@@ -189,57 +541,68 @@ export function commands(env) {
     const width = readWidth(answer.width);
     if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
     const style = readStyle(answer.style);
+    // A default look is kept, with the border the Style answer asked for; without one the image stores 0.38's shape.
+    const keepBorder = answer.look && styleOfLook(answer.look) === style;
+    const look = answer.look
+      ? readLook({ ...answer.look, border: keepBorder ? answer.look.border : style })
+      : lookOf({ style });
     const source = answer.uid ? readSource(env, answer.uid) : null;
     if (!source) return env.toast("That block was not found");
     memory.set("width", width);
     memory.set("style", style);
-    const render = draw(source, { width, style, measure });
+    await warmMath(env, source, look);
+    const render = draw(source, { width, look, measure });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
-    const c = env.center(ed.app);
-    const x = Math.round((c?.x ?? 0) - render.width / 2);
-    const y = Math.round((c?.y ?? 0) - render.height / 2);
-    const link = source.tree.page ? `[[${source.tree.string}]]` : `((${source.tree.uid}))`;
+    const center = env.center(ed.app);
+    const x = Math.round((center?.x ?? 0) - render.width / 2);
+    const y = Math.round((center?.y ?? 0) - render.height / 2);
+    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
+    if (answer.look) plexusMd.look = look;
     const image = {
       ...baseElement(env.newId(), "image", x, y, render.width, render.height),
-      strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link,
-      customData: { plexusMd: { uid: source.tree.uid, hash: source.hash, width: render.width, style } },
+      strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
+      customData: { plexusMd },
     };
-    env.insert(ed, "Markdown image from block", [image]);
+    if (!env.insert(ed, "Markdown image from block", [image])) return;
+    c.watchScene(ed);
+    // Formulas need Plexus Extras; without it they stay as their source text, so say why once.
+    if (formulasOf(source, look).length) {
+      const { error } = extrasNow(env);
+      if (error) env.toast(`Formulas show as text: ${error}`);
+    }
   };
 
-  const oneSelected = (ed) => {
-    const list = env.selected(ed.app, { groups: false, boundText: false }).filter(isMdImage);
-    if (list.length !== 1) { env.toast("Select one markdown image"); return null; }
-    if (list[0].locked) { env.toast("That image is locked"); return null; }
-    return list[0];
-  };
-
-  const edit = async () => {
-    const ed = env.need();
-    if (!ed) return;
-    const el = oneSelected(ed);
-    if (!el) return;
+  // Scripted runs keep the 0.38 form (text, width, style) plus the new style fields; a person gets the panel.
+  const editScripted = async (ed, el) => {
     const md = mdMeta(el);
     const source = readSource(env, md.uid);
     if (!source) return env.toast(GONE);
     const page = source.tree.page;
     const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
+    const look0 = lookOf(md);
     const fields = [];
-    if (!page) fields.push({ key: "text", label: "Block text (edit children in Roam)", type: "textarea", value: source.tree.string });
+    if (!page) fields.push({ key: "text", label: "Block text", type: "textarea", value: source.tree.string });
     fields.push(
       { key: "width", label: "Width", type: "number", value: oldWidth, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
       { key: "style", label: "Style", type: "select", value: readStyle(md.style), options: STYLE_OPTIONS },
+      { key: "font", label: "Font", type: "select", value: look0.font, options: MD_FONTS.map((f) => ({ value: f.value, label: f.label })) },
+      { key: "size", label: "Font size", type: "number", value: look0.size, min: 10, max: 48, step: 1 },
+      { key: "color", label: "Text colour (blank: theme)", type: "text", value: look0.color },
+      { key: "background", label: "Background (blank: none)", type: "text", value: look0.background },
+      { key: "border", label: "Border", type: "select", value: look0.border, options: MD_BORDERS.map((b) => ({ value: b, label: b })) },
+      { key: "padding", label: "Padding", type: "number", value: look0.padding, min: 0, max: 64, step: 4 },
+      { key: "radius", label: "Corners", type: "number", value: look0.radius, min: 0, max: 32, step: 2 },
+      { key: "css", label: "CSS", type: "textarea", value: look0.css },
     );
-    const openInSidebar = async () => {
-      try { await env.host?.openBlock?.(md.uid, { sidebar: true }); } catch (error) { console.warn("[plexus] open block failed", error); }
-    };
-    const buttons = env.scripted() ? [] : [{ label: page ? "Open page in sidebar" : "Open block in sidebar", onClick: openInSidebar }];
-    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields, buttons });
+    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields });
     if (!got) return;
     const width = readWidth(got.width);
     if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
     const style = readStyle(got.style);
+    const changedStyle = style !== readStyle(md.style);
+    const look = readLook({ ...got, border: changedStyle ? (style === "card" ? "card" : "none") : got.border });
+    const keepLegacy = !md.look && JSON.stringify(look) === JSON.stringify(lookOf({ style }));
     if (!page && typeof got.text === "string" && got.text !== source.tree.string) {
       const update = env.api?.data?.block?.update ?? env.api?.updateBlock;
       if (typeof update !== "function") return env.toast("Could not write the block", { kind: "error" });
@@ -248,20 +611,32 @@ export function commands(env) {
         return env.toast("Could not write the block", { kind: "error" });
       }
     }
-    // Read again either way: the block or its children may have changed in the sidebar while the form was open.
+    // Read again either way: the block or its children may have changed in the sidebar meanwhile.
     const next = readSource(env, md.uid);
     if (!next) return env.toast(GONE);
-    const render = draw(next, { width, style, measure });
+    await warmMath(env, next, look);
+    const render = draw(next, { width, look, measure });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
-    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: next.hash, style, oneToOne: width !== oldWidth });
+    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? undefined : look, oneToOne: width !== oldWidth });
     env.apply(ed, "Edit markdown image", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
+  };
+
+  const edit = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const el = c.oneSelected(ed);
+    if (!el) return;
+    if (env.scripted()) return editScripted(ed, el);
+    if (!readSource(env, mdMeta(el).uid)) return env.toast(GONE);
+    c.openPanel(ed, el);
   };
 
   const refresh = () => {
     const ed = env.need();
     if (!ed) return;
     const out = refreshScene(env, ed, { measure });
+    c.watchScene(ed);
     if (!out.total) return env.toast("No markdown images in this drawing");
     env.toast(out.missing ? `Updated ${out.updated}, ${plural(out.missing, "source")} gone` : `Updated ${out.updated}`);
   };
@@ -269,12 +644,12 @@ export function commands(env) {
   const toText = () => {
     const ed = env.need();
     if (!ed) return;
-    const el = oneSelected(ed);
+    const el = c.oneSelected(ed);
     if (!el) return;
     const md = mdMeta(el);
     const source = readSource(env, md.uid);
     if (!source) return env.toast(GONE);
-    const text = mdPlainText(source.tree, { resolveRef: (uid) => source.refs.get(uid) ?? null });
+    const text = mdPlainText(source.tree, { resolveRef: resolver(source) });
     const fontSize = 16;
     const lines = text.split("\n");
     const width = Math.max(1, ...lines.map((line) => env.measure(line, fontSize)));
@@ -287,14 +662,23 @@ export function commands(env) {
 
   return [
     { id: "insert", label: "Markdown image from block…", keywords: ["markdown", "render", "picture", "svg", "block", "outline", "snapshot"], when: "any", hint: "Draws a block and its children as an image", run: insert },
-    { id: "edit", label: "Edit markdown image…", keywords: ["markdown", "block", "text", "width", "card"], when: WHEN_ONE, hint: "Edits the block text, width and style", run: edit },
+    { id: "edit", label: "Edit markdown image…", keywords: ["markdown", "block", "text", "width", "card", "panel", "style", "font", "css"], when: WHEN_ONE, hint: "Opens the block and its style in the side panel (Enter)", run: edit },
     { id: "refresh", label: "Refresh markdown images", keywords: ["markdown", "update", "reload", "redraw"], when: "any", hint: "Redraws images whose block changed", run: refresh },
     { id: "toText", label: "Markdown image to text", keywords: ["markdown", "convert", "plain", "unrender"], when: WHEN_ONE, hint: "Replaces the image with the block's plain text", run: toText },
+    { id: "toEmbed", label: "Markdown image to live embed", keywords: ["markdown", "swap", "embed", "card", "live", "transclude"], when: WHEN_ONE, hint: "Swaps the image for a live embed of its block", run: () => { c.toEmbed(); } },
+    { id: "toImage", label: "Live embed to markdown image", keywords: ["markdown", "swap", "embed", "card", "picture", "svg"], when: WHEN_CARD, hint: "Swaps a page or block card for its markdown image", run: () => c.toImage() },
   ];
 }
 
-// Quietly redraws changed markdown images once a drawing has loaded. One scan and no Roam reads when there are none.
+const editable = (node) => {
+  const tag = String(node?.tagName ?? "").toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || node?.isContentEditable === true;
+};
+
+// Quietly redraws changed markdown images once a drawing has loaded, watches their blocks while it is open, offers the
+// panel on Enter and in the selection bar. One scan and no Roam reads when a drawing has no markdown images.
 export function setup(env) {
+  const c = controller(env);
   let stopped = false;
   const timers = new Set();
   const win = env.win;
@@ -309,13 +693,49 @@ export function setup(env) {
       if (stopped || (typeof env.editor === "function" && env.editor()?.app !== ed.app)) return;
       if (ed.app?.state?.isLoading === true) { if (tries-- > 0) later(go, 50); return; }
       if (ed.app?.state?.viewModeEnabled === true) return;
-      if (!mdImagesIn(env.all(ed.app)).length) return;
+      if (!mdImagesIn(env.all(ed.app)).length) { c.unwatchAll(); return; }
       try { refreshScene(env, ed, { quiet: true }); } catch (error) { console.warn("[plexus] markdown refresh failed", error); }
+      c.watchScene(ed);
     };
     go();
   };
   const offOpen = env.onEditorOpen?.(onOpen) ?? (() => {});
-  const offClose = env.onEditorClose?.(() => closePicker()) ?? (() => {});
+  const offClose = env.onEditorClose?.(() => { closePicker(); c.unwatchAll(); }) ?? (() => {});
+
+  // Enter on one selected markdown image opens the panel. Capture, so Excalidraw does not start a crop first.
+  const onKey = (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
+    if (editable(e.target)) return;
+    const ed = env.editor?.();
+    if (!ed?.app) return;
+    const st = ed.app.state ?? {};
+    if (st.editingTextElement || st.editingElement || st.viewModeEnabled) return;
+    const ids = Object.keys(st.selectedElementIds ?? {}).filter((k) => st.selectedElementIds[k]);
+    if (ids.length !== 1) return;
+    const el = env.all(ed.app).find((x) => x.id === ids[0]);
+    if (!isMdImage(el) || el.locked) return;
+    try { if (!ed.el?.contains?.(e.target) && !ed.outer?.contains?.(e.target)) return; } catch { return; }
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    c.openPanel(ed, el);
+  };
+  const offKey = env.doc?.addEventListener ? (env.doc.addEventListener("keydown", onKey, true), () => env.doc.removeEventListener("keydown", onKey, true)) : () => {};
+
+  const offActions = typeof env.selectionActions?.add === "function" ? env.selectionActions.add((ctx) => {
+    const list = ctx?.elements ?? [];
+    if (list.length !== 1 || list[0].locked) return null;
+    const [el] = list;
+    const ed = ctx.editor ?? env.editor?.();
+    if (isMdImage(el)) {
+      return [
+        { id: "pack.mdimage.edit", label: "Edit", title: "Edit markdown image (Enter)", run: () => { if (ed) c.openPanel(ed, el); } },
+        { id: "pack.mdimage.toEmbed", label: "Embed", title: "Markdown image to live embed", run: () => { c.toEmbed(); } },
+      ];
+    }
+    if (isRoamCard(el)) return [{ id: "pack.mdimage.toImage", label: "Image", title: "Live embed to markdown image", run: () => c.toImage() }];
+    return null;
+  }) : () => {};
+
   return () => {
     stopped = true;
     const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
@@ -323,7 +743,11 @@ export function setup(env) {
     timers.clear();
     offOpen();
     offClose();
+    try { offKey(); } catch { /* gone */ }
+    try { offActions?.(); } catch { /* gone */ }
     closePicker();
     memory.clear();
+    MATH.clear();
+    c.dispose();
   };
 }

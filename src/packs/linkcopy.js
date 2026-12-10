@@ -10,6 +10,7 @@ import { compassApi } from "../model/compass.js";
 import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { DEFAULT_PAD } from "../model/region.js";
+import { isMarker } from "../model/marker-tools.js";
 import { hasLink, linkPatches, readableTargets } from "../model/link-tools.js";
 import {
   chooserItems, defaultCopyKind, fullText, hopQuery, linkDetails, parseLinkInput, regionLink, textTarget, topLinked,
@@ -144,10 +145,12 @@ export function commands(env) {
   };
 
   const needsText = { min: 1, types: ["text"] };
+  // A marker counts as a frame for these links.
+  const frameOrMarker = { min: 1, types: ["frame", "magicframe", "rectangle"], match: (el) => el.type !== "rectangle" || isMarker(el) };
   return [
     { id: "copy-group", label: "Copy link to group", keywords: ["region", "reference", "clipboard", "grouped"], when: { min: 1 }, hint: "Copies a reference to the selected group", run: copyKind("group") },
-    { id: "copy-frame", label: "Copy link to frame", keywords: ["region", "reference", "clipboard", "slide"], when: { min: 1, types: ["frame"] }, hint: "Copies a reference to the frame, with padding", run: copyKind("frame") },
-    { id: "copy-frame-clipped", label: "Copy link to frame, clipped", keywords: ["region", "reference", "clipboard", "crop", "slide"], when: { min: 1, types: ["frame"] }, hint: "Copies a reference that cuts off at the frame edge", run: copyKind("cframe") },
+    { id: "copy-frame", label: "Copy link to frame", keywords: ["region", "reference", "clipboard", "slide", "marker"], when: frameOrMarker, hint: "Copies a reference to the frame, with padding", run: copyKind("frame") },
+    { id: "copy-frame-clipped", label: "Copy link to frame, clipped", keywords: ["region", "reference", "clipboard", "crop", "slide", "marker"], when: frameOrMarker, hint: "Copies a reference that cuts off at the frame edge", run: copyKind("cframe") },
     { id: "copy-area", label: "Copy link to area", keywords: ["region", "reference", "clipboard", "selection"], when: { min: 1 }, hint: "Copies a reference to the area around the selection", run: copyKind("area") },
     { id: "copy-link", label: "Copy link…", keywords: ["region", "reference", "clipboard", "alias", "100%", "frame name"], when: "any", hint: "One form for group, frame, area, alias and zoom", run: copyForm },
     { id: "open-text", label: "Open text as link", keywords: ["page", "go to", "follow", "text"], when: needsText, hint: "Opens the page, block or address written in the text", run: openText(false) },

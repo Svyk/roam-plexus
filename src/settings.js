@@ -68,9 +68,14 @@ export const SETTING_IDS = Object.freeze({
   gestureKeys: "gesture-keys",
   pasteUrl: "paste-url",
   markerFrames: "marker-frames",
+  markerOnlyHidden: "marker-only-hidden",
+  markerTitlesHidden: "marker-titles-hidden",
   toolbarLabels: "toolbar-labels",
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
+  libraryTarget: "library-target",
+  mdImageDefaults: "md-image-defaults",
+  embedHoverBar: "embed-hover-bar",
 });
 
 const DEFAULTS = Object.freeze({
@@ -141,9 +146,14 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.gestureKeys]: "{}",
   [SETTING_IDS.pasteUrl]: "ask",
   [SETTING_IDS.markerFrames]: true,
+  [SETTING_IDS.markerOnlyHidden]: false,
+  [SETTING_IDS.markerTitlesHidden]: false,
   [SETTING_IDS.toolbarLabels]: "icons",
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
+  [SETTING_IDS.libraryTarget]: "auto",
+  [SETTING_IDS.mdImageDefaults]: "{}",
+  [SETTING_IDS.embedHoverBar]: true,
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -167,6 +177,12 @@ export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 export const TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
 export const LINK_BRACKETS = Object.freeze(["show", "hide"]);
 
+// Where "Add selection to library" puts shapes: auto (the one graph library, else ask), ask, This device, or a library name.
+export const libraryTargetOf = (value) => {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return text || "auto";
+};
+
 // Alt+Shift only, never a single letter. Roam registers these as command-palette default hotkeys.
 export const HOTKEYS = Object.freeze([
   Object.freeze({ id: "region", spec: "alt-shift-r", label: "Create region from selection" }),
@@ -176,6 +192,7 @@ export const HOTKEYS = Object.freeze([
   Object.freeze({ id: "embed", spec: "alt-shift-e", label: "Embed page or block" }),
   Object.freeze({ id: "note", spec: "alt-shift-n", label: "New note card" }),
   Object.freeze({ id: "dock", spec: "alt-shift-o", label: "Outline dock" }),
+  Object.freeze({ id: "capture", spec: "alt-shift-c", label: "Capture note" }),
 ]);
 
 // Excalidraw's own kbd wording: "Shift+Alt+R", and "Shift+Option+R" on macOS.
@@ -249,6 +266,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "icons: icons, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["icons", "names"] } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
+      { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
@@ -258,6 +276,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
       { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
+      { id: SETTING_IDS.embedHoverBar, name: "Hover bar on drawing embeds", description: "A small bar of actions (Show, Lens, Quick look, Open) over a drawing or region embed on hover. Alt+scroll still opens the lens.", action: { type: "switch" } },
       { id: SETTING_IDS.thumbRename, name: "Renaming a thumbnail frame", description: "always: the thumbnail follows the new name. ask: prompt first. never: keep the old thumbnail.", action: { type: "select", items: ["always", "ask", "never"] } },
       { id: SETTING_IDS.laserLength, name: "Laser trail length", description: "How long the presenter laser trail is.", action: { type: "select", items: ["short", "medium", "long"] } },
       { id: SETTING_IDS.openMode, name: "Open drawings in", description: "edit: normal. view: read-only. zen: no toolbar.", action: { type: "select", items: ["edit", "view", "zen"] } },
@@ -416,9 +435,14 @@ export function readSettings(extensionAPI) {
     gestureKeys: gestureKeysOf(get(SETTING_IDS.gestureKeys)),
     pasteUrl: oneOf(get(SETTING_IDS.pasteUrl), PASTE_URLS, "ask"),
     markerFrames: on(get(SETTING_IDS.markerFrames)),
+    markerOnlyHidden: onlyTrue(get(SETTING_IDS.markerOnlyHidden)),
+    markerTitlesHidden: onlyTrue(get(SETTING_IDS.markerTitlesHidden)),
     toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "icons"),
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
+    libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
+    mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
+    embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
   };
 }
 

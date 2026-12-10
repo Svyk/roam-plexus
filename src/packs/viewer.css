@@ -4,57 +4,9 @@
   position: relative;
 }
 
-.plexus-root .plexus-qtools {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.plexus-root:hover .plexus-qtools,
-.plexus-root:focus-visible .plexus-qtools,
-.plexus-root:focus-within .plexus-qtools {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .plexus-root .plexus-qtools {
-    opacity: 0.85;
-    pointer-events: auto;
-  }
-}
-
-.plexus-qbtn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--plexus-border, rgba(128, 128, 128, 0.45));
-  border-radius: 4px;
-  background: var(--plexus-bg, #fff);
-  color: var(--plexus-fg, #1e1e1e);
-  font-size: 13px;
-  line-height: 22px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.plexus-qbtn:hover {
-  border-color: var(--plexus-accent, #2d72d2);
-}
-
-.plexus-qbtn:focus-visible,
 .plexus-lightbox-btn:focus-visible {
   outline: 2px solid var(--plexus-accent, #2d72d2);
   outline-offset: 1px;
-}
-
-:root.bp3-dark .plexus-qbtn {
-  background: var(--plexus-bg, #252a31);
-  color: var(--plexus-fg, #f5f8fa);
 }
 
 .plexus-root .plexus-resize {

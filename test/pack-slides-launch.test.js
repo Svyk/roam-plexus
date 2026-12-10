@@ -262,3 +262,37 @@ test("the new rows are plain, short and carry a when and a hint", () => {
   }
   assert.equal(s.cmd("present").interactive, true);
 });
+
+test("with markers, Slides from picks marker or frame slides; with none, the field is not offered", async () => {
+  const marker = rect("m", 600, 0, 100, 100, { strokeStyle: "dashed", customData: { plexus: { marker: true } } });
+  const elements = [...deck(), marker];
+  const withMarker = [...deckSlides(), { name: "m", url: "u5", frameId: "m", build: 0, drawingUid: "drw000001" }];
+  const s = setup({ elements, answers: [
+    { start: "first", window: "window", notes: "slides", source: "markers" },
+    { start: "first", window: "window", notes: "slides", source: "frames" },
+  ] });
+  const off = slides.setup(s.env);
+  s.state.open = () => { s.presenter.open({ slides: withMarker }); };
+  await s.cmd("present").run();
+  assert.deepEqual(s.state.forms[0].fields.map((f) => f.key), ["start", "window", "notes", "source"]);
+  assert.deepEqual(s.state.forms[0].fields[3].options.map((o) => o.value), ["all", "frames", "markers"]);
+  assert.match(s.by("plexus-present-hud").textContent, /^1 \/ 1/, "markers only");
+  s.presenter.close();
+  await s.cmd("present").run();
+  assert.equal(s.state.forms[1].fields[3].value, "markers", "the form remembers the source");
+  assert.match(s.by("plexus-present-hud").textContent, /^1 \/ 4/, "frames only");
+  s.presenter.close();
+  off();
+});
+
+test("Markers only on a drawing whose slides have no marker keeps every slide and says so", async () => {
+  const marker = rect("m", 600, 0, 100, 100, { customData: { plexus: { marker: true } } });
+  const s = setup({ elements: [...deck(), marker], answers: [{ start: "first", window: "window", notes: "slides", source: "markers" }] });
+  const off = slides.setup(s.env);
+  s.state.open = () => { s.presenter.open({ slides: deckSlides() }); };
+  await s.cmd("present").run();
+  assert.match(s.by("plexus-present-hud").textContent, /^1 \/ 4/);
+  assert.deepEqual(s.state.toasts, ["No marker slides; showing every slide"]);
+  s.presenter.close();
+  off();
+});

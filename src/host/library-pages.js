@@ -4,12 +4,16 @@ import {
   shapeNames,
 } from "../model/library-store.js";
 import { liveElements } from "../model/scene.js";
+import { asOwn } from "./library-watch.js";
 import { lockName, withLock } from "./locks.js";
 
 // Named shape libraries on Roam pages (Plexus/Libraries/<Name>), and the editor's own library ("This device") behind
 // the same calls. Reads are synchronous pulls; every write runs under one lock, through the host, and is verified.
 const CLOSE_WAIT_MS = 3000;
-const VERIFY_POLL_MS = 40;
+const VERIFY_POLL_MS = 20;
+const CLOSE_POLL_MS = 20;
+const WATCH_DEBOUNCE_MS = 150;
+const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/string {:block/children [:block/uid]}]}]";
 const VERIFY_TIMEOUT_MS = 8000;
 const OPEN_TIMEOUT_MS = 15000;
 
@@ -27,6 +31,7 @@ export function libraryPages(env, seams = {}) {
   const now = seams.now ?? (() => Date.now());
   const withLockFn = seams.withLockFn ?? withLock;
   let busy = false;
+  const written = new Set();
 
   const host = () => env.host;
   const api = () => env.api;
@@ -57,8 +62,8 @@ export function libraryPages(env, seams = {}) {
     if (!holder || typeof get !== "function") return null;
     return {
       read: async () => { const items = await get.call(app.library); return Array.isArray(items) ? items : []; },
-      merge: (items) => holder.updateLibrary.call(holder, { libraryItems: items, merge: true }),
-      replace: (items) => holder.updateLibrary.call(holder, { libraryItems: items, merge: false }),
+      merge: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: true })),
+      replace: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: false })),
     };
   }
 
@@ -73,8 +78,51 @@ export function libraryPages(env, seams = {}) {
     } catch (error) {
       console.warn("[plexus] library write failed", error);
       return { error: "Could not write the library" };
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+      for (const cb of [...written]) { try { cb(); } catch (error) { console.warn("[plexus] library written callback failed", error); } }
+    }
   };
+
+  // Runs `cb` after every library page write, once the write lock is released. Returns the remove function.
+  function onWritten(cb) {
+    if (typeof cb !== "function") return () => {};
+    written.add(cb);
+    return () => { written.delete(cb); };
+  }
+
+  // Calls `onChange` (debounced) when a library page changes in the graph, for example a shape saved on another
+  // computer that has just synced. One pull watch per library page, no polling. sync() follows the list of libraries.
+  function watch(onChange) {
+    const marks = new Map();
+    let timer = null;
+    let stopped = false;
+    const fire = () => {
+      if (stopped) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; if (!stopped) onChange(); }, WATCH_DEBOUNCE_MS);
+    };
+    const drop = (mark) => { try { api().data.removePullWatch(WATCH_PATTERN, mark.ident, mark.handler); } catch (error) { console.warn("[plexus] library unwatch failed", error); } };
+    function sync() {
+      if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
+      const now = new Map(list().map((l) => [l.uid, l.name]));
+      for (const [uid, mark] of [...marks]) if (!now.has(uid)) { drop(mark); marks.delete(uid); }
+      for (const uid of now.keys()) {
+        if (marks.has(uid) || !uid) continue;
+        const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
+        const handler = (before, after) => { if (JSON.stringify(before) !== JSON.stringify(after)) fire(); };
+        try { api().data.addPullWatch(WATCH_PATTERN, ident, handler); marks.set(uid, { ident, handler }); } catch (error) { console.warn("[plexus] library watch failed", error); }
+      }
+    }
+    function stop() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      for (const mark of marks.values()) drop(mark);
+      marks.clear();
+    }
+    return { sync, stop, count: () => marks.size };
+  }
 
   async function create(rawName) {
     const check = checkLibraryName(rawName, list().map((l) => l.name));
@@ -129,13 +177,18 @@ export function libraryPages(env, seams = {}) {
   // ---- filling drawings (Roam's editor is the only writer of a drawing)
   async function closeEditor() {
     if (!env.editor()) return true;
-    try { env.editor()?.outer?.querySelector?.(".bp3-icon-minimize")?.click?.(); } catch (error) { console.warn("[plexus] minimize failed", error); }
-    const end = now() + CLOSE_WAIT_MS;
-    while (env.editor()) {
-      if (now() >= end) return false;
-      await sleep(50);
-    }
-    return true;
+    let wake = () => {};
+    const closed = new Promise((resolve) => { wake = resolve; });
+    const off = env.onEditorClose?.(() => wake());
+    try {
+      try { env.editor()?.outer?.querySelector?.(".bp3-icon-minimize")?.click?.(); } catch (error) { console.warn("[plexus] minimize failed", error); }
+      const end = now() + CLOSE_WAIT_MS;
+      while (env.editor()) {
+        if (now() >= end) return false;
+        await Promise.race([closed, sleep(CLOSE_POLL_MS)]);
+      }
+      return true;
+    } finally { try { off?.(); } catch { /* already gone */ } }
   }
 
   const removeSidebarWindow = (uid) => {
@@ -257,6 +310,8 @@ export function libraryPages(env, seams = {}) {
     const wanted = picked.map(resolve);
     const res = await add(to, wanted);
     const okItems = picked.filter((_, i) => res.ok[i]);
+    const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
+    const moved = okItems.map((i) => i.name);
     let error = res.error ?? null;
     if (move && okItems.length) {
       if (from === DEVICE) {
@@ -273,7 +328,7 @@ export function libraryPages(env, seams = {}) {
         if (gone.error || gone.removed < okItems.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
       }
     }
-    return { count: res.added, skipped: res.skipped, failed: res.failed, error };
+    return { count: res.added, skipped: res.skipped, failed: res.failed, error, moved, kept };
   }
 
   async function removeItems(from, items) {
@@ -295,7 +350,7 @@ export function libraryPages(env, seams = {}) {
   }
 
   const made = {
-    list, shapes, elementsOf, shapeCount, pageUid, device, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes, transfer,
+    list, shapes, elementsOf, shapeCount, pageUid, device, onWritten, watch, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes, transfer,
     busy: () => busy,
   };
   if (!seams.fresh) instances.set(env, made);

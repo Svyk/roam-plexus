@@ -71,7 +71,7 @@ function fakeEnv({ editor = true, elements = [], files = {}, rows = [], scripted
       run: async (id) => { runs.push(id); return { ok: true }; },
     }),
     host: { blockInfo: (uid) => (uid === "uid000001" ? { pageUid } : null) },
-    api: { data: { q: (query, ...args) => { queries.push({ query, args }); return rows; } } },
+    api: { data: { q: (query, ...args) => { queries.push({ query, args }); return /count \?r/.test(query) ? [] : rows; } } },
     settings: () => ({}),
     onEditorOpen: (fn) => { handlers.open.add(fn); return () => handlers.open.delete(fn); },
     onEditorClose: (fn) => { handlers.close.add(fn); return () => handlers.close.delete(fn); },
@@ -223,14 +223,14 @@ test("Drawings: where to look sends the page uid or the tag as a query argument"
   finish(s, cleanup);
 });
 
-test("Drawings: with no editor, page rules say to open a drawing first", async () => {
+test("Drawings: by Roam's main window, page rules ask for a block on the page first", async () => {
   const s = fakeEnv({ rows: drawingRows(2), editor: false });
   const cleanup = browser.setup(s.env);
   await openOn(s, "drawings");
   const select = activePane(s.doc).findAll("plexus-rb-select").find((x) => x.children.some((o) => o.value === "page"));
   select.value = "page";
   fire(select, "change", {});
-  assert.match(activePane(s.doc).findAll("plexus-rb-empty")[0].textContent, /Open a drawing first/);
+  assert.match(activePane(s.doc).findAll("plexus-rb-empty")[0].textContent, /Click into a block on the page first/);
   finish(s, cleanup);
 });
 
@@ -319,7 +319,7 @@ test("Frames tab: empty states say what to do in one line", async () => {
   const off = fakeEnv({ editor: false });
   const cleanup2 = browser.setup(off.env);
   await openOn(off, "frames");
-  assert.equal(activePane(off.doc).findAll("plexus-rb-empty")[0].textContent, "Open a drawing to see its frames.");
+  assert.equal(activePane(off.doc).findAll("plexus-rb-empty")[0].textContent, "No drawing has a frame yet.");
   finish(off, cleanup2);
 });
 

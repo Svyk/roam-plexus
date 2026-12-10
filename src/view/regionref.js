@@ -15,8 +15,11 @@ import { createLightbox } from "./lightbox.js";
 import { openFormPrompt } from "./form-prompt.js";
 import { KIND_WORDS, drawingTitleOf, imageAltAt, regionLabel } from "../model/label.js";
 import { createCropPopover } from "./crop-popover.js";
-import { captionLinks } from "../model/links.js";
+import { captionLinks, parseRoamLink } from "../model/links.js";
 import { navigateToTarget } from "../host/links.js";
+import { createEmbedBar, BAR_DELAY_MS } from "./embed-bar.js";
+import { createLens } from "./embed-lens.js";
+import { LENS_STEP, PAD_KINDS, keepPadding, lensGeometry, linkMarks, viewChoices } from "../model/embed-lens.js";
 
 const CLAIMED = "data-plexus-claimed";
 const ALIAS_CLAIMED = "data-plexus-alias";
@@ -179,7 +182,9 @@ const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Num
 
 const overlaps = (bbox, el) => el.x < bbox[2] && el.x + el.width > bbox[0] && el.y < bbox[3] && el.y + el.height > bbox[1];
 
-const TOOL_SEL = ".plexus-qtools, .plexus-resize";
+const UI_SEL = ".plexus-embedbar, .plexus-lens-ui, .plexus-lens-map, .plexus-lens-mark";
+const TOOL_SEL = `.plexus-resize, ${UI_SEL}`;
+const LENS_WHOLE_GEOMETRY = "lens-whole";
 const RESIZE_WRITE_MS = 400;
 const PAD_DEFAULT = 10;
 const PREVIEW_MS = 120;
@@ -188,8 +193,17 @@ const COPY_CAP = 50;
 // setRefOverride(blockUid, refUid, patch) persists a display choice. Without it a choice lasts for this session only.
 // renderSharp(regionUid, { dark }) is optional: it asks the host to put a 2x render of the region in the cache (resolve
 // when done); the quick look swaps it in once it arrives.
-export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, renderSharp = null, openForm = openFormPrompt }) {
+// hoverDelayMs: how long the pointer rests on an embed before its hover bar shows. canvasToBlob turns the cached
+// full-drawing render into the picture the lens moves. copyText(text) copies a ref (the clipboard by default).
+export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, renderSharp = null, openForm = openFormPrompt, hoverDelayMs = BAR_DELAY_MS, canvasToBlob = cropCanvasToBlob, copyText = null }) {
   const roots = new Map();
+  // Session-only view picks and lens positions, by overrideKey(block, ref). Cleared on unload.
+  const picks = new Map();
+  const lensStates = new Map();
+  const lenses = new Map();
+  const wholeMemo = new Map();
+  let bar = null;
+  const getBar = () => bar || (bar = createEmbedBar({ doc, delayMs: hoverDelayMs }));
   const aliases = new Map();
   const notRegions = new WeakSet();
   const engagedButtons = new WeakSet();
@@ -368,6 +382,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
   };
 
   const unclaim = (root, info) => {
+    closeLens(root);
+    if (bar?.owner() === root) bar.hide();
     dropInfo(info);
     releaseHosts(info);
     for (const c of ["plexus-ref-card", "plexus-mode-image", "plexus-mode-thumbnail", "plexus-caption-hidden", "plexus-ref-bare"]) info.refEl?.classList?.remove(c);
@@ -448,7 +464,147 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       span.style.height = `${box.h * 100}%`;
       root.append(span);
     }
+    // A lens left out earlier this session comes back once the picture has its size.
+    const lensCtx = info.lensCtx;
+    if (lensCtx && lensStates.has(lensCtx.key)) {
+      const again = () => { void openLens(root, info, { ...lensStates.get(lensCtx.key), restore: true }); };
+      if (img.complete === false && typeof img.addEventListener === "function") img.addEventListener("load", again, { once: true });
+      else again();
+    }
   };
+
+  const lensKeyOf = (info) => overrideKey(info.blockUid ?? "home", info.refUid);
+
+  // The full-drawing render the lens moves: one cold render per drawing per edit time, shared by every embed.
+  async function loadWhole(drawingUid, target) {
+    const key = cropKey({ regionUid: drawingUid, geometryKey: LENS_WHOLE_GEOMETRY, drawingHash: target.hash, tier: "png" });
+    const hit = cache.peek?.(key) ?? (await cache.get?.(key));
+    if (hit?.url) return { url: hit.url, w: hit.w, h: hit.h };
+    const hasImage = target.drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
+    const rendered = await cold.renderDrawing(drawingUid, { settleMs: hasImage ? IMAGE_SETTLE_MS : PLAIN_SETTLE_MS });
+    if (!rendered?.canvas || !(rendered.naturalWidth > 0) || !(rendered.naturalHeight > 0)) return null;
+    const w = rendered.naturalWidth;
+    const h = rendered.naturalHeight;
+    const blob = await canvasToBlob(rendered.canvas, { sx: 0, sy: 0, sw: w, sh: h }, { doc });
+    await cache.put(key, blob, { w, h, persist: rendered.settled !== false });
+    const entry = cache.peek?.(key) ?? (await cache.get?.(key));
+    return entry?.url ? { url: entry.url, w: entry.w ?? w, h: entry.h ?? h } : null;
+  }
+
+  function wholeImage(drawingUid, target) {
+    const memoKey = `${drawingUid}|${target.hash}`;
+    let job = wholeMemo.get(memoKey);
+    if (job) return job;
+    for (const k of [...wholeMemo.keys()]) if (k.startsWith(`${drawingUid}|`)) wholeMemo.delete(k);
+    job = loadWhole(drawingUid, target).catch((error) => {
+      wholeMemo.delete(memoKey);
+      throw error;
+    });
+    wholeMemo.set(memoKey, job);
+    return job;
+  }
+
+  function closeLens(root, { forget = false } = {}) {
+    const open = lenses.get(root);
+    if (!open) return;
+    lenses.delete(root);
+    if (forget) lensStates.delete(open.key);
+    try { open.handle.dispose(); } catch (error) { console.warn("[plexus] lens close failed", error); }
+  }
+
+  const resolveLinkTarget = (link) => {
+    const t = parseRoamLink(link, api?.graph?.name);
+    if (!t) return null;
+    if (t.title || t.type === "block") return t;
+    try {
+      const raw = api.data.pull("[:node/title]", [":block/uid", t.uid]);
+      return raw?.[":node/title"] != null ? { type: "page", uid: t.uid } : { type: "block", uid: t.uid };
+    } catch { return t; }
+  };
+
+  const markLabel = (link) => {
+    const t = parseRoamLink(link, api?.graph?.name);
+    if (t?.title) return t.title;
+    if (t?.uid) {
+      try {
+        const raw = api.data.pull("[:node/title :block/string]", [":block/uid", t.uid]);
+        const text = String(raw?.[":node/title"] ?? raw?.[":block/string"] ?? "").replace(/\s+/g, " ").trim();
+        if (text) return text.slice(0, 80);
+      } catch { /* the link itself answers */ }
+    }
+    return link;
+  };
+
+  const followMark = (root, mark, { sidebar }) => {
+    const target = resolveLinkTarget(mark.link);
+    if (target) {
+      navigateToTarget({ api, containerEl: root, target, sidebar });
+      return;
+    }
+    if (/^https?:\/\//i.test(mark.link)) doc.defaultView?.open?.(mark.link, "_blank", "noopener");
+  };
+
+  // Opens the lens on a painted drawing embed. Resolves true when it is showing.
+  async function openLens(root, info, { t = 0, center = null, restore = false, focus = false } = {}) {
+    const ctx = info.lensCtx;
+    if (!ctx?.lensable || !root.isConnected) return false;
+    if (lenses.has(root)) return true;
+    const img = info.painted;
+    const rect = img?.getBoundingClientRect?.();
+    const boxW = rect?.width || 0;
+    const boxH = rect?.height || 0;
+    if (!(boxW > 0) || !(boxH > 0)) return false;
+    let whole = null;
+    try { whole = await wholeImage(ctx.shown.drawingUid, ctx.target); } catch (error) { console.warn("[plexus] lens render failed", error); }
+    if (!whole || !root.isConnected || lenses.has(root) || info.painted !== img) return false;
+    const { elements, appState } = ctx.target.drawing;
+    const geometry = lensGeometry({ elements, appState, bbox: ctx.target.sceneBox.bbox, naturalWidth: whole.w, naturalHeight: whole.h });
+    if (!geometry) return false;
+    const marks = linkMarks(elements, geometry.origin).map((m) => ({ ...m, label: markLabel(m.link) }));
+    const s = settings();
+    const invert = s.darkCrops && appState?.theme !== "dark" && !elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId))
+      ? `plexus-crop--invertible${isHostDark(doc) && !hostDarkMarker(doc) ? " plexus-crop--invert" : ""}` : "";
+    const padKind = PAD_KINDS.has(ctx.shown.kind);
+    const canKeep = !!info.blockUid && !ctx.refPick;
+    const handle = createLens({
+      doc, root, image: whole, geometry, boxW, boxH, marks, t, center, invert, canKeep,
+      keepTitle: padKind ? "Keep this padding on this embed" : "Keep the whole drawing on this embed (slide all the way out)",
+      onSettle: (st) => { lensStates.set(ctx.key, st); },
+      onKeep: (st) => { void keepLens(root, info, geometry, st); },
+      onLink: (mark, opts) => followMark(root, mark, opts),
+      onClose: () => {
+        closeLens(root, { forget: true });
+        bar?.refresh();
+        try { root.focus?.({ preventScroll: true }); } catch { /* focus is best effort */ }
+      },
+    });
+    lenses.set(root, { handle, key: ctx.key });
+    lensStates.set(ctx.key, handle.state());
+    if (!restore) bar?.refresh();
+    if (focus) handle.focus();
+    return true;
+  }
+
+  async function keepLens(root, info, geometry, st) {
+    const ctx = info.lensCtx;
+    if (!ctx || !info.blockUid || ctx.refPick) return;
+    const kept = keepPadding({ region: geometry.region, whole: geometry.whole, t: st.t, kind: ctx.shown.kind, basePad: ctx.shown.pad });
+    if (!kept) return;
+    const base = Number.isInteger(ctx.region.pad) ? ctx.region.pad : PAD_DEFAULT;
+    const patch = kept.whole
+      ? optionsPatch({ show: "whole", vpad: base }, base)
+      : optionsPatch({ show: ctx.showValue, vpad: kept.vpad }, base);
+    try {
+      await writeOverride(info.blockUid, info.refUid, patch);
+    } catch (error) {
+      console.warn("[plexus] keep lens failed", error);
+      return;
+    }
+    lensStates.delete(ctx.key);
+    picks.delete(ctx.key);
+    reclaim((i) => i.blockUid === info.blockUid || i.outerUid === info.blockUid);
+    focusRef(info.blockUid, info.refUid);
+  }
 
   function occludeCovers(target, uid) {
     if (!target?.drawing || !uid) return [];
@@ -712,6 +868,25 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     return { shown, suffix: shown === region ? "" : viewKey(ov) };
   };
 
+  // The picker value for what an override shows: "region", "whole" or "frame:<id>".
+  const showValueOf = (ov) => (ov?.show === "frame" && ov.frame ? `frame:${ov.frame}` : ov?.show === "whole" ? "whole" : "region");
+
+  // The view with this session's pick laid over the stored choice. A "ref:<uid>" pick shows another saved region of
+  // the same drawing; anything else is a Show value. refPick is the other region's uid.
+  const pickedView = (region, ov, pick) => {
+    if (!pick || isImageKind(region.kind)) return { ...viewOf(region, ov), ov, refPick: null };
+    if (pick.startsWith("ref:")) {
+      const otherUid = pick.slice(4);
+      let other = null;
+      try { other = regionOf(otherUid); } catch { other = null; }
+      if (other && other.drawingUid === region.drawingUid && !isImageKind(other.kind)) return { shown: other, suffix: `|view:ref:${otherUid}`, ov, refPick: otherUid };
+      return { ...viewOf(region, ov), ov, refPick: null };
+    }
+    const show = pick === "whole" ? "whole" : pick.startsWith("frame:") ? "frame" : undefined;
+    const next = { ...ov, show, frame: show === "frame" ? pick.slice(6) : undefined };
+    return { ...viewOf(region, next), ov: next, refPick: null };
+  };
+
   async function writeOverride(blockUid, refUid, patch) {
     if (!blockUid) return;
     if (typeof setRefOverride === "function") {
@@ -910,7 +1085,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         quickBusy = true;
         try {
           const ov = whole ? { ...freshOverride(info), show: "whole", frame: undefined } : freshOverride(info);
-          const v = viewOf(region, ov);
+          const v = whole ? viewOf(region, ov) : pickedView(region, ov, picks.get(lensKeyOf(info)));
           const tgt = resolveRegionTarget(host, v.shown);
           if (tgt.error) return;
           const ks = keysFor(uid, region, tgt, v.suffix);
@@ -1005,24 +1180,97 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       };
       const paintedImg = () => root.querySelector?.("img.plexus-crop") ?? null;
 
-      // Hover tools and the resize handle live inside the painted card; CSS shows them on hover or focus.
+      // The shared hover bar: what this embed offers, read each time the bar shows.
+      const lensKey = lensKeyOf(info);
+      const drawingKind = !isImageKind(region.kind);
+      const pickNow = () => picks.get(lensKey) ?? null;
+      const pickView = (value) => {
+        const stored = showValueOf(freshOverride(info));
+        if (value === stored) picks.delete(lensKey);
+        else picks.set(lensKey, value);
+        lensStates.delete(lensKey);
+        reclaim((i) => i === info);
+        focusRef(info.blockUid, uid);
+      };
+      const viewItems = () => {
+        let drawing = null;
+        try { drawing = host.drawing(region.drawingUid); } catch { drawing = null; }
+        let others = [];
+        try { others = host.regionsOf?.(region.drawingUid) ?? []; } catch { others = []; }
+        const regions = others
+          .filter((r) => r?.uid && r.uid !== uid && r.region?.supported && !isImageKind(r.region.kind) && !RESERVED_KINDS.includes(r.region.kind))
+          .slice(0, 200)
+          .map((r) => ({ uid: r.uid, label: labelOf(r.region) }));
+        return viewChoices({ frames: frameChoices(drawing?.elements ?? []), regions, current: pickNow() ?? showValueOf(freshOverride(info)) });
+      };
+      const keepPick = async () => {
+        const value = pickNow();
+        if (!value || !info.blockUid) return;
+        // Another saved region is a session view only: keeping it would mean rewriting the block's ref.
+        if (value.startsWith("ref:")) return;
+        try {
+          const ov = freshOverride(info);
+          const base = Number.isInteger(region.pad) ? region.pad : PAD_DEFAULT;
+          await writeOverride(info.blockUid, uid, optionsPatch({ show: value, vpad: Number.isInteger(ov.vpad) ? ov.vpad : base }, base));
+        } catch (error) {
+          console.warn("[plexus] keep view failed", error);
+          return;
+        }
+        picks.delete(lensKey);
+        reclaim((i) => i.blockUid === info.blockUid || i.outerUid === info.blockUid);
+        focusRef(info.blockUid, uid);
+      };
+      const copyRef = () => {
+        const text = `((${uid}))`;
+        const write = copyText ?? ((t) => doc.defaultView?.navigator?.clipboard?.writeText?.(t) ?? globalThis.navigator?.clipboard?.writeText?.(t));
+        Promise.resolve(write(text)).catch((error) => console.warn("[plexus] copy ref failed", error));
+      };
+      const toggleLens = () => {
+        if (lenses.has(root)) {
+          closeLens(root, { forget: true });
+          bar?.refresh();
+          return;
+        }
+        void openLens(root, info, { t: LENS_STEP * 3, focus: true });
+      };
+      const barCtx = () => {
+        const actions = [];
+        const lensOn = lenses.has(root);
+        if (drawingKind) {
+          actions.push({ id: "view", icon: "layout-list", label: "Show", menu: { label: "Show", items: viewItems, pick: pickView } });
+          if (pickNow() && !pickNow().startsWith("ref:") && info.blockUid) actions.push({ id: "keep", icon: "bookmark-plus", label: "Keep this view on this embed", run: () => { void keepPick(); } });
+          if (info.lensCtx?.lensable) actions.push({ id: "lens", icon: "zoom-out", label: lensOn ? "Close the lens" : "Lens: zoom out around the region", shortcut: "Alt+scroll", pressed: lensOn, run: toggleLens });
+        }
+        actions.push({ id: "look", icon: "scan-eye", label: "Quick look", shortcut: "Space", run: () => { void quickLook(); } });
+        actions.push({ id: "sidebar", icon: "panel-right-open", label: "Open in sidebar", shortcut: "Shift+click", run: () => onOpen(uid, { sidebar: true }) });
+        actions.push({ id: "open", icon: "square-pen", label: isImageKind(region.kind) ? "Open the block" : "Open drawing", shortcut: "Click", run: () => onOpen(uid, { sidebar: false }) });
+        actions.push({ id: "copy", icon: "link-2", label: "Copy ref", run: copyRef });
+        if (drawingKind && info.blockUid) actions.push({ id: "options", icon: "ellipsis", label: "Embed display options…", run: () => { openOptions(info, region); } });
+        return { actions };
+      };
+      const barWanted = () => info.mode !== "link" && !!info.painted && region.supported === true;
+      // The embedHoverBar setting turns the bar off; Alt+scroll still opens the lens.
+      const barShown = () => getSettings()?.embedHoverBar !== false && barWanted();
+      root.addEventListener("pointerenter", () => { if (barShown()) getBar().hover(root, barCtx); });
+      root.addEventListener("pointermove", () => { if (barShown()) getBar().hover(root, barCtx); });
+      root.addEventListener("pointerleave", () => { bar?.leave(root); });
+      root.addEventListener("focusin", () => { if (barShown()) getBar().focus(root, barCtx); });
+      root.addEventListener("focusout", (e) => { bar?.blur(root, e.relatedTarget ?? null); });
+      // Alt+scroll over the embed moves the lens: down zooms out, up zooms back in.
+      root.addEventListener("wheel", (e) => {
+        if (!e.altKey || e.ctrlKey || e.metaKey || !barWanted() || !info.lensCtx?.lensable) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = (e.deltaY || 0) > 0 ? 1 : (e.deltaY || 0) < 0 ? -1 : 0;
+        if (!dir) return;
+        const open = lenses.get(root);
+        if (open) open.handle.step(dir);
+        else if (dir > 0) void openLens(root, info, { t: LENS_STEP });
+      }, { passive: false });
+
+      // The resize handle lives inside the painted card; CSS shows it on hover or focus.
       info.tools = (card, img) => {
         if (region.supported !== true) return;
-        const mkBtn = (cls, text, aria, fn) => {
-          const b = doc.createElement("button");
-          b.type = "button";
-          b.className = `plexus-qbtn ${cls}`;
-          b.textContent = text;
-          b.setAttribute("aria-label", aria);
-          b.title = aria;
-          b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); });
-          return b;
-        };
-        const bar = doc.createElement("span");
-        bar.className = "plexus-qtools";
-        bar.append(mkBtn("plexus-qbtn--look", "⤢", "Quick look (Space)", () => { void quickLook(); }));
-        if (!isImageKind(region.kind) && info.blockUid) bar.append(mkBtn("plexus-qbtn--show", "⋯", "Embed display options", () => { openOptions(info, region); }));
-        card.append(bar);
         if (!info.blockUid) return;
         const handle = doc.createElement("span");
         handle.className = "plexus-resize";
@@ -1075,6 +1323,13 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
             return;
           }
           if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+          if (e.key === "Escape" && (lenses.has(root) || bar?.owner() === root)) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (lenses.has(root)) { closeLens(root, { forget: true }); bar?.refresh(); }
+            else bar.hide();
+            return;
+          }
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
           e.stopPropagation();
@@ -1088,7 +1343,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       });
       root.addEventListener("mousedown", (e) => {
         e.stopPropagation();
-        e.preventDefault();
+        // The bar's buttons and the lens slider need their own press (focus, dragging the thumb).
+        if (!e.target?.closest?.(UI_SEL)) e.preventDefault();
       }, true);
       root.addEventListener("click", (e) => {
         if (press.consumeFired()) {
@@ -1109,12 +1365,27 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         }
       }, true);
 
-      const view = viewOf(region, override);
+      const view = pickedView(region, override, pickNow());
       const shown = view.shown;
       const target = resolveRegionTarget(host, shown);
       sceneTarget = target.error ? null : target;
       if (target.error) return chip(root, target.error);
       const keys = keysFor(uid, region, target, view.suffix);
+      // The lens needs a drawing, a scene box and nothing hidden under slide covers (zooming out would show it).
+      let lensable = null;
+      info.lensCtx = {
+        key: lensKey,
+        region,
+        shown,
+        target,
+        refPick: view.refPick,
+        showValue: showValueOf(view.ov),
+        // Worked out on first use, not while a page of embeds renders.
+        get lensable() {
+          if (lensable == null) lensable = !!(target.drawing && target.sceneBox?.bbox && !isImageKind(shown.kind) && occludeCovers(target, uid).length === 0);
+          return lensable;
+        },
+      };
 
       const hoverEntry = () => hoverEntryOf(shown, target, keys, uid);
 
@@ -1341,6 +1612,12 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       previewOverrides = {};
       for (const [root, info] of [...roots]) unclaim(root, info);
       roots.clear();
+      for (const root of [...lenses.keys()]) closeLens(root);
+      bar?.dispose();
+      bar = null;
+      picks.clear();
+      lensStates.clear();
+      wholeMemo.clear();
       for (const [anchor, info] of [...aliases]) unalias(anchor, info);
       aliases.clear();
       failed.clear();

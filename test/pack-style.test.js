@@ -301,7 +301,8 @@ test("marker frame goes to the back, grouped, and selects the new pair", async (
   assert.equal(out[2], a);
   assert.equal(out[0].type, "rectangle");
   assert.equal(out[1].type, "text");
-  assert.deepEqual(out[0].customData, { plexusMarker: true });
+  assert.deepEqual(out[0].customData, { plexusMarker: true, plexus: { marker: true } });
+  assert.deepEqual(out[1].customData, { plexus: { markerTitle: out[0].id } });
   assert.deepEqual([out[0].x, out[0].y, out[0].width, out[0].height], [70, 70, 110, 110]);
   assert.deepEqual(opts.select, [out[0].id, out[1].id]);
 });

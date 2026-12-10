@@ -483,3 +483,29 @@ test("the cleanup removes the panel, the ring and every listener", async () => {
   await afterSearch();
   assert.equal(s.searches.length, 0);
 });
+
+test("with no drawing open, double-click and Alt+Enter on a row are left to the panel's own insert", async () => {
+  const s = start({ recent: [["Garden", "pgarden01", 5]] });
+  await openPages(s);
+  s.env.editor = () => null;
+  // Panel inserts on a docked panel reach the pages insert, which asks for the drawing (need) and finds it closed.
+  let asked = 0;
+  const need = s.env.need;
+  s.env.need = () => { asked += 1; return need(); };
+  const tile = tileOf(s.doc, "Garden");
+  const plus = tile.findAll("plexus-rb-insert")[0];
+  let clicked = 0;
+  plus.click = () => { clicked += 1; fire(plus, "click", {}); };
+  const e = fire(mainOf(s.doc, "Garden"), "keydown", { key: "Enter", altKey: true });
+  await settle();
+  assert.equal(s.inserts.some((i) => i.label === "Insert link text"), false, "no link text from the pages hook");
+  assert.equal(asked, 1, "the panel's Enter insert ran instead");
+  assert.equal(e.defaultPrevented, true);
+  const d = fire(mainOf(s.doc, "Garden"), "dblclick", {});
+  await settle();
+  assert.equal(clicked, 1, "double-click presses the tile's insert button");
+  assert.equal(d.defaultPrevented, true);
+  assert.equal(asked, 2);
+  assert.deepEqual(s.inserts, []);
+  s.cleanup();
+});
