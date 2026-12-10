@@ -2120,7 +2120,7 @@ body.bt-theme-dark .excalidraw .reset-zoom-button {
   flex-direction: column;
   gap: 8px;
   width: min(380px, calc(100vw - 32px));
-  max-height: 76vh;
+  max-height: 82vh;
   overflow-y: auto;
   padding: 12px;
   border: 1px solid var(--plexus-border, #ced4da);
@@ -2133,7 +2133,8 @@ body.bt-theme-dark .excalidraw .reset-zoom-button {
 .plexus-form-title { font-weight: 600; }
 .plexus-form-row { display: flex; flex-direction: column; gap: 4px; }
 .plexus-form-row:has(> input[type="checkbox"]) { flex-direction: row; align-items: center; gap: 8px; }
-.plexus-form-label { font-weight: 500; }
+/* Roam gives every label a 5 px bottom margin; the row gap already spaces the label from its field. */
+.plexus-form-label { font-weight: 500; margin-bottom: 0; }
 .plexus-form-input {
   padding: 6px 8px;
   border: 1px solid var(--plexus-border, #ced4da);
@@ -2148,6 +2149,18 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
 .plexus-form-hint { font-size: 12px; opacity: 0.65; }
 .plexus-form-error { min-height: 1.4em; color: #c92a2a; }
 .plexus-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* A column flex box shrinks its children before it overflows, which squashed the labels of a tall form to nothing.
+   Rows keep their height and the form scrolls; its buttons stay in view. The sticky offset and the negative margin
+   are the form's own 12 px padding, so the button row covers it and nothing shows through underneath. */
+.plexus-portal.plexus-form-prompt > * { flex-shrink: 0; }
+.plexus-portal.plexus-form-prompt > .plexus-form-actions {
+  position: sticky;
+  bottom: -12px;
+  z-index: 1;
+  margin: -8px 0 -12px;
+  padding: 8px 0 12px;
+  background: inherit;
+}
 :root.bp3-dark .plexus-portal.plexus-form-prompt {
   border-color: #495057;
   background: #252a31;
