@@ -2,6 +2,7 @@ import { directGuard } from "./host/guard.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "./view/side-panel.js";
 import { drawingTitleOf, imageAltAt, isImageKind, regionLabel } from "./model/label.js";
 import { linksIn } from "./model/links.js";
+import { rawText } from "./model/raw-text.js";
 import { displaySvg, shownSvg } from "./model/svg-brackets.js";
 import { framesIn } from "./model/frames.js";
 import { createBuilder } from "./model/build.js";
@@ -49,6 +50,12 @@ function applyOpenMode(app, mode) {
 }
 export const API_EVENTS = Object.freeze(["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
 const EVENT_TYPES = new Set(API_EVENTS);
+
+// Text elements of a copy get rawText: the words as written, with [[ ]] in place, even when the drawing shows them hidden.
+export function withRawText(copies) {
+  for (const el of copies) if (el && el.type === "text") el.rawText = rawText(el);
+  return copies;
+}
 
 export function sceneSignature(elements) {
   const parts = [];
@@ -330,7 +337,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
 
     const scene = {
       uid,
-      elements() { guard(); return structuredClone(liveElements(all())); },
+      elements() { guard(); return withRawText(structuredClone(liveElements(all()))); },
       appState() {
         guard();
         const s = app.state || {};
@@ -341,7 +348,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         if (!Array.isArray(elements) || !elements.length) throw new Error("add needs a non-empty array");
         if (elements.some((e) => e?.type === "image")) throw new Error("image elements are not supported");
         for (const e of elements) { const problem = checkSafeFields(e); if (problem) throw new Error(problem); }
-        const inputs = elements.map((e) => structuredClone(e));
+        const inputs = elements.map((e) => { const c = structuredClone(e); delete c.rawText; return c; });
         const kept = [];
         const copies = [];
         inputs.forEach((el, i) => {
@@ -1232,7 +1239,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       try {
         const drawing = host.drawing(uid);
         if (drawing == null) return null;
-        return { uid, hash: drawing.hash ?? null, elements: structuredClone(liveElements(drawing.elements)), open: !!scenes?.sceneOf?.(uid) };
+        return { uid, hash: drawing.hash ?? null, elements: withRawText(structuredClone(liveElements(drawing.elements))), open: !!scenes?.sceneOf?.(uid) };
       } catch {
         return null;
       }

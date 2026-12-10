@@ -6,7 +6,7 @@ import { frameOf } from "./hit-tools.js";
 import { detachRemoved } from "./line-tools.js";
 import { wrapLines } from "./mindmap.js";
 import { STICKY_FILL } from "./stamps.js";
-import { rawText } from "./raw-text.js";
+import { rawLines, rawText } from "./raw-text.js";
 
 // Pure text tools for the text pack. Every function takes `measure(text, fontSize) -> width` so tests can fake it.
 // Plans: { changed: Map(id -> element), added: [], before: Map(id -> [elements put just under that id]), select: [] }.
@@ -156,10 +156,15 @@ function anchored(el, w, h) {
 
 // ---- 1. split and join ----
 
+// The text with its [[links]] in place when the element shows them hidden, else the text as drawn.
+const asDrawn = (el) => (rawLines(el) ? rawText(el) : String(el.text ?? ""));
+
 export function splitTextLines(texts, { newId, measure }) {
   const plan = emptyPlan();
   for (const el of texts.filter(isFreeText)) {
-    const rows = String(el.text ?? "").split("\n").map((raw, i) => ({ line: raw.trim(), i })).filter((r) => r.line);
+    const drawn = rawLines(el);
+    const lines = drawn ? drawn.map((l) => l.raw) : String(el.text ?? "").split("\n");
+    const rows = lines.map((raw, i) => ({ line: raw.trim(), i })).filter((r) => r.line);
     if (rows.length < 2) continue;
     const fs = fontSizeOf(el);
     const pitch = fs * lineHeightOf(el);
@@ -183,7 +188,7 @@ export function splitTextLines(texts, { newId, measure }) {
 
 export function joinTexts(texts, { newId, measure }) {
   const list = texts.filter(isFreeText).sort(byPosition);
-  const lines = list.map((t) => String(t.text ?? "").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  const lines = list.map((t) => asDrawn(t).replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
   if (list.length < 2 || lines.length < 2) return null;
   const x = Math.min(...list.map((t) => fin(t.x)));
   const joined = makeText(list[0], lines.join("\n"), x, fin(list[0].y), { newId, measure, extra: { textAlign: "left" } });
@@ -220,16 +225,16 @@ export function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeig
 }
 
 export function textsToSticky(texts, { newId, measure }) {
-  const list = texts.filter(isFreeText).filter((t) => String(t.text ?? "").trim()).slice(0, MAX_NOTES);
+  const list = texts.filter(isFreeText).filter((t) => asDrawn(t).trim()).slice(0, MAX_NOTES);
   if (!list.length) return null;
   const plan = emptyPlan();
   for (const t of list) {
     const fs = fontSizeOf(t);
     const lh = lineHeightOf(t);
-    const m = stickyMetrics(String(t.text).trim(), fs, lh, measure);
+    const m = stickyMetrics(asDrawn(t).trim(), fs, lh, measure);
     const [cx, cy] = centerOf(t);
     const [rect, label] = stickyPair({
-      text: String(t.text).trim(), x: cx - m.boxW / 2, y: cy - m.boxH / 2, fontSize: fs, fontFamily: t.fontFamily ?? 5, lineHeight: lh, boxW: m.boxW, boxH: m.boxH, newId, measure,
+      text: asDrawn(t).trim(), x: cx - m.boxW / 2, y: cy - m.boxH / 2, fontSize: fs, fontFamily: t.fontFamily ?? 5, lineHeight: lh, boxW: m.boxW, boxH: m.boxH, newId, measure,
     });
     plan.changed.set(t.id, removeElement(t));
     plan.added.push(rect, label);
