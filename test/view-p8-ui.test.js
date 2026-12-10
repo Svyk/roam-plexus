@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { installRoamMenus, plexusCanvasItems } from "../src/view/context-menus.js";
 import { createEditorToolbar, installBackKey } from "../src/view/toolbar.js";
+import { makeToolbarWorld } from "./helpers-toolbar.js";
 import { auditOpenTarget } from "../src/view/audit-dialog.js";
 import { installRegionLanding } from "../src/view/landing.js";
 import { openAuditDialog } from "../src/view/audit-dialog.js";
@@ -163,44 +164,27 @@ test("a throwing condition disables the item and a throwing action does not esca
 
 // ---- toolbar ----
 
-function toolbarDoc() {
-  const buttons = [];
-  const bar = { style: {}, className: "", children: [], append(...c) { this.children.push(...c); }, remove() {}, getBoundingClientRect: () => ({ height: 36 }) };
-  const doc = {
-    defaultView: { getComputedStyle: () => ({ zIndex: "auto" }), addEventListener() {}, removeEventListener() {} },
-    body: { append() {} },
-    createElement: (tag) => {
-      if (tag === "div") return bar;
-      const b = { style: {}, attrs: {}, handlers: {}, disabled: false, addEventListener(t, f) { this.handlers[t] = f; }, setAttribute(k, v) { this.attrs[k] = v; } };
-      buttons.push(b);
-      return b;
-    },
-  };
-  return { doc, buttons, bar };
-}
-const outerEl = { parentElement: null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 700, right: 1000, bottom: 700 }) };
-
 test("Regions button toggles and mirrors aria-pressed; Back is gated, titled and fires", async () => {
-  const { doc, buttons } = toolbarDoc();
+  const w = makeToolbarWorld();
   let on = false;
   let back = false;
   let went = 0;
   const tb = createEditorToolbar({
-    doc, onAreaRegion() {}, onImageRegion() {},
+    doc: w.doc, onAreaRegion() {}, onImageRegion() {},
     onToggleRegions: () => { on = !on; }, regionsVisible: () => on,
     onBack: () => { went += 1; }, canBack: () => back,
   });
-  tb.show(outerEl);
-  const regions = buttons.find((b) => b.textContent === "Regions");
-  const backButton = buttons.find((b) => b.textContent === "Back");
+  tb.show(w.outer);
+  const regions = w.button("regions");
+  const backButton = w.button("back");
   assert.equal(regions.attrs["aria-pressed"], "false");
   assert.equal(backButton.title, "Back (Alt+←)");
   assert.equal(backButton.disabled, true);
-  regions.handlers.click({ stopPropagation() {} });
+  regions.fire("click");
   await tick();
   assert.equal(regions.attrs["aria-pressed"], "true");
   back = true;
-  backButton.handlers.click({ stopPropagation() {} });
+  backButton.fire("click");
   await tick();
   assert.equal(went, 1);
   assert.equal(backButton.disabled, false);
@@ -208,9 +192,9 @@ test("Regions button toggles and mirrors aria-pressed; Back is gated, titled and
 });
 
 test("no Regions or Back buttons unless their callbacks are given", () => {
-  const { doc, buttons } = toolbarDoc();
-  createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {} }).show(outerEl);
-  assert.equal(buttons.some((b) => b.textContent === "Regions" || b.textContent === "Back"), false);
+  const w = makeToolbarWorld();
+  createEditorToolbar({ doc: w.doc, onAreaRegion() {}, onImageRegion() {} }).show(w.outer);
+  assert.equal(w.button("regions") || w.button("back"), null);
 });
 
 // ---- Alt+Left ----

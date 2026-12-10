@@ -1,5 +1,7 @@
 import { hotkeyFor } from "../settings.js";
 import { placeToolbar } from "../model/toolbar-place.js";
+import { ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
+import { uiIconSvg } from "../model/ui-icons.js";
 
 export function baseZIndex(doc, outerEl) {
   const view = doc.defaultView;
@@ -22,6 +24,10 @@ const DEFAULT_PRESET = "16:9";
 const presetLabel = (id) => (FRAME_PRESETS.find((p) => p.id === id) ?? FRAME_PRESETS[2]).label;
 const POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 export const EXCAL_POPOVER_CLASS = "plexus-excal-popover";
+const ITEM_BY_KEY = new Map(ITEMS.map((item) => [item.key, item]));
+const BROWSE_COMMAND = ITEM_BY_KEY.get("browse").command;
+const TOOLS_COMMAND = ITEM_BY_KEY.get("tools").command;
+const TOOLS_REFRESH_MS = 150;
 
 // body:has() is checked on every Roam keystroke. A class set only while the editor is mounted is not.
 export function syncExcalPopoverClass(outerEl, body) {
@@ -30,9 +36,15 @@ export function syncExcalPopoverClass(outerEl, body) {
   return open;
 }
 
-// Frame flyout callbacks (wired by unit I): onAddFrame(presetId), onReformatFrame(presetId), canReformat(), onMakeSlide(),
+// The bottom bar: one row of icon buttons in three groups (create, view, panels) that never wraps. Buttons that do not
+// fit move into a "More" menu from the right. The three actions that need a selection (frame with margin, region from
+// crop, edit embed) are not here; they are offered by the selection bar.
+// Frame flyout callbacks: onAddFrame(presetId), onReformatFrame(presetId), canReformat(), onMakeSlide(),
 // onLayout(kind, presetId) with kind "2x2" or "strip". Preset ids are FRAME_PRESETS ids.
-export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onFrameRegion, canFrame, onCropRegion, canCrop, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onEditEmbed, canEditEmbed, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, MutationObserverImpl = globalThis.MutationObserver }) {
+// Panel buttons: runCommand(id) runs a registry command, hasCommand(id) says whether it exists (a button whose command is
+// missing is left out), onCommands() opens the command list, toolsOpen() says whether the tools panel shows.
+// settings() returns the Plexus settings; toolbarLabels is "icons" (default) or "names".
+export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, runCommand, hasCommand, onCommands, toolsOpen, settings, MutationObserverImpl = globalThis.MutationObserver }) {
   const view = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view?.navigator?.platform ?? ""));
   const withKey = (name, id) => {
@@ -41,9 +53,14 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
   };
   let bar = null;
   let outer = null;
+  let built = [];
+  let groupEls = [];
+  let moreButton = null;
+  let overflowed = [];
   let gated = [];
   let pressed = [];
   let refreshTimer = null;
+  let laterTimer = null;
   let popover = null;
   let popoverButton = null;
   let popoverWatch = null;
@@ -55,23 +72,39 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     doc.body?.classList?.remove?.(EXCAL_POPOVER_CLASS);
   };
   const inside = (root, t) => !!root && !!t && (root === t || !!root.contains?.(t));
+  const refocusCanvas = () => {
+    try { outer?.querySelector?.(".excalidraw-container")?.focus?.({ preventScroll: true }); } catch { /* gone */ }
+  };
+  const menuRows = () => Array.from(popover?.querySelectorAll?.("button") ?? popover?.children ?? []).filter((n) => n && n.type === "button" && !n.disabled);
   const onDocPointerDown = (e) => {
     if (inside(popover, e?.target) || inside(popoverButton, e?.target)) return;
     closePopover();
   };
   const onDocKeyDown = (e) => {
-    if (e?.key !== "Escape") return;
+    if (e?.key === "Escape") {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      closePopover({ refocus: true });
+      return;
+    }
+    if (e?.key !== "ArrowDown" && e?.key !== "ArrowUp") return;
+    const rows = menuRows();
+    if (!rows.length) return;
     e.preventDefault?.();
     e.stopPropagation?.();
-    closePopover();
+    const at = rows.indexOf(doc.activeElement);
+    const next = e.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length - 1 : at - 1);
+    rows[next]?.focus?.();
   };
-  function closePopover() {
+  function closePopover({ refocus = false } = {}) {
     if (!popover) return;
+    const held = inside(popover, doc.activeElement);
     doc.removeEventListener?.("pointerdown", onDocPointerDown, true);
     doc.removeEventListener?.("keydown", onDocKeyDown, true);
     popover.remove?.();
     popover = null;
     popoverButton?.setAttribute?.("aria-expanded", "false");
+    if (refocus || held) refocusCanvas();
   }
 
   const refresh = () => {
@@ -85,12 +118,37 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       let ok = false;
       try { ok = !!can?.(); } catch { ok = false; }
       b.disabled = !ok;
+      b.setAttribute?.("aria-disabled", String(!ok));
     }
   };
   // Selection changes land after the pointer/key event, so read it on the next tick. Scoped to the editor only.
   const scheduleRefresh = () => {
     if (refreshTimer != null) return;
     refreshTimer = setTimeout(refresh, 0);
+  };
+  // A command that opens a panel finishes after its click, so read the pressed state once more shortly after.
+  const refreshSoon = () => {
+    refresh();
+    if (laterTimer != null) clearTimeout(laterTimer);
+    laterTimer = setTimeout(() => { laterTimer = null; refresh(); }, TOOLS_REFRESH_MS);
+  };
+
+  const fit = (available) => {
+    if (!built.length) return;
+    if (popover && popoverButton === moreButton) closePopover();
+    for (const it of built) it.el.hidden = false;
+    for (const g of groupEls) g.hidden = false;
+    if (moreButton) moreButton.hidden = true;
+    const sizes = built.map((it) => {
+      let width = 0;
+      try { width = it.el.getBoundingClientRect?.()?.width ?? 0; } catch { width = 0; }
+      return { group: it.def.group, width };
+    });
+    const plan = planOverflow({ items: sizes, available });
+    built.forEach((it, i) => { it.el.hidden = i >= plan.keep; });
+    for (const g of groupEls) g.hidden = !built.some((it, i) => i < plan.keep && it.groupEl === g);
+    if (moreButton) moreButton.hidden = !plan.overflow;
+    overflowed = built.slice(plan.keep);
   };
 
   const place = () => {
@@ -116,68 +174,41 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     bar.style.width = "max-content";
     bar.style.maxWidth = `${first.maxWidth}px`;
     bar.style.left = `${first.left}px`;
+    fit(first.maxWidth - 2);
     const height = bar.getBoundingClientRect().height || 40;
     const final = placeToolbar({ rect, inset, leftBoxes, rightBoxes, barHeight: height });
     bar.style.top = `${final.top}px`;
   };
 
-  const button = (label, handler, hotkey) => {
-    const b = doc.createElement("button");
-    b.type = "button";
-    b.className = "plexus-toolbar-button";
-    b.textContent = label;
-    if (hotkey) b.title = withKey(label, hotkey);
+  const settle = (b) => {
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("mousedown", (e) => e.preventDefault());
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      Promise.resolve()
-        .then(handler)
-        .catch((error) => console.warn("[plexus] toolbar action failed", error));
-    });
+  };
+
+  const iconButton = ({ icon, title, extraClass = "", chevron = false, text = "" }) => {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = `plexus-tb-btn${extraClass ? ` ${extraClass}` : ""}`;
+    b.innerHTML = uiIconSvg(icon, { size: 16 }) + (chevron ? `<span class="plexus-tb-chev">${uiIconSvg("chevron-down", { size: 10 })}</span>` : "");
+    if (text) {
+      const name = doc.createElement("span");
+      name.className = "plexus-tb-name";
+      name.textContent = text;
+      b.append?.(name);
+    }
+    b.title = title;
+    b.setAttribute?.("aria-label", title);
+    settle(b);
     return b;
   };
 
-  const openPopover = (anchor) => {
-    const row = (label, run, { disabled = false, title } = {}) => {
-      const b = doc.createElement("button");
-      b.type = "button";
-      b.className = "plexus-toolbar-button plexus-frames-row";
-      b.textContent = label;
-      if (title) b.title = title;
-      b.disabled = disabled;
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (b.disabled) return;
-        closePopover();
-        Promise.resolve()
-          .then(run)
-          .catch((error) => console.warn("[plexus] frame action failed", error));
-      });
-      return b;
-    };
-    const heading = (text) => {
-      const h = doc.createElement("div");
-      h.className = "plexus-frames-heading";
-      h.textContent = text;
-      return h;
-    };
-    const rows = [heading("Add frame")];
-    for (const p of FRAME_PRESETS) rows.push(row(p.label, () => { lastPreset = p.id; return onAddFrame?.(p.id); }));
-    if (onReformatFrame) {
-      let can = false;
-      try { can = !!canReformat?.(); } catch { can = false; }
-      rows.push(heading("Reformat selected frame"));
-      for (const p of FRAME_PRESETS) rows.push(row(p.label, () => { lastPreset = p.id; return onReformatFrame(p.id); }, { disabled: !can }));
-    }
-    if (onMakeSlide || onLayout) rows.push(heading("Slides"));
-    if (onMakeSlide) rows.push(row("Slide", () => onMakeSlide()));
-    if (onLayout) {
-      const name = presetLabel(lastPreset);
-      const preset = lastPreset;
-      rows.push(row(`2x2 \u00b7 ${name}`, () => onLayout("2x2", preset)));
-      rows.push(row(`Strip \u00b7 ${name}`, () => onLayout("strip", preset)));
-    }
+  const run = (handler, what) => {
+    Promise.resolve()
+      .then(handler)
+      .catch((error) => console.warn(`[plexus] toolbar ${what} failed`, error));
+  };
+
+  const showPopover = (anchor, rows) => {
     const pop = doc.createElement("div");
     pop.className = "plexus-portal plexus-frames-popover";
     pop.setAttribute?.("role", "menu");
@@ -200,6 +231,107 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     doc.addEventListener?.("keydown", onDocKeyDown, true);
   };
 
+  const menuRow = (label, runRow, { disabled = false, title, icon = null, on = false } = {}) => {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = "plexus-toolbar-button plexus-frames-row";
+    b.setAttribute?.("role", "menuitem");
+    if (icon) {
+      const ic = doc.createElement("span");
+      ic.className = "plexus-tb-ico";
+      ic.innerHTML = uiIconSvg(icon, { size: 16 });
+      const name = doc.createElement("span");
+      name.textContent = label;
+      b.append?.(ic, name);
+      b.setAttribute?.("aria-label", title ?? label);
+    } else {
+      b.textContent = label;
+    }
+    if (title) b.title = title;
+    if (on) b.setAttribute?.("aria-pressed", "true");
+    b.disabled = disabled;
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (b.disabled) return;
+      closePopover({ refocus: true });
+      Promise.resolve()
+        .then(runRow)
+        .catch((error) => console.warn("[plexus] toolbar menu action failed", error));
+    });
+    return b;
+  };
+
+  const heading = (text) => {
+    const h = doc.createElement("div");
+    h.className = "plexus-frames-heading";
+    h.textContent = text;
+    return h;
+  };
+
+  const openFrames = (anchor) => {
+    const row = (label, runRow, opts) => menuRow(label, runRow, opts);
+    const rows = [heading("Add frame")];
+    for (const p of FRAME_PRESETS) rows.push(row(p.label, () => { lastPreset = p.id; return onAddFrame?.(p.id); }));
+    if (onReformatFrame) {
+      let can = false;
+      try { can = !!canReformat?.(); } catch { can = false; }
+      rows.push(heading("Reformat selected frame"));
+      for (const p of FRAME_PRESETS) rows.push(row(p.label, () => { lastPreset = p.id; return onReformatFrame(p.id); }, { disabled: !can }));
+    }
+    if (onMakeSlide || onLayout) rows.push(heading("Slides"));
+    if (onMakeSlide) rows.push(row("Slide", () => onMakeSlide()));
+    if (onLayout) {
+      const name = presetLabel(lastPreset);
+      const preset = lastPreset;
+      rows.push(row(`2x2 · ${name}`, () => onLayout("2x2", preset)));
+      rows.push(row(`Strip · ${name}`, () => onLayout("strip", preset)));
+    }
+    showPopover(anchor, rows);
+  };
+
+  const openMore = () => {
+    const rows = overflowed.map((it) => {
+      let can = true;
+      if (it.can) { try { can = !!it.can(); } catch { can = false; } }
+      let on = false;
+      if (it.pressed) { try { on = !!it.pressed(); } catch { on = false; } }
+      const runRow = it.menu ? () => openFrames(moreButton) : it.run;
+      return menuRow(it.label, runRow, { disabled: !can, title: it.title, icon: it.def.icon, on });
+    });
+    showPopover(moreButton, rows);
+  };
+
+  const entries = () => {
+    const out = [];
+    const add = (key, extra) => out.push({ def: ITEM_BY_KEY.get(key), ...extra });
+    const exists = (id) => {
+      if (typeof runCommand !== "function") return false;
+      try { return typeof hasCommand === "function" ? !!hasCommand(id) : true; } catch { return false; }
+    };
+    add("region", { run: onAreaRegion });
+    add("image", { run: onImageRegion });
+    if (onAddFrame) add("frames", { menu: true });
+    add("embed", onEmbedPicker ? { run: onEmbedPicker } : { run: onEmbed, label: "Embed block", short: "Embed" });
+    if (onNote) add("note", { run: onNote });
+    if (onMindMap) add("mindmap", { run: onMindMap });
+    add("present", { run: onPresent, can: canPresent ?? (() => false) });
+    if (onToggleRegions) add("regions", { run: async () => { await onToggleRegions(); refresh(); }, pressed: regionsVisible });
+    if (onToggleDock) add("outline", { run: async () => { await onToggleDock(); refresh(); }, pressed: dockOpen });
+    if (onBack) add("back", { run: async () => { await onBack(); refresh(); }, can: canBack ?? (() => false) });
+    if (exists(BROWSE_COMMAND)) add("browse", { run: () => runCommand(BROWSE_COMMAND) });
+    if (exists(TOOLS_COMMAND)) {
+      add("tools", {
+        run: async () => { await runCommand(TOOLS_COMMAND); refreshSoon(); },
+        pressed: typeof toolsOpen === "function" ? toolsOpen : () => {
+          const island = doc.querySelector?.(".plexus-portal.plexus-dock-island");
+          return !!island && !island.hidden && island.style?.display !== "none";
+        },
+      });
+    }
+    if (typeof onCommands === "function") add("commands", { run: onCommands });
+    return out;
+  };
+
   const hide = () => {
     closePopover();
     stopPopoverWatch();
@@ -208,6 +340,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     try { sizeWatch?.disconnect?.(); } catch { /* already gone */ }
     sizeWatch = null;
     if (refreshTimer != null) { clearTimeout(refreshTimer); refreshTimer = null; }
+    if (laterTimer != null) { clearTimeout(laterTimer); laterTimer = null; }
     outer?.removeEventListener?.("pointerup", scheduleRefresh, true);
     outer?.removeEventListener?.("keyup", scheduleRefresh, true);
     // A second mount can leave the previous bar attached if this closure no longer points at it.
@@ -215,6 +348,10 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     bar?.remove();
     bar = null;
     outer = null;
+    built = [];
+    groupEls = [];
+    moreButton = null;
+    overflowed = [];
     gated = [];
     pressed = [];
   };
@@ -230,57 +367,60 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
         } catch { popoverWatch = null; }
       }
       syncExcalPopoverClass(outerEl, doc.body);
+      const names = labelMode(settings?.()?.toolbarLabels) === "names";
       bar = doc.createElement("div");
-      bar.className = "plexus-portal plexus-toolbar";
+      bar.className = `plexus-portal plexus-toolbar${names ? " plexus-toolbar-names" : ""}`;
+      bar.setAttribute?.("role", "toolbar");
+      bar.setAttribute?.("aria-label", "Plexus");
       bar.style.zIndex = String(baseZIndex(doc, outerEl) + 1);
-      const frameButton = button("Frame (with margin)", onFrameRegion);
-      const cropButton = button("Region from crop", onCropRegion);
-      const presentButton = button("Present", onPresent, "present");
-      gated = [[frameButton, canFrame], [cropButton, canCrop], [presentButton, canPresent]];
-      const controls = [button("Region", onAreaRegion, "region"), button("Image region", onImageRegion, "image"), frameButton, cropButton];
-      if (onAddFrame) {
-        const framesButton = button("Frames \u25be", () => (popover ? closePopover() : openPopover(framesButton)));
-        framesButton.setAttribute?.("aria-haspopup", "menu");
-        framesButton.setAttribute?.("aria-expanded", "false");
-        controls.push(framesButton);
-      }
-      controls.push(onEmbedPicker ? button("Embed\u2026", onEmbedPicker, "embed") : button("Embed block", onEmbed));
-      if (onNote) controls.push(button("Note", onNote, "note"));
-      if (onEditEmbed) {
-        const editButton = button("Edit embed", onEditEmbed);
-        editButton.title = "Edit embed (F2)";
-        gated.push([editButton, canEditEmbed]);
-        controls.push(editButton);
-      }
-      controls.push(presentButton);
-      if (onMindMap) controls.push(button("Mind map", onMindMap, "mindmap"));
+      gated = [];
       pressed = [];
-      if (onToggleRegions) {
-        const regionsButton = button("Regions", async () => {
-          await onToggleRegions();
-          refresh();
-        });
-        pressed.push([regionsButton, regionsVisible]);
-        controls.push(regionsButton);
+      built = [];
+      groupEls = [];
+      const groupOf = new Map();
+      for (const entry of entries()) {
+        const { def } = entry;
+        const label = entry.label ?? def.name;
+        const title = def.keys ? `${label} (${def.keys})` : def.hotkey ? withKey(label, def.hotkey) : label;
+        const el = iconButton({ icon: def.icon, title, chevron: !!def.menu, text: names ? (entry.short ?? def.short) : "" });
+        el.setAttribute?.("data-key", def.key);
+        if (def.menu) {
+          el.setAttribute?.("aria-haspopup", "menu");
+          el.setAttribute?.("aria-expanded", "false");
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (popover) closePopover();
+            else openFrames(el);
+          });
+        } else {
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            run(entry.run, def.key);
+          });
+        }
+        if (entry.can) gated.push([el, entry.can]);
+        if (entry.pressed) pressed.push([el, entry.pressed]);
+        let groupEl = groupOf.get(def.group);
+        if (!groupEl) {
+          groupEl = doc.createElement("div");
+          groupEl.className = "plexus-tb-group";
+          groupEl.setAttribute?.("role", "group");
+          groupOf.set(def.group, groupEl);
+          groupEls.push(groupEl);
+        }
+        groupEl.append(el);
+        built.push({ ...entry, el, groupEl, label, title });
       }
-      if (onToggleDock) {
-        const dockButton = button("Outline", async () => {
-          await onToggleDock();
-          refresh();
-        }, "dock");
-        pressed.push([dockButton, dockOpen]);
-        controls.push(dockButton);
-      }
-      if (onBack) {
-        const backButton = button("Back", async () => {
-          await onBack();
-          refresh();
-        });
-        backButton.title = "Back (Alt+\u2190)";
-        gated.push([backButton, canBack]);
-        controls.push(backButton);
-      }
-      bar.append(...controls);
+      moreButton = iconButton({ icon: "ellipsis", title: "More", extraClass: "plexus-tb-more" });
+      moreButton.setAttribute?.("aria-haspopup", "menu");
+      moreButton.setAttribute?.("aria-expanded", "false");
+      moreButton.hidden = true;
+      moreButton.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (popover) closePopover();
+        else openMore();
+      });
+      bar.append(...groupEls, moreButton);
       doc.body.append(bar);
       refresh();
       outerEl.addEventListener?.("pointerup", scheduleRefresh, true);
