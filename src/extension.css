@@ -2066,7 +2066,14 @@ body.bt-theme-dark .plexus-crumb.plexus-crumb-current {
   color: #abb3bf;
 }
 
-/* Roam's dark sheet paints every button's text in the page background colour, which hides the zoom percentage. */
+/* Roam's dark sheet has `.bp3-dark button { color: var(--dark-bg) }`, which hides the text of every plain Plexus button
+   (side panel tabs, layer toggles, form buttons). This rule has the same weight and comes later, so it wins there, and any
+   Plexus rule that names two classes still wins over it. */
+:where(:root.bp3-dark, body.bt-theme-dark) .plexus-portal button {
+  color: inherit;
+}
+
+/* The same Roam rule hides the zoom percentage. */
 :root.bp3-dark .excalidraw .reset-zoom-button,
 body.bt-theme-dark .excalidraw .reset-zoom-button {
   color: var(--text-primary-color);
