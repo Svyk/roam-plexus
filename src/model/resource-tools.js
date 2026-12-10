@@ -285,6 +285,24 @@ export function libraryRows(libraryItems) {
   });
 }
 
+// Tiles for the shapes of a named library page. `shapes` come from mapShapeRows (name block, drawing block).
+export function pageShapeRows(library, shapes) {
+  return (Array.isArray(shapes) ? shapes : []).map((s, i) => {
+    const name = String(s.name ?? "").trim() || `Shape ${i + 1}`;
+    return {
+      kind: "library", id: `pg-${s.blockUid}`, key: itemKey("library", `pg-${s.blockUid}`), name, meta: "",
+      search: `${name} ${library}`.toLowerCase(), rev: `${num(s.editTime)}|${name}`, source: "page", library,
+      blockUid: s.blockUid, drawingUid: s.drawingUid, editTime: num(s.editTime),
+    };
+  });
+}
+
+// A library tile as the All tab shows it: the library name sits on the tile and is searchable.
+export function withLibraryLabel(row) {
+  if (!row?.library) return row;
+  return { ...row, meta: row.meta ? `${row.library} · ${row.meta}` : row.library, search: `${row.search ?? ""} ${String(row.library).toLowerCase()}`.trim() };
+}
+
 export function frameworkRows(frameworks, groupName = () => "") {
   return (Array.isArray(frameworks) ? frameworks : []).map((fw) => ({
     kind: "library", id: `fw-${fw.id}`, key: itemKey("library", `fw-${fw.id}`), name: fw.name, meta: "Framework",

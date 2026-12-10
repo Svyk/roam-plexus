@@ -1,3 +1,4 @@
+import { openResourceInfo } from "./resource-info.js";
 import { KINDS, LIST_CAP, MORE_STEP, collectionKeys, filterItems, kindInfo, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
 import { uiIconSvg } from "../model/ui-icons.js";
 
@@ -27,7 +28,10 @@ export function setSessionViewMode(mode) {
 // A merged tab (the All tab) gives loadParts(state) -> [{ kind, load }] instead of load, compose(parts, { query, kinds, filter })
 // -> { items }, kinds: true (type chips), badges: true and onMore(row) for the "Show more" rows.
 // deps: { doc, store, queue, thumbCache, toast, askCollection(keys), removeFromCollection(keys, name), deleteCollection(name),
-//   openMenu(entries) -> Promise<id | null>, beginDrag(run), endDrag() }
+//   openMenu(entries) -> Promise<id | null>, beginDrag(run), endDrag(),
+//   resourceInfo?(item) -> { title, rows, open, reference } (adds "Resource information" and the i key), openPage?(link, { sidebar }),
+//   openResource?(item, { sidebar }), copyText?(text) }
+// A menu entry's run(item, items) gets the whole multi-selection as its second argument.
 export function createResourceTab(spec, deps) {
   const { doc, store, queue, thumbCache } = deps;
   const state = { query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent", shown: LIST_CAP, error: "", kinds: new Set(KINDS.map((k) => k.id)), pending: 0 };
@@ -155,6 +159,24 @@ export function createResourceTab(spec, deps) {
     } catch (error) { warn("insert", error); }
   };
 
+  // The popover of the "Resource information" entry (and the i key). One graph read per open, done in deps.resourceInfo.
+  let infoHandle = null;
+  function showInfo(rec) {
+    if (!deps.resourceInfo || !alive) return;
+    const main = rec.node.querySelector?.(".plexus-rb-main") ?? rec.node;
+    let info = null;
+    try { info = deps.resourceInfo(rec.item); } catch (error) { warn("info", error); }
+    if (!info) return;
+    const handle = openResourceInfo({
+      doc, anchor: rec.node, info,
+      onOpenPage: (link, opts) => deps.openPage?.(link, opts),
+      onOpen: (opts) => deps.openResource?.(rec.item, opts),
+      onCopy: (text) => deps.copyText?.(text),
+      onClose: () => { if (infoHandle === handle) infoHandle = null; if (alive) main.focus?.(); },
+    });
+    infoHandle = handle;
+  }
+
   const buildTile = (item) => {
     const node = mk("div", "plexus-rb-tile");
     node.setAttribute?.("role", "listitem");
@@ -185,11 +207,11 @@ export function createResourceTab(spec, deps) {
       add.setAttribute?.("aria-label", `${spec.insertLabel ?? "Insert"}: ${item.name}`);
       actions.append(add);
     }
-    const extra = spec.menu ? spec.menu(item) ?? [] : [];
+    const menuful = !!deps.openMenu;
     const more = mk("button", "plexus-rb-act plexus-rb-coll", "⋯");
     more.type = "button";
-    more.title = extra.length ? "More actions" : "Add to collection";
-    more.setAttribute?.("aria-label", `${extra.length ? "More actions" : "Add to collection"}: ${item.name}`);
+    more.title = menuful ? "More actions" : "Add to collection";
+    more.setAttribute?.("aria-label", `${menuful ? "More actions" : "Add to collection"}: ${item.name}`);
     actions.append(more);
     node.append(main, star, actions);
     if (spec.badges) {
@@ -216,13 +238,14 @@ export function createResourceTab(spec, deps) {
       if (t === more) {
         e.preventDefault?.();
         const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
-        const entries = spec.menu && deps.openMenu ? spec.menu(rec.item) ?? [] : [];
-        if (!entries.length) { deps.askCollection(keys); return; }
-        const menu = [{ id: "collection", label: "Add to collection…" }, ...entries.map((x) => ({ id: x.id, label: x.label }))];
+        if (!deps.openMenu) { deps.askCollection(keys); return; }
+        const entries = spec.menu ? spec.menu(rec.item) ?? [] : [];
+        const menu = [{ id: "collection", label: "Add to collection…" }, ...entries.map((x) => ({ id: x.id, label: x.label })), { id: "info", label: "Resource information" }];
         Promise.resolve(deps.openMenu(menu)).then((id) => {
           if (!id || !alive) return;
           if (id === "collection") deps.askCollection(keys);
-          else entries.find((x) => x.id === id)?.run(rec.item);
+          else if (id === "info") showInfo(rec);
+          else entries.find((x) => x.id === id)?.run(rec.item, keys.length > 1 ? byKeys(keys) : [rec.item]);
         }).catch((error) => warn("menu", error));
         return;
       }
@@ -537,6 +560,10 @@ export function createResourceTab(spec, deps) {
         }
         return;
       }
+      if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const rec = visible.map((it) => nodes.get(it.key)).find((r) => r && !r.more && r.node.querySelector?.(".plexus-rb-main") === e.target);
+        if (rec && deps.resourceInfo) { e.preventDefault?.(); showInfo(rec); return; }
+      }
       if (String(e.key ?? "").length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) { ui.search.focus?.(); return; }
       if (!ARROWS.has(e.key)) return;
       const tiles = focusables();
@@ -558,6 +585,8 @@ export function createResourceTab(spec, deps) {
   const dispose = () => {
     alive = false;
     loadToken += 1;
+    try { infoHandle?.close(); } catch { /* already gone */ }
+    infoHandle = null;
     for (const off of removers.splice(0)) off();
     try { observer?.disconnect?.(); } catch { /* already gone */ }
     observer = null;

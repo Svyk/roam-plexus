@@ -364,3 +364,65 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 .plexus-rb--list .plexus-rb-tile:focus-within .plexus-rb-badge { opacity: 0; }
 .plexus-rb-tile[draggable="true"],
 .plexus-rb-main[draggable="true"] { cursor: grab; }
+
+/* Resource information popover (the tile menu entry and the i key) */
+.plexus-portal.plexus-ri {
+  --plexus-bg: #fff;
+  --plexus-fg: #1e1e1e;
+  --plexus-border: #ced4da;
+  --plexus-accent: #1971c2;
+  --plexus-muted: rgba(128, 128, 128, 0.14);
+  position: fixed;
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 12px 12px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  font: 13px/1.4 system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  outline: none;
+}
+:root.bp3-dark .plexus-portal.plexus-ri,
+body.bt-theme-dark .plexus-portal.plexus-ri {
+  --plexus-bg: #252a31;
+  --plexus-fg: #e9ecef;
+  --plexus-border: #495057;
+  --plexus-accent: #74c0fc;
+}
+.plexus-ri .plexus-ri-title { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.plexus-ri .plexus-ri-rows { display: flex; flex-direction: column; gap: 4px; }
+.plexus-ri .plexus-ri-row { display: flex; gap: 8px; align-items: baseline; }
+.plexus-ri .plexus-ri-label { flex: none; width: 72px; opacity: 0.7; }
+.plexus-ri .plexus-ri-value,
+.plexus-ri .plexus-ri-link { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plexus-ri .plexus-ri-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--plexus-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plexus-ri .plexus-ri-actions { display: flex; gap: 8px; margin-top: 12px; }
+.plexus-ri .plexus-ri-act {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-ri .plexus-ri-act:hover { background: var(--plexus-muted); }
+.plexus-ri .plexus-ri-act:focus-visible,
+.plexus-ri .plexus-ri-link:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-ri .plexus-ri-act { transition: background-color 120ms; }
+}

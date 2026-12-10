@@ -1,19 +1,25 @@
 // Browse pack: a side panel next to the open drawing. The All tab searches every type at once; the type tabs list
 // the drawings in the graph, the frames and images of this drawing, the icon set, and the shape library with the
 // thinking frameworks. Tiles can be dragged onto the canvas. Favourites and collections live in localStorage under
-// one key (plexus.resources.v1); the graph is never written.
+// one key (plexus.resources.v1). The graph is written only by the library menu entries (move, copy, remove, rename),
+// which change the pages under Plexus/Libraries/.
 // The panel shell is src/view/side-panel.js (other features add tabs with registerPanelTab); the list is
 // src/view/resource-browser.js; the pure logic is src/model/resource-tools.js.
 import { makeEmbedAnchor } from "../model/embeds.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
 import { iconSvg } from "../model/icon-set.js";
+import { libraryPages } from "../host/library-pages.js";
 import { instantiateItem } from "../model/library-tools.js";
+import { DEVICE, DEVICE_LABEL, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
+import { resourceInfo } from "../model/resource-info.js";
 import {
   RULES, STORE_KEY, TAB_IDS, addCollection, addToCollection, createLoadQueue, createLru, createStoreBinding, deleteCollection,
   discoveryQuery, drawingItems, dropScenePoint, frameItems, frameworkRows, iconItems, imageItems, libraryRows, mapDrawingRows,
-  mergeResults, miniShapes, placeInRow, removeFromCollection, renameLibraryItem, searchIconItems, unionBBox, viewPatch,
+  mergeResults, miniShapes, pageShapeRows, placeInRow, removeFromCollection, renameLibraryItem, searchIconItems, unionBBox, viewPatch,
+  withLibraryLabel,
 } from "../model/resource-tools.js";
+import { liveElements } from "../model/scene.js";
 import { svgToElements } from "../model/svg-to-elements.js";
 import { createResourceTab } from "../view/resource-browser.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
@@ -26,6 +32,7 @@ const ICON_SIZE = 96;
 const LIBRARY_WAIT_MS = 1500;
 const controllers = new WeakMap();
 let lastTab = "all";
+let libraryChoice = DEVICE;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const strokeColor = (ed) => {
@@ -48,6 +55,7 @@ function controller(env) {
   const where = { rule: "graph", tag: "" };
   const unregister = [];
   let drag = null;
+  let chooser = null;
   const groupName = (gid) => GROUPS.find((g) => g.id === gid)?.name ?? "";
 
   const objectUrl = (blob) => {
@@ -126,9 +134,12 @@ function controller(env) {
     env.insert(ed, list.length === 1 ? "Insert icon" : "Insert icons", elements);
   };
 
+  const pages = () => libraryPages(env);
+  // The elements of a library tile: a page shape reads its drawing, a device shape carries them.
+  const shapeElements = (item) => (item.source === "page" ? pages().elementsOf(item) : item.elements ?? []);
   const buildItem = (item) => (item.framework
     ? buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } })
-    : instantiateItem({ elements: item.elements }, { x: 0, y: 0 }, { newId: env.newId }));
+    : instantiateItem({ elements: shapeElements(item) }, { x: 0, y: 0 }, { newId: env.newId }));
 
   const insertLibrary = (list, at = null) => {
     const ed = env.need();
@@ -151,8 +162,29 @@ function controller(env) {
     env.insert(ed, built.length === 1 ? "Insert shape" : "Insert shapes", elements);
   };
 
-  // ---- renaming a saved shape
-  const renameShape = async (item) => {
+  const thenRows = (rows, fn) => (rows && typeof rows.then === "function" ? rows.then(fn) : fn(rows));
+  // The editor library's shapes: an array at once when there is no library to ask, else a promise (it may never answer).
+  const deviceRows = () => {
+    const lib = env.editor()?.app?.library?.getLatestLibrary?.();
+    if (!lib || typeof lib.then !== "function") return [];
+    let timer;
+    const limit = new Promise((resolve) => { timer = setTimeout(() => resolve(null), LIBRARY_WAIT_MS); });
+    const label = (rows) => rows.map((r) => ({ ...r, library: DEVICE_LABEL }));
+    return Promise.race([lib, limit]).then((list) => label(libraryRows(list ?? [])), () => []).finally(() => clearTimeout(timer));
+  };
+
+  // ---- shape libraries: the editor library ("This device") and the pages under Plexus/Libraries
+  const isShape = (item) => item?.kind === "library" && (item.source === "library" || item.source === "page");
+  const sourceOf = (item) => (item.source === "page" ? item.library : DEVICE);
+  const deviceUsable = () => !!pages().device();
+  const refresh = () => { sidePanelHandle()?.refresh(); };
+  const bySource = (shapes) => {
+    const parts = new Map();
+    for (const s of shapes) { const k = sourceOf(s); parts.set(k, [...(parts.get(k) ?? []), s]); }
+    return parts;
+  };
+
+  const renameDeviceShape = async (item) => {
     const ed = env.editor();
     const holder = libraryHolder(ed?.app);
     const lib = ed?.app?.library?.getLatestLibrary;
@@ -168,14 +200,158 @@ function controller(env) {
       env.toast("Could not rename that shape", { kind: "error" });
       return;
     }
-    sidePanelHandle()?.refresh();
+    refresh();
+  };
+
+  const renameShape = async (item) => {
+    if (item.source !== "page") { await renameDeviceShape(item); return; }
+    const values = await env.form({ title: "Rename shape", submitLabel: "Rename", fields: [{ key: "name", type: "text", label: "Name", value: item.name }] });
+    if (!values) return;
+    const res = await pages().renameShape(item.blockUid, values.name);
+    if (res.error) { env.toast(res.error, { kind: "error" }); return; }
+    refresh();
+  };
+
+  const createNamed = async () => {
+    const values = await env.form({ title: "New library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
+    if (!values) return null;
+    const made = await pages().create(values.name);
+    if (made.error) { env.toast(made.error, { kind: "error" }); return null; }
+    return made.name;
+  };
+
+  // The library to move or copy into: DEVICE, a library name, or null when the user cancelled.
+  const askTarget = async (title, sources) => {
+    const only = sources.size === 1 ? [...sources][0] : null;
+    const items = [
+      ...(deviceUsable() && only !== DEVICE ? [{ id: "dev", label: DEVICE_LABEL }] : []),
+      ...pages().list().filter((l) => l.name !== only).map((l) => ({ id: `lib:${l.name}`, label: l.name })),
+      { id: "new", label: "New library…" },
+    ];
+    const picked = await env.pick({ title, items });
+    if (!picked) return null;
+    if (picked.id === "new") return createNamed();
+    return picked.id === "dev" ? DEVICE : picked.id.slice(4);
+  };
+
+  const transferItems = async (group, move) => {
+    const shapes = (group ?? []).filter(isShape);
+    if (!shapes.length) { env.toast("Select a shape first"); return; }
+    const parts = bySource(shapes);
+    const to = await askTarget(move ? "Move to library" : "Copy to library", new Set(parts.keys()));
+    if (to == null) return;
+    if (to !== DEVICE) env.toast("Writing to the library…");
+    let count = 0;
+    let skipped = 0;
+    let failed = 0;
+    let error = null;
+    for (const [from, items] of parts) {
+      const plan = planTransfer({ from, to, count: items.length, move });
+      if (plan.error) { error = error ?? plan.error; continue; }
+      const res = await pages().transfer({ from, to, items, move });
+      count += res.count;
+      skipped += res.skipped;
+      failed += res.failed;
+      error = error ?? res.error;
+    }
+    if (!count) env.toast(error ?? "Nothing was copied", { kind: "error" });
+    else env.toast(`${transferMessage({ move, count, to, skipped, failed })}${error ? `. ${error}` : ""}`);
+    refresh();
+  };
+
+  const removeShapes = async (group) => {
+    const shapes = (group ?? []).filter(isShape);
+    if (!shapes.length) return;
+    const picked = await env.pick({ title: "Remove from library?", items: [{ id: "yes", label: `Remove ${plural(shapes.length, "shape")}` }, { id: "no", label: "Keep it" }] });
+    if (picked?.id !== "yes") return;
+    let removed = 0;
+    let error = null;
+    for (const [from, items] of bySource(shapes)) {
+      const res = await pages().removeItems(from, items);
+      removed += res.removed ?? 0;
+      error = error ?? res.error ?? null;
+    }
+    env.toast(error && !removed ? error : `Removed ${plural(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : undefined);
+    refresh();
   };
 
   const libraryMenu = (item) => {
-    if (item.source !== "library" || item.libId == null) return [];
-    const ed = env.editor();
-    return libraryHolder(ed?.app) && typeof ed?.app?.library?.getLatestLibrary === "function" ? [{ id: "rename", label: "Rename…", run: renameShape }] : [];
+    if (!isShape(item)) return [];
+    if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
+    return [
+      { id: "move", label: "Move to library…", run: (it, group) => transferItems(group, true) },
+      { id: "copy", label: "Copy to library…", run: (it, group) => transferItems(group, false) },
+      { id: "remove", label: "Remove from library", run: (it, group) => removeShapes(group) },
+      { id: "rename", label: "Rename…", run: renameShape },
+    ];
   };
+
+  // ---- Resource information (the tile menu entry and the i key)
+  const elementsFor = (item) => {
+    switch (item.kind) {
+      case "drawing": return liveElements(env.host?.drawing?.(item.id)?.elements);
+      case "frame": return [item.frame, ...item.children];
+      case "icon": {
+        const out = svgToElements(iconSvg(item.icon, { color: "#1e1e1e" }), { size: ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: "#1e1e1e" });
+        return out.error ? null : out.elements;
+      }
+      case "library": return buildOrRead(item);
+      default: return null;
+    }
+  };
+  const buildOrRead = (item) => {
+    try { return item.framework ? buildItem(item) : shapeElements(item); } catch { return null; }
+  };
+
+  const openPage = (link, { sidebar = false } = {}) => {
+    let uid = link?.uid ?? null;
+    if (!uid && link?.title) { try { uid = env.host?.pageUidByTitle?.(link.title) ?? null; } catch { uid = null; } }
+    if (!uid) { env.toast("Could not find that page"); return; }
+    try {
+      if (sidebar) env.api.ui.rightSidebar.addWindow({ window: { type: "outline", "block-uid": uid } });
+      else env.api.ui.mainWindow.openPage({ page: { uid } });
+    } catch (error) {
+      console.warn("[plexus] open page failed", error);
+      env.toast("Could not open that page", { kind: "error" });
+    }
+  };
+
+  const openResource = (item, opts = {}) => {
+    if (item.kind === "drawing") {
+      const api = env.plexus();
+      if (!api?.open) { env.toast("Could not open that drawing"); return; }
+      Promise.resolve(api.open(item.id, { sidebar: !!opts.sidebar })).catch(() => env.toast("Could not open that drawing"));
+    } else if (item.kind === "frame" || item.kind === "image") {
+      const ed = env.need();
+      if (ed) goTo(ed, [item], item.kind === "frame" ? "fit" : "keep");
+    } else if (item.kind === "library" && item.source === "page") openPage({ title: libraryTitle(item.library) }, opts);
+    else if (item.kind === "page") openPage({ title: item.title ?? item.name, uid: item.pageUid ?? null }, opts);
+  };
+
+  const copyText = (text) => {
+    const nav = env.win?.navigator;
+    const done = () => env.toast(`Copied ${text}`);
+    const fail = () => env.toast("Could not copy", { kind: "error" });
+    try {
+      if (nav?.clipboard?.writeText) { Promise.resolve(nav.clipboard.writeText(text)).then(done, fail); return; }
+    } catch { /* fall through to the older way */ }
+    try {
+      const area = env.doc.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      env.doc.body.append(area);
+      area.select?.();
+      const ok = env.doc.execCommand?.("copy");
+      area.remove();
+      if (ok) done(); else fail();
+    } catch { fail(); }
+  };
+
+  const infoFor = (item) => resourceInfo(item, {
+    elementsOf: elementsFor,
+    pageOf: (it) => (it.kind === "drawing" && it.meta ? { title: it.meta, uid: null } : null),
+  });
 
   const listDrawings = (state, rule, tag) => {
     const ed = env.editor();
@@ -287,22 +463,69 @@ function controller(env) {
     },
     {
       id: "library", title: "Library", placeholder: "Search shapes and frameworks", insertLabel: "Insert on this canvas",
-      empty: "No shapes yet. Add some to the Excalidraw library.",
+      empty: () => (libraryChoice === DEVICE ? "No shapes yet. Add some to the Excalidraw library." : "No shapes in this library yet. Save a selection to it."),
       load() {
+        const libs = pages().list();
+        if (libraryChoice !== DEVICE && !libs.some((l) => l.name === libraryChoice)) libraryChoice = DEVICE;
+        chooser?.rebuild(libs);
+        if (libraryChoice !== DEVICE) return pageShapeRows(libraryChoice, pages().shapes(libraryChoice));
         const frameworks = frameworkRows(FRAMEWORKS, groupName);
-        const lib = env.editor()?.app?.library?.getLatestLibrary?.();
-        if (!lib || typeof lib.then !== "function") return frameworks;
-        let timer;
-        const limit = new Promise((resolve) => { timer = setTimeout(() => resolve(null), LIBRARY_WAIT_MS); });
-        return Promise.race([lib, limit]).then((list) => [...libraryRows(list ?? []), ...frameworks], () => frameworks).finally(() => clearTimeout(timer));
+        return thenRows(deviceRows(), (device) => [...device, ...frameworks]);
       },
-      thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : item.elements) }),
+      controls(slot, { reload }) {
+        const doc = env.doc;
+        const wrap = doc.createElement("div");
+        wrap.className = "plexus-rb-where";
+        const label = doc.createElement("label");
+        label.className = "plexus-rb-where-label";
+        label.textContent = "Library";
+        const select = doc.createElement("select");
+        select.className = "plexus-rb-select";
+        select.setAttribute?.("aria-label", "Library");
+        const rebuild = (libs) => {
+          select.replaceChildren();
+          const add = (value, text) => {
+            const o = doc.createElement("option");
+            o.value = value;
+            o.textContent = text;
+            select.append(o);
+          };
+          add("dev", DEVICE_LABEL);
+          for (const l of libs) add(`lib:${l.name}`, l.name);
+          add("new", "New library…");
+          select.value = libraryChoice === DEVICE ? "dev" : `lib:${libraryChoice}`;
+        };
+        chooser = { rebuild };
+        rebuild(pages().list());
+        select.addEventListener("change", async () => {
+          if (select.value === "new") {
+            const name = await createNamed();
+            if (name) libraryChoice = name;
+            rebuild(pages().list());
+            reload();
+            return;
+          }
+          libraryChoice = select.value === "dev" ? DEVICE : select.value.slice(4);
+          reload();
+        });
+        label.append(select);
+        wrap.append(label);
+        slot.append(wrap);
+      },
+      thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : shapeElements(item)) }),
       onActivate: (list) => insertLibrary(list),
       onInsert: insertLibrary,
       onDrop: insertLibrary,
       menu: libraryMenu,
     },
   ];
+
+  // Shapes of every library for the All tab, each tile carrying its library's name, plus the built-in frameworks.
+  const loadEveryShape = () => {
+    const frameworks = frameworkRows(FRAMEWORKS, groupName);
+    const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
+    return thenRows(deviceRows(), (device) => [...device, ...named, ...frameworks].map(withLibraryLabel));
+  };
 
   // One tab over every type: it loads each type with the loader of its own tab and, for drawings, always the whole graph.
   const allSpec = (list) => {
@@ -321,7 +544,7 @@ function controller(env) {
         { kind: "drawing", load: () => listDrawings({}, "graph", "") },
         { kind: "frame", load: () => kindTab.frame.load({}) },
         { kind: "icon", load: () => kindTab.icon.load({}) },
-        { kind: "library", load: () => kindTab.library.load({}) },
+        { kind: "library", load: loadEveryShape },
         { kind: "image", load: () => kindTab.image.load({}) },
       ],
       compose: (parts, opts) => mergeResults(parts, { ...opts, searchers: { icon: searchIconItems } }),
@@ -376,7 +599,7 @@ function controller(env) {
     const deps = {
       doc: env.doc, store, queue, thumbCache, askCollection: chooseCollection, removeFromCollection: removeNamed, deleteCollection: deleteNamed,
       openMenu: async (entries) => (await env.pick({ title: "Actions", items: entries }))?.id ?? null,
-      beginDrag, endDrag,
+      beginDrag, endDrag, resourceInfo: infoFor, openPage, openResource, copyText,
     };
     const list = specs();
     for (const spec of [allSpec(list), ...list]) unregister.push(registerPanelTab(createResourceTab(spec, deps)));
@@ -414,6 +637,7 @@ function controller(env) {
 
   const dispose = () => {
     endDrag();
+    chooser = null;
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
     for (const off of unregister.splice(0)) off();
