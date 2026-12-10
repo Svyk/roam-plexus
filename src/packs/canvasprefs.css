@@ -11,6 +11,17 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   display: none !important;
 }
 
+/* The body is the only part that gives way when the dialog is shorter than its rows. */
+.plexus-settings .plexus-settings-title,
+.plexus-settings .plexus-settings-filter {
+  flex: 0 0 auto;
+}
+
+/* Roam's sheet makes every label bold; the row name is medium and its help line regular. */
+.plexus-settings .plexus-settings-row {
+  font-weight: 500;
+}
+
 .plexus-settings .plexus-settings-filter {
   width: 100%;
   box-sizing: border-box;
@@ -60,6 +71,7 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 
 .plexus-settings .plexus-settings-help {
   font-size: 12px;
+  font-weight: 400;
   opacity: 0.65;
 }
 
