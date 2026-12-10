@@ -4,7 +4,7 @@ import test from "node:test";
 import { makeEmbedAnchor } from "../src/model/embeds.js";
 import {
   BLOCK_DETAILS_QUERY, LINKED_H, LINKED_W, PAGE_CHIPS, RECENT_CAP, SEARCH_CAP, allChips, blockContext, blockItem, blockLinkText,
-  createSearcher, dailyUid, embedCard, findEmbedded, isDailyUid, linkedElements, linkedPages, linkedSlots, pageItem, recentRows,
+  componentOnly, createSearcher, dailyUid, embedCard, findEmbedded, isDailyUid, linkedElements, linkedPages, linkedSlots, pageItem, recentRows,
   resolveRefs, searchRows, strataRows, withLinked,
 } from "../src/model/page-search.js";
 import { budget } from "./helpers-bench.js";
@@ -269,4 +269,20 @@ test("createSearcher: an answer older than the ttl is asked again", async () => 
 test("PAGE_CHIPS: Pages, Blocks, Days, all on by default", () => {
   assert.deepEqual(PAGE_CHIPS.map((c) => c.label), ["Pages", "Blocks", "Days"]);
   assert.deepEqual([...allChips()], ["pages", "blocks", "days"]);
+});
+
+test("componentOnly: a page named only inside {{ }} is not a link", () => {
+  assert.equal(componentOnly("TODO", "{{[[TODO]]}} buy seeds"), true);
+  assert.equal(componentOnly("excalidraw", "{{[[excalidraw]]}}"), true);
+  assert.equal(componentOnly("embed", "{{embed: ((abcdefghi))}}"), true);
+  assert.equal(componentOnly("TODO", "{{[[TODO]]}} see [[TODO]] list"), false);
+  assert.equal(componentOnly("Garden", "{{[[TODO]]}} plan [[Garden]]"), false);
+  assert.equal(componentOnly("Seeds", "#Seeds and {{[[Seeds]]}}"), false);
+  assert.equal(componentOnly("a.b", "{{[[a.b]]}} [[axb]]"), true);
+  assert.equal(componentOnly("Beds", undefined), false);
+});
+
+test("linkedPages: skips pages a block names only as a component", () => {
+  const rows = [["TODO", "ut", 1, "{{[[TODO]]}} water [[Beds]]"], ["Beds", "ub", 1, "{{[[TODO]]}} water [[Beds]]"], ["excalidraw", "ux", 2, "{{[[excalidraw]]}}"]];
+  assert.deepEqual(linkedPages(rows), [{ uid: "ub", title: "Beds", count: 1 }]);
 });

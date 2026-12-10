@@ -267,12 +267,25 @@ export function createSearcher({ run, onUpdate, delay = DEBOUNCE_MS, ttl = 30000
 
 // ---------------------------------------------------------------- linked pages
 
-export const LINKS_OUT_PAGE = "[:find ?t ?u ?b :in $ ?src :where [?p :block/uid ?src] [?b :block/page ?p] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u]]";
-export const LINKS_OUT_BLOCK = "[:find ?t ?u ?b :in $ ?src :where [?b :block/uid ?src] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u]]";
-export const LINKS_OUT_CHILDREN = "[:find ?t ?u ?b :in $ ?src :where [?s :block/uid ?src] [?b :block/parents ?s] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u]]";
+export const LINKS_OUT_PAGE = "[:find ?t ?u ?b ?x :in $ ?src :where [?p :block/uid ?src] [?b :block/page ?p] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u] [?b :block/string ?x]]";
+export const LINKS_OUT_BLOCK = "[:find ?t ?u ?b ?x :in $ ?src :where [?b :block/uid ?src] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u] [?b :block/string ?x]]";
+export const LINKS_OUT_CHILDREN = "[:find ?t ?u ?b ?x :in $ ?src :where [?s :block/uid ?src] [?b :block/parents ?s] [?b :block/refs ?r] [?r :node/title ?t] [?r :block/uid ?u] [?b :block/string ?x]]";
 export const LINKS_IN = "[:find ?t ?u ?b :in $ ?src :where [?x :block/uid ?src] [?b :block/refs ?x] [?b :block/page ?p] [?p :node/title ?t] [?p :block/uid ?u]]";
 
 // Query rows [[title, uid, blockId]] -> pages ranked by how many blocks link, then by title. `skip`: uids to leave out.
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// True when `text` names `title` only as a component ({{[[TODO]]}}, {{[[excalidraw]]}}, {{embed: ...}}), not as a link.
+export function componentOnly(title, text) {
+  if (typeof text !== "string" || typeof title !== "string" || !title) return false;
+  const t = reEsc(title);
+  const comp = new RegExp(`\\{\\{\\s*(?:\\[\\[${t}\\]\\]|${t}(?=[\\s:}]))`, "g");
+  if (!comp.test(text)) return false;
+  const rest = text.replace(comp, "");
+  return !new RegExp(`\\[\\[${t}\\]\\]|#\\[\\[${t}\\]\\]|#${t}(?![\\w/-])|(?:^|\\n)\\s*${t}::`).test(rest);
+}
+
+// rows: [title, uid, block, string?]. A row whose block names the page only as a component is not a link.
 export function linkedPages(rows, { skip = [] } = {}) {
   const leave = new Set(skip);
   const by = new Map();
@@ -280,6 +293,7 @@ export function linkedPages(rows, { skip = [] } = {}) {
     if (!Array.isArray(r)) continue;
     const [title, uid, b] = r;
     if (typeof title !== "string" || !title || typeof uid !== "string" || !uid || leave.has(uid) || systemPage(title)) continue;
+    if (componentOnly(title, r[3])) continue;
     let rec = by.get(uid);
     if (!rec) { rec = { uid, title, blocks: new Set() }; by.set(uid, rec); }
     rec.blocks.add(b);
