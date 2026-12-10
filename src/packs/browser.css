@@ -98,9 +98,11 @@
   gap: 4px;
   padding: 0 8px;
   border-bottom: 1px solid var(--plexus-border);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .plexus-sp-tab {
+  flex: none;
   padding: 6px 8px;
   border-bottom: 2px solid transparent;
   border-radius: 4px 4px 0 0;
@@ -217,6 +219,16 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, rgba(128, 128, 128, 0.2), transparent);
+}
+.plexus-rb-thumb[data-state="none"]::after {
+  content: "No preview";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  opacity: 0.55;
 }
 .plexus-rb-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .plexus-rb-svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }

@@ -398,7 +398,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         canBack: () => (mounted?.history?.size() ?? 0) > 0,
         settings: () => getSettings(),
         runCommand: (id) => commandList.find((c) => c.id === id)?.run({}),
-        hasCommand: (id) => commandList.some((c) => c.id === id),
+        // A drawing open at load mounts the bar before the command list exists; Browse and Tools are core packs.
+        hasCommand: (id) => {
+          try { return commandList.some((c) => c.id === id); } catch { return true; }
+        },
         onCommands: () => openCommandList(),
       });
       lifecycle.add(() => toolbar.dispose());
