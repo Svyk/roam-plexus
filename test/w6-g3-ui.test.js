@@ -20,8 +20,8 @@ test("D5: after ten renders the dock holds as many listeners as after one; remov
   const doc = { createElement: (tag) => new CountEl(tag) };
   const dock = createToolsDock({ doc, win: {} });
   const view = {
-    minimised: false, count: 2, morePens: true,
-    pins: [{ id: "a", glyph: "A", title: "A", dim: false }, { id: "b", glyph: "B", title: "B", dim: false }],
+    minimised: false, morePens: true,
+    sections: [{ id: "pinned", title: "Pinned", buttons: [{ id: "a", icon: null, glyph: "A", title: "A", dim: false, pinned: true }, { id: "b", icon: "link", glyph: "", title: "B", dim: false, pinned: true }] }],
     pens: [{ id: "p", title: "P", swatch: { thickness: 2, color: "#000", opacity: 1 }, pressed: false }],
   };
   dock.render(view);

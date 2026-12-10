@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import * as pack from "../src/packs/toolsdock.js";
+import { PANEL_SECTIONS } from "../src/model/tools-dock-tools.js";
 import { click, el, makeWorld, pointer } from "./sbar-world.js";
 
 const CMDS = [
@@ -11,14 +12,19 @@ const CMDS = [
   { id: "c.any", label: "Sticky note", when: "any" },
 ];
 
+// One command for every id the fixed sections name, so the sections have something to show.
+const SECTION_CMDS = [...CMDS, ...PANEL_SECTIONS.flatMap((x) => x.ids).map((id) => ({ id, label: id === "stickyNote" ? "Sticky note" : id, hotkey: id === "stickyNote" ? "Alt+S" : undefined, when: "any" }))];
+
 function world({ pins = ["c.link", "c.fontup"], settings = {}, ...rest } = {}) {
   const w = makeWorld({ elements: [el("a", { type: "rectangle" })], selected: ["a"], commands: CMDS, settings: { toolbarPins: JSON.stringify(pins), ...settings }, ...rest });
   const off = pack.setup(w.env);
   return { w, off };
 }
 const dockOf = (w) => { w.open(); return w.docks()[0]; };
-const labels = (dock) => dock.children.map((c) => c.textContent);
-const buttons = (dock, kind) => dock.children.filter((c) => c.classes.has(kind));
+const buttons = (dock, kind) => dock.all().filter((c) => c.classes.has(kind));
+const section = (dock, id) => dock.children.find((c) => c.attrs["data-section"] === id);
+const idsIn = (dock, id) => buttons(section(dock, id), "plexus-dock-pin").map((b) => b.attrs["data-pin"]);
+const gripOf = (dock) => dock.all().find((c) => c.classes.has("plexus-dock-grip"));
 
 test("pack shape: id, group, one toggle command; commands() tolerates an empty env", () => {
   const { w } = world();
@@ -26,27 +32,48 @@ test("pack shape: id, group, one toggle command; commands() tolerates an empty e
   assert.equal(pack.id, "toolsdock");
   assert.equal(pack.group, "Select and view");
   assert.deepEqual(rows.map((r) => r.id), ["toggle"]);
-  assert.equal(rows[0].label, "Tools dock");
+  assert.equal(rows[0].label, "Tools panel");
   assert.equal(rows[0].when, "any");
   assert.ok(rows[0].hint.length <= 60);
   assert.doesNotThrow(() => pack.commands({}));
+  assert.doesNotThrow(() => pack.commands(undefined));
 });
 
-test("the dock shows pins in pin order, then a divider and six pens and More pens; role, label and no focus", () => {
-  const { w } = world();
+test("the panel shows Pinned first in pin order, then the fixed sections, then six pens and More pens; role, label and no focus", () => {
+  const { w } = world({ commands: SECTION_CMDS });
   const dock = dockOf(w);
   assert.ok(dock);
   assert.equal(dock.attrs.role, "toolbar");
-  assert.equal(dock.attrs["aria-label"], "Pinned tools");
+  assert.equal(dock.attrs["aria-label"], "Tools");
   assert.equal(dock.style.zIndex, "100002");
-  const pins = buttons(dock, "plexus-dock-pin");
-  assert.deepEqual(pins.map((b) => b.textContent), ["LS", "FS"]);
-  assert.deepEqual(pins.map((b) => b.attrs["data-pin"]), ["c.link", "c.fontup"]);
+  assert.deepEqual(dock.children.map((c) => c.attrs["data-section"] ?? "head"), ["head", "pinned", "insert", "arrange", "export", "view", "pens"]);
+  assert.deepEqual(idsIn(dock, "pinned"), ["c.link", "c.fontup"]);
   assert.equal(buttons(dock, "plexus-dock-pen").length, 6);
   assert.equal(buttons(dock, "plexus-dock-more").length, 1);
-  assert.ok(dock.children.some((c) => c.classes.has("plexus-dock-divider")));
-  for (const b of dock.children.filter((c) => c.tag === "button")) assert.equal(b.attrs.tabindex, "-1");
+  for (const b of dock.all().filter((c) => c.tag === "button")) assert.equal(b.attrs.tabindex, "-1");
   assert.equal(pointer(dock, "mousedown").defaultPrevented, true);
+});
+
+test("each section lists its commands with an icon and a title; a command the registry lacks is left out", () => {
+  const { w } = world({ pins: [], settings: { toolsDock: "always" }, commands: SECTION_CMDS.filter((c) => c.id !== "pack.align.top") });
+  const dock = dockOf(w);
+  assert.equal(section(dock, "pinned"), undefined);
+  assert.deepEqual(idsIn(dock, "arrange"), ["pack.align.left", "pack.align.centre", "pack.align.right", "pack.align.middle", "pack.align.bottom", "pack.spacing.space-evenly", "pack.layout.auto"]);
+  const [first] = buttons(section(dock, "insert"), "plexus-dock-pin");
+  const icon = first.children[0];
+  assert.ok(icon.classes.has("plexus-dock-icon"));
+  assert.match(icon.innerHTML, /^<svg/);
+  assert.equal(first.attrs.title, "Sticky note (Alt+S)");
+  const right = buttons(section(dock, "arrange"), "plexus-dock-pin").find((b) => b.attrs["data-pin"] === "pack.align.right");
+  assert.equal(right.children[0].style.transform, "scaleX(-1)");
+});
+
+test("a command without an icon or a group icon shows its letters instead", () => {
+  const { w } = world({ pins: ["c.link"] });
+  const dock = dockOf(w);
+  const [pin] = buttons(dock, "plexus-dock-pin");
+  assert.equal(pin.children[0].classes.has("plexus-dock-glyph"), true);
+  assert.equal(pin.children[0].textContent, "LS");
 });
 
 test("an unknown pin id is dropped from the view and not from the stored list", () => {
@@ -196,7 +223,7 @@ test("the grip drags with pointer capture, clamps, and stores the place on relea
   const { w } = world();
   w.store.set("plexus-tools-dock", JSON.stringify({ x: 100, y: 100 }));
   const dock = dockOf(w);
-  const grip = dock.children[0];
+  const grip = gripOf(dock);
   pointer(grip, "pointerdown", { pointerId: 7, button: 0, clientX: 110, clientY: 110 });
   assert.equal(grip.captured, 7);
   pointer(grip, "pointermove", { clientX: 210, clientY: 160 });
@@ -211,23 +238,94 @@ test("the grip drags with pointer capture, clamps, and stores the place on relea
   assert.equal(dock.style.left, "300px");
 });
 
-test("a double-click on the grip shrinks the dock to the grip and a count, and a second one grows it", () => {
-  const { w } = world();
+test("a double-click on the grip collapses the panel to the grip and the Pinned row, and a second one expands it", () => {
+  const { w } = world({ commands: SECTION_CMDS });
   const dock = dockOf(w);
-  pointer(dock.children[0], "dblclick");
-  assert.deepEqual(labels(w.docks()[0]).filter(Boolean), ["⋮⋮", "2"]);
+  pointer(gripOf(dock), "dblclick");
+  const small = w.docks()[0];
+  assert.deepEqual(small.children.map((c) => c.attrs["data-section"] ?? "head"), ["head", "pinned"]);
+  assert.equal(small.classes.has("plexus-dock-min"), true);
   assert.equal(JSON.parse(w.store.get("plexus-tools-dock")).min, true);
-  pointer(w.docks()[0].children[0], "dblclick");
+  pointer(gripOf(w.docks()[0]), "dblclick");
   assert.equal(buttons(w.docks()[0], "plexus-dock-pen").length, 6);
   assert.equal(JSON.parse(w.store.get("plexus-tools-dock")).min, false);
 });
 
-test("a minimised dock stays minimised the next time it opens", () => {
+test("the collapse button does what the double-click does", () => {
+  const { w } = world();
+  const dock = dockOf(w);
+  click(buttons(dock, "plexus-dock-fold")[0]);
+  assert.equal(buttons(w.docks()[0], "plexus-dock-pen").length, 0);
+  click(buttons(w.docks()[0], "plexus-dock-fold")[0]);
+  assert.equal(buttons(w.docks()[0], "plexus-dock-pen").length, 6);
+});
+
+test("the close button hides the panel for the session whatever the setting says, and the toggle brings it back", async () => {
+  const { w } = world({ settings: { toolsDock: "always" } });
+  const dock = dockOf(w);
+  click(buttons(dock, "plexus-dock-close")[0]);
+  assert.equal(w.docks().length, 0);
+  w.close();
+  w.open();
+  assert.equal(w.docks().length, 0);
+  await pack.commands(w.env)[0].run();
+  assert.equal(w.docks().length, 1);
+});
+
+test("a collapsed panel stays collapsed the next time it opens", () => {
   const { w } = world();
   w.store.set("plexus-tools-dock", JSON.stringify({ x: 50, y: 60, min: true }));
   const dock = dockOf(w);
   assert.equal(buttons(dock, "plexus-dock-pen").length, 0);
-  assert.equal(dock.children[1].textContent, "2");
+  assert.deepEqual(idsIn(dock, "pinned"), ["c.link", "c.fontup"]);
+});
+
+test("right-click on a section button pins it: it moves to Pinned and leaves its section; Undo moves it back", async () => {
+  const { w } = world({ pins: ["c.link"], commands: SECTION_CMDS });
+  const dock = dockOf(w);
+  assert.ok(idsIn(dock, "insert").includes("note"));
+  const target = buttons(section(dock, "insert"), "plexus-dock-pin").find((b) => b.attrs["data-pin"] === "note");
+  const ctx = pointer(target, "contextmenu");
+  assert.equal(ctx.defaultPrevented, true);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(w.written.at(-1), ["toolbarPins", JSON.stringify(["c.link", "note"])]);
+  const now = w.docks()[0];
+  assert.deepEqual(idsIn(now, "pinned"), ["c.link", "note"]);
+  assert.equal(idsIn(now, "insert").includes("note"), false);
+  const [message, opts] = w.toasts.at(-1);
+  assert.equal(message, "Pinned note");
+  opts.action.run();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(idsIn(w.docks()[0], "pinned"), ["c.link"]);
+  assert.ok(idsIn(w.docks()[0], "insert").includes("note"));
+});
+
+test("right-click on a pinned button unpins it and the button goes back to its section", async () => {
+  const { w } = world({ pins: ["note", "c.link"], commands: SECTION_CMDS });
+  const dock = dockOf(w);
+  assert.equal(idsIn(dock, "insert").includes("note"), false);
+  pointer(buttons(section(dock, "pinned"), "plexus-dock-pin")[0], "contextmenu");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(idsIn(w.docks()[0], "pinned"), ["c.link"]);
+  assert.ok(idsIn(w.docks()[0], "insert").includes("note"));
+});
+
+test("a section button whose command needs another selection is dimmed with the reason, and a click only toasts it", async () => {
+  const cmds = [...SECTION_CMDS.filter((c) => c.id !== "stickyNote"), { id: "stickyNote", label: "Sticky note", when: { min: 1, types: ["text"] } }];
+  const { w } = world({ pins: [], settings: { toolsDock: "always" }, commands: cmds });
+  const dock = dockOf(w);
+  const sticky = buttons(section(dock, "insert"), "plexus-dock-pin")[0];
+  assert.ok(sticky.classes.has("plexus-dim"));
+  assert.equal(sticky.attrs["aria-disabled"], "true");
+  assert.match(sticky.attrs.title, /Needs: select text/);
+  click(sticky);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(w.ran, []);
+  assert.equal(w.toasts.at(-1)[0], "Sticky note: select text");
+  const other = buttons(section(dock, "insert"), "plexus-dock-pin")[1];
+  click(other);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(w.ran.map((r) => r[0]), ["note"]);
 });
 
 // ---- pens ----
@@ -239,18 +337,19 @@ function penWorld(extra = {}) {
   r.tick = (ms) => { clock += ms; };
   r.w.open();
   r.dock = () => r.w.docks()[0];
-  r.pen = (id) => r.dock().children.find((c) => c.attrs["data-pen"] === id);
+  r.pen = (id) => r.dock().all().find((c) => c.attrs["data-pen"] === id);
   return r;
 }
 
-test("pens: six built-in pens with swatches, then More pens", () => {
+test("pens: six built-in pens with round swatches, then More pens", () => {
   const { dock, pen } = penWorld();
-  const pens = dock().children.filter((c) => c.classes.has("plexus-dock-pen"));
+  const pens = buttons(dock(), "plexus-dock-pen");
   assert.deepEqual(pens.map((p) => p.attrs["data-pen"]), ["fine", "pen", "marker", "brush", "pencil", "highlighter"]);
   const swatch = pen("highlighter").children[0];
   assert.equal(swatch.style.background, "#ffd43b");
   assert.equal(swatch.style.opacity, "0.4");
-  assert.equal(swatch.style.height, "8px");
+  assert.equal(swatch.style.height, "14px");
+  assert.equal(swatch.style.width, "14px");
   assert.equal(pen("fine").attrs["aria-pressed"], "false");
   assert.match(pen("marker").attrs.title, /Marker \(width 4\)/);
 });
@@ -314,7 +413,7 @@ test("pens: a saved pen comes first on the strip, ahead of the built-in ones, si
   const r = world({ pins: [], settings: { toolsDock: "always" } });
   r.w.store.set("plexus-pens", JSON.stringify([INK]));
   r.w.open();
-  const ids = r.w.docks()[0].children.filter((c) => c.classes.has("plexus-dock-pen")).map((c) => c.attrs["data-pen"]);
+  const ids = buttons(r.w.docks()[0], "plexus-dock-pen").map((c) => c.attrs["data-pen"]);
   assert.deepEqual(ids, ["custom-ink", "fine", "pen", "marker", "brush", "pencil"]);
 });
 
@@ -324,7 +423,7 @@ test("pens: a quick second click on a saved pen opens its settings form and save
   r.w.win.performance = { now: () => clock };
   r.w.store.set("plexus-pens", JSON.stringify([INK]));
   r.w.open();
-  const ink = () => r.w.docks()[0].children.find((c) => c.attrs["data-pen"] === "custom-ink");
+  const ink = () => r.w.docks()[0].all().find((c) => c.attrs["data-pen"] === "custom-ink");
   click(ink());
   r.w.change();
   clock += 200;
@@ -354,7 +453,7 @@ test("pens: a bad name or colour in the settings form saves nothing", async () =
 test("pens: More pens opens the existing pen list; choosing one applies it", async () => {
   const r = penWorld();
   r.w.answers.push("brush");
-  click(r.dock().children.find((c) => c.classes.has("plexus-dock-more")));
+  click(buttons(r.dock(), "plexus-dock-more")[0]);
   await new Promise((res) => setTimeout(res, 0));
   assert.equal(r.w.picks[0].title, "Pen preset");
   assert.equal(r.w.app.state.currentItemStrokeWidth, 8);
@@ -372,21 +471,54 @@ test("pens: switching to another tool clears the pressed mark", () => {
 
 // ---- toggle, speed, cleanup ----
 
-test("the toggle command flips shown and hidden and stores always or off", async () => {
+test("the toggle command shows or hides the panel at once whatever the setting says, and writes nothing", async () => {
+  for (const mode of ["auto", "always", "off"]) {
+    const { w } = world({ pins: [], settings: { toolsDock: mode } });
+    w.open();
+    const [toggle] = pack.commands(w.env);
+    const startedShown = w.docks().length === 1;
+    await toggle.run();
+    assert.equal(w.docks().length, startedShown ? 0 : 1, mode);
+    await toggle.run();
+    assert.equal(w.docks().length, startedShown ? 1 : 0, mode);
+    assert.deepEqual(w.written, [], mode);
+    assert.deepEqual(w.toasts, [], mode);
+  }
+});
+
+test("the toggle keeps its choice across drawings for the session; view mode still hides the panel and says so", async () => {
+  const { w } = world({ pins: [], settings: { toolsDock: "off" } });
+  w.open();
+  await pack.commands(w.env)[0].run();
+  assert.equal(w.docks().length, 1);
+  w.close();
+  w.open();
+  assert.equal(w.docks().length, 1);
+  w.patch({ viewModeEnabled: true });
+  assert.equal(w.docks().length, 0);
+  w.patch({ viewModeEnabled: false });
+  assert.equal(w.docks().length, 1);
+  await pack.commands(w.env)[0].run();
+  assert.equal(w.docks().length, 0);
+  w.patch({ viewModeEnabled: true });
+  await pack.commands(w.env)[0].run();
+  assert.equal(w.docks().length, 0);
+  assert.equal(w.toasts.at(-1)[0], "Tools panel on");
+});
+
+test("without a running panel the toggle flips the setting and says what it did", async () => {
   const none = world({ pins: [] });
-  const [toggle] = pack.commands(none.w.env);
+  const env = { ...none.w.env };
+  const [toggle] = pack.commands(env);
   await toggle.run();
   assert.deepEqual(none.w.written.at(-1), ["toolsDock", "always"]);
-  assert.equal(none.w.toasts.at(-1)[0], "Tools dock on");
+  assert.equal(none.w.toasts.at(-1)[0], "Tools panel on");
   await toggle.run();
   assert.deepEqual(none.w.written.at(-1), ["toolsDock", "off"]);
-  assert.equal(none.w.toasts.at(-1)[0], "Tools dock off");
-  const pinned = world();
-  await pack.commands(pinned.w.env)[0].run();
-  assert.deepEqual(pinned.w.written.at(-1), ["toolsDock", "off"]);
-  pinned.w.env.setSetting = async () => false;
-  await pack.commands(pinned.w.env)[0].run();
-  assert.equal(pinned.w.toasts.at(-1)[0], "Could not change that setting");
+  assert.equal(none.w.toasts.at(-1)[0], "Tools panel off");
+  env.setSetting = async () => false;
+  await toggle.run();
+  assert.equal(none.w.toasts.at(-1)[0], "Could not change that setting");
 });
 
 test("the dock does not rebuild its nodes for events that change nothing it shows", () => {
@@ -423,14 +555,15 @@ test("a setting change while the editor is open updates the dock", async () => {
   assert.equal(w.docks().length, 0);
 });
 
-test("mousedown is prevented on the dock, a pin, a pen, the grip and More; pointerdown is not", () => {
+test("mousedown is prevented on the panel, a pin, a pen, the grip, the head buttons and More; pointerdown is not", () => {
   const { w } = world({ pins: ["c.link"], settings: { toolsDock: "always" } });
   const dock = dockOf(w);
-  const targets = [dock, dock.children[0], ...dock.children.filter((c) => c.tag === "button")];
+  const targets = [dock, gripOf(dock), ...dock.all().filter((c) => c.tag === "button")];
   assert.ok(targets.some((t) => t.classes?.has("plexus-dock-pen")));
   assert.ok(targets.some((t) => t.classes?.has("plexus-dock-more")));
+  assert.ok(targets.some((t) => t.classes?.has("plexus-dock-close")));
   for (const t of targets) assert.equal(pointer(t, "mousedown").defaultPrevented, true);
-  assert.equal(pointer(dock.children[0], "pointerdown", { pointerId: 1, button: 0 }).defaultPrevented, false);
+  assert.equal(pointer(gripOf(dock), "pointerdown", { pointerId: 1, button: 0 }).defaultPrevented, false);
 });
 
 test("a pen click puts focus back on the canvas container", () => {
