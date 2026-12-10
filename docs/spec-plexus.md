@@ -84,6 +84,22 @@ Roam rewrites the tail with text-element content and keeps `[[page]]` links (fac
 | P5 | Editable overlay via `renderBlock` (rule 13 and 19 disciplines) | Keyboard ownership explicit and reversible |
 | never | Snapshot-to-image inside the drawing (Obsidian) | Depends on U2, duplicates content |
 
+### 5.4 Per-drawing options
+
+The drawing block is the entity. One direct child has the text exactly `roam/meta::`, created collapsed as the last child on the first write and reused if present. Under it is one block per option, `Name:: value` on one line, with nothing nested under an option. Values are plain text and never contain `[[`, `((`, `#`, `::`, a backtick or a line break; text values are at most 200 characters. Clearing an option deletes its block, and the empty `roam/meta::` block with it. A read accepts an option as a direct child of the drawing or under `roam/meta::` (a direct child wins). Opening or reading a drawing writes nothing; the one automatic write is the thumbnail frame's new name, after a rename, when the setting `thumb-rename` is `always`. This follows Roam's "Attributes Data Model (new)": attribute blocks describe the block they sit under, `roam/meta::` is the pass-through container, and a non-blank tail on an attribute line means its children are not values.
+
+| Option | Values |
+|---|---|
+| `Drawing thumbnail` | a frame name, or the frame's element id when the name is empty, repeated or not storable |
+| `Drawing mode` | `edit`, `view`, `zen` |
+| `Export background` | `transparent`, `solid` |
+| `Export theme` | `light`, `dark`, `follow` |
+| `Export padding` | integer 0 to 500 |
+| `Export scale` | number 0.5 to 5 |
+| `Export scene` | `yes`, `no` (`true`, `false`, `on`, `off`, `1`, `0` also read) |
+
+The saved mode applies once per open, after the scene loads, and a global setting `open-mode` is the fallback. "Export drawing…" starts from these values; "Remember these for this drawing" writes the five export options.
+
 ## 6. Architecture
 
 Compass split (`~/roam-compass/src`: `host.js`, `model/*`, `view/*`, `lifecycle.js`); template lifecycle `createLifecycle()` (`~/roam-extension-template/src/lifecycle.js:10`).
@@ -102,6 +118,10 @@ Compass split (`~/roam-compass/src`: `host.js`, `model/*`, `view/*`, `lifecycle.
 | `view/overlay.js` | no | canvas overlay: spotlight, region tools, embed overlays |
 | `view/present.js` | no | frames as slides |
 | `api.js` | no | `window.RoamPlexus` (section 8) |
+| `packs/*.js`, `packs/registry.js`, `packs/env.js` | no | command packs: each exports `id`, `group`, `commands(env)` and an optional `setup(env)`; the registry builds the command rows and `env` is the one object a pack touches (section 8.1) |
+| `model/command-rank.js`, `view/command-list.js` | yes / no | selection summary, row fit, search and sections of the command list; the list window |
+| `view/selection-bar.js`, `view/tools-dock.js` | no | the selection bar and the pinned-commands dock (section 8.2) |
+| `view/side-panel.js` | no | the docked panel and its tab registry (section 8.3) |
 
 Lifecycle: `onload` registers settings, commands, context-menu entries, observer, API; `onunload` disposes in reverse, removes every pull watch, unmounts every rendered node (`unmountNode`, d.ts:449), closes dialogs (rule 14 portal sweep). CSS roots `.plexus-root`, `.plexus-portal` only (rule 5, SKILL.md:244). Metadata page `[[roam/plexus/metadata]]` holds a cache manifest and the scratch host block (rule 19) as plain marker blocks, no `Name::` syntax (rule 20).
 
@@ -126,7 +146,7 @@ Lifecycle: `onload` registers settings, commands, context-menu entries, observer
 
 ## 8. Compass integration contract
 
-`window.RoamPlexus` (frozen, `apiVersion: 8`; v2 to v7 callers are unaffected, since every change is additive). `regionsOf` labels `img` and `view` exactly `Plexus Diagram · region`:
+`window.RoamPlexus` (frozen, `apiVersion: 10`; v2 to v9 callers are unaffected, since every change is additive). `regionsOf` labels `img` and `view` exactly `Plexus Diagram · region`:
 
 | Member | Returns | Notes |
 |---|---|---|
@@ -137,13 +157,19 @@ Lifecycle: `onload` registers settings, commands, context-menu entries, observer
 | `regionsOf(uid)` | `[{uid, kind, caption, label}]` | one pull, no watch. `label` (v3, additive) is a plain one-line name of at most 80 characters: the caption with markup stripped, else the image alt text (image kinds), else `<drawing title> · <kind word>`. It starts at `Drawing · region` and is never the bare word Region. If it cannot be computed, the label is `Drawing · region`. Callers should use it only when it is a non-empty string, so v2 entries still work |
 | `linksOf(uid)` | `[{elementId, kind, ref, text}]` | v6. `host.drawing(uid)`, then `linksIn` on its elements. A missing drawing or a throw returns `[]`. No editor and no `app-excalidraw.js` |
 | `framesOf(uid)` | `[{elementId, name, order}]` | v6. `host.drawing(uid)`, then `framesIn` on its elements. A missing drawing or a throw returns `[]`. Regions stay on `regionsOf`. No editor and no `app-excalidraw.js` |
-| `commands()` | `[{id, label, group, interactive?}]` | v8. Every row of the Plexus command list in list order, as read-only copies. Core rows have `group: ""`. Rows that open a dialog, a picker, a file, a presentation or another view carry `interactive: true` |
+| `commands()` | `[{id, label, group, when?, hint?, interactive?}]` | v8, `when` and `hint` added later. Every row of the Plexus command list in list order, as read-only copies. `when` is `"any"` or `{min?, max?, types?}` (a `match` function is never exposed). Core rows have `group: ""`. Rows that open a dialog, a picker, a file, a presentation or another view carry `interactive: true` |
 | `run(id, {answers?, timeoutMs?})` | `Promise<{ok: true} or {ok: false, error}>` | v8. Runs the row with `ctx = {focusedUid: null, via: "api"}`. An unknown id returns `Unknown command`. An `answers` array on an `interactive` row returns `This command needs a person` without running it. An `answers` array answers the row's forms (an object) and lists (an item id); `null` or an empty queue cancels. `timeoutMs` (default 20 seconds, 1 to 120 seconds) ends a run that never settles with `Timed out` |
 | `drawingsOn(pageUid)` | `[uid]` | `data.q` over blocks with `:block/props`, capped 50 |
 | `scene(uid).remove(ids, {force})` | | v4. Removals go through the write guard: one that would drop a drawing of more than 10 elements to a fifth or less throws `Not applied: would remove N of M` after offering "Apply anyway" in a toast. `force: true` bypasses the check |
 | `build({style?})` | builder | v5. A pure element builder with a style state (`strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `roughness`, `fontSize`, `fontFamily`). Creators return ids: `rect`, `ellipse`, `diamond`, `text`, `frame`, `line`, `box(text, opts)` (a container with bound text) and `arrow(a, b, {label})` (a real bound arrow; both ends' `boundElements` are updated). `layout(ids, "row" \| "column" \| "grid" \| "tree")` positions elements. `commit(uid?)` appends everything in one guarded write with one undo step and returns every created id in creation order, bound text and labels included. It never goes through paste (which re-ids elements) and never opens a drawing: it throws `Drawing is not open; call RoamPlexus.whenOpen(uid) first` when no editor is open or `uid` is not the open one, and `Already committed` on a second call. It takes a ring snapshot ("before Build") first |
 | `scene(uid).addChart(json, {layout = "tree", at})` | `{chart, ids, skipped}` | v5. Inserts a cause-and-effect chart (`{nodes: [{id, text, role, category}], edges: [{effect, cause}]}`, the Plexus Canvas schema; `layout` is `tree`, `fishbone` or `pentagon`) at the viewport centre or `at`, as one guarded write and one undo step, after a "before Chart" snapshot. Elements carry `customData.plexus.ce = {chart, node}`. Throws on an invalid chart |
 | `addEventListener('change', cb)` / `removeEventListener` | | `{uid, kind: 'drawing' | 'region'}` after own writes and absorbed echoes |
+| API 9 members | | v9. `build()` style setters (`fill`, `strokeStyle`, `sharpness`, `font`, `fontSize`, `textAlign`, `opacity`, `roughness`, `strokeWidth`, `angle`, `style(patch)`), `builder.canvas()`, `builder.blob`; `cloneElements`, `boundText`, `newId`; `measureText`, `wrapText`, `refreshTextSize`; `scene.moveToIndex`, `bringToFront`, `sendToBack`, `forward`, `backward`; `geometry.*` and `scene.bounds`, `largest`, `maxGroups`, `commonGroup`, `sameGroup`, `inFrame`, `intersectLine`, `inArea`; `scene.pointer()`, `scene.center()`; `templates()`, `scene.images()`, `readDrawing(uid)`; `color.*`; `on(name, fn)` and `hook(name, detail)` for `viewmode`, `linkhover`, `canvascolor`; `execute({tool, args})` |
+| API 10 members | | v10. `scene.group`, `ungroup`, `addMermaid`, `addIcon`, `importSvg`, `addImage`, `selected`, `inView`, `zoomTo(ids, {margin, select})`, `zoomToFit`, `exportSvg` and `exportPng` with `theme`, `background`, `padding`, `rect`, `margin`, `scale`; `imageOriginalSize`, `resetImageRatio`; `create({where, uid, name, template, elements})`; `on("scene", fn, {keys, track})`, `on("create", fn)`; `listMethods()`, `validate("call", {method, args})`; builder `sticky`, `connect`, `arrowThrough`, `label`, `embed`, text options (`wrapAt`, `box`, `boxPadding`) and all 15 style keys |
+| `whenOpen(uid, {mode?})` | Promise | `mode` is `edit`, `view` or `zen`; a bad value is rejected before anything opens |
+| `on(name, fn)` | unsubscribe | Events `paste`, `drop` and `link-click` can be cancelled by the handler, and `hook("linkhover", detail)` lets a script veto the hover preview. A hook with no subscriber costs nothing |
+| `panel` | `{open(tabId?), close(), isOpen(), registerTab(tab)}` | The side panel of section 8.3. A tab a script registers lives until its remove function runs or Plexus unloads |
+| `selectionActions.add(provider)` | unsubscribe | Section 8.2 |
 
 Measuring caveat (v5): builders size text with Plexus's measurer, which measures Excalifont only. For any other `fontFamily` the width is estimated as `0.6 x fontSize` per character, so a text box may be a little wider or narrower than Excalidraw would make it until its first edit.
 
@@ -159,6 +185,24 @@ Compass changes (`~/roam-compass`), all graph-read-only:
 | `src/extension.js` | subscribe to `RoamPlexus` `change` and call the existing repull |
 
 Compass learns nothing about props or geometry. Edges stay harcs and refs.
+
+### 8.1 Command packs and `env`
+
+A pack is `src/packs/<name>.js` exporting `id`, `group`, `commands(env)` and optionally `setup(env)` (returns a cleanup). A row is `{id, label, run, when, hint, keywords?, short?, icon?, hotkey?, interactive?}`; the registered id is `pack.<pack>.<row>`. `when` is `"any"` or `{min?, max?, types?, match?}`: `min` and `max` bound the selection count, `types` lists the element types every selected element must have, and `match(element)` is an extra per-element test (a throw counts as false). `hint` is at most 60 characters and differs from the label. `short` (14), `icon` (32) and `hotkey` (24) are trimmed. A bad field drops the field, never the row. `env` adds, since 0.36.0: `onEditorOpen(handler)` and `onEditorClose(handler)` (each returns an unsubscribe and a throwing handler is caught), `setSetting(id, value)` (returns `false` when it cannot write), `onSettingChange`, `commands()`, `openCommands()`, `selectionActions`, and `scripted()` for a run that must not open UI. Rows that need a person carry `interactive: true`.
+
+The command list orders "For this selection" as recents (at most 3), rows with a perfect type fit, the selection bar's default actions for that kind of selection, then the rest by fit score.
+
+### 8.2 Selection actions
+
+`selectionActions.add(provider)` registers `provider(ctx) -> [{id, label, title, run}]`. The selection bar shows provider actions, then pinned commands that fit, then the defaults for the kind of selection (text, image, frame, arrow or line, one other shape, several); "More" opens the command list. Pins are stored in the setting `toolbar-pins` (a JSON array, at most 12). The bar listens only to a selection signature, never to the scene walk, and clicks on it keep focus on the canvas.
+
+### 8.3 Side panel
+
+`registerPanelTab({id, title, render(container, ctx), dispose?, onShow?, refresh?})` returns an unregister function; `openSidePanel({tab, ...})` docks the panel to the open drawing and `closeSidePanel()` removes it. Built-in tabs: Drawings, Frames, Images, Icons, Library and Layers. Favourites and collections are kept in browser storage under `plexus.resources.v1`. The panel does not open in a scripted run.
+
+### 8.4 Agent tool envelope
+
+Every tool on `RoamExtensionTools["roam-plexus"]` replies in one envelope: `apiVersion`, `session`, `ok`, `status`, `target`, `revision`, `mutation`, `persistence`, `warnings`; a failure adds `errorDetail {code, message, recover}`, with `error` kept as a string. Codes: `BAD_INPUT`, `NOT_OPEN`, `STALE_REVISION`, `BUSY`, `NOT_FOUND`, `NEEDS_PERSON`, `TOO_LARGE`, `REFUSED_LINK`, `ALREADY_EXISTS`, `WRITE_REFUSED`, `WRITE_FAILED`, `EXPORT_FAILED`, `UNAVAILABLE`, `INTERNAL`. Arguments over 2 MiB give `TOO_LARGE` before any work. `px_apply` and `px_run_command` require `uid`; read tools default to the open drawing and say so in `target.defaulted`. `px_apply` takes `dryRun`, and its receipt says `saved`, `unsaved` or `unknown`. `px_result({requestId})` returns a stored receipt (last 50 per session). Tools: `px_list_drawings`, `px_read_scene` (paged: `limit`, `cursor`, `ids`, `selectedOnly`, `revision`, `detail: "images"`), `px_revision`, `px_apply`, `px_result`, `px_get_selection`, `px_list_commands`, `px_run_command`, `px_export_image`, `px_status`, `px_create_drawing`, `px_check_layout`, `px_inspect_library`, `px_guide`, `px_open_drawing`, `px_find_icons`, plus `px_list_regions` and `px_get_region`.
 
 ## 9. Performance budgets and bench
 
