@@ -140,10 +140,22 @@ export function toggleBranchGroup(elements, root, node) {
   if (!members.length) return { elements, grouped: false, count: 0 };
   const all = members.every((el) => Array.isArray(el.groupIds) && el.groupIds.includes(gid));
   const ids = new Set(members.map((el) => el.id));
+  // Excalidraw lists groups innermost first: this branch's id goes before the ids of the branches above it.
+  const below = new Set();
+  const stack = node.children.map((c) => c);
+  while (stack.length) {
+    const d = stack.pop();
+    below.add(branchGroupId(root, d.uid));
+    for (const c of d.children) stack.push(c);
+  }
+  const prefix = `pmm-${root}-`;
+  const isAbove = (g) => typeof g === "string" && g !== gid && g.startsWith(prefix) && g.endsWith("-g") && !below.has(g);
   const next = elements.map((el) => {
     if (!ids.has(el.id)) return el;
     const cur = Array.isArray(el.groupIds) ? el.groupIds : [];
-    return bump(el, { groupIds: all ? cur.filter((g) => g !== gid) : [...cur, gid] });
+    if (all) return bump(el, { groupIds: cur.filter((g) => g !== gid) });
+    const at = cur.findIndex(isAbove);
+    return bump(el, { groupIds: at < 0 ? [...cur, gid] : [...cur.slice(0, at), gid, ...cur.slice(at)] });
   });
   return { elements: next, grouped: !all, count: members.length };
 }

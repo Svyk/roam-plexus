@@ -1,4 +1,5 @@
 // Copies and z-order for the script API. Pure: inputs are never changed.
+import { bump } from "./elements.js";
 
 const rnd = () => Math.floor(Math.random() * 2 ** 31);
 const newElementId = () => `plx${Math.random().toString(36).slice(2, 12)}`;
@@ -88,7 +89,9 @@ export function reorderElements(all, ids, how) {
     throw new Error("Unknown z-order move");
   }
   if (!order.some((el, i) => el !== live[i])) return { elements: arr, moved: 0 };
+  // Change detection reads (id, version) only, so each picked element that changed place gets a new version.
+  const was = new Map(live.map((el, i) => [el.id, i]));
   const next = arr.slice();
-  liveSlots.forEach((slot, k) => { next[slot] = order[k]; });
+  liveSlots.forEach((slot, k) => { next[slot] = picked.has(order[k].id) && was.get(order[k].id) !== k ? bump(order[k]) : order[k]; });
   return { elements: next, moved: sel.length };
 }

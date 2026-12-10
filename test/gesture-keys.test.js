@@ -138,7 +138,8 @@ test("planWrap: a single frame releases its children and goes", () => {
   assert.equal(next.find((e) => e.id === "f").isDeleted, true);
   assert.equal(next.find((e) => e.id === "a").frameId, null);
   assert.equal(next.find((e) => e.id === "b").frameId, null);
-  assert.equal(next.find((e) => e.id === "l").frameId, "f");
+  assert.equal(next.find((e) => e.id === "l").frameId, null);
+  assert.ok(next.find((e) => e.id === "l").version > l.version);
   assert.deepEqual(r.plan.select.sort(), ["a", "b"]);
 });
 

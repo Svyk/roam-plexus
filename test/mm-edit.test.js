@@ -98,6 +98,29 @@ test("branch group: members are the node, its text and everything below; togglin
   assert.equal(toggleBranchGroup([box("x")], "R", n("a", [])).count, 0);
 });
 
+test("branch group: ids stay ordered deepest node first, whichever branch is grouped first", () => {
+  const b = n("b", [n("b1")]);
+  const a = n("a", [b]);
+  const els = [box("b"), txt("b"), box("b1")];
+  const aThenB = toggleBranchGroup(toggleBranchGroup(els, "R", a).elements, "R", b).elements;
+  assert.deepEqual(aThenB[0].groupIds, ["pmm-R-b-g", "pmm-R-a-g"]);
+  const bThenA = toggleBranchGroup(toggleBranchGroup(els, "R", b).elements, "R", a).elements;
+  assert.deepEqual(bThenA[0].groupIds, ["pmm-R-b-g", "pmm-R-a-g"]);
+});
+
+test("branch group: a user group stays inside, and ungrouping the middle of three removes only its id", () => {
+  const c = n("c");
+  const b = n("b", [c]);
+  const a = n("a", [b]);
+  const els = [{ ...box("c"), groupIds: ["user1"] }, box("b")];
+  let cur = toggleBranchGroup(els, "R", a).elements;
+  cur = toggleBranchGroup(cur, "R", c).elements;
+  cur = toggleBranchGroup(cur, "R", b).elements;
+  assert.deepEqual(cur[0].groupIds, ["user1", "pmm-R-c-g", "pmm-R-b-g", "pmm-R-a-g"]);
+  const un = toggleBranchGroup(cur, "R", b).elements;
+  assert.deepEqual(un[0].groupIds, ["user1", "pmm-R-c-g", "pmm-R-a-g"]);
+});
+
 test("connect as tree: the first shape along the growth axis is the parent, stubs reach each child, overlaps are counted", () => {
   const shapes = [
     { id: "p", x: 0, y: 40, width: 100, height: 40 },

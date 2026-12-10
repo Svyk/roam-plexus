@@ -110,12 +110,26 @@ test("reorderElements does nothing when already there, for unknown ids, and keep
   assert.throws(() => reorderElements(stack(), ["a"], "sideways"), /Unknown z-order/);
 });
 
-test("reorderElements never writes index or version and does not mutate", () => {
+test("reorderElements never writes index and does not mutate", () => {
   const all = stack().map((e) => ({ ...e, index: `a${e.id}` }));
   const frozen = all.map((e) => Object.freeze({ ...e }));
   const { elements } = reorderElements(frozen, ["a"], "front");
   for (const e of elements) assert.equal(e.index, `a${e.id}`);
-  assert.equal(elements.find((e) => e.id === "a").version, 5);
+});
+
+test("reorderElements bumps exactly the elements that moved, and a no-op bumps none", () => {
+  const all = stack();
+  const out = reorderElements(all, ["a"], "front").elements;
+  const a = out.find((e) => e.id === "a");
+  assert.equal(a.version, 6);
+  assert.notEqual(a.versionNonce, undefined);
+  assert.ok(Number.isFinite(a.updated));
+  for (const id of ["b", "c", "d", "gone"]) assert.equal(out.find((e) => e.id === id).version, 5);
+  const fwd = reorderElements(all, ["a", "b"], "forward").elements;
+  assert.deepEqual(["a", "b", "c", "d"].map((id) => fwd.find((e) => e.id === id).version), [6, 6, 5, 5]);
+  const same = reorderElements(all, ["d"], "front");
+  assert.equal(same.elements, all);
+  assert.deepEqual(all.map((e) => e.version), [5, 5, 5, 5, 5]);
 });
 
 test("reorderElements on 5,000 elements stays fast", () => {

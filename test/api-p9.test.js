@@ -140,7 +140,7 @@ test("z-order moves go through one guarded write and never write an index", () =
   assert.equal(app.updates.length, 1);
   assert.equal(app.updates[0].captureUpdate, "IMMEDIATELY");
   assert.deepEqual(Object.fromEntries(app.els.map((e) => [e.id, e.index])), { a: "a0", b: "a1", c: "a2" });
-  assert.ok(app.els.every((e) => e.version === 1));
+  assert.deepEqual(Object.fromEntries(app.els.map((e) => [e.id, e.version])), { a: 2, b: 1, c: 1 });
   assert.equal(s.sendToBack(["a"]), 1);
   assert.deepEqual(order(app), ["a", "b", "c"]);
   assert.equal(s.forward(["a"]), 1);

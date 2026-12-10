@@ -433,6 +433,17 @@ export function planMove(elements, tree, moveKeys, targetKey, place) {
   const slots = [];
   arr.forEach((el, i) => { if (el && !el.isDeleted) slots.push(i); });
   const live = slots.map((i) => arr[i]);
+  const newFrame = place === "inside" ? target.el.id : frameIdOf(target);
+  const reframe = movers.every((m) => m.kind !== "frame");
+  if (reframe && live.some((el) => moveIds.has(el.id) && (el.frameId ?? null) !== newFrame)) {
+    // Into another frame, a group goes whole: the outermost group of each moved element pulls in its other members.
+    const outer = new Set();
+    for (const el of live) if (moveIds.has(el.id) && Array.isArray(el.groupIds) && el.groupIds.length) outer.add(el.groupIds[el.groupIds.length - 1]);
+    if (outer.size) {
+      for (const el of live) if (Array.isArray(el.groupIds) && el.groupIds.some((g) => outer.has(g))) moveIds.add(el.id);
+      for (const el of live) if (el.type === "text" && el.containerId && moveIds.has(el.containerId)) moveIds.add(el.id);
+    }
+  }
   const moving = live.filter((el) => moveIds.has(el.id));
   const rest = live.filter((el) => !moveIds.has(el.id));
   const where = new Map(rest.map((el, i) => [el.id, i]));
@@ -448,14 +459,13 @@ export function planMove(elements, tree, moveKeys, targetKey, place) {
     at = Math.min(...targetIds.map((id) => where.get(id)));
   }
   const order = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
-  const newFrame = place === "inside" ? target.el.id : frameIdOf(target);
-  const reframe = movers.every((m) => m.kind !== "frame");
-  const final = order.map((el) => {
-    if (!reframe || !moveIds.has(el.id)) return el;
-    if (el.type === "text" && el.containerId && moveIds.has(el.containerId)) {
-      return (el.frameId ?? null) === newFrame ? el : bump(el, { frameId: newFrame });
-    }
-    return (el.frameId ?? null) === newFrame ? el : bump(el, { frameId: newFrame });
+  const was = new Map(live.map((el, i) => [el.id, i]));
+  const final = order.map((el, i) => {
+    if (!moveIds.has(el.id)) return el;
+    // A pure reorder is invisible to (id, version) change detection, so a row that changed place gets a new version.
+    const reframed = reframe && (el.frameId ?? null) !== newFrame;
+    if (reframed) return bump(el, { frameId: newFrame });
+    return was.get(el.id) !== i ? bump(el) : el;
   });
   const same = final.every((el, i) => el === live[i]);
   if (same) return none;

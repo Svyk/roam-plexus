@@ -77,8 +77,8 @@ export function planWrap(selection, scene, { newId } = {}) {
   if (picked.length === 1 && isFrameLike(picked[0])) {
     const frame = picked[0];
     const plan = emptyPlan();
-    for (const el of live) if (el.frameId === frame.id && !el.locked) plan.changed.set(el.id, bump(el, { frameId: null }));
-    plan.select = [...plan.changed.keys()];
+    for (const el of live) if (el.frameId === frame.id) plan.changed.set(el.id, bump(el, { frameId: null }));
+    plan.select = live.filter((el) => el.frameId === frame.id && !el.locked).map((el) => el.id);
     plan.changed.set(frame.id, removeElement(frame));
     return { kind: "unframe", plan };
   }

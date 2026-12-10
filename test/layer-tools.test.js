@@ -294,7 +294,40 @@ test("move: reorder inside a frame keeps the frame", () => {
   const out = planMove(els, buildTree(els), ["e:x"], "e:y", "before");
   assert.deepEqual(ids(out.elements), ["y", "x", "z", "F"]);
   assert.equal(out.elements[1].frameId, "F");
-  assert.equal(out.elements[1], els[0]);
+  assert.equal(out.elements[1].id, "x");
+  assert.ok(out.elements[1].version > els[0].version);
+  assert.equal(out.elements[0], els[1]);
+});
+
+test("move: a pure reorder bumps the rows that moved and no others", () => {
+  const els = [el("a", "rectangle"), el("b", "rectangle"), el("c", "rectangle"), el("d", "rectangle")];
+  const out = planMove(els, buildTree(els), ["e:a"], "e:d", "before").elements;
+  const v = (id) => out.find((e) => e.id === id).version;
+  assert.ok(v("a") > els[0].version);
+  assert.equal(v("b"), els[1].version);
+  assert.equal(v("c"), els[2].version);
+  assert.equal(v("d"), els[3].version);
+  assert.equal(planMove(els, buildTree(els), ["e:d"], "e:c", "before").moved, 0);
+});
+
+test("move: dragging one member of a group into a frame takes the whole group and its bound text", () => {
+  const els = [
+    el("R1", "rectangle", { groupIds: ["g"], boundElements: [{ id: "t", type: "text" }] }), text("t", "L", { containerId: "R1", groupIds: ["g"] }),
+    el("R2", "rectangle", { groupIds: ["g"] }), el("z", "rectangle"), el("F", "frame"),
+  ];
+  const out = planMove(els, buildTree(els), ["e:R1"], "e:F", "inside");
+  const by = (id) => out.elements.find((e) => e.id === id);
+  assert.equal(by("R1").frameId, "F");
+  assert.equal(by("R2").frameId, "F");
+  assert.equal(by("t").frameId, "F");
+  assert.equal(by("z").frameId, null);
+  assert.deepEqual(by("R2").groupIds, ["g"]);
+});
+
+test("move: a group already inside the target frame is not widened", () => {
+  const els = [el("R1", "rectangle", { groupIds: ["g"], frameId: "F" }), el("R2", "rectangle", { groupIds: ["g"], frameId: "F" }), el("y", "rectangle", { frameId: "F" }), el("F", "frame")];
+  const out = planMove(els, buildTree(els), ["e:R1"], "e:y", "before");
+  assert.deepEqual(out.elements.filter((e) => !e.isDeleted).map((e) => e.frameId), ["F", "F", "F", null]);
 });
 
 test("move: onto a frame row puts the element in that frame", () => {
