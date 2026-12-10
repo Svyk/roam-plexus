@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { baseElement } from "../src/model/embeds.js";
+import { svgTextFromDataURL } from "../src/model/image-tools.js";
+import * as pack from "../src/packs/extras.js";
+import { budget } from "./helpers-bench.js";
+
+const SVG = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 6 3"><g fill="${color}"/></svg>`;
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function fakeExtras({ versions = { api: 1, extras: "0.1.0", tex: "3.2.2" }, mode = "always", failed = false, error = null } = {}) {
+  const log = { renders: [], enabled: [] };
+  let active = mode === "always";
+  return {
+    log,
+    versions,
+    features: { tex: { isActive: () => active, mode: () => mode, label: () => "", failed: () => failed, enable: (kind) => { log.enabled.push(kind); active = true; return true; }, disable: () => {} } },
+    tex2svg: async (tex, opts) => { log.renders.push({ tex, ...opts }); if (error) throw error; return SVG(opts.color); },
+  };
+}
+
+function fakeEnv({ scene = [], selected = scene, hasEditor = true, scripted = false, answers = [], extras = fakeExtras(), stroke = "#2f9e44", upload = null } = {}) {
+  const log = { toasts: [], writes: [], inserts: [], added: [], forms: [], needed: [], tex: [] };
+  const app = { state: { currentItemStrokeColor: stroke }, files: {} };
+  const editor = { app, drawingUid: "d" };
+  let n = 0;
+  const win = { PlexusExtras: extras ?? undefined, navigator: { clipboard: { writeText: async (t) => { log.copied = t; } } } };
+  const env = {
+    log, app, win, doc: { body: {} },
+    api: upload ? { file: { upload } } : {},
+    editor: () => (hasEditor ? editor : null),
+    need: () => { if (!hasEditor) { log.toasts.push("Open a drawing full-screen first"); return null; } return editor; },
+    selected: () => selected,
+    toast: (m) => log.toasts.push(m),
+    newId: () => `n${++n}`,
+    center: () => ({ x: 100, y: 100 }),
+    scripted: () => scripted,
+    form: async (spec) => { log.forms.push(spec); const a = answers.shift(); return a ? { ...Object.fromEntries(spec.fields.map((f) => [f.key, f.value])), ...a } : null; },
+    addFiles: (_ed, list) => { log.added.push(...list); return true; },
+    apply: (_ed, label, next, opts) => { log.writes.push({ label, result: next(scene), opts }); return true; },
+    insert: (_ed, label, elements) => { log.inserts.push({ label, elements }); return true; },
+  };
+  const deps = {
+    openNeeded: (spec) => { log.needed.push(spec); return { close() {} }; },
+    openTex: (spec) => { log.tex.push(spec); return { close() {} }; },
+  };
+  return { env, deps, log };
+}
+const rows = (t) => pack.commands(t.env, t.deps);
+const row = (t, id) => rows(t).find((r) => r.id === id);
+const formula = (extra = {}) => ({
+  ...baseElement("f1", "image", 10, 20, 120, 60), fileId: "file1", status: "saved", scale: [1, 1], crop: null,
+  customData: { plexusTex: { tex: "x^2", display: false, fontSize: 30, color: "#123456", width: 60, height: 30 } }, ...extra,
+});
+
+test("pack metadata and rows: Insert group, two interactive rows with when and hint", () => {
+  assert.equal(pack.id, "extras");
+  assert.equal(pack.group, "Insert");
+  const list = rows(fakeEnv());
+  assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"]]);
+  for (const r of list) {
+    assert.equal(r.interactive, true);
+    assert.ok(r.hint.length <= 60 && /Plexus Extras/.test(r.hint));
+  }
+  assert.equal(list[0].when, "any");
+  const edit = list[1].when;
+  assert.deepEqual([edit.min, edit.max, edit.types], [1, 1, ["image"]]);
+  assert.equal(edit.match(formula()), true);
+  assert.equal(edit.match(baseElement("i", "image", 0, 0, 1, 1)), false);
+});
+
+for (const id of ["latex", "latex-edit"]) {
+  test(`${id}: scripted run without Extras returns DEPENDENCY_UNAVAILABLE and opens nothing`, async () => {
+    const t = fakeEnv({ scripted: true, extras: null });
+    const result = await row(t, id).run({});
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "DEPENDENCY_UNAVAILABLE");
+    assert.equal(result.hint, "Install Plexus Extras from https://svyk.github.io/roam-plexus/extras/");
+    assert.equal(result.reason, "missing");
+    assert.deepEqual(t.log.needed, []);
+    assert.equal(t.log.writes.length + t.log.inserts.length, 0);
+  });
+
+  test(`${id}: a person without Extras gets the dialog with the URL, versions and a working copy`, async () => {
+    const t = fakeEnv({ extras: fakeExtras({ versions: { api: 1, extras: "0.0.5" } }) });
+    await row(t, id).run({});
+    assert.equal(t.log.needed.length, 1);
+    const spec = t.log.needed[0];
+    assert.equal(spec.url, "https://svyk.github.io/roam-plexus/extras/");
+    assert.equal(spec.check.reason, "old");
+    assert.equal(spec.check.found.extras, "0.0.5");
+    assert.match(spec.problem, /too old/);
+    assert.equal(await spec.copy("u"), true);
+    assert.equal(t.log.copied, "u");
+    assert.deepEqual(t.log.tex, []);
+  });
+}
+
+test("latex: no drawing open toasts and writes nothing", async () => {
+  const t = fakeEnv({ hasEditor: false });
+  await row(t, "latex").run({});
+  assert.deepEqual(t.log.toasts, ["Open a drawing full-screen first"]);
+  assert.deepEqual(t.log.tex, []);
+});
+
+test("latex: gate Off says where to turn it on and opens nothing", async () => {
+  const t = fakeEnv({ extras: fakeExtras({ mode: "off" }) });
+  await row(t, "latex").run({});
+  assert.match(t.log.toasts[0], /Roam Settings, Plexus Extras, LaTeX formulas/);
+  assert.deepEqual(t.log.tex, []);
+});
+
+test("latex: opens the form with the stroke colour and a live preview, then inserts one formula image", async () => {
+  const extras = fakeExtras();
+  const t = fakeEnv({ extras, stroke: "#2F9E44" });
+  await row(t, "latex").run({});
+  const spec = t.log.tex[0];
+  assert.equal(spec.ask, false);
+  assert.equal(spec.values.color, "#2f9e44", "colour follows the drawing's stroke colour");
+  assert.equal(spec.values.tex, "");
+  assert.equal(await spec.preview({ tex: "a", display: true, fontSize: 20, color: "#2f9e44" }), SVG("#2f9e44"));
+  await assert.rejects(spec.preview({ tex: "", fontSize: 20 }), /Type a formula first/);
+  await spec.onSubmit({ tex: "\\frac{a}{b}", display: true, fontSize: 20, color: "#2f9e44" });
+  assert.equal(t.log.inserts.length, 1);
+  assert.equal(t.log.writes.length, 0);
+  const [el] = t.log.inserts[0].elements;
+  assert.equal(el.type, "image");
+  assert.deepEqual([el.x, el.y, el.width, el.height], [70, 85, 60, 30]);
+  assert.equal(el.customData.plexusTex.tex, "\\frac{a}{b}");
+  assert.equal(t.log.added.length, 1);
+  assert.equal(t.log.added[0].id, el.fileId);
+  assert.equal(t.log.added[0].mimeType, "image/svg+xml");
+  assert.match(svgTextFromDataURL(t.log.added[0].dataURL), /fill="#2f9e44"/);
+  assert.deepEqual(extras.log.renders.at(-1), { tex: "\\frac{a}{b}", display: true, color: "#2f9e44", fontSize: 20 });
+});
+
+test("latex: a TeX error keeps the form open and writes nothing", async () => {
+  const t = fakeEnv({ extras: fakeExtras({ error: { code: "TEX_ERROR", message: "Missing close brace" } }) });
+  await row(t, "latex").run({});
+  await assert.rejects(t.log.tex[0].onSubmit({ tex: "\\frac{a", display: true, fontSize: 20, color: "#000000" }), /Missing close brace/);
+  assert.equal(t.log.inserts.length + t.log.added.length, 0);
+});
+
+test("latex: a cancelled form writes nothing", async () => {
+  const t = fakeEnv();
+  await row(t, "latex").run({});
+  t.log.tex[0].onClose?.();
+  assert.equal(t.log.inserts.length + t.log.writes.length, 0);
+});
+
+test("latex: Ask each time asks in the form and enables with the choice before rendering", async () => {
+  const extras = fakeExtras({ mode: "ask" });
+  const t = fakeEnv({ extras });
+  await row(t, "latex").run({});
+  const spec = t.log.tex[0];
+  assert.equal(spec.ask, true);
+  assert.equal(spec.preview, null);
+  await spec.onSubmit({ tex: "x", display: true, fontSize: 20, color: "#000000", allow: "session" });
+  assert.deepEqual(extras.log.enabled, ["session"]);
+  assert.equal(t.log.inserts.length, 1);
+});
+
+test("latex: an upload that works puts Roam's URL on the formula", async () => {
+  const seen = [];
+  globalThis.File ??= class { constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts.type; } };
+  const t = fakeEnv({ upload: async (o) => { seen.push(o.file.name); return "![](https://firebasestorage.example/f.svg)"; } });
+  await row(t, "latex").run({});
+  await t.log.tex[0].onSubmit({ tex: "x", display: true, fontSize: 20, color: "#000000" });
+  assert.deepEqual(seen, ["formula.svg"]);
+  assert.equal(t.log.inserts[0].elements[0].customData.firebaseUrl, "https://firebasestorage.example/f.svg");
+});
+
+test("latex: scripted run with Extras renders from the answers and inserts", async () => {
+  const t = fakeEnv({ scripted: true, answers: [{ tex: "e=mc^2", fontSize: 40 }] });
+  const result = await row(t, "latex").run({});
+  assert.equal(result.ok, true);
+  assert.equal(t.log.inserts.length, 1);
+  assert.equal(t.log.inserts[0].elements[0].customData.plexusTex.fontSize, 40);
+  assert.deepEqual(t.log.tex, []);
+  const off = fakeEnv({ scripted: true, extras: fakeExtras({ mode: "ask" }), answers: [{ tex: "x" }] });
+  assert.equal((await row(off, "latex").run({})).code, "FEATURE_OFF");
+  assert.equal(off.log.inserts.length, 0);
+});
+
+test("latex-edit: nothing suitable selected toasts", async () => {
+  const t = fakeEnv({ scene: [baseElement("r", "rectangle", 0, 0, 5, 5)] });
+  await row(t, "latex-edit").run({});
+  assert.deepEqual(t.log.toasts, ["Select one LaTeX formula first"]);
+  assert.deepEqual(t.log.tex, []);
+});
+
+test("latex-edit: prefilled from the element; one write keeps id and corner, swaps the file, keeps the scale", async () => {
+  const el = formula();
+  const t = fakeEnv({ scene: [el, baseElement("o", "rectangle", 0, 0, 5, 5)], selected: [el] });
+  await row(t, "latex-edit").run({});
+  const spec = t.log.tex[0];
+  assert.deepEqual(spec.values, { tex: "x^2", display: false, fontSize: 30, color: "#123456" });
+  assert.equal(spec.submitLabel, "Update");
+  await spec.onSubmit({ tex: "y^3", display: false, fontSize: 30, color: "#123456" });
+  assert.equal(t.log.writes.length, 1);
+  const w = t.log.writes[0];
+  assert.deepEqual(w.opts.select, ["f1"]);
+  const out = w.result.find((e) => e.id === "f1");
+  assert.deepEqual([out.x, out.y, out.width, out.height], [10, 20, 120, 60]);
+  assert.equal(out.fileId, t.log.added[0].id);
+  assert.notEqual(out.fileId, "file1");
+  assert.equal(out.customData.plexusTex.tex, "y^3");
+  assert.equal(out.version, el.version + 1);
+  assert.equal(w.result.find((e) => e.id === "o"), t.log.writes[0].result[1], "other elements untouched");
+});
+
+test("latex-edit: 5,000 element scene edits fast", async () => {
+  const el = formula();
+  const scene = [el, ...Array.from({ length: 4999 }, (_, i) => baseElement(`r${i}`, "rectangle", i, i, 5, 5))];
+  let best = Infinity;
+  for (let i = 0; i < 3; i += 1) {
+    const t = fakeEnv({ scene, selected: [el] });
+    await row(t, "latex-edit").run({});
+    const start = performance.now();
+    await t.log.tex[0].onSubmit({ tex: "y", display: true, fontSize: 20, color: "#000000" });
+    best = Math.min(best, performance.now() - start);
+    assert.equal(t.log.writes.length, 1);
+  }
+  assert.ok(best < budget(50), `took ${best} ms`);
+});
+
+test("rows never throw when Extras throws on access", async () => {
+  const t = fakeEnv({ scripted: true });
+  Object.defineProperty(t.env.win, "PlexusExtras", { get() { throw new Error("nope"); } });
+  const result = await row(t, "latex").run({});
+  assert.equal(result.code, "DEPENDENCY_UNAVAILABLE");
+  await tick();
+});
