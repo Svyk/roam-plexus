@@ -46,6 +46,8 @@ export function createResourceTab(spec, deps) {
   let lastReload = 0;
   let loadToken = 0;
   let unsubscribe = null;
+  let drill = null;
+  let drillToken = 0;
   const removers = [];
 
   const mk = (tag, className, text) => {
@@ -60,6 +62,9 @@ export function createResourceTab(spec, deps) {
     try { value ? node.classList?.add("is-on") : node.classList?.remove("is-on"); } catch { /* detached */ }
   };
   const emptyText = () => (typeof spec.empty === "function" ? spec.empty(state) : spec.empty ?? "Nothing here yet.");
+  const insertLabel = (item) => (typeof spec.insertLabel === "function" ? spec.insertLabel(item) : spec.insertLabel) ?? "Insert";
+  const canDrill = (item) => !!spec.drill && !item.more && (spec.drill.can?.(item) ?? true);
+  const canDrag = (item) => (!!spec.onDrop || typeof spec.dragText === "function") && (spec.canDrop?.(item) ?? true);
 
   // ---- thumbnails
   const drawShapes = (box, thumb) => {
@@ -120,7 +125,7 @@ export function createResourceTab(spec, deps) {
   };
 
   // ---- tiles
-  const sig = (item) => `${item.name}|${item.meta ?? ""}|${item.rev ?? ""}`;
+  const sig = (item) => `${item.name}|${item.meta ?? ""}|${item.note ?? ""}|${item.rev ?? ""}|${spec.variant?.() ?? ""}`;
 
   const toggleSelect = (key) => {
     if (selected.has(key)) selected.delete(key); else selected.add(key);
@@ -129,7 +134,7 @@ export function createResourceTab(spec, deps) {
 
   const byKeys = (keys) => {
     const set = new Set(keys);
-    return items.filter((it) => set.has(it.key));
+    return (drill ? drill.items : items).filter((it) => set.has(it.key));
   };
 
   const activate = (item, event) => {
@@ -191,6 +196,7 @@ export function createResourceTab(spec, deps) {
     const text = mk("span", "plexus-rb-text");
     text.append(name);
     if (item.meta) text.append(mk("span", "plexus-rb-meta", item.meta));
+    if (item.note) text.append(mk("span", "plexus-rb-note", item.note));
     main.append(box, text);
     const star = mk("button", "plexus-rb-star", "★");
     star.type = "button";
@@ -203,9 +209,17 @@ export function createResourceTab(spec, deps) {
     if (spec.onInsert && (spec.canInsert?.(item) ?? true)) {
       add = mk("button", "plexus-rb-act plexus-rb-insert", "+");
       add.type = "button";
-      add.title = spec.insertLabel ?? "Insert";
-      add.setAttribute?.("aria-label", `${spec.insertLabel ?? "Insert"}: ${item.name}`);
+      add.title = `${insertLabel(item)} (Enter)`;
+      add.setAttribute?.("aria-label", `${insertLabel(item)}: ${item.name}`);
       actions.append(add);
+    }
+    let into = null;
+    if (canDrill(item)) {
+      into = mk("button", "plexus-rb-act plexus-rb-drill", "›");
+      into.type = "button";
+      into.title = spec.drill.label ?? "Open";
+      into.setAttribute?.("aria-label", `${spec.drill.label ?? "Open"}: ${item.name}`);
+      actions.append(into);
     }
     const menuful = !!deps.openMenu;
     const more = mk("button", "plexus-rb-act plexus-rb-coll", "⋯");
@@ -225,13 +239,16 @@ export function createResourceTab(spec, deps) {
       points.title = `Score ${item.badge}`;
       node.append(points);
     }
-    if (spec.onDrop && (spec.canDrop?.(item) ?? true)) {
+    if (canDrag(item)) {
       main.draggable = true;
       main.setAttribute?.("draggable", "true");
       main.addEventListener("dragstart", (e) => {
-        const group = (selected.has(item.key) && selected.size > 1 ? byKeys([...selected]) : [item]).filter((i) => spec.canDrop?.(i) ?? true);
-        try { if (e.dataTransfer) { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData?.("text/plain", item.name); } } catch { /* read-only transfer */ }
-        deps.beginDrag?.((point) => spec.onDrop(group, point));
+        const group = (selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]).filter((i) => spec.canDrop?.(i) ?? true);
+        // Text the drop target can take as it is (a block, when the panel sits by Roam's main window); else the name.
+        let text = null;
+        try { text = spec.dragText?.(group) || null; } catch (error) { warn("drag text", error); }
+        try { if (e.dataTransfer) { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData?.("text/plain", text ?? rec.item.name); } } catch { /* read-only transfer */ }
+        if (!text && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group, point));
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
     }
@@ -240,6 +257,7 @@ export function createResourceTab(spec, deps) {
       const t = e.target;
       if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
       if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
+      if (into && t === into) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
       if (t === more) {
         e.preventDefault?.();
         const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
@@ -274,6 +292,12 @@ export function createResourceTab(spec, deps) {
   // ---- painting
   const matches = () => {
     const s = store.read();
+    if (drill) {
+      return filterItems(drill.items, {
+        query: state.query, favouritesOnly: state.favouritesOnly, favourites: s.favourites,
+        collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null,
+      });
+    }
     if (spec.compose) {
       const filter = (list) => filterItems(list, { favouritesOnly: state.favouritesOnly, favourites: s.favourites, collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null });
       return spec.compose(parts, { query: state.query, kinds: state.kinds, filter }).items;
@@ -326,7 +350,10 @@ export function createResourceTab(spec, deps) {
     if (slice.more) ui.more.textContent = `Show more (${slice.more})`;
     const none = visible.length === 0;
     ui.empty.hidden = !none;
-    if (none) {
+    if (none && drill) {
+      ui.empty.textContent = drill.loading ? "Loading…" : drill.error
+        || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : spec.drill.empty ?? "Nothing in here.");
+    } else if (none) {
       ui.empty.textContent = state.pending > 0 ? "Searching…" : state.error
         || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : emptyText());
     }
@@ -350,7 +377,61 @@ export function createResourceTab(spec, deps) {
     ui.batch.hidden = n < 2;
     if (n >= 2) ui.batchCount.textContent = `${n} selected`;
     ui.removeBtn.hidden = !state.collection;
+    if (ui.rowBtn) ui.rowBtn.hidden = n >= 2 && !byKeys([...selected]).some((i) => spec.canInsert?.(i) ?? true);
   }
+
+  // ---- drilling into a tile (a drawing's frames and regions) and back out
+  const tileOf = (key) => nodes.get(key)?.node?.querySelector?.(".plexus-rb-main") ?? null;
+  const syncCrumb = () => {
+    if (!ui) return;
+    ui.crumb.hidden = !drill;
+    if (drill) {
+      ui.crumbName.textContent = drill.item.name;
+      ui.crumbName.title = drill.item.name;
+    }
+  };
+  const loadDrill = (focusFirst = false) => {
+    if (!drill) return;
+    const at = drill;
+    const token = ++drillToken;
+    at.loading = true;
+    at.error = "";
+    const done = (list) => {
+      if (!alive || drill !== at || token !== drillToken) return;
+      at.loading = false;
+      at.items = Array.isArray(list) ? list : [];
+      paint();
+      if (focusFirst) focusables()[0]?.focus?.();
+    };
+    let out;
+    try { out = spec.drill.load(at.item); } catch (error) { warn("drill", error); at.error = "Could not open this."; out = []; }
+    if (out && typeof out.then === "function") out.then(done, (error) => { warn("drill", error); at.error = "Could not open this."; done([]); });
+    else done(out);
+  };
+  function enterDrill(item, { focus = false } = {}) {
+    if (!alive || !canDrill(item)) return;
+    drill = { item, items: [], loading: true, error: "", query: state.query };
+    state.query = "";
+    if (ui) ui.search.value = "";
+    selected = new Set();
+    state.shown = LIST_CAP;
+    syncCrumb();
+    paint();
+    loadDrill(focus);
+  }
+  function leaveDrill({ focus = false } = {}) {
+    if (!drill) return;
+    const from = drill;
+    drill = null;
+    drillToken += 1;
+    state.query = from.query;
+    if (ui) ui.search.value = from.query;
+    selected = new Set();
+    syncCrumb();
+    paint();
+    if (focus) (tileOf(from.item.key) ?? ui?.search)?.focus?.();
+  }
+  const focusables = () => visible.map((it) => nodes.get(it.key)).filter(Boolean).map((rec) => (rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main"))).filter(Boolean);
 
   const syncCollections = () => {
     if (!ui) return;
@@ -399,6 +480,7 @@ export function createResourceTab(spec, deps) {
         else settle(entry.kind, out);
       }
       if (!entries.length) paint();
+      if (drill && force) loadDrill();
       return;
     }
     let out;
@@ -413,6 +495,7 @@ export function createResourceTab(spec, deps) {
     if (out && typeof out.then === "function") {
       out.then(apply, (error) => { warn("load", error); state.error = "Could not load this list."; apply([]); });
     } else apply(out);
+    if (drill && force) loadDrill();
   };
 
   // ---- the tab itself
@@ -498,7 +581,7 @@ export function createResourceTab(spec, deps) {
       batch.append(b);
       return b;
     };
-    if (spec.onInsert) addBatch("Insert in a row", (list) => insertItems(list));
+    const rowBtn = spec.onInsert ? addBatch("Insert in a row", (list) => insertItems(list)) : null;
     addBatch("Add to collection…", (list) => deps.askCollection(list.map((i) => i.key)));
     for (const b of spec.batch ?? []) addBatch(b.label, (list) => { try { const out = b.run(list); out?.catch?.((e) => warn("batch", e)); } catch (error) { warn("batch", error); } });
     const removeBtn = addBatch("Remove from collection", (list) => { if (state.collection) deps.removeFromCollection(list.map((i) => i.key), state.collection); });
@@ -511,12 +594,20 @@ export function createResourceTab(spec, deps) {
     const more = mk("button", "plexus-rb-more", "Show more");
     more.type = "button";
     more.hidden = true;
-    container.append(bar, kindRow, chips, slot, batch, list, empty, more);
+    const crumb = mk("div", "plexus-rb-crumb");
+    crumb.hidden = true;
+    const back = mk("button", "plexus-rb-chip plexus-rb-back", `‹ ${spec.title}`);
+    back.type = "button";
+    back.title = `Back to ${spec.title.toLowerCase()} (Left arrow)`;
+    const crumbName = mk("span", "plexus-rb-crumb-name");
+    crumb.append(back, crumbName);
+    on(back, "click", (e) => { e.stopPropagation?.(); leaveDrill({ focus: true }); });
+    container.append(bar, crumb, kindRow, chips, slot, batch, list, empty, more);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
     on(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
-    ui = { search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, list, empty, more };
+    ui = { search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName };
 
     const IO = doc.defaultView?.IntersectionObserver;
     if (typeof IO === "function") {
@@ -537,7 +628,6 @@ export function createResourceTab(spec, deps) {
     on(coll, "change", () => { state.collection = coll.value; delColl.hidden = !state.collection; state.shown = LIST_CAP; paint(); });
     on(delColl, "click", () => { if (state.collection) deps.deleteCollection(state.collection); });
     on(more, "click", () => { state.shown += MORE_STEP; paint(); });
-    const focusables = () => visible.map((it) => nodes.get(it.key)).filter(Boolean).map((rec) => (rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main"))).filter(Boolean);
     // Tiles in the first grid row: arrows up and down move by one row. Without layout (or in a list) a row is one tile.
     const columns = () => {
       if (sessionView === "list") return 1;
@@ -570,6 +660,13 @@ export function createResourceTab(spec, deps) {
         if (rec && deps.resourceInfo) { e.preventDefault?.(); showInfo(rec); return; }
       }
       if (String(e.key ?? "").length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) { ui.search.focus?.(); return; }
+      // Right opens a tile's insides and Left comes back: always in a list, with Alt in a grid (where they move).
+      const drillKey = (sessionView === "list" || e.altKey) && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+      if (drillKey && e.key === "ArrowRight") {
+        const rec = visible.map((it) => nodes.get(it.key)).find((r) => r && !r.more && r.node.querySelector?.(".plexus-rb-main") === e.target);
+        if (rec && !drill && canDrill(rec.item)) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
+      }
+      if (drill && ((drillKey && e.key === "ArrowLeft") || e.key === "Backspace")) { e.preventDefault?.(); leaveDrill({ focus: true }); return; }
       if (!ARROWS.has(e.key)) return;
       const tiles = focusables();
       const at = tiles.indexOf(e.target);
@@ -598,6 +695,8 @@ export function createResourceTab(spec, deps) {
     try { unsubscribe?.(); } catch { /* already gone */ }
     unsubscribe = null;
     nodes = new Map();
+    drill = null;
+    drillToken += 1;
     items = [];
     selected = new Set();
     ui = null;
@@ -611,6 +710,8 @@ export function createResourceTab(spec, deps) {
     onShow: () => reload(),
     refresh: () => reload({ force: true }),
     // Test and pack hooks: the current state, without touching the DOM.
-    peek: () => ({ items, visible, selected: [...selected], state: { ...state } }),
+    peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null }),
+    drillInto: (key) => { const item = items.find((i) => i.key === key); if (item) enterDrill(item); },
+    drillOut: () => leaveDrill(),
   };
 }
