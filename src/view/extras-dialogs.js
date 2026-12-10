@@ -81,7 +81,7 @@ export function openExtrasNeededDialog({ doc, check, problem = "", url, copy = a
   h.onClose = onClose;
   const { mk, root, on } = h;
   root.append(
-    mk("p", "plexus-extras-text", "Plexus Extras is a second Roam extension that holds the heavy parts, such as LaTeX, so Plexus itself stays small."),
+    mk("p", "plexus-extras-text", "Plexus Extras is a second Roam extension that holds the heavy parts, such as MathJax and the LaTeX preamble, so Plexus itself stays small."),
   );
   if (problem) root.append(mk("p", "plexus-extras-problem", problem));
   const versions = mk("dl", "plexus-extras-versions");

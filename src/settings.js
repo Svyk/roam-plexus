@@ -76,6 +76,7 @@ export const SETTING_IDS = Object.freeze({
   libraryTarget: "library-target",
   mdImageDefaults: "md-image-defaults",
   embedHoverBar: "embed-hover-bar",
+  texRenderer: "tex-renderer",
 });
 
 const DEFAULTS = Object.freeze({
@@ -154,6 +155,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.libraryTarget]: "auto",
   [SETTING_IDS.mdImageDefaults]: "{}",
   [SETTING_IDS.embedHoverBar]: true,
+  [SETTING_IDS.texRenderer]: "roam",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -176,6 +178,7 @@ export const TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
 export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 export const TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
 export const LINK_BRACKETS = Object.freeze(["show", "hide"]);
+export const TEX_RENDERERS = Object.freeze(["roam", "extras"]);
 
 // Where "Add selection to library" puts shapes: auto (the one graph library, else ask), ask, This device, or a library name.
 export const libraryTargetOf = (value) => {
@@ -266,6 +269,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "icons: icons, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["icons", "names"] } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
+      { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
@@ -443,6 +447,7 @@ export function readSettings(extensionAPI) {
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
     embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
+    texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam"),
   };
 }
 
