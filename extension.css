@@ -44,18 +44,129 @@
 }
 
 .plexus-portal.plexus-toolbar {
+  --plexus-bg: #fff;
+  --plexus-fg: #182026;
+  --plexus-border: rgba(16, 22, 26, 0.2);
+  --plexus-accent: #1971c2;
   position: fixed;
   transform: translateX(-50%);
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  row-gap: 4px;
+  flex-wrap: nowrap;
+  align-items: center;
+  box-sizing: border-box;
   padding: 4px;
-  border-radius: 6px;
-  background: #fff;
-  border: 1px solid rgba(16, 22, 26, 0.2);
-  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
+  border-radius: 11px;
+  color: var(--plexus-fg);
+  background: var(--plexus-bg);
+  border: 1px solid var(--plexus-border);
+  box-shadow: 0 2px 10px rgba(16, 22, 26, 0.16);
+}
+
+.plexus-portal.plexus-toolbar .plexus-tb-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.plexus-portal.plexus-toolbar .plexus-tb-group + .plexus-tb-group:not([hidden]) {
+  margin-left: 5px;
+  padding-left: 5px;
+  border-left: 1px solid var(--plexus-border);
+}
+
+.plexus-portal.plexus-toolbar .plexus-tb-more {
+  position: relative;
+  margin-left: 11px;
+}
+
+.plexus-portal.plexus-toolbar .plexus-tb-more::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--plexus-border);
+}
+
+.plexus-portal.plexus-toolbar [hidden] {
+  display: none !important;
+}
+
+.plexus-portal .plexus-tb-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-portal .plexus-tb-btn svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.plexus-portal .plexus-tb-btn .plexus-tb-chev {
+  display: inline-flex;
+  margin-left: -2px;
+  opacity: 0.7;
+}
+
+.plexus-portal .plexus-tb-btn:hover {
+  background: rgba(92, 112, 128, 0.15);
+}
+
+.plexus-portal .plexus-tb-btn:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: -2px;
+}
+
+.plexus-portal .plexus-tb-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--plexus-accent) 20%, transparent);
+}
+
+.plexus-portal .plexus-tb-btn[aria-expanded="true"] {
+  background: rgba(92, 112, 128, 0.25);
+}
+
+.plexus-portal .plexus-tb-btn:disabled,
+.plexus-portal .plexus-tb-btn[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.plexus-portal.plexus-frames-popover .plexus-tb-ico {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.plexus-portal.plexus-frames-popover .plexus-frames-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--plexus-accent, #1971c2) 20%, transparent);
+}
+
+.plexus-portal.plexus-frames-popover .plexus-frames-row:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-portal .plexus-tb-btn {
+    transition: background-color 100ms ease;
+  }
 }
 
 /* Toolbar is body-fixed one step above the editor, so it covers the bottom of a tall context menu that lives inside the editor.
@@ -258,8 +369,10 @@ body.bt-theme-dark .plexus-root.plexus-chip {
 
 :root.bp3-dark .plexus-portal.plexus-toolbar,
 body.bt-theme-dark .plexus-portal.plexus-toolbar {
-  background: #252a31;
-  border-color: rgba(255, 255, 255, 0.3);
+  --plexus-bg: #252a31;
+  --plexus-fg: #f6f7f9;
+  --plexus-border: rgba(255, 255, 255, 0.3);
+  --plexus-accent: #74c0fc;
 }
 
 :root.bp3-dark .plexus-portal .plexus-toolbar-button,
@@ -278,34 +391,6 @@ body.bt-theme-dark .plexus-portal.plexus-hover {
 body.bt-theme-dark .plexus-portal.plexus-toast {
   background: #252a31;
   border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.bp3-light) .plexus-root.plexus-chip {
-    color: #abb3bf;
-    background: transparent;
-    border: 1px solid rgba(171, 179, 191, 0.5);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-toolbar {
-    background: #252a31;
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-
-  :root:not(.bp3-light) .plexus-portal .plexus-toolbar-button {
-    color: #f6f7f9;
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-hover {
-    background: #252a31;
-    color: #f6f7f9;
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-toast {
-    background: #252a31;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-  }
 }
 
 .plexus-portal .plexus-toolbar-button:disabled {
@@ -1455,16 +1540,6 @@ body.bt-theme-dark .plexus-settings .plexus-settings-input[type="color"] {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.bp3-light) .plexus-portal.plexus-frames-popover {
-    background: #252a31;
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-
-  :root:not(.bp3-light) .plexus-portal.plexus-frames-popover .plexus-frames-heading {
-    color: #abb3bf;
-  }
-}
 
 /* == p12:restore == */
 /* P12 unit S: Restore an earlier version dialog. Append to src/extension.css. */
@@ -2204,7 +2279,8 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
   font: 13px/1.4 system-ui, sans-serif;
   box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
 }
-:root.bp3-dark .plexus-portal.plexus-sp {
+:root.bp3-dark .plexus-portal.plexus-sp,
+body.bt-theme-dark .plexus-portal.plexus-sp {
   --plexus-bg: #252a31;
   --plexus-fg: #e9ecef;
   --plexus-border: #495057;
@@ -2279,9 +2355,11 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
   gap: 4px;
   padding: 0 8px;
   border-bottom: 1px solid var(--plexus-border);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .plexus-sp-tab {
+  flex: none;
   padding: 6px 8px;
   border-bottom: 2px solid transparent;
   border-radius: 4px 4px 0 0;
@@ -2399,6 +2477,16 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
   inset: 0;
   background: linear-gradient(90deg, transparent, rgba(128, 128, 128, 0.2), transparent);
 }
+.plexus-rb-thumb[data-state="none"]::after {
+  content: "No preview";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  opacity: 0.55;
+}
 .plexus-rb-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .plexus-rb-svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
 .plexus-rb-markup { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
@@ -2458,6 +2546,80 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
   .plexus-rb-star,
   .plexus-rb-actions { transition: opacity 120ms, background-color 120ms; }
 }
+
+/* All tab: type chips, badges, show-more rows, grid and list view */
+.plexus-rb-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.plexus-rb-kinds:empty { display: none; }
+.plexus-rb-chip[aria-pressed="true"] { border-color: var(--plexus-accent); color: var(--plexus-accent); }
+.plexus-rb-view {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.plexus-rb-view:hover { background: var(--plexus-muted); }
+.plexus-rb-view:focus-visible,
+.plexus-rb-morerow:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+.plexus-rb-view svg { width: 16px; height: 16px; }
+.plexus-rb-text { display: flex; flex-direction: column; min-width: 0; }
+.plexus-rb-badge {
+  position: absolute;
+  top: 52px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--plexus-bg);
+  border: 1px solid var(--plexus-border);
+  pointer-events: none;
+}
+.plexus-rb-badge svg { width: 12px; height: 12px; }
+.plexus-rb-morerow {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-rb-morerow:hover { background: var(--plexus-muted); }
+
+.plexus-rb--list .plexus-rb-list { grid-template-columns: 1fr; gap: 4px; }
+.plexus-rb--list .plexus-rb-main { flex-direction: row; align-items: center; gap: 8px; padding: 4px 56px 4px 4px; }
+.plexus-rb--list .plexus-rb-thumb { flex: none; width: 32px; height: 32px; border-radius: 4px; }
+.plexus-rb--list .plexus-rb-text { flex: 1; }
+.plexus-rb--list .plexus-rb-name,
+.plexus-rb--list .plexus-rb-meta { padding: 0; }
+.plexus-rb--list .plexus-rb-markup svg { width: 20px; height: 20px; }
+.plexus-rb--list .plexus-rb-star {
+  top: 50%;
+  right: 4px;
+  left: auto;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+.plexus-rb--list .plexus-rb-actions { top: 50%; right: 32px; transform: translateY(-50%); }
+.plexus-rb--list .plexus-rb-badge { top: 50%; right: 56px; transform: translateY(-50%); }
+.plexus-rb--list .plexus-rb-tile:hover .plexus-rb-badge,
+.plexus-rb--list .plexus-rb-tile:focus-within .plexus-rb-badge { opacity: 0; }
+.plexus-rb-tile[draggable="true"],
+.plexus-rb-main[draggable="true"] { cursor: grab; }
 /* pack: canvasprefs */
 /* Settings dialog: sections, a filter box and a scrolling body, so about fifty rows stay easy to scan. */
 dialog.plexus-portal.plexus-settings.plexus-settings {
@@ -2546,6 +2708,118 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 .plexus-settings .plexus-settings-actions {
   flex: 0 0 auto;
 }
+/* pack: commandicons */
+.plexus-cmdlist .plexus-cmd-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.plexus-cmdlist .plexus-cmd-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+/* pack: extras */
+/* Plexus Extras dialogs: the "Plexus Extras needed" box and the LaTeX form with its live preview. */
+.plexus-portal.plexus-extras-dialog {
+  position: fixed;
+  top: 10vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: 84vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.plexus-portal.plexus-extras-dialog > * { flex-shrink: 0; }
+.plexus-extras-dialog p { margin: 0; }
+.plexus-extras-problem { font-weight: 600; }
+.plexus-extras-versions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.plexus-extras-versions dt { font-weight: 500; }
+.plexus-extras-versions dd { margin: 0; font-variant-numeric: tabular-nums; }
+.plexus-extras-dialog .plexus-extras-url { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+.plexus-tex-dialog .plexus-tex-source {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.plexus-tex-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+.plexus-tex-options .plexus-form-input[type="number"] { width: 72px; height: 32px; box-sizing: border-box; }
+.plexus-tex-options .plexus-form-input[type="color"] { width: 40px; height: 32px; padding: 2px; box-sizing: border-box; }
+.plexus-tex-options > :first-child { display: flex; align-items: center; gap: 6px; height: 32px; }
+/* Fixed height so the dialog does not jump while the formula draws. */
+.plexus-tex-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px dashed var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  background: #ffffff;
+}
+.plexus-tex-preview .plexus-tex-image { max-width: 100%; max-height: 100%; object-fit: contain; }
+.plexus-tex-note { font-size: 12px; color: #495057; text-align: center; }
+.plexus-tex-preview[data-state="error"] .plexus-tex-note { color: #c92a2a; }
+.plexus-tex-allow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 6px;
+}
+.plexus-tex-allow legend { padding: 0 4px; margin: 0; border: 0; width: auto; font-size: 12px; color: inherit; }
+
+.plexus-extras-dialog .plexus-form-input:focus-visible,
+.plexus-extras-dialog .plexus-toolbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-extras-dialog,
+body.bt-theme-dark .plexus-portal.plexus-extras-dialog {
+  border-color: #495057;
+  background: #252a31;
+  color: #e9ecef;
+}
+:root.bp3-dark .plexus-tex-allow,
+body.bt-theme-dark .plexus-tex-allow { border-color: #495057; }
+:root.bp3-dark .plexus-tex-preview,
+body.bt-theme-dark .plexus-tex-preview { border-color: #495057; }
 /* pack: frameworks */
 .plexus-portal.plexus-framework-chip {
   position: absolute;
@@ -2836,6 +3110,65 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   .plexus-lp-act,
   .plexus-lp-toggle { transition: background-color 0.1s, opacity 0.1s; }
 }
+/* pack: linkmarks */
+/* Link marks: a small button per linked shape, outside its top-left corner. Colours come from the --plexus variables. */
+.plexus-portal.plexus-linkmarks {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--plexus-bg, #fff) 88%, transparent);
+  color: var(--plexus-accent, #1971c2);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.85;
+  transition: opacity 120ms;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark:hover,
+.plexus-portal.plexus-linkmarks .plexus-linkmark:focus-visible {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-linkmarks .plexus-linkmark svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-linkmarks .plexus-linkmark,
+body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
+  background: color-mix(in srgb, var(--plexus-bg, #252a31) 88%, transparent);
+  color: var(--plexus-accent, #74c0fc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-linkmarks .plexus-linkmark { transition: none; }
+}
 /* pack: options */
 .plexus-gallery-crop {
   display: flex;
@@ -3042,6 +3375,10 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 }
 
 .plexus-portal.plexus-sbar .plexus-sbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   height: 28px;
   min-width: 28px;
   padding: 0 8px;
@@ -3058,12 +3395,31 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   background: rgba(138, 155, 168, 0.2);
 }
 
-.plexus-portal.plexus-sbar .plexus-sbar-more {
-  padding: 0 6px;
-  font-size: 14px;
+.plexus-portal.plexus-sbar .plexus-sbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: -2px;
 }
 
-:root.bp3-dark .plexus-portal.plexus-sbar {
+.plexus-portal.plexus-sbar .plexus-sbar-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-more {
+  padding: 0 6px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-sbar,
+body.bt-theme-dark .plexus-portal.plexus-sbar {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));
@@ -3345,28 +3701,42 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 /* pack: toolsdock */
 .plexus-portal.plexus-dock-island {
   position: fixed;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
-  width: 40px;
-  padding: 4px;
+  gap: 4px;
+  width: 172px;
+  max-height: calc(100vh - 16px);
+  padding: 4px 8px 8px;
+  overflow-y: auto;
   font-size: 12px;
   line-height: 16px;
   color: var(--plexus-fg, #182026);
   background: var(--plexus-bg, #fff);
   border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.2));
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
   user-select: none;
 }
 
+.plexus-portal.plexus-dock-island.plexus-dock-min {
+  padding-bottom: 4px;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+}
+
 .plexus-portal.plexus-dock-island .plexus-dock-grip {
-  height: 16px;
-  font-size: 10px;
-  line-height: 16px;
-  text-align: center;
-  letter-spacing: -2px;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
   opacity: 0.6;
   cursor: grab;
   touch-action: none;
@@ -3376,19 +3746,58 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   cursor: grabbing;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-count {
-  height: 20px;
-  line-height: 20px;
-  text-align: center;
-  opacity: 0.8;
+.plexus-portal.plexus-dock-island .plexus-dock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-fold,
+.plexus-portal.plexus-dock-island .plexus-dock-close {
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-heading {
+  height: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 30px);
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .plexus-portal.plexus-dock-island .plexus-dock-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
   padding: 0;
   font: inherit;
   font-weight: 600;
@@ -3403,8 +3812,22 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   background: rgba(138, 155, 168, 0.2);
 }
 
+.plexus-portal.plexus-dock-island .plexus-dock-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: -2px;
+}
+
 .plexus-portal.plexus-dock-island .plexus-dock-button.plexus-dim {
-  opacity: 0.4;
+  opacity: 0.35;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-glyph {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.plexus-portal.plexus-dock-island .plexus-dock-pen {
+  border-radius: 50%;
 }
 
 .plexus-portal.plexus-dock-island .plexus-dock-button[aria-pressed="true"] {
@@ -3412,20 +3835,14 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
   box-shadow: inset 0 0 0 1px var(--plexus-accent, #2d72d2);
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-divider {
-  height: 1px;
-  margin: 2px 4px;
-  background: var(--plexus-border, rgba(16, 22, 26, 0.2));
-}
-
 .plexus-portal.plexus-dock-island .plexus-dock-swatch {
   display: block;
-  width: 20px;
-  border-radius: 2px;
+  border-radius: 50%;
   background: currentColor;
 }
 
-:root.bp3-dark .plexus-portal.plexus-dock-island {
+:root.bp3-dark .plexus-portal.plexus-dock-island,
+body.bt-theme-dark .plexus-portal.plexus-dock-island {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));

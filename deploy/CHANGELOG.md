@@ -4,6 +4,21 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.37.0]
+
+- Toolbar: the bottom bar is one row of icons in three groups: Create (Region, Image region, Frames, Embed, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Each button names itself and its shortcut on hover. When the canvas is narrow, groups move into a More menu instead of wrapping. Setting "Toolbar buttons" shows names beside the icons. Frame region, From crop and Edit embed moved to the selection bar, where they show for the selection they apply to.
+- Tools panel: the tools dock is now a panel with sections of icon buttons: Pinned, Insert, Arrange, Export and View, then the pens. Right-click a button to pin or unpin it. Drag it by the grip, collapse it, or close it. The Tools button on the bar shows or hides it for the session. The selection bar and the command list show an icon for each command.
+- Browse: "Browse…" opens on an All tab that searches drawings, frames, icons, shapes and images at once. Chips narrow it to one type, and a toggle switches between grid and list. Drag a drawing, an icon or a shape from the panel onto the canvas to place it where you drop it. Saved shapes show a name, are searchable by it, and can be renamed. Tiles with no stored preview say "No preview".
+- Markdown images: "Markdown image from block…" draws a block and its children on the canvas as an image linked to the block, with headings, bold, italic, highlight, strike, code, page links, tags and block refs. "Edit markdown image…" edits the block text, width and style and writes the block back. "Refresh markdown images" redraws images whose block changed; this also runs when a drawing opens. "Markdown image to text" turns one into drawing text.
+- Link marks: a small mark beside each shape that links to a page, a block or a web address. A click on the mark opens the link; Shift-click opens it in the sidebar. "Toggle link marks" hides them for the session, and setting "Mark linked shapes" turns them off. Setting "Link brackets in canvas text" set to hide drops `[[ ]]` from text in SVG exports; the saved text keeps its brackets.
+- Image mask: select one image and one or more closed shapes and run "Mask image with shapes…" to clip the image to them, with an optional soft edge. "Remove image mask" brings back the original picture.
+- Plexus Extras: a second, optional Roam extension at `https://svyk.github.io/roam-plexus/extras/` that holds MathJax, so Plexus itself stays free of large libraries. With it, "LaTeX formula…" inserts a formula with a live preview, and "Edit LaTeX formula" changes one. Its setting "LaTeX formulas" is Off, Ask each time, Allow for 30 minutes or Always. Without it, the commands explain what to install; a scripted run returns `DEPENDENCY_UNAVAILABLE`.
+- Command list: 395 commands.
+- Fixed: the toolbar, chips, toasts and the frames menu follow Roam's theme, not the Mac's dark setting.
+- Fixed: side panel tabs wrap instead of running together.
+- Forms take extra buttons, so "Open block in sidebar" is a button on the markdown image form.
+- docs/spec-obsidian-parity.md is re-read: 318 rows Shipped, 98 Had, 135 Partial, 0 Not yet and 282 Left out of 833.
+
 ## [0.36.0]
 
 - Command list: with no query it shows recent commands, then "For this selection", then the groups. "For this selection" leads with the selection bar's default actions for that kind of selection, then ranks rows by how well they fit what is selected. Rows show a hint, their hotkey, and why they do not apply. Pin up to 12 commands from the list. Search knows synonyms and falls back to letters in order. The list is wider and builds 60 rows at a time.

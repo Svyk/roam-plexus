@@ -10,6 +10,7 @@ import * as cards from "./cards.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
 import * as embedtools from "./embedtools.js";
+import * as extras from "./extras.js";
 import * as files from "./files.js";
 import * as frames from "./frames.js";
 import * as frameworks from "./frameworks.js";
@@ -21,7 +22,10 @@ import * as layout from "./layout.js";
 import * as library from "./library.js";
 import * as lines from "./lines.js";
 import * as linkcopy from "./linkcopy.js";
+import * as linkmarks from "./linkmarks.js";
 import * as links from "./links.js";
+import * as mask from "./mask.js";
+import * as mdimage from "./mdimage.js";
 import * as mermaid from "./mermaid.js";
 import * as mindmap from "./mindmap.js";
 import * as modes from "./modes.js";
@@ -54,6 +58,7 @@ export const PACKS = [
   compass,
   connectors,
   embedtools,
+  extras,
   files,
   frames,
   frameworks,
@@ -65,7 +70,10 @@ export const PACKS = [
   library,
   lines,
   linkcopy,
+  linkmarks,
   links,
+  mask,
+  mdimage,
   mermaid,
   mindmap,
   modes,
