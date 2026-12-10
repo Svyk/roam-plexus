@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  DOUBLE_MS, assignGlyphs, clampPosition, defaultPosition, dockModeOf, dockVisible, glyphOf, nextDockMode, parseStored, penClick, penSwatch, penTitle,
+  DOUBLE_MS, PANEL_SECTIONS, assignGlyphs, buildPanelSections, panelVisible, clampPosition, defaultPosition, dockModeOf, dockVisible, glyphOf, nextDockMode, parseStored, penClick, penSwatch, penTitle,
   pinRows, pinState, pinTitle, repin, serializeStored, unpin,
 } from "../src/model/tools-dock-tools.js";
 
@@ -122,4 +122,48 @@ test("parseStored: a good value, a minimised one without a place, and every kind
   assert.deepEqual(parseStored('{"x":1,"y":2}'), { x: 1, y: 2, min: false });
   assert.deepEqual(parseStored('{"min":true}'), { x: null, y: null, min: true });
   for (const bad of ["", "not json", "null", "[]", "42", '{"x":"a","y":1}', '{"x":1}', '{}']) assert.equal(parseStored(bad), null, bad);
+});
+
+test("panelVisible: an override wins over the mode, view and zen mode win over the override", () => {
+  assert.equal(panelVisible({ mode: "off", pinCount: 0, state: {}, override: true }), true);
+  assert.equal(panelVisible({ mode: "always", pinCount: 3, state: {}, override: false }), false);
+  assert.equal(panelVisible({ mode: "auto", pinCount: 0, state: {}, override: null }), false);
+  assert.equal(panelVisible({ mode: "auto", pinCount: 1, state: {} }), true);
+  assert.equal(panelVisible({ mode: "off", pinCount: 0, state: { viewModeEnabled: true }, override: true }), false);
+  assert.equal(panelVisible({ mode: "always", pinCount: 0, state: { zenModeEnabled: true }, override: true }), false);
+  assert.equal(panelVisible({ mode: "bogus", pinCount: 0, state: null, override: true }), true);
+});
+
+test("PANEL_SECTIONS: four sections of 6 to 10 unique ids each, no id in two sections", () => {
+  assert.deepEqual(PANEL_SECTIONS.map((x) => x.title), ["Insert", "Arrange", "Export", "View"]);
+  const all = [];
+  for (const section of PANEL_SECTIONS) {
+    assert.ok(section.ids.length >= 6 && section.ids.length <= 10, section.id);
+    all.push(...section.ids);
+  }
+  assert.equal(new Set(all).size, all.length);
+});
+
+test("buildPanelSections: Pinned first, a pinned id leaves its section, an unknown id is dropped, an empty section is not made", () => {
+  const commands = [
+    { id: "a", label: "Alpha", group: "G", when: "any" },
+    { id: "b", label: "Beta one", when: { min: 1 } },
+    { id: "c", label: "Gamma" },
+  ];
+  const sections = [{ id: "s1", title: "One", ids: ["a", "b", "zz"] }, { id: "s2", title: "Two", ids: ["zz"] }];
+  const none = { open: true, count: 0, byType: {} };
+  const iconOf = (id, group) => (id === "a" ? "link" : group === "G" ? "star" : null);
+  const out = buildPanelSections({ pins: ["c", "gone", "a"], commands, selection: none, iconOf, transformOf: (id) => (id === "c" ? "scaleX(-1)" : ""), sections });
+  assert.deepEqual(out.map((x) => x.id), ["pinned", "s1"]);
+  assert.deepEqual(out[0].buttons.map((b) => b.id), ["c", "a"]);
+  assert.deepEqual(out[1].buttons.map((b) => b.id), ["b"]);
+  const [c, a] = out[0].buttons;
+  assert.deepEqual([c.icon, c.glyph, c.transform, c.pinned], [null, "Ga", "scaleX(-1)", true]);
+  assert.deepEqual([a.icon, a.glyph, a.pinned], ["link", "", true]);
+  assert.equal(out[1].buttons[0].dim, true);
+  assert.equal(out[1].buttons[0].pinned, false);
+  assert.match(out[1].buttons[0].title, /Needs: select a shape/);
+  const noPins = buildPanelSections({ pins: [], commands, selection: none, sections });
+  assert.deepEqual(noPins.map((x) => x.id), ["s1"]);
+  assert.deepEqual(buildPanelSections({ pins: undefined, commands: undefined, selection: none, sections }), []);
 });

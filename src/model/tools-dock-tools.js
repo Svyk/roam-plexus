@@ -170,3 +170,54 @@ export function parseStored(text) {
 }
 
 export const serializeStored = (value) => JSON.stringify({ x: finite(value?.x), y: finite(value?.y), min: value?.min === true });
+
+// Whether the panel shows. `override` is the choice made with the Tools button or the close button in this session:
+// true shows it and false hides it whatever the setting says. View and zen mode hide it either way.
+export function panelVisible({ mode, pinCount, state, override = null }) {
+  if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
+  if (override === true) return true;
+  if (override === false) return false;
+  return dockVisible(mode, pinCount, state);
+}
+
+// The fixed sections of the tools panel, in order. Every id is a command id; one that names no command is left out of
+// the view, and a command that is pinned shows in Pinned instead of here.
+export const PANEL_SECTIONS = Object.freeze([
+  { id: "insert", title: "Insert", ids: ["stickyNote", "note", "embed", "insertImage", "pack.files.insert-file", "pack.svg.insertIcon", "pack.shapes.bubble", "pack.mermaid.diagram"] },
+  { id: "arrange", title: "Arrange", ids: ["pack.align.left", "pack.align.centre", "pack.align.right", "pack.align.top", "pack.align.middle", "pack.align.bottom", "pack.spacing.space-evenly", "pack.layout.auto"] },
+  { id: "export", title: "Export", ids: ["exportDrawing", "pack.options.export-svg", "pack.options.export-svg-block", "exportScene", "copyMarkdown", "exportMermaid", "pack.print.print", "keepExport"] },
+  { id: "view", title: "View", ids: ["pack.modes.view-mode", "pack.modes.zen-mode", "pack.gestures.find", "pack.view.zoomMenu", "pack.layers.layers", "pack.browser.browse", "focusMode", "present"] },
+]);
+
+// The sections the panel draws: Pinned first (only when something is pinned), then the fixed ones. Each button is
+// { id, icon, glyph, transform, title, dim, pinned }; `icon` is null when no icon fits, and the view draws `glyph`.
+// `iconOf(id, group)` and `transformOf(id)` come from model/command-icons.js; `selection` is a command-rank summary.
+export function buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections = PANEL_SECTIONS }) {
+  const rows = new Map((commands ?? []).map((c) => [c.id, c]));
+  const pinned = pinRows(pins, commands);
+  const pinnedIds = new Set(pinned.map((r) => r.id));
+  const made = (row, isPinned) => {
+    const st = pinState(row, selection);
+    const icon = iconOf?.(row.id, row.group) ?? null;
+    return {
+      id: row.id,
+      icon,
+      glyph: icon ? "" : glyphOf(row),
+      transform: transformOf?.(row.id) ?? "",
+      title: pinTitle(row, st),
+      dim: st.dim,
+      pinned: isPinned,
+    };
+  };
+  const out = [];
+  if (pinned.length) out.push({ id: "pinned", title: "Pinned", buttons: pinned.map((r) => made(r, true)) });
+  for (const section of sections) {
+    const buttons = [];
+    for (const id of section.ids) {
+      const row = rows.get(id);
+      if (row && !pinnedIds.has(id)) buttons.push(made(row, false));
+    }
+    if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
+  }
+  return out;
+}

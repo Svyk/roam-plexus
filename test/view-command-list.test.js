@@ -731,3 +731,48 @@ test("timing: search over 600 prepared rows is under 3 ms, a keystroke re-render
   let i = 0;
   assert.ok(best(() => s.type(queries[i++ % queries.length])) < budget(8));
 });
+
+const slotOf = (row) => row.children[0].children[0];
+
+test("icons: every row starts with a 16 px icon slot; a mapped command, a command in a mapped group and a bare command", () => {
+  const s = setup();
+  s.open({ commands: [
+    { id: "pack.align.left", label: "Align left", run() {} },
+    { id: "other.one", label: "Other one", group: "Arrange", run() {} },
+    { id: "other.two", label: "Other two", run() {} },
+  ] });
+  const slots = s.rowNodes().map(slotOf);
+  assert.ok(slots.every((n) => n.className === "plexus-cmd-icon"));
+  assert.match(slots[0].innerHTML, /^<svg/);
+  assert.match(slots[1].innerHTML, /^<svg/);
+  assert.equal(slots[2].innerHTML, undefined);
+  assert.equal(s.rowNodes()[0].children[0].children[1].className, "plexus-cmd-label");
+  assert.equal(slots[0].style.transform, undefined);
+});
+
+test("icons: a turned icon carries its transform, and the icon does not change filtering, label text or keys", () => {
+  const s = setup();
+  s.open({ commands: [{ id: "pack.align.top", label: "Align top", run() {} }, { id: "pack.align.right", label: "Align right", run() {} }] });
+  assert.equal(slotOf(s.rowNodes()[0]).style.transform, "rotate(90deg)");
+  assert.equal(slotOf(s.rowNodes()[1]).style.transform, "scaleX(-1)");
+  s.type("right");
+  assert.deepEqual(s.labels(), ["Align right"]);
+  s.key("Enter");
+  s.runTimers();
+  assert.equal(s.closed.length, 1);
+});
+
+test("icons: 400 commands with icons open and re-render on a key within the same budgets as before", () => {
+  const groups = ["Arrange", "Text", "Links", "Style", "Present", "Cards"];
+  const cmds = Array.from({ length: 400 }, (_, i) => ({ id: i % 5 ? `c${i}` : "pack.align.left", label: `Command number ${i} for drawing`, group: groups[i % groups.length], keywords: ["alpha"], when: "any", run() {} }));
+  const s = setup();
+  const t0 = performance.now();
+  s.open({ commands: cmds, selection: SEL(1, { text: 1 }) });
+  assert.ok(s.rowNodes().length <= 60);
+  assert.ok(s.rowNodes().every((r) => /^<svg/.test(slotOf(r).innerHTML)));
+  assert.ok(performance.now() - t0 < budget(50));
+  const best = (fn) => { let b = Infinity; for (let i = 0; i < 5; i++) { const t = performance.now(); fn(); b = Math.min(b, performance.now() - t); } return b; };
+  const queries = ["c", "co", "com", "comm", "comma"];
+  let i = 0;
+  assert.ok(best(() => s.type(queries[i++ % queries.length])) < budget(8));
+});

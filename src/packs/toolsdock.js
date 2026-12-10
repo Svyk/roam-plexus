@@ -1,14 +1,17 @@
-// Tools dock: a small draggable island inside the open drawing with the pinned commands and a strip of pens (SCR-05,
-// CMD-132 to CMD-135). Pins come from the command list (Alt+Enter on a row). Pen clicks follow the upstream rules:
-// a click applies the pen and switches to freehand, a click on the active pen puts the style back, a second click
-// within 500 ms opens the pen's settings. The dock never takes focus. Position and the minimised flag stay on this
-// device in localStorage. It shares one selection subscription with the selection bar and does nothing while idle.
+// Tools panel: a small draggable island inside the open drawing with the pinned commands, sections of icon buttons
+// (Insert, Arrange, Export, View) and a strip of pens (SCR-05, CMD-132 to CMD-135). Pins come from the command list
+// (Alt+Enter on a row) or a right-click on a button. Pen clicks follow the upstream rules: a click applies the pen and
+// switches to freehand, a click on the active pen puts the style back, a second click within 500 ms opens the pen's
+// settings. The panel never takes focus. Position and the collapsed flag stay on this device in localStorage. The
+// toolbar's Tools button and the panel's close button choose shown or hidden for the rest of the session, whatever the
+// toolsDock setting says. It shares one selection subscription with the selection bar and does nothing while idle.
 import { selectionSummary } from "../model/command-rank.js";
 import { PIN_CAP, parsePins } from "../model/selection-bar-tools.js";
 import {
-  DOCK_STORAGE_KEY, PEN_STRIP, assignGlyphs, clampPosition, defaultPosition, dockModeOf, dockVisible, nextDockMode, parseStored, penClick,
-  penStrip, penSwatch, penTitle, pinRows, pinState, pinTitle, repin, serializeStored, unpin,
+  DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, clampPosition, defaultPosition, dockModeOf, nextDockMode, panelVisible, parseStored, penClick,
+  penStrip, penSwatch, penTitle, pinState, repin, serializeStored, unpin,
 } from "../model/tools-dock-tools.js";
+import { commandIcon, iconTransform } from "../model/command-icons.js";
 import { BUILTIN_PENS } from "../model/pen-tools.js";
 import { createToolsDock } from "../view/tools-dock.js";
 import { penControls } from "./pens.js";
@@ -17,12 +20,15 @@ import { refocusCanvas, selectionSignal } from "./selectionbar.js";
 export const id = "toolsdock";
 export const group = "Select and view";
 
+// One entry per pack env: what the toggle command needs from the running panel.
+const running = new WeakMap();
+
 export function setup(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {};
   const signal = selectionSignal(env);
-  const controls = penControls(env);
+  const pens = penControls(env);
 
   let view = null;
   let snap = null; // the last { editor, state, sig }
@@ -32,6 +38,7 @@ export function setup(env) {
   let loaded = false;
   let lastClick = null;
   let lastRender = "";
+  let override = null; // true or false once the Tools button or the close button chose; kept for the session
 
   const store = () => { try { return win?.localStorage ?? null; } catch { return null; } };
   const load = () => {
@@ -52,17 +59,17 @@ export function setup(env) {
   const now = () => { try { return win?.performance?.now?.() ?? Date.now(); } catch { return Date.now(); } };
   const editorNow = () => snap?.editor ?? null;
 
-  // The selection summary costs a pass over the scene, so it is read only when a pinned row cares about the selection.
-  // It is kept for as long as the selection signal gives the same snapshot (it emits a new one when the selection key
-  // changes) and is dropped after a pinned command has run, so a pointer move alone never walks the scene.
+  // The selection summary costs a pass over the scene, so it is read once for as long as the selection signal gives the
+  // same snapshot (it emits a new one when the selection key changes) and is dropped after a command has run. With
+  // nothing selected it does not walk the scene at all.
   let cached = null; // { snap, value }
-  const summary = (rows) => {
+  const summary = () => {
     const ed = editorNow();
-    if (!ed || !rows.some((r) => r.when && typeof r.when === "object")) return { open: !!ed, count: snap?.sig?.count ?? 0, byType: {}, lazy: true };
+    if (!ed) return { open: false, count: 0, byType: {} };
     if (cached && cached.snap === snap) return cached.value;
     const ids = new Set();
     for (const k in ed.app?.state?.selectedElementIds ?? {}) if (ed.app.state.selectedElementIds[k]) ids.add(k);
-    const value = selectionSummary(env.live(ed.app).filter((el) => ids.has(el.id)), ids);
+    const value = selectionSummary(ids.size ? env.live(ed.app).filter((el) => ids.has(el.id)) : [], ids);
     cached = { snap, value };
     return value;
   };
@@ -78,35 +85,40 @@ export function setup(env) {
 
   const writePins = (list) => Promise.resolve(env.setSetting?.("toolbarPins", JSON.stringify(list.slice(-PIN_CAP)))).then(() => evaluate());
 
-  const onPin = (pinId) => {
+  const onRun = (pinId) => {
     const row = env.commands?.().find((c) => c.id === pinId);
     if (!row) return;
-    const state = pinState(row, summary([row]));
+    const state = pinState(row, summary());
     if (state.dim) { env.toast(`${String(row.label).replace(/[….]+$/u, "")}: ${state.why}`); return; }
     runRow(row);
   };
-  const onUnpin = (pinId) => {
+  // A right-click on a button: unpin it when it is pinned, pin it (at the end) when it is not. Both can be undone.
+  const onPinToggle = (pinId) => {
     const pins = readPins();
-    const { next, index } = unpin(pins, pinId);
-    if (index === -1) return;
     const row = env.commands?.().find((c) => c.id === pinId);
     const label = String(row?.label ?? pinId).replace(/[….]+$/u, "");
-    writePins(next).then(() => env.toast(`Unpinned ${label}`, { action: { label: "Undo", run: () => writePins(repin(readPins(), pinId, index)) } }));
+    const { next, index } = unpin(pins, pinId);
+    if (index !== -1) {
+      writePins(next).then(() => env.toast(`Unpinned ${label}`, { action: { label: "Undo", run: () => writePins(repin(readPins(), pinId, index)) } }));
+      return;
+    }
+    if (!row) return;
+    writePins([...pins, pinId]).then(() => env.toast(`Pinned ${label}`, { action: { label: "Undo", run: () => writePins(readPins().filter((x) => x !== pinId)) } }));
   };
 
   const onPen = (penId) => {
     const ed = editorNow();
     if (!ed) return;
-    const { action, last } = penClick({ penId, activeId: controls.active(ed), last: lastClick, now: now() });
+    const { action, last } = penClick({ penId, activeId: pens.active(ed), last: lastClick, now: now() });
     lastClick = last;
-    if (action === "settings") { afterRun(ed, Promise.resolve(controls.settings(ed, penId)).catch((error) => console.warn("[plexus] pen settings failed", error))); return; }
-    if (action === "restore") { if (controls.restore(ed)) view?.setPressed(null); refocus(ed); return; }
-    if (controls.apply(ed, penId)) view?.setPressed(penId);
+    if (action === "settings") { afterRun(ed, Promise.resolve(pens.settings(ed, penId)).catch((error) => console.warn("[plexus] pen settings failed", error))); return; }
+    if (action === "restore") { if (pens.restore(ed)) view?.setPressed(null); refocus(ed); return; }
+    if (pens.apply(ed, penId)) view?.setPressed(penId);
     refocus(ed);
   };
   const onMorePens = () => {
     const ed = editorNow();
-    if (ed) afterRun(ed, Promise.resolve(controls.openPicker(ed, controls.active(ed))).catch((error) => console.warn("[plexus] pen list failed", error)));
+    if (ed) afterRun(ed, Promise.resolve(pens.openPicker(ed, pens.active(ed))).catch((error) => console.warn("[plexus] pen list failed", error)));
   };
 
   const place = (pos, persist) => {
@@ -118,6 +130,7 @@ export function setup(env) {
   };
   const onMove = (pos, final) => { userPlaced = true; place(pos, final); };
   const onMinimise = () => { minimised = !minimised; save(); lastRender = ""; evaluate(); };
+  const onClose = () => { override = false; evaluate(); };
 
   // The element the Plexus side panel narrows; its size changes when the panel opens or closes.
   let box = null;
@@ -150,30 +163,26 @@ export function setup(env) {
   };
   const ensure = () => {
     if (view) return;
-    view = createToolsDock({ doc, win, onPin, onUnpin, onPen, onMorePens, onMove, onMinimise });
+    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose });
     view.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view.root);
   };
 
+  const shownNow = () => {
+    const pinCount = readPins().length;
+    return panelVisible({ mode: dockModeOf(env.settings?.()?.toolsDock), pinCount, state: snap?.editor?.app?.state ?? null, override });
+  };
   function evaluate() {
     if (!snap?.editor) { remove(); return; }
     load();
     const pins = readPins();
-    const mode = dockModeOf(env.settings?.()?.toolsDock);
-    if (!dockVisible(mode, pins.length, snap.editor.app?.state)) { remove(); return; }
-    const commands = env.commands?.() ?? [];
-    const rows = pinRows(pins, commands);
-    const sel = summary(rows);
-    const glyphs = assignGlyphs(rows);
-    const active = controls.active(snap.editor);
+    if (!shownNow()) { remove(); return; }
+    const sections = buildPanelSections({ pins, commands: env.commands?.() ?? [], selection: summary(), iconOf: commandIcon, transformOf: iconTransform });
+    const active = pens.active(snap.editor);
     const model = {
       minimised,
-      count: rows.length,
-      pins: rows.map((row, i) => {
-        const st = sel.lazy ? { dim: false, why: "" } : pinState(row, sel);
-        return { id: row.id, glyph: glyphs[i], title: pinTitle(row, st), dim: st.dim };
-      }),
-      pens: penStrip(controls.pens(), BUILTIN_PENS.map((p) => p.id), PEN_STRIP).map((pen) => ({ id: pen.id, title: penTitle(pen), swatch: penSwatch(pen), pressed: pen.id === active })),
+      sections,
+      pens: penStrip(pens.pens(), BUILTIN_PENS.map((p) => p.id), PEN_STRIP).map((pen) => ({ id: pen.id, title: penTitle(pen), swatch: penSwatch(pen), pressed: pen.id === active })),
       morePens: true,
     };
     const text = JSON.stringify(model);
@@ -204,6 +213,15 @@ export function setup(env) {
     return best;
   };
 
+  // What the toggle command calls: flips shown and hidden for the session and says whether the panel now shows.
+  running.set(env, {
+    toggle() {
+      override = !shownNow();
+      evaluate();
+      return { wanted: override, shown: !!view };
+    },
+  });
+
   const offState = signal.onState((next) => {
     if (next.closed) { snap = null; lastClick = null; remove(); return; }
     snap = next;
@@ -217,6 +235,7 @@ export function setup(env) {
   const offResize = env.listen?.(win, "resize", reflow);
 
   return () => {
+    running.delete(env);
     try { offState(); } catch { /* gone */ }
     try { offSetting?.(); } catch { /* gone */ }
     try { offResize?.(); } catch { /* gone */ }
@@ -229,17 +248,23 @@ export function commands(env) {
   return [
     {
       id: "toggle",
-      label: "Tools dock",
-      keywords: ["pinned", "pins", "pens", "island", "toolbar", "hide", "show"],
+      label: "Tools panel",
+      keywords: ["pinned", "pins", "pens", "island", "toolbar", "hide", "show", "dock", "tools"],
       when: "any",
-      hint: "Shows or hides the island of pinned commands and pens",
+      hint: "Shows or hides the panel of tools, pinned commands and pens",
       run: async () => {
+        const panel = env && typeof env === "object" ? running.get(env) : null;
+        if (panel) {
+          const { wanted, shown } = panel.toggle();
+          if (wanted !== shown) env.toast(wanted ? "Tools panel on" : "Tools panel off");
+          return undefined;
+        }
         const settings = env.settings?.() ?? {};
         const pins = parsePins(settings.toolbarPins);
         const next = nextDockMode(dockModeOf(settings.toolsDock), pins.length);
         const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDock", next) : false;
         if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
-        env.toast(next === "always" ? "Tools dock on" : "Tools dock off");
+        env.toast(next === "always" ? "Tools panel on" : "Tools panel off");
         return undefined;
       },
     },

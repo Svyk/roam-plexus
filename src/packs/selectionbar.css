@@ -24,6 +24,10 @@
 }
 
 .plexus-portal.plexus-sbar .plexus-sbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   height: 28px;
   min-width: 28px;
   padding: 0 8px;
@@ -40,9 +44,27 @@
   background: rgba(138, 155, 168, 0.2);
 }
 
+.plexus-portal.plexus-sbar .plexus-sbar-button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: -2px;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-sbar .plexus-sbar-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
 .plexus-portal.plexus-sbar .plexus-sbar-more {
   padding: 0 6px;
-  font-size: 14px;
 }
 
 :root.bp3-dark .plexus-portal.plexus-sbar {

@@ -39,7 +39,7 @@ test("the bar appears only after the 150 ms settle, with a toolbar role, no focu
   assert.equal(bar.attrs.role, "toolbar");
   assert.equal(bar.attrs["aria-label"], "Selection actions");
   assert.equal(bar.style.zIndex, "100002");
-  assert.deepEqual(bar.children.map((b) => b.textContent), ["Link page", "⋯"]);
+  assert.deepEqual(bar.children.map((b) => b.textContent), ["Link page", ""]);
   for (const b of bar.children) assert.equal(b.attrs.tabindex, "-1");
   assert.equal(bar.children[1].attrs.title, "More commands for this selection");
   assert.equal(pointer(bar, "mousedown").defaultPrevented, true);
@@ -58,7 +58,7 @@ test("provider actions come first, then pinned commands that fit, then defaults,
   const { w } = world({ commands: cmds, settings: { toolbarPins: JSON.stringify(["pin.img", "pin.one"]) } });
   w.env.selectionActions.add(() => [{ id: "prov.1", label: "Provided", title: "From a provider", run: () => {} }, { id: "prov.2", label: "Second", run: () => {} }]);
   const bar = showBar(w);
-  assert.deepEqual(bar.children.map((b) => b.textContent), ["Provided", "Second", "Pinned one", "Next step", "Change shape", "⋯"]);
+  assert.deepEqual(bar.children.map((b) => b.textContent), ["Provided", "Second", "Pinned one", "Next step", "Change shape", ""]);
   assert.equal(bar.children[0].attrs.title, "From a provider");
 });
 

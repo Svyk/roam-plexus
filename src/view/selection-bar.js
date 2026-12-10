@@ -2,6 +2,8 @@
 // mousedown is prevented on the bar (the focus change is its default action) and the buttons have tabindex -1, so a
 // click leaves the selection and the canvas focus alone. pointerdown is left alone. The caller owns the timing (when to show, where to place); this file builds, places and removes.
 import { FADE_MS } from "../model/selection-bar-tools.js";
+import { barButtonShape, commandIcon, iconTransform } from "../model/command-icons.js";
+import { iconMarkup } from "./icon-node.js";
 
 const EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer", ".Island.App-menu__left", ".layer-ui__wrapper__top-right"];
 const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-minimap", ".plexus-crumbs"];
@@ -41,11 +43,31 @@ export function createSelectionBar({ doc, actions = [], onRun, onMore, win, zInd
     stopFade();
     fadeTimer = set.call(win ?? globalThis, () => { fadeTimer = null; root.classList?.add("plexus-faded"); }, FADE_MS);
   };
-  const button = (label, title, handler, extra = "") => {
+  // An icon span for a trusted icon name, or null when there is no such icon.
+  const iconNode = (name, id) => {
+    const html = iconMarkup(name);
+    if (!html) return null;
+    const span = doc.createElement("span");
+    span.className = "plexus-sbar-icon";
+    span.innerHTML = html;
+    span.setAttribute?.("aria-hidden", "true");
+    const transform = iconTransform(id);
+    if (transform) span.style.transform = transform;
+    return span;
+  };
+  const button = (label, title, handler, extra = "", icon = null, id = "", iconOnly = false) => {
     const b = doc.createElement("button");
     b.className = `plexus-sbar-button${extra}`;
     b.type = "button";
-    b.textContent = label;
+    const known = icon && iconMarkup(icon) ? icon : null;
+    const shape = known && iconOnly ? "icon" : barButtonShape(label, known);
+    // The label is the button's own text, so a flex gap spaces it from the icon and textContent stays the label.
+    if (shape !== "icon") b.textContent = label;
+    if (shape !== "text") {
+      const mark = iconNode(known, id);
+      if (typeof b.prepend === "function") b.prepend(mark); else b.append(mark);
+      if (shape === "icon") b.setAttribute?.("aria-label", label);
+    }
     b.setAttribute?.("tabindex", "-1");
     b.setAttribute?.("title", title);
     b.addEventListener("click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handler(); });
@@ -54,8 +76,8 @@ export function createSelectionBar({ doc, actions = [], onRun, onMore, win, zInd
 
   const fill = (list) => {
     for (const child of [...root.children]) { try { child.remove?.(); } catch { /* gone */ } }
-    for (const a of list) root.append(button(a.label, a.title, () => onRun?.(a)));
-    root.append(button("⋯", "More commands for this selection", () => onMore?.(), " plexus-sbar-more"));
+    for (const a of list) root.append(button(a.label, a.title, () => onRun?.(a), "", commandIcon(a.id), a.id));
+    root.append(button("More", "More commands for this selection", () => onMore?.(), " plexus-sbar-more", "ellipsis", "", true));
   };
   fill(actions);
 

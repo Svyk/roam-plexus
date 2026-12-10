@@ -1,14 +1,14 @@
-// The tools dock DOM: a small island with a grip, one button per pinned command, and a strip of pens.
-// It never takes focus from the canvas (mousedown is prevented on the whole island, buttons have tabindex -1; pointerdown
-// is left alone because the grip drag needs it). The grip drags it with
-// pointer capture and a double-click on the grip minimises it. The caller owns what to show and where.
+// The tools panel DOM: a small island with a grip row (drag, collapse, close), sections of icon buttons and a strip of
+// pens. It never takes focus from the canvas (mousedown is prevented on the whole island, buttons have tabindex -1;
+// pointerdown is left alone because the grip drag needs it). The grip drags it with pointer capture and a double-click
+// on the grip collapses it. The caller owns what to show and where.
+import { iconMarkup } from "./icon-node.js";
 
-export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onPen, onMorePens, onMove, onMinimise } = {}) {
+export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose } = {}) {
   const root = doc.createElement("div");
   root.className = "plexus-portal plexus-dock-island";
   root.setAttribute?.("role", "toolbar");
-  root.setAttribute?.("aria-label", "Pinned tools");
-  root.setAttribute?.("aria-orientation", "vertical");
+  root.setAttribute?.("aria-label", "Tools");
   root.style.zIndex = String(zIndex);
   root.addEventListener("mousedown", (e) => e.preventDefault?.());
 
@@ -26,19 +26,36 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
     if (text != null) n.textContent = String(text);
     return n;
   };
-  const button = (className, label, title, handlers = {}) => {
-    const b = mk("button", `plexus-dock-button ${className}`, label);
+  const icon = (name, className = "plexus-dock-icon") => {
+    const span = mk("span", className);
+    span.innerHTML = iconMarkup(name);
+    span.setAttribute?.("aria-hidden", "true");
+    return span;
+  };
+  const button = (className, title, handlers = {}, keep = false) => {
+    const bind = keep ? on : onButton;
+    const b = mk("button", `plexus-dock-button ${className}`);
     b.type = "button";
     b.setAttribute?.("tabindex", "-1");
     b.setAttribute?.("title", title);
-    if (handlers.click) onButton(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
-    if (handlers.contextmenu) onButton(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
+    b.setAttribute?.("aria-label", title);
+    if (handlers.click) bind(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
+    if (handlers.contextmenu) bind(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
     return b;
   };
 
-  // The grip: drag to move, double-click to minimise.
-  const grip = mk("div", "plexus-dock-grip", "⋮⋮");
-  grip.setAttribute?.("title", "Drag to move. Double-click to shrink or grow.");
+  // The head row: the grip (drag to move, double-click to collapse), a collapse button and a close button. The head
+  // and the grip stay for the life of the panel; render() only swaps what follows them.
+  const head = mk("div", "plexus-dock-head");
+  const grip = mk("div", "plexus-dock-grip");
+  grip.append(icon("grip-horizontal"));
+  grip.setAttribute?.("title", "Drag to move. Double-click to collapse or expand.");
+  const fold = button("plexus-dock-fold", "Collapse or expand", { click: () => onMinimise?.() }, true);
+  const shut = button("plexus-dock-close", "Hide the tools panel", { click: () => onClose?.() }, true);
+  fold.append(icon("chevrons-up-down"));
+  shut.append(icon("x"));
+  head.append(grip, fold, shut);
+
   let drag = null;
   on(grip, "pointerdown", (e) => {
     if (e.button !== undefined && e.button !== 0) return;
@@ -60,42 +77,72 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
   on(grip, "pointercancel", endDrag);
   on(grip, "dblclick", (e) => { e.preventDefault?.(); onMinimise?.(); });
 
+  const section = (s, heading) => {
+    const box = mk("div", "plexus-dock-section");
+    box.setAttribute?.("data-section", s.id);
+    if (heading) box.append(mk("div", "plexus-dock-heading", s.title));
+    const grid = mk("div", "plexus-dock-grid");
+    for (const p of s.buttons) {
+      const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.title, {
+        click: (e) => (e.altKey && p.pinned ? onPinToggle?.(p.id) : onRun?.(p.id)),
+        contextmenu: () => onPinToggle?.(p.id),
+      });
+      b.setAttribute?.("data-pin", p.id);
+      if (p.dim) b.setAttribute?.("aria-disabled", "true");
+      if (p.icon) {
+        const mark = icon(p.icon);
+        if (p.transform) mark.style.transform = p.transform;
+        b.append(mark);
+      } else b.append(mk("span", "plexus-dock-glyph", p.glyph));
+      grid.append(b);
+    }
+    box.append(grid);
+    return box;
+  };
+
   let dead = false;
   return {
     root,
-    // view: { minimised, count, pins: [{ id, glyph, title, dim }], pens: [{ id, title, swatch, pressed }], morePens }
+    // view: { minimised, count, sections: [{ id, title, buttons }], pens: [{ id, title, swatch, pressed }], morePens }
     render(view) {
       if (dead) return;
       dropButtonListeners();
       for (const child of [...root.children]) { try { child.remove?.(); } catch { /* gone */ } }
       root.classList?.toggle?.("plexus-dock-min", !!view.minimised);
-      root.append(grip);
+      fold.setAttribute?.("aria-expanded", view.minimised ? "false" : "true");
+      root.append(head);
       if (view.minimised) {
-        root.append(mk("div", "plexus-dock-count", String(view.count ?? 0)));
+        const pinned = view.sections.find((s) => s.id === "pinned");
+        if (pinned) root.append(section(pinned, false));
         return;
       }
-      for (const p of view.pins) {
-        const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.glyph, p.title, {
-          click: (e) => (e.altKey ? onUnpin?.(p.id) : onPin?.(p.id)),
-          contextmenu: () => onUnpin?.(p.id),
-        });
-        b.setAttribute?.("data-pin", p.id);
-        if (p.dim) b.setAttribute?.("aria-disabled", "true");
-        root.append(b);
+      for (const s of view.sections) root.append(section(s, true));
+      if (view.pens.length) {
+        const box = mk("div", "plexus-dock-section plexus-dock-pens");
+        box.setAttribute?.("data-section", "pens");
+        box.append(mk("div", "plexus-dock-heading", "Pens"));
+        const grid = mk("div", "plexus-dock-grid");
+        for (const pen of view.pens) {
+          const b = button("plexus-dock-pen", pen.title, { click: () => onPen?.(pen.id) });
+          b.setAttribute?.("aria-pressed", pen.pressed ? "true" : "false");
+          b.setAttribute?.("data-pen", pen.id);
+          const dot = mk("span", "plexus-dock-swatch");
+          const size = pen.swatch.thickness + 6;
+          dot.style.height = `${size}px`;
+          dot.style.width = `${size}px`;
+          dot.style.background = pen.swatch.color;
+          dot.style.opacity = String(pen.swatch.opacity);
+          b.append(dot);
+          grid.append(b);
+        }
+        if (view.morePens) {
+          const more = button("plexus-dock-more", "More pens", { click: () => onMorePens?.() });
+          more.append(icon("ellipsis"));
+          grid.append(more);
+        }
+        box.append(grid);
+        root.append(box);
       }
-      if (view.pins.length && view.pens.length) root.append(mk("div", "plexus-dock-divider"));
-      for (const pen of view.pens) {
-        const b = button("plexus-dock-pen", "", pen.title, { click: () => onPen?.(pen.id) });
-        b.setAttribute?.("aria-pressed", pen.pressed ? "true" : "false");
-        b.setAttribute?.("data-pen", pen.id);
-        const dot = mk("span", "plexus-dock-swatch");
-        dot.style.height = `${pen.swatch.thickness}px`;
-        dot.style.background = pen.swatch.color;
-        dot.style.opacity = String(pen.swatch.opacity);
-        b.append(dot);
-        root.append(b);
-      }
-      if (view.morePens) root.append(button("plexus-dock-more", "⋯", "More pens", { click: () => onMorePens?.() }));
     },
     place(pos) {
       if (dead) return;
@@ -104,10 +151,12 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
     },
     size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
     setPressed(penId) {
-      for (const b of root.children) {
-        const id = b.getAttribute?.("data-pen");
-        if (id) b.setAttribute?.("aria-pressed", id === penId ? "true" : "false");
-      }
+      const walk = (node) => {
+        const id = node.getAttribute?.("data-pen");
+        if (id) node.setAttribute?.("aria-pressed", id === penId ? "true" : "false");
+        for (const child of Array.from(node.children ?? [])) walk(child);
+      };
+      walk(root);
     },
     contains: (node) => { try { return !!node && (node === root || !!root.contains?.(node)); } catch { return false; } },
     remove() {

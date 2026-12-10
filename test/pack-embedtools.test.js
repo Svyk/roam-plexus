@@ -283,7 +283,7 @@ test("the selection bar shows the same four embed buttons as before, plus More",
   w.open();
   w.runTimers();
   const [node] = w.bars();
-  assert.deepEqual(node.children.map((c) => c.textContent), ["Fit", "100%", "Details", "Open", "\u22EF"]);
+  assert.deepEqual(node.children.map((c) => c.textContent), ["Fit", "100%", "Details", "Open", ""]);
   assert.equal(node.style.transform, "translate(-50%, -100%)");
   offBar();
   offEmbed();

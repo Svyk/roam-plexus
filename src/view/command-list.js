@@ -2,6 +2,7 @@ import {
   applies, formatHotkey, hitRanges, noSelection, prepare, queryTokens, search, sections as buildSections, whyNot,
 } from "../model/command-rank.js";
 import { DEFAULT_ACTIONS, kindOf } from "../model/selection-bar-tools.js";
+import { fillCommandIcon } from "./icon-node.js";
 
 const MIN_Z = 100003;
 const WINDOW = 60;
@@ -216,10 +217,14 @@ export function openCommandList({
     node.className = `dont-unfocus-block plexus-cmd-row${en.a === "no" ? " plexus-cmd-dim" : ""}`;
     const inner = doc.createElement("div");
     inner.className = "rm-autocomplete-result";
+    // A fixed 16 px slot, empty when the command has no icon, so labels line up.
+    const mark = doc.createElement("span");
+    mark.className = "plexus-cmd-icon";
+    fillCommandIcon(mark, cmd.id, cmd.group);
     const label = doc.createElement("span");
     label.className = "plexus-cmd-label";
     fillLabel(label, String(cmd.label ?? ""));
-    inner.append(label);
+    inner.append(mark, label);
     const meta = metaOf(en, filteringNow);
     if (meta) {
       const m = doc.createElement("span");
