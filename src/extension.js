@@ -819,6 +819,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         onReveal: (uid) => actions.revealRegion?.(uid),
         setRefOverride: (blockUid, refUid, patch) => setRefOverride(extensionAPI, blockUid, refUid, patch),
         renderSharp: (uid, opts) => actions.renderSharp(uid, opts),
+        toaster,
       });
       lifecycle.add(() => regionref.releaseAll());
       refreshAll = () => regionref.refreshAll();

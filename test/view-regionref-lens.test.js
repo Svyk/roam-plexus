@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createRegionRefRenderer } from "../src/view/regionref.js";
-import { serializeRegion } from "../src/model/region.js";
+import { parseRegion, serializeRegion } from "../src/model/region.js";
 import { baseElement } from "../src/model/embeds.js";
 import { VIEW_EXPORT_PADDING, exportBounds } from "../src/model/scene.js";
 import { makeDom } from "./viewer-dom.js";
@@ -28,6 +28,11 @@ function setup({ extraBlocks = 0, overrides = {} } = {}) {
   const peeks = [];
   const pages = [];
   const side = [];
+  const creates = [];
+  const updates = [];
+  const deletes = [];
+  const toasts = [];
+  let made = 0;
   let renders = 0;
   let hash = "abcd1234";
   const store = new Map();
@@ -57,32 +62,59 @@ function setup({ extraBlocks = 0, overrides = {} } = {}) {
     blocks.push({ blockUid, btn, parent });
   }
   let stored = { ...overrides };
+  const kids = [regionUid, otherUid];
   const host = {
     blockUidFromNode: (n) => nodes.get(n) ?? null,
-    pullBlock: (uid) => ({ uid, string: strings.get(uid) ?? "", children: [] }),
+    pullBlock: (uid) => ({ uid, string: uid === "cont00001" ? "{{[[plexus-regions]]}}" : strings.get(uid) ?? "", children: uid === "cont00001" ? kids.map((k) => ({ uid: k, string: strings.get(k) })) : [] }),
     drawing: () => ({ uid: "drw000001", elements, hash, appState: {} }),
     labelSource: () => ({ string: "", pageTitle: "Page" }),
     regionsOf: () => [regionUid, otherUid].map((uid) => ({ uid, string: strings.get(uid), region: { ...(uid === regionUid ? { kind: "area" } : { kind: "area" }), supported: true, drawingUid: "drw000001", caption: uid === otherUid ? "Legend" : "Cap", ids: ["rect-a"], pad: 10 } })),
   };
   const api = {
     graph: { name: "g" },
-    data: { pull: (_p, eid) => (eid[0] === ":node/title" ? { ":block/uid": "pg0000001" } : null) },
+    util: { generateUID: () => `new00000${++made}` },
+    data: {
+      pull: (pattern, eid) => {
+        if (eid[0] === ":node/title") return { ":block/uid": "pg0000001" };
+        if (pattern.includes(":block/_children") && kids.includes(eid[1])) return { ":block/uid": eid[1], ":block/_children": [{ ":block/uid": "cont00001", ":block/string": "{{[[plexus-regions]]}}" }] };
+        return null;
+      },
+      q: (_query, uid) => [...strings].filter(([, text]) => text.includes(`((${uid}))`)).map(([u]) => [u]),
+      block: {
+        create: async ({ location, block }) => {
+          creates.push({ location, block });
+          strings.set(block.uid, block.string);
+          const at = Number.isInteger(location.order) ? location.order : kids.length;
+          kids.splice(at, 0, block.uid);
+        },
+        update: async ({ block }) => { updates.push(block); strings.set(block.uid, block.string); },
+        delete: async ({ block }) => {
+          deletes.push(block.uid);
+          strings.delete(block.uid);
+          const at = kids.indexOf(block.uid);
+          if (at >= 0) kids.splice(at, 1);
+        },
+      },
+    },
     ui: { mainWindow: { openPage: (x) => pages.push(x), openBlock: (x) => pages.push(x) }, rightSidebar: { addWindow: (x) => side.push(x) } },
   };
   const setRefOverride = async (b, r, patch) => {
     writes.push([b, r, patch]);
     const next = { ...(stored[`${b}|${r}`] ?? {}) };
     for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v; }
-    stored = { ...stored, [`${b}|${r}`]: next };
+    const { [`${b}|${r}`]: _gone, ...rest } = stored;
+    stored = Object.keys(next).length ? { ...rest, [`${b}|${r}`]: next } : rest;
   };
   const r = createRegionRefRenderer({
     host, cache, cold, doc, api,
     getSettings: () => ({ figureHeight: 360, openInSidebar: false, refOverrides: stored }),
     onOpen: () => {}, setRefOverride, hoverDelayMs: 0,
     canvasToBlob: async () => ({ size: 1 }),
+    toaster: { show: (message, opts) => toasts.push([message, opts]) },
   });
   return {
-    dom, r, blocks, writes, peeks, pages, side,
+    dom, r, blocks, writes, peeks, pages, side, creates, updates, deletes, toasts, strings, kids,
+    stored: () => stored,
     renders: () => renders,
     setHash: (h) => { hash = h; },
     rootOf: (i = 0) => blocks[i].parent.children[1],
@@ -153,21 +185,114 @@ test("Alt+scroll opens the lens and is kept from Roam; a plain scroll is left al
   assert.equal(press.defaultPrevented, false);
 });
 
-test("Keep on the lens writes the padding once, as the embed's view padding", async () => {
+const keepIt = async (t, steps = 1) => {
+  t.r.claim(t.blocks[0].btn);
+  await openLens(t.dom, t.rootOf());
+  for (let i = 0; i < steps; i += 1) wheel(t.dom, t.rootOf());
+  t.dom.fire(bySel(t.rootOf(), "plexus-lens-keep"), "click");
+  await wait();
+};
+
+test("Keep on the lens makes a region next to the shown one and points the embed block at it", async () => {
   const t = setup();
+  await keepIt(t);
+  assert.equal(t.creates.length, 1);
+  const made = t.creates[0];
+  assert.equal(made.location["parent-uid"], "cont00001");
+  assert.equal(made.location.order, 1);
+  assert.deepEqual(t.kids, [regionUid, made.block.uid, otherUid]);
+  const kept = parseRegion(made.block.string);
+  assert.equal(kept.kind, "area");
+  assert.deepEqual(kept.ids, ["rect-a"]);
+  assert.ok(kept.pad > 10);
+  assert.equal(kept.caption, `Cap (padding ${kept.pad})`);
+  assert.deepEqual(t.updates, [{ uid: "blk000001", string: `see ((${made.block.uid}))` }]);
+  assert.equal(t.toasts.length, 1);
+  assert.equal(t.toasts[0][0], `Kept as region Cap (padding ${kept.pad})`);
+  assert.equal(t.toasts[0][1].action.label, "Undo");
+  assert.equal(t.rootOf().classes.has("plexus-lens-on"), false);
+});
+
+test("Keep carries the embed's display choices to the new reference and drops show and vpad", async () => {
+  const t = setup({ overrides: { [`blk000001|${regionUid}`]: { size: "l", align: "center", show: "whole", vpad: 30 } } });
+  await keepIt(t);
+  const uid = t.creates[0].block.uid;
+  assert.deepEqual(t.stored()[`blk000001|${uid}`], { size: "l", align: "center" });
+  assert.equal(t.stored()[`blk000001|${regionUid}`], undefined);
+});
+
+test("keeping the same padding twice reuses the region block", async () => {
+  const t = setup({ extraBlocks: 1 });
+  await keepIt(t);
+  t.strings.set("blk000002", `see ((${regionUid}))`);
+  t.r.claim(t.blocks[1].btn);
+  await openLens(t.dom, t.rootOf(1));
+  wheel(t.dom, t.rootOf(1));
+  t.dom.fire(bySel(t.rootOf(1), "plexus-lens-keep"), "click");
+  await wait();
+  assert.equal(t.creates.length, 1);
+  assert.deepEqual(t.updates.map((u) => u.string), [`see ((${t.creates[0].block.uid}))`, `see ((${t.creates[0].block.uid}))`]);
+});
+
+test("Keep when the block no longer holds the region ref changes nothing and says so", async () => {
+  const t = setup();
+  t.strings.set("blk000001", "something else");
+  await keepIt(t);
+  assert.equal(t.creates.length, 0);
+  assert.equal(t.updates.length, 0);
+  assert.equal(t.toasts[0][0], "This block no longer shows that region");
+});
+
+test("a failed rewrite removes the region Keep just made", async () => {
+  const t = setup();
+  const original = t.strings.get("blk000001");
   t.r.claim(t.blocks[0].btn);
   await openLens(t.dom, t.rootOf());
   wheel(t.dom, t.rootOf());
+  const calls = t.updates;
+  t.updates.push = () => { throw new Error("offline"); };
   t.dom.fire(bySel(t.rootOf(), "plexus-lens-keep"), "click");
   await wait();
+  assert.equal(calls.length, 0);
+  assert.equal(t.deletes.length, 1);
+  assert.equal(t.strings.get("blk000001"), original);
+  assert.equal(t.toasts[0][1].kind, "error");
+});
+
+test("Undo puts the block string and display choices back and deletes the region it made", async () => {
+  const t = setup({ overrides: { [`blk000001|${regionUid}`]: { size: "l", vpad: 30 } } });
+  await keepIt(t);
+  const uid = t.creates[0].block.uid;
+  t.toasts[0][1].action.run();
+  await wait();
+  assert.equal(t.strings.get("blk000001"), `see ((${regionUid}))`);
+  assert.deepEqual(t.deletes, [uid]);
+  assert.deepEqual(t.stored()[`blk000001|${regionUid}`], { size: "l", vpad: 30 });
+  assert.equal(t.stored()[`blk000001|${uid}`], undefined);
+});
+
+test("Undo keeps a region another block references", async () => {
+  const t = setup();
+  await keepIt(t);
+  const uid = t.creates[0].block.uid;
+  t.strings.set("other0001", `also ((${uid}))`);
+  t.toasts[0][1].action.run();
+  await wait();
+  assert.equal(t.strings.get("blk000001"), `see ((${regionUid}))`);
+  assert.deepEqual(t.deletes, []);
+});
+
+test("sliding the lens all the way out keeps the whole drawing as a display choice, not a region", async () => {
+  const t = setup();
+  t.r.claim(t.blocks[0].btn);
+  await openLens(t.dom, t.rootOf());
+  for (let i = 0; i < 12; i += 1) wheel(t.dom, t.rootOf());
+  t.dom.fire(bySel(t.rootOf(), "plexus-lens-keep"), "click");
+  await wait();
+  assert.equal(t.creates.length, 0);
+  assert.equal(t.updates.length, 0);
   assert.equal(t.writes.length, 1);
-  const [b, ref, patch] = t.writes[0];
-  assert.equal(b, "blk000001");
-  assert.equal(ref, regionUid);
-  assert.ok(Number.isInteger(patch.vpad) && patch.vpad > 10);
-  assert.equal(patch.show, null);
-  assert.equal(t.rootOf().classes.has("plexus-lens-on"), false);
-  assert.ok(t.peeks.some((k) => k.includes(`|view:region::${patch.vpad}`)));
+  assert.equal(t.writes[0][2].show, "whole");
 });
 
 test("the Show picker changes the view for the session, and Keep writes it the way the options form does", async () => {

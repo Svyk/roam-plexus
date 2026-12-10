@@ -1,4 +1,4 @@
-import { parseRegion, geometryKey, RESERVED_KINDS } from "../model/region.js";
+import { parseRegion, geometryKey, isContainerString, RESERVED_KINDS } from "../model/region.js";
 import { coverBoxes, occluderIds } from "../model/slides.js";
 import { exportBounds, naturalToScene, regionSceneBBox, sceneToNatural, viewPngCropRect } from "../model/scene.js";
 import { clipPolyToUnit, imageCropRect, parseImageRefs, polyBBox, polyToLocal } from "../model/image.js";
@@ -20,6 +20,7 @@ import { navigateToTarget } from "../host/links.js";
 import { createEmbedBar, BAR_DELAY_MS } from "./embed-bar.js";
 import { createLens } from "./embed-lens.js";
 import { LENS_STEP, PAD_KINDS, keepPadding, lensGeometry, linkMarks, viewChoices } from "../model/embed-lens.js";
+import { carryPatch, findByHead, fullPatch, keptRegion, swapRef } from "../model/keep-region.js";
 
 const CLAIMED = "data-plexus-claimed";
 const ALIAS_CLAIMED = "data-plexus-alias";
@@ -195,7 +196,8 @@ const COPY_CAP = 50;
 // when done); the quick look swaps it in once it arrives.
 // hoverDelayMs: how long the pointer rests on an embed before its hover bar shows. canvasToBlob turns the cached
 // full-drawing render into the picture the lens moves. copyText(text) copies a ref (the clipboard by default).
-export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, renderSharp = null, openForm = openFormPrompt, hoverDelayMs = BAR_DELAY_MS, canvasToBlob = cropCanvasToBlob, copyText = null }) {
+// toaster.show(message, { action }) tells the user what Keep wrote and offers Undo.
+export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onReveal, doc, api = globalThis.roamAlphaAPI, loadBitmap = loadImageBitmap, setRefOverride = null, renderSharp = null, openForm = openFormPrompt, hoverDelayMs = BAR_DELAY_MS, canvasToBlob = cropCanvasToBlob, copyText = null, toaster = null }) {
   const roots = new Map();
   // Session-only view picks and lens positions, by overrideKey(block, ref). Cleared on unload.
   const picks = new Map();
@@ -568,7 +570,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     const canKeep = !!info.blockUid && !ctx.refPick;
     const handle = createLens({
       doc, root, image: whole, geometry, boxW, boxH, marks, t, center, invert, canKeep,
-      keepTitle: padKind ? "Keep this padding on this embed" : "Keep the whole drawing on this embed (slide all the way out)",
+      keepTitle: padKind ? "Keep this view as a region on this embed" : "Keep the whole drawing on this embed (slide all the way out)",
       onSettle: (st) => { lensStates.set(ctx.key, st); },
       onKeep: (st) => { void keepLens(root, info, geometry, st); },
       onLink: (mark, opts) => followMark(root, mark, opts),
@@ -585,15 +587,125 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     return true;
   }
 
+  const toast = (message, opts) => { try { toaster?.show?.(message, opts); } catch { /* the toast is a courtesy */ } };
+
+  // Where the shown region's block sits: its region container, the siblings, and its place among them. Null when the
+  // block is not under a {{[[plexus-regions]]}} container.
+  function regionSlot(regionUid) {
+    let raw = null;
+    try { raw = api.data.pull("[:block/uid {:block/_children [:block/uid :block/string]}]", [":block/uid", regionUid]); } catch { raw = null; }
+    const parents = raw?.[":block/_children"];
+    const parent = Array.isArray(parents) ? parents[0] : parents;
+    const containerUid = parent?.[":block/uid"];
+    if (!containerUid || !isContainerString(parent[":block/string"])) return null;
+    const children = host.pullBlock(containerUid)?.children ?? [];
+    return { containerUid, children, at: children.findIndex((c) => c.uid === regionUid) };
+  }
+
+  const referencedBy = (uid) => {
+    const rows = api.data.q('[:find ?u :in $ ?t :where [?r :block/uid ?t] [?b :block/refs ?r] [?b :block/uid ?u]]', uid);
+    return Array.isArray(rows) && rows.length > 0;
+  };
+
+  // Keep for the padding kinds: the kept view becomes a region block (found or made next to the shown one), the embed
+  // block points at it, and the embed's other display choices move to the new reference.
+  async function keepAsRegion(info, ctx, vpad) {
+    const { blockUid, refUid } = info;
+    const before = host.pullBlock(blockUid)?.string ?? "";
+    if (swapRef(before, refUid, refUid) == null) { toast("This block no longer shows that region", { kind: "error" }); return null; }
+    const built = keptRegion({ shown: ctx.shown, vpad });
+    if (!built) { toast("Could not keep this view", { kind: "error" }); return null; }
+    const slot = regionSlot(refUid);
+    const siblings = slot ? slot.children : (host.regionsOf?.(ctx.shown.drawingUid) ?? []);
+    const found = findByHead(siblings, built.head);
+    let newUid = found?.uid ?? null;
+    let created = false;
+    const caption = found ? (parseRegion(found.string)?.caption || built.caption) : built.caption;
+    try {
+      if (!newUid) {
+        if (slot) {
+          const uid = api.util.generateUID();
+          await api.data.block.create({
+            location: { "parent-uid": slot.containerUid, order: slot.at >= 0 ? slot.at + 1 : "last" },
+            block: { uid, string: built.string },
+          });
+          newUid = uid;
+        } else {
+          newUid = await host.createRegion(ctx.shown.drawingUid, built.string);
+        }
+        created = true;
+      }
+    } catch (error) {
+      console.warn("[plexus] keep: could not write the region", error);
+      toast("Could not keep this view", { kind: "error" });
+      return null;
+    }
+    const after = swapRef(before, refUid, newUid);
+    const changed = after !== before;
+    try {
+      if (changed) await api.data.block.update({ block: { uid: blockUid, string: after } });
+    } catch (error) {
+      console.warn("[plexus] keep: could not rewrite the embed", error);
+      if (created) { try { await api.data.block.delete({ block: { uid: newUid } }); } catch { /* the region stays; Browse lists it */ } }
+      toast("Could not keep this view", { kind: "error" });
+      return null;
+    }
+    const oldEntry = freshOverride(info);
+    const newEntry = changed ? overrideOf({ blockUid, outerUid: info.outerUid }, newUid, settings()) : null;
+    const carry = carryPatch(oldEntry);
+    try {
+      if (changed) {
+        if (carry) await writeOverride(blockUid, newUid, carry);
+        await writeOverride(blockUid, refUid, fullPatch(null));
+      } else {
+        await writeOverride(blockUid, refUid, { show: null, frame: null, vpad: null });
+      }
+    } catch (error) {
+      console.warn("[plexus] keep: could not move the display choices", error);
+    }
+    const undo = async () => {
+      try {
+        if (changed) {
+          const now = host.pullBlock(blockUid)?.string ?? "";
+          const back = swapRef(now, newUid, refUid);
+          if (back != null) await api.data.block.update({ block: { uid: blockUid, string: back } });
+          await writeOverride(blockUid, newUid, fullPatch(newEntry));
+        }
+        await writeOverride(blockUid, refUid, fullPatch(oldEntry));
+        if (created) {
+          let used = true;
+          try { used = referencedBy(newUid); } catch { used = true; }
+          if (!used) await api.data.block.delete({ block: { uid: newUid } });
+        }
+      } catch (error) {
+        console.warn("[plexus] keep: undo failed", error);
+        toast("Could not undo the keep", { kind: "error" });
+        return;
+      }
+      reclaim((i) => i.blockUid === blockUid || i.outerUid === blockUid);
+      focusRef(blockUid, refUid);
+    };
+    toast(`Kept as region ${caption}`, { action: { label: "Undo", run: () => { void undo(); } } });
+    return newUid;
+  }
+
   async function keepLens(root, info, geometry, st) {
     const ctx = info.lensCtx;
     if (!ctx || !info.blockUid || ctx.refPick) return;
     const kept = keepPadding({ region: geometry.region, whole: geometry.whole, t: st.t, kind: ctx.shown.kind, basePad: ctx.shown.pad });
     if (!kept) return;
+    if (!kept.whole) {
+      const newUid = await keepAsRegion(info, ctx, kept.vpad);
+      if (!newUid) return;
+      lensStates.delete(ctx.key);
+      picks.delete(ctx.key);
+      reclaim((i) => i.blockUid === info.blockUid || i.outerUid === info.blockUid);
+      focusRef(info.blockUid, newUid);
+      return;
+    }
+    // A reference to the drawing block itself is not drawn by Plexus, so the whole drawing stays a display choice.
     const base = Number.isInteger(ctx.region.pad) ? ctx.region.pad : PAD_DEFAULT;
-    const patch = kept.whole
-      ? optionsPatch({ show: "whole", vpad: base }, base)
-      : optionsPatch({ show: ctx.showValue, vpad: kept.vpad }, base);
+    const patch = optionsPatch({ show: "whole", vpad: base }, base);
     try {
       await writeOverride(info.blockUid, info.refUid, patch);
     } catch (error) {
