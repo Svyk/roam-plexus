@@ -42,14 +42,23 @@ const someItems = () => libraryItems([rect("a", 0, 0), rect("b", 300, 0)], ["a",
 
 test("labels are unique, short, and ellipsis marks prompts", () => {
   const rows = library.commands(fakeEnv().env);
-  assert.deepEqual(rows.map((r) => r.label), ["Save selection as library…", "Add selection to library", "Import library file…", "Insert from library file…"]);
+  assert.deepEqual(rows.map((r) => r.label), [
+    "Save selection as library…", "Add selection to library", "Import library file…", "Save selection to library…", "Export library to file…",
+    "New shape library…", "Rename shape library…", "Delete shape library…", "Insert from library file…",
+  ]);
+  assert.deepEqual(rows.map((r) => r.id), ["save", "add", "import", "saveTo", "export", "newLibrary", "renameLibrary", "deleteLibrary", "insert"]);
   assert.equal(library.id, "library");
   assert.equal(library.group, "Shape library");
-  for (const r of rows) assert.ok(r.label.length <= 30);
+  for (const r of rows) {
+    assert.ok(r.label.length <= 30);
+    assert.ok(r.hint.length > 0 && r.hint.length <= 60, r.hint);
+    assert.ok(r.when === "any" || typeof r.when === "object");
+  }
+  assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
 });
 
-test("every command does nothing without an editor", async () => {
-  for (const r of library.commands(fakeEnv().env)) {
+test("every command that works on a drawing does nothing without an editor", async () => {
+  for (const r of library.commands(fakeEnv().env).filter((c) => ["save", "add", "import", "saveTo", "insert"].includes(c.id))) {
     const f = fakeEnv({ editor: false, forms: [{ name: "x" }], file: fileOf(someItems()) });
     await row(f.env, r.id).run({});
     assert.deepEqual(f.writes, []);

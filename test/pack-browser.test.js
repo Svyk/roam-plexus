@@ -451,7 +451,7 @@ test("collections: add through the menu with a new name, filter by it, remove fr
   const s = fakeEnv({ rows: drawingRows(4) });
   const cleanup = browser.setup(s.env);
   await openOn(s, "drawings");
-  s.picks.push("new");
+  s.picks.push("collection", "new");
   s.forms.push({ name: "  Garden   set " });
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
@@ -465,7 +465,7 @@ test("collections: add through the menu with a new name, filter by it, remove fr
   const [t] = tiles(s.doc);
   fire(t.findAll("plexus-rb-main")[0], "click", { shiftKey: true });
   fire(activePane(s.doc).findAll("plexus-rb-main")[0], "click", { shiftKey: true });
-  s.picks.push("c:Garden set");
+  s.picks.push("collection", "c:Garden set");
   fire(activePane(s.doc).findAll("plexus-rb-coll")[0], "click", {});
   await settle();
   s.picks.push("yes");
@@ -502,10 +502,10 @@ test("a cancelled collection menu or form writes nothing", async () => {
   await openOn(s, "drawings");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
-  s.picks.push("new");
+  s.picks.push("collection", "new");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
-  s.picks.push("new");
+  s.picks.push("collection", "new");
   s.forms.push({ name: "   " });
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
@@ -799,7 +799,7 @@ test("Shapes: Rename in the tile menu saves the new name to the editor library a
   s.forms.push({ name: " Main  pump " });
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
-  assert.deepEqual(s.env.lastPick.items.map((i) => i.id), ["collection", "rename"]);
+  assert.deepEqual(s.env.lastPick.items.map((i) => i.id), ["collection", "move", "copy", "remove", "rename", "info"]);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].merge, false);
   assert.deepEqual(calls[0].libraryItems.map((i) => i.name), ["Main pump", "Valve"]);
@@ -815,13 +815,13 @@ test("Shapes: a cancelled rename or a library that cannot be renamed writes noth
   await settle();
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
-  assert.equal(s.env.lastPick.title, "Add to collection");
+  assert.deepEqual(s.env.lastPick.items.map((i) => i.id), ["collection", "info"]);
   const fw = tiles(s.doc).find((t) => t.attrs["data-key"].startsWith("library:fw-"));
   s.env.lastPick = null;
   s.picks.push(null);
   fire(fw.findAll("plexus-rb-coll")[0], "click", {});
   await settle();
-  assert.equal(s.env.lastPick.title, "Add to collection");
+  assert.deepEqual(s.env.lastPick.items.map((i) => i.id), ["collection", "info"]);
   finish(s, cleanup);
 });
 
