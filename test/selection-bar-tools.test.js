@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { PACKS } from "../src/packs/index.js";
 import { packCommands } from "../src/packs/registry.js";
 import {
-  DEFAULT_ACTIONS, LABEL_MAX, MAX_BUTTONS, barBlock, chooseActions, clampSpot, createSignature, kindOf, parsePins, shortLabel, stateKey, titleOf,
+  DEFAULT_ACTIONS, LABEL_MAX, MAX_BUTTONS, barBlock, chooseActions, chooseSpot, clampSpot, createSignature, kindOf, parsePins, shortLabel, stateKey, titleOf,
 } from "../src/model/selection-bar-tools.js";
 
 const sel = (byType) => ({ open: true, count: Object.values(byType).reduce((a, b) => a + b, 0), byType });
@@ -156,4 +156,40 @@ test("the selection signature of 200 selected ids is fast when the same object c
     best = Math.min(best, performance.now() - t);
   }
   assert.ok(best < 20, `took ${best} ms`);
+});
+
+const SEL = { minX: 100, minY: 300, maxX: 150, maxY: 340 };
+const ST = { zoom: { value: 1 }, offsetLeft: 0, offsetTop: 0, scrollX: 0, scrollY: 0, width: 1000, height: 800 };
+const WIN = { width: 1400, height: 900 };
+const BAR = { width: 100, height: 40 };
+const TODAY = { x: 125, y: 292, above: true };
+const choose = (obstacles, over = {}) => chooseSpot({ spot: TODAY, bounds: SEL, state: ST, size: BAR, win: WIN, obstacles, ...over });
+
+test("chooseSpot keeps today's spot when nothing is in the way, and returns null without a spot", () => {
+  assert.deepEqual(choose([]), { x: 125, y: 292, above: true });
+  assert.deepEqual(choose([{ left: 600, top: 0, right: 900, bottom: 100 }]), { x: 125, y: 292, above: true });
+  assert.equal(choose([], { spot: null }), null);
+});
+
+test("chooseSpot goes below when the spot above is covered, then above shifted right, then below shifted right", () => {
+  const above = { left: 0, top: 240, right: 300, bottom: 300 };
+  assert.deepEqual(choose([above]), { x: 125, y: 348, above: false });
+  const both = [{ left: 0, top: 240, right: 300, bottom: 400 }];
+  assert.deepEqual(choose(both), { x: 358, y: 292, above: true });
+  const tall = [{ left: 0, top: 240, right: 300, bottom: 400 }, { left: 300, top: 240, right: 500, bottom: 300 }];
+  assert.deepEqual(choose(tall), { x: 558, y: 292, above: true });
+  const stairs = [{ left: 0, top: 240, right: 300, bottom: 400 }, ...[350, 500, 650, 800].map((left) => ({ left, top: 240, right: left + 110, bottom: 300 }))];
+  assert.deepEqual(choose(stairs), { x: 358, y: 348, above: false });
+});
+
+test("chooseSpot keeps today's spot when nothing is free, and rejects boxes outside the window", () => {
+  assert.deepEqual(choose([{ left: 0, top: 0, right: 1400, bottom: 900 }]), { x: 125, y: 292, above: true });
+  assert.deepEqual(choose([{ left: 0, top: 240, right: 300, bottom: 300 }], { win: { width: 1400, height: 360 } }), { x: 358, y: 292, above: true });
+  const high = chooseSpot({ spot: { x: 125, y: 20, above: true }, bounds: { minX: 100, minY: 28, maxX: 150, maxY: 60 }, state: ST, size: BAR, win: WIN, obstacles: [{ left: 0, top: 0, right: 300, bottom: 10 }] });
+  assert.deepEqual(high, { x: 125, y: 68, above: false });
+});
+
+test("chooseSpot ignores empty obstacle boxes and a bar with no size", () => {
+  assert.deepEqual(choose([{ left: 0, top: 240, right: 0, bottom: 300 }, null]), { x: 125, y: 292, above: true });
+  assert.deepEqual(choose([{ left: 0, top: 240, right: 300, bottom: 300 }], { size: { width: 0, height: 0 } }), { x: 125, y: 292, above: true });
 });

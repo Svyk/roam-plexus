@@ -40,7 +40,7 @@ test("the bar appears only after the 150 ms settle, with a toolbar role, no focu
   assert.deepEqual(bar.children.map((b) => b.textContent), ["Link page", "⋯"]);
   for (const b of bar.children) assert.equal(b.attrs.tabindex, "-1");
   assert.equal(bar.children[1].attrs.title, "More commands for this selection");
-  assert.equal(pointer(bar, "pointerdown").defaultPrevented, true);
+  assert.equal(pointer(bar, "mousedown").defaultPrevented, true);
   off();
 });
 
@@ -310,4 +310,82 @@ test("a changed object with the same ids does not rebuild the bar or restart the
   for (let i = 0; i < 50; i += 1) { w.app.state = { ...w.app.state, selectedElementIds: { a: true } }; w.change(); }
   assert.equal(w.bars()[0], bar);
   assert.equal(w.timers.length, 1);
+});
+
+test("mousedown is prevented on the bar, its buttons and More, and pointerdown is left alone", () => {
+  const { w } = world();
+  const bar = showBar(w);
+  for (const target of [bar, ...bar.children]) assert.equal(pointer(target, "mousedown").defaultPrevented, true);
+  assert.equal(pointer(bar.children[0], "pointerdown").defaultPrevented, false);
+});
+
+test("after an action finishes the canvas container gets focus back", async () => {
+  const { w } = world();
+  const bar = showBar(w);
+  w.doc.activeElement = w.body;
+  click(bar.children[0]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 1);
+  assert.deepEqual(w.container.focused[0], { preventScroll: true });
+  assert.equal(w.doc.activeElement, w.container);
+});
+
+test("focus goes through app.focusContainer when the editor has it; a button holding focus counts as ours", async () => {
+  const { w } = world();
+  let called = 0;
+  w.app.focusContainer = () => { called += 1; };
+  const bar = showBar(w);
+  w.doc.activeElement = bar;
+  click(bar.children[0]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(called, 1);
+  assert.equal(w.container.focused.length, 0);
+});
+
+test("focus stays put when a dialog is open, an input holds it, or another drawing is active", async () => {
+  const { w } = world();
+  const bar = showBar(w);
+  w.doc.dialog = { open: true };
+  click(bar.children[0]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 0);
+  w.doc.dialog = null;
+  w.doc.activeElement = { tag: "input" };
+  click(bar.children[0]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 0);
+  w.doc.activeElement = null;
+  const real = w.env.editor;
+  w.env.editor = () => ({ app: {}, drawingUid: "other" });
+  click(bar.children[0]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 0);
+  w.env.editor = real;
+});
+
+test("the bar moves out from under the panels: below, then shifted right, else today's spot", () => {
+  const near = world();
+  near.w.editorPanels[".App-menu_top .Island"] = [{ left: 0, top: 0, right: 1000, bottom: 100 }];
+  const below = showBar(near.w);
+  assert.deepEqual([below.style.left, below.style.top, below.style.transform], ["125px", "148px", "translate(-50%, 0)"]);
+
+  const left = world();
+  left.w.editorPanels[".App-menu__left .Island"] = [{ left: 40, top: 40, right: 400, bottom: 200 }];
+  const shifted = showBar(left.w);
+  assert.deepEqual([shifted.style.left, shifted.style.top, shifted.style.transform], ["468px", "92px", "translate(-50%, -100%)"]);
+
+  const boxed = world();
+  boxed.w.docPanels[".plexus-toolbar"] = [{ left: 0, top: 0, right: 1400, bottom: 900 }];
+  const kept = showBar(boxed.w);
+  assert.deepEqual([kept.style.left, kept.style.top, kept.style.transform], ["125px", "92px", "translate(-50%, -100%)"]);
+
+  const free = world();
+  const plain = showBar(free.w);
+  assert.deepEqual([plain.style.left, plain.style.top], ["125px", "92px"]);
+});
+
+test("hidden panels (zero size) are ignored when measuring", () => {
+  const { w } = world();
+  w.editorPanels[".App-menu__left .Island"] = [{ left: 40, top: 40, right: 40, bottom: 40 }];
+  assert.deepEqual([showBar(w).style.left, showBar(w).style.top], ["125px", "92px"]);
 });

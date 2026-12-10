@@ -1,5 +1,6 @@
 // The tools dock DOM: a small island with a grip, one button per pinned command, and a strip of pens.
-// It never takes focus from the canvas (pointerdown is prevented, buttons have tabindex -1). The grip drags it with
+// It never takes focus from the canvas (mousedown is prevented on the whole island, buttons have tabindex -1; pointerdown
+// is left alone because the grip drag needs it). The grip drags it with
 // pointer capture and a double-click on the grip minimises it. The caller owns what to show and where.
 
 export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onPen, onMorePens, onMove, onMinimise } = {}) {
@@ -9,7 +10,7 @@ export function createToolsDock({ doc, win, zIndex = 100002, onPin, onUnpin, onP
   root.setAttribute?.("aria-label", "Pinned tools");
   root.setAttribute?.("aria-orientation", "vertical");
   root.style.zIndex = String(zIndex);
-  root.addEventListener("pointerdown", (e) => e.preventDefault?.());
+  root.addEventListener("mousedown", (e) => e.preventDefault?.());
 
   const listeners = [];
   const on = (node, type, fn) => { node.addEventListener(type, fn); listeners.push([node, type, fn]); };

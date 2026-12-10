@@ -170,6 +170,58 @@ export function stateKey(state, sig) {
   return `${sig?.count ?? 0}|${sig?.hash ?? 0}|${tool}|${flags}`;
 }
 
+const MARGIN = 8;
+const finite = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+
+// The box a bar of `size` takes at `spot`: above puts its bottom edge on spot.y, below its top edge, centred on spot.x.
+export function spotBox(spot, size) {
+  const left = spot.x - size.width / 2;
+  const top = spot.above ? spot.y - size.height : spot.y;
+  return { left, top, right: left + size.width, bottom: top + size.height };
+}
+
+const touches = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const freeOf = (box, obstacles) => !obstacles.some((o) => touches(box, o));
+const withinWindow = (box, win) => box.left >= MARGIN && box.top >= MARGIN
+  && (!(win.width > 0) || box.right <= win.width - MARGIN) && (!(win.height > 0) || box.bottom <= win.height - MARGIN);
+
+// Moves the bar right, one obstacle edge at a time, until it clears them (or gives up after a few passes).
+function clearRight(spot, size, obstacles) {
+  let s = spot;
+  for (let i = 0; i < 4; i += 1) {
+    const box = spotBox(s, size);
+    const hit = obstacles.filter((o) => touches(box, o));
+    if (!hit.length) return s;
+    s = { ...s, x: Math.round(Math.max(...hit.map((o) => o.right)) + MARGIN + size.width / 2) };
+  }
+  return s;
+}
+
+// Where the bar goes so it covers none of `obstacles` (boxes { left, top, right, bottom } of visible panels). `spot` is
+// today's spot from barPlace, `bounds` the selection in scene space, `size` the bar's own { width, height } and `win` the
+// window { width, height }. Tries in order: today's spot (clamped); below the selection; above, shifted right to clear
+// the obstacle; below, shifted right. The first whose box touches no obstacle and lies 8 px inside the window wins.
+// When none is free, today's spot is kept.
+export function chooseSpot({ spot, bounds, state, size, win = {}, obstacles = [] } = {}) {
+  if (!spot) return null;
+  const today = clampSpot(spot, size?.width, state, win);
+  const list = (obstacles ?? []).filter((o) => o && o.right > o.left && o.bottom > o.top);
+  if (!list.length || !bounds || !(size?.width > 0) || !(size?.height > 0)) return today;
+  const z = finite(state?.zoom?.value, 1) || 1;
+  const top = finite(state?.offsetTop);
+  const sy = finite(state?.scrollY);
+  const y1 = (bounds.minY + sy) * z + top;
+  const y2 = (bounds.maxY + sy) * z + top;
+  const above = { x: today.x, y: Math.round(y1 - MARGIN), above: true };
+  const below = { x: today.x, y: Math.round(y2 + MARGIN), above: false };
+  const tries = [today, below, clearRight(above, size, list), clearRight(below, size, list)];
+  for (const cand of tries) {
+    const box = spotBox(cand, size);
+    if (freeOf(box, list) && withinWindow(box, win)) return cand;
+  }
+  return today;
+}
+
 // Keeps the bar (centred on spot.x) 8 px inside the canvas area. `width` is the bar's own width.
 export function clampSpot(spot, width, state, win = {}) {
   if (!spot) return null;

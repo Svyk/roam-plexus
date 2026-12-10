@@ -1,7 +1,29 @@
 // The selection bar DOM: a small toolbar of at most six buttons above the selection. It never takes focus.
-// pointerdown is prevented on the bar and the buttons have tabindex -1, so a click leaves the selection and the canvas
-// focus alone. The caller owns the timing (when to show, where to place); this file builds, places and removes.
+// mousedown is prevented on the bar (the focus change is its default action) and the buttons have tabindex -1, so a
+// click leaves the selection and the canvas focus alone. pointerdown is left alone. The caller owns the timing (when to show, where to place); this file builds, places and removes.
 import { FADE_MS } from "../model/selection-bar-tools.js";
+
+const EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer"];
+const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island"];
+
+// The boxes of the visible panels the bar must not cover. Reads layout once per call; the caller runs it on selection
+// settle, never per frame.
+export function measureObstacles({ doc, root = null } = {}) {
+  const out = [];
+  const take = (scope, selector) => {
+    let nodes = [];
+    try { nodes = [...(scope?.querySelectorAll?.(selector) ?? [])]; } catch { return; }
+    for (const node of nodes) {
+      try {
+        const r = node.getBoundingClientRect?.();
+        if (r && r.width > 0 && r.height > 0) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      } catch { /* detached */ }
+    }
+  };
+  for (const s of EDITOR_PANELS) take(root ?? doc, s);
+  for (const s of PLEXUS_PANELS) take(doc, s);
+  return out;
+}
 
 export function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 100002 } = {}) {
   const set = win?.setTimeout ?? globalThis.setTimeout;
@@ -37,7 +59,7 @@ export function createSelectionBar({ doc, actions = [], onRun, onMore, win, zInd
   };
   fill(actions);
 
-  root.addEventListener("pointerdown", (e) => e.preventDefault?.());
+  root.addEventListener("mousedown", (e) => e.preventDefault?.());
   root.addEventListener("pointerenter", () => { stopFade(); root.classList?.remove("plexus-faded"); });
   root.addEventListener("pointerleave", startFade);
   startFade();
@@ -46,6 +68,7 @@ export function createSelectionBar({ doc, actions = [], onRun, onMore, win, zInd
     root,
     update(list) { if (!dead) fill(list); },
     width: () => Number(root.offsetWidth) || 0,
+    height: () => Number(root.offsetHeight) || 0,
     place(spot) {
       if (dead) return;
       if (!spot) { root.style.display = "none"; return; }

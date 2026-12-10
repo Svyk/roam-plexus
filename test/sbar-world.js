@@ -36,10 +36,12 @@ export class FakeEl extends EventTarget {
   all() { return this.children.flatMap((c) => [c, ...c.all()]); }
 }
 
+// mousedown bubbles through the fake tree, like the real one, so a listener on the bar root sees a click on a button.
 const fire = (el, type, init) => {
   const e = new Event(type, { cancelable: true });
   for (const [k, v] of Object.entries(init)) Object.defineProperty(e, k, { value: v });
   el.dispatchEvent(e);
+  if (type === "mousedown") for (let n = el.parent; n; n = n.parent) n.dispatchEvent(e);
   return e;
 };
 export const click = (el, init = {}) => fire(el, "click", init);
@@ -59,7 +61,12 @@ export function makeWorld({ elements = [], selected = [], state = {}, commands =
   doc.createElement = (tag) => new FakeEl(tag);
   doc.body = body;
   doc.dialog = null;
+  doc.activeElement = null;
   doc.querySelector = () => doc.dialog;
+  const docPanels = {};
+  const editorPanels = {};
+  const panelsOf = (table) => (sel) => (table[sel] ?? []).map((r) => ({ getBoundingClientRect: () => ({ ...r, width: r.right - r.left, height: r.bottom - r.top }) }));
+  doc.querySelectorAll = panelsOf(docPanels);
 
   const timers = [];
   let timerId = 0;
@@ -91,7 +98,12 @@ export function makeWorld({ elements = [], selected = [], state = {}, commands =
     tools: [],
     setActiveTool: (t) => { app.tools.push(t); app.state = { ...app.state, activeTool: { type: t.type } }; },
   };
-  const ed = { app, drawingUid: "uid000001", el: { querySelector: () => null } };
+  const container = new FakeEl("div");
+  container.focused = [];
+  container.matches = (sel) => sel === ".excalidraw-container";
+  container.focus = (opts) => { container.focused.push(opts); doc.activeElement = container; };
+  container.querySelectorAll = panelsOf(editorPanels);
+  const ed = { app, drawingUid: "uid000001", el: container };
 
   let openHandlers = [];
   let closeHandlers = [];
@@ -130,7 +142,7 @@ export function makeWorld({ elements = [], selected = [], state = {}, commands =
   };
 
   const world = {
-    env, doc, win, body, app, ed, toasts, states, written, picks, forms, ran, timers, listeners, winListeners, rows, settingsNow, store,
+    env, doc, win, body, app, ed, container, docPanels, editorPanels, toasts, states, written, picks, forms, ran, timers, listeners, winListeners, rows, settingsNow, store,
     answers: queue,
     setElements: (list) => { live.set("scene", list); },
     open() { for (const h of [...openHandlers]) h(ed); },

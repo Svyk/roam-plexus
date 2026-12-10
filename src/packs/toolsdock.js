@@ -12,7 +12,7 @@ import {
 import { BUILTIN_PENS } from "../model/pen-tools.js";
 import { createToolsDock } from "../view/tools-dock.js";
 import { penControls } from "./pens.js";
-import { selectionSignal } from "./selectionbar.js";
+import { refocusCanvas, selectionSignal } from "./selectionbar.js";
 
 export const id = "toolsdock";
 export const group = "Select and view";
@@ -59,10 +59,13 @@ export function setup(env) {
     return selectionSummary(env.live(ed.app).filter((el) => ids.has(el.id)), ids);
   };
 
+  const refocus = (editor) => refocusCanvas(env, editor, (n) => !!view?.contains(n));
+  const afterRun = (editor, out) => { Promise.resolve(out).catch((error) => console.warn("[plexus] dock action failed", error)).then(() => refocus(editor)); };
   const runRow = (row) => {
+    const editor = editorNow();
     let out;
-    try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); return; }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error));
+    try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); refocus(editor); return; }
+    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => refocus(editor));
   };
 
   const writePins = (list) => Promise.resolve(env.setSetting?.("toolbarPins", JSON.stringify(list.slice(-PIN_CAP)))).then(() => evaluate());
@@ -88,13 +91,14 @@ export function setup(env) {
     if (!ed) return;
     const { action, last } = penClick({ penId, activeId: controls.active(ed), last: lastClick, now: now() });
     lastClick = last;
-    if (action === "settings") { Promise.resolve(controls.settings(ed, penId)).catch((error) => console.warn("[plexus] pen settings failed", error)); return; }
-    if (action === "restore") { if (controls.restore(ed)) view?.setPressed(null); return; }
+    if (action === "settings") { afterRun(ed, Promise.resolve(controls.settings(ed, penId)).catch((error) => console.warn("[plexus] pen settings failed", error))); return; }
+    if (action === "restore") { if (controls.restore(ed)) view?.setPressed(null); refocus(ed); return; }
     if (controls.apply(ed, penId)) view?.setPressed(penId);
+    refocus(ed);
   };
   const onMorePens = () => {
     const ed = editorNow();
-    if (ed) Promise.resolve(controls.openPicker(ed, controls.active(ed))).catch((error) => console.warn("[plexus] pen list failed", error));
+    if (ed) afterRun(ed, Promise.resolve(controls.openPicker(ed, controls.active(ed))).catch((error) => console.warn("[plexus] pen list failed", error)));
   };
 
   const place = (pos, persist) => {

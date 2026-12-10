@@ -58,10 +58,73 @@ async function save(env, ed, state, changes) {
   }
 }
 
-export function applyOpenMode(env, ed, state) {
+export function wantedMode(env, state) {
   const own = state?.options?.mode;
   const setting = String(env.settings?.().openMode ?? "edit");
   const mode = own ?? (["view", "zen"].includes(setting) ? setting : "edit");
+  return { own, mode, wanted: mode !== "edit" || own === "edit" };
+}
+
+const inMode = (mode, st) => (mode === "view" ? !!st.viewModeEnabled : mode === "zen" ? !!st.zenModeEnabled : !st.viewModeEnabled && !st.zenModeEnabled);
+
+// Excalidraw sets its state from the scene it finishes loading, which undoes a mode applied at open. This applies the
+// mode again, never more than twice, in two checks (next frame and about 250 ms later) that start once loading is
+// done (isLoading false). If the editor is still loading, it polls every 50 ms for up to 5 s first. Each check only
+// acts when the app is not in the wanted mode at that moment, and everything stops when the editor closes or another
+// drawing becomes the active one. Returns a cancel function; nothing stays scheduled after the checks.
+export function keepOpenMode(env, ed, state) {
+  const { mode, wanted } = wantedMode(env, state);
+  if (!wanted || !ed?.app) return () => {};
+  const win = env.win;
+  const timer = (fn, ms) => {
+    const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
+    const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
+    const id = set(fn, ms);
+    return () => clear(id);
+  };
+  const frame = (fn) => {
+    if (win?.requestAnimationFrame) {
+      const id = win.requestAnimationFrame(fn);
+      return () => win.cancelAnimationFrame?.(id);
+    }
+    return timer(fn, 16);
+  };
+  let cancelStep = () => {};
+  let dead = false;
+  let fixes = 0;
+  const alive = () => {
+    if (dead) return false;
+    if (typeof env.editor === "function") {
+      const cur = env.editor();
+      if (!cur || cur.app !== ed.app) { dead = true; return false; }
+    }
+    return true;
+  };
+  const check = () => {
+    if (!alive()) return;
+    if (fixes < 2 && !inMode(mode, ed.app.state ?? {})) {
+      fixes += 1;
+      applyOpenMode(env, ed, state);
+    }
+  };
+  const afterLoad = () => {
+    cancelStep = frame(() => {
+      if (!alive()) return;
+      check();
+      cancelStep = timer(() => { cancelStep = () => {}; check(); }, 250);
+    });
+  };
+  const waitLoad = (left) => {
+    if (!alive()) return;
+    if (ed.app.state?.isLoading !== true || left <= 0) return afterLoad();
+    cancelStep = timer(() => waitLoad(left - 1), 50);
+  };
+  waitLoad(100);
+  return () => { dead = true; cancelStep(); };
+}
+
+export function applyOpenMode(env, ed, state) {
+  const { own, mode } = wantedMode(env, state);
   const now = ed.app?.state ?? {};
   if (mode === "view") return env.setAppState(ed, { viewModeEnabled: true, zenModeEnabled: false });
   if (mode === "zen") return env.setAppState(ed, { zenModeEnabled: true, viewModeEnabled: false });
@@ -95,6 +158,7 @@ export async function handleClose(env, drawingUid, app) {
 
 export function setup(env) {
   const opened = new Map();
+  const keeping = new Map();
   const offOpen = env.onEditorOpen?.((ed) => {
     try {
       const uid = ed?.drawingUid;
@@ -107,19 +171,25 @@ export function setup(env) {
         const found = resolveThumbnail(value, framesOf(env, ed), thumbMemory.get(uid));
         if (found && !found.renamed) rememberThumbnail(uid, value, found.frame.id);
       }
+      keeping.get(uid)?.();
       applyOpenMode(env, ed, state);
+      keeping.set(uid, keepOpenMode(env, ed, state));
     } catch (error) { console.warn("[plexus] options open failed", error); }
   });
   const offClose = env.onEditorClose?.((info) => {
     const uid = info?.drawingUid;
     const app = opened.get(uid);
     opened.delete(uid);
+    keeping.get(uid)?.();
+    keeping.delete(uid);
     Promise.resolve(handleClose(env, uid, app)).catch((error) => console.warn("[plexus] thumbnail rename failed", error));
   });
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
     opened.clear();
+    for (const stop of keeping.values()) stop();
+    keeping.clear();
   };
 }
 

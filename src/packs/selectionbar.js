@@ -6,13 +6,36 @@
 import { boundsOf } from "../model/select-tools.js";
 import { barPlace } from "../model/embed-tools.js";
 import { selectionSummary } from "../model/command-rank.js";
-import { SETTLE_MS, barBlock, chooseActions, clampSpot, createSignature, parsePins, stateKey } from "../model/selection-bar-tools.js";
-import { createSelectionBar } from "../view/selection-bar.js";
+import { SETTLE_MS, barBlock, chooseActions, chooseSpot, createSignature, parsePins, stateKey } from "../model/selection-bar-tools.js";
+import { createSelectionBar, measureObstacles } from "../view/selection-bar.js";
 
 export const id = "selectionbar";
 export const group = "Select and view";
 
 const DIALOG = '.plexus-portal[role="dialog"], .plexus-portal.plexus-picker, .plexus-portal.plexus-form-prompt';
+
+const OVERLAYS = `${DIALOG}, .plexus-portal.plexus-picker-input, .plexus-portal.plexus-export, .plexus-portal.plexus-mm-input`;
+
+// Roam mounts Excalidraw without global key handling, so canvas keys only work while its container has focus. After an
+// action from the bar or the dock has finished, this puts focus back there when the editor is still the active one, no
+// Plexus dialog, form, picker or command list is open, and focus sits on nothing (body, null) or inside the bar or dock.
+export function refocusCanvas(env, editor, inside) {
+  try {
+    const doc = env.doc;
+    if (!editor?.app) return false;
+    const cur = env.editor?.();
+    if (!cur || cur.app !== editor.app) return false;
+    if (doc?.querySelector?.(OVERLAYS)) return false;
+    const held = doc?.activeElement ?? null;
+    if (held && held !== doc.body && !inside?.(held)) return false;
+    if (typeof editor.app.focusContainer === "function") { editor.app.focusContainer(); return true; }
+    const root = editor.el ?? null;
+    const box = root?.matches?.(".excalidraw-container") ? root : root?.querySelector?.(".excalidraw-container") ?? root?.closest?.(".excalidraw-container") ?? null;
+    if (!box?.focus) return false;
+    box.focus({ preventScroll: true });
+    return true;
+  } catch { return false; }
+}
 
 // ---- shared selection signal ---------------------------------------------------------------------------------------
 
@@ -120,6 +143,7 @@ export function setup(env) {
   let snap = null; // the last { editor, state, sig }
   let shown = null; // { key, bounds, ids }
   let suppressed = false;
+  let obstacles = [];
 
   const stopTimer = () => { if (timer != null) { try { win?.clearTimeout?.(timer); } catch { /* gone */ } timer = null; } };
   const hide = () => {
@@ -129,10 +153,12 @@ export function setup(env) {
     shown = null;
   };
 
+  const refocus = (editor) => refocusCanvas(env, editor, (n) => !!view?.contains(n));
   const runAction = (action) => {
+    const editor = snap?.editor ?? null;
     let out;
-    try { out = action.run(); } catch (error) { console.warn("[plexus] selection action failed", error); return; }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] selection action failed", error)).then(() => refresh());
+    try { out = action.run(); } catch (error) { console.warn("[plexus] selection action failed", error); refocus(editor); return; }
+    Promise.resolve(out).catch((error) => console.warn("[plexus] selection action failed", error)).then(() => { refresh(); refocus(editor); });
   };
   const runRow = (row) => {
     let out;
@@ -141,10 +167,12 @@ export function setup(env) {
   };
   const openMore = async () => {
     if (typeof env.openCommands === "function") { env.openCommands(); return; }
+    const editor = snap?.editor ?? null;
     const rows = env.commands?.() ?? [];
     const chosen = await env.pick?.({ title: "Commands", items: rows.map((r) => ({ id: r.id, label: r.label })) });
     const row = chosen ? rows.find((r) => r.id === chosen.id) : null;
-    if (row) runRow(row);
+    if (row) { try { await runRow(row); } catch (error) { console.warn("[plexus] selection action failed", error); } }
+    refocus(editor);
   };
 
   // Everything the bar needs from the scene, read once per show and once per click, never per change event.
@@ -166,7 +194,7 @@ export function setup(env) {
     if (!view || !shown || !snap?.editor) return;
     const state = snap.editor.app?.state ?? {};
     const size = { width: win?.innerWidth, height: win?.innerHeight };
-    const spot = clampSpot(barPlace(shown.bounds, state, size), view.width(), state, size);
+    const spot = chooseSpot({ spot: barPlace(shown.bounds, state, size), bounds: shown.bounds, state, size: { width: view.width(), height: view.height() }, win: size, obstacles });
     view.place(spot);
   };
   const schedulePlace = () => {
@@ -182,6 +210,7 @@ export function setup(env) {
     if (!got.actions.length && !got.els.length) { hide(); return; }
     shown = { key: sig.key, bounds: got.bounds };
     view.update(got.actions);
+    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
     place();
   }
 
@@ -201,6 +230,7 @@ export function setup(env) {
     shown = { key: sig.key, bounds: got.bounds };
     view = createSelectionBar({ doc, actions: got.actions, onRun: runAction, onMore: openMore, win });
     doc.body.append(view.root);
+    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
     place();
   };
 

@@ -292,6 +292,124 @@ test("setup falls back to the openMode setting, and an explicit edit lifts view 
   assert.deepEqual(plain.calls.setState, []);
 });
 
+function clockWin(win) {
+  let now = 0;
+  let next = 1;
+  const jobs = new Map();
+  const add = (fn, ms) => { const id = next++; jobs.set(id, { fn, at: now + ms }); return id; };
+  win.setTimeout = (fn, ms) => add(fn, ms);
+  win.clearTimeout = (id) => { jobs.delete(id); };
+  win.requestAnimationFrame = (fn) => add(fn, 16);
+  win.cancelAnimationFrame = (id) => { jobs.delete(id); };
+  return {
+    pending: () => jobs.size,
+    tick: (ms) => {
+      const end = now + ms;
+      for (;;) {
+        const due = [...jobs.entries()].filter(([, j]) => j.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        jobs.delete(due[0]);
+        now = Math.max(now, due[1].at);
+        due[1].fn();
+      }
+      now = end;
+    },
+  };
+}
+
+function openWith(spec) {
+  const t = makeEnv(spec);
+  const clock = clockWin(t.env.win);
+  let open;
+  let close;
+  t.env.onEditorOpen = (fn) => { open = fn; return () => {}; };
+  t.env.onEditorClose = (fn) => { close = fn; return () => {}; };
+  options.setup(t.env);
+  return { t, clock, open: () => open(t.ed), close: () => close({ drawingUid: D }) };
+}
+
+test("open mode is applied again when the scene load resets it", () => {
+  const view = openWith({ blocks: { o1: { string: "Drawing mode:: view" } } });
+  view.t.app.state.isLoading = false;
+  view.open();
+  assert.equal(view.t.calls.setState.length, 1);
+  view.t.app.state.viewModeEnabled = false;
+  view.clock.tick(20);
+  assert.equal(view.t.app.state.viewModeEnabled, true);
+  assert.equal(view.t.calls.setState.length, 2);
+  view.clock.tick(300);
+  assert.equal(view.t.calls.setState.length, 2);
+  assert.equal(view.clock.pending(), 0);
+
+  const zen = openWith({ settings: { openMode: "zen" } });
+  zen.t.app.state.isLoading = false;
+  zen.open();
+  zen.t.app.state.zenModeEnabled = false;
+  zen.clock.tick(300);
+  assert.deepEqual(zen.t.calls.setState.at(-1), { zenModeEnabled: true, viewModeEnabled: false });
+  assert.equal(zen.t.app.state.zenModeEnabled, true);
+  assert.equal(zen.clock.pending(), 0);
+});
+
+test("open mode waits for isLoading to turn false before the two checks", () => {
+  const w = openWith({ blocks: { o1: { string: "Drawing mode:: view" } } });
+  w.t.app.state.isLoading = true;
+  w.open();
+  w.t.app.state.viewModeEnabled = false;
+  w.clock.tick(500);
+  assert.equal(w.t.calls.setState.length, 1);
+  w.t.app.state.isLoading = false;
+  w.clock.tick(60);
+  w.clock.tick(20);
+  assert.equal(w.t.app.state.viewModeEnabled, true);
+  w.clock.tick(300);
+  assert.equal(w.clock.pending(), 0);
+});
+
+test("a user who leaves the mode is forced back at most twice, within the two checks", () => {
+  const w = openWith({ blocks: { o1: { string: "Drawing mode:: view" } } });
+  w.t.app.state.isLoading = false;
+  w.open();
+  const fight = () => { w.t.app.state.viewModeEnabled = false; };
+  fight();
+  w.clock.tick(20);
+  fight();
+  w.clock.tick(250);
+  assert.equal(w.t.calls.setState.length, 3);
+  fight();
+  w.clock.tick(5000);
+  assert.equal(w.t.calls.setState.length, 3);
+  assert.equal(w.t.app.state.viewModeEnabled, false);
+  assert.equal(w.clock.pending(), 0);
+});
+
+test("closing the editor or opening another drawing cancels the late check", () => {
+  const closed = openWith({ blocks: { o1: { string: "Drawing mode:: view" } } });
+  closed.t.app.state.isLoading = false;
+  closed.open();
+  closed.t.app.state.viewModeEnabled = false;
+  closed.close();
+  assert.equal(closed.clock.pending(), 0);
+  closed.clock.tick(500);
+  assert.equal(closed.t.calls.setState.length, 1);
+
+  const other = openWith({ blocks: { o1: { string: "Drawing mode:: view" } } });
+  other.t.app.state.isLoading = false;
+  other.t.env.editor = () => ({ app: {}, drawingUid: "other0001" });
+  other.open();
+  other.t.app.state.viewModeEnabled = false;
+  other.clock.tick(500);
+  assert.equal(other.t.calls.setState.length, 1);
+});
+
+test("nothing is scheduled when no mode is wanted", () => {
+  const w = openWith({});
+  w.t.app.state.isLoading = false;
+  w.open();
+  assert.equal(w.clock.pending(), 0);
+  assert.deepEqual(w.t.calls.setState, []);
+});
+
 test("setup does nothing harmful when the host has no editor events", () => {
   const t = makeEnv();
   const off = options.setup(t.env);

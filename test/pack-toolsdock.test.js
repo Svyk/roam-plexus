@@ -46,7 +46,7 @@ test("the dock shows pins in pin order, then a divider and six pens and More pen
   assert.equal(buttons(dock, "plexus-dock-more").length, 1);
   assert.ok(dock.children.some((c) => c.classes.has("plexus-dock-divider")));
   for (const b of dock.children.filter((c) => c.tag === "button")) assert.equal(b.attrs.tabindex, "-1");
-  assert.equal(pointer(dock, "pointerdown").defaultPrevented, true);
+  assert.equal(pointer(dock, "mousedown").defaultPrevented, true);
 });
 
 test("an unknown pin id is dropped from the view and not from the stored list", () => {
@@ -397,4 +397,42 @@ test("a setting change while the editor is open updates the dock", async () => {
   assert.equal(buttons(w.docks()[0], "plexus-dock-pin").length, 2);
   await w.env.setSetting("toolsDock", "off");
   assert.equal(w.docks().length, 0);
+});
+
+test("mousedown is prevented on the dock, a pin, a pen, the grip and More; pointerdown is not", () => {
+  const { w } = world({ pins: ["c.link"], settings: { toolsDock: "always" } });
+  const dock = dockOf(w);
+  const targets = [dock, dock.children[0], ...dock.children.filter((c) => c.tag === "button")];
+  assert.ok(targets.some((t) => t.classes?.has("plexus-dock-pen")));
+  assert.ok(targets.some((t) => t.classes?.has("plexus-dock-more")));
+  for (const t of targets) assert.equal(pointer(t, "mousedown").defaultPrevented, true);
+  assert.equal(pointer(dock.children[0], "pointerdown", { pointerId: 1, button: 0 }).defaultPrevented, false);
+});
+
+test("a pen click puts focus back on the canvas container", () => {
+  const r = penWorld();
+  r.w.doc.activeElement = r.w.body;
+  click(r.pen("marker"));
+  assert.equal(r.w.container.focused.length, 1);
+  assert.deepEqual(r.w.container.focused[0], { preventScroll: true });
+  assert.equal(r.w.doc.activeElement, r.w.container);
+});
+
+test("a pin click refocuses after the command finishes, not while a dialog is open or an input holds focus", async () => {
+  const { w } = world({ pins: ["c.link"] });
+  const dock = dockOf(w);
+  const pin = buttons(dock, "plexus-dock-pin")[0];
+  w.doc.activeElement = w.body;
+  click(pin);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 1);
+  w.doc.dialog = { open: true };
+  click(pin);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 1);
+  w.doc.dialog = null;
+  w.doc.activeElement = { tag: "input" };
+  click(pin);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.container.focused.length, 1);
 });
