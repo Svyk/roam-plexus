@@ -131,3 +131,12 @@ test("without Roam's components the tab says so instead of failing", () => {
   assert.match(byClass(pane, "plexus-mdp-block").textContent, /not available/);
   tab.dispose();
 });
+
+test("the editor's wrapper passes keys on to Roam, and stays marked after a remount", () => {
+  const s = setup();
+  s.tab.render(s.pane);
+  const wrap = byClass(s.pane, "plexus-mdp-editor");
+  assert.equal(wrap.getAttribute("data-plexus-passkeys"), "");
+  assert.equal(s.tab.mounted().el.parentNode, wrap);
+  s.tab.dispose();
+});

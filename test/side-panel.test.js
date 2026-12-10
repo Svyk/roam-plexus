@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clampWidth, closeAllSidePanels, closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../src/view/side-panel.js";
+import { clampWidth, closeAllSidePanels, closeSidePanel, openSidePanel, passKeys, registerPanelTab, sidePanelHandle } from "../src/view/side-panel.js";
 import { FakeDoc, countListeners, fire } from "./helpers-fake-dom.js";
 
 function tabSpec(id, log, extra = {}) {
@@ -259,4 +259,58 @@ test("the close button closes and refresh reaches rendered tabs only", () => {
 
 test("open without a document returns null", () => {
   assert.equal(openSidePanel({}), null);
+});
+
+test("keys in a text box under data-plexus-passkeys reach Roam's document handlers; Escape and other targets stay in", () => {
+  const s = setup();
+  const reached = [];
+  s.doc.addEventListener("keydown", (e) => reached.push(`down:${e.key}`));
+  s.doc.addEventListener("input", () => reached.push("input"));
+  s.doc.addEventListener("keyup", (e) => reached.push(`up:${e.key}`));
+  const handle = openSidePanel({ doc: s.doc, host: s.host, focusCanvas: () => true });
+  const pane = handle.el.findAll("plexus-sp-pane")[0];
+  const wrap = s.doc.createElement("div");
+  wrap.setAttribute("data-plexus-passkeys", "");
+  const area = s.doc.createElement("textarea");
+  const button = s.doc.createElement("button");
+  wrap.append(area, button);
+  pane.append(wrap);
+  fire(area, "keydown", { key: "z", metaKey: true });
+  fire(area, "keydown", { key: "Enter" });
+  fire(area, "input", {});
+  fire(area, "keyup", { key: "Enter" });
+  assert.deepEqual(reached, ["down:z", "down:Enter", "input", "up:Enter"]);
+  reached.length = 0;
+  fire(button, "keydown", { key: "Delete" });
+  fire(area, "keydown", { key: "Escape" });
+  assert.deepEqual(reached, [], "a button in the subtree and Escape never leave the panel");
+  const other = s.doc.createElement("textarea");
+  pane.append(other);
+  fire(other, "keydown", { key: "a" });
+  assert.deepEqual(reached, [], "a text box outside the marked subtree keeps its keys");
+  s.cleanup();
+});
+
+test("passKeys needs a text box inside a marked node below the panel root", () => {
+  const s = setup();
+  const root = s.doc.createElement("div");
+  root.setAttribute("data-plexus-passkeys", "");
+  const area = s.doc.createElement("textarea");
+  root.append(area);
+  assert.equal(passKeys(root, area), false, "the root itself does not count");
+  const wrap = s.doc.createElement("div");
+  wrap.setAttribute("data-plexus-passkeys", "");
+  const input = s.doc.createElement("input");
+  input.type = "checkbox";
+  const text = s.doc.createElement("input");
+  wrap.append(input, text);
+  root.append(wrap);
+  assert.equal(passKeys(root, input), false);
+  assert.equal(passKeys(root, text), true);
+  const editable = s.doc.createElement("div");
+  editable.isContentEditable = true;
+  wrap.append(editable);
+  assert.equal(passKeys(root, editable), true);
+  assert.equal(passKeys(null, text), false);
+  s.cleanup();
 });

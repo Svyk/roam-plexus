@@ -20,6 +20,24 @@ const memory = { width: DEFAULT_WIDTH, collapsed: false };
 
 const warn = (what, error) => console.warn(`[plexus] side panel ${what} failed`, error);
 
+const TEXT_INPUTS = new Set(["", "text", "search", "url", "email", "tel", "password", "number"]);
+const writable = (node) => {
+  const tag = String(node?.tagName ?? "").toLowerCase();
+  if (tag === "textarea") return true;
+  if (tag === "input") return TEXT_INPUTS.has(String(node.type ?? "").toLowerCase());
+  return node?.isContentEditable === true;
+};
+const marked = (node) => {
+  try { return (node?.getAttribute?.("data-plexus-passkeys") ?? null) !== null; } catch { return false; }
+};
+
+// True when a key on `target` should go on to Roam: a text box inside a data-plexus-passkeys subtree of `root`.
+export function passKeys(root, target) {
+  if (!root || !writable(target)) return false;
+  for (let node = target; node && node !== root; node = node.parentNode) if (marked(node)) return true;
+  return false;
+}
+
 const hasTab = (tab) => !!tab && typeof tab.id === "string" && tab.id && typeof tab.title === "string" && typeof tab.render === "function";
 
 // Adds a tab to every future panel and to the open one. Returns a function that removes it again.
@@ -377,10 +395,14 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   on(closeBtn, "click", (e) => { e.stopPropagation?.(); handle.close(); });
 
   // ---- keys: nothing typed here reaches Roam or Excalidraw; Escape goes to the canvas first, then closes
+  // A tab can mark a subtree with data-plexus-passkeys (a Roam block editor): keys typed into a text box there go on
+  // to Roam's document handlers. The panel sits on <body>, outside Excalidraw's container, so only Excalidraw's
+  // document keydown could see them, and it ignores keys whose target is a text box (all but Escape, kept here).
   const inside = (node) => { try { return !!node && root.contains(node); } catch { return false; } };
-  for (const type of ISOLATED) on(root, type, (e) => e.stopPropagation?.());
+  const passes = (e) => passKeys(root, e.target) && e.key !== "Escape";
+  for (const type of ISOLATED) on(root, type, (e) => { if (!passes(e)) e.stopPropagation?.(); });
   on(root, "keydown", (e) => {
-    e.stopPropagation?.();
+    if (!passes(e)) e.stopPropagation?.();
     if (e.key !== "Escape") armed = false;
   });
   on(doc, "keydown", (e) => {

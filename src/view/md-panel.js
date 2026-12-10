@@ -51,6 +51,8 @@ function build(pane, deps) {
   head.append(source, sidebarBtn);
 
   const editorWrap = mk("div", "plexus-mdp-editor");
+  // Keys typed in Roam's editor go on to Roam (undo, "((", Enter, Tab, Cmd+Enter); see passKeys in side-panel.js.
+  editorWrap.setAttribute?.("data-plexus-passkeys", "");
   let host = mk("div", "plexus-mdp-block");
   editorWrap.append(host);
   const note = mk("div", "plexus-mdp-note");
