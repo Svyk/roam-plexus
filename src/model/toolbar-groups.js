@@ -19,6 +19,7 @@ export const ITEMS = Object.freeze([
   Object.freeze({ key: "image", group: "create", icon: "image", name: "Image region", short: "Image", hotkey: "image" }),
   Object.freeze({ key: "frames", group: "create", icon: "frame", name: "Frames", short: "Frames", menu: true }),
   Object.freeze({ key: "embed", group: "create", icon: "link", name: "Embed…", short: "Embed", hotkey: "embed" }),
+  Object.freeze({ key: "pages", group: "create", icon: "file-plus", name: "Bring in pages and blocks…", short: "Pages", command: "pack.pages.bring-in" }),
   Object.freeze({ key: "note", group: "create", icon: "sticky-note", name: "Note", short: "Note", hotkey: "note" }),
   Object.freeze({ key: "mindmap", group: "create", icon: "network", name: "Mind map", short: "Mind map", hotkey: "mindmap" }),
   Object.freeze({ key: "present", group: "view", icon: "presentation", name: "Present", short: "Present", hotkey: "present" }),

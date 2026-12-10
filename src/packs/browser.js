@@ -539,7 +539,7 @@ function controller(env) {
       return [...groups].map(([kind, group]) => fn(kindTab[kind], group)).filter((x) => x !== undefined);
     };
     return {
-      id: "all", title: "All", placeholder: "Search drawings, frames, icons and shapes", insertLabel: "Insert on this canvas",
+      id: "all", title: "All", placeholder: "Search pages, drawings, frames, icons and shapes", insertLabel: "Insert on this canvas",
       kinds: true, badges: true,
       empty: "Nothing to show yet.",
       loadParts: (state) => [

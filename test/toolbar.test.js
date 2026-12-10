@@ -5,7 +5,7 @@ import { createEditorToolbar, syncExcalPopoverClass } from "../src/view/toolbar.
 import { makeToolbarWorld, tick } from "./helpers-toolbar.js";
 
 const BASE = (extra = {}) => ({ onAreaRegion() {}, onImageRegion() {}, ...extra });
-const FULL_KEYS = ["region", "image", "frames", "embed", "note", "mindmap", "present", "regions", "outline", "back", "browse", "tools", "commands"];
+const FULL_KEYS = ["region", "image", "frames", "embed", "pages", "note", "mindmap", "present", "regions", "outline", "back", "browse", "tools", "commands"];
 const fullOptions = (w, extra = {}) => BASE({
   doc: w.doc, onAddFrame() {}, onEmbedPicker() {}, onNote() {}, onMindMap() {}, onPresent() {}, canPresent: () => true,
   onToggleRegions() {}, regionsVisible: () => false, onToggleDock() {}, dockOpen: () => false, onBack() {}, canBack: () => true,
@@ -72,7 +72,7 @@ test("the bar is a toolbar with three groups in the agreed order", () => {
   const groups = w.groups();
   assert.equal(groups.length, 3);
   assert.deepEqual(groups.map((g) => g.children.map((b) => b.attrs["data-key"])), [
-    ["region", "image", "frames", "embed", "note", "mindmap"],
+    ["region", "image", "frames", "embed", "pages", "note", "mindmap"],
     ["present", "regions", "outline", "back"],
     ["browse", "tools", "commands"],
   ]);
@@ -113,7 +113,7 @@ test("toolbarLabels: icons shows no names, names puts a short name beside each i
   assert.deepEqual(names(undefined).text, FULL_KEYS.map(() => ""));
   assert.deepEqual(names("junk").text, FULL_KEYS.map(() => ""));
   const on = names("names");
-  assert.deepEqual(on.text, ["Region", "Image", "Frames", "Embed", "Note", "Mind map", "Present", "Regions", "Outline", "Back", "Browse", "Tools", "Commands"]);
+  assert.deepEqual(on.text, ["Region", "Image", "Frames", "Embed", "Pages", "Note", "Mind map", "Present", "Regions", "Outline", "Back", "Browse", "Tools", "Commands"]);
   assert.ok(on.w.bar().className.includes("plexus-toolbar-names"));
   assert.equal(on.w.button("region").title, "Region (Shift+Option+R)", "the tooltip keeps the full name");
 });
@@ -280,6 +280,22 @@ test("a command id missing from the registry hides its button, as does a missing
   const w4 = makeToolbarWorld();
   createEditorToolbar(fullOptions(w4, { hasCommand() { throw new Error("not ready"); } })).show(w4.outer);
   assert.equal(w4.button("browse"), null);
+});
+
+test("the Pages button shows only when its command exists, and runs it", async () => {
+  const w = makeToolbarWorld();
+  const ran = [];
+  createEditorToolbar(fullOptions(w, { runCommand: (id) => ran.push(id) })).show(w.outer);
+  w.button("pages").fire("click");
+  await tick();
+  assert.deepEqual(ran, ["pack.pages.bring-in"]);
+  const w2 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w2, { hasCommand: (id) => id !== "pack.pages.bring-in" })).show(w2.outer);
+  assert.equal(w2.button("pages"), null);
+  assert.ok(w2.button("browse"));
+  const w3 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w3, { runCommand: undefined })).show(w3.outer);
+  assert.equal(w3.button("pages"), null);
 });
 
 test("the three selection actions are no longer on the bar", () => {

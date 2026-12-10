@@ -27,6 +27,7 @@ const POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup"
 export const EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 const ITEM_BY_KEY = new Map(ITEMS.map((item) => [item.key, item]));
 const BROWSE_COMMAND = ITEM_BY_KEY.get("browse").command;
+const PAGES_COMMAND = ITEM_BY_KEY.get("pages").command;
 const TOOLS_COMMAND = ITEM_BY_KEY.get("tools").command;
 const TOOLS_REFRESH_MS = 150;
 
@@ -313,6 +314,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     add("image", { run: onImageRegion });
     if (onAddFrame) add("frames", { menu: true });
     add("embed", onEmbedPicker ? { run: onEmbedPicker } : { run: onEmbed, label: "Embed block", short: "Embed" });
+    if (exists(PAGES_COMMAND)) add("pages", { run: () => runCommand(PAGES_COMMAND) });
     if (onNote) add("note", { run: onNote });
     if (onMindMap) add("mindmap", { run: onMindMap });
     add("present", { run: onPresent, can: canPresent ?? (() => false) });
