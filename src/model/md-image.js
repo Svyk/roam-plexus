@@ -90,15 +90,16 @@ export function readWidth(value) {
 export const readStyle = (value) => (MD_STYLES.includes(value) ? value : "plain");
 
 // The old upload url is dropped: it points at the old picture, and without one Roam uploads the new render.
-export function mdCustomData(el, { uid, hash, width, style }) {
+// `look` (font, colours, border and so on) is stored only when given, so 0.38 data reads back unchanged.
+export function mdCustomData(el, { uid, hash, width, style, look }) {
   const prev = el?.customData && typeof el.customData === "object" ? el.customData : {};
   const { firebaseUrl: _old, ...rest } = prev;
-  return { ...rest, plexusMd: { uid, hash, width, style } };
+  return { ...rest, plexusMd: look ? { uid, hash, width, style, look } : { uid, hash, width, style } };
 }
 
 // The patch after a new render: same id and top-left. Width stays (the user may have resized) unless `oneToOne`;
 // height follows the new picture's proportions.
-export function refreshPatch(el, { fileId, render, uid, hash, style, oneToOne = false }) {
+export function refreshPatch(el, { fileId, render, uid, hash, style, look, oneToOne = false }) {
   const w = oneToOne || !(Number(el.width) > 0) ? render.width : Number(el.width);
   const h = Math.max(1, Math.round((w * render.height) / Math.max(1, render.width) * 100) / 100);
   return {
@@ -106,7 +107,7 @@ export function refreshPatch(el, { fileId, render, uid, hash, style, oneToOne = 
     width: w,
     height: h,
     scale: [1, 1],
-    customData: mdCustomData(el, { uid, hash, width: render.width, style }),
+    customData: mdCustomData(el, { uid, hash, width: render.width, style, look }),
   };
 }
 

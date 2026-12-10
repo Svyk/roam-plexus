@@ -71,6 +71,7 @@ export const SETTING_IDS = Object.freeze({
   toolbarLabels: "toolbar-labels",
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
+  mdImageDefaults: "md-image-defaults",
 });
 
 const DEFAULTS = Object.freeze({
@@ -144,6 +145,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.toolbarLabels]: "icons",
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
+  [SETTING_IDS.mdImageDefaults]: "{}",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -419,6 +421,7 @@ export function readSettings(extensionAPI) {
     toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "icons"),
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
+    mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
   };
 }
 
