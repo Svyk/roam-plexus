@@ -22,6 +22,7 @@ const left = new Map();
 const PENDING_MS = 5000;
 let pending = null;
 let sorter = null;
+let sorterFlush = null;
 
 const EFFECT_LABELS = {
   appear: "Appear", fade: "Fade", "slide-left": "Slide in from the left", "slide-right": "Slide in from the right",
@@ -58,7 +59,8 @@ export function commands(env) {
     const flush = () => {
       if (!ops.length) return;
       const todo = ops.splice(0);
-      env.apply(ed, "Edit slides", (current) => todo.reduce((els, op) => replaceById(els, op(els)), current));
+      const ok = env.apply(ed, "Edit slides", (current) => todo.reduce((els, op) => replaceById(els, op(els)), current));
+      if (ok === false) env.toast("Slide changes could not be saved", { kind: "error" });
     };
     const rows = () => sorterRows(work);
     const first = rows().find((r) => selected.has(r.id))?.id ?? null;
@@ -83,9 +85,10 @@ export function commands(env) {
         env.select(ed, [frameId]);
         present("presentHere");
       },
-      onClose: () => { if (sorter === handle) sorter = null; flush(); },
+      onClose: () => { if (sorter === handle) { sorter = null; sorterFlush = null; } flush(); },
     });
     sorter = handle;
+    sorterFlush = flush;
   };
 
   const orderFromPath = () => {
@@ -334,6 +337,7 @@ export function setup(env) {
     }
     return out;
   });
+  const offClosing = env.onEditorClosing?.(() => { sorterFlush?.(); });
   const offClose = env.onEditorClose?.(() => { sorter?.close(); });
-  return () => { off(); offClose?.(); sorter?.close(); sorter = null; pending = null; left.clear(); last.clear(); };
+  return () => { off(); offClosing?.(); offClose?.(); sorter?.close(); sorter = null; sorterFlush = null; pending = null; left.clear(); last.clear(); };
 }

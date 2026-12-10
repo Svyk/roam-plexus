@@ -13,8 +13,50 @@ export const id = "cards";
 export const group = "Cards";
 
 const last = new Map();
-// The selection a "Selection to new drawing" run set aside for the new drawing. Memory only.
-let staged = null;
+// The selections "Selection to new drawing" set aside, one entry per new drawing: targetUid to
+// { elements, files, count, sourceUid, removeIds }. Memory only.
+const staged = new Map();
+// Source drawings that still hold shapes already placed elsewhere: sourceUid to { ids: Set, count }. They are removed
+// the next time that drawing opens, never before, so a failed or skipped move leaves a copy and not a loss.
+const pendingRemoval = new Map();
+
+const shapes = (n) => `${n} ${n === 1 ? "shape" : "shapes"}`;
+
+// Puts one staged entry into the open drawing. True when the shapes went in.
+function placeEntry(env, ed, entry) {
+  const area = boundsOf(entry.elements);
+  const c = env.center(ed.app);
+  const dx = (Number.isFinite(c?.x) ? c.x : 0) - area.width / 2;
+  const dy = (Number.isFinite(c?.y) ? c.y : 0) - area.height / 2;
+  const copy = cloneSelection(entry.elements, { newId: env.newId, dx, dy });
+  if (entry.files.length) env.addFiles(ed, entry.files);
+  return env.insert(ed, "Place staged selection", copy.elements) !== false;
+}
+
+// Placed into its own target: the entry is done, and the originals wait for the source to open again.
+function finishEntry(targetUid, entry) {
+  staged.delete(targetUid);
+  if (!entry.removeIds?.length || !entry.sourceUid) return;
+  const waiting = pendingRemoval.get(entry.sourceUid) ?? { ids: new Set(), count: 0 };
+  for (const id of entry.removeIds) waiting.ids.add(id);
+  waiting.count += entry.removeIds.length;
+  pendingRemoval.set(entry.sourceUid, waiting);
+}
+
+// Runs fn once the editor's scene has loaded (isLoading false), polling for up to 5 s. False from fn's caller side
+// means it never ran. Stops when the editor is gone or another drawing became the active one.
+function whenLoaded(env, ed, fn, onGiveUp) {
+  const win = env.win;
+  const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
+  const same = () => (typeof env.editor !== "function" ? true : env.editor()?.app === ed.app);
+  const wait = (left) => {
+    if (!same()) return;
+    if (ed.app?.state?.isLoading !== true) return fn();
+    if (left <= 0) return onGiveUp?.();
+    set(() => wait(left - 1), 50);
+  };
+  wait(100);
+}
 
 export function commands(env) {
   const host = env.host;
@@ -224,32 +266,28 @@ export function commands(env) {
     const area = boundsOf(picked);
     const files = ed.app.files ?? ed.app.getFiles?.() ?? {};
     const copy = cloneSelection(picked, { newId: env.newId, dx: -area.x, dy: -area.y });
-    staged = { targetUid: made.uid, elements: copy.elements, files: filesFor(picked, files), count: picked.length };
+    staged.set(made.uid, {
+      elements: copy.elements, files: filesFor(picked, files), count: picked.length,
+      sourceUid: ed.drawingUid, removeIds: values.keep ? [] : picked.filter((el) => !el.locked).map((el) => el.id),
+    });
     const first = picked.find((el) => el.type === "text") ?? null;
-    const label = (first && embedLabel(first.originalText ?? first.text)) || `${picked.length} ${picked.length === 1 ? "shape" : "shapes"}`;
+    const label = (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
     const card = values.leave ? drawingCard(made.uid, label, area) : null;
-    if (card || !values.keep) {
-      const gone = new Set(picked.filter((el) => !el.locked).map((el) => el.id));
-      env.apply(ed, "Selection to new drawing", (current) => {
-        const base = values.keep ? current : removeSelection(current, current.filter((el) => gone.has(el.id)));
-        return card ? [...base, ...card] : base;
-      }, card ? { select: [card[0].id] } : {});
-    }
-    env.toast(`Created a drawing${where(ed)}. Open it and run Place staged selection`);
+    if (card) env.apply(ed, "Selection to new drawing", (current) => [...current, ...card], { select: [card[0].id] });
+    env.toast(`Created a drawing${where(ed)}. Open it to ${values.keep ? "copy" : "move"} ${shapes(picked.length)} there`);
   });
 
   const placeStaged = guarded(async () => {
     const ed = env.need();
     if (!ed) return;
-    if (!staged) return env.toast("Nothing staged. Run Selection to new drawing first");
-    const area = boundsOf(staged.elements);
-    const c = env.center(ed.app);
-    const dx = (Number.isFinite(c?.x) ? c.x : 0) - area.width / 2;
-    const dy = (Number.isFinite(c?.y) ? c.y : 0) - area.height / 2;
-    const copy = cloneSelection(staged.elements, { newId: env.newId, dx, dy });
-    if (staged.files.length) env.addFiles(ed, staged.files);
-    const ok = env.insert(ed, "Place staged selection", copy.elements);
-    if (ok !== false && ed.drawingUid === staged.targetUid) staged = null;
+    let key = ed.drawingUid;
+    let entry = staged.get(key);
+    if (!entry) {
+      if (!staged.size) return env.toast("Nothing staged. Run Selection to new drawing first");
+      if (staged.size > 1) return env.toast(`${staged.size} drawings have shapes waiting. Open one of them and run Place staged selection`);
+      [key, entry] = [...staged][0];
+    }
+    if (placeEntry(env, ed, entry) && ed.drawingUid === key) finishEntry(key, entry);
   });
 
   return [
@@ -267,10 +305,36 @@ export function commands(env) {
 
 export function setup(env) {
   const off = env.onEditorOpen?.((ed) => {
-    if (staged && ed?.drawingUid === staged.targetUid) env.toast(`Run Place staged selection to add ${staged.count} ${staged.count === 1 ? "shape" : "shapes"}`);
+    const uid = ed?.drawingUid;
+    if (!uid || !ed.app) return;
+    const entry = staged.get(uid);
+    if (entry) {
+      whenLoaded(env, ed, () => {
+        const current = staged.get(uid);
+        if (current !== entry) return;
+        if (placeEntry(env, ed, entry)) {
+          finishEntry(uid, entry);
+          env.toast(`Placed ${shapes(entry.count)}`);
+        } else env.toast(`Run Place staged selection to add ${shapes(entry.count)}`);
+      }, () => env.toast(`Run Place staged selection to add ${shapes(entry.count)}`));
+    }
+    const waiting = pendingRemoval.get(uid);
+    if (waiting) {
+      whenLoaded(env, ed, () => {
+        if (pendingRemoval.get(uid) !== waiting) return;
+        const gone = env.all(ed.app).filter((el) => waiting.ids.has(el.id) && !el.isDeleted && !el.locked);
+        if (!gone.length) { pendingRemoval.delete(uid); return; }
+        const ids = new Set(gone.map((el) => el.id));
+        const ok = env.apply(ed, "Move selection to the other drawing", (current) => removeSelection(current, current.filter((el) => ids.has(el.id) && !el.isDeleted && !el.locked)));
+        if (ok === false) return;
+        pendingRemoval.delete(uid);
+        env.toast(`Moved ${shapes(gone.length)} to the other drawing`);
+      });
+    }
   });
   return () => {
     try { off?.(); } catch { /* already gone */ }
-    staged = null;
+    staged.clear();
+    pendingRemoval.clear();
   };
 }

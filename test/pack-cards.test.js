@@ -19,6 +19,7 @@ function setup({ elements = [], selection = null, form = {}, picks = [], noEdito
   const added = [];
   const tree = new Map([["drawing01", { uid: "drawing01", string: "{{[[excalidraw]]}}", children: [], parentUid: "page00001", order: 3, pageTitle: "My page" }]]);
   let n = 0;
+  let drawN = 0;
   const host = {
     graphName: () => "g",
     pullBlock: (uid) => { const b = tree.get(uid); return b ? { uid, string: b.string, children: b.children.map((c) => ({ uid: c, string: tree.get(c).string })) } : null; },
@@ -32,7 +33,7 @@ function setup({ elements = [], selection = null, form = {}, picks = [], noEdito
     },
     ensurePage: async (title) => { const uid = `pg${title.length}`; if (!tree.has(uid)) tree.set(uid, { uid, string: title, children: [] }); return uid; },
     openBlock: async (uid, opts) => { opened.push([uid, opts]); },
-    createDrawing: async (args) => { created.push({ drawing: args }); return { uid: "newdraw01", pageUid: null }; },
+    createDrawing: async (args) => { created.push({ drawing: args }); return { uid: `newdraw0${++drawN}`, pageUid: null }; },
   };
   const api = { data: { block: { move: async (spec) => { moved.push(spec); tree.get(spec.block.uid).parentUid = spec.location["parent-uid"]; } } } };
   const app = { files: { f1: { mimeType: "image/png", dataURL: "data:x", created: 1 } } };
@@ -271,16 +272,113 @@ test("selection to new drawing: creates the drawing below, leaves a link card, s
   assert.equal(s.writes.length, 1);
   assert.equal(s.writes[0].out.length, 4);
   assert.equal(s.writes[0].out[2].link, "((newdraw01))");
-  assert.match(s.toasts[0], /Place staged selection/);
+  assert.equal(s.toasts[0], "Created a drawing on My page. Open it to copy 2 shapes there");
+  cards.setup({ toast() {} })();
 });
 
-test("selection to new drawing without a card and keeping originals writes nothing to the scene; move deletes them", async () => {
+test("selection to new drawing without a card writes nothing to the scene, with or without keeping originals", async () => {
+  cards.setup({ toast() {} })();
   const s = setup({ elements: [rect("a")], form: { leave: false, keep: true } });
   await s.rows.selectionToDrawing.run({});
   assert.deepEqual(s.writes, []);
   const m = setup({ elements: [rect("a")], form: { leave: false, keep: false } });
   await m.rows.selectionToDrawing.run({});
-  assert.equal(m.writes[0].out.find((e) => e.id === "a").isDeleted, true);
+  assert.deepEqual(m.writes, []);
+  assert.equal(m.toasts[0], "Created a drawing on My page. Open it to move 1 shape there");
+  cards.setup({ toast() {} })();
+});
+
+// The staged-selection flow: stage in the source drawing, open the target, reopen the source.
+function flow(opts) {
+  cards.setup({ toast() {} })();
+  const s = setup(opts);
+  let open = null;
+  s.env.onEditorOpen = (fn) => { open = fn; return () => {}; };
+  const off = cards.setup(s.env);
+  const app = {};
+  return { s, off, open: (uid) => open({ app, drawingUid: uid }) };
+}
+
+test("W6 C1: a second stage keeps the first, and each target opens with its own shapes", async () => {
+  const f = flow({ elements: [rect("a", 100, 100), rect("b", 300, 100)], selection: ["a"], form: [{ leave: false, keep: true }, { leave: false, keep: true }] });
+  await f.s.rows.selectionToDrawing.run({});
+  f.s.env.selected = () => [rect("b", 300, 100)];
+  await f.s.rows.selectionToDrawing.run({});
+  f.open("newdraw01");
+  assert.equal(f.s.writes.length, 1);
+  assert.equal(f.s.writes[0].inserted.length, 1);
+  assert.equal(f.s.toasts.at(-1), "Placed 1 shape");
+  f.open("newdraw02");
+  assert.equal(f.s.writes.length, 2);
+  f.off();
+});
+
+test("W6 C1: Place staged selection with several waiting says how many drawings, and with one places it", async () => {
+  const f = flow({ elements: [rect("a", 100, 100)], form: [{ leave: false, keep: true }, { leave: false, keep: true }] });
+  await f.s.rows.selectionToDrawing.run({});
+  await f.s.rows.selectionToDrawing.run({});
+  await f.s.rows.placeStaged.run({});
+  assert.equal(f.s.writes.length, 0);
+  assert.equal(f.s.toasts.at(-1), "2 drawings have shapes waiting. Open one of them and run Place staged selection");
+  f.open("newdraw01");
+  await f.s.rows.placeStaged.run({});
+  assert.equal(f.s.writes.length, 2);
+  f.off();
+});
+
+test("W6 C1: with keep off the originals stay until the source drawing is opened again after the shapes were placed", async () => {
+  const els = [rect("a", 100, 100), rect("b", 300, 100)];
+  const f = flow({ elements: els, form: { leave: false, keep: false } });
+  await f.s.rows.selectionToDrawing.run({});
+  assert.deepEqual(f.s.writes, []);
+  f.open("drawing01");
+  assert.deepEqual(f.s.writes, [], "an unrelated open removes nothing");
+  f.open("newdraw01");
+  assert.equal(f.s.writes.length, 1);
+  assert.equal(f.s.writes[0].label, "Place staged selection");
+  assert.equal(f.s.toasts.at(-1), "Placed 2 shapes");
+  f.open("drawing01");
+  assert.equal(f.s.writes.length, 2);
+  assert.equal(f.s.writes[1].label, "Move selection to the other drawing");
+  assert.ok(f.s.writes[1].out.every((e) => e.isDeleted));
+  assert.equal(f.s.toasts.at(-1), "Moved 2 shapes to the other drawing");
+  f.open("drawing01");
+  assert.equal(f.s.writes.length, 2, "the entry is used once");
+  f.off();
+});
+
+test("W6 C1: nothing is removed when the placement fails, even after the source reopens", async () => {
+  const f = flow({ elements: [rect("a", 100, 100)], form: { leave: false, keep: false } });
+  await f.s.rows.selectionToDrawing.run({});
+  f.s.env.insert = () => false;
+  f.open("newdraw01");
+  f.open("drawing01");
+  assert.deepEqual(f.s.writes, []);
+  f.off();
+});
+
+test("W6 C1: shapes that are gone or now locked are skipped on removal", async () => {
+  const els = [rect("a", 100, 100), rect("b", 300, 100), rect("c", 500, 100)];
+  const f = flow({ elements: els, form: { leave: false, keep: false } });
+  await f.s.rows.selectionToDrawing.run({});
+  f.open("newdraw01");
+  els[0] = { ...els[0], locked: true };
+  els.splice(1, 1);
+  f.open("drawing01");
+  const out = f.s.writes.at(-1).out;
+  assert.equal(out.find((e) => e.id === "a").isDeleted, false);
+  assert.equal(out.find((e) => e.id === "c").isDeleted, true);
+  assert.equal(f.s.toasts.at(-1), "Moved 1 shape to the other drawing");
+  f.off();
+});
+
+test("W6 C1: the link card is added at stage time even when the originals stay put", async () => {
+  const f = flow({ elements: [rect("a", 100, 100)], form: { leave: true, keep: false } });
+  await f.s.rows.selectionToDrawing.run({});
+  assert.equal(f.s.writes.length, 1);
+  assert.ok(f.s.writes[0].out.find((e) => e.id === "a" && !e.isDeleted));
+  assert.equal(f.s.writes[0].out[1].link, "((newdraw01))");
+  f.off();
 });
 
 test("place staged selection puts the staged shapes at the view centre, with their files", async () => {

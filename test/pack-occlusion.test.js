@@ -199,7 +199,8 @@ test("make cards: a failure after the question block was written deletes that bl
   t.env.host.createBlock = async (args) => { n += 1; if (n === 3) throw new Error("answer failed"); return original(args); };
   const res = await t.row("make-cards").run({});
   assert.equal(res.made, 0);
-  assert.equal(t.calls.del.length, 1);
+  assert.equal(t.calls.del.length, 2);
+  assert.deepEqual(t.env.host.pullBlock(D).children, []);
   assert.equal(t.calls.applies.length, 0);
 });
 
@@ -293,4 +294,55 @@ test("remove flashcards: nothing recorded toasts, declined or cancelled deletes 
   const info = await s.row("remove-cards").run({});
   assert.equal(info.count, 3);
   assert.deepEqual(s.calls.del, []);
+});
+
+test("W6 C3: a second run makes cards only for masks without one and counts the skipped", async () => {
+  const t = makeEnv({ answers: [{}, {}] });
+  await t.row("make-cards").run({});
+  const made = t.calls.create.length;
+  t.env.apply(null, "add", (cur) => [...cur, mask("m4", 200, 100)]);
+  const res = await t.row("make-cards").run({});
+  assert.equal(res.made, 1);
+  assert.equal(t.calls.create.length - made, 2);
+  assert.equal(t.calls.create.slice(made).filter((c) => c.string === "Flashcards").length, 0);
+  assert.equal(t.calls.toasts.at(-1), "Made 1 cards, 3 already had one");
+});
+
+test("W6 C3: no Flashcards container when the first card fails", async () => {
+  const t = makeEnv({ answers: [{}], failUploadAt: 1 });
+  await t.row("make-cards").run({});
+  assert.deepEqual(t.calls.create, []);
+});
+
+test("W6 C3: a refused record deletes the blocks and the container made in this run", async () => {
+  const t = makeEnv({ answers: [{}] });
+  t.env.apply = () => false;
+  await t.row("make-cards").run({});
+  const questions = t.calls.create.filter((c) => c.string.startsWith("![]") && !c.string.includes("answer")).map((c) => c.uid);
+  assert.equal(questions.length, 3);
+  const container = t.calls.create.find((c) => c.string === "Flashcards").uid;
+  assert.deepEqual([...t.calls.del].sort(), [...questions, container].sort());
+  assert.deepEqual(t.env.host.pullBlock(D).children, []);
+  assert.equal(t.calls.toasts.at(-1), "Could not save the cards on the drawing; nothing was added");
+  assert.ok(!t.calls.toasts.some((m) => /^Made/.test(m)));
+});
+
+test("W6 C3: an existing container stays when the record is refused", async () => {
+  const t = makeEnv({ answers: [{}] });
+  const keep = await t.env.host.createBlock({ parentUid: D, string: "Flashcards" });
+  t.env.apply = () => false;
+  await t.row("make-cards").run({});
+  assert.ok(!t.calls.del.includes(keep));
+  assert.ok(t.env.host.pullBlock(keep));
+});
+
+test("W6 C3: the drawing closing during the uploads writes nothing and says so", async () => {
+  const t = makeEnv({ answers: [{}] });
+  let open = true;
+  t.env.editor = () => (open ? t.ed : null);
+  const original = t.env.api.file.upload;
+  t.env.api.file.upload = async (arg) => { open = false; return original(arg); };
+  await t.row("make-cards").run({});
+  assert.deepEqual(t.calls.create, []);
+  assert.equal(t.calls.toasts.at(-1), "Could not save the cards on the drawing; nothing was added");
 });

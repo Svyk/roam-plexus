@@ -1365,6 +1365,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             const releaseClose = holdMinimizeClose({
               outer,
               sync: () => {
+                try { packEditorEvents.fireClosing({ drawingUid: mountUid }); }
+                catch (error) { console.warn("[plexus] pack editor-closing failed", error); }
                 const job = actions.syncOnClose(app, mountUid);
                 if (mounted?.app === app) mounted.closeOnce = job;
                 return job;

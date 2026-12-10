@@ -280,6 +280,43 @@ test("namePlan updates or deletes a Name block under roam/meta:: where it is, an
   assert.deepEqual(namePlan([], "Fresh"), { action: "create", string: "Name:: Fresh" });
 });
 
+test("W6 C4: readDrawingOptions with nested flags option blocks that have children", () => {
+  const blocks = {
+    drw000001: { children: [c("o1", "Drawing mode:: view"), c("meta00001", "roam/meta::")] },
+    o1: { children: [c("note", "my note")] },
+    meta00001: { children: [c("o2", "Export scale:: 2")] },
+    o2: { children: [] },
+  };
+  const got = readDrawingOptions((uid) => blocks[uid] ?? null, "drw000001", { nested: true });
+  assert.equal(got.found.mode[0].hasChildren, true);
+  assert.equal(got.found.scale[0].hasChildren, false);
+  assert.equal(readDrawingOptions((uid) => blocks[uid] ?? null, "drw000001").found.mode[0].hasChildren, false);
+});
+
+test("W6 C4: clearing an option that has nested blocks refuses and deletes nothing", () => {
+  const state = { children: [{ ...c("d", "Drawing mode:: view"), hasChildren: true }], metaChildren: null, metaUid: null };
+  const plan = planOption(state, "mode", null);
+  assert.equal(plan.action, "refuse");
+  assert.equal(plan.reason, "Drawing mode has blocks nested under it. Move them out first.");
+  const many = planMany(state, { mode: null });
+  assert.deepEqual(many.steps, []);
+  assert.deepEqual(many.refused, [{ key: "mode", reason: plan.reason, nested: true }]);
+});
+
+test("W6 C4: clearing a childless block still deletes it and the emptied meta block; setting keeps the children", () => {
+  const only = { children: [], metaChildren: [{ ...c("m", "Drawing mode:: zen"), hasChildren: false }], metaUid: "meta00001" };
+  assert.deepEqual(planOption(only, "mode", null), { action: "delete", uids: ["m"], deleteMeta: "meta00001" });
+  const nested = { children: [{ ...c("d", "Drawing mode:: view"), hasChildren: true }], metaChildren: null, metaUid: null };
+  assert.deepEqual(planOption(nested, "mode", "zen"), { action: "update", uid: "d", string: "Drawing mode:: zen" });
+});
+
+test("W6 C7: namePlan clears every Name block without children and the emptied meta block", () => {
+  assert.deepEqual(namePlan([], "", [c("m", "Name:: Draft")], "meta00001"), { action: "delete", uid: "m", deleteMeta: "meta00001" });
+  assert.deepEqual(namePlan([c("a", "Name:: A")], "", [c("m", "Name:: B")], "meta00001"), { action: "delete", uid: "a", uids: ["a", "m"], deleteMeta: "meta00001" });
+  assert.deepEqual(namePlan([c("a", "Name:: A")], "", [c("m", "Name:: B"), c("x", "Other:: 1")], "meta00001"), { action: "delete", uid: "a", uids: ["a", "m"] });
+  assert.equal(namePlan([{ ...c("a", "Name:: A"), hasChildren: true }], "", null).action, "refuse");
+});
+
 test("reading and planning over 5,000 sibling blocks stays fast", () => {
   const kids = Array.from({ length: 5000 }, (_, i) => c(`k${i}`, i % 7 === 0 ? `Export padding:: ${i % 500}` : `note ${i}`));
   const best = Math.min(...[0, 1, 2].map(() => {

@@ -170,6 +170,20 @@ test("a meta block with other attributes survives a clear", async () => {
   assert.deepEqual(t.calls.del, ["o1"]);
 });
 
+test("W6 C4: clearing an option whose block has notes nested under it deletes nothing and toasts an error", async () => {
+  const t = makeEnv({ blocks: { o1: { string: "Drawing mode:: view" }, note: { string: "my note", parent: "o1" } }, answers: ["same"] });
+  const opts = [];
+  t.env.toast = (m, o) => { t.calls.toasts.push(m); opts.push(o); };
+  await row(t.env, "open-mode").run({});
+  assert.deepEqual(t.calls.del, []);
+  assert.deepEqual(t.calls.toasts, ["Drawing mode has blocks nested under it. Move them out first."]);
+  assert.deepEqual(opts, [{ kind: "error" }]);
+  const set = makeEnv({ blocks: { o1: { string: "Drawing mode:: view" }, note: { string: "my note", parent: "o1" } }, answers: ["zen"] });
+  await row(set.env, "open-mode").run({});
+  assert.deepEqual(set.calls.update, [{ uid: "o1", string: "Drawing mode:: zen" }]);
+  assert.deepEqual(set.store.get("o1").children, ["note"]);
+});
+
 test("a bad number or a missing frame shows a toast and writes nothing", async () => {
   const bad = makeEnv({ answers: [{ padding: "lots" }] });
   await row(bad.env, "options").run({});
@@ -456,6 +470,69 @@ test("closing after a frame rename follows the thumbRename setting", async () =>
   declined.t.app.getSceneElementsIncludingDeleted = () => [frame("f1", "Opening")];
   await options.handleClose(declined.t.env, D, declined.t.app);
   assert.deepEqual(declined.t.calls.update, []);
+  thumbMemory.clear();
+});
+
+function openWithClosing(spec, scene) {
+  const t = makeEnv(spec);
+  const clock = clockWin(t.env.win);
+  let open;
+  let close;
+  let closing;
+  t.env.live = () => scene.frames.filter((e) => !e.isDeleted);
+  t.app.getSceneElementsIncludingDeleted = () => scene.frames;
+  t.env.onEditorOpen = (fn) => { open = fn; return () => {}; };
+  t.env.onEditorClose = (fn) => { close = fn; return () => {}; };
+  t.env.onEditorClosing = (fn) => { closing = fn; return () => {}; };
+  options.setup(t.env);
+  return { t, clock, open: () => open(t.ed), closing: () => closing(t.ed), close: () => close({ drawingUid: D }) };
+}
+
+const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => setImmediate(r)); };
+
+test("W6 C5: the thumbnail frame is remembered once the scene has loaded, not at open", () => {
+  thumbMemory.clear();
+  const scene = { frames: [] };
+  const w = openWithClosing({ blocks: { o1: { string: "Drawing thumbnail:: Intro" } } }, scene);
+  w.t.app.state.isLoading = true;
+  w.open();
+  assert.equal(thumbMemory.has(D), false);
+  scene.frames = [frame("f1", "Intro")];
+  w.t.app.state.isLoading = false;
+  w.clock.tick(60);
+  w.clock.tick(300);
+  assert.deepEqual(thumbMemory.get(D), { value: "Intro", id: "f1" });
+  assert.deepEqual(w.t.calls.create, []);
+  assert.deepEqual(w.t.calls.update, []);
+  assert.equal(w.clock.pending(), 0);
+  thumbMemory.clear();
+});
+
+test("W6 C5: the closing event keeps the frames for the rename that follows the emptied scene", async () => {
+  thumbMemory.clear();
+  const scene = { frames: [frame("f1", "Intro")] };
+  const w = openWithClosing({ blocks: { o1: { string: "Drawing thumbnail:: Intro" } }, settings: { thumbRename: "always" } }, scene);
+  w.t.app.state.isLoading = false;
+  w.open();
+  scene.frames = [frame("f1", "Opening")];
+  w.closing();
+  scene.frames = [];
+  w.close();
+  await settle();
+  assert.deepEqual(w.t.calls.update, [{ uid: "o1", string: "Drawing thumbnail:: Opening" }]);
+  thumbMemory.clear();
+});
+
+test("W6 C5: without the closing event the close still reads the scene as before", async () => {
+  thumbMemory.clear();
+  const scene = { frames: [frame("f1", "Intro")] };
+  const w = openWithClosing({ blocks: { o1: { string: "Drawing thumbnail:: Intro" } }, settings: { thumbRename: "always" } }, scene);
+  w.t.app.state.isLoading = false;
+  w.open();
+  scene.frames = [frame("f1", "Opening")];
+  w.close();
+  await settle();
+  assert.deepEqual(w.t.calls.update, [{ uid: "o1", string: "Drawing thumbnail:: Opening" }]);
   thumbMemory.clear();
 });
 

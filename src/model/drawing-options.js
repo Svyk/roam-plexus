@@ -81,7 +81,8 @@ export function readOptions(children, metaChildren) {
     for (const child of Array.isArray(list) ? list : []) {
       const line = lineOf(child);
       if (!line) continue;
-      (found[line.key] ??= []).push({ uid: child.uid, string: String(child.string ?? ""), where });
+      const hasChildren = !!child.hasChildren || (Array.isArray(child.children) && child.children.length > 0);
+      (found[line.key] ??= []).push({ uid: child.uid, string: String(child.string ?? ""), where, hasChildren });
       if (line.key in options) continue;
       const value = parseValue(line.key, line.raw);
       if (value === undefined) continue;
@@ -105,6 +106,7 @@ export function planOption(state, key, value) {
   const clear = value == null || (typeof value === "string" && !value.trim());
   if (clear) {
     if (!found.length) return { action: "none" };
+    if (found.some((f) => f.hasChildren)) return { action: "refuse", reason: `${def.name} has blocks nested under it. Move them out first.`, nested: true };
     const uids = found.map((f) => f.uid);
     const meta = state?.metaUid && Array.isArray(state?.metaChildren) ? state.metaChildren : null;
     const emptied = !!meta && meta.length > 0 && meta.every((c) => uids.includes(c.uid));
@@ -140,7 +142,7 @@ export function planMany(state, changes) {
   for (const key of OPTION_KEYS) {
     if (!(key in (changes ?? {}))) continue;
     const plan = planOption(sim, key, changes[key]);
-    if (plan.action === "refuse") { refused.push({ key, reason: plan.reason }); continue; }
+    if (plan.action === "refuse") { refused.push({ key, reason: plan.reason, ...(plan.nested ? { nested: true } : {}) }); continue; }
     if (plan.action === "none") continue;
     seq += 1;
     if (plan.action === "delete") {
@@ -183,11 +185,15 @@ export function pullBlockFromApi(api) {
 }
 
 // Reads the drawing block's options. pullBlock(uid) returns { children: [{ uid, string }] } (src/host/roam.js).
-export function readDrawingOptions(pullBlock, drawingUid) {
+// With { nested: true } every option block also carries hasChildren (one more pull each), which a clear needs.
+export function readDrawingOptions(pullBlock, drawingUid, { nested = false } = {}) {
   const block = pullBlock(drawingUid);
-  const children = block?.children ?? [];
+  const flag = (list) => (nested && Array.isArray(list)
+    ? list.map((c) => (lineOf(c) && c.hasChildren === undefined ? { ...c, hasChildren: (pullBlock(c.uid)?.children?.length ?? 0) > 0 } : c))
+    : list);
+  const children = flag(block?.children ?? []);
   const meta = children.find((c) => isMetaString(c.string)) ?? null;
-  const metaChildren = meta ? (pullBlock(meta.uid)?.children ?? []) : null;
+  const metaChildren = meta ? flag(pullBlock(meta.uid)?.children ?? []) : null;
   return { children, metaChildren, metaUid: meta?.uid ?? null, ...readOptions(children, metaChildren) };
 }
 

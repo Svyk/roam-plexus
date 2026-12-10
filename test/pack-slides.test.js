@@ -40,6 +40,7 @@ function setup({ elements = deck(), selection = [], editor = true, answers = [],
   const doc = { body: node("body"), defaultView: win, createElement: (t) => node(t) };
   const ed = { app: {}, drawingUid: "uid000001" };
   let closeHandler = null;
+  let closingHandler = null;
   const env = {
     doc, win, host, api,
     editor: () => (editor ? ed : null),
@@ -54,6 +55,7 @@ function setup({ elements = deck(), selection = [], editor = true, answers = [],
     toast: (m) => state.toasts.push(m),
     apply: (_ed, label, next, opts = {}) => {
       state.writes.push({ label, opts });
+      if (state.refuseWrites) return false;
       state.elements = next(state.elements);
       return true;
     },
@@ -63,9 +65,10 @@ function setup({ elements = deck(), selection = [], editor = true, answers = [],
     newId: (() => { let n = 0; return () => `new${++n}`; })(),
     settings: () => settings,
     onEditorClose: (h) => { closeHandler = h; return () => { closeHandler = null; }; },
+    onEditorClosing: (h) => { closingHandler = h; return () => { closingHandler = null; }; },
     plexus: () => (plexus ? { run: async (id) => { state.ran.push(id); state.hookArgs = state.hook?.(); return { ok: true }; }, scene: () => ({ exportSvg: async (ids) => { (state.exported ??= []).push(ids); return "<svg/>"; } }) } : null),
   };
-  return { env, state, doc, close: () => closeHandler?.({ drawingUid: "uid000001" }), rows: () => slides.commands(env) };
+  return { env, state, doc, close: () => closeHandler?.({ drawingUid: "uid000001" }), closing: () => closingHandler?.(ed), rows: () => slides.commands(env) };
 }
 const cmd = (s, id) => s.rows().find((r) => r.id === id);
 const order = (state) => orderFrames(state.elements).map((f) => f.id);
@@ -186,6 +189,32 @@ test("closing the editor closes the sorter", async () => {
   s.close();
   assert.equal(sorterRoot(s).removed, true);
   off();
+});
+
+test("W6 C6: the closing event writes the sorter's edits while the editor is live, once", async () => {
+  const s = setup();
+  const off = slides.setup(s.env);
+  await cmd(s, "sorter").run();
+  press(s, key("ArrowRight", { altKey: true }));
+  press(s, key("x"));
+  assert.equal(s.state.writes.length, 0);
+  s.closing();
+  assert.equal(s.state.writes.length, 1);
+  assert.equal(s.state.writes[0].label, "Edit slides");
+  assert.deepEqual(order(s.state), ["b", "a", "c"]);
+  s.close();
+  assert.equal(sorterRoot(s).removed, true);
+  assert.equal(s.state.writes.length, 1, "the late close flush finds nothing left");
+  off();
+});
+
+test("W6 C6: a refused sorter write says so", async () => {
+  const s = setup();
+  await cmd(s, "sorter").run();
+  press(s, key("ArrowRight", { altKey: true }));
+  s.state.refuseWrites = true;
+  press(s, key("Escape"));
+  assert.deepEqual(s.state.toasts, ["Slide changes could not be saved"]);
 });
 
 // ----- path -----

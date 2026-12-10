@@ -21,7 +21,7 @@ const MODE_LABELS = { edit: "Edit", view: "View only", zen: "Zen" };
 const framesOf = (env, ed) => env.live(ed.app).filter((el) => el.type === "frame");
 
 function readState(env, uid) {
-  try { return readDrawingOptions((u) => env.host.pullBlock(u), uid); } catch (error) { console.warn("[plexus] options read failed", error); return null; }
+  try { return readDrawingOptions((u) => env.host.pullBlock(u), uid, { nested: true }); } catch (error) { console.warn("[plexus] options read failed", error); return null; }
 }
 
 // Runs the plan from planMany. "$meta" stands for the roam/meta:: block an earlier step made.
@@ -46,7 +46,7 @@ export async function execute(env, drawingUid, steps) {
 // Plans and writes changes ({ key: value | null }). Returns "saved", "same" or null (refused or failed, toasted).
 async function save(env, ed, state, changes) {
   const { steps, refused } = planMany(state, changes);
-  if (refused.length) { env.toast(refused[0].reason); return null; }
+  if (refused.length) { env.toast(refused[0].reason, refused[0].nested ? { kind: "error" } : undefined); return null; }
   if (!steps.length) return "same";
   try {
     await execute(env, ed.drawingUid, steps);
@@ -72,9 +72,11 @@ const inMode = (mode, st) => (mode === "view" ? !!st.viewModeEnabled : mode === 
 // done (isLoading false). If the editor is still loading, it polls every 50 ms for up to 5 s first. Each check only
 // acts when the app is not in the wanted mode at that moment, and everything stops when the editor closes or another
 // drawing becomes the active one. Returns a cancel function; nothing stays scheduled after the checks.
-export function keepOpenMode(env, ed, state) {
+// onLoaded, when given, runs once at the moment loading is done (and only while this editor is still the active one),
+// so the same wait serves other work that needs the loaded scene.
+export function keepOpenMode(env, ed, state, { onLoaded } = {}) {
   const { mode, wanted } = wantedMode(env, state);
-  if (!wanted || !ed?.app) return () => {};
+  if ((!wanted && typeof onLoaded !== "function") || !ed?.app) return () => {};
   const win = env.win;
   const timer = (fn, ms) => {
     const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
@@ -108,6 +110,10 @@ export function keepOpenMode(env, ed, state) {
     }
   };
   const afterLoad = () => {
+    if (typeof onLoaded === "function" && alive()) {
+      try { onLoaded(); } catch (error) { console.warn("[plexus] options loaded step failed", error); }
+    }
+    if (!wanted) return;
     cancelStep = frame(() => {
       if (!alive()) return;
       check();
@@ -132,11 +138,15 @@ export function applyOpenMode(env, ed, state) {
   return false;
 }
 
-export async function handleClose(env, drawingUid, app) {
+const frameList = (app) => (app.getSceneElementsIncludingDeleted?.() ?? []).filter((el) => el && !el.isDeleted && el.type === "frame");
+
+// `closingFrames` are the frames read while the editor was still live (env.onEditorClosing); without them the scene is read now.
+export async function handleClose(env, drawingUid, app, closingFrames) {
   const entry = thumbMemory.get(drawingUid);
   if (!app || !entry) return null;
   let frames = [];
-  try { frames = (app.getSceneElementsIncludingDeleted?.() ?? []).filter((el) => el && !el.isDeleted && el.type === "frame"); } catch { return null; }
+  if (Array.isArray(closingFrames)) frames = closingFrames;
+  else { try { frames = frameList(app); } catch { return null; } }
   const state = readState(env, drawingUid);
   const value = state?.options?.thumbnail;
   if (!value || value !== entry.value) return null;
@@ -159,6 +169,7 @@ export async function handleClose(env, drawingUid, app) {
 export function setup(env) {
   const opened = new Map();
   const keeping = new Map();
+  const closingFrames = new Map();
   const offOpen = env.onEditorOpen?.((ed) => {
     try {
       const uid = ed?.drawingUid;
@@ -166,27 +177,39 @@ export function setup(env) {
       const state = readState(env, uid);
       if (!state) return;
       opened.set(uid, ed.app);
+      closingFrames.delete(uid);
       const value = state.options.thumbnail;
-      if (value) {
-        const found = resolveThumbnail(value, framesOf(env, ed), thumbMemory.get(uid));
-        if (found && !found.renamed) rememberThumbnail(uid, value, found.frame.id);
-      }
       keeping.get(uid)?.();
       applyOpenMode(env, ed, state);
-      keeping.set(uid, keepOpenMode(env, ed, state));
+      keeping.set(uid, keepOpenMode(env, ed, state, {
+        onLoaded: value ? () => {
+          const found = resolveThumbnail(value, framesOf(env, ed), thumbMemory.get(uid));
+          if (found && !found.renamed) rememberThumbnail(uid, value, found.frame.id);
+        } : undefined,
+      }));
     } catch (error) { console.warn("[plexus] options open failed", error); }
+  });
+  const offClosing = env.onEditorClosing?.((ed) => {
+    try {
+      const uid = ed?.drawingUid;
+      if (uid && opened.has(uid) && thumbMemory.has(uid)) closingFrames.set(uid, frameList(ed.app));
+    } catch (error) { console.warn("[plexus] options closing failed", error); }
   });
   const offClose = env.onEditorClose?.((info) => {
     const uid = info?.drawingUid;
     const app = opened.get(uid);
+    const frames = closingFrames.get(uid);
     opened.delete(uid);
+    closingFrames.delete(uid);
     keeping.get(uid)?.();
     keeping.delete(uid);
-    Promise.resolve(handleClose(env, uid, app)).catch((error) => console.warn("[plexus] thumbnail rename failed", error));
+    Promise.resolve(handleClose(env, uid, app, frames)).catch((error) => console.warn("[plexus] thumbnail rename failed", error));
   });
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
+    try { offClosing?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
+    closingFrames.clear();
     opened.clear();
     for (const stop of keeping.values()) stop();
     keeping.clear();

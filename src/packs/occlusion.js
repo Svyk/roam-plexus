@@ -5,7 +5,7 @@ import { replaceById } from "../model/elements.js";
 import { parseUploadResult } from "../model/file-tools.js";
 import { commonBounds } from "../model/scene.js";
 import {
-  CONTAINER_STRING, MAX_CARDS, MODES, answerMasks, answerText, baseElements, buildPlan, cardArea, cardText, maskSets, maskedSvg,
+  CONTAINER_STRING, MAX_CARDS, MODES, answerMasks, answerText, baseElements, buildPlan, cardArea, cardsOf, cardText, maskSets, maskedSvg,
   questionMasks, readOptions, recordCards, removalPlan, tagMasks, toggleMasks, planAdd,
 } from "../model/occlusion-tools.js";
 import { svgToPngBlob } from "../view/export-render.js";
@@ -58,10 +58,8 @@ export function commands(env, deps = {}) {
     return parsed.url;
   };
 
-  const containerIn = async (parentUid) => {
-    const found = env.host.pullBlock(parentUid)?.children?.find((c) => String(c.string).trim() === CONTAINER_STRING);
-    return found ? found.uid : env.host.createBlock({ parentUid, order: "last", string: CONTAINER_STRING, open: false });
-  };
+  const findContainer = (parentUid) => env.host.pullBlock(parentUid)?.children?.find((c) => String(c.string).trim() === CONTAINER_STRING)?.uid ?? null;
+  const blockExists = (uid) => { try { return !!env.host.pullBlock(uid); } catch { return false; } };
 
   const makeCards = async () => {
     const ed = env.need();
@@ -104,7 +102,14 @@ export function commands(env, deps = {}) {
     if (read.error) return env.toast(read.error);
     const o = read.options;
     last.set("cards", { mode: o.mode, where: o.where, page: o.page, tag: o.tag });
-    const plan = buildPlan(sources[o.which]);
+    const pool = sources[o.which];
+    const fresh = pool.filter((m) => !cardsOf(m).some(blockExists));
+    const skipped = pool.length - fresh.length;
+    if (!fresh.length) {
+      env.toast(`Made 0 cards, ${skipped} already had one`);
+      return { made: 0, count: 0, capped: false };
+    }
+    const plan = buildPlan(fresh);
     const area = cardArea(plan.masks, elements);
     const base = baseElements(elements, area);
     const bounds = commonBounds(base);
@@ -115,10 +120,12 @@ export function commands(env, deps = {}) {
     try { svg = await scene.exportSvg(base.map((el) => el.id), { padding: 0, background: "transparent", theme: "light" }); } catch (error) { console.warn("[plexus] occlusion export failed", error); }
     if (!svg) return env.toast("Could not export the picture", { kind: "error" });
 
-    let container;
+    let parent;
+    let container = null;
+    let madeContainer = false;
     try {
-      const parent = o.where === "page" ? await env.host.ensurePage(o.page) : ed.drawingUid;
-      container = await containerIn(parent);
+      parent = o.where === "page" ? await env.host.ensurePage(o.page) : ed.drawingUid;
+      container = findContainer(parent);
     } catch (error) {
       console.warn("[plexus] occlusion container failed", error);
       return env.toast("Could not write to the graph", { kind: "error" });
@@ -127,6 +134,22 @@ export function commands(env, deps = {}) {
     const stamp = Date.now().toString(36);
     const made = new Map();
     let failed = false;
+    let closed = false;
+    const stillOpen = () => {
+      if (typeof env.editor !== "function") return true;
+      return env.editor()?.app === ed.app;
+    };
+    const rollback = async () => {
+      for (const uids of made.values()) {
+        for (const uid of uids) { try { await env.host.deleteBlock(uid); } catch { /* already gone */ } }
+      }
+      made.clear();
+      if (madeContainer && container) {
+        try {
+          if (!(env.host.pullBlock(container)?.children?.length)) await env.host.deleteBlock(container);
+        } catch { /* already gone */ }
+      }
+    };
     for (let i = 0; i < plan.masks.length; i += 1) {
       const mask = plan.masks[i];
       let questionUid = null;
@@ -139,6 +162,11 @@ export function commands(env, deps = {}) {
         if (!qBlob || !aBlob) throw new Error("[plexus] could not render the card");
         const qUrl = await upload(qBlob, `occlusion-${stamp}-${i + 1}-question.png`);
         const aUrl = await upload(aBlob, `occlusion-${stamp}-${i + 1}-answer.png`);
+        if (!stillOpen()) { closed = true; break; }
+        if (!container) {
+          container = await env.host.createBlock({ parentUid: parent, order: "last", string: CONTAINER_STRING, open: false });
+          madeContainer = true;
+        }
         questionUid = await env.host.createBlock({ parentUid: container, order: "last", string: cardText(qUrl, o.tag) });
         await env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) });
         made.set(mask.id, [questionUid]);
@@ -149,11 +177,21 @@ export function commands(env, deps = {}) {
         break;
       }
     }
-    if (made.size) {
-      env.apply(ed, "Record flashcards", (current) => replaceById(current, recordCards(current.filter((el) => !el.isDeleted), made)), { select: [...made.keys()] });
+    let recorded = true;
+    if (!closed && made.size) {
+      recorded = env.apply(ed, "Record flashcards", (current) => replaceById(current, recordCards(current.filter((el) => !el.isDeleted), made)), { select: [...made.keys()] }) !== false;
     }
+    if (closed || !recorded) {
+      await rollback();
+      env.toast("Could not save the cards on the drawing; nothing was added", { kind: "error" });
+      return { made: 0, count: plan.count, capped: plan.capped };
+    }
+    if (!made.size && madeContainer) await rollback();
     if (failed) env.toast(`Made ${made.size} of ${plan.count} cards. A picture could not be uploaded.`, { kind: "error" });
-    else env.toast(plan.capped ? `Made ${made.size} cards. ${MAX_CARDS} is the most in one run.` : `Made ${made.size} cards`);
+    else {
+      const more = skipped ? `, ${skipped} already had one` : "";
+      env.toast(plan.capped ? `Made ${made.size} cards${more}. ${MAX_CARDS} is the most in one run.` : `Made ${made.size} cards${more}`);
+    }
     return { made: made.size, count: plan.count, capped: plan.capped };
   };
 

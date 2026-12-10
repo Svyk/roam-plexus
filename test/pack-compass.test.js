@@ -325,6 +325,22 @@ test("Typed relation reuses an existing attribute block and skips what is alread
   assert.deepEqual(s.toasts, ["Already linked"]);
 });
 
+test("W6 C2: Typed relation sees the target already under a shallow-pulled attribute block", async () => {
+  const a = anchor("a", 0, "[[Alpha]]");
+  const b = anchor("b", 300, "[[Beta]]");
+  const s = setup({
+    selection: [a, b], picks: ["Child"],
+    host: {
+      pullBlock: (uid) => (uid === "attrblk01"
+        ? { uid, string: "Child::", children: [{ uid: "kid000001", string: "((beta00001))" }] }
+        : { uid, string: "src", children: [{ uid: "attrblk01", string: "Child::" }] }),
+    },
+  });
+  await s.rows.typedRelation.run({});
+  assert.equal(s.created.length, 0);
+  assert.deepEqual(s.toasts, ["Already linked"]);
+});
+
 test("Typed relation: bad selection, cancelled pick, no names, failed write", async () => {
   let s = setup({ selection: [anchor("a", 0, "[[Alpha]]")] });
   await s.rows.typedRelation.run({});

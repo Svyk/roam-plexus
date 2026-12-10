@@ -10,6 +10,7 @@ import { defaultSelectionActions } from "../model/selection-actions.js";
 export function createEditorEvents() {
   const opens = new Set();
   const closes = new Set();
+  const closings = new Set();
   const sub = (set, cb) => {
     if (typeof cb !== "function") return () => {};
     set.add(cb);
@@ -19,9 +20,11 @@ export function createEditorEvents() {
   return {
     onOpen: (cb) => sub(opens, cb),
     onClose: (cb) => sub(closes, cb),
+    onClosing: (cb) => sub(closings, cb),
     fireOpen: (arg) => fire(opens, arg),
     fireClose: (arg) => fire(closes, arg),
-    clear: () => { opens.clear(); closes.clear(); },
+    fireClosing: (arg) => fire(closings, arg),
+    clear: () => { opens.clear(); closes.clear(); closings.clear(); },
   };
 }
 
@@ -214,6 +217,16 @@ export function createPackEnv({
     const unsub = editorEvents.onClose((detail) => safe({ drawingUid: detail?.drawingUid ?? null }));
     return () => { try { unsub?.(); } catch { /* already gone */ } };
   };
+  // Runs when the user minimizes the drawing, while the editor is still live and writable (onEditorClose runs after Roam emptied it).
+  const onEditorClosing = (handler) => {
+    if (typeof handler !== "function" || !editorEvents?.onClosing) return () => {};
+    const safe = safeHandler(handler, "editor-closing");
+    const unsub = editorEvents.onClosing(() => {
+      const ed = editor();
+      if (ed) safe(ed);
+    });
+    return () => { try { unsub?.(); } catch { /* already gone */ } };
+  };
   // `id` is the key env.settings() uses (toolbarPins); the stored id (toolbar-pins) is accepted too.
   const storedIds = new Set(Object.values(SETTING_IDS));
   const settingListeners = new Set();
@@ -255,7 +268,7 @@ export function createPackEnv({
     plexus,
     settings: () => getSettings?.() ?? {},
     editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
-    runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose,
+    runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),
     measure: measureText, newId, center,

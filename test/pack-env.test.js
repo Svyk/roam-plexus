@@ -227,6 +227,26 @@ test("onEditorClose passes the drawing uid, unsubscribes, and survives a throwin
   });
 });
 
+test("W6 C0: onEditorClosing hands the live editor to each handler, unsubscribes, survives a throw, and clear drops it", () => {
+  const editorEvents = createEditorEvents();
+  const { env, ed } = setup({ extra: { editorEvents } });
+  const seen = [];
+  quiet(() => {
+    env.onEditorClosing(() => { throw new Error("boom"); });
+    const off = env.onEditorClosing((e) => seen.push(e));
+    editorEvents.fireClosing({ drawingUid: "uid000001" });
+    assert.deepEqual(seen, [ed]);
+    off();
+    editorEvents.fireClosing({ drawingUid: "uid000001" });
+    assert.equal(seen.length, 1);
+    env.onEditorClosing((e) => seen.push(e));
+    editorEvents.clear();
+    editorEvents.fireClosing({});
+    assert.equal(seen.length, 1);
+  });
+  assert.equal(typeof setup().env.onEditorClosing(() => {}), "function");
+});
+
 test("without an event source both subscriptions are no-ops that return a function", async () => {
   const { env } = setup();
   let called = 0;

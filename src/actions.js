@@ -1912,18 +1912,24 @@ export function createActions({
         toaster.show("Open a drawing full-screen first", { kind: "error" });
         return null;
       }
-      const { children, metaChildren } = safe(() => nameState((u) => host.pullBlock(u), drawingUid)) || { children: [], metaChildren: null };
+      const { children, metaChildren, metaUid } = safe(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
       const current = drawingName(children, metaChildren);
       const value = await askCaption({ initial: current?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
-      const plan = namePlan(children, value, metaChildren);
+      const plan = namePlan(children, value, metaChildren, metaUid);
+      if (plan.action === "refuse") {
+        toaster.show(plan.reason, { kind: "error" });
+        return null;
+      }
       if (plan.action === "none") {
         try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
         return "none";
       }
       try {
-        if (plan.action === "delete") await host.deleteBlock?.(plan.uid);
-        else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
+        if (plan.action === "delete") {
+          for (const uid of plan.uids ?? [plan.uid]) await host.deleteBlock?.(uid);
+          if (plan.deleteMeta) await host.deleteBlock?.(plan.deleteMeta);
+        } else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
         else if (plan.action === "create") {
           const made = await host.createBlock?.({ parentUid: drawingUid, order: "last", string: plan.string });
           if (!made) throw new Error("[plexus] name block was not created");

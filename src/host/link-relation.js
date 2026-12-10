@@ -20,23 +20,30 @@ export function relationField(env, key = "relation") {
 
 async function writeRelation(host, sourceUid, destUid, name) {
   if (typeof host?.createBlock !== "function" || typeof host?.pullBlock !== "function") return "unavailable";
-  let block = null;
-  try { block = host.pullBlock(sourceUid); } catch { block = null; }
-  const plan = relationPlan({ sourceUid, destUid, label: name, strings: relationStringsFor(block, name) });
-  if (!plan) return "exists";
   try {
     const held = await withLock(lockName(host.graphName?.(), sourceUid), async () => {
+      let block = null;
+      try { block = host.pullBlock(sourceUid); } catch { block = null; }
       const existing = attributeChild(block, name);
+      let strings = relationStringsFor(block, name);
+      if (existing) {
+        let full = null;
+        try { full = host.pullBlock(existing.uid); } catch { full = null; }
+        strings = [...strings, ...(Array.isArray(full?.children) ? full.children : []).map((c) => c?.string)];
+      }
+      const plan = relationPlan({ sourceUid, destUid, label: name, strings });
+      if (!plan) return "exists";
       const attrUid = existing?.uid || await host.createBlock({ parentUid: plan.parentUid, order: "last", string: plan.attribute });
       try {
         await host.createBlock({ parentUid: attrUid, order: "last", string: plan.child });
-        return true;
+        return "written";
       } catch (error) {
         if (!existing) { try { await host.deleteBlock?.(attrUid); } catch (cleanup) { console.warn("[plexus] relation cleanup failed", cleanup); } }
         throw error;
       }
     });
-    return held?.acquired && held.value ? "written" : "failed";
+    if (!held?.acquired) return "failed";
+    return held.value === "exists" || held.value === "written" ? held.value : "failed";
   } catch (error) {
     console.warn("[plexus] link relation failed", error);
     return "failed";

@@ -15,11 +15,21 @@ export function drawingName(children, metaChildren) {
 }
 
 // How to store one Name child. Never describes a props write. A Name block that already exists (direct or under
-// roam/meta::) is updated or deleted where it is; a new one is a direct child.
-export function namePlan(children, value, metaChildren) {
+// roam/meta::) is updated where it is; a new one is a direct child. Clearing deletes every Name block (and the
+// roam/meta:: block when that leaves it empty, given its uid), unless one of them has blocks nested under it.
+export function namePlan(children, value, metaChildren, metaUid) {
   const current = drawingName(children, metaChildren);
   const next = String(value ?? "").trim();
-  if (!next) return current ? { action: "delete", uid: current.uid } : { action: "none" };
+  if (!next) {
+    const matched = [...(Array.isArray(children) ? children : []), ...(Array.isArray(metaChildren) ? metaChildren : [])]
+      .filter((child) => NAME_RE.test(String(child?.string ?? "")));
+    if (!matched.length) return { action: "none" };
+    if (matched.some((child) => child.hasChildren)) return { action: "refuse", reason: "Name has blocks nested under it. Move them out first." };
+    const uids = matched.map((child) => child.uid);
+    const meta = metaUid && Array.isArray(metaChildren) ? metaChildren : null;
+    const emptied = !!meta && meta.length > 0 && meta.every((child) => uids.includes(child.uid));
+    return { action: "delete", uid: uids[0], ...(uids.length > 1 ? { uids } : {}), ...(emptied ? { deleteMeta: metaUid } : {}) };
+  }
   const string = `Name:: ${next}`;
   if (current && current.value === next) return { action: "none" };
   if (current) return { action: "update", uid: current.uid, string };
@@ -27,12 +37,16 @@ export function namePlan(children, value, metaChildren) {
 }
 
 // The direct children of a drawing block and, when it has a `roam/meta::` child, the children of that block. A name is
-// read from the direct children first, then from the meta block (the tolerant read rule).
-export function nameState(pullBlock, uid) {
-  const children = pullBlock(uid)?.children ?? [];
+// read from the direct children first, then from the meta block (the tolerant read rule). With { nested: true } each
+// Name child also carries hasChildren (one more pull each), which a clear needs.
+export function nameState(pullBlock, uid, { nested = false } = {}) {
+  const flag = (list) => (nested && Array.isArray(list)
+    ? list.map((child) => (NAME_RE.test(String(child?.string ?? "")) && child.hasChildren === undefined ? { ...child, hasChildren: (pullBlock(child.uid)?.children?.length ?? 0) > 0 } : child))
+    : list);
+  const children = flag(pullBlock(uid)?.children ?? []);
   const meta = children.find((child) => isMetaString(child?.string));
-  const metaChildren = meta ? (pullBlock(meta.uid)?.children ?? null) : null;
-  return { children, metaChildren };
+  const metaChildren = meta ? flag(pullBlock(meta.uid)?.children ?? null) : null;
+  return { children, metaChildren, metaUid: meta?.uid ?? null };
 }
 
 export function nameOfDrawing(pullBlock, uid) {

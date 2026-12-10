@@ -87,13 +87,19 @@ export function commands(env) {
   const writeRelation = async (sourceUid, destUid, name) => {
     const host = env.host;
     if (typeof host?.createBlock !== "function" || typeof host?.pullBlock !== "function") return { status: "unavailable" };
-    let block = null;
-    try { block = host.pullBlock(sourceUid); } catch { block = null; }
-    const plan = relationPlan({ sourceUid, destUid, label: name, strings: relationStringsFor(block, name) });
-    if (!plan) return { status: "exists" };
     try {
       const held = await withLock(lockName(host.graphName?.(), sourceUid), async () => {
+        let block = null;
+        try { block = host.pullBlock(sourceUid); } catch { block = null; }
         const existing = attributeChild(block, name);
+        let strings = relationStringsFor(block, name);
+        if (existing) {
+          let full = null;
+          try { full = host.pullBlock(existing.uid); } catch { full = null; }
+          strings = [...strings, ...(Array.isArray(full?.children) ? full.children : []).map((c) => c?.string)];
+        }
+        const plan = relationPlan({ sourceUid, destUid, label: name, strings });
+        if (!plan) return { exists: true };
         const attrUid = existing?.uid || await host.createBlock({ parentUid: plan.parentUid, order: "last", string: plan.attribute });
         try {
           const childUid = await host.createBlock({ parentUid: attrUid, order: "last", string: plan.child });
@@ -104,6 +110,7 @@ export function commands(env) {
         }
       });
       if (!held?.acquired || !held.value) return { status: "failed" };
+      if (held.value.exists) return { status: "exists" };
       return { status: "written", ...held.value };
     } catch (error) {
       console.warn("[plexus] typed relation failed", error);

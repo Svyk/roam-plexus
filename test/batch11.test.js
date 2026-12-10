@@ -219,6 +219,44 @@ test("setDrawingName updates only the name block string", async () => {
   assert.ok(fallback.updates.every((row) => row.block.uid !== "plain0001"));
 });
 
+test("W6 C7: clearing the only Name under roam/meta:: also deletes the empty meta block", async () => {
+  const blocks = {
+    [DRAW]: { string: "{{[[excalidraw]]}}", children: [{ uid: "meta00001", string: "roam/meta::", order: 0 }] },
+    meta00001: { string: "roam/meta::", children: [{ uid: "name00001", string: "Name:: Draft", order: 0 }] },
+  };
+  const t = harness({ blocks, prompt: "" });
+  assert.equal(await t.actions.setDrawingName(DRAW), "delete");
+  assert.deepEqual(t.deletes, ["name00001", "meta00001"]);
+  assert.deepEqual(t.painted, [[DRAW, ""]]);
+});
+
+test("W6 C7: clearing deletes both a direct Name and one under roam/meta::, keeping a meta block that has other children", async () => {
+  const blocks = {
+    [DRAW]: { string: "{{[[excalidraw]]}}", children: [{ uid: "nameA0001", string: "Name:: A", order: 0 }, { uid: "meta00001", string: "roam/meta::", order: 1 }] },
+    meta00001: { string: "roam/meta::", children: [{ uid: "nameB0001", string: "Name:: B", order: 0 }, { uid: "mode00001", string: "Drawing mode:: view", order: 1 }] },
+  };
+  const t = harness({ blocks, prompt: "" });
+  assert.equal(await t.actions.setDrawingName(DRAW), "delete");
+  assert.deepEqual(t.deletes, ["nameA0001", "nameB0001"]);
+  const both = harness({ blocks: { ...blocks, meta00001: { string: "roam/meta::", children: [{ uid: "nameB0001", string: "Name:: B", order: 0 }] } }, prompt: "" });
+  await both.actions.setDrawingName(DRAW);
+  assert.deepEqual(both.deletes, ["nameA0001", "nameB0001", "meta00001"]);
+});
+
+test("W6 C7: a Name block with notes nested under it is not deleted and the user is told", async () => {
+  const blocks = {
+    [DRAW]: { string: "{{[[excalidraw]]}}", children: [{ uid: "name00001", string: "Name:: Old", order: 0 }] },
+    name00001: { string: "Name:: Old", children: [{ uid: "note00001", string: "keep me", order: 0 }] },
+  };
+  const t = harness({ blocks, prompt: "" });
+  assert.equal(await t.actions.setDrawingName(DRAW), null);
+  assert.deepEqual(t.deletes, []);
+  assert.deepEqual(t.toasts, [["Name has blocks nested under it. Move them out first.", "error"]]);
+  const rename = harness({ blocks, prompt: "New" });
+  assert.equal(await rename.actions.setDrawingName(DRAW), "update");
+  assert.deepEqual(rename.deletes, []);
+});
+
 test("turn into page reuses a title, writes a new body, and deletes a failed page", async () => {
   const text = textEl();
   const arrow = arrowTo(text.id);
