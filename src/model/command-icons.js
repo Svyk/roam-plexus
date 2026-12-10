@@ -286,6 +286,10 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.mask.remove-mask": "image",
   "pack.extras.latex": "square-function",
   "pack.extras.latex-edit": "square-pen",
+  // pages and blocks
+  "pack.pages.bring-in": "file-plus",
+  "pack.pages.links-out": "log-out",
+  "pack.pages.links-in": "log-in",
 });
 
 // The Lucide set has the left-edge and the centre alignment icons only; the others are those turned or mirrored.

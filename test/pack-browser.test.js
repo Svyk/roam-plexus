@@ -148,7 +148,7 @@ test("Browse drawings opens the panel on Drawings, narrows the editor and lists 
   assert.ok(s.outer.classList.contains("plexus-sp-narrowed"));
   assert.deepEqual(names(s.doc), ["Page 2", "Page 1", "Page 0"]);
   assert.deepEqual(s.queries[0].args, []);
-  assert.deepEqual(panelOf(s.doc).findAll("plexus-sp-tab").map((b) => b.textContent), ["All", "Drawings", "Frames", "Images", "Icons", "Library"]);
+  assert.deepEqual(panelOf(s.doc).findAll("plexus-sp-tab").map((b) => b.textContent), ["All", "Pages", "Drawings", "Frames", "Images", "Icons", "Library"]);
   finish(s, cleanup);
   assert.equal(panelOf(s.doc), undefined);
 });

@@ -193,10 +193,15 @@ export function createResourceTab(spec, deps) {
     actions.append(more);
     node.append(main, star, actions);
     if (spec.badges) {
-      const info = kindInfo(item.kind);
+      const info = kindInfo(item.kind) ?? item.kindInfo ?? null;
       const badge = mk("span", "plexus-rb-badge");
       if (info) { badge.title = info.label; badge.innerHTML = uiIconSvg(info.icon, { size: 12 }); }
       node.append(badge);
+    }
+    if (item.badge != null && item.badge !== "") {
+      const points = mk("span", "plexus-rb-points", item.badge);
+      points.title = `Score ${item.badge}`;
+      node.append(points);
     }
     if (spec.onDrop && (spec.canDrop?.(item) ?? true)) {
       main.draggable = true;
