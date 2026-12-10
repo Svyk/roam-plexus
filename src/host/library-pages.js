@@ -14,6 +14,8 @@ const VERIFY_TIMEOUT_MS = 8000;
 const OPEN_TIMEOUT_MS = 15000;
 
 const instances = new WeakMap();
+// env -> { snapshot(), restore(snap) }: the Browse pack registers how to save and bring back its open side panel.
+export const panelHooks = new WeakMap();
 const liveCount = (els) => (Array.isArray(els) ? els.reduce((n, e) => n + (e && !e.isDeleted ? 1 : 0), 0) : 0);
 const holderOf = (app) => [app, app?.library, app?.api].find((h) => typeof h?.updateLibrary === "function") ?? null;
 
@@ -145,6 +147,7 @@ export function libraryPages(env, seams = {}) {
     const plexus = env.plexus?.();
     if (typeof plexus?.whenOpen !== "function") return { error: "Libraries need the Plexus editor", ok: [] };
     const original = env.editor()?.drawingUid ?? null;
+    const panel = original ? panelHooks.get(env)?.snapshot?.() ?? null : null;
     if (original && !(await closeEditor())) return { error: "Could not close the drawing", ok: [] };
     const ok = [];
     let error = null;
@@ -173,6 +176,7 @@ export function libraryPages(env, seams = {}) {
     } finally {
       if (original) {
         try { await plexus.whenOpen(original, { timeoutMs: OPEN_TIMEOUT_MS }); } catch (e) { console.warn("[plexus] library reopen failed", e); error = "Reopen the drawing from the outline"; }
+        if (panel && !error) { try { panelHooks.get(env)?.restore(panel); } catch (e) { console.warn("[plexus] panel restore failed", e); } }
       }
     }
     return { ok, error };

@@ -9,7 +9,7 @@ import { makeEmbedAnchor } from "../model/embeds.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
 import { iconSvg } from "../model/icon-set.js";
-import { libraryPages } from "../host/library-pages.js";
+import { libraryPages, panelHooks } from "../host/library-pages.js";
 import { instantiateItem } from "../model/library-tools.js";
 import { DEVICE, DEVICE_LABEL, libraryTitle, planTransfer, transferMessage } from "../model/library-store.js";
 import { resourceInfo } from "../model/resource-info.js";
@@ -650,8 +650,22 @@ function controller(env) {
     const U = env.win?.URL ?? globalThis.URL;
     for (const url of urls) { try { U?.revokeObjectURL?.(url); } catch { /* already gone */ } }
     urls.clear();
+    panelHooks.delete(env);
     controllers.delete(env);
   };
+
+  // A library write closes and reopens the drawing; the host snapshots the panel first and brings it back after.
+  panelHooks.set(env, {
+    snapshot: () => {
+      const h = sidePanelHandle();
+      return h?.isOpen() && h.doc === env.doc ? { tab: h.activeTab(), library: libraryChoice } : null;
+    },
+    restore: (snap) => {
+      if (!snap) return;
+      libraryChoice = snap.library;
+      open(snap.tab);
+    },
+  });
 
   const made = { open, onEditor, dispose, store, queue, where };
   controllers.set(env, made);

@@ -122,7 +122,7 @@ export function resourceInfo(item, deps = {}) {
     if (sz) rows.push(sz);
     if (elements) rows.push(countRow(size));
   } else if (kind === "page") {
-    rows.push({ label: "Kind", value: KIND_LABEL.page });
+    rows.push({ label: "Kind", value: item.daily ? "Daily page" : KIND_LABEL.page });
     const title = String(item.title ?? item.name ?? "");
     rows.push({ label: "Page", value: title, link: pageLink(title, item.pageUid ?? item.id) });
     reference = title ? `[[${title}]]` : null;

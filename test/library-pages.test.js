@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { libraryPages } from "../src/host/library-pages.js";
+import { libraryPages, panelHooks } from "../src/host/library-pages.js";
 import { DEVICE, LIBRARY_CAP } from "../src/model/library-store.js";
 import { fakeGraph } from "./helpers-library-graph.js";
 
@@ -59,6 +59,26 @@ test("addShapes writes one name block with a drawing under it per shape and retu
   assert.deepEqual(g.log.opens.map((o) => [o.uid === "orig00001" ? "original" : "new", o.sidebar]), [["new", true], ["new", true], ["original", false]]);
   assert.deepEqual(g.log.sidebarRemoved.sort(), shapes.map((s) => s.drawingUid).sort());
   assert.equal(g.editor().drawingUid, "orig00001");
+});
+
+test("the open Browse panel is snapshotted before the drawing closes and restored after the original reopens", async () => {
+  const { g, env, pages } = setup();
+  await pages.create("Arrows");
+  const calls = [];
+  const snap = { tab: "library", library: "Arrows" };
+  panelHooks.set(env, { snapshot: () => { calls.push(["snapshot", g.state.minimized]); return snap; }, restore: (s) => { calls.push(["restore", g.log.opens.length, s]); } });
+  await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]);
+  assert.deepEqual(calls, [["snapshot", 0], ["restore", 2, snap]]);
+  assert.equal(g.log.opens.at(-1).uid, "orig00001");
+});
+
+test("no panel snapshot, nothing to restore", async () => {
+  const { env, pages } = setup();
+  await pages.create("Arrows");
+  let restored = 0;
+  panelHooks.set(env, { snapshot: () => null, restore: () => { restored += 1; } });
+  await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]);
+  assert.equal(restored, 0);
 });
 
 test("without an open drawing nothing is closed and the original is not reopened", async () => {

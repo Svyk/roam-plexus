@@ -97,6 +97,8 @@ test("a page item has a [[Title]] reference and a link; an unknown kind still sh
   assert.equal(page.reference, "[[Garden]]");
   assert.equal(page.open, true);
   assert.equal(row(page, "Page").link.title, "Garden");
+  assert.equal(row(page, "Kind").value, "Page");
+  assert.equal(row(resourceInfo({ kind: "page", id: "d1", name: "December 10th, 2026", title: "December 10th, 2026", daily: true }), "Kind").value, "Daily page");
   const odd = resourceInfo({ kind: "mystery", name: "" });
   assert.equal(odd.title, "Untitled");
   assert.equal(row(odd, "Kind").value, "mystery");
