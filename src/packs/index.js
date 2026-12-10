@@ -31,6 +31,7 @@ import * as mindmap from "./mindmap.js";
 import * as modes from "./modes.js";
 import * as occlusion from "./occlusion.js";
 import * as options from "./options.js";
+import * as pages from "./pages.js";
 import * as paste from "./paste.js";
 import * as pens from "./pens.js";
 import * as print from "./print.js";
@@ -79,6 +80,7 @@ export const PACKS = [
   modes,
   occlusion,
   options,
+  pages,
   paste,
   pens,
   print,
