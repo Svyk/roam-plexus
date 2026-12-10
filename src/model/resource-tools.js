@@ -1,6 +1,6 @@
 import { DRAWING_GALLERY_QUERY, galleryRows } from "./drawings.js";
 import { ICONS, iconLabel, searchIcons } from "./icon-set.js";
-import { commonBounds, fitZoom, liveElements } from "./scene.js";
+import { commonBounds, fitZoom, liveElements, viewportToScene } from "./scene.js";
 import { orderFrames } from "./slides.js";
 import { absPoints } from "./elements.js";
 
@@ -15,7 +15,7 @@ export const MAX_FAVOURITES = 2000;
 export const MAX_COLLECTIONS = 50;
 export const MAX_KEYS = 2000;
 
-export const TAB_IDS = Object.freeze(["drawings", "frames", "images", "icons", "library"]);
+export const TAB_IDS = Object.freeze(["all", "drawings", "frames", "images", "icons", "library"]);
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 const num = (n, d = 0) => (finite(Number(n)) ? Number(n) : d);
@@ -279,7 +279,8 @@ export function libraryRows(libraryItems) {
     const n = item.elements.length;
     return {
       kind: "library", id: `lib-${item.id ?? i}`, key: itemKey("library", `lib-${item.id ?? i}`), name,
-      meta: `${n} ${n === 1 ? "element" : "elements"}`, search: name.toLowerCase(), rev: String(num(item.created, i)), elements: item.elements, source: "library",
+      meta: `${n} ${n === 1 ? "element" : "elements"}`, search: name.toLowerCase(), rev: `${num(item.created, i)}|${name}`, elements: item.elements, source: "library",
+      libId: item.id ?? null,
     };
   });
 }
@@ -420,4 +421,70 @@ export function createLru(cap = 400) {
     clear() { map.clear(); },
     get size() { return map.size; },
   };
+}
+
+// ---------------------------------------------------------------- the All tab: one search over every type
+
+export const MERGE_CAP = 60;
+
+// Type order in the merged list, the chip label, the badge icon and the tab a "Show more" row jumps to.
+export const KINDS = Object.freeze([
+  { id: "drawing", label: "Drawings", icon: "square-pen", tab: "drawings" },
+  { id: "frame", label: "Frames", icon: "frame", tab: "frames" },
+  { id: "icon", label: "Icons", icon: "sticker", tab: "icons" },
+  { id: "library", label: "Shapes", icon: "shapes", tab: "library" },
+  { id: "image", label: "Images", icon: "image", tab: "images" },
+]);
+
+export const kindInfo = (kind) => KINDS.find((k) => k.id === kind) ?? null;
+
+// parts: { [kind]: items | null }. A part that has not arrived yet (null) adds nothing. Each kind is searched with
+// its own search (`searchers[kind](items, query)`, default: every word in name and meta), passed through `filter`
+// (favourites, collections), capped at `cap`, and followed by a "Show more" row when hits were cut off.
+export function mergeResults(parts, { query = "", kinds = null, cap = MERGE_CAP, filter = null, searchers = {} } = {}) {
+  const want = kinds instanceof Set ? kinds : kinds ? new Set(kinds) : null;
+  const words = wordsOf(query);
+  const items = [];
+  const more = [];
+  for (const kind of KINDS) {
+    if (want && want.size && !want.has(kind.id)) continue;
+    const list = parts?.[kind.id];
+    if (!Array.isArray(list)) continue;
+    const found = searchers[kind.id] ? searchers[kind.id](list, query) : list.filter((item) => matchesWords(item, words));
+    let hits = filter ? filter(found) : found;
+    if (kind.id === "drawing" && !words.length) hits = sortItems(hits, "recent");
+    const shown = hits.slice(0, Math.max(0, cap));
+    items.push(...shown);
+    if (hits.length > shown.length) {
+      const n = hits.length - shown.length;
+      const row = { kind: "more", more: true, id: kind.id, key: `more:${kind.id}`, name: `Show more ${kind.label.toLowerCase()} (${n})`, meta: "", tab: kind.tab, count: n, rev: String(n) };
+      items.push(row);
+      more.push(row);
+    }
+  }
+  return { items, more };
+}
+
+// ---------------------------------------------------------------- dropping a tile on the canvas
+
+// Scene point under a pointer at (clientX, clientY); `rect` is the canvas element's bounding box.
+export function dropScenePoint(state, rect, clientX, clientY) {
+  if (!finite(clientX) || !finite(clientY)) return null;
+  const p = viewportToScene({ x: clientX, y: clientY, appState: { ...(state ?? {}), offsetLeft: num(rect?.left), offsetTop: num(rect?.top) } });
+  return finite(p.x) && finite(p.y) ? p : null;
+}
+
+// ---------------------------------------------------------------- library item names
+
+// A new list in which the item with `id` has `name`; null when the name is empty or no item has that id.
+export function renameLibraryItem(items, id, rawName) {
+  const name = cleanName(rawName);
+  if (!name || id == null || !Array.isArray(items)) return null;
+  let hit = false;
+  const next = items.map((item) => {
+    if (item?.id !== id) return item;
+    hit = true;
+    return { ...item, name };
+  });
+  return hit ? next : null;
 }

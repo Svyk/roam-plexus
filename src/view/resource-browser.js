@@ -1,4 +1,5 @@
-import { LIST_CAP, MORE_STEP, collectionKeys, filterItems, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
+import { KINDS, LIST_CAP, MORE_STEP, collectionKeys, filterItems, kindInfo, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
+import { uiIconSvg } from "../model/ui-icons.js";
 
 // One browsable list for the side panel: search, a Favourites chip, a collection filter, tiles with lazy
 // thumbnails, multi-select and a batch bar. The spec says where items come from and what a click does;
@@ -8,15 +9,30 @@ const ARROWS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
 
 const warn = (what, error) => console.warn(`[plexus] resource browser ${what} failed`, error);
 
+// Grid or list, shared by every tab and kept for the session.
+let sessionView = "grid";
+const viewSubs = new Set();
+export const sessionViewMode = () => sessionView;
+export function setSessionViewMode(mode) {
+  sessionView = mode === "list" ? "list" : "grid";
+  for (const fn of [...viewSubs]) { try { fn(sessionView); } catch (error) { warn("view", error); } }
+}
+
 // createResourceTab(spec, deps) -> a side-panel tab.
 // spec: { id, title, empty(state) | string, load(state) -> items | Promise, search?(items, query), search placeholder,
 //   thumb(item) -> { url } | { shapes } | { markup } | null (or a promise of one), onActivate(items, { multi }),
-//   onInsert?(items), insertLabel, batch?: [{ label, run(items) }], controls?(slot, { reload, state }), sorts?: [{ id, label }] }
-// deps: { doc, store, queue, thumbCache, toast, askCollection(keys), removeFromCollection(keys, name), deleteCollection(name) }
+//   onInsert?(items), insertLabel, batch?: [{ label, run(items) }], controls?(slot, { reload, state }), sorts?: [{ id, label }],
+//   onDrop?(items, point) (makes tiles draggable), menu?(item) -> [{ id, label, run(item) }] (extra entries of the tile menu),
+//   onSelect?(items) }
+// A merged tab (the All tab) gives loadParts(state) -> [{ kind, load }] instead of load, compose(parts, { query, kinds, filter })
+// -> { items }, kinds: true (type chips), badges: true and onMore(row) for the "Show more" rows.
+// deps: { doc, store, queue, thumbCache, toast, askCollection(keys), removeFromCollection(keys, name), deleteCollection(name),
+//   openMenu(entries) -> Promise<id | null>, beginDrag(run), endDrag() }
 export function createResourceTab(spec, deps) {
   const { doc, store, queue, thumbCache } = deps;
-  const state = { query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent", shown: LIST_CAP, error: "" };
+  const state = { query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent", shown: LIST_CAP, error: "", kinds: new Set(KINDS.map((k) => k.id)), pending: 0 };
   let items = [];
+  let parts = {};
   let selected = new Set();
   let nodes = new Map();
   let ui = null;
@@ -78,7 +94,7 @@ export function createResourceTab(spec, deps) {
 
   const loadThumb = (rec) => {
     if (rec.loading || rec.done) return;
-    const cacheKey = `${spec.id}|${rec.item.key}|${rec.item.rev ?? ""}`;
+    const cacheKey = `${rec.item.key}|${rec.item.rev ?? ""}`;
     const hit = thumbCache.get(cacheKey);
     if (hit !== undefined) { rec.done = true; showThumb(rec, hit); return; }
     rec.loading = true;
@@ -131,9 +147,10 @@ export function createResourceTab(spec, deps) {
   };
 
   const insertItems = (list) => {
-    if (!spec.onInsert || !list.length) return;
+    const usable = list.filter((i) => spec.canInsert?.(i) ?? true);
+    if (!spec.onInsert || !usable.length) return;
     try {
-      const out = spec.onInsert(list);
+      const out = spec.onInsert(usable);
       if (out && typeof out.catch === "function") out.catch((error) => warn("insert", error));
     } catch (error) { warn("insert", error); }
   };
@@ -149,8 +166,10 @@ export function createResourceTab(spec, deps) {
     box.setAttribute?.("data-state", "idle");
     const name = mk("span", "plexus-rb-name", item.name);
     name.title = item.name;
-    main.append(box, name);
-    if (item.meta) main.append(mk("span", "plexus-rb-meta", item.meta));
+    const text = mk("span", "plexus-rb-text");
+    text.append(name);
+    if (item.meta) text.append(mk("span", "plexus-rb-meta", item.meta));
+    main.append(box, text);
     const star = mk("button", "plexus-rb-star", "★");
     star.type = "button";
     star.title = "Favourite";
@@ -159,33 +178,78 @@ export function createResourceTab(spec, deps) {
     setPressed(star, fav);
     const actions = mk("span", "plexus-rb-actions");
     let add = null;
-    if (spec.onInsert) {
+    if (spec.onInsert && (spec.canInsert?.(item) ?? true)) {
       add = mk("button", "plexus-rb-act plexus-rb-insert", "+");
       add.type = "button";
       add.title = spec.insertLabel ?? "Insert";
       add.setAttribute?.("aria-label", `${spec.insertLabel ?? "Insert"}: ${item.name}`);
       actions.append(add);
     }
+    const extra = spec.menu ? spec.menu(item) ?? [] : [];
     const more = mk("button", "plexus-rb-act plexus-rb-coll", "⋯");
     more.type = "button";
-    more.title = "Add to collection";
-    more.setAttribute?.("aria-label", `Add to collection: ${item.name}`);
+    more.title = extra.length ? "More actions" : "Add to collection";
+    more.setAttribute?.("aria-label", `${extra.length ? "More actions" : "Add to collection"}: ${item.name}`);
     actions.append(more);
     node.append(main, star, actions);
+    if (spec.badges) {
+      const info = kindInfo(item.kind);
+      const badge = mk("span", "plexus-rb-badge");
+      if (info) { badge.title = info.label; badge.innerHTML = uiIconSvg(info.icon, { size: 12 }); }
+      node.append(badge);
+    }
+    if (spec.onDrop && (spec.canDrop?.(item) ?? true)) {
+      main.draggable = true;
+      main.setAttribute?.("draggable", "true");
+      main.addEventListener("dragstart", (e) => {
+        const group = (selected.has(item.key) && selected.size > 1 ? byKeys([...selected]) : [item]).filter((i) => spec.canDrop?.(i) ?? true);
+        try { if (e.dataTransfer) { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData?.("text/plain", item.name); } } catch { /* read-only transfer */ }
+        deps.beginDrag?.((point) => spec.onDrop(group, point));
+      });
+      main.addEventListener("dragend", () => deps.endDrag?.());
+    }
     const rec = { item, node, box, star, sig: sig(item), loading: false, done: false };
     node.addEventListener("click", (e) => {
       const t = e.target;
       if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
       if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
-      if (t === more) { e.preventDefault?.(); deps.askCollection(selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key]); return; }
+      if (t === more) {
+        e.preventDefault?.();
+        const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
+        const entries = spec.menu && deps.openMenu ? spec.menu(rec.item) ?? [] : [];
+        if (!entries.length) { deps.askCollection(keys); return; }
+        const menu = [{ id: "collection", label: "Add to collection…" }, ...entries.map((x) => ({ id: x.id, label: x.label }))];
+        Promise.resolve(deps.openMenu(menu)).then((id) => {
+          if (!id || !alive) return;
+          if (id === "collection") deps.askCollection(keys);
+          else entries.find((x) => x.id === id)?.run(rec.item);
+        }).catch((error) => warn("menu", error));
+        return;
+      }
       activate(rec.item, e);
     });
     return rec;
   };
 
+  const buildMore = (item) => {
+    const node = mk("button", "plexus-rb-morerow", item.name);
+    node.type = "button";
+    node.setAttribute?.("role", "listitem");
+    node.setAttribute?.("data-key", item.key);
+    node.addEventListener("click", (e) => {
+      e.preventDefault?.();
+      try { spec.onMore?.(item); } catch (error) { warn("more", error); }
+    });
+    return { item, node, box: null, star: null, sig: sig(item), more: true, loading: false, done: true };
+  };
+
   // ---- painting
   const matches = () => {
     const s = store.read();
+    if (spec.compose) {
+      const filter = (list) => filterItems(list, { favouritesOnly: state.favouritesOnly, favourites: s.favourites, collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null });
+      return spec.compose(parts, { query: state.query, kinds: state.kinds, filter }).items;
+    }
     const base = spec.search ? spec.search(items, state.query) : items;
     const sorted = spec.sorts ? sortItems(base, state.sort) : base;
     return filterItems(sorted, {
@@ -209,12 +273,13 @@ export function createResourceTab(spec, deps) {
         rec = null;
       }
       if (!rec) {
-        rec = buildTile(item);
+        rec = item.more ? buildMore(item) : buildTile(item);
         nodes.set(item.key, rec);
-        watch(rec);
+        if (!item.more) watch(rec);
       } else {
         rec.item = item;
       }
+      if (item.more) { frag.append(rec.node); continue; }
       const fav = store.read().favourites.includes(item.key);
       if (rec.fav !== fav) {
         rec.fav = fav;
@@ -234,7 +299,7 @@ export function createResourceTab(spec, deps) {
     const none = visible.length === 0;
     ui.empty.hidden = !none;
     if (none) {
-      ui.empty.textContent = state.error
+      ui.empty.textContent = state.pending > 0 ? "Searching…" : state.error
         || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : emptyText());
     }
     syncBatch();
@@ -242,6 +307,7 @@ export function createResourceTab(spec, deps) {
 
   function syncSelection() {
     for (const rec of nodes.values()) {
+      if (rec.more) continue;
       const sel = selected.has(rec.item.key);
       if (rec.sel === sel) continue;
       rec.sel = sel;
@@ -285,6 +351,28 @@ export function createResourceTab(spec, deps) {
     lastReload = now;
     const token = ++loadToken;
     state.error = "";
+    if (spec.loadParts) {
+      let entries = [];
+      try { entries = spec.loadParts(state) ?? []; } catch (error) { warn("load", error); state.error = "Could not load this list."; }
+      state.pending = entries.length;
+      const settle = (kind, list) => {
+        if (!alive || token !== loadToken) return;
+        parts = { ...parts, [kind]: Array.isArray(list) ? list : [] };
+        state.pending -= 1;
+        items = Object.values(parts).flat().filter((i) => !i.more);
+        const keys = new Set(items.map((i) => i.key));
+        selected = new Set([...selected].filter((k) => keys.has(k)));
+        paint();
+      };
+      for (const entry of entries) {
+        let out;
+        try { out = entry.load(); } catch (error) { warn("load", error); out = []; }
+        if (out && typeof out.then === "function") out.then((list) => settle(entry.kind, list), (error) => { warn("load", error); settle(entry.kind, []); });
+        else settle(entry.kind, out);
+      }
+      if (!entries.length) paint();
+      return;
+    }
     let out;
     try { out = spec.load(state); } catch (error) { warn("load", error); state.error = "Could not load this list."; out = []; }
     const apply = (list) => {
@@ -309,7 +397,46 @@ export function createResourceTab(spec, deps) {
     search.placeholder = spec.placeholder ?? "Search";
     search.setAttribute?.("aria-label", `Search ${spec.title.toLowerCase()}`);
     search.setAttribute?.("spellcheck", "false");
-    bar.append(search);
+    const viewBtn = mk("button", "plexus-rb-view");
+    viewBtn.type = "button";
+    const syncView = (mode) => {
+      const list = mode === "list";
+      viewBtn.innerHTML = uiIconSvg(list ? "layout-grid" : "layout-list", { size: 16 });
+      viewBtn.title = list ? "Grid view" : "List view";
+      viewBtn.setAttribute?.("aria-label", viewBtn.title);
+      setPressed(viewBtn, list);
+      try { list ? container.classList.add("plexus-rb--list") : container.classList.remove("plexus-rb--list"); } catch { /* detached */ }
+    };
+    bar.append(search, viewBtn);
+    const kindRow = mk("div", "plexus-rb-kinds");
+    const kindChips = new Map();
+    let allChip = null;
+    const syncKinds = () => {
+      for (const [id, chip] of kindChips) setPressed(chip, state.kinds.has(id));
+      if (allChip) setPressed(allChip, state.kinds.size === KINDS.length);
+    };
+    if (spec.kinds) {
+      allChip = mk("button", "plexus-rb-chip", "All");
+      allChip.type = "button";
+      kindRow.append(allChip);
+      on(allChip, "click", () => { state.kinds = new Set(KINDS.map((k) => k.id)); syncKinds(); paint(); });
+      for (const k of KINDS) {
+        const chip = mk("button", "plexus-rb-chip", k.label);
+        chip.type = "button";
+        kindChips.set(k.id, chip);
+        kindRow.append(chip);
+        on(chip, "click", () => {
+          // With every type on, a click narrows to that one type; after that chips add and remove types.
+          if (state.kinds.size === KINDS.length) state.kinds = new Set([k.id]);
+          else if (state.kinds.has(k.id)) state.kinds.delete(k.id);
+          else state.kinds.add(k.id);
+          if (!state.kinds.size) state.kinds = new Set(KINDS.map((x) => x.id));
+          syncKinds();
+          paint();
+        });
+      }
+      syncKinds();
+    }
     const chips = mk("div", "plexus-rb-chips");
     const favChip = mk("button", "plexus-rb-chip", "★ Favourites");
     favChip.type = "button";
@@ -356,7 +483,11 @@ export function createResourceTab(spec, deps) {
     const more = mk("button", "plexus-rb-more", "Show more");
     more.type = "button";
     more.hidden = true;
-    container.append(bar, chips, slot, batch, list, empty, more);
+    container.append(bar, kindRow, chips, slot, batch, list, empty, more);
+    syncView(sessionView);
+    viewSubs.add(syncView);
+    removers.push(() => viewSubs.delete(syncView));
+    on(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
     ui = { search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, list, empty, more };
 
     const IO = doc.defaultView?.IntersectionObserver;
@@ -378,14 +509,43 @@ export function createResourceTab(spec, deps) {
     on(coll, "change", () => { state.collection = coll.value; delColl.hidden = !state.collection; state.shown = LIST_CAP; paint(); });
     on(delColl, "click", () => { if (state.collection) deps.deleteCollection(state.collection); });
     on(more, "click", () => { state.shown += MORE_STEP; paint(); });
+    const focusables = () => visible.map((it) => nodes.get(it.key)).filter(Boolean).map((rec) => (rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main"))).filter(Boolean);
+    // Tiles in the first grid row: arrows up and down move by one row. Without layout (or in a list) a row is one tile.
+    const columns = () => {
+      if (sessionView === "list") return 1;
+      const recs = visible.map((it) => nodes.get(it.key)).filter(Boolean);
+      const top = recs[0]?.node?.offsetTop;
+      if (!Number.isFinite(top)) return 1;
+      let n = 0;
+      for (const rec of recs) { if (rec.node.offsetTop !== top) break; n += 1; }
+      return Math.max(1, n);
+    };
+    on(search, "keydown", (e) => {
+      if (e.key !== "ArrowDown" || e.isComposing) return;
+      const first = focusables()[0];
+      if (!first) return;
+      e.preventDefault?.();
+      first.focus?.();
+    });
     on(list, "keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+        const hit = visible.map((it) => nodes.get(it.key)).find((rec) => rec && !rec.more && rec.node.querySelector?.(".plexus-rb-main") === e.target);
+        if (hit && spec.onInsert && (spec.canInsert?.(hit.item) ?? true)) {
+          e.preventDefault?.();
+          insertItems(selected.has(hit.item.key) && selected.size > 1 ? byKeys([...selected]) : [hit.item]);
+        }
+        return;
+      }
+      if (String(e.key ?? "").length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) { ui.search.focus?.(); return; }
       if (!ARROWS.has(e.key)) return;
-      const tiles = visible.map((it) => nodes.get(it.key)?.node?.querySelector?.(".plexus-rb-main")).filter(Boolean);
+      const tiles = focusables();
       const at = tiles.indexOf(e.target);
       if (at < 0) return;
-      const next = tiles[Math.max(0, Math.min(tiles.length - 1, at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1)))];
+      const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : (e.key === "ArrowDown" ? 1 : -1) * columns();
       e.preventDefault?.();
-      next?.focus?.();
+      if (at + step < 0 && e.key === "ArrowUp") { ui.search.focus?.(); return; }
+      tiles[Math.max(0, Math.min(tiles.length - 1, at + step))]?.focus?.();
     });
     on(container, "pointerenter", () => reload());
 

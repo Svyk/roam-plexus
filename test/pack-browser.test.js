@@ -4,6 +4,7 @@ import test from "node:test";
 import { baseElement } from "../src/model/embeds.js";
 import { FRAMEWORKS } from "../src/model/framework-catalog.js";
 import { STORE_KEY } from "../src/model/resource-tools.js";
+import { commonBounds } from "../src/model/scene.js";
 import * as browser from "../src/packs/browser.js";
 import { closeSidePanel, openSidePanel, sidePanelHandle } from "../src/view/side-panel.js";
 import { FakeDoc, countListeners, fire } from "./helpers-fake-dom.js";
@@ -92,6 +93,22 @@ async function openOn(s, id) {
 }
 const finish = (s, cleanup) => { cleanup?.(); closeSidePanel(); };
 
+test("Browse… opens on All the first time, with every type loaded in one list", async () => {
+  const s = fakeEnv({ rows: drawingRows(2), elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })], library: [{ id: "p1", name: "Pump", created: 1, elements: [el("a", "rectangle", 0, 0, 10, 10)] }] });
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "browse");
+  assert.equal(sidePanelHandle().activeTab(), "all");
+  const got = names(s.doc);
+  assert.deepEqual(got.slice(0, 3), ["Page 1", "Page 0", "Garden"]);
+  assert.ok(got.includes("Pump"));
+  assert.ok(got.includes(FRAMEWORKS[0].name));
+  assert.ok(got.length > 30);
+  const badge = tiles(s.doc)[0].findAll("plexus-rb-badge")[0];
+  assert.equal(badge.title, "Drawings");
+  assert.match(badge.innerHTML, /<svg/);
+  finish(s, cleanup);
+});
+
 test("rows: group, ids, short sentence-case labels, when any and a hint of at most 60 characters", () => {
   const rows = browser.commands(fakeEnv().env);
   assert.equal(browser.id, "browser");
@@ -131,7 +148,7 @@ test("Browse drawings opens the panel on Drawings, narrows the editor and lists 
   assert.ok(s.outer.classList.contains("plexus-sp-narrowed"));
   assert.deepEqual(names(s.doc), ["Page 2", "Page 1", "Page 0"]);
   assert.deepEqual(s.queries[0].args, []);
-  assert.deepEqual(panelOf(s.doc).findAll("plexus-sp-tab").map((b) => b.textContent), ["Drawings", "Frames", "Images", "Icons", "Library"]);
+  assert.deepEqual(panelOf(s.doc).findAll("plexus-sp-tab").map((b) => b.textContent), ["All", "Drawings", "Frames", "Images", "Icons", "Library"]);
   finish(s, cleanup);
   assert.equal(panelOf(s.doc), undefined);
 });
@@ -557,4 +574,299 @@ test("Escape from the search box returns focus to the editor; a second Escape cl
   fire(s.canvasEl, "keydown", { key: "Escape" });
   assert.equal(panelOf(s.doc), undefined);
   finish(s, cleanup);
+});
+
+// ---------------------------------------------------------------- the All tab, view modes, drag, rename, keys
+
+const openAll = async (s) => { await openOn(s, "browse"); fire(tabButton(s.doc, "All"), "click", {}); await settle(); };
+const chipOf = (doc, text) => activePane(doc).findAll("plexus-rb-chip").find((c) => c.textContent === text);
+const typeInto = (doc, text) => {
+  const search = activePane(doc).findAll("plexus-rb-search")[0];
+  search.value = text;
+  fire(search, "input", {});
+};
+
+test("All: one search matches drawing names, page titles, frame names and shape names", async () => {
+  const s = fakeEnv({
+    rows: [["drw000001", 5, "Greenhouse"], ["drw000002", 4, "Notes"]],
+    elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Greenhouse plan" }), el("f2", "frame", 200, 0, 100, 100, { name: "Other" })],
+    library: [{ id: "p1", name: "Greenhouse pump", elements: [el("a", "rectangle", 0, 0, 10, 10)] }, { id: "p2", elements: [el("b", "rectangle", 0, 0, 10, 10)] }],
+  });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  typeInto(s.doc, "greenhouse");
+  assert.deepEqual(names(s.doc), ["Greenhouse", "Greenhouse plan", "Greenhouse pump"]);
+  const kinds = tiles(s.doc).map((t) => t.attrs["data-key"].split(":")[0]);
+  assert.deepEqual(kinds, ["drawing", "frame", "library"]);
+  typeInto(s.doc, "shape 2");
+  assert.deepEqual(names(s.doc), ["Shape 2"]);
+  finish(s, cleanup);
+});
+
+test("All: the type chips narrow to one type, add types, and All resets", async () => {
+  const s = fakeEnv({ rows: drawingRows(2), elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  assert.equal(chipOf(s.doc, "All").attrs["aria-pressed"], "true");
+  fire(chipOf(s.doc, "Frames"), "click", {});
+  assert.deepEqual(names(s.doc), ["Garden"]);
+  assert.equal(chipOf(s.doc, "All").attrs["aria-pressed"], "false");
+  fire(chipOf(s.doc, "Drawings"), "click", {});
+  assert.deepEqual(names(s.doc), ["Page 1", "Page 0", "Garden"]);
+  fire(chipOf(s.doc, "Frames"), "click", {});
+  fire(chipOf(s.doc, "Drawings"), "click", {});
+  assert.equal(chipOf(s.doc, "All").attrs["aria-pressed"], "true");
+  fire(chipOf(s.doc, "Icons"), "click", {});
+  assert.ok(tiles(s.doc).every((t) => t.attrs["data-key"].startsWith("icon:") || t.attrs["data-key"].startsWith("more:")));
+  fire(chipOf(s.doc, "All"), "click", {});
+  assert.ok(names(s.doc).includes("Garden"));
+  finish(s, cleanup);
+});
+
+test("All: each type shows at most 60 hits and a Show more row that jumps to that type's tab", async () => {
+  const s = fakeEnv({ rows: drawingRows(70) });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  const drawings = tiles(s.doc).filter((t) => t.attrs["data-key"].startsWith("drawing:"));
+  assert.equal(drawings.length, 60);
+  const row = activePane(s.doc).findAll("plexus-rb-morerow").find((r) => r.attrs["data-key"] === "more:drawing");
+  assert.equal(row.textContent, "Show more drawings (10)");
+  fire(row, "click", {});
+  assert.equal(sidePanelHandle().activeTab(), "drawings");
+  assert.equal(tiles(s.doc).length, 70);
+  finish(s, cleanup);
+});
+
+test("All: a type that is slow does not hold back the others", async () => {
+  const s = fakeEnv({ rows: drawingRows(2) });
+  s.app.library = { getLatestLibrary: () => new Promise(() => {}) };
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  assert.deepEqual(names(s.doc).slice(0, 2), ["Page 1", "Page 0"]);
+  assert.equal(names(s.doc).filter((n) => n === FRAMEWORKS[0].name).length, 0);
+  cleanup();
+});
+
+test("All: click on a drawing opens it, click on an icon inserts it, Insert on a frame is not offered", async () => {
+  const s = fakeEnv({ rows: [["abcdefghi", 8, "Other"]], elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  const [drawing, frame] = tiles(s.doc);
+  assert.equal(frame.findAll("plexus-rb-insert").length, 0);
+  assert.equal(drawing.findAll("plexus-rb-insert").length, 1);
+  fire(drawing.findAll("plexus-rb-main")[0], "click", {});
+  await settle();
+  assert.deepEqual(s.opened, ["abcdefghi"]);
+  typeInto(s.doc, "arrow right");
+  fire(tiles(s.doc)[0].findAll("plexus-rb-main")[0], "click", {});
+  assert.equal(s.inserts.length, 1);
+  assert.equal(s.inserts[0].label, "Insert icon");
+  finish(s, cleanup);
+});
+
+test("grid and list: the toggle is on every tab, flips the pane class and is remembered across tabs", async () => {
+  const s = fakeEnv({ rows: drawingRows(3) });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  const toggle = () => activePane(s.doc).findAll("plexus-rb-view")[0];
+  assert.equal(toggle().title, "List view");
+  assert.equal(activePane(s.doc).classList.contains("plexus-rb--list"), false);
+  fire(toggle(), "click", {});
+  assert.equal(activePane(s.doc).classList.contains("plexus-rb--list"), true);
+  assert.equal(toggle().title, "Grid view");
+  assert.equal(toggle().attrs["aria-pressed"], "true");
+  assert.match(toggle().innerHTML, /<svg/);
+  fire(tabButton(s.doc, "Drawings"), "click", {});
+  await settle();
+  assert.equal(activePane(s.doc).classList.contains("plexus-rb--list"), true);
+  fire(toggle(), "click", {});
+  fire(tabButton(s.doc, "All"), "click", {});
+  assert.equal(activePane(s.doc).classList.contains("plexus-rb--list"), false);
+  finish(s, cleanup);
+});
+
+test("a list row has the thumbnail box, the name, a muted second line and the star", async () => {
+  const s = fakeEnv({ rows: drawingRows(1) });
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "drawings");
+  const row = tiles(s.doc)[0];
+  assert.equal(row.findAll("plexus-rb-thumb").length, 1);
+  assert.equal(row.findAll("plexus-rb-name")[0].textContent, "Page 0");
+  assert.equal(row.findAll("plexus-rb-meta")[0].textContent, "Page 0");
+  assert.equal(row.findAll("plexus-rb-star").length, 1);
+  finish(s, cleanup);
+});
+
+test("drag: a tile dropped on the canvas inserts at the drop point, and the panel stays open", async () => {
+  const s = fakeEnv();
+  const before = countListeners(s.doc);
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "icons");
+  const main = tiles(s.doc)[0].findAll("plexus-rb-main")[0];
+  assert.equal(main.attrs.draggable, "true");
+  const dt = { setData() {}, effectAllowed: "" };
+  fire(main, "dragstart", { dataTransfer: dt });
+  assert.equal(dt.effectAllowed, "copy");
+  const over = fire(s.canvasEl, "dragover", { clientX: 120, clientY: 80, dataTransfer: {} });
+  assert.equal(over.defaultPrevented, true);
+  const drop = fire(s.canvasEl, "drop", { clientX: 120, clientY: 80 });
+  assert.equal(drop.defaultPrevented, true);
+  assert.equal(s.inserts.length, 1);
+  const els = s.inserts[0].els;
+  const b = commonBounds(els); assert.ok(Math.abs((b[0] + b[2]) / 2 - 120) < 1 && Math.abs((b[1] + b[3]) / 2 - 80) < 1, `${b}`);
+  assert.ok(panelOf(s.doc));
+  fire(s.canvasEl, "drop", { clientX: 10, clientY: 10 });
+  assert.equal(s.inserts.length, 1);
+  assert.equal(countListeners(s.doc) > before, true);
+  finish(s, cleanup);
+  assert.equal(countListeners(s.doc), before);
+});
+
+test("drag: a drop outside the drawing, or after the drag ended, does nothing and leaves no listeners", async () => {
+  const s = fakeEnv();
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "icons");
+  const main = tiles(s.doc)[0].findAll("plexus-rb-main")[0];
+  const base = countListeners(s.doc);
+  fire(main, "dragstart", { dataTransfer: {} });
+  assert.ok(countListeners(s.doc) > base);
+  const elsewhere = s.doc.createElement("div");
+  s.doc.body.append(elsewhere);
+  const over = fire(elsewhere, "dragover", { clientX: 5, clientY: 5 });
+  assert.equal(over.defaultPrevented, false);
+  fire(elsewhere, "drop", { clientX: 5, clientY: 5 });
+  assert.equal(s.inserts.length, 0);
+  fire(main, "dragend", {});
+  assert.equal(countListeners(s.doc), base);
+  fire(s.canvasEl, "drop", { clientX: 5, clientY: 5 });
+  assert.equal(s.inserts.length, 0);
+  finish(s, cleanup);
+});
+
+test("drag: a drawing lands as an embed card centred on the drop point; frames and images are not draggable", async () => {
+  const s = fakeEnv({ rows: [["abcdefghi", 8, "Other"]], elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  const [drawing, frame] = tiles(s.doc);
+  assert.notEqual(frame.findAll("plexus-rb-main")[0].attrs.draggable, "true");
+  fire(drawing.findAll("plexus-rb-main")[0], "dragstart", { dataTransfer: {} });
+  fire(s.canvasEl, "drop", { clientX: 700, clientY: 400 });
+  assert.equal(s.inserts.length, 1);
+  const rect = s.inserts[0].els[0];
+  assert.equal(rect.x, 700 - 240);
+  assert.equal(rect.y, 400 - 180);
+  finish(s, cleanup);
+});
+
+test("drag: a framework dropped on the canvas goes in as one frame centred on the point", async () => {
+  const s = fakeEnv();
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "browse");
+  fire(tabButton(s.doc, "Library"), "click", {});
+  await settle();
+  typeInto(s.doc, FRAMEWORKS[0].name);
+  fire(tiles(s.doc)[0].findAll("plexus-rb-main")[0], "dragstart", { dataTransfer: {} });
+  fire(s.canvasEl, "drop", { clientX: 900, clientY: 500 });
+  assert.equal(s.applies.length, 1);
+  const frame = s.applies[0].next.at(-1);
+  assert.equal(frame.type, "frame");
+  assert.ok(Math.abs(frame.x + frame.width / 2 - 900) < 1 && Math.abs(frame.y + frame.height / 2 - 500) < 1);
+  finish(s, cleanup);
+});
+
+test("Shapes: unnamed library items are Shape 1, Shape 2, searchable by that name", async () => {
+  const s = fakeEnv({ library: [{ id: "a", elements: [el("a", "rectangle", 0, 0, 10, 10)] }, { id: "b", elements: [el("b", "rectangle", 0, 0, 10, 10)] }] });
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "browse");
+  fire(tabButton(s.doc, "Library"), "click", {});
+  await settle();
+  assert.deepEqual(names(s.doc).slice(0, 2), ["Shape 1", "Shape 2"]);
+  typeInto(s.doc, "shape 2");
+  assert.deepEqual(names(s.doc), ["Shape 2"]);
+  finish(s, cleanup);
+});
+
+test("Shapes: Rename in the tile menu saves the new name to the editor library and refreshes the list", async () => {
+  const stored = [{ id: "a", elements: [el("a", "rectangle", 0, 0, 10, 10)] }, { id: "b", name: "Valve", elements: [el("b", "rectangle", 0, 0, 10, 10)] }];
+  const s = fakeEnv();
+  const calls = [];
+  s.app.library = { getLatestLibrary: async () => stored.map((i) => ({ ...i })), updateLibrary: async (arg) => { calls.push(arg); stored.splice(0, stored.length, ...arg.libraryItems); } };
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "browse");
+  fire(tabButton(s.doc, "Library"), "click", {});
+  await settle();
+  s.picks.push("rename");
+  s.forms.push({ name: " Main  pump " });
+  fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
+  await settle();
+  assert.deepEqual(s.env.lastPick.items.map((i) => i.id), ["collection", "rename"]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].merge, false);
+  assert.deepEqual(calls[0].libraryItems.map((i) => i.name), ["Main pump", "Valve"]);
+  assert.equal(names(s.doc)[0], "Main pump");
+  finish(s, cleanup);
+});
+
+test("Shapes: a cancelled rename or a library that cannot be renamed writes nothing; frameworks have no Rename", async () => {
+  const s = fakeEnv({ library: [{ id: "a", name: "Pump", elements: [el("a", "rectangle", 0, 0, 10, 10)] }] });
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "browse");
+  fire(tabButton(s.doc, "Library"), "click", {});
+  await settle();
+  fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
+  await settle();
+  assert.equal(s.env.lastPick.title, "Add to collection");
+  const fw = tiles(s.doc).find((t) => t.attrs["data-key"].startsWith("library:fw-"));
+  s.env.lastPick = null;
+  s.picks.push(null);
+  fire(fw.findAll("plexus-rb-coll")[0], "click", {});
+  await settle();
+  assert.equal(s.env.lastPick.title, "Add to collection");
+  finish(s, cleanup);
+});
+
+test("keys: ArrowDown from the search box enters the tiles, Enter on a tile inserts it, a typed letter goes back to the search box", async () => {
+  const s = fakeEnv({ rows: [["abcdefghi", 8, "Other"], ["abcdefghj", 7, "Another"]] });
+  const cleanup = browser.setup(s.env);
+  await openOn(s, "drawings");
+  const search = activePane(s.doc).findAll("plexus-rb-search")[0];
+  const mains = tiles(s.doc).map((t) => t.findAll("plexus-rb-main")[0]);
+  fire(search, "keydown", { key: "ArrowDown" });
+  assert.equal(mains[0].focused, true);
+  fire(mains[0], "keydown", { key: "ArrowRight" });
+  assert.equal(mains[1].focused, true);
+  fire(mains[1], "keydown", { key: "ArrowUp" });
+  assert.equal(mains[0].focused, true);
+  fire(mains[0], "keydown", { key: "ArrowUp" });
+  assert.equal(search.focused, true);
+  const enter = fire(mains[1], "keydown", { key: "Enter" });
+  assert.equal(enter.defaultPrevented, true);
+  assert.equal(s.inserts.length, 1);
+  assert.equal(s.opened.length, 0);
+  mains[1].focus();
+  fire(mains[1], "keydown", { key: "a" });
+  assert.equal(search.focused, true);
+  finish(s, cleanup);
+});
+
+test("keys: Enter on a Show more row jumps to that tab instead of inserting", async () => {
+  const s = fakeEnv({ rows: drawingRows(65) });
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  const row = activePane(s.doc).findAll("plexus-rb-morerow")[0];
+  const e = fire(row, "keydown", { key: "Enter" });
+  assert.equal(e.defaultPrevented, false);
+  assert.equal(s.inserts.length, 0);
+  finish(s, cleanup);
+});
+
+test("All: the cleanup leaves no listener, tab or drag handler behind", async () => {
+  const s = fakeEnv({ rows: drawingRows(3) });
+  const before = countListeners(s.doc);
+  const cleanup = browser.setup(s.env);
+  await openAll(s);
+  fire(tiles(s.doc)[0].findAll("plexus-rb-main")[0], "dragstart", { dataTransfer: {} });
+  cleanup();
+  assert.equal(panelOf(s.doc), undefined);
+  assert.equal(countListeners(s.doc), before);
 });
