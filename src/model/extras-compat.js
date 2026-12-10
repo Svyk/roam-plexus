@@ -63,3 +63,20 @@ export function texGate(globalObj) {
     label: String(read(f?.label, "") ?? ""),
   };
 }
+
+// The LaTeX preamble page as Extras reports it: { on, lines, uid }, or null when this Extras has no preamble support.
+export function preambleInfo(globalObj) {
+  const p = globalObj?.PlexusExtras?.preamble;
+  if (!p || typeof p.info !== "function") return null;
+  try {
+    const i = p.info() ?? {};
+    return { on: i.on === true, lines: Math.max(0, Math.floor(Number(i.lines) || 0)), uid: typeof i.uid === "string" ? i.uid : null };
+  } catch { return null; }
+}
+
+// "Preamble: on (3 lines)" / "Preamble: off".
+export function preambleLabel(info) {
+  if (!info) return "";
+  if (!info.on) return "Preamble: off";
+  return `Preamble: on (${info.lines} ${info.lines === 1 ? "line" : "lines"})`;
+}

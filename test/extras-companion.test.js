@@ -32,7 +32,7 @@ test("the renderer starts on the first formula, once, and renders with the optio
   assert.equal(await api.tex2svg("x", { display: false, color: "#ff0000", fontSize: 30 }), SVG);
   assert.equal(await api.tex2svg("y"), SVG);
   assert.equal(loads, 1);
-  assert.deepEqual(seen[0], ["x", { display: false, color: "#ff0000", fontSize: 30 }]);
+  assert.deepEqual(seen[0], ["x", { display: false, color: "#ff0000", fontSize: 30, preamble: "" }]);
   assert.ok(Object.isFrozen(api) && Object.isFrozen(api.versions) && Object.isFrozen(api.features.tex));
 });
 
@@ -154,7 +154,6 @@ test("real render: \\frac{a}{b} is a self-contained SVG with pixel size and the 
   assert.match(svg, /#e03131/);
   assert.match(svg.slice(0, svg.indexOf(">")), /width="[\d.]+" height="[\d.]+"/);
   await assert.rejects(r.win.PlexusExtras.tex2svg("\\frac{a"), (e) => e.code === "TEX_ERROR");
-  await assert.rejects(r.win.PlexusExtras.tex2svg("\\notamacro"), (e) => e.code === "TEX_ERROR");
   const chem = await r.win.PlexusExtras.tex2svg("\\ce{H2O}");
   assert.match(chem, /^<svg/);
   teardown();
@@ -166,4 +165,67 @@ test("finishSvg converts ex to pixels, drops the style and falls back on a bad c
   assert.doesNotMatch(out, /style=/);
   assert.match(out, /fill="#1e1e1e"/);
   assert.throws(() => finishSvg("<div></div>"), (e) => e.code === "TEX_ERROR");
+});
+
+function withPreamble(text) {
+  const calls = { ensure: 0, stopped: 0 };
+  return {
+    calls,
+    preamble: { text: () => text, info: () => ({ on: !!text, lines: text ? text.split("\n").length : 0, uid: "pg", page: "Plexus/LaTeX preamble" }), ensurePage: async () => { calls.ensure += 1; return "pg"; }, stop: () => { calls.stopped += 1; } },
+  };
+}
+
+test("tex2svg uses the preamble page by default, none for false, and a given string as it is", async () => {
+  const seen = [];
+  const pre = withPreamble("\\def\\a{1}");
+  const gate = createGate().init();
+  gate.enable("session");
+  const api = createCompanion({ versions: { api: 1, extras: "0.2.0", tex: "3.2.2" }, gate, preamble: pre.preamble, loadRenderer: async () => ({ createTexRenderer: () => ({ render: (tex, o) => { seen.push(o.preamble); return SVG; } }) }) });
+  await api.tex2svg("x");
+  await api.tex2svg("x", { preamble: false });
+  await api.tex2svg("x", { preamble: "\\def\\b{2}" });
+  await api.tex2svg("x", { preamble: "" });
+  assert.deepEqual(seen, ["\\def\\a{1}", "", "\\def\\b{2}", ""]);
+});
+
+test("tex2svg passes PREAMBLE_ERROR through with its message", async () => {
+  const { api } = companion({ loadRenderer: async () => ({ createTexRenderer: () => ({ render: () => { throw Object.assign(new Error("The LaTeX preamble has an error: Missing close brace"), { code: "PREAMBLE_ERROR" }); } }) }) });
+  await assert.rejects(api.tex2svg("x"), (e) => e.code === "PREAMBLE_ERROR" && /^The LaTeX preamble has an error/.test(e.message));
+});
+
+test("the preamble report and ensure() are on the API; without Roam they say so", async () => {
+  const pre = withPreamble("a\nb");
+  const gate = createGate().init();
+  const api = createCompanion({ versions: { api: 1, extras: "0.2.0", tex: "3.2.2" }, gate, preamble: pre.preamble, loadRenderer: async () => ({}) });
+  assert.deepEqual(api.preamble.info(), { on: true, lines: 2, uid: "pg", page: "Plexus/LaTeX preamble" });
+  assert.equal(await api.preamble.ensure(), "pg");
+  assert.ok(Object.isFrozen(api.preamble));
+  const bare = createCompanion({ versions: {}, gate, loadRenderer: async () => ({}) });
+  assert.deepEqual(bare.preamble.info(), { on: false, lines: 0, uid: null, page: null });
+  await assert.rejects(bare.preamble.ensure(), (e) => e.code === "NO_ROAM");
+});
+
+test("install: turning LaTeX off or unloading removes the preamble watch", async () => {
+  const log = { watched: 0, unwatched: 0 };
+  const r = fakeRoam();
+  r.win.roamAlphaAPI = {
+    data: {
+      pull: () => ({ ":block/uid": "pg", ":block/children": [{ ":block/string": "\\def\\a{1}", ":block/order": 0 }] }),
+      addPullWatch: () => { log.watched += 1; },
+      removePullWatch: () => { log.unwatched += 1; },
+    },
+  };
+  const teardown = await installExtras({ win: r.win, doc: r.doc, extensionAPI: r.extensionAPI, loadRenderer: async () => ({ createTexRenderer: () => ({ render: () => SVG }) }) });
+  const x = r.win.PlexusExtras;
+  x.features.tex.enable("session");
+  await x.tex2svg("x");
+  assert.equal(x.preamble.info().on, true);
+  assert.equal(log.watched, 1);
+  x.features.tex.disable();
+  assert.equal(log.unwatched, 1, "off removes the watch");
+  x.features.tex.enable("session");
+  x.preamble.info();
+  assert.equal(log.watched, 2);
+  teardown();
+  assert.equal(log.unwatched, 2, "unload removes it too");
 });

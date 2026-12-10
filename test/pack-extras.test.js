@@ -58,7 +58,7 @@ test("pack metadata and rows: Insert group, two interactive rows with when and h
   assert.equal(pack.id, "extras");
   assert.equal(pack.group, "Text");
   const list = rows(fakeEnv());
-  assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"]]);
+  assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"], ["latex-preamble", "Edit LaTeX preamble"]]);
   for (const r of list) {
     assert.equal(r.interactive, true);
     assert.ok(r.hint.length <= 60 && /Plexus Extras/.test(r.hint));
@@ -267,4 +267,89 @@ test("setup: open LaTeX and Extras-needed dialogs close when the drawing closes 
   stop();
   assert.deepEqual(closed, ["tex"]);
   assert.equal(closer, null);
+});
+
+// ---- LaTeX preamble (SET-97) ----
+
+const withPreamble = (extras, { uid = "pre1", on = true, lines = 3, ensure } = {}) => {
+  const calls = { ensure: 0 };
+  extras.preamble = { info: () => ({ on, lines, uid }), ensure: ensure ?? (async () => { calls.ensure += 1; return uid; }) };
+  return calls;
+};
+const withSidebar = (t) => {
+  const opened = [];
+  t.env.api = { ui: { rightSidebar: { addWindow: async (w) => { opened.push(w); } } } };
+  return opened;
+};
+
+test("latex-preamble: opens the page in the right sidebar as an outline window", async () => {
+  const extras = fakeExtras();
+  const calls = withPreamble(extras);
+  const t = fakeEnv({ extras });
+  const opened = withSidebar(t);
+  assert.equal(await row(t, "latex-preamble").run({}), undefined);
+  assert.equal(calls.ensure, 1);
+  assert.deepEqual(opened, [{ window: { type: "outline", "block-uid": "pre1" } }]);
+});
+
+test("latex-preamble: a scripted run returns the page uid and opens nothing", async () => {
+  const extras = fakeExtras();
+  withPreamble(extras);
+  const t = fakeEnv({ extras, scripted: true });
+  const opened = withSidebar(t);
+  assert.deepEqual(await row(t, "latex-preamble").run({}), { ok: true, uid: "pre1" });
+  assert.deepEqual(opened, []);
+});
+
+test("latex-preamble: without Extras it is DEPENDENCY_UNAVAILABLE when scripted and a dialog for a person", async () => {
+  const s = fakeEnv({ extras: null, scripted: true });
+  assert.equal((await row(s, "latex-preamble").run({})).code, "DEPENDENCY_UNAVAILABLE");
+  const p = fakeEnv({ extras: null });
+  await row(p, "latex-preamble").run({});
+  assert.equal(p.log.needed.length, 1);
+});
+
+test("latex-preamble: an Extras without preamble support says it is too old", async () => {
+  const t = fakeEnv({ extras: fakeExtras() });
+  const result = await row(t, "latex-preamble").run({});
+  assert.equal(t.log.needed.length, 1);
+  assert.equal(t.log.needed[0].check.reason, "old");
+  assert.equal(result.reason, "old");
+});
+
+test("latex-preamble: a failing page create toasts, or returns BAD_INPUT when scripted", async () => {
+  const quietWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const extras = fakeExtras();
+    withPreamble(extras, { ensure: async () => { throw new Error("no page"); } });
+    const t = fakeEnv({ extras });
+    withSidebar(t);
+    await row(t, "latex-preamble").run({});
+    assert.deepEqual(t.log.toasts, ["Could not open the LaTeX preamble page"]);
+    const s = fakeEnv({ extras, scripted: true });
+    assert.deepEqual(await row(s, "latex-preamble").run({}), { ok: false, code: "BAD_INPUT", error: "no page" });
+  } finally { console.warn = quietWarn; }
+});
+
+test("latex: the form gets the preamble row only when Extras supports it", async () => {
+  const plain = fakeEnv();
+  await row(plain, "latex").run({});
+  assert.equal(plain.log.tex[0].preamble, null);
+  const extras = fakeExtras();
+  withPreamble(extras, { lines: 2 });
+  const t = fakeEnv({ extras });
+  const opened = withSidebar(t);
+  await row(t, "latex").run({});
+  const spec = t.log.tex[0];
+  assert.deepEqual(spec.preamble.info(), { on: true, lines: 2, uid: "pre1" });
+  await spec.preamble.open();
+  assert.equal(opened.length, 1);
+});
+
+test("latex-preamble is listed in the commands with a hint and no selection need", () => {
+  const r = row(fakeEnv(), "latex-preamble");
+  assert.equal(r.when, "any");
+  assert.equal(r.interactive, true);
+  assert.ok(r.hint.length <= 60 && /Plexus Extras/.test(r.hint));
 });

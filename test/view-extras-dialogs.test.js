@@ -169,3 +169,50 @@ test("tex dialog: opening a second dialog closes the first", () => {
   assert.equal(b.isOpen(), true);
   b.close();
 });
+
+test("tex dialog: no preamble row unless one is given", () => {
+  const t = texDialog();
+  assert.equal(t.root.findAll("plexus-tex-preamble").length, 0);
+  t.h.close();
+});
+
+test("tex dialog: the preamble row says on with the line count, or off, and refreshes after the link", async () => {
+  let info = { on: true, lines: 3 };
+  const opened = [];
+  const t = texDialog({ preamble: { info: () => info, open: async () => { opened.push(1); info = { on: false, lines: 0 }; } } });
+  const label = () => t.root.findAll("plexus-tex-preamble-text")[0].textContent;
+  assert.equal(label(), "Preamble: on (3 lines)");
+  info = { on: true, lines: 1 };
+  t.source.value = "y";
+  fire(t.source, "input", {});
+  await tick(200);
+  assert.equal(label(), "Preamble: on (1 line)", "refreshed with each preview");
+  const link = button(t.root, "Edit");
+  assert.ok(link && link.type === "button");
+  fire(link, "click", {});
+  await tick();
+  assert.equal(opened.length, 1);
+  assert.equal(label(), "Preamble: off");
+  assert.equal(t.h.isOpen(), true, "opening the page leaves the dialog open");
+  t.h.close();
+});
+
+test("tex dialog: a link that fails shows the message in the dialog", async () => {
+  const t = texDialog({ preamble: { info: () => ({ on: false, lines: 0 }), open: async () => { throw new Error("Roam cannot create the page here"); } } });
+  fire(button(t.root, "Edit"), "click", {});
+  await tick();
+  assert.match(t.root.findAll("plexus-form-error")[0].textContent, /cannot create/);
+  t.h.close();
+});
+
+test("tex dialog: keys on the preamble link stay inside and Escape closes", () => {
+  const t = texDialog({ preamble: { info: () => ({ on: true, lines: 2 }), open: async () => {} } });
+  const outside = [];
+  t.doc.body.addEventListener("keydown", () => outside.push(1));
+  const link = button(t.root, "Edit");
+  fire(link, "keydown", { key: "a" });
+  assert.deepEqual(outside, []);
+  fire(link, "keydown", { key: "Escape" });
+  assert.equal(t.h.isOpen(), false);
+  assert.equal(countListeners(t.root), 0);
+});
