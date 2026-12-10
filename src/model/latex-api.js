@@ -1,7 +1,9 @@
-// The script API's door to Plexus Extras: RoamPlexus.latex.toSvg and scene.addLatex. A script never gets a permission
-// prompt: when Extras is missing, too old, failed or not allowed, the call rejects with DEPENDENCY_UNAVAILABLE.
+// The script API's door to formulas: RoamPlexus.latex.toSvg and scene.addLatex. Formulas draw through the effective
+// renderer (Roam's own KaTeX by default, Plexus Extras when chosen and allowed; see tex-engine.js). A script never gets a
+// permission prompt: when neither renderer can run, the call rejects with DEPENDENCY_UNAVAILABLE.
 import { DEPENDENCY_HINT, checkExtras, extrasProblem, texGate } from "./extras-compat.js";
 import { readTexForm, svgSize } from "./extras-tex.js";
+import { extrasRenderer, isTexError, texChoice, texEngine } from "./tex-engine.js";
 
 export const DEPENDENCY_UNAVAILABLE = "DEPENDENCY_UNAVAILABLE";
 
@@ -14,17 +16,37 @@ function coded(code, message, extra = {}) {
   return error;
 }
 
-// The Extras object when LaTeX can be used right now; throws a DEPENDENCY_UNAVAILABLE error otherwise. Never opens UI.
-export function latexExtras(win) {
+// Why Plexus Extras cannot draw right now (DEPENDENCY_UNAVAILABLE), or null when it can. Never opens UI.
+function extrasBlocker(win) {
   const check = checkExtras(win);
-  if (!check.ok) throw coded(DEPENDENCY_UNAVAILABLE, `${extrasProblem(check)} ${DEPENDENCY_HINT}`.trim(), { reason: check.reason });
+  if (!check.ok) return coded(DEPENDENCY_UNAVAILABLE, `${extrasProblem(check)} ${DEPENDENCY_HINT}`.trim(), { reason: check.reason });
   const gate = texGate(win);
   if (!gate.active) {
-    throw coded(DEPENDENCY_UNAVAILABLE, gate.mode === "off"
+    return coded(DEPENDENCY_UNAVAILABLE, gate.mode === "off"
       ? "LaTeX formulas are off. Turn them on in Roam Settings, Plexus Extras, LaTeX formulas"
       : "LaTeX formulas are not allowed yet. Allow them in Roam Settings, Plexus Extras, LaTeX formulas", { reason: gate.mode === "off" ? "off" : "not-allowed" });
   }
+  return null;
+}
+
+// The Extras object when LaTeX can be used through it right now; throws a DEPENDENCY_UNAVAILABLE error otherwise.
+export function latexExtras(win) {
+  const blocked = extrasBlocker(win);
+  if (blocked) throw blocked;
   return win.PlexusExtras;
+}
+
+// The renderer a script, a markdown image or a theme redraw uses (never asks). roam: Roam's renderer object
+// (host/roam-katex.js); choice: the Formula renderer setting; prefer: a formula's stored renderer.
+export function latexEngine(win, { roam = null, choice = texChoice(), prefer = null } = {}) {
+  return texEngine({ choice, roam, extras: extrasRenderer(win), prefer });
+}
+
+// The DEPENDENCY_UNAVAILABLE error when neither renderer can run.
+export function noRenderer(win) {
+  const extras = extrasBlocker(win);
+  const reason = extras?.reason ?? "missing";
+  return coded(DEPENDENCY_UNAVAILABLE, `Roam's formula renderer is not available here. ${extras ? extras.message : ""}`.trim(), { reason });
 }
 
 // opts: { display = true, size, color, preamble } (preamble: a string, false for none, left out for the page).
@@ -42,21 +64,23 @@ export function latexForm(tex, opts) {
   return form;
 }
 
-// { svg, width, height } for a formula, or a coded error: DEPENDENCY_UNAVAILABLE, or the renderer's own TEX_ERROR,
-// PREAMBLE_ERROR and RENDER_FAILED.
-export async function latexToSvg(win, tex, opts) {
+// { svg, width, height, form, renderer } for a formula, or a coded error: DEPENDENCY_UNAVAILABLE, or the renderer's own
+// TEX_ERROR, PREAMBLE_ERROR and RENDER_FAILED. deps: { roam, choice, theme } (theme: the canvas theme to draw for).
+export async function latexToSvg(win, tex, opts, { roam = null, choice = texChoice(), theme = "light" } = {}) {
   const form = latexForm(tex, opts);
-  const extras = latexExtras(win);
-  const call = { display: form.display, color: form.color, fontSize: form.fontSize };
+  const engine = latexEngine(win, { roam, choice });
+  if (!engine.available()) throw noRenderer(win);
+  const call = { display: form.display, color: form.color, fontSize: form.fontSize, theme };
   if (opts && opts.preamble !== undefined) call.preamble = opts.preamble;
-  let svg;
+  let got;
   try {
-    svg = await extras.tex2svg(form.tex, call);
+    got = await engine.render(form.tex, call);
   } catch (error) {
-    if (error?.code === "FEATURE_OFF" || error?.code === "RENDERER_FAILED") throw coded(DEPENDENCY_UNAVAILABLE, String(error.message || error), { reason: error.code });
+    if (isTexError(error)) throw coded(error.code, String(error.message || error));
+    if (["FEATURE_OFF", "RENDERER_FAILED", DEPENDENCY_UNAVAILABLE].includes(error?.code)) throw coded(DEPENDENCY_UNAVAILABLE, String(error.message || error), { reason: error.code });
     throw coded(error?.code || "RENDER_FAILED", String(error?.message || error || "Could not draw that formula"));
   }
-  const size = svgSize(svg);
+  const size = svgSize(got.svg);
   if (!size) throw coded("RENDER_FAILED", "Could not draw that formula");
-  return { svg, width: size.width, height: size.height, form };
+  return { svg: got.svg, width: size.width, height: size.height, form, renderer: got.renderer };
 }

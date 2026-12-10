@@ -2,7 +2,8 @@
 // block. While a drawing is open, a pull watch on each source block (and the blocks it references) redraws the picture
 // 150 ms after the block changes anywhere in Roam. "Edit markdown image…" (or Enter, or the selection bar) opens the
 // Markdown image tab of the side panel: Roam's own editor for the block plus the style controls. Formulas draw through
-// Plexus Extras; tables draw as a grid. A picture swaps to the live embed card of the same block and back.
+// Roam's KaTeX (or Plexus Extras when chosen); tables draw as a grid. Pictures follow the canvas theme. A picture swaps
+// to the live embed card of the same block and back.
 // Graph writes happen only through Roam's own editor in the panel, or the scripted Edit command.
 import { bump, newElement, replaceById } from "../model/elements.js";
 import { baseElement, embedCardLabel, makeEmbedAnchor, parseEmbedRef } from "../model/embeds.js";
@@ -15,7 +16,12 @@ import {
 } from "../model/md-image.js";
 import { DEFAULT_LOOK, MD_BORDERS, MD_FONTS, embedRefOf, lookOf, readDefaults, readLook, renderOpts, styleOfLook, swapMemo, writeDefaults } from "../model/md-style.js";
 import { createMathCache, mathLookup, mathMark, pendingMath, renderMath } from "../model/md-math.js";
-import { latexExtras } from "../model/latex-api.js";
+import { latexEngine, noRenderer } from "../model/latex-api.js";
+import { inkFor, themeOf } from "../model/tex-ink.js";
+import { fnv1a } from "../model/hash.js";
+import { roamTexOf } from "../host/roam-katex.js";
+import { watchEditorTheme } from "../host/editor-theme.js";
+import { cachedPicture, rememberPicture } from "../host/tex-pictures.js";
 import { openEmbedPicker } from "../view/embed-picker.js";
 import { openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 import { MD_TAB_ID, createMdPanelTab } from "../view/md-panel.js";
@@ -79,39 +85,65 @@ function readSource(env, uid) {
   return { tree, refs, hash: treeHash(tree, refs) };
 }
 
-// Extras when formulas can be drawn now, else the reason as one sentence. Never opens UI.
-function extrasNow(env) {
-  try { return { extras: latexExtras(env.win) }; } catch (error) { return { error: String(error?.message || error) }; }
+// The formula renderer when formulas can be drawn now (Roam's KaTeX, or Plexus Extras when chosen and allowed), else
+// the reason as one sentence. Never opens UI.
+function mathNow(env) {
+  try {
+    const engine = latexEngine(env.win, { roam: roamTexOf(env.win, env.api), choice: env.settings?.()?.texRenderer });
+    return engine.available() ? { engine } : { error: noRenderer(env.win).message };
+  } catch (error) { return { error: String(error?.message || error) }; }
 }
 
-const mathColor = (look) => look.color || MD_PALETTES.light.text;
+// The canvas theme of an editor.
+const themeAt = (ed) => themeOf(ed?.app?.state?.theme);
+
+// How formulas are painted: the image's text colour; on the dark canvas a chosen colour reads like a stroke of that
+// colour, and the theme's own text colour stays the dark palette's.
+const mathPaint = (look, theme) => {
+  if (theme !== "dark") return look.color || MD_PALETTES.light.text;
+  return look.color ? { color: look.color, theme: "dark" } : { color: MD_PALETTES.light.text, theme: "dark", ink: MD_PALETTES.dark.text };
+};
 const resolver = (source) => (uid) => source.refs.get(uid) ?? null;
 const formulasOf = (source, look) => mathIn(source.tree, { resolveRef: resolver(source), size: look.size });
 
-// The stored change hash: the block's hash plus a mark for its formulas (see mathMark).
-function hashFor(env, source, look) {
+// The stored change hash: the block's hash, "~d" when drawn for the dark canvas, and a mark for its formulas (mathMark).
+function hashFor(env, source, look, theme = "light") {
+  const base = theme === "dark" ? `${source.hash}~d` : source.hash;
   const formulas = formulasOf(source, look);
-  if (!formulas.length) return source.hash;
-  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!extrasNow(env).extras)}`;
+  if (!formulas.length) return base;
+  return `${base}${mathMark(formulas, MATH, mathPaint(look, theme), !!mathNow(env).engine)}`;
 }
 
 // Draws every formula of the source not drawn yet. Resolves true when something new was drawn.
-async function warmMath(env, source, look) {
+async function warmMath(env, source, look, theme = "light") {
   const formulas = formulasOf(source, look);
-  if (!formulas.length || !pendingMath(formulas, MATH, mathColor(look)).length) return false;
-  const { extras } = extrasNow(env);
-  if (!extras) return false;
-  return (await renderMath(extras, formulas, MATH, mathColor(look))) > 0;
+  const paint = mathPaint(look, theme);
+  if (!formulas.length || !pendingMath(formulas, MATH, paint).length) return false;
+  const { engine } = mathNow(env);
+  if (!engine) return false;
+  return (await renderMath(engine, formulas, MATH, paint)) > 0;
 }
 
-function draw(source, { width, look, measure }) {
+// The look's own colours go through the canvas filter on the dark canvas, like strokes; the palette is the dark one.
+function draw(source, { width, look, measure, theme = "light" }) {
   const l = readLook(look);
-  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
+  const opts = renderOpts(l);
+  if (theme === "dark") {
+    opts.theme = "dark";
+    if (opts.text) opts.text = inkFor(opts.text, "dark");
+    if (opts.bg) opts.bg = inkFor(opts.bg, "dark");
+  }
+  return renderBlockSvg(source.tree, { ...opts, width, measure, resolveRef: resolver(source), math: mathLookup(MATH, mathPaint(l, theme)) });
 }
 
+// The picture as an editor file. The same picture drawn again in this session (a theme flipped back) reuses its file.
 function addRender(env, ed, render) {
+  const key = `md\u0000${fnv1a(render.svg)}\u0000${render.svg.length}`;
+  const hit = cachedPicture(ed?.app, key);
+  if (hit) return hit.fileId;
   const fileId = env.newId();
   const ok = env.addFiles(ed, [{ id: fileId, dataURL: svgToDataURL(render.svg), mimeType: "image/svg+xml", created: Date.now() }]);
+  if (ok) rememberPicture(ed?.app, key, { fileId });
   return ok ? fileId : null;
 }
 
@@ -182,10 +214,11 @@ function pickSource(env, ed) {
 
 // Redraws every unlocked markdown image whose block changed (only those whose uid is in `only`, when given). One write
 // when something changed, none otherwise. `quiet` (the refresh on open and on a block change) writes without an undo
-// step. Formulas not drawn yet are drawn through Extras afterwards, then the images redraw once more, quietly.
+// step. Formulas not drawn yet are drawn by the formula renderer afterwards, then the images redraw once more, quietly.
 export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = false, only = null } = {}) {
   const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
   if (!images.length) return { updated: 0, missing: 0, total: 0 };
+  const theme = themeAt(ed);
   const patches = new Map();
   const warm = [];
   let missing = 0;
@@ -194,10 +227,10 @@ export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = fals
     const source = readSource(env, md.uid);
     if (!source) { missing++; continue; }
     const look = lookOf(md);
-    const hash = hashFor(env, source, look);
+    const hash = hashFor(env, source, look, theme);
     if (hash.endsWith("-")) warm.push({ source, look, uid: md.uid });
     if (hash === md.hash) continue;
-    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure });
+    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure, theme });
     const fileId = addRender(env, ed, render);
     if (!fileId) continue;
     patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
@@ -206,7 +239,7 @@ export function refreshScene(env, ed, { measure = makeMeasure(env), quiet = fals
     env.apply(ed, "Refresh markdown images", (current) => replaceById(current, new Map(current.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : undefined);
   }
   if (warm.length) {
-    Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn) => {
+    Promise.all(warm.map((w) => warmMath(env, w.source, w.look, theme))).then((drawn) => {
       if (!drawn.some(Boolean) || env.editor?.()?.app !== ed.app) return;
       refreshScene(env, ed, { measure, quiet: true, only: new Set(warm.map((w) => w.uid)) });
     }).catch((error) => console.warn("[plexus] markdown formulas failed", error));
@@ -310,7 +343,7 @@ function controller(env) {
     const look = lookOf(md);
     let mathNote = null;
     if (formulasOf(source, look).length) {
-      const { error } = extrasNow(env);
+      const { error } = mathNow(env);
       if (error) mathNote = `Formulas show as text. ${error}`;
     }
     return { uid: md.uid, page: source.tree.page, title: source.tree.page ? source.tree.string : "", width: clampedWidth(md.width ?? MD_WIDTH), look, mathNote };
@@ -330,12 +363,13 @@ function controller(env) {
     const look = readLook({ ...lookOf(md), ...(patch.look ?? {}) });
     const source = readSource(env, md.uid);
     if (!source) { env.toast(GONE); return false; }
-    const render = draw(source, { width, look, measure });
+    const theme = themeAt(ed);
+    const render = draw(source, { width, look, measure, theme });
     const fileId = addRender(env, ed, render);
     if (!fileId) { env.toast("Could not add the image file"); return false; }
-    const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
+    const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look, theme), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
     env.apply(ed, "Style markdown image", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
-    warmMath(env, source, look).then((drawn) => { if (drawn && !dead) writeStyle({}, false); }).catch(() => {});
+    warmMath(env, source, look, theme).then((drawn) => { if (drawn && !dead) writeStyle({}, false); }).catch(() => {});
     return true;
   };
   const onStyle = (patch, { commit = true } = {}) => {
@@ -463,9 +497,10 @@ function controller(env) {
     const defaults = defaultsNow();
     const look = memo?.look ?? defaults?.look ?? readLook(DEFAULT_LOOK);
     const width = clampedWidth(memo?.width ?? (el.width > 0 ? el.width : defaults?.width ?? MD_WIDTH));
-    await warmMath(env, source, look);
+    const theme = themeAt(ed);
+    await warmMath(env, source, look, theme);
     if (env.editor?.()?.app !== ed.app) return;
-    const render = draw(source, { width, look, measure });
+    const render = draw(source, { width, look, measure, theme });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
     const w = el.width > 0 ? el.width : render.width;
@@ -474,7 +509,7 @@ function controller(env) {
       ...baseElement(env.newId(), "image", el.x, el.y, w, h),
       strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
       groupIds: [...(el.groupIds ?? [])], frameId: el.frameId ?? null,
-      customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style: styleOfLook(look), look } },
+      customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look, theme), width: render.width, style: styleOfLook(look), look } },
     };
     const gone = new Set([el.id, ...env.all(ed.app).filter((e) => e.containerId === el.id).map((e) => e.id)]);
     const ok = env.apply(ed, "Live embed to markdown image", (current) => replaceById(current, new Map(current.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
@@ -550,14 +585,15 @@ export function commands(env) {
     if (!source) return env.toast("That block was not found");
     memory.set("width", width);
     memory.set("style", style);
-    await warmMath(env, source, look);
-    const render = draw(source, { width, look, measure });
+    const theme = themeAt(ed);
+    await warmMath(env, source, look, theme);
+    const render = draw(source, { width, look, measure, theme });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
     const center = env.center(ed.app);
     const x = Math.round((center?.x ?? 0) - render.width / 2);
     const y = Math.round((center?.y ?? 0) - render.height / 2);
-    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
+    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look, theme), width: render.width, style };
     if (answer.look) plexusMd.look = look;
     const image = {
       ...baseElement(env.newId(), "image", x, y, render.width, render.height),
@@ -566,9 +602,9 @@ export function commands(env) {
     };
     if (!env.insert(ed, "Markdown image from block", [image])) return;
     c.watchScene(ed);
-    // Formulas need Plexus Extras; without it they stay as their source text, so say why once.
+    // Without a formula renderer formulas stay as their source text, so say why once.
     if (formulasOf(source, look).length) {
-      const { error } = extrasNow(env);
+      const { error } = mathNow(env);
       if (error) env.toast(`Formulas show as text: ${error}`);
     }
   };
@@ -614,11 +650,12 @@ export function commands(env) {
     // Read again either way: the block or its children may have changed in the sidebar meanwhile.
     const next = readSource(env, md.uid);
     if (!next) return env.toast(GONE);
-    await warmMath(env, next, look);
-    const render = draw(next, { width, look, measure });
+    const theme = themeAt(ed);
+    await warmMath(env, next, look, theme);
+    const render = draw(next, { width, look, measure, theme });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
-    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? undefined : look, oneToOne: width !== oldWidth });
+    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look, theme), style: styleOfLook(look), look: keepLegacy ? undefined : look, oneToOne: width !== oldWidth });
     env.apply(ed, "Edit markdown image", (current) => replaceById(current, new Map(current.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
   };
 
@@ -699,6 +736,13 @@ export function setup(env) {
     };
     go();
   };
+  // A flipped theme redraws every markdown image in the new palette, quietly. The first report for a drawing is left
+  // to the refresh on open below.
+  const offTheme = watchEditorTheme(env, (ed, _theme, prev) => {
+    if (prev == null || stopped || !mdImagesIn(env.all(ed.app)).length) return;
+    try { refreshScene(env, ed, { measure: c.measure, quiet: true }); } catch (error) { console.warn("[plexus] markdown theme redraw failed", error); }
+    c.syncPanel();
+  });
   const offOpen = env.onEditorOpen?.(onOpen) ?? (() => {});
   const offClose = env.onEditorClose?.(() => { closePicker(); c.unwatchAll(); }) ?? (() => {});
 
@@ -742,6 +786,7 @@ export function setup(env) {
     for (const t of timers) clear(t);
     timers.clear();
     offOpen();
+    offTheme();
     offClose();
     try { offKey(); } catch { /* gone */ }
     try { offActions?.(); } catch { /* gone */ }

@@ -21,7 +21,7 @@ export const METHODS = Object.freeze({
   scene: T("The scene object of an open drawing, or null.", "uid:string"),
   build: T("A builder that makes elements off-screen; commit(uid) adds them to the open drawing.", "options?:object"),
   whenOpen: T("Resolves with the scene of a drawing once it is open and loaded; options mode (edit, view or zen), sidebar, timeoutMs.", "uid:string, options?:object"),
-  "latex.toSvg": T("A formula as { svg, width, height } through Plexus Extras; rejects with DEPENDENCY_UNAVAILABLE when LaTeX is missing or off.", "tex:string, options?:object"),
+  "latex.toSvg": T("A formula as { svg, width, height } via Roam's KaTeX or Plexus Extras; DEPENDENCY_UNAVAILABLE when neither can draw.", "tex:string, options?:object"),
   "panel.open": T("Shows the side panel of the open drawing, on a tab when one is given.", "tabId?:string"),
   "panel.close": T("Closes the side panel."),
   "panel.isOpen": T("True while the side panel is showing."),
@@ -80,7 +80,7 @@ export const METHODS = Object.freeze({
   // ---- scene ----
   "scene.elements": T("Copies of the live elements."),
   "scene.appState": T("Scroll, zoom, selection, theme and size of the view."),
-  "scene.addLatex": T("Adds a LaTeX formula image { x, y, display, size, color }; needs Plexus Extras with LaTeX allowed, else DEPENDENCY_UNAVAILABLE.", "tex:string, options?:object"),
+  "scene.addLatex": T("Adds a LaTeX formula image { x, y, display, size, color } in the drawing's theme ink; DEPENDENCY_UNAVAILABLE when no renderer can draw.", "tex:string, options?:object"),
   "scene.add": T("Adds elements with new ids as one undo step; returns their ids.", "elements:array, options?:object"),
   "scene.update": T("Patches one element and returns the new copy.", "id:string, patch:object"),
   "scene.remove": T("Deletes elements and their bound text; returns how many.", "ids:ids, options?:object"),
