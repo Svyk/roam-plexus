@@ -24,4 +24,11 @@ jobs:
       - name: Build and test
         run: npm run check
       - name: Verify generated artifacts are current
-        run: git diff --exit-code -- extension.js extension.css deploy
+        run: |
+          git diff --exit-code -- extension.js extension.css deploy src/packs/index.js
+          changes="$(git status --porcelain -- extension.js extension.css deploy src/packs/index.js)"
+          if [ -n "$changes" ]; then
+            echo "Generated files are stale or not committed:"
+            echo "$changes"
+            exit 1
+          fi

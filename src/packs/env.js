@@ -74,10 +74,11 @@ export function createPackEnv({
     try { before = all(ed.app); } catch { /* no before scene: skip the follow pass */ }
     return healRefs(before ? followBound(before, next) : next);
   };
-  const apply = (ed, label, next, { select, appState } = {}) => {
+  // `undo: false` writes without an undo step (automatic work the user did not ask for, like a refresh on open).
+  const apply = (ed, label, next, { select, appState, undo = true } = {}) => {
     try {
       const state = select ? { ...appState, selectedElementIds: Object.fromEntries(select.map((id) => [id, true])), selectedGroupIds: {} } : appState;
-      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: "IMMEDIATELY", next: healed(ed, next), ...(state ? { appState: state } : {}) });
+      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: undo === false ? "NEVER" : "IMMEDIATELY", next: healed(ed, next), ...(state ? { appState: state } : {}) });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
       toast("Could not change the drawing", { kind: "error" });

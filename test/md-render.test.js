@@ -112,6 +112,18 @@ test("renderBlockSvg: refs resolve and text is escaped for XML", () => {
   assert.equal(escapeXml("<&>"), "&lt;&amp;&gt;");
 });
 
+test("renderBlockSvg: every palette colour is XML-escaped once in its attribute", () => {
+  const bad = `red" onload="x`;
+  const tree = { string: "a ^^hi^^ [[P]] `c`", children: [{ string: "kid" }] };
+  for (const style of ["plain", "card"]) {
+    const out = renderBlockSvg(tree, { measure, style, text: bad, muted: bad, accent: bad, highlight: bad, bg: "#fff&x" });
+    assert.doesNotMatch(out.svg, /onload="/);
+    assert.match(out.svg, /fill="red&quot; onload=&quot;x"/);
+    if (style === "plain") assert.match(out.svg, /fill="#fff&amp;x"/);
+    assert.doesNotMatch(out.svg, /&amp;amp;/);
+  }
+});
+
 test("renderBlockSvg: wraps to the width option and breaks long words", () => {
   const out = renderBlockSvg(block("y".repeat(100)), { measure, width: 200 });
   assert.equal(out.width, 200);

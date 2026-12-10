@@ -30,7 +30,7 @@ again to retry.
 ## For other extensions
 
 `window.PlexusExtras` holds `versions` (`api`, `extras`, `tex`), `features.tex` (`isActive()`, `mode()`, `label()`,
-`enable("minutes", 30 | "session" | "permanent")`, `disable()`) and `tex2svg(tex, { display, color, fontSize })`,
+`enable("minutes", 30)`, `enable("session")` or `enable("permanent")`, `disable()`) and `tex2svg(tex, { display, color, fontSize })`,
 which resolves to an SVG string. Events on `window`: `plexus-extras-ready` when it loads, `plexus-extras-gone` when it
 unloads.
 

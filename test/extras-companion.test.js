@@ -105,6 +105,24 @@ test("install sets window.PlexusExtras with versions, announces it, and unload r
   assert.deepEqual(r.events, ["plexus-extras-ready", "plexus-extras-gone"]);
 });
 
+test("the Extras README shows enable() as three separate calls", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const text = await readFile(new URL("../extras/README.md", import.meta.url), "utf8");
+  assert.doesNotMatch(text, /enable\("minutes", 30 \|/);
+  for (const call of ['enable("minutes", 30)', 'enable("session")', 'enable("permanent")']) assert.ok(text.includes(`\`${call}\``), call);
+});
+
+test("install seeds an unset LaTeX setting to Ask each time and keeps a stored one", async () => {
+  const fresh = fakeRoam();
+  const off1 = await installExtras({ win: fresh.win, doc: fresh.doc, extensionAPI: fresh.extensionAPI });
+  assert.equal(fresh.values[SETTING_LATEX], "Ask each time");
+  off1();
+  const kept = fakeRoam({ [SETTING_LATEX]: "Off" });
+  const off2 = await installExtras({ win: kept.win, doc: kept.doc, extensionAPI: kept.extensionAPI });
+  assert.equal(kept.values[SETTING_LATEX], "Off");
+  off2();
+});
+
 test("install resumes a stored 30-minute window and stores the end time when enabled", async () => {
   const r = fakeRoam();
   const timers = { now: () => 5000, setTimer: () => 1, clearTimer: () => {} };

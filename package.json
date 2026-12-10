@@ -12,7 +12,7 @@
     "pretest": "node scripts/gen-packs.mjs",
     "test": "node --test test/*.test.js",
     "verify:generated": "node scripts/verify-generated.mjs",
-    "check": "npm run build && npm run scan:secrets && node --check extension.js && npm test && npm run verify:generated"
+    "check": "npm run build && npm run scan:secrets && node --check extension.js && node --check deploy/extras/extension.js && npm test && npm run verify:generated"
   },
   "engines": {
     "node": ">=20"

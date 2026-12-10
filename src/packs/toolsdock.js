@@ -13,7 +13,7 @@ import {
 } from "../model/tools-dock-tools.js";
 import { commandIcon, iconTransform } from "../model/command-icons.js";
 import { BUILTIN_PENS } from "../model/pen-tools.js";
-import { createToolsDock } from "../view/tools-dock.js";
+import { TOOLS_DOCK_EVENT, createToolsDock } from "../view/tools-dock.js";
 import { penControls } from "./pens.js";
 import { refocusCanvas, selectionSignal } from "./selectionbar.js";
 
@@ -155,17 +155,27 @@ export function setup(env) {
     } catch { boxWatch = null; }
   };
 
+  // Tells the toolbar the panel appeared or went away (on open, by its own close button, by a setting).
+  const announce = (shown) => {
+    try {
+      const Ev = win?.CustomEvent ?? globalThis.CustomEvent;
+      if (typeof Ev === "function") doc.dispatchEvent?.(new Ev(TOOLS_DOCK_EVENT, { detail: { shown } }));
+    } catch (error) { console.warn("[plexus] tools panel event failed", error); }
+  };
   const remove = () => {
     unwatchBox();
+    const had = !!view;
     if (view) { view.remove(); view = null; }
     lastRender = "";
     cached = null;
+    if (had) announce(false);
   };
   const ensure = () => {
     if (view) return;
     view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose });
     view.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view.root);
+    announce(true);
   };
 
   const shownNow = () => {

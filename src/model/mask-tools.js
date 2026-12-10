@@ -203,18 +203,21 @@ export function originalOf(image) {
   return {
     fileId: image.fileId, x: image.x, y: image.y, width: image.width, height: image.height,
     crop: image.crop ?? null,
+    firebaseUrl: typeof image.customData?.firebaseUrl === "string" ? image.customData.firebaseUrl : null,
   };
 }
 
 export const hasMask = (el) => el?.type === "image" && !el.isDeleted && !!el.customData?.plexusMask?.fileId;
 
-// The element after masking: new file, clipped box, no crop (the new picture is already cropped).
+// The element after masking: new file, clipped box, no crop (the new picture is already cropped). The old upload url goes,
+// so Roam uploads the masked picture; the url stays in plexusMask for Remove mask.
 export function maskedImage(image, plan, fileId) {
+  const { firebaseUrl: _old, ...rest } = image.customData ?? {};
   return bump(image, {
     fileId,
     x: plan.box.x, y: plan.box.y, width: plan.box.width, height: plan.box.height,
     crop: null,
-    customData: { ...(image.customData ?? {}), plexusMask: originalOf(image) },
+    customData: { ...rest, plexusMask: originalOf(image) },
   });
 }
 
@@ -222,7 +225,8 @@ export function maskedImage(image, plan, fileId) {
 export function unmaskedImage(image) {
   if (!hasMask(image)) return null;
   const saved = image.customData.plexusMask;
-  const { plexusMask: _gone, ...rest } = image.customData;
+  const { plexusMask: _gone, firebaseUrl: _masked, ...rest } = image.customData;
+  if (typeof saved.firebaseUrl === "string" && saved.firebaseUrl) rest.firebaseUrl = saved.firebaseUrl;
   return bump(image, {
     fileId: saved.fileId,
     x: finite(saved.x) ? saved.x : image.x,

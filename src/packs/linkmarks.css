@@ -47,7 +47,8 @@
   height: 12px;
 }
 
-:root.bp3-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
+:root.bp3-dark .plexus-portal.plexus-linkmarks .plexus-linkmark,
+body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
   background: color-mix(in srgb, var(--plexus-bg, #252a31) 88%, transparent);
   color: var(--plexus-accent, #74c0fc);
 }

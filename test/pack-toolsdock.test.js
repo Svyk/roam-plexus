@@ -272,6 +272,20 @@ test("the close button hides the panel for the session whatever the setting says
   assert.equal(w.docks().length, 1);
 });
 
+test("the panel tells the document when it appears and when it goes away, so the toolbar's Tools button follows", () => {
+  const { w, off } = world({ settings: { toolsDock: "always" } });
+  const seen = [];
+  w.doc.addEventListener("plexus-tools-dock", (e) => seen.push(e.detail.shown));
+  const dock = dockOf(w);
+  assert.ok(dock);
+  assert.deepEqual(seen, [true]);
+  click(buttons(dock, "plexus-dock-close")[0]);
+  assert.deepEqual(seen, [true, false]);
+  w.close();
+  assert.deepEqual(seen, [true, false], "nothing to announce when no panel was showing");
+  off();
+});
+
 test("a collapsed panel stays collapsed the next time it opens", () => {
   const { w } = world();
   w.store.set("plexus-tools-dock", JSON.stringify({ x: 50, y: 60, min: true }));

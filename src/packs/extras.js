@@ -15,8 +15,22 @@ const HINT_INSERT = "Inserts a TeX formula image; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again; needs Plexus Extras";
 const OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
 const last = new Map();
+// Open LaTeX and "Extras needed" dialogs: closed when the drawing closes and on teardown.
+const dialogs = new Set();
 
 const isFormula = (el) => !!texOf(el);
+
+function track(handle) {
+  if (handle && typeof handle.close === "function") dialogs.add(handle);
+  return handle;
+}
+
+export function closeDialogs() {
+  for (const handle of [...dialogs]) {
+    dialogs.delete(handle);
+    try { handle.close(); } catch (error) { console.warn("[plexus] extras dialog close failed", error); }
+  }
+}
 
 export function commands(env, deps = {}) {
   const win = () => deps.win ?? env.win;
@@ -34,7 +48,8 @@ export function commands(env, deps = {}) {
       if (!clipboard?.writeText) return false;
       try { await clipboard.writeText(text); return true; } catch { return false; }
     };
-    openNeeded({ doc: env.doc, check, problem: extrasProblem(check), url: EXTRAS_URL, copy });
+    let handle = null;
+    handle = track(openNeeded({ doc: env.doc, check, problem: extrasProblem(check), url: EXTRAS_URL, copy, onClose: () => { dialogs.delete(handle); } }));
     return result;
   };
 
@@ -143,8 +158,10 @@ export function commands(env, deps = {}) {
       if (form.error) throw new Error(form.error);
       try { return await render(extras, form); } catch (error) { throw new Error(errorText(error)); }
     };
-    openTex({
+    let handle = null;
+    handle = track(openTex({
       doc: env.doc,
+      onClose: () => { dialogs.delete(handle); },
       title: mode === "edit" ? "Edit LaTeX formula" : "LaTeX formula",
       submitLabel: mode === "edit" ? "Update" : "Insert",
       values,
@@ -160,12 +177,13 @@ export function commands(env, deps = {}) {
           try { enabled = extras.features.tex.enable(kind, 30) !== false; } catch { enabled = false; }
           if (!enabled) throw new Error("Plexus Extras did not allow LaTeX");
         }
-        if (!env.editor?.()) throw new Error("Open a drawing full-screen first");
+        // The same drawing must still be open: another one may have opened while the dialog was up.
+        if (env.editor?.()?.app !== editor.app) throw new Error("Open a drawing full-screen first");
         if (mode === "edit") await editFormula(editor, extras, target, form);
         else await insertFormula(editor, extras, form);
         last.set("form", { display: form.display, fontSize: form.fontSize });
       },
-    });
+    }));
     return undefined;
   };
 
@@ -189,4 +207,13 @@ export function commands(env, deps = {}) {
       run: () => run({ mode: "edit" }),
     },
   ];
+}
+
+// No dialog outlives the drawing it was opened for, or the pack.
+export function setup(env) {
+  const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {});
+  return () => {
+    offClose();
+    closeDialogs();
+  };
 }

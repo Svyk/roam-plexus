@@ -20,6 +20,11 @@ const emit = (win, type) => {
 // Sets window.PlexusExtras and the settings panel. Returns the teardown. Everything is injected so tests run it.
 export async function installExtras({ win, doc, extensionAPI, loadRenderer = () => import("./tex-render.js"), timers } = {}) {
   const settings = extensionAPI?.settings;
+  // Roam shows an unset select as blank; seed the default so the panel says "Ask each time".
+  try {
+    const stored = settings?.get?.(SETTING_LATEX);
+    if (stored == null || stored === "") settings?.set?.(SETTING_LATEX, GATE_ITEMS[1]);
+  } catch (error) { console.warn("[plexus extras] could not seed the setting", error); }
   const notice = createNotice(doc);
   const gate = createGate({
     read: () => ({ mode: modeFromItem(settings?.get?.(SETTING_LATEX)), until: Number(settings?.get?.(SETTING_LATEX_UNTIL)) || 0 }),

@@ -67,7 +67,8 @@
   padding: 0 6px;
 }
 
-:root.bp3-dark .plexus-portal.plexus-sbar {
+:root.bp3-dark .plexus-portal.plexus-sbar,
+body.bt-theme-dark .plexus-portal.plexus-sbar {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));

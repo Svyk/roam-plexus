@@ -232,6 +232,8 @@ export function renderBlockSvg(tree, opts = {}) {
   const style = opts.style === "card" ? "card" : "plain";
   const pal = { ...(opts.theme === "dark" ? MD_PALETTES.dark : MD_PALETTES.light) };
   for (const key of ["text", "muted", "accent", "bg", "highlight"]) if (typeof opts[key] === "string" && opts[key]) pal[key] = opts[key];
+  // Every colour goes into an attribute, so each is escaped once here.
+  for (const key of Object.keys(pal)) pal[key] = escapeXml(pal[key]);
   const measure = typeof opts.measure === "function" ? opts.measure : (text, font) => String(text).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE) * 0.55;
   const inline = { resolveRef: opts.resolveRef };
   const cap = MD_LINE_CAP;
@@ -263,7 +265,7 @@ export function renderBlockSvg(tree, opts = {}) {
   const height = Math.max(Math.ceil(y + PAD - (rows.length && !capped ? BLOCK_GAP : 0)), PAD * 2 + Math.ceil(SIZE * LINE));
   const parts = [];
   if (style === "card") parts.push(`<rect x="0.5" y="0.5" width="${num(width - 1)}" height="${num(height - 1)}" rx="8" fill="${pal.card}" stroke="${pal.border}"/>`);
-  else if (pal.bg && pal.bg !== "transparent") parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${escapeXml(pal.bg)}"/>`);
+  else if (pal.bg && pal.bg !== "transparent") parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${pal.bg}"/>`);
   for (const row of rows) {
     const { line, x0, top, size, lh, bold } = row;
     const base = top + (lh - size) / 2 + size * 0.82;

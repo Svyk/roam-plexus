@@ -232,3 +232,39 @@ test("rows never throw when Extras throws on access", async () => {
   assert.equal(result.code, "DEPENDENCY_UNAVAILABLE");
   await tick();
 });
+
+test("latex: a submit after another drawing opened uploads nothing and writes nothing", async () => {
+  const uploads = [];
+  const t = fakeEnv({ upload: async (a) => { uploads.push(a); return { url: "https://x/f.svg" }; } });
+  await row(t, "latex").run({});
+  const other = { app: { state: {} }, drawingUid: "other" };
+  t.env.editor = () => other;
+  await assert.rejects(t.log.tex[0].onSubmit({ tex: "x", display: true, fontSize: 20, color: "#000000" }), /Open a drawing full-screen first/);
+  assert.deepEqual([uploads.length, t.log.added.length, t.log.inserts.length], [0, 0, 0]);
+});
+
+test("setup: open LaTeX and Extras-needed dialogs close when the drawing closes and on teardown", async () => {
+  const closed = [];
+  const handles = [];
+  const t = fakeEnv();
+  const deps = {
+    openTex: (spec) => { const h = { close() { closed.push("tex"); spec.onClose?.(); } }; handles.push(h); return h; },
+    openNeeded: (spec) => { const h = { close() { closed.push("needed"); spec.onClose?.(); } }; handles.push(h); return h; },
+  };
+  let closer = null;
+  t.env.onEditorClose = (cb) => { closer = cb; return () => { closer = null; }; };
+  const stop = pack.setup(t.env);
+  await pack.commands(t.env, deps).find((r) => r.id === "latex").run({});
+  const missing = fakeEnv({ extras: null });
+  await pack.commands(missing.env, deps).find((r) => r.id === "latex").run({});
+  assert.equal(handles.length, 2);
+  closer({ drawingUid: "d" });
+  assert.deepEqual(closed.sort(), ["needed", "tex"]);
+  closed.length = 0;
+  closer({ drawingUid: "d" });
+  assert.deepEqual(closed, [], "a dialog closes once");
+  await pack.commands(t.env, deps).find((r) => r.id === "latex").run({});
+  stop();
+  assert.deepEqual(closed, ["tex"]);
+  assert.equal(closer, null);
+});

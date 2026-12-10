@@ -239,11 +239,37 @@ test("maskedImage keeps the id, swaps the file and box, drops the crop and remem
   assert.equal(next.id, "img");
   assert.equal(next.fileId, "f1");
   assert.deepEqual([next.x, next.y, next.width, next.height, next.crop], [150, 75, 100, 50, null]);
-  assert.deepEqual(next.customData, { keep: 1, plexusMask: { fileId: "f0", x: 100, y: 50, width: 200, height: 100, crop: { x: 1, y: 2, width: 3, height: 4 } } });
+  assert.deepEqual(next.customData, { keep: 1, plexusMask: { fileId: "f0", x: 100, y: 50, width: 200, height: 100, crop: { x: 1, y: 2, width: 3, height: 4 }, firebaseUrl: null } });
   assert.ok(next.version > img.version);
   assert.equal(img.fileId, "f0");
   assert.equal(hasMask(next), true);
   assert.equal(hasMask(img), false);
+});
+
+test("mask drops the upload url so Roam uploads the new picture; remove brings the first url back", () => {
+  const url = "https://firebasestorage.example/o/a.png";
+  const img = image(100, 50, 200, 100, { customData: { keep: 1, firebaseUrl: url } });
+  const once = maskedImage(img, planMask(img, [shape("rectangle", "r", 150, 75, 100, 50)], NAT), "f1");
+  assert.equal(once.customData.firebaseUrl, undefined);
+  assert.equal(once.customData.plexusMask.firebaseUrl, url);
+  assert.equal(img.customData.firebaseUrl, url);
+  // Roam uploads the masked picture and writes its url; a second mask keeps the first original and its url.
+  const uploaded = { ...once, customData: { ...once.customData, firebaseUrl: "https://firebasestorage.example/o/b.png" } };
+  const twice = maskedImage(uploaded, planMask(uploaded, [shape("ellipse", "e", 160, 80, 40, 20)], NAT), "f2");
+  assert.equal(twice.customData.firebaseUrl, undefined);
+  assert.deepEqual(twice.customData.plexusMask, originalOf(img));
+  assert.equal(twice.customData.plexusMask.firebaseUrl, url);
+  for (const masked of [once, uploaded, twice]) {
+    const back = unmaskedImage(masked);
+    assert.equal(back.fileId, "f0");
+    assert.deepEqual(back.customData, { keep: 1, firebaseUrl: url });
+  }
+  // No url before the mask: remove leaves none, also when Roam wrote one for the masked picture.
+  const bare = image(100, 50, 200, 100);
+  const m = maskedImage(bare, planMask(bare, [shape("rectangle", "r", 150, 75, 100, 50)], NAT), "f1");
+  assert.equal(m.customData.plexusMask.firebaseUrl, null);
+  const up = { ...m, customData: { ...m.customData, firebaseUrl: "https://x/b.png" } };
+  assert.equal(unmaskedImage(up).customData, undefined);
 });
 
 test("unmaskedImage restores the first picture, box and crop exactly", () => {

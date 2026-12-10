@@ -129,7 +129,7 @@ test("mask: one write that swaps the file, trims the box, deletes the shapes and
   assert.equal(after.id, "img");
   assert.equal(after.fileId, "n1");
   assert.deepEqual([after.x, after.y, after.width, after.height, after.crop], [150, 75, 100, 50, null]);
-  assert.deepEqual(after.customData.plexusMask, { fileId: "f0", x: 100, y: 50, width: 200, height: 100, crop: null });
+  assert.deepEqual(after.customData.plexusMask, { fileId: "f0", x: 100, y: 50, width: 200, height: 100, crop: null, firebaseUrl: null });
   assert.equal(gone.isDeleted, true);
   assert.equal(rect.isDeleted, false);
   assert.equal(img.fileId, "f0");
@@ -229,6 +229,36 @@ test("remove: no editor, no mask, a missing original, a locked image", async () 
   await rows(locked)["remove-mask"].run({});
   assert.deepEqual(locked.log.toasts, ["Select an image that has a mask"]);
   for (const env of [closed, plain, gone, locked]) assert.equal(env.log.writes.length, 0);
+});
+
+test("remove: after a reopen the original is fetched from its upload url, staged under its file id, then restored", async () => {
+  const url = "https://firebasestorage.example/o/a.png";
+  const saved = { fileId: "f0", x: 100, y: 50, width: 200, height: 100, crop: null, firebaseUrl: url };
+  const masked = image(150, 75, 100, 50, { fileId: "n1", customData: { firebaseUrl: "https://x/masked.png", plexusMask: saved } });
+  const env = fakeEnv({ scene: [masked], files: {} });
+  const fetched = [];
+  await rows(env, { fetchFile: async (u) => { fetched.push(u); return { dataURL: "data:image/png;base64,ORIG", mimeType: "image/png" }; } })["remove-mask"].run({});
+  assert.deepEqual(fetched, [url]);
+  assert.equal(env.log.added.length, 1);
+  assert.deepEqual([env.log.added[0].id, env.log.added[0].dataURL], ["f0", "data:image/png;base64,ORIG"]);
+  assert.equal(env.log.writes.length, 1);
+  const [back] = env.log.writes[0].result;
+  assert.equal(back.fileId, "f0");
+  assert.deepEqual(back.customData, { firebaseUrl: url });
+  assert.deepEqual(env.log.toasts, []);
+  // when does not ask for the file: the url is enough.
+  assert.equal(applies(rows(env)["remove-mask"].when, sel(masked)), "yes");
+
+  const failing = fakeEnv({ scene: [masked], files: {} });
+  await rows(failing, { fetchFile: async () => { throw new Error("offline"); } })["remove-mask"].run({});
+  assert.deepEqual(failing.log.toasts, ["The original image is no longer in this drawing"]);
+  assert.equal(failing.log.writes.length, 0);
+
+  const nourl = fakeEnv({ scene: [image(150, 75, 100, 50, { fileId: "n1", customData: { plexusMask: { ...saved, firebaseUrl: null } } })], files: {} });
+  let called = 0;
+  await rows(nourl, { fetchFile: async () => { called += 1; return null; } })["remove-mask"].run({});
+  assert.equal(called, 0);
+  assert.deepEqual(nourl.log.toasts, ["The original image is no longer in this drawing"]);
 });
 
 // ---- the canvas step, against a fake canvas that records what it was told ----------------------------------------

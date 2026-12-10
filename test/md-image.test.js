@@ -73,4 +73,7 @@ test("refreshPatch keeps the user's width, follows the render's height and keeps
   const zero = refreshPatch({ ...el, width: 0 }, { fileId: "f", render, uid: "u", hash: "h", style: "plain" });
   assert.ok(Number.isFinite(zero.height) && zero.width === 500);
   assert.deepEqual(mdCustomData(null, { uid: "u", hash: "h", width: 1, style: "plain" }), { plexusMd: { uid: "u", hash: "h", width: 1, style: "plain" } });
+  const uploaded = { customData: { firebaseUrl: "https://x/a.png", keep: 1 } };
+  assert.deepEqual(mdCustomData(uploaded, { uid: "u", hash: "h", width: 1, style: "plain" }), { keep: 1, plexusMd: { uid: "u", hash: "h", width: 1, style: "plain" } });
+  assert.equal(uploaded.customData.firebaseUrl, "https://x/a.png");
 });

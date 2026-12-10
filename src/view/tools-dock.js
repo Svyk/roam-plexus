@@ -4,6 +4,9 @@
 // on the grip collapses it. The caller owns what to show and where.
 import { iconMarkup } from "./icon-node.js";
 
+// Fired on the document whenever the panel appears or goes away, so the toolbar's Tools button follows it.
+export const TOOLS_DOCK_EVENT = "plexus-tools-dock";
+
 export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose } = {}) {
   const root = doc.createElement("div");
   root.className = "plexus-portal plexus-dock-island";

@@ -33,7 +33,14 @@ jobs:
       - name: Build and test
         run: npm run check
       - name: Refuse stale generated artifacts
-        run: git diff --exit-code -- extension.js extension.css deploy
+        run: |
+          git diff --exit-code -- extension.js extension.css deploy src/packs/index.js
+          changes="$(git status --porcelain -- extension.js extension.css deploy src/packs/index.js)"
+          if [ -n "$changes" ]; then
+            echo "Generated files are stale or not committed:"
+            echo "$changes"
+            exit 1
+          fi
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload Pages artifact

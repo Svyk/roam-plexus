@@ -33,6 +33,22 @@ export function loadImageIn(win) {
   });
 }
 
+// Reads an uploaded picture back (file.get decrypts on encrypted graphs) as { dataURL, mimeType }.
+export function fetchFileIn(env) {
+  return async (url) => {
+    const blob = await env.api?.file?.get?.({ url });
+    if (!blob) throw new Error("no file");
+    const dataURL = await new Promise((resolve, reject) => {
+      const Reader = env.win?.FileReader ?? globalThis.FileReader;
+      const reader = new Reader();
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    return { dataURL, mimeType: blob.type || "image/png" };
+  };
+}
+
 // Adds every outline of the plan to the context's current path, in scene units (the caller set the matrix).
 function tracePath(ctx, outlines) {
   ctx.beginPath();
@@ -88,6 +104,7 @@ export function renderMaskIn(doc) {
 export function commands(env, deps = {}) {
   const load = deps.load ?? ((dataURL) => loadImageIn(env.win)(dataURL));
   const render = deps.render ?? ((job) => renderMaskIn(env.doc)(job));
+  const fetchFile = deps.fetchFile ?? ((url) => fetchFileIn(env)(url));
 
   const maskRow = {
     id: "mask-image",
@@ -157,13 +174,26 @@ export function commands(env, deps = {}) {
     keywords: ["unmask", "restore", "original", "undo mask", "uncrop"],
     when: { min: 1, types: ["image"], match: (el) => hasMask(el) },
     hint: "Puts back the picture as it was before the mask",
-    run: () => {
+    run: async () => {
       const ed = env.need();
       if (!ed) return;
       const files = filesOf(ed);
       const masked = env.selected(ed.app, { groups: true, boundText: false }).filter((el) => hasMask(el) && isEditable(el));
       if (!masked.length) return env.toast("Select an image that has a mask");
-      const ready = masked.filter((el) => !!files[el.customData.plexusMask.fileId]?.dataURL);
+      // After a reopen only the upload url is left: fetch the original and stage it under its old file id.
+      const add = [];
+      const staged = new Set();
+      for (const el of masked) {
+        const saved = el.customData.plexusMask;
+        if (files[saved.fileId]?.dataURL || staged.has(saved.fileId) || !saved.firebaseUrl) continue;
+        try {
+          const got = await fetchFile(saved.firebaseUrl);
+          if (got?.dataURL) { add.push({ id: saved.fileId, dataURL: got.dataURL, mimeType: got.mimeType || "image/png", created: Date.now() }); staged.add(saved.fileId); }
+        } catch (error) { console.warn("[plexus] mask original fetch failed", error); }
+      }
+      if (add.length && typeof env.editor === "function" && env.editor()?.app !== ed.app) return;
+      if (add.length && !env.addFiles(ed, add)) staged.clear();
+      const ready = masked.filter((el) => !!files[el.customData.plexusMask.fileId]?.dataURL || staged.has(el.customData.plexusMask.fileId));
       if (!ready.length) return env.toast("The original image is no longer in this drawing");
       const ids = new Set(ready.map((el) => el.id));
       env.apply(ed, "Remove image mask", (current) => {
