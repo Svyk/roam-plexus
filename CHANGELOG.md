@@ -7,6 +7,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - New command "Search inside drawings…" opens Browse on the Drawings tab from anywhere in Roam. The Drawings search now looks inside every drawing: its text, frame names, region captions, hidden tags and notes, and the pages it links. Put words in quotes to match them exactly; `#tag` or `[[Page]]` shows only drawings that link that page.
 - Each result shows where it matched ("frame: Sanitation map") with the matched words highlighted. A click opens the drawing and glides to the match; Shift+click opens it in the sidebar. Results rank title, then frame, then text, then caption, then tag, with recent edits first on ties.
 - The drawings are read in the background in small batches, so typing stays smooth, and each drawing is read again only after it changes. "Search inside drawings" in the search box menu turns it off to search titles and pages only.
+- New **Keyboard shortcuts…** command (also a button at the top of the Shortcuts list in Plexus settings). It lists every Plexus key and every command, grouped as Anywhere in Roam, Open drawing and Mind map, with a search box. Each row shows the key and its default, with Change, Turn off and Reset; Reset all is at the bottom. Change waits for the next key combination: Escape cancels, Backspace clears.
+- Any command in All commands can get a key, even one that has none today. Changes apply at once, without a reload.
+- A key that another Plexus key in the same group already uses shows a warning with "Use anyway (removes it from …)" or Cancel. Keys that Excalidraw (tool letters, digits, Ctrl/Cmd+Z, C, V and so on) or Roam (Ctrl/Cmd+K, U, P and so on) already use get a warning too.
+- Toolbar tooltips, the command list, the right-click menu and the Shortcuts list show your keys.
+- The Open button on a region ref's hover bar lists what click, Shift+click, Alt+scroll and Space do.
+- Your keys are kept in one setting, `custom-keys`. With nothing changed, every key works as before.
 
 ## [0.44.0]
 

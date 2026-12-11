@@ -350,7 +350,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-14 | Lightbox modifier-click opens the drawing | Had | click opens zoomed with spotlight, Shift-click sidebar |
 | VIEWB-15 | Hover image preview popover | Had | `hover-preview.js`, Ctrl/Cmd option |
 | VIEWB-16 | Embed toolbar with on/off setting | Shipped | Embed hover bar; setting "Embed hover bar" |
-| VIEWB-17 | Open-action modifier map with tooltip | Partial | click, Shift, Alt exist; no tooltip legend |
+| VIEWB-17 | Open-action modifier map with tooltip | Shipped | Region-ref hover bar: the Open button's tooltip lists click, Shift+click, Alt+scroll and Space, following "Open in sidebar" |
 | VIEWB-18 | Long-press (500 ms, 10 px) and double-click open | Partial | Long press (500 ms) opens the quick look; a plain click already opens the editor, so no double-click handler |
 | VIEWB-19 | Frame picker on an existing embed | Shipped | Embeds: "Embed display options…" picks the saved region, whole drawing or a named frame |
 | VIEWB-20 | Padding slider with live overlay | Shipped | Embeds: "Embed display options…" previews padding live; Cancel restores it |
@@ -411,7 +411,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-03 | Install / Update / Update all / Reinstall / Uninstall / Move to group | Left out | Needs a script engine that runs arbitrary code |
 | SCR-04 | Update detection by mtime (`directory-info.json`) | Left out | Not applicable: Tied to downloading scripts |
 | SCR-05 | Pin scripts to the Excalidraw toolbar (per-script icon, grouped by folder) | Shipped | Select and view: "Tools dock"; pin a command from the command list; setting "Show the tools dock" |
-| SCR-06 | Each script is a command "(Script) name" with assignable hotkey | Partial | Plexus has defaults and a Shortcuts list; no per-command user binding |
+| SCR-06 | Each script is a command "(Script) name" with assignable hotkey | Shipped | "Keyboard shortcuts…": any command in All commands can get a key (setting `custom-keys`) |
 | SCR-07 | Per-script settings in plugin settings (value, description, dropdown, hidden) | Had | Plexus settings panel and the "Settings…" dialog |
 | SCR-08 | Prompt and picker utilities (`inputPrompt`, `suggester`) | Shipped | Shared form and picker prompts used by every command pack |
 | SCR-09 | Startup script + hooks (unload, mode change, link hover/click, drop, paste, file open/create, canvas color) | Left out | Needs a script engine that runs arbitrary code |
@@ -433,19 +433,19 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-25 | Mindmap Builder: subtree boundaries (Alt+Shift+B) | Partial | Mind map: "Mind map subtree outline" (smoothed outline); Alt+B boundary is unchanged |
 | SCR-26 | Mindmap Builder: submaps (additional roots, Alt+J) | Shipped | Command list: "Submap from link" |
 | SCR-27 | Mindmap Builder: cross-links between nodes + ontology arrow label | Shipped | "Link two mind map nodes…" (Alt-drag) draws a curved dashed cross-link with an editable label; block-ref dashed lines (cap 12) remain |
-| SCR-28 | Mindmap Builder: box/unbox node, group/ungroup branch | Partial | Mind map: "Box or unbox mind map node", "Group or ungroup mind map branch"; commands only, no keys |
+| SCR-28 | Mindmap Builder: box/unbox node, group/ungroup branch | Shipped | Mind map: "Box or unbox mind map node", "Group or ungroup mind map branch"; no default key, and a user key can be set in "Keyboard shortcuts…" (Mind map scope) |
 | SCR-29 | Mindmap Builder: task checkbox, calendar/priority dialog | Shipped | Checkbox (Alt+Enter); "Task date and priority…" (Alt+D) with a date chip and priority dot |
 | SCR-30 | Mindmap Builder: Mermaid mindmap paste and copy | Shipped | Generate: "Mermaid diagram…" reads a mindmap; "Copy as Mermaid mindmap" |
 | SCR-31 | Mindmap Builder: import outline from headings of a linked file | Had | Outline is the source of truth (MM-*); Paste outline as child blocks |
 | SCR-32 | Mindmap Builder: copy / cut / paste subtree (Alt+C/X/V) | Shipped | "Copy mind map branch" (Alt+C), "Cut mind map branch" (Alt+X) and "Paste mind map branch" (Alt+V) with a node selected; outline text for Roam, JSON for another map |
-| SCR-33 | Mindmap Builder: keyboard navigation (Alt+arrows, +zoom, +focus) | Partial | Shift+Tab parent and Ctrl/Cmd+Alt+Arrow centre exist |
+| SCR-33 | Mindmap Builder: keyboard navigation (Alt+arrows, +zoom, +focus) | Shipped | Alt+arrows select, Ctrl/Cmd+Alt+arrows select and centre, Shift+Tab parent, Alt+Z zoom cycle; every one can be changed in "Keyboard shortcuts…" |
 | SCR-34 | Mindmap Builder: fold (Alt+1/2/3), fold badge | Partial | Mind map: "Mind map: fold to level 1", "2", "3", "Mind map: unfold all"; a fold closes the whole subtree |
 | SCR-35 | Mindmap Builder: pin/unpin node | Had | Cmd/Ctrl-drag pin |
 | SCR-36 | Mindmap Builder: reorder and promote/demote (Mod+arrows) | Had | Alt+Shift+Up/Down reorder, drag reparent |
 | SCR-37 | Mindmap Builder: auto-layout toggle (manual mode), rearrange (Alt+R) | Shipped | "Mind map: toggle auto layout" per map; "Rearrange mind map" (Alt+R); pins still place single nodes |
 | SCR-38 | Mindmap Builder: cycle zoom (Alt+Z), focus node (Alt+F), preferred zoom level | Shipped | Mind map: "Mind map: cycle zoom" |
 | SCR-39 | Mindmap Builder: docked/floating input box, hide-and-dock | Shipped | "Mind map input" (Alt+I) docks an input at the bottom of the canvas; "Mind map input near node" floats it |
-| SCR-40 | Mindmap Builder: hotkey scopes and customization | Partial | Shortcuts list; no user rebinding |
+| SCR-40 | Mindmap Builder: hotkey scopes and customization | Shipped | "Keyboard shortcuts…": keys grouped as Anywhere in Roam, Open drawing and Mind map, with Change, Turn off, Reset, Reset all and conflict warnings |
 | SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Partial | Embed page/block exists; LaTeX rejected (EMB-10) |
 | SCR-42 | Mindmap Builder: undo/redo | Left out | Native in Roam: Excalidraw history |
 | SCR-43 | Mindmap Builder: `MindMapBuilderAPI` | Partial | `window.RoamPlexus` API v7 covers build/commit/open; no per-node actions |

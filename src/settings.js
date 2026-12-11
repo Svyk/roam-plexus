@@ -1,4 +1,5 @@
 import { CAPTION_DISPLAYS, parseOverrides, serializeOverrides, withOverride } from "./model/refdisplay.js";
+import { formatKeySpec, parseCustomKeys, resolveKey, serializeCustomKeys } from "./model/keymap.js";
 
 export const SETTING_IDS = Object.freeze({
   openInSidebar: "open-in-sidebar",
@@ -78,6 +79,7 @@ export const SETTING_IDS = Object.freeze({
   mdImageDefaults: "md-image-defaults",
   embedHoverBar: "embed-hover-bar",
   texRenderer: "tex-renderer",
+  customKeys: "custom-keys",
 });
 
 const DEFAULTS = Object.freeze({
@@ -158,6 +160,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.mdImageDefaults]: "{}",
   [SETTING_IDS.embedHoverBar]: true,
   [SETTING_IDS.texRenderer]: "roam",
+  [SETTING_IDS.customKeys]: "{}",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -203,13 +206,15 @@ export const HOTKEYS = Object.freeze([
 
 // Excalidraw's own kbd wording: "Shift+Alt+R", and "Shift+Option+R" on macOS.
 export function formatHotkey(spec, { mac = false } = {}) {
+  const formatted = formatKeySpec(spec, { mac });
+  if (formatted) return formatted;
   const parts = String(spec ?? "").split("-").filter(Boolean);
   const mods = [];
   let key = "";
   for (const part of parts) {
     const p = part.toLowerCase();
     if (p === "ctrl" || p === "control") mods.push("Ctrl");
-    else if (p === "meta" || p === "cmd") mods.push(mac ? "Cmd" : "Ctrl");
+    else if (p === "meta" || p === "cmd" || p === "mod") mods.push(mac ? "Cmd" : "Ctrl");
     else if (p === "shift") mods.push("Shift");
     else if (p === "alt" || p === "option") mods.push(mac ? "Option" : "Alt");
     else key = part.length === 1 ? part.toUpperCase() : part;
@@ -220,9 +225,18 @@ export function formatHotkey(spec, { mac = false } = {}) {
 }
 
 export function hotkeyFor(id, opts) {
+  const overrides = opts?.overrides ?? (opts?.customKeys !== undefined ? parseCustomKeys(opts.customKeys) : null);
+  if (overrides) {
+    const spec = resolveKey(id, overrides);
+    return spec ? formatHotkey(spec, opts) : "";
+  }
+  const spec = resolveKey(id, null);
+  if (spec) return formatHotkey(spec, opts);
   const h = HOTKEYS.find((x) => x.id === id);
   return h ? formatHotkey(h.spec, opts) : "";
 }
+
+export const customKeysOf = (value) => serializeCustomKeys(parseCustomKeys(value));
 
 const TOOLBAR_LABELS_MIGRATED = "toolbar-labels-under-v1";
 
@@ -461,6 +475,7 @@ export function readSettings(extensionAPI) {
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
     embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
     texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam"),
+    customKeys: customKeysOf(get(SETTING_IDS.customKeys)),
   };
 }
 

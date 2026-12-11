@@ -1383,7 +1383,10 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         }
         actions.push({ id: "look", icon: "scan-eye", label: "Quick look", shortcut: "Space", run: () => { void quickLook(); } });
         actions.push({ id: "sidebar", icon: "panel-right-open", label: "Open in sidebar", shortcut: "Shift+click", run: () => onOpen(uid, { sidebar: true }) });
-        actions.push({ id: "open", icon: "square-pen", label: isImageKind(region.kind) ? "Open the block" : "Open drawing", shortcut: "Click", run: () => onOpen(uid, { sidebar: false }) });
+        const openLegend = getSettings().openInSidebar
+          ? (drawingKind ? "Click: sidebar · Shift+click: main · Alt+scroll: lens · Space: quick look" : "Click: sidebar · Shift+click: main · Space: quick look")
+          : (drawingKind ? "Click: open · Shift+click: sidebar · Alt+scroll: lens · Space: quick look" : "Click: open · Shift+click: sidebar · Space: quick look");
+        actions.push({ id: "open", icon: "square-pen", label: isImageKind(region.kind) ? "Open the block" : "Open drawing", shortcut: openLegend, run: () => onOpen(uid, { sidebar: false }) });
         actions.push({ id: "copy", icon: "link-2", label: "Copy ref", run: copyRef });
         if (drawingKind && info.blockUid) actions.push({ id: "options", icon: "ellipsis", label: "Embed display options…", run: () => { openOptions(info, region); } });
         return { actions };

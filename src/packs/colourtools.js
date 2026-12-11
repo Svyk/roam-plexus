@@ -4,6 +4,7 @@
 // setup(env) installs one capture keydown listener on the document; it returns at once unless the key is G or Shift+Alt+D.
 // A tool adds its pointer listeners only while it is active and removes them (and its overlay and cursor) when it ends.
 import { bump } from "../model/elements.js";
+import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { remapPlan } from "../model/colour-remap.js";
 import {
   insertAt, patchOne, planFillClick, prepareRaster, previewRing, sampleHex, sceneSignature,
@@ -215,8 +216,11 @@ function startTool(env, st, kind) {
 export function setup(env) {
   const st = stateFor(env);
   const onKey = (e) => {
-    const fill = e.key === "g" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
-    const pick = e.altKey && e.shiftKey && e.code === "KeyD" && !e.ctrlKey && !e.metaKey;
+    const overrides = parseCustomKeys(env.settings?.()?.customKeys);
+    const fillSpec = resolveKey("fill", overrides);
+    const pickSpec = resolveKey("pick", overrides);
+    const fill = !!fillSpec && matchesSpec(e, fillSpec);
+    const pick = !!pickSpec && matchesSpec(e, pickSpec);
     if (!fill && !pick) return;
     if (e.isComposing || isTyping(e.target)) return;
     const ed = env.editor();

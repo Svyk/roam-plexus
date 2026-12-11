@@ -14,6 +14,7 @@ import {
   indexDrawingsInBatches, resolveMatchElements,
 } from "../model/drawing-search.js";
 import { makeEmbedAnchor } from "../model/embeds.js";
+import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { parseUploadResult } from "../model/file-tools.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
@@ -1777,11 +1778,13 @@ function controller(env) {
 
   // ---- the hotkey. The Roam command palette entry "Plexus: Browse drawings" lives in src/extension.js.
   const onKey = (e) => {
-    if (!isBrowseChord(e) || e.isComposing || e.repeat) return;
+    const overrides = parseCustomKeys(env.settings?.()?.customKeys);
+    const browseSpec = resolveKey("browse", overrides);
+    if (!browseSpec || e.isComposing || e.repeat || !matchesSpec(e, browseSpec)) return;
     const ed = env.editor();
     if (ed?.app?.state?.editingTextElement) return;
-    // With a mind map node selected, Shift+Alt+B is the mind map's branch outline.
-    try { if (ed?.app && mindMapDoor(ed.app)?.selectedNode?.()) return; } catch { /* no map */ }
+    // With a mind map node selected, yield if the mind map's subtree outline uses the same key.
+    try { if (ed?.app && resolveKey("mm-hull", overrides) === browseSpec && mindMapDoor(ed.app)?.selectedNode?.()) return; } catch { /* no map */ }
     e.preventDefault?.();
     e.stopPropagation?.();
     const h = sidePanelHandle();

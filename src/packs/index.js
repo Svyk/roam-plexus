@@ -42,6 +42,7 @@ import * as print from "./print.js";
 import * as scenedrop from "./scenedrop.js";
 import * as selectionbar from "./selectionbar.js";
 import * as shapes from "./shapes.js";
+import * as shortcuts from "./shortcuts.js";
 import * as sketch from "./sketch.js";
 import * as slides from "./slides.js";
 import * as snip from "./snip.js";
@@ -97,6 +98,7 @@ export const PACKS = [
   scenedrop,
   selectionbar,
   shapes,
+  shortcuts,
   sketch,
   slides,
   snip,
