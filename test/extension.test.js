@@ -1171,3 +1171,37 @@ test("commands() inside a roam-plexus:ready handler returns the full list", asyn
     if (saved.dispatch === undefined) delete g.dispatchEvent; else g.dispatchEvent = saved.dispatch;
   }
 });
+
+test("onload tells an already-open toolbar that the pen slots exist", async () => {
+  const g = globalThis;
+  const saved = { doc: g.document, api: g.roamAlphaAPI, mo: g.MutationObserver, ce: g.CustomEvent };
+  g.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
+  g.CustomEvent = class { constructor(type) { this.type = type; } };
+  const noop = () => {};
+  const fired = [];
+  g.document = {
+    body: { append: noop },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: () => ({ style: {}, append: noop, addEventListener: noop, removeEventListener: noop, setAttribute: noop }),
+    addEventListener: noop,
+    removeEventListener: noop,
+    dispatchEvent: (e) => { fired.push(e.type); },
+    defaultView: { addEventListener: noop, removeEventListener: noop, getComputedStyle: () => ({}) },
+  };
+  g.roamAlphaAPI = {
+    graph: { name: "g" },
+    data: { pull: () => null, q: () => [], addPullWatch: noop, removePullWatch: noop },
+    ui: { blockContextMenu: { addCommand: noop, removeCommand: noop } },
+  };
+  try {
+    const cleanup = await extension.onload({ extensionAPI: fakeExtensionApi(), extension: { version: "t" } });
+    assert.ok(fired.includes("plexus-pens-change"), "the pen change event fires once the pen controls exist");
+    await cleanup();
+  } finally {
+    if (saved.doc === undefined) delete g.document; else g.document = saved.doc;
+    if (saved.mo === undefined) delete g.MutationObserver; else g.MutationObserver = saved.mo;
+    if (saved.api === undefined) delete g.roamAlphaAPI; else g.roamAlphaAPI = saved.api;
+    if (saved.ce === undefined) delete g.CustomEvent; else g.CustomEvent = saved.ce;
+  }
+});

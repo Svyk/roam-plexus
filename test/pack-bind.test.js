@@ -4,6 +4,7 @@ import test from "node:test";
 import { BIND_KEY, BIND_TONES, BIND_WATCH_PATTERN, readBind } from "../src/model/bind-tools.js";
 import { baseElement } from "../src/model/embeds.js";
 import * as bind from "../src/packs/bind.js";
+import { drawingCarrierRefs } from "../src/model/ref-carrier.js";
 import { openEmbedPicker } from "../src/view/embed-picker.js";
 import { FakeDoc, fire } from "./helpers-fake-dom.js";
 
@@ -286,7 +287,7 @@ test("pack registers all expected commands with valid hints, when clauses and la
   }
 });
 
-test("Bind shape to block… stores plexusBind, syncs label & colour, adds carrier ref, and Unbind removes both", async () => {
+test("Bind shape to block… stores plexusBind, syncs label & colour, carries the ref on close, and Unbind removes both", async () => {
   const r = rig({
     elements: [rect("s1")],
     selection: ["s1"],
@@ -310,7 +311,9 @@ test("Bind shape to block… stores plexusBind, syncs label & colour, adds carri
   assert.equal(t1.originalText, "Deploy service");
   assert.equal(s1.backgroundColor, BIND_TONES.yellow.fill);
   assert.equal(s1.strokeColor, BIND_TONES.yellow.stroke);
-  assert.equal(r.store.get(DRAWING).string, `{{[[excalidraw]]}} {{-: Refs in drawing: ((${B1}))}}`);
+  // Rewriting the drawing block while it is open closes Roam's editor, so the carrier ref is written on close instead.
+  assert.equal(r.store.get(DRAWING).string, "{{[[excalidraw]]}}");
+  assert.deepEqual(drawingCarrierRefs(r.getScene()), [`((${B1}))`]);
   assert.equal(r.calls.addWatch.length, 1);
 
   // Unbind removes plexusBind, watch, and carrier ref
@@ -319,12 +322,13 @@ test("Bind shape to block… stores plexusBind, syncs label & colour, adds carri
   const s1After = r.getScene().find((e) => e.id === "s1");
   assert.equal(readBind(s1After), null);
   assert.equal(r.store.get(DRAWING).string, "{{[[excalidraw]]}}");
+  assert.deepEqual(drawingCarrierRefs(r.getScene()), []);
   assert.equal(r.activeWatches.size, 0);
 
   stop();
 });
 
-test("Make block from shape creates a block under Notes, binds the shape, and adds carrier ref", async () => {
+test("Make block from shape creates a block under Notes, binds the shape, and leaves the open drawing block alone", async () => {
   const r = rig({
     elements: [rect("s1", 20, 40, { boundElements: [{ id: "t1", type: "text" }] }), btext("t1", "s1", "Audit pipeline")],
     selection: ["s1"],
@@ -342,7 +346,8 @@ test("Make block from shape creates a block under Notes, binds the shape, and ad
   assert.ok(notes);
   assert.equal(r.store.get(b.uid).string, "Audit pipeline");
   assert.equal(r.store.get(b.uid).parent, notes.uid);
-  assert.ok(r.store.get(DRAWING).string.includes(`((${b.uid}))`));
+  assert.ok(!r.store.get(DRAWING).string.includes(`((${b.uid}))`), "the open drawing block is not rewritten");
+  assert.ok(drawingCarrierRefs(r.getScene()).includes(`((${b.uid}))`), "the ref is carried when the drawing closes");
 
   stop();
 });
@@ -544,8 +549,9 @@ test("Bind selection to blocks… creates blocks with one fromMarkdown write and
   assert.ok(b1?.uid && b2?.uid && b3?.uid);
   assert.equal(new Set([b1.uid, b2.uid, b3.uid]).size, 3);
   assert.equal(r.activeWatches.size, 3);
-  const carrier = r.store.get(DRAWING).string;
-  assert.ok(carrier.includes(`((${b1.uid}))`) && carrier.includes(`((${b2.uid}))`) && carrier.includes(`((${b3.uid}))`));
+  const carried = drawingCarrierRefs(r.getScene());
+  assert.ok(carried.includes(`((${b1.uid}))`) && carried.includes(`((${b2.uid}))`) && carried.includes(`((${b3.uid}))`));
+  assert.ok(!r.store.get(DRAWING).string.includes("Refs in drawing"), "the open drawing block is not rewritten");
 
   stop();
 });

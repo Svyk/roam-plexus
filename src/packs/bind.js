@@ -602,7 +602,6 @@ export function commands(env, deps = {}) {
     if (ok === false) return;
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Bound ${plural(shapes.length, "shape")} to block`);
   });
 
@@ -637,7 +636,6 @@ export function commands(env, deps = {}) {
     if (ok === false) return env.toast(`Block created under ${NOTES_TITLE}, but the shape was not bound`);
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Created block under ${NOTES_TITLE} and bound shape`);
   });
 
@@ -731,7 +729,6 @@ export function commands(env, deps = {}) {
     if (ok === false) return;
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Unbound ${plural(shapes.length, "shape")}`);
   });
 
@@ -839,7 +836,6 @@ export function commands(env, deps = {}) {
     if (ok === false) return env.toast(`Created ${plural(pairs.length, "block")} in ${place}, but the shapes were not bound`);
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Bound ${plural(pairs.length, "shape")} to new blocks in ${place}`);
   });
 

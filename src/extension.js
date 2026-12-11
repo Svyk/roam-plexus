@@ -10,6 +10,7 @@ import { createCropCache, cropKey, png2xKey } from "./host/cache.js";
 import { createColdRenderer } from "./host/cold-render.js";
 import { createToaster } from "./view/toast.js";
 import { baseZIndex, createEditorToolbar, installBackKey } from "./view/toolbar.js";
+import { PENS_CHANGE_EVENT } from "./model/pen-tools.js";
 import { createEmbedOverlay, installEmbedF2, installNestedOpen } from "./view/embeds.js";
 import { installRefLines } from "./view/ref-lines.js";
 import { installRegionSync } from "./view/region-sync.js";
@@ -1991,6 +1992,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       openCommands: () => openCommandList(),
     });
     toolbarPens = penControls(packEnv);
+    // A drawing that was already open got its toolbar before the pens existed; tell it to add the pen slots now.
+    try { doc.dispatchEvent?.(new (doc.defaultView?.CustomEvent ?? globalThis.CustomEvent)(PENS_CHANGE_EVENT)); } catch { /* no event target */ }
     settingsNotifier = createSettingsNotifier({ read: getSettings, notify: (key, value) => packEnv.setSetting(key, value) });
     lifecycle.add(() => { settingsNotifier = null; });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];

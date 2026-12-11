@@ -208,6 +208,7 @@ export function openShortcutsDialog({
     const controls = el("div", "plexus-sc-controls");
     if (isRec) {
       const prompt = el("span", "plexus-sc-recording", "Press keys\u2026 (Esc cancels, Backspace clears)");
+      prompt.setAttribute?.("tabindex", "-1");
       controls.append(prompt);
     } else {
       const keyLabel = entry.spec ? fmt(entry.spec) : (entry.defaultSpec ? "Off" : "None");
@@ -223,6 +224,8 @@ export function openShortcutsDialog({
       conflict = null;
       recordingId = isRec ? null : entry.id;
       render();
+      // The clicked button was replaced, so focus fell to the page; keep it inside the dialog so its key listener hears the keys.
+      try { (d.querySelector?.(".plexus-sc-recording") ?? d).focus?.({ preventScroll: true }); } catch { /* focus is best effort */ }
     });
 
     const offBtn = el("button", "plexus-sc-btn", "Turn off");

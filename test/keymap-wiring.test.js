@@ -190,3 +190,19 @@ test("toolbar tooltips read the user's key and follow a change on refresh", asyn
   assert.equal(w.button("fill").attrs["aria-label"], "Fill (G)");
   bar.dispose();
 });
+
+test("Change keeps focus inside the dialog so the next key is recorded", () => {
+  const focused = [];
+  const body = node("body");
+  const doc = { body, createElement: (tag) => { const n = node(tag); n.focus = () => focused.push(n); if (tag === "dialog") { n.showModal = () => {}; n.close = () => {}; } return n; } };
+  openShortcutsDialog({ doc, mac: false, commands: [], getOverrides: () => ({}), onSave: () => {} });
+  const dlg = body.children[0];
+  dlg.querySelector = (sel) => (sel === ".plexus-sc-recording" ? flat(dlg).find((n) => n.className === "plexus-sc-recording") ?? null : null);
+  const row = () => flat(dlg).find((n) => n.attrs["data-key-id"] === "region");
+  focused.length = 0;
+  flat(row()).find((n) => n.attrs["data-action"] === "change").fire("click");
+  const prompt = flat(row()).find((n) => n.className === "plexus-sc-recording");
+  assert.ok(prompt, "the row shows the recording prompt");
+  assert.equal(prompt.attrs.tabindex, "-1");
+  assert.ok(focused.includes(prompt), "focus moves to the recording prompt, inside the dialog");
+});

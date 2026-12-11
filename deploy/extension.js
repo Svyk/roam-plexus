@@ -1605,6 +1605,7 @@ function openShortcutsDialog({
     const controls = el("div", "plexus-sc-controls");
     if (isRec) {
       const prompt = el("span", "plexus-sc-recording", "Press keys… (Esc cancels, Backspace clears)");
+      prompt.setAttribute?.("tabindex", "-1");
       controls.append(prompt);
     } else {
       const keyLabel = entry.spec ? fmt5(entry.spec) : entry.defaultSpec ? "Off" : "None";
@@ -1619,6 +1620,10 @@ function openShortcutsDialog({
       conflict = null;
       recordingId = isRec ? null : entry.id;
       render();
+      try {
+        (d.querySelector?.(".plexus-sc-recording") ?? d).focus?.({ preventScroll: true });
+      } catch {
+      }
     });
     const offBtn = el("button", "plexus-sc-btn", "Turn off");
     offBtn.type = "button";
@@ -51741,7 +51746,6 @@ function commands8(env, deps = {}) {
     if (ok2 === false) return;
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Bound ${plural2(shapes2.length, "shape")} to block`);
   });
   const makeBlock = guarded(async () => {
@@ -51771,7 +51775,6 @@ function commands8(env, deps = {}) {
     if (ok2 === false) return env.toast(`Block created under ${NOTES_TITLE}, but the shape was not bound`);
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Created block under ${NOTES_TITLE} and bound shape`);
   });
   const setStatus = guarded(async () => {
@@ -51851,7 +51854,6 @@ function commands8(env, deps = {}) {
     if (ok2 === false) return;
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Unbound ${plural2(shapes2.length, "shape")}`);
   });
   const bindMany = guarded(async () => {
@@ -51948,7 +51950,6 @@ function commands8(env, deps = {}) {
     if (ok2 === false) return env.toast(`Created ${plural2(pairs.length, "block")} in ${place3}, but the shapes were not bound`);
     ctl.rewatch(env.all(ed.app));
     ctl.refreshDots();
-    await ctl.syncCarrier(ed);
     env.toast(`Bound ${plural2(pairs.length, "shape")} to new blocks in ${place3}`);
   });
   const bindOptions = guarded(async () => {
@@ -114385,6 +114386,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       openCommands: () => openCommandList2()
     });
     toolbarPens = penControls(packEnv);
+    try {
+      doc.dispatchEvent?.(new (doc.defaultView?.CustomEvent ?? globalThis.CustomEvent)(PENS_CHANGE_EVENT));
+    } catch {
+    }
     settingsNotifier = createSettingsNotifier({ read: getSettings, notify: (key, value) => packEnv.setSetting(key, value) });
     lifecycle.add(() => {
       settingsNotifier = null;
