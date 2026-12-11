@@ -10,6 +10,8 @@ import { keyOn, parseGestureKeys, parseStep, planWrap, stepZoomPatch, STEP_MAX, 
 import { applyPlan, isFreeText } from "../model/text-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { startLassoOverlay } from "../view/lasso-overlay.js";
+import { hasAnyTags } from "../model/tag-tools.js";
+import { openTagFindFor } from "./tags.js";
 
 export const id = "gestures";
 export const group = "Select and view";
@@ -101,7 +103,10 @@ const overlayOpen = (doc) => {
   try { return !!doc?.querySelector?.(".plexus-form-prompt, .plexus-lasso-tool, .plexus-picker, .plexus-picker-input, .plexus-mm-input, .plexus-crop-popover, .plexus-frames-popover, .plexus-template-picker, .plexus-focus-veil, .plexus-portal[role=\"dialog\"]"); } catch { return false; }
 };
 
+// A drawing with hidden tags or notes gets Plexus's own box (text, tags and notes together); any other drawing keeps
+// the native search.
 function openFind(env, ed) {
+  try { if (hasAnyTags(env.all(ed.app)) && openTagFindFor(env, ed)) return true; } catch (error) { console.warn("[plexus] tag find failed", error); }
   const manager = ed.app?.actionManager;
   const action = manager?.actions?.searchMenu;
   if (!action || typeof manager.executeAction !== "function") return false;
@@ -179,7 +184,7 @@ export function commands(env) {
       label: "Find on canvas",
       keywords: ["search", "text", "locate"],
       when: "any",
-      hint: "Opens the search for text in this drawing",
+      hint: "Opens the search for text, tags and notes in this drawing",
       hotkey: "Cmd/Ctrl+F",
       run: () => {
         const ed = env.need();

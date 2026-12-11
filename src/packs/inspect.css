@@ -1,0 +1,208 @@
+/* Inspect tab, hidden tag find box, tag dot and the empty drawing card. Colours come from --plexus-bg, --plexus-fg,
+   --plexus-border, --plexus-muted and --plexus-accent. */
+.plexus-sp-pane.plexus-ins:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  font-size: 13px;
+}
+.plexus-ins-head { font-weight: 600; opacity: 0.8; }
+.plexus-ins-empty,
+.plexus-ins-none { opacity: 0.65; }
+.plexus-ins-empty[hidden],
+.plexus-ins-grid[hidden],
+.plexus-ins-box[hidden],
+.plexus-ins-row[hidden] { display: none; }
+.plexus-ins-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.plexus-ins-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label label" "input unit";
+  align-items: center;
+  gap: 2px 4px;
+}
+.plexus-ins-label {
+  grid-area: label;
+  font-size: 12px;
+  opacity: 0.75;
+  cursor: ew-resize;
+  user-select: none;
+}
+.plexus-ins-row[data-field="roundness"] .plexus-ins-label { cursor: default; }
+.plexus-ins-input {
+  grid-area: input;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.plexus-ins-input:focus-visible,
+.plexus-ins-small:focus-visible,
+.plexus-ins-chip:focus-visible,
+.plexus-ins-link:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+.plexus-ins-unit { grid-area: unit; min-width: 10px; font-size: 12px; opacity: 0.6; }
+.plexus-ins-box { display: flex; flex-direction: column; gap: 6px; }
+.plexus-ins-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plexus-ins-box-title { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.plexus-ins-small {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-ins-small:hover { background: var(--plexus-muted); }
+.plexus-ins-chips,
+.plexus-ins-linklist { display: flex; flex-wrap: wrap; gap: 4px; }
+.plexus-ins-chip,
+.plexus-ins-link {
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+  border: 1px solid var(--plexus-border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.plexus-ins-chip:hover,
+.plexus-ins-link:hover { background: var(--plexus-muted); }
+.plexus-ins-chip.is-page,
+.plexus-ins-link.is-page,
+.plexus-ins-link.is-block { color: var(--plexus-accent); }
+.plexus-ins-notes { display: flex; flex-direction: column; gap: 4px; }
+.plexus-ins-note { font-size: 12px; opacity: 0.8; white-space: pre-wrap; }
+
+/* Find on canvas box for a drawing with tags or notes */
+.plexus-tagfind {
+  position: fixed;
+  top: 64px;
+  right: 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 320px;
+  max-height: 60vh;
+  padding: 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  color: var(--plexus-fg, inherit);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+.plexus-tagfind-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-tagfind-input:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+.plexus-tagfind-status { min-height: 16px; font-size: 12px; opacity: 0.65; }
+.plexus-tagfind-list { overflow-y: auto; }
+.plexus-tagfind-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.plexus-tagfind-row:hover,
+.plexus-tagfind-row.is-active { background: var(--plexus-muted); }
+.plexus-tagfind-row.is-active { box-shadow: inset 2px 0 0 var(--plexus-accent); }
+.plexus-tagfind-snippet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-tagfind-badge {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--plexus-accent);
+  border-radius: 8px;
+  color: var(--plexus-accent);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* The dot on a tagged shape under the pointer */
+.plexus-tagdot {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.plexus-tagdot[hidden] { display: none; }
+.plexus-tagdot-dot {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--plexus-bg);
+  border-radius: 50%;
+  background: var(--plexus-accent);
+}
+.plexus-tagdot-label {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  color: var(--plexus-fg, inherit);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* A drawing with nothing in it, embedded in a block */
+.plexus-empty-drawing {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 16px;
+  border: 1.5px dashed var(--plexus-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-empty-drawing:hover { background: var(--plexus-muted); border-color: var(--plexus-accent); }
+.plexus-empty-drawing:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 2px; }
+.plexus-empty-drawing-title { font-weight: 600; }
+.plexus-empty-drawing-hint { font-size: 12px; opacity: 0.7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-empty-drawing,
+  .plexus-tagfind-row { transition: background-color 0.1s, border-color 0.1s; }
+}
