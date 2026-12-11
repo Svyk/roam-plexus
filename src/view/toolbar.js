@@ -1,4 +1,5 @@
-import { hotkeyFor } from "../settings.js";
+import { formatHotkey, hotkeyFor } from "../settings.js";
+import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { placeToolbar } from "../model/toolbar-place.js";
 import { BTN_W, GROUP_GAP, ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
 import { uiIconSvg } from "../model/ui-icons.js";
@@ -113,8 +114,27 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     if (refocus || held) refocusCanvas();
   }
 
+  const KEYMAP_FOR_ITEM = { snip: "snip", fill: "fill", pick: "pick", back: "back", browse: "browse" };
+  const shortcutFor = (def) => {
+    const overrides = parseCustomKeys(settings?.()?.customKeys);
+    const kmId = def.hotkey ?? KEYMAP_FOR_ITEM[def.key] ?? null;
+    if (kmId && Object.hasOwn(overrides, kmId)) return overrides[kmId] ? formatHotkey(overrides[kmId], { mac }) : "";
+    if (def.command && Object.hasOwn(overrides, def.command)) return overrides[def.command] ? formatHotkey(overrides[def.command], { mac }) : "";
+    if (def.keys) return def.keys;
+    if (def.hotkey) return hotkeyFor(def.hotkey, { mac });
+    return "";
+  };
+
   const refresh = () => {
     refreshTimer = null;
+    for (const it of built) {
+      const nextShortcut = shortcutFor(it.def);
+      if (nextShortcut !== it.shortcut) {
+        it.shortcut = nextShortcut;
+        it.title = nextShortcut ? `${it.label} (${nextShortcut})` : it.label;
+        it.el.setAttribute?.("aria-label", it.title);
+      }
+    }
     for (const [b, visible] of pressed) {
       let on = false;
       try { on = !!visible?.(); } catch { on = false; }
@@ -311,12 +331,13 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       let on = false;
       if (it.pressed) { try { on = !!it.pressed(); } catch { on = false; } }
       const runRow = it.menu ? () => openFrames(moreButton) : it.run;
+      const sc = shortcutFor(it.def);
       return menuRow(it.label, runRow, {
         disabled: !can,
-        title: it.title,
+        title: sc ? `${it.label} (${sc})` : it.label,
         icon: it.def.icon,
         on,
-        tipSpec: { name: it.label, shortcut: it.shortcut, side: "right" },
+        tipSpec: () => ({ name: it.label, shortcut: shortcutFor(it.def), side: "right" }),
       });
     });
     showPopover(moreButton, rows);
@@ -415,14 +436,14 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       for (const entry of entries()) {
         const { def } = entry;
         const label = entry.label ?? def.name;
-        const shortcut = def.keys ? def.keys : def.hotkey ? hotkeyFor(def.hotkey, { mac }) : "";
+        const shortcut = shortcutFor(def);
         const ariaLabel = shortcut ? `${label} (${shortcut})` : label;
         const el = iconButton({
           icon: def.icon,
           ariaLabel,
           chevron: !!def.menu,
           text: (under || names) ? (entry.short ?? def.short) : "",
-          tipSpec: { name: label, shortcut, hint: def.hint ?? "", side: "top" },
+          tipSpec: () => ({ name: label, shortcut: shortcutFor(def), hint: def.hint ?? "", side: "top" }),
         });
         el.setAttribute?.("data-key", def.key);
         if (def.menu) {
@@ -497,11 +518,12 @@ const hasSelection = (app) => {
 
 // Alt+Left goes back one view. The mind map uses Alt+arrows on a selected node and Excalidraw uses them for flowchart
 // navigation on a selected element, so this acts only with nothing selected and something to go back to.
-export function installBackKey({ containerEl, app, canBack, onBack } = {}) {
+export function installBackKey({ containerEl, app, canBack, onBack, getOverrides } = {}) {
   if (!containerEl?.addEventListener) return () => {};
   const onKeyDown = (e) => {
     try {
-      if (e.key !== "ArrowLeft" || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const spec = resolveKey("back", typeof getOverrides === "function" ? getOverrides() : null);
+      if (!spec || !matchesSpec(e, spec)) return;
       if (e.isComposing || e.keyCode === 229 || e.target !== containerEl) return;
       const st = app?.state || {};
       if (st.editingTextElement || st.openDialog || st.openMenu || st.contextMenu) return;

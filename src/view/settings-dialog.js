@@ -1,4 +1,5 @@
-import { DEFAULT_DRAWING_NAME, HOTKEYS, SETTING_IDS, drawingNameOf, formatHotkey, laserColorOf } from "../settings.js";
+import { DEFAULT_DRAWING_NAME, HOTKEYS, SETTING_IDS, drawingNameOf, formatHotkey, hotkeyFor, laserColorOf } from "../settings.js";
+import { parseCustomKeys } from "../model/keymap.js";
 
 const STOP_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cut", "mousedown", "pointerdown", "wheel", "click"];
 const open = new WeakMap();
@@ -88,7 +89,7 @@ const NATIVE_SHORTCUTS = [["Back", "Alt+←"], ["Edit embed", "F2"]];
 // The open section is remembered until Roam reloads. One section is open at a time; a filter shows every match.
 let openSection = "Canvas";
 
-export function openSettingsDialog({ doc, get = () => undefined, set = () => {}, onChanged = () => {}, zIndex = 100000, dark = false, mac } = {}) {
+export function openSettingsDialog({ doc, get = () => undefined, set = () => {}, onChanged = () => {}, onOpenShortcuts, zIndex = 100000, dark = false, mac } = {}) {
   const existing = open.get(doc);
   if (existing) {
     try { existing.focus(); } catch (error) { console.warn("[plexus] settings focus failed", error); }
@@ -223,17 +224,46 @@ export function openSettingsDialog({ doc, get = () => undefined, set = () => {},
   }
 
   const isMac = mac ?? /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
+  const shortcutWrap = el("div", "plexus-settings-sechead plexus-settings-keys-head");
   const shortcutHead = el("div", "plexus-settings-section", "Shortcuts");
-  body.append(shortcutHead);
+  const editShortcutsBtn = el("button", "plexus-settings-reset plexus-settings-edit-keys", "Keyboard shortcuts\u2026");
+  editShortcutsBtn.type = "button";
+  editShortcutsBtn.addEventListener("click", (e) => {
+    e?.stopPropagation?.();
+    try { onOpenShortcuts?.(); } catch (error) { console.warn("[plexus] open shortcuts failed", error); }
+  });
+  shortcutWrap.append(shortcutHead, editShortcutsBtn);
+  body.append(shortcutWrap);
   const shortcutRows = [];
-  const shortcuts = [...HOTKEYS.map((h) => [h.label, formatHotkey(h.spec, { mac: isMac })]), ...NATIVE_SHORTCUTS];
-  for (const [label, keys] of shortcuts) {
+  const NATIVE_IDS = { Back: "back", "Edit embed": "edit-embed" };
+  const readCustomKeys = () => {
+    try { return parseCustomKeys(get(SETTING_IDS.customKeys)); } catch { return {}; }
+  };
+  const keyTextFor = (id, fallback) => {
+    const overrides = readCustomKeys();
+    if (Object.hasOwn(overrides, id)) return overrides[id] ? formatHotkey(overrides[id], { mac: isMac }) : "Off";
+    return fallback;
+  };
+  const shortcutSpecs = [
+    ...HOTKEYS.map((h) => ({ id: h.id, label: h.label, fallback: hotkeyFor(h.id, { mac: isMac }) })),
+    ...NATIVE_SHORTCUTS.map(([label, keys]) => ({ id: NATIVE_IDS[label], label, fallback: keys })),
+  ];
+  for (const item of shortcutSpecs) {
+    const keys = keyTextFor(item.id, item.fallback);
     const row = el("div", "plexus-settings-row plexus-settings-shortcut");
-    row.append(el("span", "plexus-settings-label", label), el("kbd", "plexus-settings-kbd", keys));
+    const kbd = el("kbd", "plexus-settings-kbd", keys);
+    row.append(el("span", "plexus-settings-label", item.label), kbd);
     body.append(row);
-    shortcutRows.push({ row, haystack: `shortcuts keys ${label} ${keys}`.toLowerCase() });
+    shortcutRows.push({ item, row, kbd, haystack: `shortcuts keys ${item.label} ${keys}`.toLowerCase() });
   }
-  const shortcutNote = el("div", "plexus-settings-note", "Mind map is a Roam hotkey: change it in Roam Settings › Hotkeys. The other keys work while a drawing is open.");
+  const refreshShortcuts = () => {
+    for (const entry of shortcutRows) {
+      const keys = keyTextFor(entry.item.id, entry.item.fallback);
+      entry.kbd.textContent = keys;
+      entry.haystack = `shortcuts keys ${entry.item.label} ${keys}`.toLowerCase();
+    }
+  };
+  const shortcutNote = el("div", "plexus-settings-note", "Change any key with Keyboard shortcuts… above. Mind map and Capture note work anywhere in Roam; the other keys work while a drawing is open.");
   body.append(shortcutNote);
   const empty = el("div", "plexus-settings-empty", "No settings match");
   empty.hidden = true;
@@ -267,6 +297,7 @@ export function openSettingsDialog({ doc, get = () => undefined, set = () => {},
       if (ok) shortcutCount++;
     }
     shortcutHead.hidden = shortcutCount === 0;
+    shortcutWrap.hidden = shortcutCount === 0;
     shortcutNote.hidden = !!words.length;
     if (shortcutCount) any = true;
     empty.hidden = any;
@@ -368,7 +399,7 @@ export function openSettingsDialog({ doc, get = () => undefined, set = () => {},
     if (d.style) d.style.zIndex = String(zIndex);
   }
 
-  const handle = { close };
+  const handle = { close, refreshShortcuts };
   const focusFilter = () => { try { filter.focus?.(); } catch (error) { console.warn("[plexus] settings focus failed", error); } };
   focusFilter();
   open.set(doc, { handle, focus: focusFilter });

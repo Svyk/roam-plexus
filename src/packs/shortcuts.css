@@ -1,0 +1,257 @@
+dialog.plexus-portal.plexus-shortcuts {
+  width: 640px;
+  max-width: min(640px, calc(100vw - 32px));
+  max-height: min(80vh, 680px);
+  padding: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 6px;
+  color: #182026;
+  background: #fff;
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+dialog.plexus-portal.plexus-shortcuts.plexus-shortcuts--dark,
+:root.bp3-dark dialog.plexus-portal.plexus-shortcuts,
+body.bt-theme-dark dialog.plexus-portal.plexus-shortcuts {
+  color: #f6f7f9;
+  background: #252a31;
+  color-scheme: dark;
+}
+
+dialog.plexus-portal.plexus-shortcuts::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.plexus-shortcuts .plexus-sc-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.plexus-shortcuts .plexus-sc-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.plexus-shortcuts .plexus-sc-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 4px;
+}
+
+.plexus-shortcuts .plexus-sc-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 160px;
+  padding-right: 2px;
+}
+
+.plexus-shortcuts .plexus-sc-section {
+  margin-bottom: 12px;
+}
+
+.plexus-shortcuts .plexus-sc-sechead {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  padding: 6px 0 4px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.plexus-shortcuts .plexus-sc-row {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.plexus-shortcuts .plexus-sc-row--recording {
+  background: rgba(25, 113, 194, 0.1);
+  border-radius: 4px;
+}
+
+:root.bp3-dark .plexus-shortcuts .plexus-sc-row--recording,
+body.bt-theme-dark .plexus-shortcuts .plexus-sc-row--recording {
+  background: rgba(116, 192, 252, 0.14);
+}
+
+.plexus-shortcuts .plexus-sc-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plexus-shortcuts .plexus-sc-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.plexus-shortcuts .plexus-sc-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.plexus-shortcuts .plexus-sc-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--plexus-accent, #1971c2);
+}
+
+:root.bp3-dark .plexus-shortcuts .plexus-sc-dot,
+body.bt-theme-dark .plexus-shortcuts .plexus-sc-dot {
+  background: #74c0fc;
+}
+
+.plexus-shortcuts .plexus-sc-name {
+  font-weight: 500;
+}
+
+.plexus-shortcuts .plexus-sc-group {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.plexus-shortcuts .plexus-sc-default {
+  font-size: 11px;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.plexus-shortcuts .plexus-sc-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.plexus-shortcuts .plexus-sc-kbd {
+  padding: 2px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.plexus-shortcuts .plexus-sc-kbd--empty {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.plexus-shortcuts .plexus-sc-recording {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--plexus-accent, #1971c2);
+}
+
+:root.bp3-dark .plexus-shortcuts .plexus-sc-recording,
+body.bt-theme-dark .plexus-shortcuts .plexus-sc-recording {
+  color: #74c0fc;
+}
+
+.plexus-shortcuts .plexus-sc-btn {
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.plexus-shortcuts .plexus-sc-btn:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.plexus-shortcuts .plexus-sc-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.plexus-shortcuts .plexus-sc-btn--warn {
+  border-color: #d9480f;
+  color: #d9480f;
+}
+
+:root.bp3-dark .plexus-shortcuts .plexus-sc-btn--warn,
+body.bt-theme-dark .plexus-shortcuts .plexus-sc-btn--warn {
+  border-color: #ff922b;
+  color: #ff922b;
+}
+
+.plexus-shortcuts .plexus-sc-conflict {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(217, 72, 15, 0.1);
+  border: 1px solid rgba(217, 72, 15, 0.35);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root.bp3-dark .plexus-shortcuts .plexus-sc-conflict,
+body.bt-theme-dark .plexus-shortcuts .plexus-sc-conflict {
+  background: rgba(255, 146, 43, 0.12);
+  border-color: rgba(255, 146, 43, 0.4);
+}
+
+.plexus-shortcuts .plexus-sc-conflict-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plexus-shortcuts .plexus-sc-empty {
+  padding: 20px 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.65;
+}
+
+.plexus-shortcuts .plexus-sc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding-top: 6px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.plexus-shortcuts .plexus-sc-footer .plexus-toolbar-button {
+  color: inherit;
+}
+
+.plexus-shortcuts .plexus-sc-reset-all:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.plexus-settings .plexus-settings-keys-head .plexus-settings-section::before {
+  content: none;
+  display: none;
+}
+
+.plexus-settings .plexus-settings-keys-head .plexus-settings-section {
+  cursor: default;
+}

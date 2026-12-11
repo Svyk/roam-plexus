@@ -1,3 +1,5 @@
+import { matchesSpec, resolveKey } from "../model/keymap.js";
+
 export const HOTKEY_CODES = Object.freeze({
   KeyR: "region",
   KeyI: "image",
@@ -7,6 +9,8 @@ export const HOTKEY_CODES = Object.freeze({
   KeyN: "note",
   KeyO: "dock",
 });
+
+const GUARD_IDS = Object.freeze(["region", "image", "present", "mindmap", "embed", "note", "dock"]);
 
 const DEDUPE_MS = 300;
 
@@ -45,13 +49,24 @@ export function createHotkeyRunner({ handlers, getApp = () => null, doc = () => 
 }
 
 // Excalidraw's view-mode keyTest ignores Shift, so Alt+Shift+R would also fire its own action. Take the key first.
-export function installHotkeyGuard({ containerEl, run, doc } = {}) {
+export function installHotkeyGuard({ containerEl, run, doc, getOverrides } = {}) {
   const target = doc?.addEventListener ? doc : containerEl;
   if (!containerEl?.addEventListener || !target?.addEventListener) return () => {};
   const onKey = (e) => {
     try {
-      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-      const id = HOTKEY_CODES[e.code];
+      if (e.isComposing) return;
+      const overrides = typeof getOverrides === "function" ? getOverrides() : null;
+      const hasOverrides = !!overrides && typeof overrides === "object" && Object.keys(overrides).length > 0;
+      let id = null;
+      if (!hasOverrides) {
+        if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+        id = HOTKEY_CODES[e.code] ?? null;
+      } else {
+        for (const candidate of GUARD_IDS) {
+          const spec = resolveKey(candidate, overrides);
+          if (spec && matchesSpec(e, spec)) { id = candidate; break; }
+        }
+      }
       if (!id) return;
       const t = e.target;
       const inside = t === containerEl || t === doc?.body || t === doc?.documentElement || (containerEl.contains?.(t) && !isTextTarget(t) && t?.dataset?.type !== "wysiwyg");

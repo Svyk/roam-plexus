@@ -1,4 +1,6 @@
 import { createLifecycle, sweepExtensionDom } from "./lifecycle.js";
+import { applyHotkeysToCommands, matchesSpec, parseCustomKeys, resolveKey } from "./model/keymap.js";
+import { openShortcuts } from "./packs/shortcuts.js";
 import { movedActions, parsePins } from "./model/selection-bar-tools.js";
 import { defaultSelectionActions } from "./model/selection-actions.js";
 import { HOTKEYS, SETTING_IDS, createSettingsPanel, hotkeyFor, initializeSettings, readSettings, setRefOverride, setRegionGallery, writeSetting } from "./settings.js";
@@ -196,13 +198,16 @@ export function holdMinimizeClose({ outer, sync, timeoutMs = 8000 } = {}) {
 // Roam's keydown walk costs about 0.055 ms per palette entry. Register for the open palette, then drop.
 // chords: [{ code, run(event) }] for more Alt+Shift keys that work while the palette entries are dropped; a run that
 // returns false lets the key through.
-export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap, chords = [] }) {
+export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap, matchMindMap, chords = [] }) {
   if (!palette?.addCommand || !palette?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
+  let activeCommands = [];
+  const currentCommands = () => (typeof commands === "function" ? commands() : commands);
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
-    return commands.map((command) => {
+    activeCommands = currentCommands();
+    return activeCommands.map((command) => {
       try {
         const added = palette.addCommand(command);
         if (added?.then) added.catch((error) => console.warn("[plexus] command", error));
@@ -216,9 +221,15 @@ export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap
   const disable = () => {
     if (!paletteOn) return;
     paletteOn = false;
-    for (const command of commands) {
+    for (const command of activeCommands) {
       try { palette.removeCommand({ label: command.label }); } catch { /* already gone */ }
     }
+    activeCommands = [];
+  };
+  const refresh = () => {
+    if (!paletteOn || lifecycle.disposed) return;
+    disable();
+    enable();
   };
   const releaseIfClosed = () => {
     if (!paletteOn || doc?.querySelector?.(".rm-command-palette")) return;
@@ -228,11 +239,11 @@ export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap
   if (typeof doc?.addEventListener === "function") {
     lifecycle.event(doc, "keydown", (event) => {
       if (isPaletteChord(event)) enable();
-      else if (isMindMapChord(event) && onMindMap?.(event) !== false) {
+      else if ((matchMindMap ? matchMindMap(event) : isMindMapChord(event)) && onMindMap?.(event) !== false) {
         event.preventDefault?.();
         event.stopImmediatePropagation?.();
       } else {
-        const chord = chords.find((c) => isAltShiftChord(event, c.code));
+        const chord = chords.find((c) => (c.match ? c.match(event) : isAltShiftChord(event, c.code)));
         if (chord && chord.run(event) !== false) {
           event.preventDefault?.();
           event.stopImmediatePropagation?.();
@@ -250,6 +261,7 @@ export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap
     });
   }
   lifecycle.add(disable);
+  return { refresh };
 }
 
 export async function onload({ extensionAPI, extension, openCommandList: openList = openCommandList }) {
@@ -284,6 +296,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     lifecycle.add(() => { if (refreshTimer != null) clearTimeout(refreshTimer); refreshTimer = null; refreshAll = () => {}; });
     await lifecycle.settingsPanel(extensionAPI, createSettingsPanel({ onChange: () => { scheduleRefresh(); settingsNotifier?.(); } }));
     const getSettings = () => readSettings(extensionAPI);
+    const getCustomKeys = () => parseCustomKeys(getSettings().customKeys);
+    let toolbarRefresh = () => {};
+    let settingsRefreshShortcuts = () => {};
     // Re-read on each use. Compass can load or unload while Plexus is already running.
     const compassReady = () => {
       if (getSettings().compass === false) return null;
@@ -428,7 +443,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
         onCommands: () => openCommandList(),
       });
-      lifecycle.add(() => toolbar.dispose());
+      lifecycle.add(() => { toolbarRefresh = () => {}; toolbar.dispose(); });
+      toolbarRefresh = () => toolbar.refresh();
       lifecycle.add(defaultSelectionActions.add((ctx) => movedActions({
         elements: ctx?.elements,
         edit: { can: () => actions?.canEditEmbed(), run: () => actions.editEmbed() },
@@ -524,7 +540,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => presenter.dispose());
       const mmWriter = createMmWriter({ api, graph: host.graphName() });
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
-      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions });
+      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
       lifecycle.add(() => mindmap.dispose());
       actions = createActions({
         host,
@@ -859,8 +875,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           try { regionref.refreshAll(); } catch (error) { console.warn("[plexus] settings refresh failed", error); }
           try { minimapRefresh(); } catch (error) { console.warn("[plexus] minimap refresh failed", error); }
         },
+        onOpenShortcuts: () => openShortcuts(packEnv, { onSaved: () => settingsHandle?.refreshShortcuts?.() }),
         dark: isHostDark(doc),
       }));
+      settingsRefreshShortcuts = () => settingsHandle?.refreshShortcuts?.();
       const paintGalleries = () => applyRegionGalleries(doc, getSettings().regionGalleries);
       lifecycle.add(installRoamMenus({
         api,
@@ -1462,7 +1480,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           });
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());
-          mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed() }));
+          mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
           mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid) }));
           mounted.disposers.push(mindmap.mount({ app, containerEl: el, outerEl: outer, zIndex: outer ? baseZIndex(doc, outer) : 1000, drawingUid: mountUid }));
           if (outer?.classList?.contains("full-screen")) {
@@ -1480,8 +1498,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               });
             } catch (error) { console.warn("[plexus] minimap mount failed", error); }
           }
-          mounted.disposers.push(installBackKey({ containerEl: el, app, canBack: () => history.size() > 0, onBack: () => goBack() }));
-          mounted.disposers.push(installHotkeyGuard({ containerEl: el, run: runHotkey, doc }));
+          mounted.disposers.push(installBackKey({ containerEl: el, app, canBack: () => history.size() > 0, onBack: () => goBack(), getOverrides: getCustomKeys }));
+          mounted.disposers.push(installHotkeyGuard({ containerEl: el, run: runHotkey, doc, getOverrides: getCustomKeys }));
           const cardPop = createCropPopover({ doc, delayMs: 0 });
           let lookDot = null;
           const dropLook = () => {
@@ -1701,6 +1719,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               toScene: (p) => sceneAt(app, p),
               showTag: () => runShowTag(),
               snip: commandList.some((c) => c.id === "pack.snip.snip") ? () => commandList.find((c) => c.id === "pack.snip.snip")?.run({}) : undefined,
+              customKeys: getSettings().customKeys,
             }),
           }));
           if (mountUid) {
@@ -1948,7 +1967,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
       openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
-      getCommands: () => commandList,
+      getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
       openCommands: () => openCommandList(),
     });
     settingsNotifier = createSettingsNotifier({ read: getSettings, notify: (key, value) => packEnv.setSetting(key, value) });
@@ -1968,7 +1987,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const openCommandList = () => {
       try {
         const focusedUid = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-        const commands = commandsWithCompass(commandList, !!compassReady());
+        const commands = applyHotkeysToCommands(commandsWithCompass(commandList, !!compassReady()), getCustomKeys(), { mac: isMac });
         const app = native.activeEditor(doc)?.app;
         let selection = { open: false, count: 0, byType: {} };
         if (app) {
@@ -2008,10 +2027,18 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const typing = tag === "textarea" || tag === "input" || target?.isContentEditable === true;
       return !!(app && (app.state?.editingTextElement || (typing && target.closest?.(".excalidraw-outer-container, .plexus-portal"))));
     };
-    attachLazyPalette({
+    const paletteSpecOf = (id) => {
+      const s = resolveKey(id, getCustomKeys());
+      return s || undefined;
+    };
+    const paletteHandle = attachLazyPalette({
       doc,
       palette: extensionAPI.ui.commandPalette,
       lifecycle,
+      matchMindMap: (event) => {
+        const s = resolveKey("mindmap", getCustomKeys());
+        return !!s && !event.repeat && matchesSpec(event, s);
+      },
       onMindMap: (event) => {
         if (typingInDrawing(event)) return false;
         runHotkey("mindmap");
@@ -2019,24 +2046,40 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       },
       chords: [{
         code: "KeyC",
+        match: (event) => {
+          const s = resolveKey("capture", getCustomKeys());
+          return !!s && !event.repeat && matchesSpec(event, s);
+        },
         run: (event) => {
-          // Inside a drawing, Shift+Alt+C stays Excalidraw's "Copy as PNG"; Capture note is in the command list there.
-          if (typingInDrawing(event) || event?.target?.closest?.(".excalidraw")) return false;
+          // Inside a drawing, default Shift+Alt+C stays Excalidraw's "Copy as PNG"; Capture note is in the command list there.
+          const s = resolveKey("capture", getCustomKeys());
+          if (typingInDrawing(event) || (s === "alt-shift-c" && event?.target?.closest?.(".excalidraw"))) return false;
           void runPackCommand("pack.capture.capture");
           return true;
         },
       }],
-      commands: [
-        {
-          label: "Plexus: Commands\u2026",
-          callback: openCommandList,
-        },
-        { label: "Plexus: Mind map", callback: () => runHotkey("mindmap"), "default-hotkey": specOf("mindmap") },
-        { label: "Plexus: Capture note\u2026", callback: () => { void runPackCommand("pack.capture.capture"); }, "default-hotkey": specOf("capture") },
-        { label: PALETTE_LABEL, callback: () => { void runPackCommand("pack.browser.drawings"); } },
-        { label: "Plexus: Upgrade library storage", callback: () => { void runPackCommand("pack.library.upgradeLibrary"); } },
-      ],
+      commands: () => {
+        const mmKey = paletteSpecOf("mindmap");
+        const capKey = paletteSpecOf("capture");
+        return [
+          {
+            label: "Plexus: Commands\u2026",
+            callback: openCommandList,
+          },
+          { label: "Plexus: Mind map", callback: () => runHotkey("mindmap"), ...(mmKey ? { "default-hotkey": mmKey } : {}) },
+          { label: "Plexus: Capture note\u2026", callback: () => { void runPackCommand("pack.capture.capture"); }, ...(capKey ? { "default-hotkey": capKey } : {}) },
+          { label: PALETTE_LABEL, callback: () => { void runPackCommand("pack.browser.drawings"); } },
+          { label: "Plexus: Upgrade library storage", callback: () => { void runPackCommand("pack.library.upgradeLibrary"); } },
+        ];
+      },
     });
+    lifecycle.add(packEnv.onSettingChange((key) => {
+      if (!key || key === "customKeys") {
+        toolbarRefresh();
+        paletteHandle?.refresh?.();
+        settingsRefreshShortcuts();
+      }
+    }));
     try {
       const slash = extensionAPI.ui?.slashCommand ?? globalThis.roamAlphaAPI?.ui?.slashCommand;
       await lifecycle.command(slash, {

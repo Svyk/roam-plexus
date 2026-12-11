@@ -7,6 +7,7 @@
 // unless a drawing is open full-screen. The plain-wheel listener exists only while "Wheel zooms" is on.
 import { cycleTarget, elementsAtPoint, lassoPick, zoomAtPoint } from "../model/hit-tools.js";
 import { keyOn, parseGestureKeys, parseStep, planWrap, stepZoomPatch, STEP_MAX, STEP_MIN, STEP_NATIVE, toggleAutoResize } from "../model/gesture-keys.js";
+import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { applyPlan, isFreeText } from "../model/text-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { startLassoOverlay } from "../view/lasso-overlay.js";
@@ -386,13 +387,14 @@ export function setup(env) {
     e.preventDefault();
   };
 
-  // Cmd/Ctrl+F: the drawing's own search, only when focus is on the canvas side of the page.
+  // Cmd/Ctrl+F (or user override): the drawing's own search, only when focus is on the canvas side of the page.
   const onFind = (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
-    if (e.key !== "f" && e.key !== "F") return;
+    const custom = parseCustomKeys(env.settings?.()?.customKeys);
+    const findSpec = resolveKey("find", custom);
+    if (!findSpec || e.isComposing || !matchesSpec(e, findSpec)) return;
     const ed = env.editor();
     if (!ed) return;
-    if (!prefs().canvasFind || !keyEnabled("find")) return;
+    if (!Object.hasOwn(custom, "find") && (!prefs().canvasFind || !keyEnabled("find"))) return;
     const t = e.target;
     const inside = t === doc.body || (t && typeof ed.el?.contains === "function" && ed.el.contains(t));
     if (!inside || textFocused(doc, t) || overlayOpen(doc)) return;
@@ -403,19 +405,24 @@ export function setup(env) {
     e.stopPropagation();
   };
 
-  // W and Alt+W write the drawing, so they wait for an idle selection tool and a drawing that is not read-only.
+  // W and Alt+W (or user overrides) write the drawing, so they wait for an idle selection tool and a drawing that is not read-only.
   const onWrapKey = (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing || e.repeat) return;
-    const alt = e.altKey;
-    if (alt ? !(e.code === "KeyW" || e.key === "w") : (e.key !== "w" && e.key !== "W")) return;
+    if (e.isComposing || e.repeat) return;
+    const custom = parseCustomKeys(env.settings?.()?.customKeys);
+    const wrapSpec = resolveKey("wrap", custom);
+    const autoSpec = resolveKey("autoresize", custom);
+    const isWrap = !!wrapSpec && matchesSpec(e, wrapSpec);
+    const isAuto = !!autoSpec && matchesSpec(e, autoSpec);
+    if (!isWrap && !isAuto) return;
     const ed = idleEditor(e);
     if (!ed) return;
     if (ed.app?.state?.viewModeEnabled) return;
-    if (!keyEnabled(alt ? "autoresize" : "wrap")) return;
+    const which = isAuto ? "autoresize" : "wrap";
+    if (!Object.hasOwn(custom, which) && !keyEnabled(which)) return;
     if (!(env.selectedIds(ed.app) ?? []).length) return;
     e.preventDefault();
     e.stopPropagation();
-    if (alt) toggleWrapping(env, ed);
+    if (isAuto) toggleWrapping(env, ed);
     else wrapSelection(env, ed);
   };
 

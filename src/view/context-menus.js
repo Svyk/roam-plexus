@@ -3,6 +3,7 @@ import { parseImageRefs } from "../model/image.js";
 import { overrideKey } from "../model/refdisplay.js";
 import { isImageKind } from "../model/label.js";
 import { hotkeyFor } from "../settings.js";
+import { parseCustomKeys } from "../model/keymap.js";
 import { resolveRegionTarget } from "./regionref.js";
 import { ARRANGE_OPS } from "../model/arrange.js";
 import { selectedCard } from "../model/neighbours.js";
@@ -623,8 +624,9 @@ export function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } 
 }
 
 // The canvas-menu items, built fresh on every right-click so each `enabled` reads the current selection.
-export function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard, point, tools, mindmap, arrange, openPicker, noteAt, toScene, showTag, snip, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
-  const kbd = (id) => hotkeyFor(id, { mac });
+export function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard, point, tools, mindmap, arrange, openPicker, noteAt, toScene, showTag, snip, customKeys, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
+  const overrides = customKeys !== undefined ? parseCustomKeys(customKeys) : null;
+  const kbd = (id) => hotkeyFor(id, { mac, ...(overrides ? { overrides } : {}) });
   const can = (fn) => { try { return !!fn(); } catch { return false; } };
   const call = (name, fn) => () => {
     try {
@@ -681,7 +683,7 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     { id: "embed", label: "Plexus: Embed block from clipboard", enabled: true, run: call("embed", () => actions.insertEmbedFromClipboard()) },
     { id: "embed-picker", label: "Plexus: Embed page or block\u2026", enabled: !!openPicker, kbd: kbd("embed"), run: call("embed-picker", () => openPicker(point)) },
     { id: "note", label: "Plexus: New note card", enabled: !!noteAt, kbd: kbd("note"), run: call("note", () => noteAt(point)) },
-    { id: "snip", label: "Plexus: Snip part of drawing", enabled: typeof snip === "function", kbd: mac ? "Shift+Option+S" : "Shift+Alt+S", run: call("snip", () => snip()) },
+    { id: "snip", label: "Plexus: Snip part of drawing", enabled: typeof snip === "function", kbd: kbd("snip"), run: call("snip", () => snip()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },
     { id: "present", label: "Plexus: Present", enabled: can(() => actions.hasFrames()), kbd: kbd("present"), run: call("present", () => actions.presentDrawing()) },

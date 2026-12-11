@@ -6,6 +6,7 @@
 // source changes; a click on such a link opens the source drawing zoomed to the region.
 // Graph writes: only on the user's snip, insert or undo, and in a scripted run.
 import { bump, replaceById } from "../model/elements.js";
+import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { baseElement } from "../model/embeds.js";
 import { fnv1a } from "../model/hash.js";
 import { RESERVED_KINDS, geometryKey, normalizeBox, parseRegion } from "../model/region.js";
@@ -235,9 +236,10 @@ export function setup(env) {
   const offs = [];
   const listen = (target, type, fn, opts) => { offs.push(env.listen(target, type, fn, opts)); };
 
-  // Shift+Alt+S on the open drawing.
+  // Shift+Alt+S (or user override) on the open drawing.
   listen(doc, "keydown", (e) => {
-    if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing || e.repeat || e.code !== "KeyS") return;
+    const snipSpec = resolveKey("snip", parseCustomKeys(env.settings?.()?.customKeys));
+    if (!snipSpec || e.isComposing || e.repeat || !matchesSpec(e, snipSpec)) return;
     if (isText(e.target)) return;
     const ed = env.editor();
     if (!ed?.app || ed.app.state?.editingTextElement) return;

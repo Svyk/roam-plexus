@@ -1,4 +1,5 @@
 import { embedAnchors, parseEmbedRef, TODAY_REF } from "../model/embeds.js";
+import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { sceneToViewport } from "../model/scene.js";
 import { subscribeViewport } from "../host/native.js";
 import { taskParts } from "../model/mindmap.js";
@@ -36,10 +37,10 @@ function within(node, root) {
 const swallow = (e) => { e.preventDefault?.(); e.stopImmediatePropagation?.(); };
 
 // F2 on the container starts edit mode for a selected embed anchor. Swallows F2 only when it acts.
-export function installEmbedF2({ containerEl, app, canEdit, onEdit }) {
+export function installEmbedF2({ containerEl, app, canEdit, onEdit, getOverrides }) {
   const handler = (e) => {
-    if (e.key !== "F2" || e.repeat || e.isComposing || e.keyCode === 229) return;
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target !== containerEl) return;
+    const spec = resolveKey("edit-embed", typeof getOverrides === "function" ? getOverrides() : null);
+    if (!spec || e.repeat || e.isComposing || e.keyCode === 229 || e.target !== containerEl || !matchesSpec(e, spec)) return;
     const st = app?.state || {};
     if (st.editingTextElement || st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return;
     let ok = false;

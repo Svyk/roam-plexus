@@ -19,6 +19,7 @@ import { CLIP_CAP, PAYLOAD_MIME, branchOutline, branchPayload, parsePayload, pay
 import { iconSvg } from "../model/icon-set.js";
 import { svgToDataURL } from "../model/svg-to-elements.js";
 import { embedRefOf } from "../model/mmsync.js";
+import { matchesSpec, resolveKey } from "../model/keymap.js";
 
 const NODE_CAP = 500;
 const DELETE_WINDOW_MS = 3000;
@@ -94,7 +95,7 @@ function rawWalk(raw, fn) {
 }
 
 // Controller for mind maps. Nothing is registered until mount(); every listener, watch and portal dies with the editor.
-export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null }) {
+export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null }) {
   const sessions = new Map();
   // The branch copied or cut last (shared by every drawing in this window) and the looks waiting for blocks that are new.
   let clip = null;
@@ -956,6 +957,45 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
 
     // ---- hotkeys ----
 
+    const MM_KEY_ACTIONS = [
+      ["mm-center-left", (sel) => moveSelection(sel, "left", { center: true }), { viewOk: true, repeatSafe: false }],
+      ["mm-center-right", (sel) => moveSelection(sel, "right", { center: true }), { viewOk: true, repeatSafe: false }],
+      ["mm-center-up", (sel) => moveSelection(sel, "up", { center: true }), { viewOk: true, repeatSafe: false }],
+      ["mm-center-down", (sel) => moveSelection(sel, "down", { center: true }), { viewOk: true, repeatSafe: false }],
+      ["mm-nav-left", (sel) => moveSelection(sel, "left"), { viewOk: true, repeatSafe: true }],
+      ["mm-nav-right", (sel) => moveSelection(sel, "right"), { viewOk: true, repeatSafe: true }],
+      ["mm-nav-up", (sel) => moveSelection(sel, "up"), { viewOk: true, repeatSafe: true }],
+      ["mm-nav-down", (sel) => moveSelection(sel, "down"), { viewOk: true, repeatSafe: true }],
+      ["mm-child-follow", (sel) => newNode(sel.root, sel.uid, "child", { follow: true }), { repeatSafe: false }],
+      ["mm-sibling-follow", (sel) => newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling", { follow: true }), { repeatSafe: false }],
+      ["mm-parent", (sel) => selectParent(sel), { viewOk: true, repeatSafe: false }],
+      ["mm-sibling-before", (sel) => newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling", { before: true }), { repeatSafe: false }],
+      ["mm-hull", (sel) => toggleHull(sel), { repeatSafe: false }],
+      ["mm-fold-0", (sel) => foldLevel(0, sel), { repeatSafe: false }],
+      ["mm-fold-1", (sel) => foldLevel(1, sel), { repeatSafe: false }],
+      ["mm-fold-2", (sel) => foldLevel(2, sel), { repeatSafe: false }],
+      ["mm-fold-3", (sel) => foldLevel(3, sel), { repeatSafe: false }],
+      ["mm-reorder-up", (sel) => reorderSelected(sel, -1), { repeatSafe: false }],
+      ["mm-reorder-down", (sel) => reorderSelected(sel, 1), { repeatSafe: false }],
+      ["mm-child", (sel) => newNode(sel.root, sel.uid, "child"), { repeatSafe: false }],
+      ["mm-sibling", (sel) => newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling"), { repeatSafe: false }],
+      ["mm-edit", (sel) => editSelected(sel), { repeatSafe: true }],
+      ["mm-task", (sel) => toggleTask(sel), { repeatSafe: false }],
+      ["mm-delete-branch", (sel) => deleteBranch(sel), { repeatSafe: false, keepPendingDelete: true }],
+      ["mm-fold", (sel) => letterAction("F", sel), { repeatSafe: true }],
+      ["mm-layout", (sel) => letterAction("L", sel), { repeatSafe: true }],
+      ["mm-pin", (sel) => letterAction("P", sel), { repeatSafe: true }],
+      ["mm-boundary", (sel) => letterAction("B", sel), { repeatSafe: true }],
+      ["mm-zoom", (sel) => letterAction("Z", sel), { repeatSafe: false }],
+      ["mm-task-meta", (sel) => letterAction("D", sel), { repeatSafe: false }],
+      ["mm-embed", (sel) => letterAction("E", sel), { repeatSafe: false }],
+      ["mm-rearrange", (sel) => letterAction("R", sel), { repeatSafe: false }],
+      ["mm-input", (sel) => letterAction("I", sel), { repeatSafe: false }],
+      ["mm-copy", (sel) => letterAction("C", sel), { repeatSafe: true }],
+      ["mm-cut", (sel) => letterAction("X", sel), { repeatSafe: true }],
+      ["mm-paste", (sel) => letterAction("V", sel), { repeatSafe: false }],
+    ];
+
     function onKeyDown(e) {
       if (!alive || e.isComposing || e.keyCode === 229 || e.target !== containerEl || input) return;
       const st = state();
@@ -964,67 +1004,36 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const sel = selectedNode();
       if (!sel) return;
       const swallow = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-      if (e.metaKey || e.ctrlKey) {
-        if (e.altKey) {
-          if (e.key in ARROWS && !e.shiftKey) { swallow(); if (!e.repeat) moveSelection(sel, ARROWS[e.key], { center: true }); }
-          return;
-        }
-        if (e.key === "Enter") {
-          swallow();
-          if (!e.repeat && !st.viewModeEnabled) newNode(sel.root, sel.uid, e.shiftKey && !sel.isRoot ? "sibling" : "child", { follow: true });
-          return;
-        }
+      const overrides = typeof getOverrides === "function" ? getOverrides() : null;
+
+      for (const [id, run, opts] of MM_KEY_ACTIONS) {
+        const spec = resolveKey(id, overrides);
+        if (!spec || !matchesSpec(e, spec)) continue;
+        swallow();
+        if (e.repeat && !opts.repeatSafe) return;
+        if (!opts.keepPendingDelete) pendingDelete = null;
+        if (!opts.viewOk && st.viewModeEnabled) return;
+        try {
+          const out = run(sel);
+          if (out && typeof out.catch === "function") out.catch((error) => { warn("hotkey", error); failToast(); });
+        } catch (error) { warn("hotkey", error); }
+        return;
+      }
+
+      const plain = !e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey;
+      if (plain && (e.key === "Backspace" || e.key === "Delete") && placeholderDeletable(sel)) {
+        swallow();
+        if (e.repeat || st.viewModeEnabled) return;
+        try {
+          const out = discard(sel.root, sel.uid, PLACEHOLDER_CHILD);
+          if (out && typeof out.catch === "function") out.catch((error) => { warn("hotkey", error); failToast(); });
+        } catch (error) { warn("hotkey", error); }
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
         if (e.key in ARROWS) { swallow(); toast(GROW_HINT); }
         else if (e.code === "KeyZ") { swallow(); toast("Undo mind-map edits in the outline"); }
-        return;
       }
-      const alt = e.altKey && !e.shiftKey;
-      const plain = !e.altKey && !e.shiftKey;
-      let action = null;
-      let repeatSafe = true;
-      if (e.shiftKey && !e.altKey && e.key === "Tab") { swallow(); if (!e.repeat) selectParent(sel); return; }
-      if (e.shiftKey && !e.altKey && e.key === "Enter") {
-        swallow();
-        if (!e.repeat && !st.viewModeEnabled) newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling", { before: true });
-        return;
-      }
-      if (e.altKey && e.shiftKey && e.code === "KeyB") {
-        swallow();
-        if (!e.repeat && !st.viewModeEnabled) { try { toggleHull(sel); } catch (error) { warn("hotkey", error); } }
-        return;
-      }
-      if (alt && e.code in FOLD_DIGITS) {
-        swallow();
-        if (!e.repeat && !st.viewModeEnabled) { try { foldLevel(FOLD_DIGITS[e.code], sel); } catch (error) { warn("hotkey", error); } }
-        return;
-      }
-      if (e.altKey && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        swallow();
-        if (!e.repeat && !st.viewModeEnabled) { try { reorderSelected(sel, e.key === "ArrowUp" ? -1 : 1); } catch (error) { warn("hotkey", error); } }
-        return;
-      }
-      if (plain && e.key === "Tab") { action = () => newNode(sel.root, sel.uid, "child"); repeatSafe = false; }
-      else if (plain && e.key === "Enter") { action = () => newNode(sel.root, sel.uid, sel.isRoot ? "child" : "sibling"); repeatSafe = false; }
-      else if (plain && e.key === "F2") action = () => editSelected(sel);
-      else if (alt && e.key in ARROWS) { swallow(); moveSelection(sel, ARROWS[e.key]); return; }
-      else if (alt && e.key === "Enter") { action = () => toggleTask(sel); repeatSafe = false; }
-      else if (plain && (e.key === "Backspace" || e.key === "Delete") && placeholderDeletable(sel)) { action = () => discard(sel.root, sel.uid, PLACEHOLDER_CHILD); repeatSafe = false; }
-      else if (alt && e.key === "Backspace") { action = () => deleteBranch(sel); repeatSafe = false; }
-      else if (alt && LETTERS.has(e.code)) {
-        const letter = e.code.slice(3);
-        action = () => letterAction(letter, sel);
-        repeatSafe = !ONE_SHOT.has(letter);
-      }
-      if (!action) return;
-      swallow();
-      if (e.repeat && !repeatSafe) return;
-      if (e.altKey && e.key !== "Backspace") pendingDelete = null;
-      else if (!(e.key === "Backspace")) pendingDelete = null;
-      if (st.viewModeEnabled) return;
-      try {
-        const out = action();
-        if (out && typeof out.catch === "function") out.catch((error) => { warn("hotkey", error); failToast(); });
-      } catch (error) { warn("hotkey", error); }
     }
 
     function editSelected(sel) {

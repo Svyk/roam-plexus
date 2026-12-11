@@ -241,7 +241,7 @@ test("settings dialog: new fields, text field commits on close only, read-only S
   await tick();
   assert.deepEqual(writes, [["paste-refs", "embed"]], "text field waits for close");
   const texts = flat(dlg).map((n) => n.textContent);
-  for (const t of ["Paste refs as", "New note cards go", "New drawing page name", "Shortcuts", "Shift+Alt+R", "Shift+Alt+N", "Alt+←", "F2", "Mind map is a Roam hotkey: change it in Roam Settings › Hotkeys. The other keys work while a drawing is open."]) assert.ok(texts.includes(t), t);
+  for (const t of ["Paste refs as", "New note cards go", "New drawing page name", "Shortcuts", "Shift+Alt+R", "Shift+Alt+N", "Alt+←", "F2", "Change any key with Keyboard shortcuts… above. Mind map and Capture note work anywhere in Roam; the other keys work while a drawing is open."]) assert.ok(texts.includes(t), t);
   assert.equal(flat(dlg).filter((n) => n.tag === "kbd").length, HOTKEYS.length + 2);
   dlg.fire("cancel");
   await tick();

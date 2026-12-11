@@ -2,6 +2,15 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- New **Keyboard shortcuts…** command (also a button at the top of the Shortcuts list in Plexus settings). It lists every Plexus key and every command, grouped as Anywhere in Roam, Open drawing and Mind map, with a search box. Each row shows the key and its default, with Change, Turn off and Reset; Reset all is at the bottom. Change waits for the next key combination: Escape cancels, Backspace clears.
+- Any command in All commands can get a key, even one that has none today. Changes apply at once, without a reload.
+- A key that another Plexus key in the same group already uses shows a warning with "Use anyway (removes it from …)" or Cancel. Keys that Excalidraw (tool letters, digits, Ctrl/Cmd+Z, C, V and so on) or Roam (Ctrl/Cmd+K, U, P and so on) already use get a warning too.
+- Toolbar tooltips, the command list, the right-click menu and the Shortcuts list show your keys.
+- The Open button on a region ref's hover bar lists what click, Shift+click, Alt+scroll and Space do.
+- Your keys are kept in one setting, `custom-keys`. With nothing changed, every key works as before.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.
