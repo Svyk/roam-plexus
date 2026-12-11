@@ -2,6 +2,7 @@ import { hotkeyFor } from "../settings.js";
 import { placeToolbar } from "../model/toolbar-place.js";
 import { BTN_W, GROUP_GAP, ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
 import { uiIconSvg } from "../model/ui-icons.js";
+import { PENS_CHANGE_EVENT } from "../model/pen-tools.js";
 import { acquireFastTip } from "./fast-tip.js";
 import { TOOLS_DOCK_EVENT } from "./tools-dock.js";
 
@@ -47,7 +48,7 @@ export function syncExcalPopoverClass(outerEl, body) {
 // Panel buttons: runCommand(id) runs a registry command, hasCommand(id) says whether it exists (a button whose command is
 // missing is left out), onCommands() opens the command list, toolsOpen() says whether the tools panel shows.
 // settings() returns the Plexus settings; toolbarLabels is "under" (default), "icons" or "names".
-export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, runCommand, hasCommand, onCommands, toolsOpen, settings, MutationObserverImpl = globalThis.MutationObserver }) {
+export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, runCommand, hasCommand, onCommands, toolsOpen, settings, penSlots, activePen, onPenClick, onPenChange, onPenEdit, onPenRemove, MutationObserverImpl = globalThis.MutationObserver }) {
   const view = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view?.navigator?.platform ?? ""));
   let bar = null;
@@ -66,6 +67,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
   let sizeWatch = null;
   let lastPreset = DEFAULT_PRESET;
   let tipHandle = null;
+  let penSig = "";
   const tipCleanups = [];
   const popoverTipCleanups = [];
   const drainCleanups = (list) => {
@@ -197,6 +199,51 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     b.addEventListener("mousedown", (e) => e.preventDefault());
   };
 
+  const penDot = (slot, small = false) => {
+    const dot = doc.createElement("span");
+    dot.className = "plexus-tb-pen-dot";
+    const sw = Number(slot?.strokeWidth);
+    const base = small ? 10 : Math.round(Math.min(14, Math.max(8, 7 + (Number.isFinite(sw) ? sw : 2) * 0.7)));
+    dot.style.width = `${base}px`;
+    dot.style.height = `${base}px`;
+    dot.style.background = slot?.color || "currentColor";
+    const op = Number(slot?.opacity);
+    dot.style.opacity = String(Number.isFinite(op) ? Math.max(0.25, Math.min(1, op / 100)) : 1);
+    return dot;
+  };
+
+  const penButton = ({ slot, ariaLabel, text = "", tipSpec = null }) => {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = "plexus-tb-btn plexus-tb-pen";
+    const ico = doc.createElement("span");
+    ico.className = "plexus-tb-pen-ico";
+    ico.setAttribute?.("aria-hidden", "true");
+    ico.append?.(penDot(slot));
+    b.append?.(ico);
+    if (text) {
+      const name = doc.createElement("span");
+      name.className = "plexus-tb-name";
+      name.textContent = text;
+      b.append?.(name);
+    }
+    b.setAttribute?.("aria-label", ariaLabel);
+    b.setAttribute?.("data-pen", slot.id);
+    if (tipSpec && tipHandle) tipCleanups.push(tipHandle.tip.attach(b, tipSpec));
+    else b.title = ariaLabel;
+    settle(b);
+    return b;
+  };
+
+  const openPenMenu = (anchor, slot) => {
+    const rows = [
+      menuRow("Change pen…", () => onPenChange?.(slot.id)),
+      menuRow("Edit pen…", () => onPenEdit?.(slot.id)),
+      menuRow("Remove from toolbar", () => onPenRemove?.(slot.id)),
+    ];
+    showPopover(anchor, rows);
+  };
+
   const iconButton = ({ icon, ariaLabel, extraClass = "", chevron = false, text = "", tipSpec = null }) => {
     const b = doc.createElement("button");
     b.type = "button";
@@ -245,12 +292,20 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     doc.addEventListener?.("keydown", onDocKeyDown, true);
   };
 
-  const menuRow = (label, runRow, { disabled = false, title, icon = null, on = false, tipSpec = null } = {}) => {
+  const menuRow = (label, runRow, { disabled = false, title, icon = null, pen = null, on = false, tipSpec = null } = {}) => {
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "plexus-toolbar-button plexus-frames-row";
     b.setAttribute?.("role", "menuitem");
-    if (icon) {
+    if (pen) {
+      const ic = doc.createElement("span");
+      ic.className = "plexus-tb-ico";
+      ic.append?.(penDot(pen, true));
+      const name = doc.createElement("span");
+      name.textContent = label;
+      b.append?.(ic, name);
+      b.setAttribute?.("aria-label", title ?? label);
+    } else if (icon) {
       const ic = doc.createElement("span");
       ic.className = "plexus-tb-ico";
       ic.innerHTML = uiIconSvg(icon, { size: 16 });
@@ -315,6 +370,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
         disabled: !can,
         title: it.title,
         icon: it.def.icon,
+        pen: it.pen ?? null,
         on,
         tipSpec: { name: it.label, shortcut: it.shortcut, side: "right" },
       });
@@ -340,6 +396,18 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       const id = ITEM_BY_KEY.get(key).command;
       if (exists(id)) add(key, { run: () => runCommand(id) });
     }
+    if (typeof penSlots === "function") {
+      let slots = [];
+      try { slots = penSlots() ?? []; } catch { slots = []; }
+      for (const slot of slots) {
+        out.push({
+          def: { key: slot.key, group: "pens", name: slot.label, short: slot.short, hint: slot.hint ?? "" },
+          pen: slot,
+          run: async () => { await onPenClick?.(slot.id); refresh(); },
+          pressed: () => { try { return activePen?.() === slot.id; } catch { return false; } },
+        });
+      }
+    }
     add("present", { run: onPresent, can: canPresent ?? (() => false) });
     if (onToggleRegions) add("regions", { run: async () => { await onToggleRegions(); refresh(); }, pressed: regionsVisible });
     if (onToggleDock) add("outline", { run: async () => { await onToggleDock(); refresh(); }, pressed: dockOpen });
@@ -358,6 +426,22 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     return out;
   };
 
+  const onPensChange = () => {
+    if (!bar || !outer) return;
+    if (typeof penSlots === "function") {
+      let nextSig = "";
+      try {
+        nextSig = JSON.stringify((penSlots() ?? []).map((s) => [s.id, s.label, s.short, s.color, s.strokeWidth, s.opacity, s.hint]));
+      } catch { nextSig = ""; }
+      if (nextSig !== penSig) {
+        const curOuter = outer;
+        show(curOuter);
+        return;
+      }
+    }
+    refresh();
+  };
+
   const hide = () => {
     closePopover();
     drainCleanups(tipCleanups);
@@ -373,6 +457,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     outer?.removeEventListener?.("pointerup", scheduleRefresh, true);
     outer?.removeEventListener?.("keyup", scheduleRefresh, true);
     doc.removeEventListener?.(TOOLS_DOCK_EVENT, refresh);
+    doc.removeEventListener?.(PENS_CHANGE_EVENT, onPensChange);
     // A second mount can leave the previous bar attached if this closure no longer points at it.
     for (const el of doc.body?.querySelectorAll?.(".plexus-portal.plexus-toolbar") || []) el.remove?.();
     bar?.remove();
@@ -386,8 +471,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     pressed = [];
   };
 
-  return {
-    show(outerEl) {
+  function show(outerEl) {
       hide();
       outer = outerEl;
       tipHandle = acquireFastTip(doc);
@@ -412,20 +496,40 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       built = [];
       groupEls = [];
       const groupOf = new Map();
-      for (const entry of entries()) {
+      const list = entries();
+      penSig = JSON.stringify(list.filter((e) => e.pen).map((e) => [e.pen.id, e.pen.label, e.pen.short, e.pen.color, e.pen.strokeWidth, e.pen.opacity, e.pen.hint]));
+      for (const entry of list) {
         const { def } = entry;
         const label = entry.label ?? def.name;
         const shortcut = def.keys ? def.keys : def.hotkey ? hotkeyFor(def.hotkey, { mac }) : "";
         const ariaLabel = shortcut ? `${label} (${shortcut})` : label;
-        const el = iconButton({
-          icon: def.icon,
-          ariaLabel,
-          chevron: !!def.menu,
-          text: (under || names) ? (entry.short ?? def.short) : "",
-          tipSpec: { name: label, shortcut, hint: def.hint ?? "", side: "top" },
-        });
+        const el = entry.pen
+          ? penButton({
+            slot: entry.pen,
+            ariaLabel,
+            text: (under || names) ? (entry.short ?? def.short) : "",
+            tipSpec: { name: label, shortcut: "", hint: def.hint ?? "", side: "top" },
+          })
+          : iconButton({
+            icon: def.icon,
+            ariaLabel,
+            chevron: !!def.menu,
+            text: (under || names) ? (entry.short ?? def.short) : "",
+            tipSpec: { name: label, shortcut, hint: def.hint ?? "", side: "top" },
+          });
         el.setAttribute?.("data-key", def.key);
-        if (def.menu) {
+        if (entry.pen) {
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            run(entry.run, def.key);
+          });
+          el.addEventListener("contextmenu", (e) => {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            if (popover) closePopover();
+            openPenMenu(el, entry.pen);
+          });
+        } else if (def.menu) {
           el.setAttribute?.("aria-haspopup", "menu");
           el.setAttribute?.("aria-expanded", "false");
           el.addEventListener("click", (e) => {
@@ -473,6 +577,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       outerEl.addEventListener?.("pointerup", scheduleRefresh, true);
       outerEl.addEventListener?.("keyup", scheduleRefresh, true);
       doc.addEventListener?.(TOOLS_DOCK_EVENT, refresh);
+      doc.addEventListener?.(PENS_CHANGE_EVENT, onPensChange);
       place();
       view?.addEventListener("resize", place);
       const RO = view?.ResizeObserver;
@@ -482,7 +587,10 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
           sizeWatch.observe(outerEl);
         } catch { sizeWatch = null; }
       }
-    },
+    }
+
+  return {
+    show,
     refresh: scheduleRefresh,
     place,
     hide,

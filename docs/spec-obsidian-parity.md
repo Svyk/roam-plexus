@@ -9,14 +9,14 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
 | Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 59 | 7 | 0 | 61 |
-| Settings (SET) | 104 | 13 | 26 | 14 | 0 | 51 |
+| Settings (SET) | 104 | 13 | 28 | 12 | 0 | 51 |
 | View interactions (VIEW) | 47 | 14 | 16 | 9 | 0 | 8 |
 | View interactions, rest (VIEWB) | 67 | 14 | 22 | 13 | 0 | 18 |
 | Script library (SCR) | 151 | 10 | 85 | 20 | 0 | 36 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 89 | 15 | 0 | 44 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 90 | 14 | 0 | 44 |
 | New since 2.28 (NEW, REL) | 77 | 8 | 30 | 11 | 0 | 28 |
-| Excalidraw fork canvas features (FORK) | 78 | 5 | 24 | 15 | 0 | 34 |
-| Total | 833 | 98 | 351 | 104 | 0 | 280 |
+| Excalidraw fork canvas features (FORK) | 78 | 5 | 26 | 13 | 0 | 34 |
+| Total | 833 | 98 | 356 | 99 | 0 | 280 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -216,8 +216,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-41 | Double-tap eraser | Left out | Too deep for an extension: fork touch handling |
 | SET-42 | Single-finger panning in pen mode | Left out | Too deep for an extension: fork touch handling |
 | SET-43 | Crosshair cursor | Left out | Too deep for an extension: fork |
-| SET-44 | Custom pen presets (style) | Partial | Pens: "Pen preset…", "Pen from current style…", "Remove custom pen…" keep up to 12 saved pens; Lines: "Taper stroke…", "Highlighter stroke", "Even-width stroke"; no toolbar slots and no settings dialog |
-| SET-45 | Freehand shape options (taper, easing, streamline) | Partial | Lines: "Taper stroke…" fakes taper with pressure; no streamline or easing options (the bundled Excalidraw does not expose them) |
+| SET-44 | Custom pen presets (style) | Shipped | Pens: "Pen preset…", "Pen from current style…", "Remove custom pen…" keep up to 12 saved pens; "Edit pen…" sets name, colour, width, opacity, stroke style, taper and smoothing with a live preview; up to 5 pens show on the bottom toolbar (setting "Pens on the toolbar", right-click a slot to change, edit or remove it, "Add pen to toolbar…") |
+| SET-45 | Freehand shape options (taper, easing, streamline) | Partial | Pens: "Edit pen…" taper (start, end, both, thick-thin-thick) and "Smooth strokes" (light, strong) rewrite a stroke when the pen lifts; the bundled Excalidraw exposes no streamline or easing while drawing |
 | SET-46 | Grid direction | Left out | Grid lines are drawn by Roam's renderer, not reachable |
 | SET-47 | Grid color, dynamic color, opacity | Left out | Grid lines are drawn by Roam's renderer, not reachable |
 | SET-48 | Native grid and snap toggles | Left out | Native in Roam: Roam's 0.18.0 |
@@ -252,11 +252,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-77 | Reuse exported image | Had | "Keep export image" (EXP-9) |
 | SET-78 | Preview matches theme | Had | `dark-crops` |
 | SET-79 | Default embed width and height | Partial | `figure-height`, `thumb-height` |
-| SET-80 | Export defaults persisted (scale, padding, background, theme) | Partial | Drawing: "Export drawing…" starts from the drawing's export options and the last values this session; nothing else persists |
+| SET-80 | Export defaults persisted (scale, padding, background, theme) | Shipped | Drawing: "Export drawing…" starts from the drawing's export options (format and area kind too, saved with "Remember these for this drawing"), then the last values this session, then the last values used, kept as the default for every drawing |
 | SET-81 | Embed scene in exported PNG/SVG | Shipped | Drawing: "Export drawing…" embeds the scene in PNG and SVG; Drawing options: "Import scene from image…" reads it back |
 | SET-82 | Per-drawing export keys | Shipped | Drawing options: "Drawing options…" stores the five export options per drawing |
 | SET-83 | PDF export (page, orientation, tiling, margin, paper, align) | Partial | Print: "Print or save as PDF…" sets paper, orientation, margin, fit, alignment, tiling and paper colour; no extra paper sizes or custom paper colour |
-| SET-84 | Auto-export (SVG, PNG, light and dark pair, keep in sync) | Partial | one image, on close |
+| SET-84 | Auto-export (SVG, PNG, light and dark pair, keep in sync) | Partial | "Keep export image" rewrites the PNG on close when the scene changed; setting "Keep export image as a light and dark pair" keeps `drawing-light` and `drawing-dark` instead; no SVG auto-export |
 | SET-85 | Legacy auto-export, sync .excalidraw | Left out | Not applicable: file format |
 | SET-86 | PDF import (scale, border, frame, gap, columns, lock) | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | SET-87 | Embeddable appearance defaults and per-element dialog | Left out | Roam's Excalidraw has no embeddable renderer |
@@ -615,7 +615,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-51 | Compression, data-URL and code-block utilities | Left out | Not applicable: LZ format and Obsidian markdown |
 | API-52 | SVG of workbench, template or view | Partial | `scene.exportSvg(ids)` on the open drawing only |
 | API-53 | PNG and base64 PNG (`createPNG`, `createPNGBase64`, `createViewPNG` with scale) | Shipped | Script API `scene.exportPng(ids, opts)` with scale, theme, background and padding |
-| API-54 | Export a scene rectangle (`exportArea`: margin, marker frames, bound elements) | Partial | Script API 10: `exportSvg` and `exportPng` take `rect` and `margin` to choose elements; the picture is not cropped to the rectangle |
+| API-54 | Export a scene rectangle (`exportArea`: margin, marker frames, bound elements) | Shipped | Script API: `exportSvg` and `exportPng` take `rect` and `margin`; they export what touches the rectangle and crop the picture to it, clipping shapes that cross the edge |
 | API-55 | Render a Markdown drawing embed (wiki or image link, frame/region refs, size, SVG/PNG, asset resolver) | Partial | `thumbnail(uid)` cache; no ref-string renderer |
 | API-56 | PDF from SVGs (`createPDF`, `getPagePDFDimensions`: scale, margin, alignment, background) | Partial | "Print frames…" via browser print; letter, a4, 16:9; no API |
 | API-57 | Export settings and embedded-files loader objects | Left out | Not applicable: Obsidian loader types |
@@ -842,7 +842,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-26 | Extra fill styles (dots, dashed, zigzag-line) | Shipped | Style: "Fill pattern…" |
 | FORK-27 | Extra stroke widths: extra thin 0.5, extra bold 8 | Shipped | Style: "Stroke width…", "Hairline stroke", "Heavy stroke" |
 | FORK-28 | Extra font sizes: XS, zoom-scaled (Shift), Fibonacci (Alt) | Shipped | Text: "Font size step…", "Font size: next step", "Font size: previous step", "Font size to match zoom" |
-| FORK-29 | Custom pen presets (finetip, fountain, marker, thick-thin, thin-thick-thin) | Partial | Pens: "Pen preset…", "Fine liner pen", "Marker pen" set width, opacity and colour; Lines: "Taper stroke…" profiles through pressure; no toolbar pens and no pressure curves |
+| FORK-29 | Custom pen presets (finetip, fountain, marker, thick-thin, thin-thick-thin) | Shipped | Pens: built-in and saved pens on the bottom toolbar; "Edit pen…" taper profiles start, end, both (thin-thick-thin) and thick-thin-thick, drawn through pressures when the stroke ends |
 | FORK-30 | Highlighter pen (translucent, behind content) | Shipped | Lines: "Highlighter stroke"; Pens: "Highlighter pen" |
 | FORK-31 | Constant-width freedraw mode | Shipped | Lines: "Even-width stroke" |
 | FORK-32 | Marker (outline-only) frames, `frameRole` | Shipped | Markers: dashed outline frames that never export; "Frame to marker", "Marker to frame" |
@@ -877,8 +877,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-61 | Command palette: recents, selection-aware commands, view-mode rules | Shipped | Command list: recents, sections, "For this selection", pins, `when` rows |
 | FORK-62 | Context menu redesign with submenus and icons | Had | Flyout submenus in the context menu |
 | FORK-63 | Library: search, display names | Shipped | Browse: shapes are searchable by name, unnamed ones show "Shape 1", "Shape 2", and can be renamed |
-| FORK-64 | Export dialog: display's pixel scale, output size shown | Partial | Plexus export dialog (0.24.0) has scale, no display scale |
-| FORK-65 | Export sizing: width/height, fit, position, export a region | Partial | whole drawing or selection only |
+| FORK-64 | Export dialog: display's pixel scale, output size shown | Shipped | "Export drawing…" shows the output size in pixels and the display's pixel scale, with a "Match screen" scale button |
+| FORK-65 | Export sizing: width/height, fit, position, export a region | Partial | "Export drawing…" Area: whole drawing, selection, a frame, or a box drawn on the canvas, cropped to that area plus the padding; no fixed width/height or position |
 | FORK-66 | Colour picker: customizable top picks, eyedropper fixes, invalid-hex message | Left out | Too deep for an extension: React UI |
 | FORK-67 | Font picker with search, favorites, font providers, Google Fonts | Left out | Too deep for an extension: font model and UI |
 | FORK-68 | Element link dialog and copy-link actions | Left out | Native in Roam: `copyElementLink`, `linkToElement` present |
@@ -960,7 +960,7 @@ No row is `Not yet` after 0.41.0. 0.41.0 closed flood fill and the colour remapp
 
 ## Deferred, with reasons
 
-- Pen pressure and easing options (SET-45, FORK-29): the bundled Excalidraw does not expose them. It ignores stroke style and roughness on freehand strokes.
+- Easing and streamline while drawing (SET-45): the bundled Excalidraw does not expose them; Plexus tapers and smooths a stroke after the pen lifts.
 - Elbow arrows after a command moves one of their two shapes: the arrow keeps its route until the shape is next dragged, because the bundled Excalidraw does not expose its elbow router. Auto layout writes its own elbow routes, and an elbow arrow whose two shapes move together moves with them.
 - Favicons and rich link cards for pasted or dropped web addresses: they need a network fetch, so the cards show the address.
 - Extra print paper sizes and a custom paper colour (EXT-10, SET-83): print offers A4, A3, Letter, Legal and custom millimetres.

@@ -37,7 +37,7 @@ function memoryStorage(initial) {
 
 test("rows, ids and labels", () => {
   const { rows } = setup();
-  assert.deepEqual(Object.keys(rows), ["preset", "highlighter", "fine", "marker", "last", "pen-mode", "restyle", "save", "forget"]);
+  assert.deepEqual(Object.keys(rows), ["preset", "highlighter", "fine", "marker", "last", "pen-mode", "restyle", "save", "forget", "edit", "toolbar-add"]);
   assert.equal(pens.group, "Pens");
 });
 

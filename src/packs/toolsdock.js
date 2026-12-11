@@ -12,7 +12,7 @@ import {
   penStrip, penSwatch, penTitle, pinState, repin, serializeStored, unpin,
 } from "../model/tools-dock-tools.js";
 import { commandIcon, iconTransform } from "../model/command-icons.js";
-import { BUILTIN_PENS } from "../model/pen-tools.js";
+import { BUILTIN_PENS, PENS_CHANGE_EVENT } from "../model/pen-tools.js";
 import { TOOLS_DOCK_EVENT, createToolsDock } from "../view/tools-dock.js";
 import { penControls } from "./pens.js";
 import { refocusCanvas, selectionSignal } from "./selectionbar.js";
@@ -116,6 +116,10 @@ export function setup(env) {
     if (pens.apply(ed, penId)) view?.setPressed(penId);
     refocus(ed);
   };
+  const onPenEdit = (penId) => {
+    const ed = editorNow();
+    if (ed) afterRun(ed, Promise.resolve(pens.editPen(ed, penId)).catch((error) => console.warn("[plexus] pen edit failed", error)));
+  };
   const onMorePens = () => {
     const ed = editorNow();
     if (ed) afterRun(ed, Promise.resolve(pens.openPicker(ed, pens.active(ed))).catch((error) => console.warn("[plexus] pen list failed", error)));
@@ -172,7 +176,7 @@ export function setup(env) {
   };
   const ensure = () => {
     if (view) return;
-    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose });
+    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onClose });
     view.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view.root);
     announce(true);
@@ -244,12 +248,14 @@ export function setup(env) {
     if (userPlaced) { if (placed) place(placed, false); } else evaluate();
   }
   const offResize = env.listen?.(win, "resize", reflow);
+  const offPens = env.listen?.(doc, PENS_CHANGE_EVENT, () => evaluate());
 
   return () => {
     running.delete(env);
     try { offState(); } catch { /* gone */ }
     try { offSetting?.(); } catch { /* gone */ }
     try { offResize?.(); } catch { /* gone */ }
+    try { offPens?.(); } catch { /* gone */ }
     remove();
     snap = null;
   };

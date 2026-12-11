@@ -2,6 +2,14 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Pens on the bottom toolbar: up to five pen slots, shown as coloured dots with the pen's short name. A click picks the freehand tool with that pen. Setting "Pens on the toolbar" chooses them (fine liner, pen and marker to start). Right-click a slot to change, edit or remove it; "Add pen to toolbar…" adds one.
+- "Edit pen…" sets a pen's name, colour, width, opacity, stroke style, taper (start, end, both ends, thick-thin-thick) and "Smooth strokes" (light or strong), with a live preview. It opens from the command list, a toolbar slot, and a right-click on a pen in the tools panel. Taper and smoothing are applied when you lift the pen.
+- "Export drawing…" has an Area: the whole drawing, the selection, a frame, or a box you draw on the canvas. The picture is cropped to that area plus the padding; shapes crossing the edge are cut, not dropped. The Script API's `exportSvg` and `exportPng` crop to `rect` too.
+- The export dialog shows the output size in pixels and the display's pixel scale, with a "Match screen" button. The last format, scale, padding, background, theme and area become the default for every drawing; "Remember these for this drawing" now keeps format and area too.
+- Setting "Keep export image as a light and dark pair": "Keep export image" then keeps a light and a dark picture (`drawing-light`, `drawing-dark`) and updates both on close.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.

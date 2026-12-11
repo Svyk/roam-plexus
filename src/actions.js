@@ -1,5 +1,6 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
+import { exportImagesPlan } from "./model/export-tools.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
@@ -26,7 +27,7 @@ import { downloadPngs, printPages } from "./view/print.js";
 import { createLegacyDialog } from "./view/legacy-dialog.js";
 import { createCleanupDialog } from "./view/cleanup-dialog.js";
 import { IMAGE_SETTLE_MS, PLAIN_SETTLE_MS, displayedPoly, displayedRect, displayedToNatural, isImageKind, renderRegionCrop, resolveRegionTarget } from "./view/regionref.js";
-import { EXPORT_MARK, LINKS_MARK, appendTagText, collectTargets, elementsToAdd, exportPlan, linkPlan, parseSceneDocument, sceneDocument, tagToken } from "./model/carry.js";
+import { EXPORT_MARK, LINKS_MARK, appendTagText, collectTargets, elementsToAdd, linkPlan, parseSceneDocument, sceneDocument, tagToken } from "./model/carry.js";
 import { drawingName, nameOfDrawing, nameState, namePlan } from "./model/drawing-name.js";
 import { notesRegionFor } from "./model/slide-notes.js";
 import { cappedBounds, fitSize, imageParts, placedImage, reuseFileId, stageReusedFile } from "./model/image-insert.js";
@@ -2109,35 +2110,52 @@ export function createActions({
     const mark = children.find((child) => child?.string === EXPORT_MARK) || null;
     if (!mark?.uid) return { action: "skip" };
     const nested = safe(() => host.pullBlock(mark.uid)?.children) || [];
-    const plan = exportPlan({ children, markChildren: nested, hash: sceneHash(app) });
+    const pair = settingsNow().exportPair === true;
+    const plan = exportImagesPlan({ markChildren: nested, hash: sceneHash(app), pair });
     if (plan.action !== "update") return plan;
     const ids = liveScene(app).map((el) => el.id);
     if (!ids.length) return { action: "skip" };
-    const png = ids.length && typeof native.captureSelectionPng === "function"
-      ? await native.captureSelectionPng(app, ids, { scale: 2, dark: app.state?.theme === "dark", clipboard })
-      : null;
-    if (!png) {
+    if (typeof native.captureSelectionPng !== "function") {
       toaster.show("Could not export", { kind: "error" });
       return null;
     }
+    const pictures = [];
+    for (const slot of plan.slots) {
+      const dark = slot.dark === null ? app.state?.theme === "dark" : slot.dark;
+      const png = await native.captureSelectionPng(app, ids, { scale: 2, dark, clipboard });
+      if (!png) {
+        toaster.show("Could not export", { kind: "error" });
+        return null;
+      }
+      pictures.push(png);
+    }
     try {
-      const file = new File([png], "drawing.png", { type: "image/png" });
-      const res = await (upload ? upload(file) : api.file.upload({ file }));
-      const raw = typeof res === "string" ? res : res?.url ?? "";
-      const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(String(raw).trim());
-      const href = md ? md[1] : String(raw).trim();
-      if (!href) throw new Error("[plexus] upload returned nothing");
-      const image = `![drawing](${href})`;
+      const hrefs = [];
+      for (let i = 0; i < plan.slots.length; i++) {
+        const slot = plan.slots[i];
+        const file = new File([pictures[i]], slot.file, { type: "image/png" });
+        const res = await (upload ? upload(file) : api.file.upload({ file }));
+        const raw = typeof res === "string" ? res : res?.url ?? "";
+        const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(String(raw).trim());
+        const href = md ? md[1] : String(raw).trim();
+        if (!href) throw new Error("[plexus] upload returned nothing");
+        const image = `![${slot.alt}](${href})`;
+        if (slot.uid) await api.data.block.update({ block: { uid: slot.uid, string: image } });
+        else await host.createBlock?.({ parentUid: mark.uid, order: slot.order, string: image });
+        hrefs.push(href);
+      }
       const hashString = `\`${plan.hash}\``;
-      if (plan.imageUid) await api.data.block.update({ block: { uid: plan.imageUid, string: image } });
-      else await host.createBlock?.({ parentUid: plan.markUid, order: 0, string: image });
       if (plan.hashUid) await api.data.block.update({ block: { uid: plan.hashUid, string: hashString } });
-      else await host.createBlock?.({ parentUid: plan.markUid, order: 1, string: hashString });
-      if (plan.oldUrl && plan.oldUrl !== href) {
-        try { await api.file?.delete?.({ url: plan.oldUrl }); }
+      else await host.createBlock?.({ parentUid: mark.uid, order: plan.slots.length, string: hashString });
+      for (const gone of plan.remove) {
+        try { await host.deleteBlock?.(gone.uid); } catch (error) { console.warn("[plexus] old export block delete failed", error); }
+      }
+      const oldUrls = [...plan.slots.map((s) => s.oldUrl), ...plan.remove.map((r) => r.url)].filter((u) => u && !hrefs.includes(u));
+      for (const url of oldUrls) {
+        try { await api.file?.delete?.({ url }); }
         catch (error) { console.warn("[plexus] old export delete failed", error); }
       }
-      return { action: "update", href };
+      return { action: "update", href: hrefs[0], hrefs };
     } catch (error) {
       console.warn("[plexus] export image failed", error);
       toaster.show("Could not export", { kind: "error" });

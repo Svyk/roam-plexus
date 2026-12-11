@@ -8,7 +8,9 @@ import { framesIn } from "./model/frames.js";
 import { createBuilder } from "./model/build.js";
 import { chartToElements } from "./model/ce.js";
 import { parseRegion } from "./model/region.js";
-import { commonBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
+import { commonBounds, exportBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
+import { cropSvgToRect } from "./model/export-tools.js";
+import { cropPngBlob } from "./view/export-render.js";
 import { snapshotElements } from "./model/snapshot.js";
 import { withoutMarkerIds } from "./model/marker-tools.js";
 import * as geometry from "./model/geometry-api.js";
@@ -482,8 +484,8 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       },
       // opts { theme: "light" | "dark", background: colour | "transparent" | null, padding, gridSize, rect, margin }: set for
       // the capture only and put back after. The grid is never part of an export, so gridSize is checked and otherwise
-      // ignored. rect { x, y, width, height } exports only what touches that area (margin grows the area); the output
-      // is as large as those elements, not cropped to the rectangle. brackets "hide" shows [[Page]] as Page in the text,
+      // ignored. rect { x, y, width, height } exports what touches that area (margin grows the area) and crops the output
+      // to that rectangle plus margin, clipping shapes that cross the edge. brackets "hide" shows [[Page]] as Page in the text,
       // "show" puts the brackets back into text the drawing shows without them (the linkBrackets setting by default).
       async exportSvg(ids, opts) {
         guard();
@@ -493,9 +495,15 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const o = isPlain(opts) ? opts : {};
         let mode = o.brackets;
         if (mode === undefined) { try { mode = typeof bracketMode === "function" ? bracketMode() : bracketMode; } catch { mode = "show"; } }
-        const out = normalizeSvgSize(svg);
-        if (mode === "hide") return displaySvg(out, { brackets: mode });
+        let out = normalizeSvgSize(svg);
         const picked = new Set(list);
+        const pickedEls = liveElements(all()).filter((e) => picked.has(e.id));
+        if (o.rect !== undefined) {
+          const eb = exportBounds(pickedEls, app.state);
+          const pad = Number.isFinite(o.padding) ? o.padding : (Number.isFinite(app.state?.exportPadding) ? app.state.exportPadding : 10);
+          if (eb) out = cropSvgToRect(out, { elementsBounds: eb, rect: o.rect, margin: o.margin ?? 0, exportPadding: pad });
+        }
+        if (mode === "hide") return displaySvg(out, { brackets: mode });
         return shownSvg(out, liveElements(all()).filter((e) => e.type === "text" && (picked.has(e.id) || picked.has(e.containerId))));
       },
       // PNG of the elements as a Blob (null when the capture failed). opts as exportSvg, plus scale 1 to 4.
@@ -507,6 +515,19 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         if (o.scale !== undefined && !(Number.isFinite(o.scale) && o.scale >= 1 && o.scale <= 4)) throw new Error("scale must be 1 to 4");
         const blob = await withExportState(o, () => native.captureSelectionPng(app, list, { scale: o.scale ?? 2, dark: o.theme === "dark", padding: Number.isFinite(o.padding) ? o.padding : null }));
         guard();
+        if (blob && o.rect !== undefined) {
+          const picked = new Set(list);
+          const eb = exportBounds(liveElements(all()).filter((e) => picked.has(e.id)), app.state);
+          const pad = Number.isFinite(o.padding) ? o.padding : (Number.isFinite(app.state?.exportPadding) ? app.state.exportPadding : 10);
+          const bg = o.background === null || o.background === "transparent"
+            ? "transparent"
+            : (o.background ? colorTools.toHex(o.background) : (app.state?.exportBackground === false ? "transparent" : (o.theme === "dark" ? "#121212" : (app.state?.viewBackgroundColor || "#ffffff"))));
+          if (eb) {
+            const cropper = typeof tools.cropPng === "function" ? tools.cropPng : (b, spec) => cropPngBlob(doc?.defaultView, b, spec);
+            const cropped = await cropper(blob, { elementsBounds: eb, rect: o.rect, margin: o.margin ?? 0, exportPadding: pad, background: bg });
+            if (cropped) return cropped;
+          }
+        }
         return blob;
       },
       // ---- z-order: the array is reordered through the write guard; no index is ever written by hand ----

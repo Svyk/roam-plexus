@@ -10,7 +10,7 @@ export const BAR_PAD = 4;
 export const BAR_BORDER = 1;
 export const MORE_W = BTN_W + GROUP_GAP;
 
-export const GROUPS = Object.freeze(["create", "view", "panels"]);
+export const GROUPS = Object.freeze(["create", "pens", "view", "panels"]);
 
 // key: the callback name in createEditorToolbar. name: full name for the tooltip and the menu. short: the word under
 // the icon ("under" mode) or beside it ("names" mode). hint: one-line description for the fast tooltip (< 60 chars).

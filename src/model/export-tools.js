@@ -1,39 +1,134 @@
-// Export helpers: option merging, the form spec, and carrying the scene inside a PNG (tEXt chunk) or an SVG
-// (metadata element). Pure: no DOM, no Roam. Bytes are Uint8Array.
-export const EXPORT_DEFAULTS = Object.freeze({ scope: "all", format: "png", background: "solid", theme: "light", padding: 10, scale: 2, scene: false });
+// Export helpers: option merging, persistence, area/size/crop maths, pair naming, the form spec, and carrying the
+// scene inside a PNG (tEXt chunk) or an SVG (metadata element). Pure: no DOM, no Roam. Bytes are Uint8Array.
+export const EXPORT_AREAS = Object.freeze(["all", "selection", "frame", "box"]);
+export const AUTO_EXPORT_MODES = Object.freeze(["single", "pair"]);
+export const EXPORT_DEFAULTS = Object.freeze({
+  area: "all",
+  scope: "all",
+  format: "png",
+  background: "solid",
+  theme: "light",
+  padding: 10,
+  scale: 2,
+  scene: false,
+});
 export const SCENE_KEYWORD = "plexus-scene";
 const EXCALIDRAW_KEYWORD = "application/vnd.excalidraw+json";
-const EXPORT_KEYS = ["background", "theme", "padding", "scale", "scene"];
+const EXPORT_KEYS = ["background", "theme", "padding", "scale", "scene", "format", "area"];
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const round2 = (n) => Math.round(n * 100) / 100;
+const fmt = (n) => String(Math.round(n * 1000) / 1000);
 
-// drawing options first, then the last values used this session, then the defaults.
+export function displayScale(dpr) {
+  const n = Number(dpr);
+  if (!Number.isFinite(n) || !(n > 0)) return 1;
+  return round2(clamp(n, 0.5, 5));
+}
+
+export function effectiveScale(value, dpr = 1) {
+  if (value === "screen" || value === "match") return displayScale(dpr);
+  const n = Number(value);
+  return Number.isFinite(n) ? round2(clamp(n, 0.5, 5)) : EXPORT_DEFAULTS.scale;
+}
+
+export function normalizeBoxRect(rect) {
+  if (!rect || typeof rect !== "object") return null;
+  const x = Number(rect.x);
+  const y = Number(rect.y);
+  const width = Number(rect.width);
+  const height = Number(rect.height);
+  if (![x, y, width, height].every(Number.isFinite) || !(width > 0) || !(height > 0)) return null;
+  return { x, y, width, height };
+}
+
+// Parses persisted global export defaults (JSON string or object). Unknown/bad keys are dropped.
+export function parseExportDefaults(raw) {
+  let data = raw;
+  if (typeof raw === "string") {
+    try { data = JSON.parse(raw); } catch { return {}; }
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+  const out = {};
+  if (data.format === "png" || data.format === "svg") out.format = data.format;
+  if (data.background === "solid" || data.background === "transparent") out.background = data.background;
+  if (data.theme === "light" || data.theme === "dark" || data.theme === "follow") out.theme = data.theme;
+  if (EXPORT_AREAS.includes(data.area)) out.area = data.area;
+  else if (data.scope === "all" || data.scope === "selection") out.area = data.scope;
+  const pad = Number(data.padding);
+  if (Number.isFinite(pad)) out.padding = Math.round(clamp(pad, 0, 500));
+  const scale = Number(data.scale);
+  if (Number.isFinite(scale)) out.scale = round2(clamp(scale, 0.5, 5));
+  if (typeof data.scene === "boolean") out.scene = data.scene;
+  return out;
+}
+
+export function serializeExportDefaults(choice) {
+  return JSON.stringify(parseExportDefaults(choice));
+}
+
+// drawing options first, then global/last values, then the defaults.
 export function mergeExport(drawing, last, defaults = EXPORT_DEFAULTS) {
   const out = { ...defaults };
+  const areaOf = (src) => {
+    if (!src || typeof src !== "object") return undefined;
+    if (EXPORT_AREAS.includes(src.area)) return src.area;
+    if (src.scope === "selection" || src.scope === "all") return src.scope;
+    return undefined;
+  };
   for (const key of EXPORT_KEYS) {
+    if (key === "area") {
+      const la = areaOf(last);
+      const da = areaOf(drawing);
+      if (la !== undefined) out.area = la;
+      if (da !== undefined) out.area = da;
+      continue;
+    }
     if (last && last[key] !== undefined) out[key] = last[key];
     if (drawing && drawing[key] !== undefined) out[key] = drawing[key];
   }
-  for (const key of ["scope", "format"]) if (last && last[key] !== undefined) out[key] = last[key];
+  out.scope = out.area === "selection" ? "selection" : "all";
   return out;
 }
 
 const opt = (value, label) => ({ value, label });
 
+function initialArea(v, { hasSelection, hasFrames }) {
+  // A legacy scope "selection" wins over the default area "all".
+  const raw = v.scope === "selection" && (v.area === undefined || v.area === "all") ? "selection" : (EXPORT_AREAS.includes(v.area) ? v.area : "all");
+  if (raw === "selection" && !hasSelection) return "all";
+  if (raw === "frame" && !hasFrames) return "all";
+  return raw;
+}
+
 // The one form spec behind both the export dialog and the scripted env.form.
-export function exportFields(initial, { hasSelection = false, withOutput = false } = {}) {
+export function exportFields(initial, { hasSelection = false, frames = [], box = null, withOutput = false, dpr = 1 } = {}) {
   const v = { ...EXPORT_DEFAULTS, ...initial };
+  const frameList = Array.isArray(frames) ? frames : [];
+  const hasFrames = frameList.length > 0;
+  const area = initialArea(v, { hasSelection, hasFrames });
+  const areaOptions = [opt("all", "Whole drawing")];
+  if (hasSelection) areaOptions.push(opt("selection", "Selection only"));
+  if (hasFrames) areaOptions.push(opt("frame", "A frame"));
+  const cleanBox = normalizeBoxRect(box);
+  areaOptions.push(opt("box", cleanBox ? `Box (${Math.round(cleanBox.width)} × ${Math.round(cleanBox.height)})` : "Draw a box…"));
+
   const fields = [
-    { key: "scope", type: "select", label: "Export", value: hasSelection && v.scope === "selection" ? "selection" : "all", options: hasSelection ? [opt("all", "Whole drawing"), opt("selection", "Selection only")] : [opt("all", "Whole drawing")] },
-    { key: "format", type: "select", label: "Format", value: v.format === "svg" ? "svg" : "png", options: [opt("png", "PNG"), opt("svg", "SVG")] },
+    { key: "area", type: "select", label: "Area", value: area, options: areaOptions },
   ];
+  if (hasFrames) {
+    const frameOpts = frameList.map((f, i) => opt(f.id, String(f.name ?? "").trim() || `Frame ${i + 1}`));
+    const chosenFrame = frameOpts.some((o) => o.value === v.frameId) ? v.frameId : frameOpts[0].value;
+    fields.push({ key: "frameId", type: "select", label: "Frame", value: chosenFrame, options: frameOpts, whenArea: "frame" });
+  }
+  fields.push({ key: "format", type: "select", label: "Format", value: v.format === "svg" ? "svg" : "png", options: [opt("png", "PNG"), opt("svg", "SVG")] });
   if (withOutput) fields.push({ key: "output", type: "select", label: "Then", value: "download", options: [opt("download", "Download"), opt("copy", "Copy"), opt("insert", "Insert as a block")] });
   fields.push(
     { key: "background", type: "select", label: "Background", value: v.background, options: [opt("solid", "Solid"), opt("transparent", "Transparent")] },
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt("light", "Light"), opt("dark", "Dark"), opt("follow", "Same as the drawing")] },
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
-    { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5 },
+    { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
     { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: false },
   );
@@ -41,31 +136,48 @@ export function exportFields(initial, { hasSelection = false, withOutput = false
 }
 
 // Clean choice from raw form values. { choice } or { error }.
-export function readChoice(values, { hasSelection = false } = {}) {
+export function readChoice(values, { hasSelection = false, frames = [], box = null, dpr = 1 } = {}) {
   const raw = values ?? {};
   const num = (v) => (v === "" || v == null ? NaN : Number(v));
   const pad = num(raw.padding);
-  const scale = num(raw.scale);
+  const scaleIsScreen = raw.scale === "screen" || raw.scale === "match";
+  const scale = scaleIsScreen ? displayScale(dpr) : num(raw.scale);
   if (!Number.isFinite(pad)) return { error: "Padding must be a number" };
   if (!Number.isFinite(scale)) return { error: "Scale must be a number" };
   const pick = (value, list, fallback) => (list.includes(String(value)) ? String(value) : fallback);
-  return {
-    choice: {
-      scope: raw.scope === "selection" && hasSelection ? "selection" : "all",
-      format: pick(raw.format, ["png", "svg"], "png"),
-      output: pick(raw.output, ["download", "copy", "insert"], "download"),
-      background: pick(raw.background, ["solid", "transparent"], "solid"),
-      theme: pick(raw.theme, ["light", "dark", "follow"], "light"),
-      padding: Math.round(clamp(pad, 0, 500)),
-      scale: Math.round(clamp(scale, 0.5, 5) * 100) / 100,
-      scene: raw.scene === true || raw.scene === "yes",
-      remember: raw.remember === true || raw.remember === "yes",
-    },
+  const frameList = Array.isArray(frames) ? frames : [];
+  const requestedArea = raw.area !== undefined ? String(raw.area) : String(raw.scope ?? "all");
+  let area = EXPORT_AREAS.includes(requestedArea) ? requestedArea : "all";
+  if (area === "selection" && !hasSelection) area = "all";
+  if (area === "frame" && !frameList.length) area = "all";
+  const scope = area === "selection" ? "selection" : "all";
+  const choice = {
+    area,
+    scope,
+    format: pick(raw.format, ["png", "svg"], "png"),
+    output: pick(raw.output, ["download", "copy", "insert"], "download"),
+    background: pick(raw.background, ["solid", "transparent"], "solid"),
+    theme: pick(raw.theme, ["light", "dark", "follow"], "light"),
+    padding: Math.round(clamp(pad, 0, 500)),
+    scale: round2(clamp(scale, 0.5, 5)),
+    scene: raw.scene === true || raw.scene === "yes",
+    remember: raw.remember === true || raw.remember === "yes",
   };
+  if (area === "frame") {
+    const id = String(raw.frameId ?? "");
+    choice.frameId = frameList.some((f) => f.id === id) ? id : frameList[0].id;
+  }
+  if (area === "box") {
+    const b = normalizeBoxRect(raw.box ?? raw.rect ?? box);
+    if (b) choice.box = b;
+  }
+  return { choice };
 }
 
 // The attribute changes "remember for this drawing" writes.
 export const exportOptionChanges = (choice) => ({
+  format: choice.format === "svg" ? "svg" : "png",
+  area: EXPORT_AREAS.includes(choice.area) ? choice.area : (choice.scope === "selection" ? "selection" : "all"),
   background: choice.background,
   theme: choice.theme,
   padding: choice.padding,
@@ -80,6 +192,147 @@ export function exportAppState(choice, { dark = false } = {}) {
     exportWithDarkMode: choice.theme === "dark" || (choice.theme === "follow" && !!dark),
     exportEmbedScene: false,
     exportPadding: choice.padding,
+  };
+}
+
+// Output dimensions in pixels for the dialog readout. sceneSize is { w, h } in scene units (without padding).
+export function exportOutputSize({ sceneSize, padding = 10, scale = 2, format = "png", dpr = 1 } = {}) {
+  if (!sceneSize || !(sceneSize.w > 0) || !(sceneSize.h > 0) || !Number.isFinite(sceneSize.w) || !Number.isFinite(sceneSize.h)) return null;
+  const pad = Math.max(0, Number.isFinite(Number(padding)) ? Number(padding) : 0);
+  const baseW = Math.max(1, Math.round(sceneSize.w + 2 * pad));
+  const baseH = Math.max(1, Math.round(sceneSize.h + 2 * pad));
+  if (format === "svg") return { w: baseW, h: baseH, baseW, baseH, scale: 1, capped: false };
+  const wanted = effectiveScale(scale, dpr);
+  const k = pngScale({ w: baseW, h: baseH }, wanted);
+  return {
+    w: Math.max(1, Math.round(baseW * k)),
+    h: Math.max(1, Math.round(baseH * k)),
+    baseW,
+    baseH,
+    scale: round2(k),
+    capped: k < wanted - 1e-6,
+  };
+}
+
+// ---- Area crop maths (SVG + PNG, also used by API-54) ---------------------------------------------------------------
+
+// Computes the SVG viewBox rectangle { x, y, width, height } that crops an exported SVG of `elementsBounds` (exported
+// with `exportPadding`) to `rect` expanded by `margin`. Shapes crossing the edge stay in the SVG and are clipped.
+export function cropRectGeometry({ elementsBounds, rect, margin = 0, exportPadding = 10, svgViewBox } = {}) {
+  const r = normalizeBoxRect(rect);
+  if (!r || !Array.isArray(elementsBounds) || elementsBounds.length < 4 || !Array.isArray(svgViewBox) || svgViewBox.length < 4) return null;
+  const [bx1, by1, bx2, by2] = elementsBounds.map(Number);
+  const [minX, minY, vw, vh] = svgViewBox.map(Number);
+  const m = Number.isFinite(Number(margin)) && Number(margin) >= 0 ? Number(margin) : 0;
+  const p = Number.isFinite(Number(exportPadding)) && Number(exportPadding) >= 0 ? Number(exportPadding) : 0;
+  if (![bx1, by1, bx2, by2, minX, minY, vw, vh].every(Number.isFinite) || !(vw > 0) || !(vh > 0)) return null;
+  const sw = bx2 - bx1 + 2 * p;
+  const sh = by2 - by1 + 2 * p;
+  if (!(sw > 0) || !(sh > 0)) return null;
+  const sx1 = bx1 - p;
+  const sy1 = by1 - p;
+  const tx1 = r.x - m;
+  const ty1 = r.y - m;
+  const tw = r.width + 2 * m;
+  const th = r.height + 2 * m;
+  const kx = vw / sw;
+  const ky = vh / sh;
+  return {
+    x: minX + (tx1 - sx1) * kx,
+    y: minY + (ty1 - sy1) * ky,
+    width: tw * kx,
+    height: th * ky,
+  };
+}
+
+function setSvgAttr(tag, name, value) {
+  const re = new RegExp(`(\\s${name}\\s*=\\s*)(["'])[^"']*\\2`);
+  if (re.test(tag)) return tag.replace(re, `$1"${value}"`);
+  return tag.replace(/\s*(\/?)>$/, ` ${name}="${value}"$1>`);
+}
+
+// Crops an exported SVG to scene rectangle `rect` + `margin`. Adjusts Excalidraw's root background <rect> when present
+// so empty margins inside the crop keep the chosen background colour.
+export function cropSvgToRect(svgString, { elementsBounds, rect, margin = 0, exportPadding = 10 } = {}) {
+  const src = String(svgString ?? "");
+  const m = /<svg\b[^>]*>/.exec(src);
+  if (!m) return src;
+  const tag = m[0];
+  const vb = /\sviewBox\s*=\s*["']\s*(-?[\d.eE+-]+)[\s,]+(-?[\d.eE+-]+)[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/.exec(tag);
+  if (!vb) return src;
+  const svgViewBox = vb.slice(1).map(Number);
+  const crop = cropRectGeometry({ elementsBounds, rect, margin, exportPadding, svgViewBox });
+  if (!crop || !(crop.width > 0) || !(crop.height > 0)) return src;
+
+  const wAttr = /\swidth\s*=\s*["']([\d.]+)(?:px)?["']/.exec(tag);
+  const hAttr = /\sheight\s*=\s*["']([\d.]+)(?:px)?["']/.exec(tag);
+  const sx = wAttr && svgViewBox[2] > 0 ? Number(wAttr[1]) / svgViewBox[2] : 1;
+  const sy = hAttr && svgViewBox[3] > 0 ? Number(hAttr[1]) / svgViewBox[3] : 1;
+
+  let nextTag = setSvgAttr(tag, "viewBox", `${fmt(crop.x)} ${fmt(crop.y)} ${fmt(crop.width)} ${fmt(crop.height)}`);
+  nextTag = setSvgAttr(nextTag, "width", fmt(crop.width * sx));
+  nextTag = setSvgAttr(nextTag, "height", fmt(crop.height * sy));
+
+  let rest = src.slice(m.index + tag.length);
+  // Excalidraw puts a full-canvas background <rect x="0" y="0" width="..." height="..." fill="..."> right after <defs>.
+  // Expand it to the cropped viewBox so solid backgrounds cover any margin that extends past elementsBounds.
+  const bgRe = /(<rect\b[^>]*\bx\s*=\s*["']0["'][^>]*\by\s*=\s*["']0["'][^>]*\bfill\s*=\s*["'][^"']+["'][^>]*\/?>)/;
+  const bg = bgRe.exec(rest);
+  if (bg && bg.index < 8000) {
+    let rTag = bg[1];
+    rTag = setSvgAttr(rTag, "x", fmt(crop.x));
+    rTag = setSvgAttr(rTag, "y", fmt(crop.y));
+    rTag = setSvgAttr(rTag, "width", fmt(crop.width));
+    rTag = setSvgAttr(rTag, "height", fmt(crop.height));
+    rest = rest.slice(0, bg.index) + rTag + rest.slice(bg.index + bg[1].length);
+  }
+  return src.slice(0, m.index) + nextTag + rest;
+}
+
+// Destination canvas size and drawImage(img, dx, dy, dw, dh) transform to crop a rendered PNG of `elementsBounds` to
+// `rect` + `margin`. Never needs out-of-bounds source rectangles.
+export function pngCropTransform({ elementsBounds, rect, margin = 0, exportPadding = 10, pngWidth, pngHeight } = {}) {
+  const r = normalizeBoxRect(rect);
+  if (!r || !Array.isArray(elementsBounds) || elementsBounds.length < 4) return null;
+  const [bx1, by1, bx2, by2] = elementsBounds.map(Number);
+  const pw = Number(pngWidth);
+  const ph = Number(pngHeight);
+  const m = Number.isFinite(Number(margin)) && Number(margin) >= 0 ? Number(margin) : 0;
+  const p = Number.isFinite(Number(exportPadding)) && Number(exportPadding) >= 0 ? Number(exportPadding) : 0;
+  if (![bx1, by1, bx2, by2, pw, ph].every(Number.isFinite) || !(pw > 0) || !(ph > 0)) return null;
+  const sw = bx2 - bx1 + 2 * p;
+  const sh = by2 - by1 + 2 * p;
+  if (!(sw > 0) || !(sh > 0)) return null;
+  const px = pw / sw;
+  const py = ph / sh;
+  const sx1 = bx1 - p;
+  const sy1 = by1 - p;
+  const tx1 = r.x - m;
+  const ty1 = r.y - m;
+  const tw = r.width + 2 * m;
+  const th = r.height + 2 * m;
+  return {
+    outWidth: Math.max(1, Math.round(tw * px)),
+    outHeight: Math.max(1, Math.round(th * py)),
+    dx: Math.round((sx1 - tx1) * px),
+    dy: Math.round((sy1 - ty1) * py),
+    dw: pw,
+    dh: ph,
+  };
+}
+
+// ---- Auto-export light/dark pair naming -----------------------------------------------------------------------------
+
+export function exportPairNames(base = "drawing", ext = "png") {
+  const cleanExt = String(ext ?? "png").replace(/^\.+/, "").toLowerCase() || "png";
+  const raw = String(base ?? "").trim() || "drawing";
+  const noExt = raw.replace(/\.(png|svg)$/i, "");
+  const stem = noExt.replace(/-(light|dark)$/i, "") || "drawing";
+  return {
+    lightAlt: `${stem}-light`,
+    darkAlt: `${stem}-dark`,
+    lightFile: `${stem}-light.${cleanExt}`,
+    darkFile: `${stem}-dark.${cleanExt}`,
   };
 }
 
@@ -242,4 +495,34 @@ export function readSceneFromImage(input) {
     } catch { return null; }
   }
   return svgReadScene(text);
+}
+
+// What "Keep export image" writes under its mark on close. pair: false keeps one `![drawing](…)`; true keeps
+// `![drawing-light](…)` and `![drawing-dark](…)`. Existing image blocks are reused (the first one when switching modes)
+// and any image left over is removed. The stored hash carries the mode, so switching modes rewrites the images.
+// { action: "skip" } or { action: "update", hash, hashUid, slots: [{ alt, file, dark, uid, oldUrl, order }], remove: [{ uid, url }] }.
+export function exportImagesPlan({ markChildren, hash, pair = false } = {}) {
+  const nested = Array.isArray(markChildren) ? markChildren : [];
+  const images = [];
+  for (const child of nested) {
+    const m = /^!\[([^\]]*)\]\(([^)]+)\)/.exec(String(child?.string ?? "").trim());
+    if (m && child?.uid) images.push({ uid: child.uid, alt: m[1], url: m[2] });
+  }
+  const hashChild = nested.find((child) => child?.uid && typeof child.string === "string" && child.string.startsWith("`")) || null;
+  const want = `${hash ?? ""}${pair ? ":pair" : ""}`;
+  const stored = hashChild ? hashChild.string.replace(/`/g, "").trim() : "";
+  const names = exportPairNames("drawing", "png");
+  const wanted = pair
+    ? [{ alt: names.lightAlt, file: names.lightFile, dark: false }, { alt: names.darkAlt, file: names.darkFile, dark: true }]
+    : [{ alt: "drawing", file: "drawing.png", dark: null }];
+  const used = new Set();
+  const slots = wanted.map((w, order) => {
+    let hit = images.find((img) => !used.has(img) && img.alt === w.alt);
+    if (!hit && order === 0) hit = images.find((img) => !used.has(img) && !wanted.some((x) => x.alt === img.alt));
+    if (hit) used.add(hit);
+    return { ...w, uid: hit?.uid ?? null, oldUrl: hit?.url ?? "", order };
+  });
+  const remove = images.filter((img) => !used.has(img)).map((img) => ({ uid: img.uid, url: img.url }));
+  if (stored && stored === want && slots.every((s) => s.uid) && !remove.length) return { action: "skip" };
+  return { action: "update", hash: want, hashUid: hashChild?.uid ?? null, slots, remove };
 }
