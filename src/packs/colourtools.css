@@ -1,0 +1,91 @@
+/* Fill tool overlay, Pick colour swatch and the Colours tab. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-fill-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  pointer-events: none;
+}
+.plexus-fill-svg { display: block; }
+.plexus-fill-tint {
+  fill: var(--plexus-accent, #1971c2);
+  fill-opacity: 0.3;
+  stroke: var(--plexus-accent, #1971c2);
+  stroke-width: 1.5;
+}
+.plexus-pick-overlay {
+  position: fixed;
+  z-index: 100002;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--plexus-fg, #1e1e1e);
+  border-radius: 50%;
+  background: var(--plexus-pick-colour, #ffffff);
+  box-shadow: 0 0 0 1px var(--plexus-bg, #ffffff);
+  pointer-events: none;
+}
+
+.plexus-sp-pane.plexus-cp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 8px;
+  font-size: 12px;
+}
+.plexus-cp-scope { font-weight: 600; }
+.plexus-cp-previews { display: flex; gap: 8px; }
+.plexus-cp-fig { flex: 1; margin: 0; min-width: 0; }
+.plexus-cp-view {
+  overflow: hidden;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  line-height: 0;
+}
+.plexus-cp-view svg { display: block; width: 100%; height: auto; }
+.plexus-cp-cap { padding-top: 4px; opacity: 0.7; text-align: center; }
+.plexus-cp-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.plexus-cp-btn {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-cp-btn:hover { background: var(--plexus-muted); }
+.plexus-cp-btn[aria-pressed="true"] { border-color: var(--plexus-accent); color: var(--plexus-accent); }
+.plexus-cp-btn[hidden], .plexus-cp-palette[hidden], .plexus-cp-empty[hidden] { display: none; }
+.plexus-cp-palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.plexus-cp-chip, .plexus-cp-swatch {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--plexus-border);
+  border-radius: 4px;
+  background: var(--plexus-cp-colour, transparent);
+  cursor: pointer;
+}
+.plexus-cp-list { display: flex; flex-direction: column; gap: 4px; }
+.plexus-cp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.plexus-cp-row.is-armed { background: var(--plexus-muted); box-shadow: inset 0 0 0 1px var(--plexus-accent); }
+.plexus-cp-hex { flex: 1; min-width: 0; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-cp-count { min-width: 24px; text-align: right; opacity: 0.7; }
+.plexus-cp-picker { width: 28px; height: 24px; padding: 0; border: 1px solid var(--plexus-border); border-radius: 4px; background: transparent; cursor: pointer; }
+.plexus-cp-empty { opacity: 0.7; }
+.plexus-cp-btn:focus-visible, .plexus-cp-chip:focus-visible, .plexus-cp-swatch:focus-visible, .plexus-cp-picker:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-cp-btn, .plexus-cp-row { transition: background-color 0.12s; }
+}

@@ -204,3 +204,45 @@ export const removeSaved = (list, id) => (Array.isArray(list) ? list : []).filte
 
 export const allSchemes = (saved) => [...BUILTIN_SCHEMES, ...(Array.isArray(saved) ? saved : [])];
 export const findScheme = (saved, id) => allSchemes(saved).find((s) => s.id === id) ?? null;
+
+// The slots "Next accent" cycles through: every slot after the first (the base ink), or all of them in a short scheme.
+export function accentSlots(scheme, dark = false) {
+  const slots = schemeSlots(scheme, dark).map(norm).filter(Boolean);
+  return slots.length > 2 ? slots.slice(1) : slots;
+}
+
+// Patches (element id -> patch) that move each stroke and background colour that is an accent of the scheme on to the
+// next accent, wrapping round. Colours outside the accents (the base ink, anything else) stay. Both the light and the
+// dark list of the scheme are recognised; the colour moves within the list it came from. Text keeps its contrast.
+export function nextAccentPatches(elements, scheme, { canvas = "#ffffff", all = elements } = {}) {
+  const lists = [accentSlots(scheme, false), accentSlots(scheme, true)].filter((l) => l.length);
+  const patches = new Map();
+  if (!lists.length) return patches;
+  const step = (color) => {
+    const c = norm(color);
+    if (!c) return null;
+    for (const list of lists) {
+      const i = list.indexOf(c);
+      if (i >= 0) return list[(i + 1) % list.length];
+    }
+    return null;
+  };
+  const byId = new Map();
+  for (const el of Array.isArray(all) ? all : []) if (el) byId.set(el.id, el);
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.locked || el.type === "image") continue;
+    const patch = {};
+    const s = step(el.strokeColor);
+    if (s) patch.strokeColor = restoreAlpha(s, el.strokeColor);
+    const b = step(el.backgroundColor);
+    if (b) patch.backgroundColor = restoreAlpha(b, el.backgroundColor);
+    if (el.type === "text" && patch.strokeColor) {
+      const container = el.containerId ? byId.get(el.containerId) : null;
+      const behind = container && !container.isDeleted && parseColor(container.backgroundColor) ? container.backgroundColor : canvas;
+      patch.strokeColor = ensureContrast(patch.strokeColor, behind);
+    }
+    const clean = cleanPatch(el, patch);
+    if (clean) patches.set(el.id, clean);
+  }
+  return patches;
+}
