@@ -113,3 +113,53 @@
 :root.bp3-dark .plexus-print-page {
   border-color: #495057;
 }
+
+/* Page builder strip: docked along the bottom of the window while pages are being built. */
+.plexus-portal.plexus-pstrip {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 10px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.2);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.plexus-pstrip-group { display: flex; align-items: center; gap: 6px; }
+.plexus-pstrip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-pstrip-btn:hover:not(:disabled) { background: var(--plexus-hover, rgba(0, 0, 0, 0.06)); }
+.plexus-pstrip-btn:disabled { opacity: 0.45; cursor: default; }
+.plexus-pstrip-print { background: var(--plexus-accent, #1971c2); border-color: var(--plexus-accent, #1971c2); color: #fff; }
+.plexus-pstrip-print:hover:not(:disabled) { background: var(--plexus-accent, #1971c2); filter: brightness(1.08); }
+.plexus-pstrip-icon { display: inline-flex; }
+.plexus-pstrip select,
+.plexus-pstrip-empty { font: inherit; color: inherit; }
+.plexus-pstrip select { padding: 2px 4px; border: 1px solid var(--plexus-border, #ced4da); border-radius: 6px; background: transparent; }
+.plexus-pstrip-empty { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.plexus-pstrip-count { min-width: 90px; font-weight: 600; text-align: center; }
+.plexus-pstrip .plexus-pstrip-btn:focus-visible,
+.plexus-pstrip select:focus-visible,
+.plexus-pstrip-empty-box:focus-visible { outline: 2px solid var(--plexus-accent, #1971c2); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-pstrip-btn { transition: background 0.12s; }
+}

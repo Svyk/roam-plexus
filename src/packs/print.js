@@ -7,11 +7,16 @@ import { liveFrames, unitIds } from "../model/frame-tools.js";
 import { orderFrames, presentFrames } from "../model/slides.js";
 import { isMarker, markerPrintItems, withoutMarkerIds } from "../model/marker-tools.js";
 import {
-  buildSheetsHtml, defaultChoice, describePlan, layoutFrames, maxMmByItem, nextPageNumber, notesLines, notesRegionFor, planPrint,
+  buildSheetsHtml, defaultChoice, describePlan, layoutFrames, maxMmByItem, nextPageNumber, notesLines, notesRegionFor, PAPER_LABELS, planPrint,
   previewPages, printFields, readPrintChoice, renderScale, SLIDE_MM,
 } from "../model/print-tools.js";
+import { bump, replaceById } from "../model/elements.js";
+import {
+  firstPageBox, makePage, nextSlot, orderPages, pageCountText, pageData, pageFrames, PAGE_PAPERS, rotatePage, summarize,
+} from "../model/print-pages.js";
 import { printPages } from "../view/print.js";
 import { openPrintDialog } from "../view/print-dialog.js";
+import { openPrintStrip } from "../view/print-strip.js";
 
 export const id = "print";
 export const group = "Print";
@@ -21,6 +26,9 @@ const PAD = 10;
 const last = new Map();
 let dialog = null;
 let job = null;
+let strip = null;
+const MAX_PAGES = 400;
+const REFRESH_MS = 150;
 
 export function commands(env) {
   const settingsChoice = () => {
@@ -115,7 +123,8 @@ export function commands(env) {
   const resolveTheme = (choice, ed) => (choice.theme === "shown" ? (ed.app?.state?.theme === "dark" ? "dark" : "light") : choice.theme);
 
   // Renders what the plan needs, builds the sheet and hands it to the browser. Returns { pages, summary }.
-  async function run(ed, ctx, choice) {
+  // labels: Map(item index -> text) printed at the foot of a page (page numbers, frame names).
+  async function run(ed, ctx, choice, labels = new Map()) {
     const items = ctx.items(choice.what, choice.skipped);
     const plan = planPrint(items, choice);
     if (!plan.ok) { env.toast(plan.error); return null; }
@@ -168,7 +177,7 @@ export function commands(env) {
       if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
       const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names });
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels });
       active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
       await active.done;
       return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
@@ -249,7 +258,7 @@ export function commands(env) {
     return run(ed, ctx, choice);
   };
 
-  const layout = async () => {
+  const layoutGrid = async () => {
     const ed = env.need();
     if (!ed) return;
     const picked = env.selected(ed.app, { groups: true, boundText: false }).filter((el) => !el.isDeleted);
@@ -283,9 +292,123 @@ export function commands(env) {
     const made = plan.frames.map((f, i) => ({
       ...baseElement(String(env.newId()), "frame", f.x, f.y, f.width, f.height),
       name: `${prefix} ${start + i}`,
+      customData: pageData(undefined),
     }));
     env.insert(ed, "Printable layout", made, { select: true });
     if (made.length > 1) env.toast(`Added ${plan.cols} × ${plan.rows} pages`);
+  };
+
+  // ---- the page builder strip ----
+
+  const stripState = (ed, view) => {
+    const all = env.all(ed.app);
+    const sum = summarize(all, { printEmpty: view.printEmpty });
+    const picked = new Set(env.selectedIds(ed.app) ?? []);
+    return {
+      count: pageCountText(sum),
+      hasPages: sum.pages.length > 0,
+      selected: sum.pages.filter((p) => picked.has(p.id)).length,
+      numbering: view.numbering,
+      printEmpty: view.printEmpty,
+      paper: view.paper,
+      busy: view.busy,
+    };
+  };
+
+  const selectedPages = (ed) => {
+    const picked = new Set(env.selectedIds(ed.app) ?? []);
+    return pageFrames(env.all(ed.app)).filter((p) => picked.has(p.id));
+  };
+
+  const addPage = (ed, view, dir) => {
+    const all = env.all(ed.app);
+    const pages = pageFrames(all);
+    if (pages.length >= MAX_PAGES) return env.toast(`A drawing holds up to ${MAX_PAGES} pages`);
+    const picked = selectedPages(ed);
+    const ref = picked.at(-1) ?? pages.at(-1);
+    const box = ref ? nextSlot(ref, dir, pages) : firstPageBox(all, { paper: view.paper, orientation: "portrait" });
+    if (!box) return env.toast("No free spot for another page");
+    env.insert(ed, "Add page", [makePage(all, box, env.newId)], { select: true });
+  };
+
+  const rotatePages = (ed) => {
+    const picked = selectedPages(ed);
+    if (!picked.length) return env.toast("Select a page first");
+    const changed = new Map(picked.flatMap((p) => { const r = rotatePage(p); return r ? [[p.id, r]] : []; }));
+    env.apply(ed, picked.length === 1 ? "Rotate page" : "Rotate pages", (cur) => replaceById(cur, changed));
+  };
+
+  // The frames go; what was on them stays in the drawing, loose.
+  const removePages = (ed) => {
+    const picked = selectedPages(ed);
+    if (!picked.length) return env.toast("Select a page first");
+    const gone = new Set(picked.map((p) => p.id));
+    env.apply(ed, picked.length === 1 ? "Remove page" : "Remove pages", (cur) => replaceById(cur, new Map(cur.flatMap((el) => {
+      if (gone.has(el.id)) return [[el.id, bump(el, { isDeleted: true })]];
+      return !el.isDeleted && gone.has(el.frameId) ? [[el.id, bump(el, { frameId: null })]] : [];
+    }))));
+  };
+
+  const printPagesNow = async (ed, view) => {
+    const all = env.all(ed.app);
+    const sum = summarize(all, { printEmpty: view.printEmpty });
+    if (!sum.pages.length) return env.toast("No pages yet");
+    if (!sum.printable.length) return env.toast("Every page is empty. Turn on Print empty pages to print them");
+    const order = orderPages(sum.printable, view.numbering);
+    const items = order.pages.map((p, i) => ({
+      key: p.id, name: String(p.name ?? "").trim() || `Page ${i + 1}`, w: p.width, h: p.height,
+      ids: withoutMarkerIds(all, sum.contents.get(p.id) ?? [p.id]), pad: 0, frameId: p.id,
+    }));
+    const labels = new Map(order.pages.flatMap((p, i) => (order.labels.has(p.id) ? [[i, order.labels.get(p.id)]] : [])));
+    const choice = defaultChoice({ what: "frames", paper: "frame", margin: 0, fit: "fit", orientation: "auto", background: "white", theme: "light" });
+    return run(ed, { items: () => items }, choice, labels);
+  };
+
+  const layout = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    if (env.scripted?.()) return env.toast("The page builder opens from the command list, not in a scripted run");
+    strip?.close();
+    const paper = settingsChoice().paper;
+    const view = { numbering: "none", printEmpty: false, paper: PAGE_PAPERS.includes(paper) ? paper : "a4", busy: false };
+    const win = env.win;
+    let timer = null;
+    let off = null;
+    const sync = () => { timer = null; if (handle?.isOpen()) handle.refresh(stripState(ed, view)); };
+    const later = () => {
+      if (timer != null) return;
+      timer = typeof win?.setTimeout === "function" ? win.setTimeout(sync, REFRESH_MS) : (sync(), null);
+    };
+    const handle = openPrintStrip({
+      doc: env.doc,
+      papers: PAGE_PAPERS.map((value) => ({ value, label: PAPER_LABELS[value] ?? value })),
+      state: stripState(ed, view),
+      onAdd: (dir) => addPage(ed, view, dir),
+      onRotate: () => rotatePages(ed),
+      onRemove: () => removePages(ed),
+      onCover: () => layoutGrid(),
+      onPaper: (value) => { view.paper = PAGE_PAPERS.includes(value) ? value : view.paper; },
+      onNumbering: (value) => { view.numbering = value; },
+      onEmpty: (value) => { view.printEmpty = !!value; sync(); },
+      onPrint: async () => {
+        if (view.busy) return;
+        view.busy = true;
+        sync();
+        try { await printPagesNow(ed, view); } finally { view.busy = false; if (handle?.isOpen()) sync(); }
+      },
+      onClose: () => {
+        if (timer != null) { try { win.clearTimeout(timer); } catch { /* gone */ } timer = null; }
+        try { off?.(); } catch { /* already gone */ }
+        off = null;
+        if (strip === handle) strip = null;
+      },
+      focusCanvas: () => { try { ed.el?.focus?.(); } catch { /* no focus */ } },
+    });
+    if (!handle) return env.toast("Could not open the page builder", { kind: "error" });
+    strip = handle;
+    const stop = ed.app?.onChangeEmitter?.on?.(later);
+    off = typeof stop === "function" ? stop : null;
+    handle.focus();
   };
 
   return [
@@ -308,10 +431,19 @@ export function commands(env) {
     {
       id: "layout",
       label: "Printable layout…",
-      keywords: ["pages", "frames", "paper", "tile", "grid", "a4", "wizard"],
+      keywords: ["pages", "frames", "paper", "wizard", "builder", "number", "rotate", "a4", "pdf"],
+      when: "any",
+      hint: "Builds pages beside each other and prints them as one PDF",
+      interactive: true,
+      run: layout,
+    },
+    {
+      id: "layout-grid",
+      label: "Cover with pages…",
+      keywords: ["pages", "frames", "paper", "tile", "grid", "a4", "cover"],
       when: "any",
       hint: "Adds page-sized frames over your content",
-      run: layout,
+      run: layoutGrid,
     },
   ];
 }
@@ -322,11 +454,13 @@ export function forgetAnswers() {
 }
 
 export function setup(env) {
-  const off = env.onEditorClose?.(() => { dialog?.close(); });
+  const off = env.onEditorClose?.(() => { dialog?.close(); strip?.close(); });
   return () => {
     try { off?.(); } catch { /* already gone */ }
     dialog?.close();
     dialog = null;
+    strip?.close();
+    strip = null;
     job?.dispose();
     job = null;
   };
