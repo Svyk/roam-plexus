@@ -78,7 +78,7 @@ test("exports id, group, setup; every row has a plain label, a when and a short 
   assert.equal(slides.group, "Present");
   assert.equal(typeof slides.setup, "function");
   const rows = setup().rows();
-  assert.deepEqual(rows.map((r) => r.id), ["sorter", "path-order", "show-path", "timer", "present", "present-options", "step-order"]);
+  assert.deepEqual(rows.map((r) => r.id), ["panel", "sorter", "path-order", "show-path", "timer", "present", "present-options", "step-order"]);
   const labels = rows.map((r) => r.label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
   for (const r of rows) {

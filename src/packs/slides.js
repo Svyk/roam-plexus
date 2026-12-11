@@ -8,16 +8,23 @@ import { classifyLink } from "../model/link-tools.js";
 import { frameMembers, orderFrames, presentFrames } from "../model/slides.js";
 import { isMarker } from "../model/marker-tools.js";
 import {
-  MAX_SECONDS, MIN_SECONDS, STEP_DURATIONS, STEP_EFFECTS, TRANSITIONS, clearStepPatches, moveSlide, normaliseOptions, normaliseTimer,
-  pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
+  EXIT_EFFECTS, MAX_SECONDS, MIN_SECONDS, STEP_DURATIONS, STEP_EFFECTS, TRANSITIONS, clearStepPatches, exitPatches, moveSlide, normaliseOptions,
+  normaliseTimer, pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
 } from "../model/slide-steps.js";
 import { setPresentHook } from "../view/present.js";
 import { openSlideSorter } from "../view/slide-sorter.js";
+import { deckFrames } from "../model/slide-decks.js";
+import { createSlidesTab } from "../view/slides-panel.js";
+import { createPanelDeps } from "../view/slides-panel-glue.js";
+import { closeAllSidePanels, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
 export const id = "slides";
 export const group = "Present";
 
 const last = new Map();
+const controllers = new WeakMap();
+// The Slides tab of the running pack, so the presenter hook can tell it which slide is on screen.
+let panelTab = null;
 // Where each drawing's presentation stopped, for this session only: drawing uid to { frameId, build }.
 const left = new Map();
 const PENDING_MS = 5000;
@@ -29,8 +36,80 @@ const EFFECT_LABELS = {
   appear: "Appear", fade: "Fade", "slide-left": "Slide in from the left", "slide-right": "Slide in from the right",
   "slide-up": "Slide in from above", "slide-down": "Slide in from below", zoom: "Zoom in",
 };
+const EXIT_LABELS = {
+  disappear: "Disappear", "fade-out": "Fade out", "slide-out-left": "Slide out to the left", "slide-out-right": "Slide out to the right",
+  "slide-out-up": "Slide out upward", "slide-out-down": "Slide out downward",
+};
 const DURATION_LABELS = { fast: "Fast", normal: "Normal", slow: "Slow" };
 const TRANSITION_LABELS = { none: "None", fade: "Fade", slide: "Slide" };
+
+// The Slides tab and what opens it. One per env; the commands and setup share it.
+function controller(env) {
+  const known = controllers.get(env);
+  if (known) return known;
+  const presentVia = async (via) => {
+    const plexus = env.plexus?.();
+    if (!plexus?.run) { env.toast("Presenting is not available"); return false; }
+    try { return (await plexus.run(via))?.ok !== false; } catch (error) { console.warn("[plexus] present failed", error); return false; }
+  };
+  // from: a frame id to start at, or null for the start of the deck. deck: a deck name, or "" for every slide.
+  const presentDeck = async ({ deck, from }) => {
+    const ed = env.need();
+    if (!ed) return;
+    if (env.scripted?.()) return env.toast("Presenting needs a person");
+    const scene = env.all(ed.app);
+    if (!orderFrames(scene).length) return env.toast("No frames in this drawing");
+    const named = deck ? (deps.decks().find((d) => d.name === deck) ?? null) : null;
+    const shown = new Set(presentFrames(scene).map((f) => f.id));
+    const frames = deckFrames(scene, named).frames.filter((f) => shown.has(f.id));
+    if (!frames.length) return env.toast(named ? "This deck has no slides to show" : "Every slide is skipped");
+    const start = from && frames.some((f) => f.id === from) ? from : null;
+    pending = { deckPick: named ? { name: named.name, ids: frames.map((f) => f.id) } : null, from: start, at: Date.now() };
+    try { await presentVia("present"); } finally { pending = null; }
+  };
+  const deps = createPanelDeps(env, { present: presentDeck });
+  const tab = createSlidesTab(deps);
+  let unregister = null;
+
+  const dockOffset = () => {
+    try {
+      const w = env.doc.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
+      return Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
+    } catch { return 0; }
+  };
+  const ensureTab = () => { if (!unregister) unregister = registerPanelTab(tab); panelTab = tab; };
+  const open = () => {
+    if (env.scripted?.()) { env.toast("The panel opens from the command list, not in a scripted run"); return null; }
+    ensureTab();
+    const existing = sidePanelHandle();
+    if (existing?.isOpen() && existing.doc === env.doc && existing.activeTab() === "slides") {
+      existing.collapse(false);
+      return existing;
+    }
+    const ed = env.editor();
+    const handle = openSidePanel({
+      doc: env.doc, tab: "slides", host: ed?.outer ?? null, rightOffset: dockOffset(),
+      focusCanvas: () => { const el = env.editor()?.el; if (!el?.focus) return false; el.focus(); return true; },
+    });
+    if (!handle) env.toast("Could not open the panel", { kind: "error" });
+    return handle;
+  };
+  const onEditor = (ed) => {
+    const handle = sidePanelHandle();
+    if (!handle?.isOpen() || handle.doc !== env.doc) return;
+    handle.setHost(ed?.outer ?? null, dockOffset());
+    handle.refresh();
+  };
+  const dispose = () => {
+    try { unregister?.(); } catch { /* already gone */ }
+    unregister = null;
+    if (panelTab === tab) panelTab = null;
+    controllers.delete(env);
+  };
+  const made = { tab, open, ensureTab, onEditor, dispose };
+  controllers.set(env, made);
+  return made;
+}
 
 export function commands(env) {
   const present = async (via) => {
@@ -212,29 +291,36 @@ export function commands(env) {
     if (!ed) return;
     const picked = env.selected(ed.app, { boundText: false }).filter((el) => el.frameId && el.type !== "frame" && el.type !== "magicframe");
     if (!picked.length) return env.toast("Select shapes inside a frame");
-    const prev = last.get("steps") ?? { mode: "sequence", start: "", effect: "fade", duration: "normal" };
+    const prev = last.get("steps") ?? { type: "enter", mode: "sequence", start: "", effect: "fade", exitEffect: "fade-out", duration: "normal" };
     const values = await env.form({
       title: "Step order",
       submitLabel: "Apply",
       fields: [
+        { key: "type", label: "Step", type: "select", value: prev.type ?? "enter", options: [
+          { value: "enter", label: "Comes in" },
+          { value: "exit", label: "Goes away" },
+        ] },
         { key: "mode", label: "Reveal", type: "select", value: prev.mode, options: [
           { value: "sequence", label: "One at a time, top to bottom" },
           { value: "together", label: "All at the same step" },
-          { value: "clear", label: "Remove steps" },
+          { value: "clear", label: "Remove steps (both kinds)" },
         ] },
         { key: "start", label: "First step", type: "text", value: prev.start, placeholder: "Next free step" },
-        { key: "effect", label: "Effect", type: "select", value: prev.effect, options: STEP_EFFECTS.map((v) => ({ value: v, label: EFFECT_LABELS[v] })) },
+        { key: "effect", label: "Effect when it comes in", type: "select", value: prev.effect, options: STEP_EFFECTS.map((v) => ({ value: v, label: EFFECT_LABELS[v] })) },
+        { key: "exitEffect", label: "Effect when it goes away", type: "select", value: prev.exitEffect ?? "fade-out", options: EXIT_EFFECTS.map((v) => ({ value: v, label: EXIT_LABELS[v] })) },
         { key: "duration", label: "Speed", type: "select", value: prev.duration, options: Object.keys(STEP_DURATIONS).map((v) => ({ value: v, label: `${DURATION_LABELS[v]} (${STEP_DURATIONS[v]} ms)` })) },
       ],
     });
     if (!values) return;
+    const exit = values.type === "exit";
     const mode = ["sequence", "together", "clear"].includes(values.mode) ? values.mode : "sequence";
     const raw = String(values.start ?? "").trim();
     const start = raw === "" ? null : Number(raw);
     if (start !== null && (!Number.isInteger(start) || start < 1 || start > 999)) return env.toast("First step must be a whole number from 1 to 999");
     const effect = STEP_EFFECTS.includes(values.effect) ? values.effect : "fade";
+    const exitEffect = EXIT_EFFECTS.includes(values.exitEffect) ? values.exitEffect : "fade-out";
     const duration = STEP_DURATIONS[values.duration] ? values.duration : "normal";
-    last.set("steps", { mode, start: raw, effect, duration });
+    last.set("steps", { type: exit ? "exit" : "enter", mode, start: raw, effect, exitEffect, duration });
     const ids = picked.map((el) => el.id);
     if (mode === "clear") {
       const patches = clearStepPatches(env.all(ed.app), ids);
@@ -242,14 +328,19 @@ export function commands(env) {
       write(ed, "Remove steps", (current) => clearStepPatches(current, ids), { select: ids });
       return env.toast(`Removed steps from ${patches.size} shape${patches.size === 1 ? "" : "s"}`);
     }
-    const opts = { start, together: mode === "together", effect, duration };
-    const found = stepPatches(env.all(ed.app), ids, opts);
+    const make = exit ? exitPatches : stepPatches;
+    const opts = { start, together: mode === "together", effect: exit ? exitEffect : effect, duration };
+    const found = make(env.all(ed.app), ids, opts);
     if (!found.patches.size) return env.toast("Those shapes already have those steps");
-    write(ed, "Step order", (current) => stepPatches(current, ids, opts).patches, { select: ids });
-    env.toast(`Steps set on ${found.patches.size} shape${found.patches.size === 1 ? "" : "s"}`);
+    write(ed, "Step order", (current) => make(current, ids, opts).patches, { select: ids });
+    env.toast(`${exit ? "Exit steps" : "Steps"} set on ${found.patches.size} shape${found.patches.size === 1 ? "" : "s"}`);
   };
 
   return [
+    {
+      id: "panel", label: "Slides", keywords: ["slides", "decks", "thumbnails", "notes", "order", "presentation", "side", "sidebar", "panel"],
+      when: "any", hint: "Opens the slide list and your decks", interactive: true, run: () => { controller(env).open(); },
+    },
     {
       id: "sorter", label: "Slide sorter…", keywords: ["slides", "order", "skip", "reorder", "presentation", "frames"],
       when: "any", hint: "Reorder, skip and rename slides", interactive: true, run: openSorter,
@@ -329,12 +420,32 @@ export function setup(env) {
       const extras = slideExtras(scene, mine);
       out.slides = list.map((sl, i) => ({ ...sl, ...(extras[i] ?? {}) }));
     }
-    if (uid) {
-      const userClose = args.onClose;
-      out.onClose = (info) => {
-        if (info?.frameId) left.set(uid, { frameId: info.frameId, build: info.build ?? 0 });
-        userClose?.(info);
-      };
+    const userClose = args.onClose;
+    out.onClose = (info) => {
+      if (uid && info?.frameId) left.set(uid, { frameId: info.frameId, build: info.build ?? 0 });
+      try { panelTab?.setPresenting(null); } catch (error) { console.warn("[plexus] slides panel update failed", error); }
+      userClose?.(info);
+    };
+    const userSlide = args.onSlide;
+    out.onSlide = (info) => {
+      try { panelTab?.setPresenting(info?.frameId ?? null); } catch (error) { console.warn("[plexus] slides panel update failed", error); }
+      userSlide?.(info);
+    };
+    // A deck chosen in the Slides tab: only its slides, in its order. A frame id starts there instead of at the first slide.
+    if (scene && fresh?.deckPick) {
+      const pos = new Map(fresh.deckPick.ids.map((id, i) => [id, i]));
+      const slidesIn = Array.isArray(out.slides) ? out.slides : list;
+      const kept = slidesIn.map((sl, i) => ({ sl, i })).filter(({ sl }) => sl?.drawingUid !== uid || pos.has(sl?.frameId));
+      if (kept.some(({ sl }) => sl?.drawingUid === uid)) {
+        kept.sort((a, b) => (a.sl?.drawingUid === uid && b.sl?.drawingUid === uid ? (pos.get(a.sl.frameId) - pos.get(b.sl.frameId)) || a.i - b.i : a.i - b.i));
+        out.slides = kept.map((k) => k.sl);
+        out.index = 0;
+      }
+    }
+    if (scene && fresh?.from) {
+      const slidesIn = Array.isArray(out.slides) ? out.slides : list;
+      const at = slidesIn.findIndex((sl) => sl?.frameId === fresh.from && sl?.drawingUid === uid);
+      if (at >= 0) out.index = at;
     }
     const choice = fresh?.launch;
     if (choice) {
@@ -364,7 +475,16 @@ export function setup(env) {
     }
     return out;
   });
+  const c = controller(env);
+  c.ensureTab();
+  const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClosing = env.onEditorClosing?.(() => { sorterFlush?.(); });
-  const offClose = env.onEditorClose?.(() => { sorter?.close(); });
-  return () => { off(); offClosing?.(); offClose?.(); sorter?.close(); sorter = null; sorterFlush = null; pending = null; left.clear(); last.clear(); };
+  const offClose = env.onEditorClose?.(() => { sorter?.close(); closeAllSidePanels(env.doc); });
+  return () => {
+    off(); offClosing?.(); offClose?.();
+    try { offOpen?.(); } catch { /* already gone */ }
+    sorter?.close(); sorter = null; sorterFlush = null; pending = null; left.clear(); last.clear();
+    closeAllSidePanels(env.doc);
+    c.dispose();
+  };
 }

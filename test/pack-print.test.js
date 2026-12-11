@@ -59,7 +59,7 @@ test("exports id, group and setup; labels are plain, unique, with a when and a s
   assert.equal(print.group, "Print");
   assert.equal(typeof print.setup, "function");
   const rows = setup().rows();
-  assert.deepEqual(rows.map((r) => r.id), ["print", "handouts", "layout"]);
+  assert.deepEqual(rows.map((r) => r.id), ["print", "handouts", "layout", "layout-grid"]);
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   for (const r of rows) {
     assert.ok(r.label && typeof r.run === "function");
@@ -70,7 +70,7 @@ test("exports id, group and setup; labels are plain, unique, with a when and a s
 });
 
 test("no editor: nothing happens", async () => {
-  for (const id of ["print", "handouts", "layout"]) {
+  for (const id of ["print", "handouts", "layout", "layout-grid"]) {
     const t = setup({ editor: false });
     await t.cmd(id).run({});
     assert.equal(t.state.png.length + t.state.inserts.length + t.state.printed.length, 0);
@@ -231,10 +231,10 @@ test("notes come from the frame's region block and print beside the slide", asyn
   assert.equal(t.state.printed.length, 1);
 });
 
-test("printable layout: adds page-sized frames over the selection in one write and selects them", async () => {
+test("cover with pages: adds page-sized frames over the selection in one write and selects them", async () => {
   const content = [rect("a", 0, 0), rect("b", 3000, 500)];
   const t = setup({ elements: content, selection: ["a", "b"], answers: [{ paper: "a4", orientation: "landscape", overlap: 0 }] });
-  await t.cmd("layout").run({});
+  await t.cmd("layout-grid").run({});
   assert.equal(t.state.inserts.length, 1);
   const { els, opts, label } = t.state.inserts[0];
   assert.equal(label, "Printable layout");
@@ -248,27 +248,27 @@ test("printable layout: adds page-sized frames over the selection in one write a
   assert.equal(content[0].x, 0);
 });
 
-test("printable layout continues the page numbers and leaves existing frames alone", async () => {
+test("cover with pages continues the page numbers and leaves existing frames alone", async () => {
   const els = [frame("old", 0, 0, 100, 100, { name: "Page 4" }), rect("r", 0, 0)];
   const t = setup({ elements: els, answers: [{}] });
-  await t.cmd("layout").run({});
+  await t.cmd("layout-grid").run({});
   assert.equal(t.state.inserts[0].els[0].name, "Page 5");
   assert.equal(t.state.elements.find((e) => e.id === "old").x, 0);
 });
 
-test("printable layout: nothing to cover, cancelled form, bad overlap, too many pages", async () => {
+test("cover with pages: nothing to cover, cancelled form, bad overlap, too many pages", async () => {
   const empty = setup({ elements: [], answers: [{}] });
-  await empty.cmd("layout").run({});
+  await empty.cmd("layout-grid").run({});
   assert.deepEqual(empty.state.toasts, ["Nothing to cover"]);
   const cancel = setup({ elements: [rect("r", 0, 0)], answers: [] });
-  await cancel.cmd("layout").run({});
+  await cancel.cmd("layout-grid").run({});
   assert.equal(cancel.state.inserts.length, 0);
   const bad = setup({ elements: [rect("r", 0, 0)], answers: [{ overlap: 999 }] });
-  await bad.cmd("layout").run({});
+  await bad.cmd("layout-grid").run({});
   assert.equal(bad.state.inserts.length, 0);
   assert.match(bad.state.toasts[0], /Overlap/);
   const huge = setup({ elements: [rect("r", 0, 0), rect("s", 1e7, 1e7)], answers: [{}] });
-  await huge.cmd("layout").run({});
+  await huge.cmd("layout-grid").run({});
   assert.equal(huge.state.inserts.length, 0);
   assert.match(huge.state.toasts[0], /pages/);
 });
@@ -291,4 +291,126 @@ test("500 frames: the page count for the dialog is planned quickly", async () =>
   const out = await t.cmd("handouts").run({});
   assert.equal(out.total, 84);
   assert.ok(performance.now() - start < budget(500));
+});
+
+// ---- the page builder strip ----
+
+import { isPageFrame, pageData } from "../src/model/print-pages.js";
+
+const pageEl = (id, x, y, w = 100, h = 140, name = id) => ({ ...baseElement(id, "frame", x, y, w, h), name, customData: pageData(undefined) });
+const click = (t, cls) => {
+  const node = t.env.doc.body.querySelector(`button.${cls}`);
+  for (const fn of node.listeners.click ?? []) fn({ stopPropagation() {} });
+  return node;
+};
+
+async function openStrip(opts) {
+  const t = setup(opts);
+  await t.cmd("layout").run({});
+  return t;
+}
+
+test("layout opens the strip and refuses a scripted run", async () => {
+  const t = await openStrip({ elements: [rect("r", 0, 0)] });
+  assert.ok(t.env.doc.body.querySelector("div.plexus-pstrip"));
+  assert.equal(t.env.doc.body.querySelector("div.plexus-pstrip-count").textContent, "No pages yet");
+  t.env.doc.body.querySelector("div.plexus-pstrip").remove();
+  const s = setup({ scripted: true });
+  await s.cmd("layout").run({});
+  assert.match(s.state.toasts.at(-1), /command list/);
+  assert.equal(s.env.doc.body.querySelector("div.plexus-pstrip"), null);
+});
+
+test("strip: add page right and below, each one insert, numbered on", async () => {
+  const t = await openStrip({ elements: [rect("r", 20, 30)] });
+  click(t, "plexus-pstrip-right");
+  assert.equal(t.state.inserts.length, 1);
+  const first = t.state.inserts[0];
+  assert.equal(first.label, "Add page");
+  assert.equal(first.els[0].name, "Page 1");
+  assert.equal(isPageFrame(first.els[0]), true);
+  assert.equal(first.els[0].x, 20);
+  t.state.selection = [first.els[0].id];
+  click(t, "plexus-pstrip-right");
+  const second = t.state.inserts[1].els[0];
+  assert.equal(second.name, "Page 2");
+  assert.equal(second.x, first.els[0].x + first.els[0].width);
+  assert.equal(second.y, first.els[0].y);
+  t.state.selection = [second.id];
+  click(t, "plexus-pstrip-below");
+  const third = t.state.inserts[2].els[0];
+  assert.equal(third.x, second.x);
+  assert.equal(third.y, second.y + second.height);
+});
+
+test("strip: rotate and remove act on selected pages in one write each", async () => {
+  const els = [pageEl("a", 0, 0), pageEl("b", 120, 0), rect("r", 10, 10, { frameId: "a" })];
+  const t = await openStrip({ elements: els });
+  click(t, "plexus-pstrip-rotate");
+  assert.match(t.state.toasts.at(-1), /Select a page/);
+  t.state.selection = ["a"];
+  click(t, "plexus-pstrip-rotate");
+  assert.deepEqual(t.state.writes, ["Rotate page"]);
+  const a = t.state.elements.find((e) => e.id === "a");
+  assert.deepEqual([a.width, a.height], [140, 100]);
+  click(t, "plexus-pstrip-remove");
+  assert.deepEqual(t.state.writes, ["Rotate page", "Remove page"]);
+  assert.equal(t.state.elements.find((e) => e.id === "a").isDeleted, true);
+  assert.equal(t.state.elements.find((e) => e.id === "r").frameId, null);
+  assert.equal(t.state.elements.find((e) => e.id === "b").isDeleted, false);
+});
+
+test("strip: print uses each page's own size, skips empty pages, numbers them", async () => {
+  const els = [
+    pageEl("a", 0, 0, 100, 140), pageEl("b", 120, 0, 200, 100), pageEl("c", 340, 0, 100, 140),
+    rect("r1", 10, 10, { frameId: "a" }), rect("r2", 130, 10, { frameId: "b" }),
+  ];
+  const t = await openStrip({ elements: els });
+  const sel = t.env.doc.body.querySelector("select.plexus-pstrip-numbering");
+  sel.value = "number";
+  for (const fn of sel.listeners.change ?? []) fn({});
+  assert.equal(t.env.doc.body.querySelector("div.plexus-pstrip-count").textContent, "2 of 3 pages");
+  click(t, "plexus-pstrip-print");
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(t.state.png.length, 2);
+  assert.deepEqual(t.state.png.map((p) => p.ids[0]).sort(), ["a", "b"]);
+  const html = t.written[0];
+  assert.match(html, /@page/);
+  assert.match(html, /class="pn">1</);
+  assert.match(html, /class="pn">2</);
+  assert.equal(t.state.printed.length, 1);
+});
+
+test("strip: print empty pages switch includes blank pages in the count and the print", async () => {
+  const els = [pageEl("a", 0, 0), pageEl("b", 120, 0), rect("r1", 10, 10, { frameId: "a" })];
+  const t = await openStrip({ elements: els });
+  const box = t.env.doc.body.querySelector("input.plexus-pstrip-empty-box");
+  box.checked = true;
+  for (const fn of box.listeners.change ?? []) fn({});
+  assert.equal(t.env.doc.body.querySelector("div.plexus-pstrip-count").textContent, "2 pages");
+  click(t, "plexus-pstrip-print");
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(t.state.png.length, 2);
+});
+
+test("strip: nothing to print says so; Done and setup cleanup remove the strip", async () => {
+  const t = await openStrip({ elements: [rect("r", 0, 0)] });
+  const printBtn = t.env.doc.body.querySelector("button.plexus-pstrip-print");
+  assert.equal(printBtn.disabled, true);
+  click(t, "plexus-pstrip-done");
+  assert.equal(t.env.doc.body.querySelector("div.plexus-pstrip"), null);
+  const u = setup({ elements: [rect("r", 0, 0)] });
+  const off = print.setup(u.env);
+  await u.cmd("layout").run({});
+  assert.ok(u.env.doc.body.querySelector("div.plexus-pstrip"));
+  off();
+  assert.equal(u.env.doc.body.querySelector("div.plexus-pstrip"), null);
+});
+
+test("strip: Cover content opens the old grid form, and its pages join the builder", async () => {
+  const t = await openStrip({ elements: [rect("r", 0, 0)], answers: [{}] });
+  click(t, "plexus-pstrip-cover");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(t.state.forms.length, 1);
+  assert.ok(t.state.inserts[0].els.every(isPageFrame));
 });

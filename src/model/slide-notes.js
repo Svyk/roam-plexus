@@ -31,3 +31,34 @@ export function notesNodes(pullBlock, uid, { depth = 4, cap = 200 } = {}) {
   };
   return walk(uid, 1);
 }
+
+// ----- the notes field in the slides panel -----
+
+const NOTE_LINES = 60;
+const NOTE_CHARS = 2000;
+
+// The top-level note blocks as text for a plain field: one line per block. Flat is false when any block has blocks under
+// it, which a plain field cannot edit without flattening them; the field then shows the text and stays read-only.
+// children: [{ uid, string, children? }].
+export function notesText(children) {
+  const list = Array.isArray(children) ? children : [];
+  const flat = list.every((c) => !(Array.isArray(c?.children) && c.children.length) && !c?.hasChildren);
+  return { text: list.map((c) => String(c?.string ?? "")).join("\n"), flat, count: list.length };
+}
+
+// The writes that make the top-level note blocks match the field text. Lines are trimmed, empty lines are dropped, and
+// block n becomes line n. A block that no line is left for is deleted (only when it has nothing under it). Returns
+// { steps } or { refused }: steps are { action: "update", uid, string } | { action: "create", string } | { action: "delete", uid }.
+export function planNotes(children, text) {
+  const list = Array.isArray(children) ? children : [];
+  if (!notesText(list).flat) return { refused: "Notes with blocks under them are edited in the block" };
+  const lines = String(text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, NOTE_LINES).map((l) => l.slice(0, NOTE_CHARS));
+  const steps = [];
+  lines.forEach((line, i) => {
+    const cur = list[i];
+    if (!cur) steps.push({ action: "create", string: line });
+    else if (String(cur.string ?? "") !== line) steps.push({ action: "update", uid: cur.uid, string: line });
+  });
+  for (let i = lines.length; i < list.length; i++) if (list[i]?.uid) steps.push({ action: "delete", uid: list[i].uid });
+  return { steps };
+}

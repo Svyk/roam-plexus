@@ -286,7 +286,7 @@ test("choice: defaults, bounds and bad numbers", () => {
   assert.match(readPrintChoice({ paper: "custom", customW: 10, customH: 100 }).error, /Paper width/);
   assert.equal(readPrintChoice({ paper: "custom", customW: "254", customH: "142.875" }).choice.customW, 254);
   assert.match(readPrintChoice({ range: "a" }).error, /not a page/);
-  const odd = readPrintChoice({ paper: "tabloid", fit: "zoom", theme: "x", align: "zz", orientation: "diag", what: "x", layout: "9" }).choice;
+  const odd = readPrintChoice({ paper: "foolscap", fit: "zoom", theme: "x", align: "zz", orientation: "diag", what: "x", layout: "9" }).choice;
   assert.equal(odd.paper, "letter");
   assert.equal(odd.fit, "fit");
   assert.equal(odd.theme, "light");
@@ -406,4 +406,47 @@ test("largest size per item across pages", () => {
   const m = maxMmByItem(plan.shown);
   assert.ok(m.get(0) > 0 && m.get(1) > 0);
   assert.equal(m.size, 2);
+});
+
+// ---- 0.41: each frame's own size, more papers, page labels ----
+
+import { PAPERS as PAPER_TABLE, PAPER_LABELS as PAPER_NAMES } from "../src/model/print-tools.js";
+
+test("the paper table has A0 to A6, Tabloid and HD screen, each labelled", () => {
+  for (const key of ["a0", "a1", "a2", "a3", "a4", "a5", "a6", "letter", "legal", "tabloid", "hd"]) {
+    assert.ok(PAPER_TABLE[key], key);
+    assert.ok(PAPER_NAMES[key], key);
+    assert.ok(PAPER_TABLE[key][0] < PAPER_TABLE[key][1], `${key} is portrait [short, long]`);
+  }
+  assert.deepEqual(PAPER_TABLE.tabloid, [279.4, 431.8]);
+});
+
+test("frame paper: every page takes its own frame's size and orientation, one page per frame", () => {
+  const items = [{ w: 480, h: 640 }, { w: 960, h: 540 }, { w: 300, h: 300 }];
+  const plan = planPrint(items, { what: "frames", paper: "frame", margin: 0, fit: "fit" });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.pages.length, 3);
+  assert.deepEqual(plan.pages.map((p) => p.orient), ["p", "l", "p"]);
+  assert.deepEqual([plan.pages[1].w, plan.pages[1].h], [254, 142.88]);
+  assert.deepEqual([plan.pages[0].w, plan.pages[0].h], [127, 169.33]);
+  const cell = plan.pages[1].cells[0];
+  assert.ok(Math.abs(cell.box.w - 254) < 0.01 && Math.abs(cell.box.h - 142.88) < 0.01);
+});
+
+test("frame paper: one named page rule per distinct size and a footer label on single-item pages", () => {
+  const items = [{ w: 480, h: 640 }, { w: 960, h: 540 }, { w: 480, h: 640 }];
+  const plan = planPrint(items, { what: "frames", paper: "frame", margin: 0 });
+  const html = buildSheetsHtml(plan.shown, new Map([[0, "u0"], [1, "u1"], [2, "u2"]]), { labels: new Map([[0, "1"], [1, "2 <b>"], [2, "3"]]) });
+  assert.equal((html.match(/@page/g) ?? []).length, 2);
+  assert.match(html, /class="pn">1</);
+  assert.match(html, /class="pn">2 &lt;b&gt;</);
+  const none = buildSheetsHtml(plan.shown, new Map([[0, "u0"], [1, "u1"], [2, "u2"]]));
+  assert.doesNotMatch(none, /class="pn"/);
+});
+
+test("frame paper survives the choice reader and still works with the older papers", () => {
+  const read = readPrintChoice({ what: "frames", paper: "frame" });
+  assert.equal(read.choice.paper, "frame");
+  assert.equal(readPrintChoice({ what: "frames", paper: "tabloid" }).choice.paper, "tabloid");
+  assert.equal(readPrintChoice({ what: "frames", paper: "nonsense" }).choice.paper, "letter");
 });

@@ -1,8 +1,17 @@
 // Print planning: page maths, tiling, handouts, page ranges, the dialog's field list and the sheet HTML.
 // Pure: no DOM, no Roam, nothing is measured. Sizes in the plan are millimetres; item sizes are scene pixels.
 export const MM_PER_PX = 25.4 / 96;
-export const PAPERS = Object.freeze({ a4: [210, 297], a3: [297, 420], letter: [215.9, 279.4], legal: [215.9, 355.6] });
-export const PAPER_LABELS = Object.freeze({ a4: "A4", a3: "A3", letter: "Letter", legal: "Legal", custom: "Custom size" });
+// Portrait [short, long] in mm. Tabloid is 11 x 17 in (Ledger is the same sheet turned); HD screen is 1920 x 1080 px at 96 dpi.
+export const PAPERS = Object.freeze({
+  a0: [841, 1189], a1: [594, 841], a2: [420, 594], a3: [297, 420], a4: [210, 297], a5: [148, 210], a6: [105, 148],
+  letter: [215.9, 279.4], legal: [215.9, 355.6], tabloid: [279.4, 431.8], hd: [285.75, 508],
+});
+// "frame" is no paper: every page takes the size and orientation of the frame it prints (see planPrint).
+export const PAPER_LABELS = Object.freeze({
+  a4: "A4", a3: "A3", a5: "A5", letter: "Letter", legal: "Legal", tabloid: "Tabloid / Ledger", a2: "A2", a1: "A1", a0: "A0", a6: "A6",
+  hd: "HD screen", frame: "Each frame's own size", custom: "Custom size",
+});
+const FRAME_PAPER = "frame";
 export const SLIDE_MM = Object.freeze([254, 142.875]);
 export const HANDOUT_LAYOUTS = Object.freeze(["1", "2", "3", "4", "6"]);
 export const ALIGNS = Object.freeze(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"]);
@@ -196,12 +205,21 @@ export function planPrint(items, choiceIn) {
   } else {
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      const orient = orientFor(c.orientation, item.w, item.h);
-      const d = sheet(orient);
+      // Each frame's own size: the page is the frame at its size on paper (96 px to the inch), turned the way the frame is.
+      const own = c.paper === FRAME_PAPER;
+      const orient = own ? (num(item.w) > num(item.h) ? "l" : "p") : orientFor(c.orientation, item.w, item.h);
+      const d = own
+        ? (() => {
+          const w = clamp(Math.round(pos(item.w) * MM_PER_PX * 100) / 100, 10, 2000);
+          const h = clamp(Math.round(pos(item.h) * MM_PER_PX * 100) / 100, 10, 2000);
+          return w - 2 * margin < 10 || h - 2 * margin < 10 ? null : { w, h };
+        })()
+        : sheet(orient);
       if (!d) return tooBig;
+      const fitMode = own ? "fit" : c.fit;
       const box = { x: margin, y: margin, w: d.w - 2 * margin, h: d.h - 2 * margin };
-      const size = fitSize(item.w, item.h, box.w, box.h, c.fit, c.scale);
-      const tiled = c.fit === "actual" && (size.w > box.w + EPS || size.h > box.h + EPS);
+      const size = fitSize(item.w, item.h, box.w, box.h, fitMode, c.scale);
+      const tiled = fitMode === "actual" && (size.w > box.w + EPS || size.h > box.h + EPS);
       if (tiled) {
         const g = tileGrid(size.w, size.h, box.w, box.h, num(c.overlap), MAX_TILE_PAGES);
         if (g.tooMany) {
@@ -218,7 +236,7 @@ export function planPrint(items, choiceIn) {
         continue;
       }
       const at = place(size.w, size.h, box, c.align);
-      const cell = c.fit === "fill"
+      const cell = fitMode === "fill"
         ? { kind: "image", item: i, box: { ...box }, img: { x: at.x, y: at.y, w: size.w, h: size.h } }
         : { kind: "image", item: i, box: { x: box.x + at.x, y: box.y + at.y, w: size.w, h: size.h }, img: { x: 0, y: 0, w: size.w, h: size.h } };
       pages.push({ number: pages.length + 1, orient, w: d.w, h: d.h, cells: [cell] });
@@ -289,7 +307,7 @@ export function readPrintChoice(values, base = {}) {
       layout: what === "frames" ? oneOf(v.layout, HANDOUT_LAYOUTS, "1") : "1",
       notes: what === "markers" ? "none" : oneOf(v.notes, ["none", "beside", "under"], "none"),
       skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
-      paper: oneOf(v.paper, ["a4", "a3", "letter", "legal", "custom"], "letter"),
+      paper: oneOf(v.paper, Object.keys(PAPER_LABELS), "letter"),
       customW: Number(customW) || SLIDE_MM[0],
       customH: Number(customH) || SLIDE_MM[1],
       orientation: oneOf(v.orientation, ["auto", "portrait", "landscape"], "auto"),
@@ -423,7 +441,8 @@ export function nextPageNumber(names, prefix = "Page") {
 // ---- the sheet document ----
 
 // plan.shown pages and urls: Map(itemIndex -> image url). texts: Map(itemIndex -> [{ depth, text }]) for notes.
-export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map() } = {}) {
+// labels: Map(itemIndex -> text) printed small at the foot of a page that holds one item (page numbers, frame names).
+export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map(), labels = new Map() } = {}) {
   const list = Array.isArray(pages) ? pages : [];
   const rules = [];
   const seen = new Set();
@@ -442,6 +461,7 @@ export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Ma
     ".c img{position:absolute;display:block;max-width:none;max-height:none}",
     ".b{outline:0.2mm solid #adb5bd;outline-offset:-0.1mm}",
     ".m{position:absolute;background:#000}",
+    ".pn{position:absolute;left:0;right:0;bottom:2mm;text-align:center;font:8pt Arial,Helvetica,sans-serif;color:#495057}",
     ".n{position:absolute;overflow:hidden;font:8.5pt/1.35 Arial,Helvetica,sans-serif;color:#1e1e1e}",
     ".n p{margin:0 0 0.8mm}",
     ".n .d1{padding-left:3mm}.n .d2{padding-left:6mm}",
@@ -467,7 +487,9 @@ export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Ma
       }
       return html;
     }).join("");
-    return `<div class="pg k${k}">${cells}</div>`;
+    const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
+    const number = label ? `<div class="pn">${esc(label)}</div>` : "";
+    return `<div class="pg k${k}">${cells}${number}</div>`;
   }).join("\n");
   return `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>\n${css}\n</style></head><body>\n${body}\n</body></html>`;
 }

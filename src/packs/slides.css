@@ -163,3 +163,144 @@
   right: var(--plexus-present-notes-w, 340px);
   width: min(calc(100% - var(--plexus-present-notes-w, 340px)), var(--plexus-cap-w, 100%));
 }
+
+/* Time left on the slide: a ring that empties, with the seconds in the middle. Dimmed while Space holds the timer. */
+.plexus-portal.plexus-present .plexus-present-ring {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: conic-gradient(#f08c00 var(--plexus-ring, 360deg), rgba(255, 255, 255, 0.18) 0);
+  color: #fff;
+  font: 600 12px/1 system-ui, sans-serif;
+  pointer-events: none;
+  isolation: isolate;
+}
+.plexus-portal.plexus-present .plexus-present-ring::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+}
+.plexus-portal.plexus-present .plexus-present-ring[hidden] { display: none; }
+.plexus-portal.plexus-present .plexus-present-ring[data-paused] { opacity: 0.55; }
+
+/* Slides tab of the side panel: two columns of thumbnails, notes under each. Colours come from the --plexus-* tokens. */
+.plexus-sp-pane.plexus-slp:not(.plexus-sp-pane--off):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 8px 0 0;
+}
+.plexus-slp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 8px; }
+.plexus-slp-bar select {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.plexus-slp-deck { flex: 1 1 110px; }
+.plexus-slp-bar select[hidden], .plexus-slp-bar button[hidden], .plexus-slp-add[hidden], .plexus-slp-more[hidden], .plexus-slp-empty[hidden] { display: none; }
+.plexus-slp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plexus-slp-btn:hover:not(:disabled) { background: var(--plexus-muted); }
+.plexus-slp-btn:disabled { opacity: 0.45; cursor: default; }
+.plexus-slp-btn[data-confirm] { border-color: #e03131; color: #e03131; }
+.plexus-slp-icon { display: inline-flex; font-size: 11px; }
+.plexus-slp-info { padding: 0 8px; font-size: 12px; opacity: 0.75; }
+.plexus-slp-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 8px 8px;
+}
+.plexus-slp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.plexus-slp-card:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+.plexus-slp-card[aria-selected="true"] { border-color: var(--plexus-border); }
+.plexus-slp-card[data-dragging] { opacity: 0.45; }
+.plexus-slp-card[data-presenting] { border-color: var(--plexus-accent); box-shadow: 0 0 0 2px var(--plexus-accent); }
+.plexus-slp-skip .plexus-slp-thumb { opacity: 0.45; }
+.plexus-slp-thumb {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: var(--plexus-muted);
+  cursor: pointer;
+}
+.plexus-slp-thumb[data-state="loading"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(128, 128, 128, 0.18), transparent);
+}
+.plexus-slp-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.plexus-slp-num, .plexus-slp-steps {
+  position: absolute;
+  top: 3px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+}
+.plexus-slp-num { left: 3px; }
+.plexus-slp-steps { right: 3px; }
+.plexus-slp-tools { position: absolute; right: 3px; bottom: 3px; display: none; gap: 3px; }
+.plexus-slp-card:hover .plexus-slp-tools, .plexus-slp-card:focus-within .plexus-slp-tools { display: flex; }
+.plexus-slp-tools .plexus-slp-btn { padding: 1px 6px; background: rgba(0, 0, 0, 0.62); border-color: transparent; color: #fff; font-size: 11px; }
+.plexus-slp-label { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-slp-notes {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 5px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 12px/1.35 system-ui, sans-serif;
+  resize: vertical;
+}
+.plexus-slp-notes[data-error] { border-color: #e03131; }
+.plexus-slp-notes[readonly] { opacity: 0.7; }
+.plexus-slp-more { margin: 0 8px; padding: 4px; border: 1px dashed var(--plexus-border); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.plexus-slp-add { display: flex; gap: 4px; padding: 0 8px 8px; }
+.plexus-slp-add select { flex: 1 1 auto; min-width: 0; padding: 3px 6px; border: 1px solid var(--plexus-border); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.plexus-slp-empty { padding: 8px; font-size: 12px; opacity: 0.75; }
