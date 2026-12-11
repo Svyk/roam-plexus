@@ -211,3 +211,12 @@ test("5,000 elements: snap targets, caption and members stay fast", () => {
   }
   assert.ok(best < budget(50), `${best} ms`);
 });
+
+test("snipCaption reads a numbered heading in order even when the number sits a little lower than the title", () => {
+  const els = [
+    { id: "t", type: "text", x: 60, y: 10, width: 200, height: 40, text: "The body loop", originalText: "The body loop" },
+    { id: "n", type: "text", x: 20, y: 18, width: 20, height: 28, text: "6", originalText: "6" },
+    { id: "s", type: "text", x: 20, y: 70, width: 260, height: 20, text: "WHOOP and the log", originalText: "WHOOP and the log" },
+  ];
+  assert.equal(snipCaption(els, [0, 0, 400, 200]), "6 The body loop WHOOP and the log");
+});

@@ -121,7 +121,7 @@ export function cutCaption(text, max = CAPTION_MAX) {
   return `${cut.replace(/[\s,;:.-]+$/, "")}…`;
 }
 
-// The caption of a snip: the words of the text elements whose centre lies in the box, top to bottom then left to right,
+// The caption of a snip: the words of the text elements whose centre lies in the box, row by row, left to right in a row,
 // at most CAPTION_MAX characters; "Snip N" when there are none.
 export function snipCaption(elements, bbox, n = 1) {
   const hits = [];
@@ -133,11 +133,19 @@ export function snipCaption(elements, bbox, n = 1) {
       const cy = (b[1] + b[3]) / 2;
       if (cx < bbox[0] || cx > bbox[2] || cy < bbox[1] || cy > bbox[3]) continue;
       const words = plainWords(textOf(el));
-      if (words) hits.push({ y: b[1], x: b[0], words });
+      if (words) hits.push({ y: b[1], bottom: b[3], cy, x: b[0], words });
     }
   }
+  // Rows first: a text whose middle lies within the row's height reads with that row, left to right.
   hits.sort((a, b) => a.y - b.y || a.x - b.x);
-  const text = cutCaption(hits.map((h) => h.words).join(" "));
+  const rows = [];
+  for (const h of hits) {
+    const row = rows[rows.length - 1];
+    if (row && h.cy >= row.top && h.cy <= row.bottom) { row.items.push(h); row.bottom = Math.max(row.bottom, h.bottom); }
+    else rows.push({ top: h.y, bottom: h.bottom, items: [h] });
+  }
+  const ordered = rows.flatMap((row) => row.items.sort((a, b) => a.x - b.x));
+  const text = cutCaption(ordered.map((h) => h.words).join(" "));
   return text || `${SNIP_WORD} ${Math.max(1, Math.floor(Number(n) || 1))}`;
 }
 
