@@ -434,6 +434,14 @@ test("the command list carries all 86 core labels and hotkeys, and captures the 
       "Wrap or unwrap selection": "W",
       "Toggle text wrapping": "Alt+W",
       "Snip part of drawing": "Shift+Alt+S",
+      "Link two mind map nodes…": "Alt+drag",
+      "Task date and priority…": "Alt+D",
+      "Flip mind map node to embed": "Alt+E",
+      "Rearrange mind map": "Alt+R",
+      "Mind map input": "Alt+I",
+      "Copy mind map branch": "Alt+C",
+      "Cut mind map branch": "Alt+X",
+      "Paste mind map branch": "Alt+V",
     });
     await cleanup();
   } finally {

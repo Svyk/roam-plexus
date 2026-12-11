@@ -10,6 +10,15 @@ import { TWEEN_MAX_ELEMENTS, TWEEN_MS, branchColours, paletteIdFor, shuffleColou
 import { applyNodeStyle, foldChanges, groupedBranchOf, isUnboxed, nodeView, setBoxed, subtreeUids, toggleBranchGroup, zoomCycleNext } from "../model/mm-edit.js";
 import { installMmChrome } from "./mm-chrome.js";
 import { openOutlinePrompt } from "./outline-prompt.js";
+import { openFormPrompt } from "./form-prompt.js";
+import { openMmDock } from "./mm-dock.js";
+import { MAX_LINKS, addLink, linkNoteString, newLinkId, relabelLink, removeLink, sanitizeLinks, xlinkId } from "../model/mm-cross.js";
+import { PRIORITIES, applyTaskMeta, parseTaskDate, taskDisplayString, taskMeta } from "../model/mm-task.js";
+import { carryFields, decoFileId, iconByName, sanitizeDeco } from "../model/mm-deco.js";
+import { CLIP_CAP, PAYLOAD_MIME, branchOutline, branchPayload, parsePayload, payloadJson, sameOutline } from "../model/mm-clip.js";
+import { iconSvg } from "../model/icon-set.js";
+import { svgToDataURL } from "../model/svg-to-elements.js";
+import { embedRefOf } from "../model/mmsync.js";
 
 const NODE_CAP = 500;
 const DELETE_WINDOW_MS = 3000;
@@ -41,7 +50,10 @@ const ATTR_HINT = "Attribute blocks show as labelled edges (Plexus menu to turn 
 const GESTURE_FIELDS = ["editingTextElement", "newElement", "resizingElement", "multiElement", "editingLinearElement"];
 const INPUT_ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 const ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
-const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV", "KeyZ"]);
+const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV", "KeyZ", "KeyD", "KeyE", "KeyR", "KeyI"]);
+const ONE_SHOT = new Set(["V", "Z", "D", "E", "R", "I"]);
+const CARRY_CAP = 400;
+const LINK_DRAG_PX = 6;
 const FOLD_DIGITS = { Digit0: 0, Digit1: 1, Digit2: 2, Digit3: 3 };
 
 // The mounted mind map of an editor, for command packs. Set while the editor is mounted.
@@ -82,8 +94,17 @@ function rawWalk(raw, fn) {
 }
 
 // Controller for mind maps. Nothing is registered until mount(); every listener, watch and portal dies with the editor.
-export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [] }) {
+export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null }) {
   const sessions = new Map();
+  // The branch copied or cut last (shared by every drawing in this window) and the looks waiting for blocks that are new.
+  let clip = null;
+  const carry = new Map();
+  const askFormWith = (zIndex) => askForm || ((spec) => new Promise((resolve) => {
+    let result = null;
+    const { onSubmit: _s, onClose: _c, ...rest } = spec;
+    const handle = openFormPrompt({ ...rest, doc, zIndex: (zIndex ?? 1000) + 3, onSubmit: (values) => { result = values; }, onClose: () => resolve(result) });
+    if (!handle) resolve(null);
+  }));
   const laneFlights = new Map();
   let disposed = false;
 
@@ -97,7 +118,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       return typeof raw?.[":block/string"] === "string" ? raw[":block/string"] : null;
     } catch { return null; }
   }
-  const textOf = (uid, node) => plainText(node.string, blockString);
+  const textOf = (uid, node) => plainText(taskDisplayString(node.string), blockString);
   const sizer = makeSizer((text, size) => measurer.measure(text, size));
   const tagColors = () => { try { return getTagColors() || new Map(); } catch (error) { warn("tag colours", error); return new Map(); } };
 
@@ -146,8 +167,10 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     let dirty = false;
     let scheduled = null;
     let deleteToasted = false;
-    let clip = null;
     let pendingDelete = null;
+    let dock = null;
+    let linkDrag = null;
+    const rearranging = new Set();
     let input = null;
     const fontSig = new Map();
     let loadedTimer = null;
@@ -256,10 +279,12 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         return true;
       }
       const marked = roots.some((r) => (forceMarks.get(r) ?? 0) > now());
+      ensureIconFiles(next);
       const written = guardedWrite(app, { drawingUid, next, label: "Mind map", captureUpdate: "NEVER", force: force || marked, onApplyAnyway: () => commit(mutate, roots, { force: true }) });
       if (!written) return false;
       for (const root of roots) forceMarks.delete(root);
       takeSnapshot();
+      for (const [uid, entry] of [...carry]) if (roots.includes(entry.root) && liveNode(entry.root, uid)) carry.delete(uid);
       if (laneIds.size) askLaneRegions(next.filter((e) => laneIds.has(e.id)));
       afterApply(roots);
       return true;
@@ -277,9 +302,45 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       requestLaneRegions(drawingUid, list);
     }
 
+    // Looks waiting for blocks this map has not drawn yet (a pasted branch keeps its colours and decorations).
+    function carryOf(root) {
+      let out = null;
+      for (const [uid, entry] of carry) {
+        if (entry.root !== root) continue;
+        if (!out) out = {};
+        out[uid] = entry.mm;
+      }
+      return out;
+    }
+
     function mapOpts(root) {
       const defaults = rootDefaults.get(root);
-      return { tagColors: tagColors(), ...(defaults ? { rootDefaults: defaults } : {}) };
+      const waiting = carryOf(root);
+      return { tagColors: tagColors(), ...(defaults ? { rootDefaults: defaults } : {}), ...(waiting ? { carry: waiting } : {}), ...(rearranging.has(root) ? { rearrange: true } : {}) };
+    }
+
+    function setCarry(root, uid, mm) {
+      const fields = carryFields(mm);
+      if (!Object.keys(fields).length) return;
+      if (carry.size >= CARRY_CAP) carry.delete(carry.keys().next().value);
+      carry.set(uid, { root, mm: fields });
+    }
+
+    // Icon decorations are images: add the file of every icon a drawing shows before the element is written.
+    function ensureIconFiles(list) {
+      if (typeof app.addFiles !== "function") return;
+      const have = app.files && typeof app.files === "object" ? app.files : {};
+      const add = [];
+      const seen = new Set();
+      for (const el of list) {
+        if (!el || el.isDeleted || el.type !== "image" || typeof el.id !== "string" || !el.id.startsWith("pmm-")) continue;
+        const name = mmOf(el)?.ico;
+        const icon = typeof name === "string" ? iconByName(name) : null;
+        if (!icon || have[el.fileId] || seen.has(el.fileId)) continue;
+        seen.add(el.fileId);
+        add.push({ id: el.fileId, dataURL: svgToDataURL(iconSvg(icon, { color: "#1e1e1e", size: 24 })), mimeType: "image/svg+xml", created: now() });
+      }
+      if (add.length) { try { app.addFiles(add); } catch (error) { warn("icon files", error); } }
     }
 
     function afterApply(roots) {
@@ -616,8 +677,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (prevEditingId && !editingId) pendingFinished.add(prevEditingId);
       prevEditingId = editingId;
       const nonce = app.scene?.getSceneNonce?.();
-      if (!pendingFinished.size && !pendingRefresh.size && !dirty && nonce !== undefined && nonce === lastNonce) { if (input) placeInput(); return; }
-      if (!force && gestureActive()) { dirty = true; deferredSince ??= now(); if (input) placeInput(); return; }
+      if (!pendingFinished.size && !pendingRefresh.size && !dirty && nonce !== undefined && nonce === lastNonce) { if (input) placeInput(); if (dock) placeDock(); return; }
+      if (!force && gestureActive()) { dirty = true; deferredSince ??= now(); if (input) placeInput(); if (dock) placeDock(); return; }
       deferredSince = null;
       dirty = false;
       lastNonce = nonce;
@@ -632,6 +693,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       } catch (error) { warn("change pass", error); }
       for (const root of refreshRoots) if (trees.has(root)) refreshRoot(root);
       if (input) placeInput();
+      if (dock) placeDock();
     }
 
     // rAF does not run in a hidden page, so a pending pass is run now and synchronously.
@@ -649,6 +711,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (snapshot.get(txt.id) === txt.version) return;
       const container = els().find((e) => e.id === txt.containerId);
       const mm = mmOf(container);
+      if (mm && typeof mm.xlink === "string" && container?.type === "arrow") { relabelFromText(mm.map, mm.xlink, txt); return; }
       if (mm && Array.isArray(mm.edge) && mm.via && !labelToasted) { labelToasted = true; toast(LABEL_HINT); return; }
       if (mm && (mm.flow === "branch" || (mm.flow && typeof mm.flow === "object")) && container?.type === "arrow") {
         if (!flowLabelToasted) { flowLabelToasted = true; toast(FLOW_LABEL_HINT); }
@@ -692,9 +755,18 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       }
       if (restored && !deleteToasted) { deleteToasted = true; toast(FOLLOW_HINT); }
       const pinPatch = new Map();
+      const goneLinks = [];
+      for (const root of trees.keys()) {
+        if (!trees.get(root)) continue;
+        for (const l of sanitizeLinks(mmOf(liveById.get(nodeId(root, root)))?.links)) {
+          const arrow = liveById.get(xlinkId(root, l.id));
+          if (arrow && arrow.isDeleted && snapshot.get(arrow.id) !== arrow.version) goneLinks.push({ root, id: l.id });
+        }
+      }
       for (const root of trees.keys()) {
         const tree = trees.get(root);
         if (!tree || isFlow(root)) continue;
+        if (mmOf(liveById.get(nodeId(root, root)))?.auto === false) continue;
         const plan = planMap({ elements: live, tree, sizes: sizer, textOf, ...mapOpts(root) });
         // A root-only drag shifts every planned position; unmoved children then sit at plan - delta.
         const rootEl = plan.info.get(root)?.el;
@@ -711,7 +783,22 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         }
       }
       const roots = [...trees.keys()].filter((r) => trees.get(r));
-      const wasCommitted = commit(pinPatch.size ? (list) => list.map((el) => (pinPatch.has(el.id) ? patchMarker(el, { pinned: true }) : el)) : null, roots);
+      const goneByRoot = new Map();
+      for (const g of goneLinks) goneByRoot.set(g.root, [...(goneByRoot.get(g.root) || []), g.id]);
+      for (const [root, ids] of goneByRoot) dropLinks(root, ids);
+      const mutate = pinPatch.size || goneByRoot.size
+        ? (list) => list.map((el) => {
+          let out = el;
+          if (pinPatch.has(el.id)) out = patchMarker(out, { pinned: true });
+          const mm = mmOf(el);
+          if (mm && mm.root === true && mm.uid && goneByRoot.has(mm.map)) {
+            const keep = sanitizeLinks(mm.links).filter((l) => !goneByRoot.get(mm.map).includes(l.id));
+            out = patchMarker(out, { links: keep.length ? keep : undefined });
+          }
+          return out;
+        })
+        : null;
+      const wasCommitted = commit(mutate, roots);
       if (!wasCommitted) recordRoots();
     }
 
@@ -730,12 +817,14 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     }
 
     // before: put the sibling above the anchor. follow: scroll the new node into view (a node off screen is centred).
-    function newNode(root, anchorUid, kind, { before = false, follow = false } = {}) {
+    function newNode(root, anchorUid, kind, { before = false, follow = false, text = null, keepSelection = false } = {}) {
       const tree = trees.get(root);
       const found = tree ? findNode(tree, anchorUid) : null;
       if (!found) return;
       const uid = api.util.generateUID();
-      const node = { uid, string: PLACEHOLDER_CHILD, open: true, children: [] };
+      const given = typeof text === "string" && text !== "";
+      const string = given ? text : PLACEHOLDER_CHILD;
+      const node = { uid, string, open: true, children: [] };
       createdAt.set(uid, now());
       let job;
       if (kind === "sibling" && found.parent && before) {
@@ -743,25 +832,25 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         found.parent.children.splice(at, 0, node);
         const parentUid = found.parent.uid;
         job = at > 0
-          ? writer.createSiblingAfter(root, found.parent.children[at - 1].uid, { uid, string: PLACEHOLDER_CHILD })
-          : Promise.resolve(writer.createSiblingAfter(root, anchorUid, { uid, string: PLACEHOLDER_CHILD }))
+          ? writer.createSiblingAfter(root, found.parent.children[at - 1].uid, { uid, string })
+          : Promise.resolve(writer.createSiblingAfter(root, anchorUid, { uid, string }))
             .then(() => writer.moveTo(root, uid, { parentUid, beforeUid: anchorUid }));
       } else if (kind === "sibling" && found.parent) {
         const at = found.parent.children.indexOf(found.node);
         found.parent.children.splice(at + 1, 0, node);
-        job = writer.createSiblingAfter(root, anchorUid, { uid, string: PLACEHOLDER_CHILD });
+        job = writer.createSiblingAfter(root, anchorUid, { uid, string });
       } else {
         found.node.open = true;
         found.node.children.push(node);
-        job = writer.createChild(root, anchorUid, { uid, string: PLACEHOLDER_CHILD });
+        job = writer.createChild(root, anchorUid, { uid, string });
       }
       commit(null, [root]);
-      select(root, uid);
+      if (!keepSelection) select(root, uid);
       if (follow) reveal(root, uid);
-      openInput({ root, uid, base: PLACEHOLDER_CHILD, placeholder: PLACEHOLDER_CHILD });
+      if (!given) openInput({ root, uid, base: PLACEHOLDER_CHILD, placeholder: PLACEHOLDER_CHILD });
       Promise.resolve(job).catch((error) => {
         warn("create", error);
-        closeInput({ write: false });
+        if (!given) closeInput({ write: false });
         failToast();
         refreshRoot(root);
       });
@@ -924,7 +1013,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       else if (alt && LETTERS.has(e.code)) {
         const letter = e.code.slice(3);
         action = () => letterAction(letter, sel);
-        repeatSafe = letter !== "V" && letter !== "Z";
+        repeatSafe = !ONE_SHOT.has(letter);
       }
       if (!action) return;
       swallow();
@@ -951,8 +1040,9 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         return;
       }
       const parts = taskParts(node.string);
-      if (hasMarkup(parts.rest)) { toast(MARKUP_HINT); return; }
-      openInput({ root: sel.root, uid: sel.uid, base: node.string, prefix: parts.prefix });
+      const meta = parts.state ? taskMeta(node.string) : null;
+      if (hasMarkup(meta ? meta.body : parts.rest)) { toast(MARKUP_HINT); return; }
+      openInput({ root: sel.root, uid: sel.uid, base: node.string, prefix: parts.prefix, suffix: meta ? meta.suffix : "" });
     }
 
     // Alt+Enter: only the macro changes, TODO <-> DONE; a plain node gains a TODO prefix.
@@ -1051,6 +1141,10 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (letter === "P") return togglePin(sel);
       if (letter === "B") return toggleBoundary(sel);
       if (letter === "Z") return zoomCycle(sel);
+      if (letter === "D") return taskDialog();
+      if (letter === "E") { toggleEmbed(); return null; }
+      if (letter === "R") { rearrange(); return null; }
+      if (letter === "I") { if (dock) closeDock(); else openDock(); return null; }
       if (letter === "X" || letter === "C") return copyOrCut(letter === "X" ? "cut" : "copy", sel);
       return paste(sel);
     }
@@ -1306,6 +1400,321 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       return true;
     }
 
+    // ---- cross-links (SCR-27) ----
+
+    function selectedNodes() {
+      const out = [];
+      for (const id of native.selectedElementIds(app)) {
+        const el = els().find((e) => e.id === id);
+        const mm = mmOf(el);
+        if (!el || el.isDeleted || !mm || !mm.uid || mm.edge || mm.boundary || el.id !== nodeId(mm.map, mm.uid)) continue;
+        const tree = trees.get(mm.map);
+        if (!tree || !findNode(tree, mm.uid)) continue;
+        out.push({ el, uid: mm.uid, root: mm.map, isRoot: mm.root === true });
+      }
+      return out;
+    }
+
+    const linksOf = (root) => sanitizeLinks(mmOf(rootElement(root))?.links);
+    const setLinks = (root, links) => {
+      const rootEl = rootElement(root);
+      return !!rootEl && commit((list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { links: links.length ? links : undefined }) : e)), [root]);
+    };
+
+    // The nodes of the selected map that a link can reach, for a picker: [{uid, label}].
+    function linkTargets() {
+      const sel = selectedNode();
+      const tree = sel ? trees.get(sel.root) : null;
+      if (!tree) return [];
+      return visibleNodes(tree).filter((v) => v.node.uid !== sel.uid).slice(0, 200).map((v) => ({ uid: v.node.uid, label: textOf(v.node.uid, v.node).slice(0, 60) }));
+    }
+
+    function createLink(root, from, to, label = "") {
+      if (isFlow(root)) { toast("Not used by flow maps"); return { ok: false, reason: "flow" }; }
+      const tree = trees.get(root);
+      if (!tree || !findNode(tree, from) || !findNode(tree, to)) return { ok: false, reason: "missing" };
+      const noteUid = api.util.generateUID();
+      const res = addLink(linksOf(root), { from, to, label, note: noteUid, id: newLinkId() });
+      if (res.error === "same") { toast("Pick two different nodes"); return { ok: false, reason: "same" }; }
+      if (res.error === "cap") { toast(`At most ${MAX_LINKS} links on one map`); return { ok: false, reason: "cap" }; }
+      if (res.error) return { ok: false, reason: res.error };
+      if (!res.created) {
+        if (label) setLinkLabel(root, res.link.id, label);
+        else toast("These nodes are already linked");
+        return { ok: true, link: res.link, created: false };
+      }
+      if (!setLinks(root, res.links)) return { ok: false, reason: "write" };
+      Promise.resolve(writer.createChild(root, from, { uid: noteUid, string: linkNoteString(to, label), unfold: false })).catch((error) => {
+        warn("link note", error);
+        failToast();
+      });
+      return { ok: true, link: res.link, created: true };
+    }
+
+    // Two selected nodes (the first selected is the source), or one selected node and `to`. `label` is optional.
+    function linkNodes({ to = null, label = "" } = {}) {
+      const picks = selectedNodes();
+      let a;
+      let b;
+      if (picks.length === 2) [a, b] = picks;
+      else if (picks.length === 1 && to) { a = picks[0]; b = { uid: to, root: a.root }; }
+      else { toast("Select two nodes first"); return { ok: false, reason: "select" }; }
+      if (a.root !== b.root) { toast("Both nodes must be on the same mind map"); return { ok: false, reason: "maps" }; }
+      return createLink(a.root, a.uid, b.uid, label);
+    }
+
+    function setLinkLabel(root, id, label) {
+      const link = linksOf(root).find((l) => l.id === id);
+      if (!link) return false;
+      const next = relabelLink([link], id, label)[0];
+      if ((next.label ?? "") === (link.label ?? "")) return false;
+      const done = setLinks(root, linksOf(root).map((l) => (l.id === id ? next : l)));
+      if (link.note) {
+        Promise.resolve(writer.updateString?.(root, link.note, linkNoteString(link.to, next.label ?? ""), linkNoteString(link.to, link.label ?? ""))).catch((error) => warn("link note", error));
+      }
+      return done;
+    }
+
+    function dropLinks(root, ids) {
+      const all = linksOf(root);
+      const gone = all.filter((l) => ids.includes(l.id));
+      if (!gone.length) return false;
+      for (const l of gone) {
+        if (l.note) Promise.resolve(writer.removeNote?.(root, l.note, linkNoteString(l.to, l.label ?? ""))).catch((error) => warn("link note", error));
+      }
+      return true;
+    }
+
+    function relabelFromText(root, id, txt) {
+      const raw = txt.isDeleted ? "" : typeof txt.originalText === "string" ? txt.originalText : String(txt.text ?? "");
+      setLinkLabel(root, id, raw);
+    }
+
+    // Alt+drag from one node to another draws a link; nothing else Alt does on a node is used by a mind map.
+    function nodeAtPoint(point) {
+      let best = null;
+      for (const root of trees.keys()) {
+        const tree = trees.get(root);
+        if (!tree) continue;
+        for (const v of visibleNodes(tree)) {
+          const el = els().find((e) => e.id === nodeId(root, v.node.uid));
+          if (!el || el.isDeleted) continue;
+          if (point.x < el.x || point.x > el.x + el.width || point.y < el.y || point.y > el.y + el.height) continue;
+          if (!best || el.width * el.height < best.el.width * best.el.height) best = { root, uid: v.node.uid, el };
+        }
+      }
+      return best;
+    }
+
+    function endLinkDrag() {
+      const d = linkDrag;
+      linkDrag = null;
+      if (!d) return;
+      for (const off of d.offs.splice(0)) { try { off(); } catch (error) { warn("cleanup", error); } }
+      try { d.guide?.remove?.(); } catch { /* detached */ }
+    }
+
+    function onLinkPointerDown(e) {
+      if (!alive || !e.altKey || e.shiftKey || e.ctrlKey || e.metaKey || e.button > 0 || linkDrag || input) return;
+      const st = state();
+      if (st.viewModeEnabled || st.editingTextElement || !trees.size) return;
+      const point = pointOf(e, null);
+      const from = point ? nodeAtPoint(point) : null;
+      if (!from || isFlow(from.root)) return;
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      e.stopImmediatePropagation?.();
+      const d = { from, x0: e.clientX ?? 0, y0: e.clientY ?? 0, moved: false, guide: null, offs: [] };
+      linkDrag = d;
+      const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); d.offs.push(() => target.removeEventListener?.(type, fn, opts)); };
+      on(doc, "pointermove", (ev) => {
+        if (linkDrag !== d) return;
+        if (!d.moved && Math.abs((ev.clientX ?? 0) - d.x0) < LINK_DRAG_PX && Math.abs((ev.clientY ?? 0) - d.y0) < LINK_DRAG_PX) return;
+        d.moved = true;
+        drawGuide(d, ev);
+      });
+      on(doc, "pointerup", (ev) => {
+        if (linkDrag !== d) return;
+        const target = d.moved ? nodeAtPoint(pointOf(ev, null) || { x: -1e9, y: -1e9 }) : null;
+        endLinkDrag();
+        if (!target || target.uid === from.uid) return;
+        if (target.root !== from.root) { toast("Both nodes must be on the same mind map"); return; }
+        finishLink(from, target);
+      }, true);
+      on(doc, "pointercancel", () => endLinkDrag());
+      on(doc, "keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation?.(); endLinkDrag(); } }, true);
+    }
+
+    function drawGuide(d, ev) {
+      const rect = containerEl.getBoundingClientRect?.() || { left: 0, top: 0 };
+      const sx = d.from.el.x + d.from.el.width / 2;
+      const sy = d.from.el.y + d.from.el.height / 2;
+      const a = native.viewportRectOf(app, [sx, sy, sx, sy]);
+      if (!a) return;
+      if (!d.guide) {
+        const mk = typeof doc.createElementNS === "function" ? (n) => doc.createElementNS("http://www.w3.org/2000/svg", n) : (n) => doc.createElement(n);
+        d.guide = mk("svg");
+        d.guide.setAttribute?.("class", "plexus-mm-cross plexus-mm-linkguide");
+        d.line = mk("line");
+        d.guide.append?.(d.line);
+        containerEl.append(d.guide);
+      }
+      d.line.setAttribute?.("x1", String(a.left - rect.left));
+      d.line.setAttribute?.("y1", String(a.top - rect.top));
+      d.line.setAttribute?.("x2", String((ev.clientX ?? 0) - rect.left));
+      d.line.setAttribute?.("y2", String((ev.clientY ?? 0) - rect.top));
+    }
+
+    async function finishLink(from, to) {
+      const ask = askFormWith(zIndex ?? zIndexFor(outerEl));
+      let label = "";
+      try {
+        const values = await ask({ title: "Link label", submitLabel: "Link", fields: [{ key: "label", label: "Label (optional)", type: "text", value: "" }] });
+        if (!values) return;
+        label = String(values.label ?? "");
+      } catch (error) { warn("link label", error); return; }
+      createLink(from.root, from.uid, to.uid, label);
+    }
+
+    // ---- task date and priority (SCR-29) ----
+
+    const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    // Two steps: ask for the date and priority, then show the exact block text before it is written.
+    async function taskDialog({ form = null } = {}) {
+      const sel = selectedNode();
+      const node = sel ? findNode(trees.get(sel.root), sel.uid)?.node : null;
+      if (!sel || !node) { toast("Select a mind map node first"); return null; }
+      const meta = taskMeta(node.string);
+      if (!meta) { toast("Make the node a task first (Alt+Enter)"); return null; }
+      const ask = form || askFormWith(zIndex ?? zIndexFor(outerEl));
+      const first = await ask({
+        title: "Task date and priority",
+        submitLabel: "Next",
+        fields: [
+          { key: "date", label: "Date", type: "text", value: meta.date ? isoDay(meta.date) : "", placeholder: "today, tomorrow, dec 12 or 2026-12-12", hint: "Leave empty for no date" },
+          { key: "priority", label: "Priority", type: "select", value: meta.priority ?? "none", options: [{ value: "none", label: "None" }, ...PRIORITIES.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) }))] },
+        ],
+      });
+      if (!first) return null;
+      const dateText = String(first.date ?? "").trim();
+      const date = dateText ? parseTaskDate(dateText, new Date(now())) : null;
+      if (dateText && !date) { toast("That is not a date; try 2026-12-12 or dec 12"); return null; }
+      const priority = first.priority === "none" || !PRIORITIES.includes(first.priority) ? null : first.priority;
+      const next = applyTaskMeta(node.string, { date, priority });
+      if (!next) return null;
+      if (next === node.string) { toast("Nothing changed"); return null; }
+      const second = await ask({
+        title: "Write to the block",
+        submitLabel: "Write",
+        fields: [{ key: "ok", label: "Write this text to the block", type: "checkbox", value: true, hint: next }],
+      });
+      if (!second || !second.ok) return null;
+      writeString(sel.root, sel.uid, next, node.string);
+      return next;
+    }
+
+    // ---- decorations (SCR-33) and embed flip (SCR-43) ----
+
+    function setDecoration(deco) {
+      const sel = selectedNode();
+      if (!sel) return false;
+      if (isFlow(sel.root)) { toast(FLOW_STEPS_HINT); return false; }
+      const clean = deco === null ? null : sanitizeDeco(deco);
+      if (deco !== null && !clean) { toast("Pick an icon, or one emoji"); return false; }
+      return commit((list) => list.map((e) => (e.id === sel.el.id ? patchMarker(e, { deco: clean ?? undefined }) : e)), [sel.root]);
+    }
+
+    // Alt+E: a node with a page link or block ref becomes a live card of it, and back.
+    function toggleEmbed() {
+      const sel = selectedNode();
+      if (!sel) return null;
+      if (isFlow(sel.root)) { toast(FLOW_STEPS_HINT); return null; }
+      const node = findNode(trees.get(sel.root), sel.uid)?.node;
+      const on = mmOf(sel.el)?.embed === true;
+      if (!on && !embedRefOf(node?.string ?? "")) { toast("This node has no page link or block ref"); return null; }
+      const done = commit((list) => list.map((e) => (e.id === sel.el.id ? patchMarker(e, { embed: on ? false : true }) : e)), [sel.root]);
+      return done ? (on ? "text" : "embed") : null;
+    }
+
+    // ---- layout (SCR-37) ----
+
+    function setAutoLayout(on) {
+      const got = rootMarker();
+      if (!got) return false;
+      if (got.mm.layout === FLOW_LAYOUT) { toast(FLOW_STEPS_HINT); return false; }
+      return patchOptions({ auto: on ? undefined : false }, { animate: !!on });
+    }
+
+    // Alt+R: lay the whole map out once, whatever the auto layout setting and the pins say.
+    function rearrange() {
+      const sel = selectedNode();
+      if (!sel) return false;
+      if (isFlow(sel.root)) { toast(FLOW_STEPS_HINT); return false; }
+      const root = sel.root;
+      rearranging.add(root);
+      let done = false;
+      try {
+        done = commit((list) => list.map((e) => {
+          const mm = mmOf(e);
+          return mm && mm.map === root && mm.uid && mm.pinned === true ? patchMarker(e, { pinned: undefined }) : e;
+        }), [root]);
+      } finally { rearranging.delete(root); }
+      if (done) toast("Map rearranged");
+      return done;
+    }
+
+    // ---- docked input (SCR-39) ----
+
+    function dockRect() {
+      if (!dock) return null;
+      const box = containerEl.getBoundingClientRect?.() || { left: 0, top: 0, width: 600, height: 400 };
+      if (!dock.floating) return { left: box.left + 16, top: box.top + (box.height || 0) - 52, width: Math.min(560, Math.max(240, (box.width || 600) - 32)) };
+      const sel = selectedNode();
+      const r = sel ? native.viewportRectOf(app, [sel.el.x, sel.el.y, sel.el.x + (sel.el.width || 0), sel.el.y + (sel.el.height || 0)]) : null;
+      if (!r) return { left: box.left + 16, top: box.top + (box.height || 0) - 52, width: 320 };
+      return { left: r.left, top: r.top + r.height + 8, width: Math.max(240, r.width) };
+    }
+
+    function placeDock() {
+      if (!dock) return;
+      const r = dockRect();
+      if (r) dock.handle.place(r);
+    }
+
+    function dockAdd(text, mode) {
+      const value = String(text ?? "").trim();
+      if (!value) return;
+      const sel = selectedNode();
+      if (!sel) { toast("Select a mind-map node first"); return; }
+      if (mode === "sibling" && sel.isRoot) { toast("The central idea has no siblings"); return; }
+      newNode(sel.root, sel.uid, mode === "sibling" ? "sibling" : "child", { text: value, keepSelection: mode === "child-stay" });
+    }
+
+    function openDock({ floating = false } = {}) {
+      if (!alive) return false;
+      if (!selectedNode()) { toast("Select a mind-map node first"); return false; }
+      if (dock) { dock.floating = floating; placeDock(); dock.handle.focus(); return true; }
+      const handle = openMmDock({
+        doc,
+        zIndex: (zIndex ?? zIndexFor(outerEl)) + 2,
+        floating,
+        onSubmit: dockAdd,
+        onToggle: () => { if (dock) { dock.floating = !dock.floating; dock.handle.setFloating(dock.floating); placeDock(); dock.handle.focus(); } },
+        onClose: () => { dock = null; refocus(); },
+      });
+      if (!handle) return false;
+      dock = { handle, floating };
+      placeDock();
+      return true;
+    }
+
+    function closeDock() {
+      const d = dock;
+      dock = null;
+      d?.handle.close();
+    }
+
     // ---- door for command packs ----
 
     const rootMarker = () => {
@@ -1379,15 +1788,79 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       return true;
     }
 
+    // Alt+C / Alt+X: the branch goes on the system clipboard as an indented Roam outline (block refs stay refs) plus a Plexus
+    // payload with looks and decorations. A cut moves the blocks when you paste, so refs and history stay with them.
     function copyOrCut(mode, sel) {
       if (mode === "cut" && sel.isRoot) { toast("The root cannot be cut"); return null; }
-      clip = { mode, uid: sel.uid, root: sel.root };
-      toast(mode === "cut" ? "Branch cut" : "Branch copied");
+      const node = findNode(trees.get(sel.root), sel.uid)?.node;
+      if (!node) return null;
+      const byId = new Map(els().map((e) => [e.id, e]));
+      const markerOf = (uid) => mmOf(byId.get(nodeId(sel.root, uid)));
+      const outline = branchOutline(node);
+      const looks = new Map();
+      for (const uid of subtreeUids(node)) {
+        const fields = carryFields(markerOf(uid));
+        if (Object.keys(fields).length) looks.set(uid, fields);
+      }
+      clip = { mode, uid: sel.uid, root: sel.root, text: outline.text, looks };
+      writeSystemClipboard(outline.text, payloadJson(branchPayload(node, markerOf)));
+      toast(outline.truncated ? `Copied the first ${CLIP_CAP} blocks as text` : mode === "cut" ? "Branch cut: Alt+V moves it" : "Branch copied");
       return null;
     }
 
+    function writeSystemClipboard(text, json) {
+      const view = doc.defaultView;
+      const clipboard = view?.navigator?.clipboard;
+      if (!clipboard) return Promise.resolve(false);
+      const attempt = async () => {
+        if (typeof clipboard.write === "function" && typeof view.ClipboardItem === "function" && typeof view.Blob === "function") {
+          try {
+            await clipboard.write([new view.ClipboardItem({
+              "text/plain": new view.Blob([text], { type: "text/plain" }),
+              [PAYLOAD_MIME]: new view.Blob([json], { type: PAYLOAD_MIME.slice(4) }),
+            })]);
+            return true;
+          } catch { /* no custom formats here: plain text below */ }
+        }
+        try { await clipboard.writeText?.(text); return true; } catch { return false; }
+      };
+      return attempt().catch(() => false);
+    }
+
+    async function readSystemClipboard() {
+      const clipboard = doc.defaultView?.navigator?.clipboard;
+      const out = { text: null, payload: null, readable: false };
+      try {
+        if (typeof clipboard?.read === "function") {
+          const items = await clipboard.read();
+          out.readable = true;
+          for (const item of items || []) {
+            const types = Array.from(item.types || []);
+            if (types.includes(PAYLOAD_MIME)) { try { out.payload = parsePayload(await (await item.getType(PAYLOAD_MIME)).text()); } catch { /* not ours */ } }
+            if (types.includes("text/plain")) { try { out.text = await (await item.getType("text/plain")).text(); } catch { /* unreadable */ } }
+          }
+          if (out.text !== null || out.payload) return out;
+        }
+      } catch { /* no permission: read the text instead */ }
+      try {
+        if (typeof clipboard?.readText === "function") { out.text = await clipboard.readText(); out.readable = true; }
+      } catch { /* unreadable */ }
+      return out;
+    }
+
     async function paste(sel) {
-      if (!clip) { toast("Cut or copy a branch first"); return null; }
+      const sys = await readSystemClipboard();
+      const own = clip && (!sys.readable || !sys.text || sameOutline(sys.text, clip.text));
+      if (own) return pasteOwn(sel);
+      if (sys.payload) return pastePayload(sel, sys.payload);
+      if (sys.text && sys.text.trim()) { applyOutline(sys.text); return null; }
+      if (clip) return pasteOwn(sel);
+      toast("Cut or copy a branch first");
+      return null;
+    }
+
+    // The branch Plexus copied or cut last: blocks are copied or moved as they are, and the looks follow the new uids.
+    async function pasteOwn(sel) {
       const source = clip;
       const opts = source.root !== sel.root ? { targetRootUid: sel.root } : {};
       const result = source.mode === "cut"
@@ -1400,11 +1873,41 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         else if (reason === "excluded") toast("Drawings cannot be copied here");
         else toast(WRITE_FAILED, { kind: "error" });
       } else {
-        if (source.mode === "cut") clip = null;
+        if (source.mode === "cut") {
+          if (source.root !== sel.root) for (const [uid, fields] of source.looks) setCarry(sel.root, uid, fields);
+          clip = null;
+        } else if (result.map) {
+          for (const [from, to] of Object.entries(result.map)) {
+            const fields = source.looks.get(from);
+            if (fields) setCarry(sel.root, to, fields);
+          }
+        }
         if (result.skipped) toast(`Skipped ${result.skipped} drawing block${result.skipped === 1 ? "" : "s"}`);
       }
       refreshRoot(sel.root);
       if (source.root !== sel.root && trees.has(source.root)) refreshRoot(source.root);
+      return null;
+    }
+
+    // A branch copied in another window or drawing: new blocks under the selected node, looks and decorations kept.
+    async function pastePayload(sel, payload) {
+      if (typeof writer.createBranch !== "function") { toast(WRITE_FAILED, { kind: "error" }); return null; }
+      const result = await writer.createBranch(sel.root, sel.uid, payload.tree);
+      if (!result || result.ok === false) {
+        if (result?.reason === "too-large") toast(`That branch is too large to paste (${result.count} blocks)`);
+        else if (result?.reason === "excluded") toast("Drawings cannot be pasted here");
+        else toast(WRITE_FAILED, { kind: "error" });
+      } else {
+        let at = 0;
+        const walk = (n) => {
+          const uid = result.uids[at++];
+          if (uid && n.mm) setCarry(sel.root, uid, n.mm);
+          for (const c of n.children) walk(c);
+        };
+        walk(payload.tree);
+        toast(`Pasted ${result.created} block${result.created === 1 ? "" : "s"}`);
+      }
+      refreshRoot(sel.root);
       return null;
     }
 
@@ -1557,6 +2060,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     offs.push(() => { try { chrome.dispose(); } catch (error) { warn("chrome", error); } });
     listen(containerEl, "keydown", onKeyDown, true);
     listen(containerEl, "paste", onPasteOutline, true);
+    listen(containerEl, "pointerdown", onLinkPointerDown, true);
     for (const name of ["onChangeEmitter", "onScrollChangeEmitter"]) {
       try {
         const off = app[name]?.on?.(() => onChange());
@@ -1598,6 +2102,21 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       addNode,
       foldLevel: (level) => foldLevel(level),
       zoomCycle: () => zoomCycle(),
+      selectedNodes,
+      linkTargets,
+      linkNodes,
+      setLinkLabel,
+      taskDialog,
+      taskInfo: () => { const sel = selectedNode(); const node = sel ? findNode(trees.get(sel.root), sel.uid)?.node : null; return node ? taskMeta(node.string) : null; },
+      setDecoration,
+      toggleEmbed,
+      setAutoLayout,
+      rearrange,
+      openDock: (opts) => openDock(opts),
+      closeDock,
+      copyBranch: () => { const sel = selectedNode(); return sel ? copyOrCut("copy", sel) : null; },
+      cutBranch: () => { const sel = selectedNode(); return sel ? copyOrCut("cut", sel) : null; },
+      pasteBranch: () => { const sel = selectedNode(); return sel ? paste(sel) : Promise.resolve(null); },
       flush,
       dispose() {
         flush();
@@ -1609,13 +2128,15 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         scheduled = null;
         stopQueuePoll();
         if (input) removeInput(input);
+        closeDock();
+        endLinkDrag();
+        rearranging.clear();
         endDrag();
         pendingDrop = null;
         for (const off of offs.splice(0)) { try { off(); } catch (error) { warn("cleanup", error); } }
         for (const off of watches.values()) { try { off(); } catch (error) { warn("cleanup", error); } }
         watches.clear();
         trees.clear();
-        clip = null;
         pendingDelete = null;
         createdAt.clear();
         rootDefaults.clear();
@@ -1663,6 +2184,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       disposed = true;
       for (const s of [...sessions.values()]) s.dispose();
       sessions.clear();
+      clip = null;
+      carry.clear();
     },
   };
 }

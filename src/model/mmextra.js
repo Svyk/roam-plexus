@@ -67,7 +67,7 @@ export function inkFor(fill) {
 }
 
 /**
- * Indented lines become a branch. Tabs count as two spaces. Blank lines are skipped.
+ * Indented lines become a branch. Tabs count as two spaces. Blank lines are skipped. A leading `- ` bullet is dropped.
  * A drawing macro refuses the whole paste. More than PASTE_CAP blocks refuses it.
  */
 export function parseIndent(text, cap = PASTE_CAP) {
@@ -79,7 +79,7 @@ export function parseIndent(text, cap = PASTE_CAP) {
     if (!line.trim()) continue;
     const m = /^([ \t]*)(.*)$/.exec(line);
     const indent = m[1].replace(/\t/g, "  ").length;
-    const body = m[2].trim();
+    const body = m[2].trim().replace(/^[-*]\s+/, "");
     if (!body) continue;
     if (DRAWING_RE.test(body)) return { ok: false, reason: "excluded" };
     count += 1;

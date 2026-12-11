@@ -1,4 +1,6 @@
 // Mind-map model (Phase 4, unit A): pure functions over the outline tree. No DOM, no Roam calls.
+import { isLinkNote } from "./mm-cross.js";
+import { splitTaskMeta } from "./mm-task.js";
 
 export const MAX_TEXT_WIDTH = 240;
 export const PAD_X = 14;
@@ -25,7 +27,8 @@ export const isExcludedString = (s) => typeof s === "string" && EXCLUDED_RE.test
 
 // Better Tasks attribute blocks: never drawn (rendering only; the writer still moves and deletes them with their task).
 const HIDDEN_RE = /^\s*BT_attr[A-Za-z0-9_]*::/;
-export const isHiddenString = (s) => typeof s === "string" && HIDDEN_RE.test(s);
+// Also the block a cross-link leaves under its source node ("Linked to ((uid)): label"): the map draws it as an arrow.
+export const isHiddenString = (s) => typeof s === "string" && (HIDDEN_RE.test(s) || isLinkNote(s));
 
 const TASK_RE = /^\{\{\[\[(TODO|DONE)\]\]\}\} ?/;
 /** `{state: "TODO"|"DONE"|null, prefix, rest}`; the prefix is the macro plus at most one following space. */
@@ -259,13 +262,14 @@ export function editableText(node, displayed, { star = false } = {}) {
   }
   if (star && text.startsWith("★ ")) text = text.slice(2);
   const tp = taskParts(node.string);
+  const meta = tp.state ? splitTaskMeta(tp.rest) : { body: tp.rest, suffix: "" };
   if (tp.state) {
     if (text.startsWith("☐ ") || text.startsWith("☑ ")) text = text.slice(2);
     else if (text === "☐" || text === "☑") text = "";
   }
-  if (hasMarkup(tp.rest)) return null;
+  if (hasMarkup(meta.body)) return null;
   if (text === "" || text === "·") return null;
-  const next = tp.prefix + text;
+  const next = tp.prefix + text + meta.suffix;
   return next === node.string ? null : next;
 }
 
