@@ -2,12 +2,12 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.42.0]
 
-- Library button opens Plexus's docked Library tab instead of Excalidraw's local-only sidebar, and closes the native library sidebar if opened by shortcut or restored state. Clicking it again closes the panel. New setting "Library button opens" (`Plexus library` default, or `Excalidraw library`).
-- Library tab now shows source chips along the top for each graph library, built-in read-only libraries (with "Copy all to my library…" and per-item "Copy to…"), and "This computer", remembering the last library used. **Add selection** saves directly to the selected library, or turns into an inline name field ("My shapes") when no graph library exists or a read-only library is selected.
-- Excalidraw's canvas menu "Add to library" routes shapes to the graph library from "Add to library puts shapes in", or opens the Library tab with the inline name field focused when that resolves to ask, keeping existing device items intact. "Saved on this computer only" now appears only when "Library button opens" is set to `Excalidraw library`.
-- Added `registerBuiltinLibrary` and `builtinLibraries` registry for read-only built-in shape libraries.
+- The Library button in a drawing opens the Plexus Library tab instead of Excalidraw's own library, which keeps shapes on one computer only. Click it again to close the panel. Setting "Library button opens" (`Plexus library` by default, or `Excalidraw library`) brings the old sidebar back.
+- Library tab: chips along the top switch between your graph libraries, built-in libraries and "This computer"; it remembers the last one. **Add selection** saves the selected shapes to the chosen library; with no library yet it asks for a name in place ("My shapes") and creates it. Libraries live on `Plexus/Libraries/<Name>` pages and sync through the graph.
+- Built-in starter library "Visual notes (starter)": 70 hand-drawn shapes for a book on a page and other visual notes (book cover, chapter card, key-idea ribbon, quote card, takeaways, containers, connectors, diagrams such as Venn, pyramid, iceberg, 2x2 matrix and timeline, people, and 24 icons). All native shapes you can recolour and edit. "Copy all to my library…" or "Copy to…" puts them in a graph library.
+- Excalidraw's own "Add to library" on the canvas menu saves to your graph library, or opens the Library tab to pick or name one. "Saved on this computer only" shows only with `Excalidraw library`.
 
 ## [0.41.1]
 
