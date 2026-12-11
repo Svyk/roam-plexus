@@ -61,7 +61,7 @@ export function createAgentTools({
   host, publicApi, api, scenes, guard, native, now = () => Date.now(), rnd = Math.random,
   win = globalThis, version = "development", extraToolCount = 0,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), saveWaitMs = SAVE_WAIT_MS, loadImageSize = null,
-  isScripted = null, mindMap = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
+  isScripted = null, mindMap = null, closeEditor = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
 } = {}) {
   const receipts = new Map();
   const locks = new Set();
@@ -76,6 +76,17 @@ export function createAgentTools({
       const uid = scenes?.activeUid?.();
       return app && uid ? { app, uid } : null;
     } catch { return null; }
+  };
+  // Closes the open drawing (other than exceptUid) so a new one can open; null when the screen is free, else the refusal.
+  const freeScreen = async (exceptUid = "") => {
+    const open = openEditor();
+    if (!open || open.uid === exceptUid) return null;
+    if (locks.has(open.uid)) return coded("BUSY", "busy", { message: "A write to the open drawing is still running; retry after the first call returns." });
+    if (typeof closeEditor !== "function") return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen and cannot be closed from here." });
+    let closed = false;
+    try { closed = !!(await closeEditor()); } catch { closed = false; }
+    if (!closed) return coded("BUSY", "another-drawing-open", { message: "The open drawing could not be closed." });
+    return { closed: open.uid };
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const selectedOf = (app) => {
@@ -758,7 +769,6 @@ export function createAgentTools({
       if (ops !== undefined && !Array.isArray(ops)) return coded("BAD_INPUT", "ops must be a list");
       if (ops !== undefined && ops.length > MAX_OPS) return coded("BAD_INPUT", `At most ${MAX_OPS} ops per call`);
       const wantsContent = (Array.isArray(ops) && ops.length > 0) || !!clean(template);
-      if (wantsContent && openEditor()) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, or create without ops or template." });
       let args;
       if (clean(page)) {
         let pageUid = null;
@@ -792,11 +802,18 @@ export function createAgentTools({
       if (locks.has("create")) return coded("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        let closed = null;
+        if (wantsContent) {
+          const freed = await freeScreen();
+          if (freed?.ok === false) return freed;
+          closed = freed?.closed ?? null;
+        }
         let made;
         try { made = await publicApi?.create?.(args); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
         if (!made?.uid) return coded("UNAVAILABLE", "The drawing could not be created");
         const where = { uid: made.uid, pageUid: made.pageUid ?? null };
         if (!wantsContent) return { ok: true, ...where, opened: false, created: [], revision: sceneRevision([]) };
+        if (closed) where.closed = closed;
         try { await publicApi.whenOpen(made.uid); } catch (error) { return coded("NOT_OPEN", "open-failed", { ...where, message: `The drawing was created but could not be opened to fill it: ${String(error?.message || error)}` }); }
         const ed = openEditor();
         if (!ed || ed.uid !== made.uid) return coded("NOT_OPEN", "open-failed", { ...where, message: "The drawing was created but is not open to fill." });
@@ -923,7 +940,6 @@ export function createAgentTools({
       if (dryRun) return finish(made, null, { uid: null, created: false, dryRun: true, applied: false });
       const prior = replay();
       if (prior) return prior;
-      if (openEditor()) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, or draw into it with uid." });
       let makeArgs;
       if (createArgs.page !== undefined) {
         let pageUid = null;
@@ -947,10 +963,12 @@ export function createAgentTools({
       if (locks.has("create")) return coded("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        const freed = await freeScreen();
+        if (freed?.ok === false) return freed;
         let row;
         try { row = await publicApi?.create?.(makeArgs); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
         if (!row?.uid) return coded("UNAVAILABLE", "The drawing could not be created");
-        const where = { uid: row.uid, pageUid: row.pageUid ?? null };
+        const where = { uid: row.uid, pageUid: row.pageUid ?? null, ...(freed?.closed ? { closed: freed.closed } : {}) };
         try { await publicApi.whenOpen(row.uid); } catch (error) { return coded("NOT_OPEN", "open-failed", { ...where, message: `The drawing was created but could not be opened to fill it: ${String(error?.message || error)}` }); }
         const ed = openEditor();
         if (!ed || ed.uid !== row.uid) return coded("NOT_OPEN", "open-failed", { ...where, message: "The drawing was created but is not open to fill." });
@@ -1015,14 +1033,15 @@ export function createAgentTools({
         rootUid = clean(pageUid);
       }
       if (typeof mindMap !== "function") return coded("UNAVAILABLE", "The mind map is not ready", { recover: "Wait a moment and retry, or ask the person." });
-      if (openEditor()) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, then call again." });
       if (locks.has("create")) return coded("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        const freed = await freeScreen();
+        if (freed?.ok === false) return freed;
         let out;
         try { out = await mindMap({ rootUid, ...(target ? { parentUid: target } : {}), ...(layout ? { layout } : {}) }); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
         if (!out?.ok) return coded(out?.code ?? "UNAVAILABLE", out?.error ?? "The mind map could not be built", { ...(out?.message ? { message: out.message } : {}), ...(out?.recover ? { recover: out.recover } : {}) });
-        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout };
+        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout, ...(freed?.closed ? { closed: freed.closed } : {}) };
       } finally {
         locks.delete("create");
       }
@@ -1115,7 +1134,7 @@ export function createAgentTools({
   const openDrawing = {
     name: "px_open_drawing",
     readOnly: false,
-    description: "Open a drawing full-screen and return when its scene is ready, with its revision. Refused when another drawing is open. Needs a person where opening a screen is not allowed.",
+    description: "Open a drawing full-screen and return when its scene is ready, with its revision. Closes the open drawing first (result closed: its uid). Needs a person where opening a screen is not allowed.",
     parameters: {
       type: "object",
       required: ["uid"],
@@ -1137,17 +1156,19 @@ export function createAgentTools({
       if (already && already.uid === want) {
         return { ok: true, uid: want, opened: false, mode: mode ?? "edit", revision: sceneRevision(all(already.app)) };
       }
+      const freed = await freeScreen(want);
+      if (freed?.ok === false) return freed;
       try {
         await publicApi.whenOpen(want, mode ? { mode } : {});
       } catch (error) {
         const text = String(error?.message || error);
         if (/not a drawing/i.test(text)) return coded("NOT_FOUND", "That block is not a drawing");
-        if (/another drawing is open|busy opening/i.test(text)) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open or opening.", recover: "Close the open drawing, or ask the person to, then call again." });
+        if (/another drawing is open|busy opening/i.test(text)) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open or opening.", recover: "Wait a moment and call again, or ask the person." });
         return coded("UNAVAILABLE", "The drawing could not be opened in time");
       }
       const ed = openEditor();
       if (!ed || ed.uid !== want) return coded("NOT_OPEN", "open-failed", { message: "The drawing did not finish opening." });
-      return { ok: true, uid: want, opened: true, mode: mode ?? "edit", revision: sceneRevision(all(ed.app)) };
+      return { ok: true, uid: want, opened: true, mode: mode ?? "edit", revision: sceneRevision(all(ed.app)), ...(freed?.closed ? { closed: freed.closed } : {}) };
     },
   };
 
