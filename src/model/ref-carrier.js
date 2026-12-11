@@ -29,7 +29,7 @@ export function carrierRefs(string) {
   return out;
 }
 
-// The refs a drawing's carrier holds: refs its texts show as words, pages its hidden tags name, and graph-library shape blocks placed in it.
+// The refs a drawing's carrier holds: refs its texts show as words, pages its hidden tags name, graph-library shape blocks placed in it, and bound shape blocks.
 export function drawingCarrierRefs(elements) {
   const out = hiddenRefs(elements);
   for (const page of tagPages(elements)) {
@@ -39,6 +39,13 @@ export function drawingCarrierRefs(elements) {
   for (const uid of stampedShapeUids(elements)) {
     const ref = `((${uid}))`;
     if (!out.includes(ref)) out.push(ref);
+  }
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted) continue;
+    const uid = el.customData?.plexusBind?.uid;
+    if (typeof uid !== "string") continue;
+    const ref = `((${uid}))`;
+    if (REF_RE.test(ref) && !out.includes(ref)) out.push(ref);
   }
   return out;
 }
