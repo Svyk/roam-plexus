@@ -1007,10 +1007,15 @@ function hotkeyFor(id55, opts) {
   const h = HOTKEYS.find((x) => x.id === id55);
   return h ? formatHotkey2(h.spec, opts) : "";
 }
+var TOOLBAR_LABELS_MIGRATED = "toolbar-labels-under-v1";
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
   for (const [id55, value] of Object.entries(DEFAULTS)) {
     if (extensionAPI.settings.get(id55) == null) await extensionAPI.settings.set(id55, value);
+  }
+  if (extensionAPI.settings.get(TOOLBAR_LABELS_MIGRATED) == null) {
+    if (extensionAPI.settings.get(SETTING_IDS.toolbarLabels) === "icons") await extensionAPI.settings.set(SETTING_IDS.toolbarLabels, "under");
+    await extensionAPI.settings.set(TOOLBAR_LABELS_MIGRATED, true);
   }
 }
 function createSettingsPanel({ onChange } = {}) {
@@ -83519,7 +83524,7 @@ function setup30(env) {
   const rightObstacleLeft = () => {
     let best = null;
     const vw = win?.innerWidth ?? 0;
-    for (const [scope, selector] of [[snap?.editor?.el, ".sidebar"], [doc, ".plexus-sp"]]) {
+    for (const [scope, selector] of [[snap?.editor?.el, ".sidebar"], [doc, ".plexus-sp"], [doc, ".plexus-lib-tab"]]) {
       try {
         for (const node of scope?.querySelectorAll?.(selector) ?? []) {
           const r = node.getBoundingClientRect?.();

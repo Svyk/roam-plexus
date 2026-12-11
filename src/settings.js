@@ -224,10 +224,18 @@ export function hotkeyFor(id, opts) {
   return h ? formatHotkey(h.spec, opts) : "";
 }
 
+const TOOLBAR_LABELS_MIGRATED = "toolbar-labels-under-v1";
+
 export async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
   for (const [id, value] of Object.entries(DEFAULTS)) {
     if (extensionAPI.settings.get(id) == null) await extensionAPI.settings.set(id, value);
+  }
+  // 0.44: labels under the toolbar icons became the default. Earlier versions wrote "icons" as the stored default on
+  // first load, so switch that once; a later choice of "icons" sticks.
+  if (extensionAPI.settings.get(TOOLBAR_LABELS_MIGRATED) == null) {
+    if (extensionAPI.settings.get(SETTING_IDS.toolbarLabels) === "icons") await extensionAPI.settings.set(SETTING_IDS.toolbarLabels, "under");
+    await extensionAPI.settings.set(TOOLBAR_LABELS_MIGRATED, true);
   }
 }
 

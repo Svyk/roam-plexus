@@ -25,3 +25,18 @@ test("toolsDock has a Depot row with three items, next to the selection bar row"
   assert.deepEqual(items[at].action.items, ["auto", "always", "off"]);
   assert.equal(new Set(items.map((x) => x.id)).size, items.length);
 });
+
+test("toolbar labels: a stored default of icons switches to under once, a later icons choice sticks", async () => {
+  const api = fakeApi({ "toolbar-labels": "icons" });
+  await initializeSettings(api);
+  assert.equal(api.store["toolbar-labels"], "under");
+  api.store["toolbar-labels"] = "icons";
+  await initializeSettings(api);
+  assert.equal(api.store["toolbar-labels"], "icons");
+  const fresh = fakeApi();
+  await initializeSettings(fresh);
+  assert.equal(fresh.store["toolbar-labels"], "under");
+  const names = fakeApi({ "toolbar-labels": "names" });
+  await initializeSettings(names);
+  assert.equal(names.store["toolbar-labels"], "names");
+});

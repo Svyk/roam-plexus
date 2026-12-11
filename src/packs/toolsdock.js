@@ -208,11 +208,12 @@ export function setup(env) {
     const spot = defaultPosition(view.size(), viewport(), rightObstacleLeft());
     if (fresh || changed || !placed || spot.x !== placed.x || spot.y !== placed.y) place(spot, false);
   }
-  // The left edge of the leftmost right-side panel on screen: Excalidraw's sidebar or the Plexus panel. Null when none.
+  // The left edge of the leftmost right-side panel on screen: Excalidraw's sidebar, the Plexus panel or the Library edge
+  // tab. Null when none.
   const rightObstacleLeft = () => {
     let best = null;
     const vw = win?.innerWidth ?? 0;
-    for (const [scope, selector] of [[snap?.editor?.el, ".sidebar"], [doc, ".plexus-sp"]]) {
+    for (const [scope, selector] of [[snap?.editor?.el, ".sidebar"], [doc, ".plexus-sp"], [doc, ".plexus-lib-tab"]]) {
       try {
         for (const node of scope?.querySelectorAll?.(selector) ?? []) {
           const r = node.getBoundingClientRect?.();
