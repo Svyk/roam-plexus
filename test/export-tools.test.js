@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  EXPORT_DEFAULTS, SCENE_KEYWORD, base64ToUtf8, exportAppState, exportFields, exportOptionChanges, isPng, mergeExport, pngInsertText,
+  EXPORT_DEFAULTS, SCENE_KEYWORD, base64ToUtf8, exportAppState, exportFields, exportOptionChanges, hasSavedExport, isPng, mergeExport, pngInsertText,
   pngReadText, pngScale, pngWithScene, readChoice, readSceneFromImage, svgReadScene, svgSize, svgWithScene, utf8ToBase64,
 } from "../src/model/export-tools.js";
 import { importElements } from "../src/model/import-scene.js";
@@ -41,6 +41,14 @@ test("exportFields prefills, and offers the selection only when there is one", (
   assert.equal(withSel.find((f) => f.key === "padding").value, 7);
   assert.equal(withSel.some((f) => f.key === "output"), true);
   assert.equal(withSel.find((f) => f.key === "remember").value, false);
+});
+
+test("exportFields ticks Remember when the drawing has saved export options", () => {
+  assert.equal(exportFields(EXPORT_DEFAULTS, { saved: true }).find((f) => f.key === "remember").value, true);
+  assert.equal(exportFields(EXPORT_DEFAULTS, { saved: false }).find((f) => f.key === "remember").value, false);
+  assert.equal(hasSavedExport({ format: "svg" }), true);
+  assert.equal(hasSavedExport({ mode: "view" }), false);
+  assert.equal(hasSavedExport({}), false);
 });
 
 test("readChoice cleans values, clamps ranges and refuses non-numbers", () => {

@@ -4,7 +4,7 @@
 // `thumbRename: always` setting, which follows a frame the user renamed when the editor closes.
 import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
 import {
-  EXPORT_DEFAULTS, exportAppState, exportFields, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
+  EXPORT_DEFAULTS, clearExportChanges, exportAppState, exportFields, hasSavedExport, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
   readChoice, readSceneFromImage, serializeExportDefaults, svgWithScene,
 } from "../model/export-tools.js";
 import { exportBounds, sceneToViewport, viewportToScene } from "../model/scene.js";
@@ -315,7 +315,7 @@ const globalDefaults = (env) => {
   try { return parseExportDefaults(env.settings?.()?.exportDefaults); } catch { return {}; }
 };
 
-async function finishExport(env, ed, choice) {
+async function finishExport(env, ed, choice, { hadSaved = false } = {}) {
   lastExport.value = { area: choice.area, scope: choice.scope, format: choice.format, background: choice.background, theme: choice.theme, padding: choice.padding, scale: choice.scale, scene: choice.scene };
   if (choice.area === "box" && choice.box) exportBoxes.set(ed.drawingUid, choice.box);
   const result = await runExport(env, ed, choice);
@@ -326,6 +326,9 @@ async function finishExport(env, ed, choice) {
   if (result && choice.remember) {
     const state = readState(env, ed.drawingUid);
     if (state && (await save(env, ed, state, exportOptionChanges(choice))) === "saved") env.toast("Export options saved for this drawing");
+  } else if (result && hadSaved && !choice.remember) {
+    const state = readState(env, ed.drawingUid);
+    if (state && (await save(env, ed, state, clearExportChanges())) === "saved") env.toast("Export options cleared for this drawing");
   }
   return result;
 }
@@ -393,12 +396,13 @@ export async function exportWithOptions(env, { draft = null, box = null } = {}) 
   if (hasSelection && area !== "frame" && area !== "box") area = "selection";
   const initial = draft ? { ...merged, ...draft } : { ...merged, area, scope: area === "selection" ? "selection" : "all" };
   const dpr = Number(env.win?.devicePixelRatio) || 1;
+  const hadSaved = hasSavedExport(state.options);
   if (env.scripted()) {
-    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, frames, box: activeBox, withOutput: true, dpr }), submitLabel: "Export" });
+    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, frames, box: activeBox, withOutput: true, dpr, saved: hadSaved }), submitLabel: "Export" });
     if (!form) return;
     const parsed = readChoice(form, { hasSelection, frames, box: activeBox, dpr });
     if (parsed.error) return env.toast(parsed.error);
-    return finishExport(env, ed, parsed.choice);
+    return finishExport(env, ed, parsed.choice, { hadSaved });
   }
   let dialog = dialogs.get(env.doc);
   if (!dialog) { dialog = createExportDialog({ doc: env.doc }); dialogs.set(env.doc, dialog); }
@@ -414,8 +418,8 @@ export async function exportWithOptions(env, { draft = null, box = null } = {}) 
         return exportWithOptions(env, { draft: { ...values, area: drawn || activeBox ? "box" : "all" }, box: drawn ?? activeBox });
       }).catch((error) => console.warn("[plexus] export box failed", error));
     },
-    fields: exportFields(initial, { hasSelection, frames, box: activeBox, dpr }),
-    onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error)); },
+    fields: exportFields(initial, { hasSelection, frames, box: activeBox, dpr, saved: hadSaved }),
+    onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice, { hadSaved })).catch((error) => console.warn("[plexus] export failed", error)); },
   });
 }
 

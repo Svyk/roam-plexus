@@ -592,6 +592,23 @@ test("Export with remember writes the export options as attributes, only then", 
   assert.deepEqual(plain.calls.create, []);
 });
 
+test("Export dialog shows Remember ticked from saved state; unticking clears, leaving it unticked writes nothing", async () => {
+  const blocks = { meta001: { string: "roam/meta::" }, fmt001: { string: "Export format:: svg", parent: "meta001" }, pad001: { string: "Export padding:: 15", parent: "meta001" } };
+  const t = makeEnv({ blocks, scripted: true, answers: [{ format: "svg", remember: false }] });
+  await row(t.env, "export").run({});
+  assert.equal(t.calls.lastForm.fields.find((f) => f.key === "remember").value, true);
+  assert.deepEqual(t.calls.del.sort(), ["fmt001", "meta001", "pad001"].sort());
+  assert.ok(t.calls.toasts.includes("Export options cleared for this drawing"));
+  const keep = makeEnv({ blocks, scripted: true, answers: [{ format: "svg" }] });
+  await row(keep.env, "export").run({});
+  assert.deepEqual(keep.calls.del, []);
+  const none = makeEnv({ scripted: true, answers: [{ format: "svg", remember: false }] });
+  await row(none.env, "export").run({});
+  assert.equal(none.calls.lastForm.fields.find((f) => f.key === "remember").value, false);
+  assert.deepEqual(none.calls.del, []);
+  assert.deepEqual(none.calls.create, []);
+});
+
 test("Export insert uploads the file and adds a child block of the drawing", async () => {
   const t = makeEnv({ scripted: true, answers: [{ format: "svg", output: "insert" }] });
   await row(t.env, "export").run({});
