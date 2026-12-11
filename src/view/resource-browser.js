@@ -1,3 +1,4 @@
+import { acquireFastTip } from "./fast-tip.js";
 import { openResourceInfo } from "./resource-info.js";
 import { KINDS, LIST_CAP, MORE_STEP, collectionKeys, filterItems, kindInfo, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
 import { uiIconSvg } from "../model/ui-icons.js";
@@ -161,7 +162,8 @@ export function createResourceTab(spec, deps) {
   };
 
   const activate = (item, event) => {
-    const multi = !!(event?.shiftKey || event?.metaKey || event?.ctrlKey);
+    const shiftOpens = !!event?.shiftKey && !event?.metaKey && !event?.ctrlKey && !!spec.shiftActivates?.(item, state);
+    const multi = !shiftOpens && !!(event?.shiftKey || event?.metaKey || event?.ctrlKey);
     if (multi) {
       toggleSelect(item.key);
       const chosen = byKeys([...selected]);
@@ -173,7 +175,7 @@ export function createResourceTab(spec, deps) {
     selected = new Set([item.key]);
     syncSelection();
     try {
-      const out = spec.onActivate([item], { multi: false });
+      const out = spec.onActivate([item], { multi: false, sidebar: shiftOpens });
       if (out && typeof out.catch === "function") out.catch((error) => warn("action", error));
     } catch (error) { warn("action", error); }
   };
@@ -209,6 +211,38 @@ export function createResourceTab(spec, deps) {
     else present(info);
   }
 
+  const snippetKeyOf = (match) => {
+    if (!match) return "";
+    const segs = Array.isArray(match.segments) ? match.segments.map((s) => `${s.hit ? 1 : 0}:${s.text}`).join("|") : "";
+    return `${match.whereLabel ?? ""}|${match.text ?? ""}|${segs}`;
+  };
+
+  const syncSnippet = (rec, item) => {
+    if (!rec?.snippetEl) return;
+    const match = item?.match ?? null;
+    const key = snippetKeyOf(match);
+    if (rec.snippetKey === key) return;
+    rec.snippetKey = key;
+    if (!match) {
+      rec.snippetEl.replaceChildren();
+      rec.snippetEl.hidden = true;
+      rec.snippetEl.title = "";
+      return;
+    }
+    rec.snippetEl.hidden = false;
+    const prefix = match.whereLabel ? `${match.whereLabel}: ` : "";
+    rec.snippetEl.title = `${prefix}${match.text ?? ""}`;
+    const nodesOut = [];
+    if (prefix) nodesOut.push(mk("span", "plexus-rb-match-where", prefix));
+    const segs = Array.isArray(match.segments) && match.segments.length
+      ? match.segments
+      : (match.text ? [{ text: match.text, hit: false }] : []);
+    for (const seg of segs) {
+      nodesOut.push(seg.hit ? mk("mark", "plexus-rb-mark", seg.text) : mk("span", "", seg.text));
+    }
+    rec.snippetEl.replaceChildren(...nodesOut);
+  };
+
   const buildTile = (item) => {
     const node = mk("div", "plexus-rb-tile");
     node.setAttribute?.("role", "listitem");
@@ -224,6 +258,9 @@ export function createResourceTab(spec, deps) {
     text.append(name);
     if (item.meta) text.append(mk("span", "plexus-rb-meta", item.meta));
     if (item.note) text.append(mk("span", "plexus-rb-note", item.note));
+    const snippetEl = mk("span", "plexus-rb-snippet");
+    snippetEl.hidden = true;
+    text.append(snippetEl);
     main.append(box, text);
     const star = mk("button", "plexus-rb-star", "★");
     star.type = "button";
@@ -280,7 +317,8 @@ export function createResourceTab(spec, deps) {
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
     }
-    const rec = { item, node, box, star, sig: sig(item), loading: false, done: false };
+    const rec = { item, node, box, star, snippetEl, snippetKey: "", sig: sig(item), loading: false, done: false };
+    syncSnippet(rec, item);
     node.addEventListener("click", (e) => {
       const t = e.target;
       if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
@@ -331,7 +369,8 @@ export function createResourceTab(spec, deps) {
       return spec.compose(parts, { query: state.query, kinds: state.kinds, filter }).items;
     }
     const base = spec.search ? spec.search(items, state.query) : items;
-    const sorted = spec.sorts ? sortItems(base, state.sort) : base;
+    const keepOrder = !!spec.search && !!spec.keepSearchOrder && String(state.query ?? "").trim() !== "";
+    const sorted = spec.sorts && !keepOrder ? sortItems(base, state.sort) : base;
     return filterItems(sorted, {
       query: spec.search ? "" : state.query, favouritesOnly: state.favouritesOnly, favourites: s.favourites,
       collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null,
@@ -401,6 +440,7 @@ export function createResourceTab(spec, deps) {
         if (!item.more) watch(rec);
       } else {
         rec.item = item;
+        if (!item.more) syncSnippet(rec, item);
       }
       if (item.more) { frag.append(rec.node); continue; }
       const fav = store.read().favourites.includes(item.key);
@@ -575,12 +615,94 @@ export function createResourceTab(spec, deps) {
     alive = true;
     container.className = `${container.className} plexus-rb`.trim();
     const topSlot = mk("div", "plexus-rb-top");
+    const placeholderText = () => (typeof spec.placeholder === "function" ? spec.placeholder(state) : spec.placeholder) ?? "Search";
     const bar = mk("div", "plexus-rb-bar");
     const search = mk("input", "plexus-rb-search");
     search.type = "search";
-    search.placeholder = spec.placeholder ?? "Search";
+    search.placeholder = placeholderText();
     search.setAttribute?.("aria-label", `Search ${spec.title.toLowerCase()}`);
     search.setAttribute?.("spellcheck", "false");
+    let searchMenuEl = null;
+    let searchMenuBtn = null;
+    let searchMenuOpen = false;
+    let closeSearchMenu = () => {};
+    let renderSearchMenu = () => {};
+    if (Array.isArray(spec.searchMenu) && spec.searchMenu.length) {
+      const tipLease = acquireFastTip(doc);
+      removers.push(() => tipLease.release());
+      searchMenuBtn = mk("button", "plexus-rb-search-menu");
+      searchMenuBtn.type = "button";
+      searchMenuBtn.innerHTML = uiIconSvg("sliders-horizontal", { size: 15 });
+      searchMenuBtn.setAttribute?.("aria-label", "Search options");
+      searchMenuBtn.setAttribute?.("aria-haspopup", "menu");
+      searchMenuBtn.setAttribute?.("aria-expanded", "false");
+      tipLease.tip.attach(searchMenuBtn, { name: "Search options", hint: "Choose what this search box matches" });
+      searchMenuEl = mk("div", "plexus-rb-smenu");
+      searchMenuEl.setAttribute?.("role", "menu");
+      searchMenuEl.hidden = true;
+      let docOff = [];
+      const detachDoc = () => {
+        for (const off of docOff.splice(0)) off();
+      };
+      closeSearchMenu = () => {
+        if (!searchMenuOpen) return;
+        searchMenuOpen = false;
+        detachDoc();
+        searchMenuEl.hidden = true;
+        searchMenuBtn.setAttribute?.("aria-expanded", "false");
+      };
+      renderSearchMenu = () => {
+        const rows = [];
+        for (const entry of spec.searchMenu) {
+          const on_ = !!entry.checked?.();
+          const itemBtn = mk("button", "plexus-rb-smenu-item");
+          itemBtn.type = "button";
+          itemBtn.setAttribute?.("role", "menuitemcheckbox");
+          itemBtn.setAttribute?.("aria-checked", on_ ? "true" : "false");
+          itemBtn.setAttribute?.("data-smenu-id", entry.id);
+          const check = mk("span", "plexus-rb-smenu-check", on_ ? "✓" : "");
+          const label = mk("span", "plexus-rb-smenu-label", entry.label);
+          itemBtn.append(check, label);
+          itemBtn.addEventListener("click", (e) => {
+            e.stopPropagation?.();
+            try { entry.toggle?.(); } catch (error) { warn("searchMenu", error); }
+            search.placeholder = placeholderText();
+            renderSearchMenu();
+            closeSearchMenu();
+            paint();
+            search.focus?.();
+          });
+          rows.push(itemBtn);
+        }
+        searchMenuEl.replaceChildren(...rows);
+      };
+      on(searchMenuBtn, "click", (e) => {
+        e.stopPropagation?.();
+        if (searchMenuOpen) { closeSearchMenu(); return; }
+        searchMenuOpen = true;
+        renderSearchMenu();
+        searchMenuEl.hidden = false;
+        searchMenuBtn.setAttribute?.("aria-expanded", "true");
+        const onDocDown = (ev) => {
+          if (searchMenuEl.contains?.(ev.target) || searchMenuBtn.contains?.(ev.target)) return;
+          closeSearchMenu();
+        };
+        const onDocKey = (ev) => {
+          if (ev.key !== "Escape") return;
+          ev.preventDefault?.();
+          ev.stopPropagation?.();
+          closeSearchMenu();
+          searchMenuBtn.focus?.();
+        };
+        doc.addEventListener("pointerdown", onDocDown, true);
+        doc.addEventListener("keydown", onDocKey, true);
+        docOff.push(
+          () => doc.removeEventListener?.("pointerdown", onDocDown, true),
+          () => doc.removeEventListener?.("keydown", onDocKey, true),
+        );
+      });
+      removers.push(() => closeSearchMenu());
+    }
     const viewBtn = mk("button", "plexus-rb-view");
     viewBtn.type = "button";
     const syncView = (mode) => {
@@ -591,7 +713,8 @@ export function createResourceTab(spec, deps) {
       setPressed(viewBtn, list);
       try { list ? container.classList.add("plexus-rb--list") : container.classList.remove("plexus-rb--list"); } catch { /* detached */ }
     };
-    bar.append(search, viewBtn);
+    if (searchMenuBtn) bar.append(search, searchMenuBtn, viewBtn, searchMenuEl);
+    else bar.append(search, viewBtn);
     const kindRow = mk("div", "plexus-rb-kinds");
     const kindChips = new Map();
     let allChip = null;
@@ -680,7 +803,7 @@ export function createResourceTab(spec, deps) {
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
     on(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
-    ui = { container, search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName };
+    ui = { container, search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName, syncSearch: () => { search.placeholder = placeholderText(); if (searchMenuOpen) renderSearchMenu(); } };
     if (spec.virtual) {
       const scheduleVirtualPaint = () => {
         if (!alive || scrollFrame != null) return;
@@ -849,5 +972,8 @@ export function createResourceTab(spec, deps) {
     peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null }),
     drillInto: (key) => { const item = items.find((i) => i.key === key); if (item) enterDrill(item); },
     drillOut: () => leaveDrill(),
+    focusSearch: () => { try { ui?.search?.focus?.(); ui?.search?.select?.(); } catch { /* detached */ } },
+    repaint: () => { if (alive && ui) paint(); },
+    syncSearch: () => { if (alive && ui) ui.syncSearch?.(); },
   };
 }

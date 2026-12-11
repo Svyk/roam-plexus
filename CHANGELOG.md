@@ -2,6 +2,12 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- New command "Search inside drawings…" opens Browse on the Drawings tab from anywhere in Roam. The Drawings search now looks inside every drawing: its text, frame names, region captions, hidden tags and notes, and the pages it links. Put words in quotes to match them exactly; `#tag` or `[[Page]]` shows only drawings that link that page.
+- Each result shows where it matched ("frame: Sanitation map") with the matched words highlighted. A click opens the drawing and glides to the match; Shift+click opens it in the sidebar. Results rank title, then frame, then text, then caption, then tag, with recent edits first on ties.
+- The drawings are read in the background in small batches, so typing stays smooth, and each drawing is read again only after it changes. "Search inside drawings" in the search box menu turns it off to search titles and pages only.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.

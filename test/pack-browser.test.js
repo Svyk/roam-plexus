@@ -113,8 +113,8 @@ test("rows: group, ids, short sentence-case labels, when any and a hint of at mo
   const rows = browser.commands(fakeEnv().env);
   assert.equal(browser.id, "browser");
   assert.equal(browser.group, "Browse");
-  assert.deepEqual(rows.map((r) => r.id), ["browse", "drawings", "icons", "frames", "close"]);
-  assert.deepEqual(rows.map((r) => r.label), ["Browse…", "Browse drawings", "Browse icons", "Browse frames", "Close panel"]);
+  assert.deepEqual(rows.map((r) => r.id), ["browse", "drawings", "search-drawings", "icons", "frames", "close"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Browse…", "Browse drawings", "Search inside drawings…", "Browse icons", "Browse frames", "Close panel"]);
   for (const r of rows) {
     assert.equal(r.when, "any");
     assert.ok(r.hint.length > 0 && r.hint.length <= 60, r.hint);
@@ -126,7 +126,7 @@ test("rows: group, ids, short sentence-case labels, when any and a hint of at mo
 
 test("the panel openers are interactive rows and Close panel is not", () => {
   const rows = browser.commands(fakeEnv().env);
-  for (const id of ["browse", "drawings", "icons", "frames"]) assert.equal(rows.find((r) => r.id === id).interactive, true, id);
+  for (const id of ["browse", "drawings", "search-drawings", "icons", "frames"]) assert.equal(rows.find((r) => r.id === id).interactive, true, id);
   assert.equal(rows.find((r) => r.id === "close").interactive, undefined);
 });
 
