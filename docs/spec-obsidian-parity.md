@@ -453,18 +453,18 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-45 | Mindmap format (pandoralink, left-to-right curved) | Had | Right layout with curved connectors |
 | SCR-46 | Slideshow: frame deck, sorter, include/exclude, reorder | Shipped | Present: "Slide sorter…", "Present…"; skipped slides are left out of both presenters |
 | SCR-47 | Slideshow: line/arrow path presentations (named, multiple) | Shipped | Present: "Slide order from path", "Show slide path"; the Slides panel keeps several named decks on one canvas |
-| SCR-48 | Slideshow: build effects (Appear, Fade, Slide in, Zoom in; timing; triggers) | Partial | Present: "Step order…" (appear, fade, slide in, zoom in, 120 to 480 ms); no timed triggers |
+| SCR-48 | Slideshow: build effects (Appear, Fade, Slide in, Zoom in; timing; triggers) | Shipped | Present: "Step order…" (appear, fade, slide in, zoom in, 120 to 480 ms; start On click, With previous or After previous with a 0 to 10 s delay; auto-advance a slide after N seconds) |
 | SCR-49 | Slideshow: presenter notes (N) | Had | Notes pane |
 | SCR-50 | Slideshow: presenter view in popout window with next-state preview | Left out | Popup windows are blocked in the browser |
 | SCR-51 | Slideshow: PDF print and handouts (notes layouts, page ranges, themes) | Shipped | Print: "Print handouts…", "Print or save as PDF…" (notes layouts, page ranges, themes) |
 | SCR-52 | Slideshow: export frame slides to Markdown | Shipped | Drawing: "Drawing to outline…" writes each slide's notes under its slide heading |
 | SCR-53 | Slideshow: launch modes (Start/Resume/Current, Fullscreen/Windowed, Slides only/With notes) and modifier-key launches | Shipped | Present: "Present…" (start, window, notes; resumes where you left off) |
 | SCR-54 | Slideshow: presentation keys (E, F, Home, End, Space, Backspace, Escape) | Shipped | Presenter keys now include E (edit) and F (full screen) |
-| SCR-55 | Slideshow: settings (transition timing, edit zoom, fade level, print/presentation dimensions, max zoom) | Partial | Present: "Presenting options…" (transition, time, dim, max zoom); no edit zoom or fade level |
+| SCR-55 | Slideshow: settings (transition timing, edit zoom, fade level, print/presentation dimensions, max zoom) | Partial | Present: "Presenting options…" (transition, time, dim, max zoom, "Masks: reveal on click"); no edit zoom or fade level |
 | SCR-56 | Slideshow: slide picker "Title (current/total)" | Had | Frame list |
 | SCR-57 | Slideshow: auto-advance and slide timers | Shipped | Present: "Present with timer…"; holding Space pauses the timer and a ring shows the time left |
 | SCR-58 | Image Occlusion: reveal-on-click masks over image | Had | REF-16 |
-| SCR-59 | Image Occlusion: card generation (Hide One/Hide All Guess One, masked exports, templated card files, delete cards) | Partial | Study: "Add mask", "Mask from selection", "Show or hide masks", "Make flashcards from masks…", "Remove flashcards…"; no file settings |
+| SCR-59 | Image Occlusion: card generation (Hide One/Hide All Guess One, masked exports, templated card files, delete cards) | Partial | Study: "Add mask", "Mask from selection", "Show or hide masks", "Make flashcards from masks…" (optional "Review with Better Tasks": TODO cards with a due date and a review popover), "Review due flashcards…", "Remove flashcards…"; no file settings |
 | SCR-60 | Printable Layout Wizard | Shipped | Print: "Printable layout…" opens a page builder strip (add page right or below, rotate, remove, number by frame name or 1..n, print empty pages); "Cover with pages…" is the old grid |
 | SCR-61 | Deconstruct selection into new drawing | Shipped | Cards: "Selection to new drawing…" with "Replace with nested drawing" writes the child at once and leaves a live nested card in one undo step; "Place staged selection" stays for the off case |
 | SCR-62 | Auto Layout (ELK) | Partial | Arrange: "Auto layout…", "Layout: layered right", "Layout: layered down", "Layout: tree", "Layout: radial"; no ELK options |
@@ -775,7 +775,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-41 | Slideshow: print to PDF dialog (layouts, handout, page ranges, margins) | Partial | Print: "Print or save as PDF…", "Print handouts…" (1, 2, 3, 4, 6 per page, notes, page ranges, theme); no separate include-frames switch |
 | NEW-42 | Slideshow: export frame slides to Markdown | Shipped | Drawing: "Drawing to outline…" writes each slide's notes under its slide heading |
 | NEW-43 | Slideshow: slide sorter with exclusions and titles | Shipped | Present: "Slide sorter…" (drag reorder, skip, rename, seconds per slide) |
-| NEW-44 | Slideshow: animation steps with entrance/exit | Partial | Present: "Step order…" with effect and speed; no exit steps or motion paths |
+| NEW-44 | Slideshow: animation steps with entrance/exit | Shipped | Present: "Step order…" with entrance and exit effects, speed, timed starts, and "Move along path" (a shape follows a line or arrow; the path hides while presenting) |
 | NEW-45 | Printable Layout Wizard (marker frames, page ranges, previews) | Shipped | Print: "Printable layout…" page builder strip with the live page count and a print-empty-pages switch |
 | NEW-46 | Script Store (Community Script Store) | Left out | Not applicable: Plexus forbids dynamically loaded scripts |
 | NEW-47 | `.js` scripts with optional load | Left out | Not applicable: same rule |
@@ -785,7 +785,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-51 | Movable arrow labels | Left out | Native in Roam: present in Roam's Excalidraw build |
 | NEW-52 | Refresh selected or all images | Left out | Not applicable: Roam uploads every image |
 | NEW-53 | Image cache and placeholder image | Left out | Not applicable: Roam owns image loading |
-| REL-01 | Image Occlusion script | Partial | Study: "Make flashcards from masks…"; no reveal mode while presenting |
+| REL-01 | Image Occlusion script | Shipped | Study: "Make flashcards from masks…"; while presenting, click a mask to reveal it, Space or Right reveals the next one, R reveals all, H hides them |
 | REL-02 | Shade Master (lightness, hue, saturation, opacity of selection) | Shipped | Style: "Adjust colours…" |
 | REL-03 | Text Arch and Text to Path | Shipped | Text: "Text on arc…", "Text along line" |
 | REL-04 | Boolean operations and Split Ellipse scripts | Shipped | Shapes: "Combine…"; Lines: "Split ellipse…" |
@@ -954,7 +954,6 @@ Example outline for a drawing block:
 
 No row is `Not yet` after 0.41.0. 0.41.0 closed flood fill and the colour remapper (FORK-23, VIEWB-50, SCR-65), the frame and region suggester (VIEWB-32, VIEWB-33), annotating an image from a block (CMD-110), the nested drawing replacement (SCR-61), block-ref words in canvas text (VIEW-26), mind map cross-links, task dates, branch clipboard, auto layout and docked input (SCR-27, SCR-29, SCR-32, SCR-37, SCR-39), layer controls (SCR-136), decks, the Space-hold timer and the print page builder (SCR-47, SCR-57, SCR-60, NEW-45). Next candidates:
 
-- Slide motion paths and timed triggers (SCR-48, NEW-44).
 - LaTeX and local-image nodes in a mind map (SCR-41).
 - Markdown URL aliases and a `/WxH` size grammar in canvas text (VIEWB-37, VIEW-28).
 - Exposing the suggester on a script input (API-80).

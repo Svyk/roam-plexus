@@ -55,6 +55,7 @@ export function stepOf(el) {
 }
 
 export const STEP_EFFECTS = Object.freeze(["appear", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "zoom"]);
+export const MOTION_EFFECT = "move-path";
 export const STEP_DURATIONS = Object.freeze({ fast: 120, normal: 240, slow: 480 });
 const MAX_FX_MS = 2000;
 
@@ -82,6 +83,29 @@ export function exitFxOf(el) {
   return { effect: p.exitFx, ms: Number.isFinite(ms) && ms >= 0 && ms <= MAX_FX_MS ? ms : STEP_DURATIONS.normal };
 }
 
+// Motion path steps: a shape moves along a line/arrow's points at motionStep and stays at the end.
+export function motionStepOf(el) {
+  const n = el?.customData?.plexus?.motionStep;
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+export function motionOf(el) {
+  const step = motionStepOf(el);
+  const p = el?.customData?.plexus;
+  if (step === null || typeof p?.motionPathId !== "string" || !p.motionPathId) return null;
+  const ms = Number(p.motionMs);
+  return {
+    step,
+    pathId: p.motionPathId,
+    ms: Number.isFinite(ms) && ms >= 0 && ms <= MAX_FX_MS ? ms : STEP_DURATIONS.normal,
+    hidePath: p.motionHidePath !== false,
+  };
+}
+
+export function isHiddenMotionPath(el) {
+  return el?.customData?.plexus?.motionPathHidden === true;
+}
+
 export function occludeOf(el) {
   const v = el?.customData?.plexus?.occlude;
   return typeof v === "string" && v.length > 0 ? v : null;
@@ -103,12 +127,24 @@ function effectiveExit(el, byId) {
   return parent ? exitStepOf(parent) : null;
 }
 
-// Whether a shape is drawn at a build: its entrance step has come and its exit step has not.
+function effectiveMotion(el, byId) {
+  const own = motionOf(el);
+  if (own) return own;
+  const parent = el?.containerId ? byId.get(el.containerId) : null;
+  return parent ? motionOf(parent) : null;
+}
+
+// Whether a shape is drawn in the static slide image at a build: not a hidden motion path, its entrance step has come,
+// its exit step has not, and it has not yet started moving along a motion path (moved shapes are drawn by the presenter).
 export function visibleAt(el, byId, build) {
+  if (isHiddenMotionPath(el)) return false;
   const s = effectiveStep(el, byId);
   if (s !== null && s > build) return false;
   const x = effectiveExit(el, byId);
-  return x === null || build < x;
+  if (x !== null && build >= x) return false;
+  const m = effectiveMotion(el, byId);
+  if (m && build >= m.step) return false;
+  return true;
 }
 
 // What a slide holds: a frame's children, or the elements inside a marker (markerMembers).
@@ -128,6 +164,8 @@ export function maxBuild(elements, frame) {
     if (s !== null && s > max) max = s;
     const x = effectiveExit(el, byId);
     if (x !== null && x > max) max = x;
+    const m = effectiveMotion(el, byId);
+    if (m && m.step > max) max = m.step;
   }
   return max;
 }
@@ -139,6 +177,8 @@ export function nextStep(elements, frameId) {
     if (s !== null && s > max) max = s;
     const x = exitStepOf(el);
     if (x !== null && x > max) max = x;
+    const m = motionStepOf(el);
+    if (m !== null && m > max) max = m;
   }
   return max + 1;
 }
@@ -149,12 +189,9 @@ export function idsForBuild(elements, frame, build) {
   const byId = idMap(elements);
   const b = Number.isInteger(build) && build >= 0 ? build : 0;
   const members = frameMembers(elements, frame.id);
-  const later = members.some((el) => {
-    const s = effectiveStep(el, byId);
-    return s !== null && s > b;
-  });
+  const anyHidden = members.some((el) => !visibleAt(el, byId, b));
   const ids = [];
-  if (!later && live.some((el) => el.id === frame.id)) ids.push(frame.id);
+  if (!anyHidden && live.some((el) => el.id === frame.id)) ids.push(frame.id);
   for (const el of members) if (visibleAt(el, byId, b)) ids.push(el.id);
   return ids;
 }

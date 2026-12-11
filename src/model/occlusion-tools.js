@@ -11,6 +11,7 @@ export const ACCENT_FILL = "#f59f00";
 export const BG_FILL = "#ffffff";
 export const MASK_SIZE = Object.freeze({ width: 160, height: 100 });
 export const HIDDEN_OPACITY = 10;
+export const MASK_FADE_MS = 200;
 export const CONTAINER_STRING = "Flashcards";
 export const MODES = Object.freeze({ one: "Hide one, show the rest", all: "Hide all, guess one" });
 
@@ -168,7 +169,8 @@ export function readOptions(values, { has = {} } = {}) {
   const page = String(raw.page ?? "").replace(/\s+/g, " ").trim();
   if (where === "page" && !page) return { error: "Type the page title" };
   if (page.length > 300 || /\[\[|\]\]/.test(page)) return { error: "That page title does not work" };
-  return { options: { which, mode: cleanMode(raw.mode), where, page, tag: cleanTag(raw.tag) } };
+  const review = raw.review === true || raw.review === "true";
+  return { options: { which, mode: cleanMode(raw.mode), where, page, tag: cleanTag(raw.tag), review } };
 }
 
 // ---- the picture ---------------------------------------------------------------------------------------------------
@@ -191,9 +193,14 @@ function maskShape(el, accent, ox, oy) {
     : `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
 }
 
-// Crops an exported SVG (padding 0, origin at base [x1, y1]) to the area, puts a white page under it and draws the
+// Crops an exported SVG (padding 0, origin at base [x1, y1]) to the area with an optional background fill.
+export function cropSvgToBox(svg, { base, area, background = BG_FILL } = {}) {
+  return maskedSvg(svg, { base, area, draw: [], background });
+}
+
+// Crops an exported SVG (padding 0, origin at base [x1, y1]) to the area, puts a background under it and draws the
 // listed masks on top. null when the text is not an SVG or the area has no size.
-export function maskedSvg(svg, { base, area, draw = [] }) {
+export function maskedSvg(svg, { base, area, draw = [], background = BG_FILL }) {
   const text = String(svg ?? "");
   const m = /<svg\b[^>]*>/.exec(text);
   if (!m || !area || !(area.w > 0) || !(area.h > 0) || !base) return null;
@@ -205,13 +212,125 @@ export function maskedSvg(svg, { base, area, draw = [] }) {
   const h = round2(area.h);
   let tag = m[0].replace(/\s(width|height|viewBox)\s*=\s*("[^"]*"|'[^']*')/g, "");
   tag = tag.replace(/<svg\b/, `<svg width="${w}" height="${h}" viewBox="${vx} ${vy} ${w} ${h}"`);
-  const bg = `<rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="${BG_FILL}"/>`;
+  const bg = background && background !== "transparent" ? `<rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="${colour(background, BG_FILL)}"/>` : "";
   const shapes = draw.map((d) => maskShape(d.mask, d.accent, ox, oy)).join("");
   const head = text.slice(0, m.index) + tag + bg;
   const body = text.slice(m.index + m[0].length);
   const close = body.lastIndexOf("</svg>");
   if (close < 0) return null;
   return `${head}${body.slice(0, close)}${shapes}${body.slice(close)}`;
+}
+
+// ---- reveal masks while presenting (pure view state) ---------------------------------------------------------------
+
+// Masks inside `frame` in reading order, as fractions of the frame box: { id, x, y, w, h, type, fill, opacity, angle }.
+// Masks hidden by `hiddenIds` (e.g. a later build step) are left out.
+export function slideMasks(elements, frame, hiddenIds = null) {
+  if (!frame) return [];
+  const [fx1, fy1, fx2, fy2] = elementBounds(frame);
+  const fw = fx2 - fx1;
+  const fh = fy2 - fy1;
+  if (!(fw > 0) || !(fh > 0)) return [];
+  const hidden = hiddenIds instanceof Set ? hiddenIds : new Set(hiddenIds ?? []);
+  const found = readingMasks(masksOf(elements).filter((el) => !hidden.has(el.id) && inFrame(frame, el)));
+  return found.map((el) => ({
+    id: el.id,
+    x: round2((fin(el.x) - fx1) / fw * 10000) / 10000,
+    y: round2((fin(el.y) - fy1) / fh * 10000) / 10000,
+    w: Math.max(0, round2((fin(el.width) / fw) * 10000) / 10000),
+    h: Math.max(0, round2((fin(el.height) / fh) * 10000) / 10000),
+    type: el.type === "ellipse" ? "ellipse" : "rectangle",
+    fill: colour(el.backgroundColor, MASK_FILL),
+    opacity: clamp(fin(el.opacity, 100), 0, 100) / 100,
+    angle: fin(el.angle),
+  }));
+}
+
+// Pure state machine for revealing masks on one slide while presenting.
+// `maskIds` is in reading order (as returned by slideMasks). Nothing is ever written to the drawing.
+export function createMaskRevealState(maskIds = []) {
+  const ids = (Array.isArray(maskIds) ? maskIds : []).filter((id) => typeof id === "string" && id);
+  const idSet = new Set(ids);
+  const revealed = new Set();
+
+  const isRevealed = (id) => revealed.has(id);
+  const revealedIds = () => ids.filter((id) => revealed.has(id));
+  const unrevealedIds = () => ids.filter((id) => !revealed.has(id));
+  const nextUnrevealed = () => ids.find((id) => !revealed.has(id)) ?? null;
+
+  const toggle = (id) => {
+    if (!idSet.has(id)) return { changed: false, id, revealed: false };
+    if (revealed.has(id)) {
+      revealed.delete(id);
+      return { changed: true, id, revealed: false };
+    }
+    revealed.add(id);
+    return { changed: true, id, revealed: true };
+  };
+
+  const revealNext = () => {
+    const id = nextUnrevealed();
+    if (!id) return { changed: false, id: null };
+    revealed.add(id);
+    return { changed: true, id };
+  };
+
+  const revealAll = () => {
+    const changed = [];
+    for (const id of ids) {
+      if (!revealed.has(id)) {
+        revealed.add(id);
+        changed.push(id);
+      }
+    }
+    return { changed };
+  };
+
+  const hideAll = () => {
+    const changed = [];
+    for (const id of ids) {
+      if (revealed.has(id)) {
+        revealed.delete(id);
+        changed.push(id);
+      }
+    }
+    return { changed };
+  };
+
+  const reset = () => { revealed.clear(); };
+
+  // Handles presenting keys for this slide's masks:
+  // - Space / Right arrow: reveals the next mask in reading order, or returns "next" once all are revealed.
+  // - R: reveals all masks on the slide.
+  // - H: hides all masks on the slide.
+  // - Anything else (or when disabled / no masks): returns "pass".
+  const handleKey = (key, { enabled = true } = {}) => {
+    if (!enabled || !ids.length) return { action: "pass" };
+    if (key === "ArrowRight" || key === " " || key === "Spacebar") {
+      const next = revealNext();
+      if (next.changed) return { action: "reveal", id: next.id };
+      return { action: "next" };
+    }
+    const lower = typeof key === "string" ? key.toLowerCase() : "";
+    if (lower === "r") return { action: "reveal-all", changed: revealAll().changed };
+    if (lower === "h") return { action: "hide-all", changed: hideAll().changed };
+    return { action: "pass" };
+  };
+
+  return {
+    ids: () => [...ids],
+    isRevealed,
+    revealedIds,
+    unrevealedIds,
+    nextUnrevealed,
+    allRevealed: () => ids.length > 0 && revealed.size === ids.length,
+    toggle,
+    revealNext,
+    revealAll,
+    hideAll,
+    reset,
+    handleKey,
+  };
 }
 
 // ---- what a card run records ---------------------------------------------------------------------------------------

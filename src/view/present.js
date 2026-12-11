@@ -1,5 +1,9 @@
 // Full-screen slide presenter on a modal <dialog>. Keys are handled on the dialog only.
-import { createSlideTimer, dimColour, effectFrames, exitFrames, laserScale, normaliseOptions, normaliseTimer, transitionFrames } from "../model/slide-steps.js";
+import { MASK_FADE_MS, createMaskRevealState } from "../model/occlusion-tools.js";
+import {
+  createSlideTimer, dimColour, effectFrames, exitFrames, laserScale, nextStepWaitMs, normaliseOptions, normaliseTimer, pathPosition,
+  transitionFrames,
+} from "../model/slide-steps.js";
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Spacebar", "Enter"]);
 const PREV_KEYS = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 const NOTES_CHILD_CAP = 30;
@@ -81,7 +85,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const opts = normaliseOptions(args.options);
       const timerCfg = normaliseTimer(args.timer);
       const list = slides.map((s) => ({
-        name: s.name ?? "", url: s.url ?? null, notes: s.notes,
+        name: s.name ?? "", url: s.url ?? null, baseUrl: typeof s.baseUrl === "string" ? s.baseUrl : null, notes: s.notes,
         links: Array.isArray(s.links) ? s.links : null,
         seconds: Number(s.seconds) > 0 ? Number(s.seconds) : null,
         group: s.group ?? BUILD_NAME.exec(String(s.name ?? ""))?.[1] ?? null,
@@ -90,6 +94,10 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         effect: typeof s.effect === "string" ? s.effect : null,
         ms: Number(s.ms) >= 0 && s.ms != null ? Number(s.ms) : null,
         exit: s.exit && typeof s.exit === "object" && typeof s.exit.effect === "string" ? s.exit : null,
+        trigger: typeof s.trigger === "string" ? s.trigger : "click",
+        delayMs: Number(s.delayMs) > 0 ? Number(s.delayMs) : 0,
+        masks: Array.isArray(s.masks) && s.masks.length ? s.masks : null,
+        motions: Array.isArray(s.motions) && s.motions.length ? s.motions : null,
       }));
       const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR;
       const decay = (Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS) * laserScale(laser?.length);
@@ -107,6 +115,12 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       under.draggable = false;
       under.alt = "";
       under.hidden = true;
+      const motionLayer = doc.createElement("div");
+      motionLayer.className = "plexus-present-motions";
+      motionLayer.hidden = true;
+      const maskLayer = doc.createElement("div");
+      maskLayer.className = "plexus-present-masks";
+      maskLayer.hidden = true;
       const wait = doc.createElement("div");
       wait.className = "plexus-present-wait";
       wait.textContent = "Rendering...";
@@ -163,8 +177,8 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const pauseBtn = button("Pause", "pause", "Pause the timer (P)");
       pauseBtn.hidden = !timerCfg;
       // Loading text shows only while the current slide has no image; a loaded image always clears it.
-      img.addEventListener?.("load", () => { if (list[at]?.url) wait.hidden = true; capZoom(); });
-      dialog.append(under, img, wait, canvas, hud, bar, timerBar, ring, controls, pane, status);
+      img.addEventListener?.("load", () => { if (slideSrc(list[at])) wait.hidden = true; capZoom(); placeOverlays(); });
+      dialog.append(under, img, motionLayer, maskLayer, wait, canvas, hud, bar, timerBar, ring, controls, pane, status);
       if (opts.dim !== 100) dialog.style.background = dimColour(opts.dim);
       const preload = doc.createElement("img");
       let at = Math.min(Math.max(0, index), list.length - 1);
@@ -180,12 +194,57 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       let stroke = null;
       let auto = !!timerCfg;
       let timerFrame = null;
+      let stepTimer = null;
+      let motionFrame = null;
       const clockTimer = createSlideTimer();
       const anims = [];
+      const maskStates = new Map();
+      const maskNodes = new Map();
+      const motionNodes = new Map();
       let cssW = 0;
       let cssH = 0;
       const ctx = safe(() => canvas.getContext?.("2d")) ?? null;
       const live = () => current?.dialog === dialog;
+
+      const slideSrc = (slide) => {
+        if (!slide) return null;
+        if (opts.maskReveal && slide.masks?.length && slide.baseUrl) return slide.baseUrl;
+        return slide.url;
+      };
+
+      // Letterboxed rectangle of the slide image relative to the dialog.
+      const slideBox = () => {
+        const r = safe(() => img.getBoundingClientRect?.()) ?? {};
+        const dr = safe(() => dialog.getBoundingClientRect?.()) ?? {};
+        const width = Number(r.width) || 0;
+        const height = Number(r.height) || 0;
+        const nw = Number(img.naturalWidth);
+        const nh = Number(img.naturalHeight);
+        const k = nw > 0 && nh > 0 && width > 0 && height > 0 ? Math.min(width / nw, height / nh) : 0;
+        const cw = k > 0 ? nw * k : width;
+        const ch = k > 0 ? nh * k : height;
+        const ox = (Number(r.left) || 0) - (Number(dr.left) || 0) + (width - cw) / 2;
+        const oy = (Number(r.top) || 0) - (Number(dr.top) || 0) + (height - ch) / 2;
+        return { ox, oy, cw, ch };
+      };
+      const placeLayer = (layer) => {
+        const b = slideBox();
+        if (b.cw > 0 && b.ch > 0) {
+          layer.style.left = `${b.ox}px`;
+          layer.style.top = `${b.oy}px`;
+          layer.style.width = `${b.cw}px`;
+          layer.style.height = `${b.ch}px`;
+        } else {
+          layer.style.left = "0";
+          layer.style.top = "0";
+          layer.style.width = "100%";
+          layer.style.height = "100%";
+        }
+      };
+      const placeOverlays = () => {
+        if (!maskLayer.hidden) placeLayer(maskLayer);
+        if (!motionLayer.hidden) placeLayer(motionLayer);
+      };
 
       // ----- motion: build effects and slide transitions, on the new image over the old one -----
       const reduced = () => safe(() => view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) === true;
@@ -527,7 +586,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       canvas.addEventListener("pointerup", onPointerUp);
       canvas.addEventListener("pointercancel", onPointerUp);
       canvas.addEventListener("click", onCanvasClick);
-      const onResize = () => { if (live()) sizeCanvas(); };
+      const onResize = () => { if (live()) { sizeCanvas(); placeOverlays(); } };
       view?.addEventListener?.("resize", onResize);
 
       const setNotes = (open) => {
@@ -537,7 +596,153 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         if (open) dialog.setAttribute("data-notes", "1");
         else dialog.removeAttribute("data-notes");
         sizeCanvas();
+        placeOverlays();
         renderNotes();
+      };
+
+      // ----- interactive mask reveal (REL-01, view state only) -----
+      const maskStateFor = (idx) => {
+        if (!opts.maskReveal) return null;
+        // Masks are drawn into the slide picture; they become clickable once the picture without masks is ready.
+        const masks = list[idx]?.baseUrl ? list[idx]?.masks : null;
+        if (!masks?.length) return null;
+        let st = maskStates.get(idx);
+        if (!st) {
+          st = createMaskRevealState(masks.map((m) => m.id));
+          maskStates.set(idx, st);
+        }
+        return st;
+      };
+      const paintMaskNode = (id, revealed, animate = true) => {
+        const entry = maskNodes.get(id);
+        if (!entry) return;
+        const { node, mask } = entry;
+        const targetOpacity = revealed ? 0 : (Number(mask.opacity) > 0 ? Number(mask.opacity) : 1);
+        const prevOpacity = Number(node.style.opacity);
+        node.setAttribute("aria-pressed", String(revealed));
+        if (revealed) node.setAttribute("data-revealed", "1");
+        else node.removeAttribute("data-revealed");
+        if (animate && !reduced() && typeof node.animate === "function" && Number.isFinite(prevOpacity) && prevOpacity !== targetOpacity) {
+          try { node.animate([{ opacity: prevOpacity }, { opacity: targetOpacity }], { duration: MASK_FADE_MS, easing: "ease" }); } catch { /* ignore */ }
+        }
+        node.style.opacity = String(targetOpacity);
+      };
+      const toggleMask = (id) => {
+        const st = maskStateFor(at);
+        if (!st) return false;
+        const res = st.toggle(id);
+        if (res.changed) paintMaskNode(id, res.revealed, true);
+        return res.changed;
+      };
+      const renderMasks = () => {
+        maskLayer.textContent = "";
+        maskNodes.clear();
+        const st = maskStateFor(at);
+        const masks = list[at]?.masks;
+        if (!st || !masks?.length) {
+          maskLayer.hidden = true;
+          return;
+        }
+        maskLayer.hidden = false;
+        placeLayer(maskLayer);
+        const noMotion = reduced();
+        for (const mask of masks) {
+          const btn = doc.createElement("button");
+          btn.type = "button";
+          btn.className = "plexus-present-mask";
+          btn.setAttribute("data-mask-id", mask.id);
+          btn.setAttribute("aria-label", "Reveal or hide mask");
+          const revealed = st.isRevealed(mask.id);
+          btn.setAttribute("aria-pressed", String(revealed));
+          if (revealed) btn.setAttribute("data-revealed", "1");
+          btn.style.left = `${mask.x * 100}%`;
+          btn.style.top = `${mask.y * 100}%`;
+          btn.style.width = `${mask.w * 100}%`;
+          btn.style.height = `${mask.h * 100}%`;
+          btn.style.backgroundColor = mask.fill;
+          btn.style.borderRadius = mask.type === "ellipse" ? "50%" : "2px";
+          btn.style.opacity = String(revealed ? 0 : (Number(mask.opacity) > 0 ? Number(mask.opacity) : 1));
+          btn.style.transition = noMotion ? "none" : `opacity ${MASK_FADE_MS}ms ease`;
+          if (mask.angle) btn.style.transform = `rotate(${((mask.angle * 180) / Math.PI).toFixed(2)}deg)`;
+          btn.addEventListener("click", (e) => {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            toggleMask(mask.id);
+          });
+          maskLayer.append(btn);
+          maskNodes.set(mask.id, { node: btn, mask });
+        }
+      };
+
+      // ----- motion path overlays (NEW-44) -----
+      const stopMotionPaths = () => {
+        if (motionFrame != null) { cancelFrame(motionFrame); motionFrame = null; }
+      };
+      const placeMotionNode = (node, item, pos) => {
+        if (!pos) return;
+        node.style.left = `${(pos.x - item.w / 2) * 100}%`;
+        node.style.top = `${(pos.y - item.h / 2) * 100}%`;
+        if (item.angle) node.style.transform = `rotate(${((item.angle * 180) / Math.PI).toFixed(2)}deg)`;
+      };
+      const makeMotionNode = (item) => {
+        let node;
+        if (item.url) {
+          node = doc.createElement("img");
+          node.className = "plexus-present-motion";
+          node.draggable = false;
+          node.alt = "";
+          node.src = item.url;
+        } else {
+          node = doc.createElement("div");
+          node.className = "plexus-present-motion plexus-present-motion-box";
+          if (item.style?.backgroundColor) node.style.backgroundColor = item.style.backgroundColor;
+          if (item.style?.strokeColor) node.style.borderColor = item.style.strokeColor;
+          if (item.style?.type === "ellipse") node.style.borderRadius = "50%";
+        }
+        node.setAttribute("data-motion-id", item.id);
+        node.style.width = `${item.w * 100}%`;
+        node.style.height = `${item.h * 100}%`;
+        return node;
+      };
+      const renderMotions = (forward = true) => {
+        stopMotionPaths();
+        motionLayer.textContent = "";
+        motionNodes.clear();
+        const items = list[at]?.motions;
+        if (!items?.length) {
+          motionLayer.hidden = true;
+          return;
+        }
+        motionLayer.hidden = false;
+        placeLayer(motionLayer);
+        const noMotion = reduced();
+        const active = [];
+        const started = clock();
+        for (const item of items) {
+          const node = makeMotionNode(item);
+          motionLayer.append(node);
+          motionNodes.set(item.id, { node, item });
+          if (forward && item.state === "moving" && !noMotion && item.ms > 0) {
+            placeMotionNode(node, item, pathPosition(item.points, 0));
+            active.push({ node, item, start: started, ms: item.ms });
+          } else {
+            placeMotionNode(node, item, pathPosition(item.points, 1));
+          }
+        }
+        if (!active.length) return;
+        const tickMotions = () => {
+          motionFrame = null;
+          if (!live()) return;
+          const t = clock();
+          let pending = false;
+          for (const a of active) {
+            const frac = a.ms > 0 ? Math.min(1, Math.max(0, (t - a.start) / a.ms)) : 1;
+            placeMotionNode(a.node, a.item, pathPosition(a.item.points, frac));
+            if (frac < 1) pending = true;
+          }
+          if (pending) motionFrame = requestFrame(tickMotions);
+        };
+        motionFrame = requestFrame(tickMotions);
       };
 
       // ----- slides -----
@@ -554,8 +759,9 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         hud.textContent = `${at + 1} / ${list.length} · ${slide.name}`;
         bar.setAttribute("aria-valuenow", String(at + 1));
         fill.style.width = `${((at + 1) / list.length) * 100}%`;
-        if (slide.url) {
-          img.src = slide.url;
+        const src = slideSrc(slide);
+        if (src) {
+          img.src = src;
           img.hidden = false;
           wait.hidden = true;
         } else {
@@ -565,9 +771,25 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
           wait.hidden = false;
         }
         const next = list[at + 1];
-        if (next?.url) preload.src = next.url;
+        const nextSrc = slideSrc(next);
+        if (nextSrc) preload.src = nextSrc;
       };
-      // ----- timer: one animation-frame loop, running only while a slide is timed and not paused -----
+      // ----- timer: one animation-frame loop for Present with timer, plus timed step triggers / per-slide auto-advance -----
+      const stopStepTimer = () => {
+        if (stepTimer != null) { unlater(stepTimer); stepTimer = null; }
+      };
+      const scheduleStepAuto = (forward = true) => {
+        stopStepTimer();
+        if (!forward || !live()) return;
+        const transitionMs = opts.transition !== "none" ? opts.transitionMs : 0;
+        const plan = nextStepWaitMs(list, at, { transitionMs, reduced: reduced(), globalTimer: auto });
+        if (!plan) return;
+        stepTimer = later(() => {
+          stepTimer = null;
+          if (!live()) return;
+          go(plan.to, auto, true);
+        }, plan.waitMs);
+      };
       const stopTimerFrame = () => {
         if (timerFrame != null) { cancelFrame(timerFrame); timerFrame = null; }
       };
@@ -591,7 +813,8 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       };
       const setPaused = (on) => {
         if (!auto || clockTimer.isPaused() === on) return;
-        if (on) { clockTimer.pause(clock()); stopTimerFrame(); } else { clockTimer.resume(clock()); timerFrame = requestFrame(tickTimer); }
+        if (on) { clockTimer.pause(clock()); stopTimerFrame(); stopStepTimer(); }
+        else { clockTimer.resume(clock()); timerFrame = requestFrame(tickTimer); scheduleStepAuto(true); }
         pauseBtn.textContent = on ? "Resume" : "Pause";
         pauseBtn.setAttribute("aria-pressed", String(on));
         if (on) ring.setAttribute("data-paused", "1"); else ring.removeAttribute?.("data-paused");
@@ -627,8 +850,20 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         else if (timerCfg.loop && list.length > 1) go(0, true);
         else stopAuto();
       }
-      function go(to, fromTimer = false) {
-        if (!fromTimer) stopAuto();
+      function advance() {
+        const st = maskStateFor(at);
+        if (st) {
+          const res = st.revealNext();
+          if (res.changed) {
+            paintMaskNode(res.id, true, true);
+            return;
+          }
+        }
+        go(at + 1);
+      }
+      function go(to, fromTimer = false, fromTrigger = false) {
+        if (!fromTimer && !fromTrigger) stopAuto();
+        stopStepTimer();
         const clamped = Math.min(list.length - 1, Math.max(0, to));
         if (clamped === at) return;
         const prev = list[at];
@@ -636,13 +871,17 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         at = clamped;
         wipe();
         stopMotion();
+        stopMotionPaths();
         const same = !!prev?.group && prev.group === list[at].group;
         // A step with its own effect animates itself; one without keeps the quick fade.
-        show(same && !(forward && list[at].effect));
+        show(same && !(forward && (list[at].effect || list[at].motions?.some((m) => m.state === "moving"))));
         motion(prev, forward, same);
+        renderMasks();
+        renderMotions(forward);
         renderNotes();
         announce();
         if (fromTimer) startTimer();
+        scheduleStepAuto(forward);
       }
       // Tells the opener which slide is showing, so a panel can highlight it.
       function announce() {
@@ -654,16 +893,23 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         let handled = false;
         if (!inPane) {
           const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !e.isComposing;
-          const onButton = e.target?.tagName === "BUTTON" && (e.key === "Enter" || e.key === " " || e.key === "Spacebar");
+          const onButton = e.target?.tagName === "BUTTON" && !e.target?.className?.includes("plexus-present-mask") && (e.key === "Enter" || e.key === " " || e.key === "Spacebar");
           const k = typeof e.key === "string" ? e.key.toLowerCase() : "";
           handled = true;
           const space = e.key === " " || e.key === "Spacebar";
+          const st = maskStateFor(at);
           if (onButton) handled = false;
           else if (space && auto && !e.metaKey && !e.ctrlKey && !e.altKey) {
             if (!e.repeat && !hold) {
               hold = { at: clock(), wasPaused: clockTimer.isPaused() };
               setPaused(true);
             }
+          } else if ((space || e.key === "ArrowRight") && st) {
+            advance();
+          } else if (plain && st && (k === "r" || k === "h")) {
+            const act = st.handleKey(k, { enabled: true });
+            if (act.action === "reveal-all") for (const id of act.changed) paintMaskNode(id, true, true);
+            else if (act.action === "hide-all") for (const id of act.changed) paintMaskNode(id, false, true);
           } else if (NEXT_KEYS.has(e.key)) go(at + 1);
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
@@ -684,14 +930,14 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         e.stopPropagation?.();
         if ((e.key === " " || e.key === "Spacebar") && hold) {
           const h = releaseHold();
-          if (h && clock() - h.at < TAP_MS) go(at + 1);
+          if (h && clock() - h.at < TAP_MS) advance();
         }
       };
       const onWindowBlur = () => { releaseHold(); };
       const onClick = (e) => {
         e.stopPropagation?.();
         const t = e.target;
-        if (tool || within(t, pane) || within(t, controls) || within(t, canvas)) return;
+        if (tool || within(t, pane) || within(t, controls) || within(t, canvas) || within(t, maskLayer)) return;
         const width = dialog.getBoundingClientRect?.().width || doc.defaultView?.innerWidth || 0;
         const left = dialog.getBoundingClientRect?.().left || 0;
         go(e.clientX - left < width / 2 ? at - 1 : at + 1);
@@ -713,9 +959,14 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       dialog.addEventListener("close", onClosed);
       const teardown = () => {
         stopMotion();
+        stopMotionPaths();
+        stopStepTimer();
         stopNotes();
         stopFrame();
         stopTimerFrame();
+        maskStates.clear();
+        maskNodes.clear();
+        motionNodes.clear();
         if (noticeTimer != null) { unlater(noticeTimer); noticeTimer = null; }
         view?.removeEventListener?.("resize", onResize);
         view?.removeEventListener?.("blur", onWindowBlur);
@@ -726,6 +977,8 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       show();
       dialog.showModal();
       sizeCanvas();
+      renderMasks();
+      renderMotions(true);
       dialog.focus?.();
       if (args.notes === true) setNotes(true);
       if (args.fullscreen === true) {
@@ -734,19 +987,42 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         } else notice("Full screen is not available here");
       }
       startTimer();
+      scheduleStepAuto(true);
       announce();
       const state = current;
-      return {
+      const handle = {
         setSlide(i, patch) {
           if (current !== state || !list[i]) return;
           Object.assign(list[i], patch);
           if (i === at || i === at + 1) show();
+          if (i === at && patch && ("masks" in patch || "baseUrl" in patch)) renderMasks();
+          if (i === at && patch && "motions" in patch) renderMotions(false);
           if (i === at && patch && "notes" in patch) renderNotes();
+        },
+        setMotionUrl(shapeId, url) {
+          if (current !== state || !shapeId || !url) return;
+          for (const sl of list) {
+            if (!sl.motions) continue;
+            for (const m of sl.motions) if (m.id === shapeId) m.url = url;
+          }
+          const liveEntry = motionNodes.get(shapeId);
+          if (liveEntry) {
+            const replacement = makeMotionNode(liveEntry.item);
+            replacement.style.left = liveEntry.node.style.left;
+            replacement.style.top = liveEntry.node.style.top;
+            replacement.style.transform = liveEntry.node.style.transform;
+            liveEntry.node.parentNode?.replaceChild?.(replacement, liveEntry.node) ?? (liveEntry.node.remove?.(), motionLayer.append(replacement));
+            liveEntry.node = replacement;
+          }
         },
         isOpen: () => current === state,
         close: () => { if (current === state) close(); },
         notice: (text) => { if (current === state) notice(text); },
       };
+      if (typeof args.onOpen === "function") {
+        try { args.onOpen(handle); } catch (error) { warn("present open hook failed", error); }
+      }
+      return handle;
     },
   };
 }

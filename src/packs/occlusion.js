@@ -8,12 +8,39 @@ import {
   CONTAINER_STRING, MAX_CARDS, MODES, answerMasks, answerText, baseElements, buildPlan, cardArea, cardsOf, cardText, maskSets, maskedSvg,
   questionMasks, readOptions, recordCards, removalPlan, tagMasks, toggleMasks, planAdd,
 } from "../model/occlusion-tools.js";
+import { addDays, cleanCardLabel } from "../model/review-schedule.js";
+import { formatRoamDate } from "../model/mm-task.js";
+import { answerReviewCard, findDueReviewCards, resolveClickedReviewCard, stopReviewingCard, writeReviewCard } from "../host/review-store.js";
+import { sharedWriteLimiter } from "../host/write-limiter.js";
 import { svgToPngBlob } from "../view/export-render.js";
+import { closeReviewPopover, openReviewPopover } from "../view/review-popover.js";
 
 export const id = "occlusion";
 export const group = "Study";
 
 const last = new Map();
+
+// Words for a review card: the mask's own label, else the drawing's page title.
+function cardLabel(env, elements, mask, drawingUid) {
+  const own = elements.find((el) => el.type === "text" && el.containerId === mask.id && !el.isDeleted)?.text;
+  if (own && String(own).trim()) return cleanCardLabel(own);
+  let title = null;
+  try { title = env.host?.blockInfo?.(drawingUid)?.pageTitle ?? null; } catch { title = null; }
+  return cleanCardLabel(title, "Flashcard");
+}
+
+// Opens the review popover for the given cards. Rating rewrites BT_attrDue:: and Plexus review:: in place.
+export function reviewCards(env, cards, { today = () => new Date(), onClose } = {}) {
+  return openReviewPopover({
+    doc: env.doc,
+    cards,
+    today,
+    onRate: (card, rating) => answerReviewCard(env, card.uid, rating, { today: today() }),
+    onStop: (card) => stopReviewingCard(env, card.uid),
+    onDone: ({ reviewed, stopped }) => env.toast?.(`Reviewed ${reviewed} card${reviewed === 1 ? "" : "s"}${stopped ? `, stopped ${stopped}` : ""}`),
+    onClose,
+  });
+}
 
 const idsOf = (raw) => (Array.isArray(raw) ? raw : raw instanceof Set ? [...raw] : Object.keys(raw ?? {}));
 
@@ -86,6 +113,10 @@ export function commands(env, deps = {}) {
         { key: "where", type: "select", label: "Put the cards", value: mem.where ?? "drawing", options: [{ value: "drawing", label: "Under this drawing" }, { value: "page", label: "On a page" }] },
         { key: "page", type: "text", label: "Page title (for On a page)", value: mem.page ?? "", placeholder: "Flashcards" },
         {
+          key: "review", type: "checkbox", label: "Review with Better Tasks", value: mem.review ?? false,
+          hint: "Each card becomes a task due tomorrow; click its question picture to review it",
+        },
+        {
           key: "tag", type: "text", label: "Card tag", value: mem.tag ?? "", placeholder: "#card",
           hint: `Examples: #card, #memo. This makes ${n} cards and uploads ${2 * n} pictures to this graph.`,
         },
@@ -101,7 +132,7 @@ export function commands(env, deps = {}) {
     const read = readOptions(got, { has });
     if (read.error) return env.toast(read.error);
     const o = read.options;
-    last.set("cards", { mode: o.mode, where: o.where, page: o.page, tag: o.tag });
+    last.set("cards", { mode: o.mode, where: o.where, page: o.page, tag: o.tag, review: o.review });
     const pool = sources[o.which];
     const fresh = pool.filter((m) => !cardsOf(m).some(blockExists));
     const skipped = pool.length - fresh.length;
@@ -131,6 +162,8 @@ export function commands(env, deps = {}) {
       return env.toast("Could not write to the graph", { kind: "error" });
     }
 
+    const limiter = sharedWriteLimiter(env.api ?? env);
+    const dueTitle = o.review ? formatRoamDate(addDays(new Date(), 1)) : null;
     const stamp = Date.now().toString(36);
     const made = new Map();
     let failed = false;
@@ -164,11 +197,16 @@ export function commands(env, deps = {}) {
         const aUrl = await upload(aBlob, `occlusion-${stamp}-${i + 1}-answer.png`);
         if (!stillOpen()) { closed = true; break; }
         if (!container) {
-          container = await env.host.createBlock({ parentUid: parent, order: "last", string: CONTAINER_STRING, open: false });
+          container = await limiter.run(() => env.host.createBlock({ parentUid: parent, order: "last", string: CONTAINER_STRING, open: false }));
           madeContainer = true;
         }
-        questionUid = await env.host.createBlock({ parentUid: container, order: "last", string: cardText(qUrl, o.tag) });
-        await env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) });
+        if (o.review) {
+          const label = cardLabel(env, elements, mask, ed.drawingUid);
+          questionUid = await writeReviewCard(env, { parentUid: container, label, qUrl, aUrl, dueTitle, tag: o.tag }, { limiter });
+        } else {
+          questionUid = await limiter.run(() => env.host.createBlock({ parentUid: container, order: "last", string: cardText(qUrl, o.tag) }));
+          await limiter.run(() => env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) }));
+        }
         made.set(mask.id, [questionUid]);
       } catch (error) {
         console.warn("[plexus] occlusion card failed", error);
@@ -220,11 +258,46 @@ export function commands(env, deps = {}) {
     return { removed };
   };
 
+  const reviewDue = async () => {
+    const due = findDueReviewCards(env, { today: new Date() });
+    if (!due.length) {
+      env.toast("No flashcards are due today");
+      return { due: 0 };
+    }
+    if (env.scripted?.()) return { due: due.length };
+    reviewCards(env, due);
+    return { due: due.length };
+  };
+
   return [
     { id: "add-mask", label: "Add mask", keywords: ["occlusion", "cover", "hide", "flashcard", "study"], when: "any", hint: "Covers a spot, or the selected shapes, with a mask", run: addMask },
     { id: "mask-from-selection", label: "Mask from selection", keywords: ["occlusion", "cover", "rectangle", "ellipse", "study"], when: { min: 1, types: ["rectangle", "ellipse"] }, hint: "Turns the selected shapes into solid masks", run: maskFromSelection },
     { id: "toggle-masks", label: "Show or hide masks", keywords: ["occlusion", "reveal", "peek", "study"], when: "any", hint: "Fades every mask so you can check your answer", run: toggle },
     { id: "make-cards", label: "Make flashcards from masks…", keywords: ["occlusion", "cards", "anki", "memo", "study", "quiz"], when: "any", hint: "Writes a question and answer picture per mask to Roam", run: makeCards },
+    { id: "review-due", label: "Review due flashcards…", keywords: ["occlusion", "cards", "review", "spaced", "repetition", "better tasks", "study"], when: "any", hint: "Walks today's due review cards one after another", run: reviewDue },
     { id: "remove-cards", label: "Remove flashcards…", keywords: ["occlusion", "cards", "delete", "study"], when: "any", hint: "Deletes only the card blocks made from this drawing", run: removeCards },
   ];
+}
+
+// Clicking a review card's question picture anywhere in Roam opens the review popover for that card.
+export function setup(env) {
+  const doc = env.doc;
+  if (!doc?.addEventListener || !doc.body) return () => {};
+  const onClick = (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const img = event.target;
+    if (String(img?.tagName ?? "").toUpperCase() !== "IMG") return;
+    if (img.closest?.(".plexus-portal, .excalidraw")) return;
+    let card = null;
+    try { card = resolveClickedReviewCard(env, img); } catch (error) { console.warn("[plexus] review card lookup failed", error); }
+    if (!card) return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    reviewCards(env, [card]);
+  };
+  doc.addEventListener("click", onClick, true);
+  return () => {
+    doc.removeEventListener("click", onClick, true);
+    closeReviewPopover();
+  };
 }

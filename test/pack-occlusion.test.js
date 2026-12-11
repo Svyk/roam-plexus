@@ -79,7 +79,7 @@ test("pack identity and rows: labels, when and hint", () => {
   const { rows } = makeEnv();
   assert.equal(occlusion.id, "occlusion");
   assert.equal(occlusion.group, "Study");
-  assert.deepEqual(rows.map((r) => r.id), ["add-mask", "mask-from-selection", "toggle-masks", "make-cards", "remove-cards"]);
+  assert.deepEqual(rows.map((r) => r.id), ["add-mask", "mask-from-selection", "toggle-masks", "make-cards", "review-due", "remove-cards"]);
   const labels = rows.map((r) => r.label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
   for (const r of rows) {
@@ -94,7 +94,7 @@ test("pack identity and rows: labels, when and hint", () => {
 test("every row toasts and writes nothing without an open drawing", async () => {
   const t = makeEnv({ editor: false });
   for (const r of t.rows) await r.run({});
-  assert.equal(t.calls.toasts.length, 5);
+  assert.equal(t.calls.toasts.length, 6, "review-due says nothing is due");
   assert.deepEqual(t.calls.create, []);
   assert.deepEqual(t.calls.applies, []);
   assert.deepEqual(t.calls.inserts, []);
