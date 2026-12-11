@@ -436,6 +436,40 @@ export function installRoamMenus({ api, host, actions, regionref, getSettings = 
   };
 }
 
+export const ANNOTATE_LABEL = "Plexus: Annotate image";
+
+// "Annotate image" on a block that holds a picture. Roam shows a plugin's block-menu commands on the block and on its
+// image, so one command covers both menus. run({ blockUid, index }) opens or creates the annotation drawing; index is
+// the picture last right-clicked (contextImage() gives { blockUid, index }), else the first one.
+export function installAnnotateMenu({ api, run, contextImage = () => null } = {}) {
+  const menu = api?.ui?.blockContextMenu;
+  if (!menu?.addCommand || typeof run !== "function") return () => {};
+  const hasImage = (string) => parseImageRefs(String(string ?? "")).length > 0;
+  try {
+    const out = menu.addCommand({
+      label: ANNOTATE_LABEL,
+      "display-conditional": cond((e) => hasImage(e?.["block-string"])),
+      callback: guard(ANNOTATE_LABEL, (e) => {
+        const blockUid = e?.["block-uid"];
+        const seen = contextImage();
+        return run({ blockUid, index: seen && seen.blockUid === blockUid ? seen.index : undefined });
+      }),
+    });
+    if (out && typeof out.catch === "function") out.catch((error) => console.warn("[plexus] menu add failed", ANNOTATE_LABEL, error));
+  } catch (error) {
+    console.warn("[plexus] menu add failed", ANNOTATE_LABEL, error);
+    return () => {};
+  }
+  return () => {
+    try {
+      const out = menu.removeCommand?.({ label: ANNOTATE_LABEL });
+      if (out && typeof out.catch === "function") out.catch(() => {});
+    } catch (error) {
+      console.warn("[plexus] menu remove failed", ANNOTATE_LABEL, error);
+    }
+  };
+}
+
 export function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
