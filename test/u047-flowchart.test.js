@@ -249,3 +249,24 @@ test("a flowchart with subgraphs keeps the subgraph frames and gets no outer fra
   const frames = writes[0].filter((el) => el.type === "frame");
   assert.deepEqual(frames.map((f) => f.name), ["Stage"]);
 });
+
+test("run reports ok:false when a core command (not a pack) shows an error toast through the shared toaster", async () => {
+  const toasts = [];
+  const toaster = { show: (message, opts) => toasts.push(opts ? [message, opts] : message) };
+  const env = createPackEnv({
+    doc: { defaultView: { navigator: {} } },
+    native: { activeEditor: () => null, selectedElementIds: () => [] },
+    guard: { guardedWrite: () => true }, toaster, measure,
+    openForm: () => ({ close() {} }), openList: () => ({ close() {} }),
+  });
+  // A core command such as Import mermaid holds the toaster itself, not the pack env.
+  const rows = [{ id: "importMermaid", label: "Import mermaid", when: "any", run: async () => { toaster.show("Focus a mermaid block", { kind: "error" }); return null; } }];
+  const api = createPublicApi({
+    host: { graphName: () => "g" }, actions: {}, emitter: { on() {}, off() {}, emit() {} }, version: "0.47.0",
+    getCommands: () => rows, runScripted: (fn, answers, opts) => env.runScripted(fn, answers, opts),
+  });
+  assert.deepEqual(await api.run("importMermaid", { answers: [] }), { ok: false, error: "Focus a mermaid block" });
+  assert.deepEqual(toasts, [["Focus a mermaid block", { kind: "error" }]]);
+  toaster.show("later", { kind: "error" });
+  assert.equal(toasts.length, 2);
+});

@@ -35,8 +35,18 @@ export function createPackEnv({
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
   setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions,
 } = {}) {
+  // Core commands toast through the same toaster, so an error shown during a scripted run is caught here, whoever shows it.
+  if (toaster && typeof toaster.show === "function" && !toaster.show.plexusScriptCapture) {
+    const show = toaster.show.bind(toaster);
+    const capture = (message, opts) => {
+      if (script && opts?.kind === "error") script.errors.push(String(message));
+      return show(message, opts);
+    };
+    capture.plexusScriptCapture = true;
+    toaster.show = capture;
+  }
   const toast = (message, opts) => {
-    if (script && opts?.kind === "error") script.errors.push(String(message));
+    if (script && opts?.kind === "error" && !toaster?.show?.plexusScriptCapture) script.errors.push(String(message));
     try {
       if (toaster?.show) toaster.show(message, opts);
       else console.warn("[plexus]", message);

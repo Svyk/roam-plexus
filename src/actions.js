@@ -2873,19 +2873,19 @@ export function createActions({
       }
       const text = mermaidChildText(focusedUid);
       if (text == null) {
-        toaster.show("Focus a mermaid block");
+        toaster.show("Focus a mermaid block", { kind: "error" });
         return null;
       }
       const parsed = parseFlowchart(text);
       if (!parsed) {
-        toaster.show("Only a flowchart");
+        toaster.show("Only a flowchart", { kind: "error" });
         return null;
       }
       let n = 0;
       const centre = viewCentre(editor.app);
       const elements = flowchartElements(parsed, { measure, newId: () => `plxmd${n++}`, origin: centre });
       if (!elements.length) {
-        toaster.show("Only a flowchart");
+        toaster.show("Only a flowchart", { kind: "error" });
         return null;
       }
       if (!insertGuarded(editor.app, editor.drawingUid, elements, "Import mermaid")) {
