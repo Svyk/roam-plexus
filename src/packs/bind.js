@@ -105,6 +105,7 @@ export function controller(env, deps = {}) {
   const watches = new Map();
   const blocks = new Map();
   const pending = new Map(); // uid -> { ignoreText, ignoreColour }
+  const known = new Map(); // bound text element id -> label text Plexus last saw
   let ed = null;
   let offScene = null;
   let offScroll = null;
@@ -261,6 +262,17 @@ export function controller(env, deps = {}) {
     }
   };
 
+  // Remembers the label text of bound shapes so a later canvas-side change can be told from Plexus's own writes.
+  const seedKnown = (elements, uids = null) => {
+    for (const el of elements) {
+      if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
+      const shape = elements.find((x) => x?.id === el.containerId && !x.isDeleted);
+      const bind = readBind(shape);
+      if (!bind || bind.label === "none" || (uids && !uids.has(bind.uid))) continue;
+      known.set(el.id, rawText(el));
+    }
+  };
+
   // Applies pending block updates to bound shapes on the canvas (outside undo history by default).
   const syncScene = (editor, { onlyUids = null, ignoreTextUids = null, ignoreColourUids = null, undo = false, label = "Refresh bound shapes" } = {}) => {
     if (!editor?.app) return false;
@@ -285,7 +297,7 @@ export function controller(env, deps = {}) {
       lookup: pullLookup,
     });
     if (!plan.hasChanges) return false;
-    return env.apply(editor, label, (current) => {
+    const applied = env.apply(editor, label, (current) => {
       const fresh = planBindSync(current, blocks, {
         colourMap,
         measure: env.measure,
@@ -297,7 +309,9 @@ export function controller(env, deps = {}) {
         lookup: pullLookup,
       });
       return applyBindSync(current, fresh);
-    }, { undo }) !== false;
+    }, { undo });
+    if (applied !== false) seedKnown(env.all(editor.app), new Set(needed));
+    return applied !== false;
   };
 
   // ---- pull watches (deduplicated per bound uid, cleaned up on unmount) ----
@@ -366,16 +380,14 @@ export function controller(env, deps = {}) {
     watches.clear();
     blocks.clear();
     pending.clear();
+    known.clear();
     fence.clear();
   };
 
   // ---- two-way canvas text edit write-back ----
 
-  const handleEditFinished = (editor, finishedTextId) => {
-    if (!editor?.app || !finishedTextId) return;
+  const writeBackText = (editor, textEl) => {
     const elements = env.all(editor.app);
-    const textEl = elements.find((el) => el?.id === finishedTextId);
-    if (!textEl || textEl.isDeleted || textEl.type !== "text" || !textEl.containerId) return;
     const shape = elements.find((el) => el?.id === textEl.containerId && !el.isDeleted);
     const bind = readBind(shape);
     if (!bind || bind.label === "none") return;
@@ -401,6 +413,29 @@ export function controller(env, deps = {}) {
     });
   };
 
+  const handleEditFinished = (editor, finishedTextId) => {
+    if (!editor?.app || !finishedTextId) return;
+    const textEl = env.all(editor.app).find((el) => el?.id === finishedTextId);
+    if (!textEl || textEl.isDeleted || textEl.type !== "text" || !textEl.containerId) return;
+    known.set(textEl.id, rawText(textEl));
+    writeBackText(editor, textEl);
+  };
+
+  // A bound label changed on the canvas without a text edit (script, agent, undo): write it back too.
+  const scanCanvasEdits = (editor) => {
+    const elements = env.all(editor.app);
+    for (const el of elements) {
+      if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
+      const bind = readBind(elements.find((x) => x?.id === el.containerId && !x.isDeleted));
+      if (!bind || bind.label === "none") continue;
+      const now = rawText(el);
+      if (!known.has(el.id)) { known.set(el.id, now); continue; }
+      if (known.get(el.id) === now) continue;
+      known.set(el.id, now);
+      writeBackText(editor, el);
+    }
+  };
+
   // ---- frame tick ----
 
   const flush = () => {
@@ -413,6 +448,7 @@ export function controller(env, deps = {}) {
       editingId = nowEditing;
       if (prev) handleEditFinished(ed, prev);
     }
+    if (!editingId && app.state?.isLoading !== true) scanCanvasEdits(ed);
 
     if (pending.size && !editingId) {
       const batch = [...pending.entries()];
@@ -485,6 +521,7 @@ export function controller(env, deps = {}) {
           if (pulled) blocks.set(uid, pulled);
         }
         syncScene(editor, { undo: false });
+        seedKnown(env.all(editor.app));
         rewatch(env.all(editor.app));
       }
       refreshDots();

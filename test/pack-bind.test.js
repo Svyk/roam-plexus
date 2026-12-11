@@ -700,3 +700,36 @@ test("hot reload leaves exactly one dot layer and one pull watch", async () => {
   assert.equal(r.activeWatches.size, 0);
 });
 
+test("a bound text changed without an edit session writes back to the block, and block edits do not loop", async () => {
+  const r = rig({
+    elements: [rect("s1", 20, 40, { boundElements: [{ id: "t1", type: "text" }] }), btext("t1", "s1", "Old")],
+    selection: ["s1"],
+    blocks: { [B1]: { string: "{{[[TODO]]}} Buy [[Milk]]", children: [] } },
+    pickedBlock: { kind: "block", uid: B1, title: "Buy milk" },
+  });
+  const stop = bind.setup(r.env);
+  r.openEditor();
+  await r.cmd("bind-existing").run();
+  r.flush();
+  assert.equal(r.calls.blockUpdates.length, 0, "binding writes nothing to the block");
+
+  const scripted = r.getScene().map((e) => (e.id === "t1" ? { ...e, text: "Buy Milk today", originalText: "Buy Milk today" } : e));
+  r.setScene(scripted);
+  r.emitSceneChange();
+  await new Promise((resolve) => setImmediate(resolve));
+  r.flush();
+
+  assert.equal(r.store.get(B1).string, "{{[[TODO]]}} Buy [[Milk]] today");
+  assert.equal(r.calls.blockUpdates.length, 1);
+  const writes = r.calls.writes.length;
+  r.flush();
+  assert.equal(r.calls.blockUpdates.length, 1, "no repeat write");
+  assert.equal(r.calls.writes.length, writes, "no echo write to the canvas");
+
+  r.externalEdit(B1, "{{[[TODO]]}} Buy oat milk", []);
+  r.flush();
+  assert.equal(r.getScene().find((e) => e.id === "t1").originalText, "Buy oat milk");
+  assert.equal(r.calls.blockUpdates.length, 1, "block-side change is not written back");
+  stop();
+});
+
