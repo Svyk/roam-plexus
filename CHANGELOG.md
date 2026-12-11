@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Roam's AI chat can now look at its drawing (new px_look), a new chat-made drawing opens zoomed to fit instead of under the toolbar, a chat edit scrolls into view when it lands off screen, and a fresh write reports "pending" instead of "unsaved" while Roam stores it. The chat guide covers graphs, mind maps, charts, tables and Mermaid.
+
 ## [0.46.0]
 
 - Presenting a closed drawing whose slides reveal in steps now opens the drawing behind the presenter and closes it afterwards, so hidden shapes no longer leave white stripes through visible ones.

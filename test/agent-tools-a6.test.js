@@ -132,8 +132,8 @@ test("inspectLibrary refuses bad text and oversized files, and accepts the versi
 
 // ---- guide ----
 
-test("guide: twelve topics, each with an example, the whole under 14 KB, unknown topic refused", () => {
-  assert.deepEqual([...TOPIC_NAMES], ["first-drawing", "workflow", "rules", "shapes", "arrows", "text", "images", "layers", "icons", "library", "import", "errors"]);
+test("guide: fifteen topics, each with an example, the whole under 14 KB, unknown topic refused", () => {
+  assert.deepEqual([...TOPIC_NAMES], ["first-drawing", "workflow", "rules", "shapes", "arrows", "text", "images", "layers", "icons", "library", "graph", "mindmap", "charts-tables", "import", "errors"]);
   let total = 0;
   for (const name of TOPIC_NAMES) {
     const out = guideFor(name);
@@ -143,7 +143,7 @@ test("guide: twelve topics, each with an example, the whole under 14 KB, unknown
   }
   assert.ok(total < GUIDE_BUDGET, `guide is ${total} chars`);
   for (const name of ["first-drawing", "shapes", "arrows", "text", "images", "layers"]) assert.match(TOPICS[name].text, /"op"|"type"/, `${name} has an example`);
-  assert.equal(guideFor("").topics.length, 12);
+  assert.equal(guideFor("").topics.length, 15);
   assert.equal(guideFor("Nope").ok, false);
 });
 
@@ -349,13 +349,14 @@ test("busy lock: a second write to the same drawing is refused while the first r
   assert.equal(third.ok, true, "the lock is released and a refused id can be reused");
 });
 
-test("receipt: saved when the stored props match, unsaved when they do not, unknown when unreadable", async () => {
+test("receipt: saved when the stored props match, pending when they do not, unknown when unreadable", async () => {
   const live = setup({ saved: { draw00001: "live" } });
   const ok = await live.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(live.scene), requestId: "s1", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
   assert.deepEqual([ok.saved, ok.applied, ok.receipt.saved, ok.receipt.applied], ["saved", true, "saved", true]);
   const stale = setup({ saved: { draw00001: [rect("a")] } });
   const un = await stale.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(stale.scene), requestId: "s2", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] });
-  assert.equal(un.saved, "unsaved");
+  assert.equal(un.saved, "pending");
+  assert.match(un.message, /within a few seconds/);
   assert.equal(un.ok, true);
   const none = setup();
   assert.equal((await none.tools.px_apply.execute({ uid: "draw00001", expectedRevision: sceneRevision(none.scene), requestId: "s3", ops: [{ op: "move", id: "a", dx: 5, dy: 0 }] })).saved, "unknown");
@@ -443,7 +444,7 @@ test("px_status: readiness, versions, open drawing, counts, error codes and prob
   const st = s.tools.px_status.execute();
   assert.deepEqual([st.ok, st.ready, st.version, st.apiVersion, st.commands], [true, true, "9.9.9", 8, 2]);
   assert.deepEqual(st.open, { uid: "draw00001", pageTitle: null });
-  assert.equal(st.tools, 18 + 2);
+  assert.equal(st.tools, 19 + 2);
   assert.deepEqual(st.errorCodes, [...ERROR_CODE_LIST]);
   assert.deepEqual([st.compass, st.plexusDiagram, st.problems], [false, false, []]);
   const bare = createAgentTools({ win: { RoamPlexusDiagram: {}, RoamCompass: { open() {}, isAvailable: () => true } } }).find((t) => t.name === "px_status").execute();
@@ -481,10 +482,10 @@ test("px_inspect_library and px_guide tools", () => {
   assert.deepEqual([out.ok, out.itemCount], [true, 1]);
   assert.equal(s.tools.px_inspect_library.execute({ text: "nope" }).code, "BAD_INPUT");
   assert.equal(s.tools.px_inspect_library.execute({}).code, "BAD_INPUT");
-  assert.equal(s.tools.px_guide.execute({}).topics.length, 12);
+  assert.equal(s.tools.px_guide.execute({}).topics.length, 15);
   assert.match(s.tools.px_guide.execute({ topic: "arrows" }).text, /start/);
   const bad = s.tools.px_guide.execute({ topic: "zzz" });
-  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", 12]);
+  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", 15]);
   assert.deepEqual(s.tools.px_guide.parameters.properties.topic.enum, [...TOPIC_NAMES]);
 });
 

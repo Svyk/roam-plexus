@@ -12,7 +12,7 @@ import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { compassApi } from "./model/compass.js";
 import { publicWhen } from "./model/command-rank.js";
 import { plainText } from "./model/mindmap.js";
-import { liveElements } from "./model/scene.js";
+import { elementBounds, liveElements } from "./model/scene.js";
 import { SHAPE_REQUESTS_PAGE, planRequestCompletion, prepareLibraryAdd } from "./model/shape-requests.js";
 import { STARTERS, buildStarter, remapForInsert } from "./model/templates.js";
 
@@ -42,7 +42,13 @@ const READ_MAX = 200;
 const CURSOR = /^([0-9a-f]{8})\.(\d{1,9})$/;
 const ICON_DEFAULT_SIZE = 48;
 const ICON_KEYS = new Set(["op", "name", "at", "x", "y", "size", "color", "anchor", "label", "tags", "id", "link"]);
-const SAVE_WAIT_MS = 2000;
+const SAVE_WAIT_MS = 5000;
+const PENDING_MESSAGE = "Roam usually stores the drawing within a few seconds and always when it closes; px_revision shows it later.";
+const LOOK_PIXELS = 1_000_000;
+const LOOK_PIXELS_MAX = 2_000_000;
+const LOOK_BASE64_MAX = 1_200_000;
+const REVEAL_ZOOM = { min: 0.3, max: 1.2 };
+const REVEALS = new Set(["fit", "ifOffscreen", "none"]);
 const SAVE_STEP_MS = 100;
 const NAME_MAX = 100;
 const MAX_BYTES_CAP = 32 * 1024 * 1024;
@@ -57,6 +63,7 @@ export function createAgentTools({
 } = {}) {
   const receipts = new Map();
   const locks = new Set();
+  const lastAdded = new Map();
   let counter = 0;
   const part = () => Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0");
   const newId = () => `plx${part()}${(++counter).toString(36)}`;
@@ -191,11 +198,39 @@ export function createAgentTools({
       }
       if (i < steps) await sleep(SAVE_STEP_MS);
     }
-    return readable ? "unsaved" : "unknown";
+    return readable ? "pending" : "unknown";
+  }
+
+  // Moves the view after a live write. "fit": nothing selected, everything in view (zoom 0.3 to 1.2).
+  // "ifOffscreen": only when an added element is outside the view; zooms out, never in. Best effort.
+  function revealAfter(app, reveal, addedIds) {
+    if (reveal !== "fit" && reveal !== "ifOffscreen") return;
+    try {
+      if (typeof app?.scrollToContent !== "function") return;
+      const live = all(app).filter((el) => el && !el.isDeleted);
+      if (reveal === "fit") {
+        if (!live.length) return;
+        if (typeof app.updateScene === "function") app.updateScene({ appState: { selectedElementIds: {}, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+        app.scrollToContent(undefined, { fitToContent: true, animate: false, minZoom: REVEAL_ZOOM.min, maxZoom: REVEAL_ZOOM.max });
+        return;
+      }
+      const ids = new Set(addedIds);
+      const added = live.filter((el) => ids.has(el.id) && !el.containerId);
+      const st = app.state;
+      const zoom = typeof st?.zoom === "object" ? st.zoom?.value : st?.zoom;
+      if (!added.length || !(st?.width > 0) || !(st?.height > 0) || !(zoom > 0)) return;
+      const view = { x0: -st.scrollX, y0: -st.scrollY, x1: -st.scrollX + st.width / zoom, y1: -st.scrollY + st.height / zoom };
+      const inside = added.every((el) => {
+        const b = elementBounds(el);
+        return b && b[0] >= view.x0 && b[1] >= view.y0 && b[2] <= view.x1 && b[3] <= view.y1;
+      });
+      if (inside) return;
+      app.scrollToContent(added, { fitToContent: true, animate: false, minZoom: REVEAL_ZOOM.min, maxZoom: Math.min(zoom, REVEAL_ZOOM.max) });
+    } catch { /* the view is cosmetic */ }
   }
 
   // The one write path. base: extra elements added in the same write (a template). expectedRevision: checked when given.
-  async function writeOps(ed, { ops, base = null, expectedRevision, label, requestId, dryRun = false }) {
+  async function writeOps(ed, { ops, base = null, expectedRevision, label, requestId, dryRun = false, reveal = "none" }) {
     const prep = await prepareImageOps(ops, ed);
     if (prep.errors.length) {
       return coded(prep.tooLarge ? "TOO_LARGE" : "BAD_INPUT", "invalid", { errors: prep.errors, revision: sceneRevision(all(ed.app)), message: "Nothing was written." });
@@ -243,6 +278,9 @@ export function createAgentTools({
     }
     if (!written) return coded("WRITE_REFUSED", "refused", { revision: rev, message: "The write guard refused a change that would remove most of the drawing. Nothing was written." });
     const after = all(ed.app);
+    const addedIds = plan.created.map((c) => c.id);
+    lastAdded.set(ed.uid, addedIds);
+    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", addedIds);
     const saved = await savedState(ed.uid, after);
     return {
       ok: true,
@@ -254,6 +292,7 @@ export function createAgentTools({
       ...groups,
       applied: true,
       saved,
+      ...(saved === "pending" ? { message: PENDING_MESSAGE } : {}),
       receipt: { requestId, at: now(), applied: true, saved, counts },
     };
   }
@@ -403,7 +442,7 @@ export function createAgentTools({
         ops: {
           type: "array",
           maxItems: MAX_OPS,
-          description: "{op:'add',element:{type (rectangle, ellipse, diamond, text, line, arrow, frame, sticky),x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}, {op:'connect',from,to,fromSide?,toSide?,kind?,heads?,label?}, {op:'group',ids}, {op:'ungroup',ids|groupId}, {op:'icon',name,at:{x,y},size?,color?}, {op:'image',src|fileId,x,y,scale?,anchor?,label?,tags?}, {op:'imageMeta',id,label?,tags?}.",
+          description: "{op:'add',element:{type (rectangle, ellipse, diamond, text, line, arrow, frame, sticky),x,y,width?,height?,text?,label?,points?,start?,end?,id?,...}}, {op:'update',id,set:{...}}, {op:'delete',id}, {op:'move',id,dx,dy}, {op:'select',ids}, {op:'connect',from,to,fromSide?,toSide?,kind?,heads?,label?}, {op:'group',ids}, {op:'ungroup',ids|groupId}, {op:'icon',name,at:{x,y},size?,color?}, {op:'image',src|fileId,x,y,scale?,anchor?,label?,tags?}, {op:'imageMeta',id,label?,tags?}. Element fields also: roundness ('round'), startArrowhead/endArrowhead, fontFamily (hand|normal|code), textAlign, verticalAlign, points for type freedraw.",
           items: { type: "object" },
         },
       },
@@ -430,7 +469,7 @@ export function createAgentTools({
       if (locks.has(ed.uid)) return coded("BUSY", "busy", { message: "A write to this drawing is still running; retry after the first call returns." });
       locks.add(ed.uid);
       try {
-        const result = await writeOps(ed, { ops, expectedRevision: rev, label: "Agent apply", requestId });
+        const result = await writeOps(ed, { ops, expectedRevision: rev, label: "Agent apply", requestId, reveal: "ifOffscreen" });
         if (!result.ok) return result;
         receipts.set(requestId, { fingerprint, result: structuredClone(result) });
         while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
@@ -759,7 +798,7 @@ export function createAgentTools({
         try { await publicApi.whenOpen(made.uid); } catch (error) { return coded("NOT_OPEN", "open-failed", { ...where, message: `The drawing was created but could not be opened to fill it: ${String(error?.message || error)}` }); }
         const ed = openEditor();
         if (!ed || ed.uid !== made.uid) return coded("NOT_OPEN", "open-failed", { ...where, message: "The drawing was created but is not open to fill." });
-        const result = await writeOps(ed, { ops, base, label: "Agent create", requestId: null });
+        const result = await writeOps(ed, { ops, base, label: "Agent create", requestId: null, reveal: "fit" });
         if (!result.ok) return { ...result, ...where, message: `${result.message ?? ""} The empty drawing was created.`.trim() };
         const { receipt: _receipt, ...rest } = result;
         return { ...rest, ...where, opened: true };
@@ -840,7 +879,7 @@ export function createAgentTools({
   const guideTool = {
     name: "px_guide",
     readOnly: true,
-    description: `Short how-to with worked px_apply examples. Topics: ${TOPIC_NAMES.join(", ")}. Call without a topic for the list.`,
+    description: `Short how-to with worked examples, by topic. Start with first-drawing, graph or rules. Call without a topic for the list of ${TOPIC_NAMES.length} topics.`,
     parameters: {
       type: "object",
       properties: { topic: { type: "string", enum: [...TOPIC_NAMES], description: "One topic; leave out for the list." } },
@@ -1059,7 +1098,57 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool];
+  const lookTool = {
+    name: "px_look",
+    readOnly: true,
+    description: "Look at the drawing: returns a picture you can see plus the layout problems. Use it after drawing to check the result.",
+    parameters: {
+      type: "object",
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the open drawing." },
+        area: { type: "string", enum: ["all", "selection", "new"], description: "all (default); selection: the selected shapes; new: what the last px_apply added." },
+        theme: { type: "string", enum: ["light", "dark"], description: "Default light." },
+        maxPixels: { type: "integer", minimum: 1000, maximum: LOOK_PIXELS_MAX, description: `Picture size budget (default ${LOOK_PIXELS}, max ${LOOK_PIXELS_MAX}).` },
+      },
+      additionalProperties: false,
+    },
+    async execute({ uid, area = "all", theme = "light", maxPixels = LOOK_PIXELS } = {}) {
+      if (area !== "all" && area !== "selection" && area !== "new") return coded("BAD_INPUT", "area must be all, selection or new");
+      if (theme !== "light" && theme !== "dark") return coded("BAD_INPUT", "theme must be light or dark");
+      if (!(Number.isInteger(maxPixels) && maxPixels >= 1000 && maxPixels <= LOOK_PIXELS_MAX)) return coded("BAD_INPUT", `maxPixels must be a whole number from 1000 to ${LOOK_PIXELS_MAX}`);
+      const ed = liveTarget(uid);
+      if (ed.error) return coded("NOT_OPEN", `${ed.error}. px_look needs the open drawing.`);
+      const live = all(ed.app).filter((el) => el && !el.isDeleted);
+      const args = { uid: ed.uid, format: "png", theme };
+      if (area === "selection") args.selectionOnly = true;
+      if (area === "new") {
+        const have = new Set(live.map((el) => el.id));
+        const ids = (lastAdded.get(ed.uid) ?? []).filter((id) => have.has(id));
+        if (!ids.length) return coded("BAD_INPUT", "Nothing was added by an earlier px_apply in this session; use area all");
+        args.selection = ids;
+      }
+      let budget = maxPixels;
+      let shot = null;
+      for (let i = 0; i < 6; i++) {
+        shot = await exportImage.execute({ ...args, maxPixels: budget });
+        if (!shot.ok) return shot;
+        const base64 = shot.dataUrl.slice(shot.dataUrl.indexOf(",") + 1);
+        if (base64.length <= LOOK_BASE64_MAX) {
+          const report = checkLayout(live);
+          return {
+            ok: true, uid: ed.uid, width: shot.size.width, height: shot.size.height, elements: live.length,
+            problems: Object.entries(report.counts).map(([code, count]) => ({ code, count })),
+            modelImages: [{ data: base64, mimeType: "image/png" }],
+          };
+        }
+        budget = Math.floor(budget * 0.6);
+        if (budget < 1000) break;
+      }
+      return coded("TOO_LARGE", "The picture is too large to show", { recover: "Look at a selection or the new shapes (area), or lower maxPixels." });
+    },
+  };
+
+  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
@@ -1072,6 +1161,7 @@ export function createAgentTools({
     px_list_commands: ["none", { query: "align", limit: 10 }],
     px_run_command: ["writes drawing", { uid: DEMO, id: "pack.arrows.reverse", answers: [] }],
     px_export_image: ["none", { uid: DEMO, format: "svg", padding: 20 }],
+    px_look: ["none", { uid: DEMO, area: "all" }],
     px_status: ["none", {}],
     px_create_drawing: ["writes graph", { name: "Line 2 layout" }],
     px_check_layout: ["none", { uid: DEMO }],
