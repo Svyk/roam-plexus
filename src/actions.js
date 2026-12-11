@@ -1,6 +1,6 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
-import { exportImagesPlan } from "./model/export-tools.js";
+import { blankFrameSvg, exportImagesPlan, fitSvgToFrame } from "./model/export-tools.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
@@ -4774,6 +4774,7 @@ export function createActions({
 
   // Renders the wanted frames one at a time and hands each result to sink(i, result|null). Results are
   // { type: "svg", svg } (mounted, format "svg") or { type: "png", blob, w, h, persist }. Never throws.
+  // Stepped builds that leave the frame out of the capture are cropped (or blanked) to the frame's size.
   // Mounted png: native 2x, light only, accepted at 2x the frame size +-4 px, else the cold 1x crop.
   // What a live export of one slide selects: the frame (Excalidraw takes its children along), or a marker's contents.
   function slideIds(app, frame) {
@@ -4827,7 +4828,13 @@ export function createActions({
       let result = null;
       const live = mounted && native.activeEditor(doc)?.app === mounted.app;
       try {
-        if (live && format === "svg" && item.ids?.length !== 0) {
+        if (live && format === "svg" && Array.isArray(item.ids) && !item.ids.includes(frame.id)) {
+          if (!item.ids.length) result = { type: "svg", svg: blankFrameSvg(frame, mounted.app.state?.viewBackgroundColor) };
+          else {
+            const svg = await captureSafe(mounted.app, item.ids);
+            result = svg ? { type: "svg", svg: fitSvgToFrame(svg, { elements: sceneElements(mounted.app), ids: item.ids, frame, appState: mounted.app.state }) } : null;
+          }
+        } else if (live && format === "svg" && item.ids?.length !== 0) {
           const ids = item.ids?.length ? item.ids : slideIds(mounted.app, frame);
           const svg = await captureSafe(mounted.app, ids);
           result = svg ? { type: "svg", svg: normalizeSvgSize(svg) } : null;

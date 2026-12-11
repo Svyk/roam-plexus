@@ -1,5 +1,7 @@
 // Export helpers: option merging, persistence, area/size/crop maths, pair naming, the form spec, and carrying the
 // scene inside a PNG (tEXt chunk) or an SVG (metadata element). Pure: no DOM, no Roam. Bytes are Uint8Array.
+import { exportBounds, liveElements, normalizeSvgSize } from "./scene.js";
+
 export const EXPORT_AREAS = Object.freeze(["all", "selection", "frame", "box"]);
 export const AUTO_EXPORT_MODES = Object.freeze(["single", "pair"]);
 export const EXPORT_DEFAULTS = Object.freeze({
@@ -525,4 +527,22 @@ export function exportImagesPlan({ markChildren, hash, pair = false } = {}) {
   const remove = images.filter((img) => !used.has(img)).map((img) => ({ uid: img.uid, url: img.url }));
   if (stored && stored === want && slots.every((s) => s.uid) && !remove.length) return { action: "skip" };
   return { action: "update", hash: want, hashUid: hashChild?.uid ?? null, slots, remove };
+}
+
+// A live capture of a stepped build leaves the frame out, so it comes back cropped to the visible shapes. This crops
+// it back to the frame's rectangle, the way exportSvg does for a rect.
+export function fitSvgToFrame(svg, { elements, ids, frame, appState } = {}) {
+  if (!svg) return svg;
+  const picked = new Set(ids ?? []);
+  const eb = exportBounds(liveElements(elements ?? []).filter((e) => picked.has(e.id)), appState);
+  if (!eb || !frame) return svg;
+  const pad = Number.isFinite(appState?.exportPadding) ? appState.exportPadding : 10;
+  return cropSvgToRect(normalizeSvgSize(svg), { elementsBounds: eb, rect: { x: frame.x, y: frame.y, width: frame.width, height: frame.height }, margin: 0, exportPadding: pad });
+}
+
+export function blankFrameSvg(frame, background) {
+  const w = round2(frame.width);
+  const h = round2(frame.height);
+  const bg = typeof background === "string" && /^[#a-zA-Z0-9(),.\s%-]+$/.test(background) ? background : "#ffffff";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="${bg}"/></svg>`;
 }

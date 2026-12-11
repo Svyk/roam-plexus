@@ -34112,6 +34112,20 @@ function exportImagesPlan({ markChildren, hash, pair = false } = {}) {
   if (stored && stored === want && slots.every((s) => s.uid) && !remove.length) return { action: "skip" };
   return { action: "update", hash: want, hashUid: hashChild?.uid ?? null, slots, remove };
 }
+function fitSvgToFrame(svg, { elements, ids, frame: frame2, appState } = {}) {
+  if (!svg) return svg;
+  const picked = new Set(ids ?? []);
+  const eb = exportBounds(liveElements(elements ?? []).filter((e) => picked.has(e.id)), appState);
+  if (!eb || !frame2) return svg;
+  const pad3 = Number.isFinite(appState?.exportPadding) ? appState.exportPadding : 10;
+  return cropSvgToRect(normalizeSvgSize(svg), { elementsBounds: eb, rect: { x: frame2.x, y: frame2.y, width: frame2.width, height: frame2.height }, margin: 0, exportPadding: pad3 });
+}
+function blankFrameSvg(frame2, background) {
+  const w = round22(frame2.width);
+  const h = round22(frame2.height);
+  const bg = typeof background === "string" && /^[#a-zA-Z0-9(),.\s%-]+$/.test(background) ? background : "#ffffff";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="${bg}"/></svg>`;
+}
 
 // src/view/export-render.js
 async function svgToPngBlob(win, svg, scale = 2) {
@@ -104256,7 +104270,13 @@ function createActions({
       let result = null;
       const live6 = mounted && native.activeEditor(doc)?.app === mounted.app;
       try {
-        if (live6 && format === "svg" && item.ids?.length !== 0) {
+        if (live6 && format === "svg" && Array.isArray(item.ids) && !item.ids.includes(frame3.id)) {
+          if (!item.ids.length) result = { type: "svg", svg: blankFrameSvg(frame3, mounted.app.state?.viewBackgroundColor) };
+          else {
+            const svg = await captureSafe(mounted.app, item.ids);
+            result = svg ? { type: "svg", svg: fitSvgToFrame(svg, { elements: sceneElements(mounted.app), ids: item.ids, frame: frame3, appState: mounted.app.state }) } : null;
+          }
+        } else if (live6 && format === "svg" && item.ids?.length !== 0) {
           const ids = item.ids?.length ? item.ids : slideIds(mounted.app, frame3);
           const svg = await captureSafe(mounted.app, ids);
           result = svg ? { type: "svg", svg: normalizeSvgSize(svg) } : null;
