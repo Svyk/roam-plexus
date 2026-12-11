@@ -39,7 +39,8 @@ test("containingRegion picks the smaller box and coverBoxes are fractions of the
   const outside = box("out", { x: 500, y: 500, width: 10, height: 10 });
   assert.equal(containingRegion([wide, tight], [...elements, outside], {}, elementBounds(outside)), null);
   const covers = coverBoxes([mark], ["m"], [0, 0, 100, 50]);
-  assert.deepEqual(covers, [{ x: 0.12, y: 0.24, w: 0.1, h: 0.2 }]);
+  assert.equal(covers.length, 1);
+  for (const [k, v] of Object.entries({ x: 0.09, y: 0.18, w: 0.16, h: 0.32 })) assert.ok(Math.abs(covers[0][k] - v) < 1e-9, k);
 });
 
 test("viewPatch writes only scroll and zoom, captureUpdate NEVER", () => {

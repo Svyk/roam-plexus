@@ -5,6 +5,7 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 ## [Unreleased]
 
 - A bound shape's text changed by a script, an agent or an undo now saves to its Roam block, the same as typing in the shape does.
+- Presenting a closed drawing no longer blanks most of the slide when a hidden line, arrow or pen stroke is covered: only the stroke itself is hidden.
 
 ## [0.45.0]
 

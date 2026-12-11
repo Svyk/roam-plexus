@@ -4634,7 +4634,7 @@ function idsWithoutOccluders(ids, elements, regionUid) {
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
   return (ids || []).filter((id58) => !drop.has(id58));
 }
-function coverBoxes(elements, ids, bbox) {
+function coverBoxes(elements, ids, bbox, { pad: pad3 = true } = {}) {
   if (!bbox) return [];
   const [bx, by, bx2, by2] = bbox;
   const bw = bx2 - bx;
@@ -4644,11 +4644,21 @@ function coverBoxes(elements, ids, bbox) {
   const out = [];
   for (const el of liveElements(elements)) {
     if (!set.has(el.id)) continue;
+    const strokeW = Number.isFinite(el.strokeWidth) ? el.strokeWidth : 1;
+    if ((el.type === "line" || el.type === "arrow" || el.type === "freedraw") && Array.isArray(el.points) && el.points.length > 1) {
+      const poly = el.points.map((p) => [(el.x + p[0] - bx) / bw, (el.y + p[1] - by) / bh]);
+      if (poly.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))) {
+        out.push({ poly, width: (strokeW + 6) / bw });
+        continue;
+      }
+    }
     const [x1, y1, x2, y2] = elementBounds(el);
-    const left2 = (x1 - bx) / bw;
-    const top = (y1 - by) / bh;
-    const right = (x2 - bx) / bw;
-    const bottom = (y2 - by) / bh;
+    const padX = pad3 ? (strokeW + 2) / bw : 0;
+    const padY = pad3 ? (strokeW + 2) / bh : 0;
+    const left2 = (x1 - bx) / bw - padX;
+    const top = (y1 - by) / bh - padY;
+    const right = (x2 - bx) / bw + padX;
+    const bottom = (y2 - by) / bh + padY;
     const x = Math.max(0, left2);
     const y = Math.max(0, top);
     const w = Math.min(1, right) - x;
@@ -15501,6 +15511,19 @@ function paintCovers(ctx, width, height, covers, color = "#ffffff") {
   if (!ctx || !covers?.length || !(width > 0) || !(height > 0)) return;
   ctx.fillStyle = color;
   for (const b of covers) {
+    if (Array.isArray(b.poly)) {
+      if (b.poly.length < 2 || !(b.width > 0)) continue;
+      ctx.save?.();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = b.width * width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      b.poly.forEach(([fx, fy], i) => i ? ctx.lineTo(fx * width, fy * height) : ctx.moveTo(fx * width, fy * height));
+      ctx.stroke();
+      ctx.restore?.();
+      continue;
+    }
     const w = b.w * width;
     const h = b.h * height;
     if (w > 0 && h > 0) ctx.fillRect(b.x * width, b.y * height, w, h);
@@ -24505,7 +24528,7 @@ function clipCovers(elements, frameId2, bbox) {
     else if (touches2(box2, bbox)) outsiders.push({ index, box: box2, id: el.id });
   });
   const ids = outsiders.filter((o) => !memberBoxes.some((m) => m.index > o.index && touches2(m.box, o.box))).map((o) => o.id);
-  return ids.length ? coverBoxes(live6, ids, bbox) : [];
+  return ids.length ? coverBoxes(live6, ids, bbox, { pad: false }) : [];
 }
 
 // src/model/viewer-tools.js

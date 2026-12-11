@@ -18,6 +18,19 @@ export function paintCovers(ctx, width, height, covers, color = "#ffffff") {
   if (!ctx || !covers?.length || !(width > 0) || !(height > 0)) return;
   ctx.fillStyle = color;
   for (const b of covers) {
+    if (Array.isArray(b.poly)) {
+      if (b.poly.length < 2 || !(b.width > 0)) continue;
+      ctx.save?.();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = b.width * width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      b.poly.forEach(([fx, fy], i) => (i ? ctx.lineTo(fx * width, fy * height) : ctx.moveTo(fx * width, fy * height)));
+      ctx.stroke();
+      ctx.restore?.();
+      continue;
+    }
     const w = b.w * width;
     const h = b.h * height;
     if (w > 0 && h > 0) ctx.fillRect(b.x * width, b.y * height, w, h);
