@@ -8,7 +8,7 @@ import {
 } from "../model/style-tools.js";
 import {
   SCHEME_STORAGE_KEY, addSaved, allSchemes, captureColours, cleanName, clashesBuiltin, findScheme, parseSaved, removeSaved,
-  schemePatches, schemeSlots, serializeSaved,
+  nextAccentPatches, schemePatches, schemeSlots, serializeSaved,
 } from "../model/scheme-tools.js";
 
 export const id = "style";
@@ -288,6 +288,23 @@ export function commands(env, deps = {}) {
         const canvas = editor.app?.state?.viewBackgroundColor ?? "#ffffff";
         const patches = schemePatches(targets, scheme, { dark, keepLightness, canvas, all: env.live(editor.app) });
         if (!writeChanges(env, editor, "Colour scheme", targets, (el) => patches.get(el.id) ?? null)) env.toast("Nothing to change");
+      },
+    },
+    {
+      id: "next-accent",
+      label: "Next accent",
+      keywords: ["cycle", "rotate", "colour", "color", "scheme", "palette", "accent", "swap"],
+      when: { min: 1 },
+      hint: "Moves the selection to the next accent of the colour scheme",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const els = selectedOrToast(env, editor, "Select something to recolour");
+        if (!els.length) return;
+        const scheme = findScheme(loadSaved(), remembered("scheme", "scheme", "roam")) ?? allSchemes(loadSaved())[0];
+        const canvas = editor.app?.state?.viewBackgroundColor ?? "#ffffff";
+        const patches = nextAccentPatches(els, scheme, { canvas, all: env.live(editor.app) });
+        if (!writeChanges(env, editor, "Next accent", els, (el) => patches.get(el.id) ?? null)) env.toast(`Nothing in the selection uses an accent of ${scheme.label}`);
       },
     },
     {
