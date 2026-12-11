@@ -242,11 +242,11 @@ test("Step order… gets an effect and a speed, remembers them, and stores them 
   const p = current.find((e) => e.id === "p");
   assert.equal(stepOf(p), 1);
   assert.deepEqual([p.customData.plexus.stepFx, p.customData.plexus.stepMs], ["zoom", 480]);
-  assert.deepEqual(s.state.forms[0].fields.map((f) => f.key), ["mode", "start", "effect", "duration"]);
-  assert.equal(s.state.forms[0].fields[2].value, "fade", "fade is the default effect");
-  assert.equal(s.state.forms[0].fields[3].value, "normal");
+  assert.deepEqual(s.state.forms[0].fields.map((f) => f.key), ["type", "mode", "start", "effect", "exitEffect", "duration"]);
+  assert.equal(s.state.forms[0].fields[3].value, "fade", "fade is the default effect");
+  assert.equal(s.state.forms[0].fields[5].value, "normal");
   await s.cmd("step-order").run();
-  assert.equal(s.state.forms[1].fields[2].value, "zoom", "the last answers come back");
+  assert.equal(s.state.forms[1].fields[3].value, "zoom", "the last answers come back");
   const again = current.find((e) => e.id === "p");
   assert.deepEqual([again.customData.plexus.stepFx, again.customData.plexus.stepMs], ["fade", 240], "an unknown effect falls back to fade");
 });
@@ -296,3 +296,27 @@ test("Markers only on a drawing whose slides have no marker keeps every slide an
   s.presenter.close();
   off();
 });
+
+test("the caller's slide hook still runs and hears which slide is on screen", () => {
+  const s = setup();
+  const off = slides.setup(s.env);
+  const heard = [];
+  s.presenter.open({ slides: deckSlides(), onSlide: (info) => heard.push(info.frameId) });
+  s.press("ArrowRight");
+  s.press("End");
+  assert.ok(heard.length >= 2);
+  assert.equal(heard.at(-1), "c");
+  s.presenter.close();
+  off();
+});
+
+test("the Slides panel command is interactive and refuses a scripted run", async () => {
+  const s = setup();
+  const row = s.cmd("panel");
+  assert.equal(row.interactive, true);
+  assert.equal(row.when, "any");
+  s.env.scripted = () => true;
+  await row.run();
+  assert.match(s.state.toasts.at(-1), /command list/);
+});
+

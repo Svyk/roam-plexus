@@ -6,10 +6,11 @@ import { classifyLink, hasLink } from "./link-tools.js";
 import { elementBounds, liveElements } from "./scene.js";
 import { isMarker } from "./marker-tools.js";
 import {
-  STEP_DURATIONS, STEP_EFFECTS, frameMembers, fxOf, hiddenIds, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf,
+  EXIT_EFFECTS, STEP_DURATIONS, STEP_EFFECTS, exitFxOf, exitStepOf, frameMembers, fxOf, hiddenIds, orderFrames, patchPlexus, presentFrames,
+  secondsOf, skipOf, stepOf, visibleAt,
 } from "./slides.js";
 
-export { STEP_DURATIONS, STEP_EFFECTS };
+export { EXIT_EFFECTS, STEP_DURATIONS, STEP_EFFECTS };
 
 export const LASER_LENGTHS = Object.freeze({ short: 0.5, medium: 1, long: 2 });
 export const SLIDE_PATH_COLOR = "#2d72d2";
@@ -192,10 +193,51 @@ export function stepPatches(elements, ids, { start = null, together = false, eff
   return { patches: out, frames: groups.size, count: picked.length };
 }
 
+// Exit steps share the step list with entrance steps: a shape may enter at one step and leave at a later one.
+// Same options as stepPatches; effect is an EXIT_EFFECTS id. An exit never comes before the shape's own entrance step
+// plus one, so a shape always shows for at least one build.
+export function exitPatches(elements, ids, { start = null, together = false, effect = null, duration = null } = {}) {
+  const fx = EXIT_EFFECTS.includes(effect) ? effect : null;
+  const dur = STEP_DURATIONS[duration] ?? (Number.isFinite(Number(duration)) && duration !== null && duration !== "" ? Math.min(2000, Math.max(0, Math.round(Number(duration)))) : STEP_DURATIONS.normal);
+  const live = liveElements(elements);
+  const want = new Set(ids);
+  const picked = live.filter((el) => want.has(el.id) && el.frameId && el.type !== "frame" && el.type !== "magicframe"
+    && !(el.containerId && want.has(el.containerId)));
+  const groups = new Map();
+  for (const el of picked) {
+    if (!groups.has(el.frameId)) groups.set(el.frameId, []);
+    groups.get(el.frameId).push(el);
+  }
+  const out = new Map();
+  const first = Number.isInteger(Number(start)) && start !== "" && start != null && Number(start) >= 1 ? Number(start) : null;
+  for (const [frameId, list] of groups) {
+    let base = first;
+    if (base === null) {
+      base = 1;
+      for (const el of frameMembers(elements, frameId)) {
+        if (want.has(el.id)) continue;
+        for (const s of [stepOf(el), exitStepOf(el)]) if (s !== null && s >= base) base = s + 1;
+      }
+    }
+    list.sort(reading).forEach((el, i) => {
+      const own = stepOf(el) ?? 0;
+      const step = Math.max(own + 1, together ? base : base + i);
+      const cur = el.customData?.plexus;
+      const fxChanged = fx !== null && (cur?.exitFx !== fx || cur?.exitMs !== dur);
+      if (exitStepOf(el) !== step || fxChanged) out.set(el.id, patched(el, fx ? { exitStep: step, exitFx: fx, exitMs: dur } : { exitStep: step }));
+    });
+  }
+  return { patches: out, frames: groups.size, count: picked.length };
+}
+
+// Removes entrance and exit steps from the given shapes.
 export function clearStepPatches(elements, ids) {
   const want = new Set(ids);
   const out = new Map();
-  for (const el of liveElements(elements)) if (want.has(el.id) && stepOf(el) !== null) out.set(el.id, patched(el, { step: null, stepFx: null, stepMs: null }));
+  for (const el of liveElements(elements)) {
+    if (!want.has(el.id) || (stepOf(el) === null && exitStepOf(el) === null)) continue;
+    out.set(el.id, patched(el, { step: null, stepFx: null, stepMs: null, exitStep: null, exitFx: null, exitMs: null }));
+  }
   return out;
 }
 
@@ -226,6 +268,38 @@ function boxesOf(frame, members, hidden) {
 // Link boxes of one slide. Elements still hidden at this step are left out.
 export function linkBoxes(elements, frame, build = 0) {
   return boxesOf(frame, frameMembers(elements, frame.id), new Set(hiddenIds(elements, frame, build)));
+}
+
+// The shapes that leave at this build: { effect, ms, box } where box is the area they covered as fractions of the frame
+// (null when it cannot be measured). The effect is the one on the first leaving shape in reading order that has one.
+// null when nothing leaves at this build.
+function exitingAt(frame, members, byId, build) {
+  if (build < 1) return null;
+  const leaving = members.filter((el) => {
+    const own = exitStepOf(el);
+    const x = own !== null ? own : (el.containerId && byId.get(el.containerId) ? exitStepOf(byId.get(el.containerId)) : null);
+    return x === build && !el.containerId;
+  });
+  if (!leaving.length) return null;
+  const withFx = leaving.filter((el) => exitFxOf(el)).sort(reading)[0];
+  const fx = withFx ? exitFxOf(withFx) : null;
+  const [fx1, fy1, fx2, fy2] = elementBounds(frame);
+  const fw = fx2 - fx1;
+  const fh = fy2 - fy1;
+  let box = null;
+  if (fw > 0 && fh > 0) {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const el of leaving) {
+      const [a, b, c, d] = elementBounds(el);
+      x1 = Math.min(x1, a); y1 = Math.min(y1, b); x2 = Math.max(x2, c); y2 = Math.max(y2, d);
+    }
+    const x = Math.max(0, (x1 - fx1) / fw);
+    const y = Math.max(0, (y1 - fy1) / fh);
+    const w = Math.min(1, (x2 - fx1) / fw) - x;
+    const h = Math.min(1, (y2 - fy1) / fh) - y;
+    if (w > 0 && h > 0 && [x, y, w, h].every(Number.isFinite)) box = { x, y, w, h };
+  }
+  return { effect: fx?.effect ?? "disappear", ms: fx?.ms ?? STEP_DURATIONS.normal, box };
 }
 
 // Extra fields for the presenter's slides: one entry per slide, { links, seconds, group, effect, ms }, or null for a slide
@@ -272,9 +346,12 @@ export function slideExtras(elements, slides) {
     if (!frame) return null;
     const build = Number.isInteger(slide.build) && slide.build >= 0 ? slide.build : 0;
     const mine = members.get(frame.id) ?? [];
-    const hidden = new Set(mine.filter((el) => (stepFor(el) ?? 0) > build).map((el) => el.id));
+    const hidden = new Set(mine.filter((el) => !visibleAt(el, byId, build)).map((el) => el.id));
     const fx = fxOfFrame(frame.id).get(build)?.fx ?? null;
-    return { links: boxesOf(frame, mine, hidden), seconds: secondsOf(frame), group: frame.id, effect: fx?.effect ?? null, ms: fx?.ms ?? null };
+    const out = { links: boxesOf(frame, mine, hidden), seconds: secondsOf(frame), group: frame.id, effect: fx?.effect ?? null, ms: fx?.ms ?? null };
+    const leaving = exitingAt(frame, mine, byId, build);
+    if (leaving) out.exit = leaving;
+    return out;
   });
 }
 
@@ -328,6 +405,21 @@ export function effectFrames(effect, reduced = false) {
   if (reduced || !effect || effect === "appear" || !STEP_EFFECTS.includes(effect)) return null;
   if (effect === "fade") return FADE;
   return [{ opacity: 0, transform: FROM[effect] }, { opacity: 1, transform: "none" }];
+}
+
+const EXIT_TO = {
+  "slide-out-left": "translateX(-100%)",
+  "slide-out-right": "translateX(100%)",
+  "slide-out-up": "translateY(-100%)",
+  "slide-out-down": "translateY(100%)",
+};
+
+// Keyframes for the old image of a build step where shapes leave (drawn over the new image, clipped to the leaving shapes).
+// Null means "just disappear": no effect chosen, Disappear, or reduced motion.
+export function exitFrames(effect, reduced = false) {
+  if (reduced || !EXIT_EFFECTS.includes(effect) || effect === "disappear") return null;
+  if (effect === "fade-out") return [{ opacity: 1 }, { opacity: 0 }];
+  return [{ opacity: 1, transform: "none" }, { opacity: 0, transform: EXIT_TO[effect] }];
 }
 
 export const TRANSITIONS = Object.freeze(["none", "fade", "slide"]);
