@@ -195,7 +195,22 @@ The Slides tab of the side panel shows live thumbnails with step counts and spea
 
 Click **Library** in a drawing to open the Plexus Library tab. Select shapes on the canvas and press **Add selection** to save them. If you do not have a library yet, type a name inline (prefilled "My shapes") and press Create and add. Libraries live on `Plexus/Libraries/<Name>` pages and sync through your graph to every computer.
 
-Chips along the top switch between your graph libraries, the built-in **Visual notes (starter)** library (70 shapes for a book on a page: covers, chapter cards, quote cards, diagrams, people and icons; read-only, with "Copy all to my library…"), and **This computer**, which holds Excalidraw's old device-only shapes. Excalidraw's canvas menu "Add to library" also saves to your graph library (or opens the inline name field when no single target is set). To restore Excalidraw's own sidebar, change setting **Library button opens** to `Excalidraw library`.
+Chips along the top switch between your graph libraries, the built-in **Visual notes** library and **This computer**, which holds Excalidraw's old device-only shapes. **All** searches every library at once. Excalidraw's canvas menu "Add to library" also saves to your graph library (or opens the inline name field when no single target is set). To restore Excalidraw's own sidebar, change setting **Library button opens** to `Excalidraw library`.
+
+**Visual notes** has 200 hand-drawn shapes for a book on a page and other visual notes, in 13 categories: Book page, Layouts, Containers, Arrows, Diagrams, Charts, People, Ideas and thinking, Objects and tools, Nature and places, Technology, Science and health, Symbols and marks. **Add to my graph** copies them to `Plexus/Libraries/Visual notes`.
+
+Search matches names, keywords and categories. Type `#arrows` or `[[Shapes/Arrows]]` to filter by category, or click a category chip. In Roam, each `Shapes/<Category>` page lists every shape in that category in its linked references.
+
+Each shape on a library page is one collapsed block:
+
+```
+Lightbulb
+    Category:: [[Shapes/Ideas and thinking]]
+    Keywords:: idea, insight, aha
+    (the drawing, compressed, in a code block)
+```
+
+Libraries hold up to 10,000 shapes. Older libraries, saved as one drawing per shape, still work; **Plexus: Upgrade library storage** converts one to this format.
 
 ## Compass and Plexus Diagram
 

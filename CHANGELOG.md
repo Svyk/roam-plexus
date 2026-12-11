@@ -2,6 +2,14 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0]
+
+- Starter library "Visual notes" grows to 200 hand-drawn shapes in 13 categories: Book page, Layouts, Containers, Arrows, Diagrams, Charts, People, Ideas and thinking, Objects and tools, Nature and places, Technology, Science and health, Symbols and marks. New are book-on-a-page layouts (2, 3 and 4 columns, Cornell notes, timeline page), charts (bar, line, pie, gauge, table), more people and poses, objects, nature, technology, science and symbol shapes. Every shape has search words.
+- **Add to my graph** on the built-in chip copies the whole starter library to `Plexus/Libraries/Visual notes` in a few seconds. Running it again adds only shapes you do not have. Once every shape is in your graph the built-in chip hides; when some are missing it reads "Visual notes (built-in)" with "Add N missing to my graph".
+- New library format, written straight to the graph without opening each drawing: a collapsed block with the shape name, `Category:: [[Shapes/<Category>]]`, `Keywords:: words`, and the drawing compressed in a code block (about 0.7 KB a shape). Each `Shapes/<Category>` page lists its shapes in linked references, and Roam search finds shapes by name and keyword. Libraries in the old format keep working; "Plexus: Upgrade library storage" converts one in place.
+- Libraries scale to thousands of shapes: the Library tab loads only names, categories and keywords, draws previews from the real shapes as they scroll into view and keeps them on the device, and keeps only the visible tiles on the page. A library can hold 10,000 shapes. Large copies stay under Roam's limit of 1,500 writes a minute, waiting when they reach it, so a big copy never stops halfway.
+- Library search covers name, keywords and category: `#arrows` or `[[Shapes/Arrows]]` filters by category, and category chips with counts sit under the library chips. "All" searches every library at once.
+
 ## [0.42.0]
 
 - The Library button in a drawing opens the Plexus Library tab instead of Excalidraw's own library, which keeps shapes on one computer only. Click it again to close the panel. Setting "Library button opens" (`Plexus library` by default, or `Excalidraw library`) brings the old sidebar back.
