@@ -86,6 +86,10 @@ These work while a drawing is open full-screen. Alt-click, Escape and Enter need
 - Escape clears the selection.
 - Enter on one selected line opens point editing.
 - P in the freehand tool goes back to the selection tool.
+- Alt+Arrow selects the next flowchart box in that direction (an arrow-connected box first); Alt+Shift+Arrow adds it to the selection.
+- Double-click near the start or end of a selected arrow to switch that arrowhead on or off.
+- Duplicating a shape or text that starts with `1.`, `a)`, `Step 1` and the like continues the numbering (setting "Duplicate continues numbers").
+- "Keyboard shortcuts…" lists every Plexus key and command. Change, turn off or reset any key, or give one to a command that has none; a clash with another Plexus, Excalidraw or Roam key shows a warning first.
 
 Escape and Enter do nothing while text is being edited, a menu or dialog is open, or a Plexus form or picker is showing.
 
@@ -106,6 +110,10 @@ A drawing keeps its own thumbnail frame, open mode and export choices as Roam at
 The Plexus bar at the bottom of a drawing has three groups of icons: Create (Region, Image region, Frames, Embed, Pages, Note, Mind map), View (Present, Regions, Outline, Back) and Panels (Browse, Tools, All commands). Hover a button for its name and shortcut. On a narrow canvas, groups move into the More menu. Setting "Toolbar buttons" shows names beside the icons.
 
 The tools panel holds your pinned commands, then sections for Insert, Arrange, Export and View, then the pens. Right-click a button to pin or unpin it, drag the panel by its grip, or collapse it. The Tools button shows or hides it. The selection bar above a selection shows the actions for that selection, including Frame region, From crop and Edit embed.
+
+Pens sit on the toolbar as coloured dots (fine liner, pen and marker to start; setting "Pens on the toolbar"). A click picks that pen. Right-click a dot to edit or remove it; "Edit pen…" sets colour, width, opacity, taper and stroke smoothing with a live preview.
+
+Sticky notes are 200×200 with no border and text that grows or shrinks to fit. "Make sticky note" turns a rectangle with text into one; "Sticky colour…" and "Sticky note date: on/off" style it.
 
 ## Markdown images, link marks and image masks
 
@@ -145,6 +153,8 @@ Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX pre
 ## Browse on any page
 
 Shift+Alt+B, or "Plexus: Browse drawings" in Roam's command palette, opens Browse beside the main window with Drawings, Frames, Regions, Icons and Pages tabs. A drawing's drill button lists its frames and saved regions as cropped thumbnails, with a breadcrumb back. Insert (Enter, the + button or drag) puts a drawing, region, page or block reference at the caret of the block being edited. A frame goes into a block of its own after it. An icon is uploaded and goes in as an image. Tiles say "Used in N blocks" when something uses them.
+
+"Search inside drawings…" searches the text, frame names, captions, tags and linked pages inside every drawing. Results show where the words matched; a click opens the drawing and glides to the spot. Quotes match exact words, `#tag` or `[[Page]]` keeps drawings that link that page.
 
 ## Embed hover bar and lens
 
@@ -212,6 +222,10 @@ Lightbulb
 
 Libraries hold up to 10,000 shapes. Older libraries, saved as one drawing per shape, still work; **Plexus: Upgrade library storage** converts one to this format.
 
+**Import…** on the Library tab (or dropping a `.excalidrawlib` file, or pasting a `libraries.excalidraw.com` "Add to Excalidraw" link) imports a shared library into a graph library, with a preview, a guessed category and keywords, and `Source::` on the library page. Shapes from a graph library show **Used in N**; click it to list and open the drawings that use the shape.
+
+"Ask for a new shape…" writes a request to `Plexus/Shape requests`. Plexus has no model of its own: an outside agent (for example Claude through the Roam MCP server) reads the requests with `px_shape_requests`, draws the shape and saves it with `px_library_add`, which marks the request done.
+
 ## Compass and Plexus Diagram
 
 Both are optional. The Compass and Boards groups use them when they are loaded; otherwise each command shows a toast ("Roam Compass is not available" or "Plexus Diagram is not available") and changes nothing.
@@ -233,6 +247,12 @@ Both are optional. The Compass and Boards groups use them when they are loaded; 
 - Marker frames: a marker is a dashed outline that holds nothing, has its own title and never exports. "Frame to marker", "Marker to frame", "Marker title…", "Fit frame to screen…", "Hide marker frames" and "Hide marker titles". Markers count as frames for slides, links and lookup. Present offers Frames and markers, Frames only or Markers only. PNG, SVG, print, clipboard and thumbnails leave markers out.
 - "Print frames..." prints one page per frame; "PNG per frame" downloads one PNG per frame. Page size and margin are in the settings dialog. Real printing in Roam Desktop is worth a check on your machine.
 - Embed labels on the canvas follow the source block after a short delay. Pasting canvas elements into a Roam block pastes their text, one bullet per line.
+- "Step order…" starts a step on click, with the previous one or after it (with a delay), can move a shape along a line or arrow ("Move along path"), and can move the slide on by itself after some seconds.
+- "Export drawing…" exports the whole drawing, the selection, a frame or a box you draw, shows the output size, and remembers your choices. Setting "Keep export image as a light and dark pair" keeps a light and a dark picture under the drawing.
+
+## Bound shapes
+
+"Bind shape to block…" ties a rectangle, ellipse, diamond or sticky note to a Roam block. The label follows the block's words and the colour follows `Status::`, `BT_attrStatus::` or TODO/DONE ("Status colours…" sets the colours). Typing in the shape writes back to the block and keeps its TODO, links and children. "Make block from shape" creates the block under `Notes`; "Unbind shape" removes the tie.
 
 ## Diagrams from outlines
 

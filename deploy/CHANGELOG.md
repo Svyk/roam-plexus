@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.45.0]
+
 - New command "Search inside drawings…" opens Browse on the Drawings tab from anywhere in Roam. The Drawings search now looks inside every drawing: its text, frame names, region captions, hidden tags and notes, and the pages it links. Put words in quotes to match them exactly; `#tag` or `[[Page]]` shows only drawings that link that page.
 - Each result shows where it matched ("frame: Sanitation map") with the matched words highlighted. A click opens the drawing and glides to the match; Shift+click opens it in the sidebar. Results rank title, then frame, then text, then caption, then tag, with recent edits first on ties.
 - The drawings are read in the background in small batches, so typing stays smooth, and each drawing is read again only after it changes. "Search inside drawings" in the search box menu turns it off to search titles and pages only.
@@ -32,6 +34,7 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - "Export drawing…" has an Area: the whole drawing, the selection, a frame, or a box you draw on the canvas. The picture is cropped to that area plus the padding; shapes crossing the edge are cut, not dropped. The Script API's `exportSvg` and `exportPng` crop to `rect` too.
 - The export dialog shows the output size in pixels and the display's pixel scale, with a "Match screen" button. The last format, scale, padding, background, theme and area become the default for every drawing; "Remember these for this drawing" now keeps format and area too.
 - Setting "Keep export image as a light and dark pair": "Keep export image" then keeps a light and a dark picture (`drawing-light`, `drawing-dark`) and updates both on close.
+- Presenting an open drawing no longer zooms onto single shapes during reveal steps: every step keeps the whole frame, so shapes stay where they are and a shape moving along a path lands in the right place.
 
 ## [0.44.0]
 
