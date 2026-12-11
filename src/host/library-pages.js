@@ -1,14 +1,17 @@
 import { cloneElements } from "../model/library-tools.js";
+import { formatSourceLine } from "../model/library-import.js";
 import {
-  DEVICE, LIBRARIES_QUERY, LIBRARY_SOFT_LIMIT, SHAPES_QUERY, checkLibraryName, cleanShapeName, libraryTitle, mapLibraryRows, mapShapeRows,
+  DEVICE, LIBRARIES_QUERY, LIBRARY_SOFT_LIMIT, SHAPES_QUERY, checkLibraryName, cleanShapeName, isAttributeBlock, libraryTitle, mapLibraryRows, mapShapeRows,
   missingShapesToInstall, shapeNames,
 } from "../model/library-store.js";
+import { SHAPE_USAGE_PULL_PATTERN, mapShapeUsagePull, stripShapeStamp } from "../model/library-usage.js";
 import { createLru } from "../model/resource-tools.js";
 import { liveElements } from "../model/scene.js";
 import {
   decodePlainShapePayload, decodeShapePayload, encodeShapePayload, formatCategoryLine, formatKeywordsLine,
   formatShapeCodeBlock, formatShapesMarkdown, planShapeBlocks,
 } from "../model/shape-payload.js";
+import { SHAPE_REQUESTS_PAGE, mapShapeRequests, planRequestCompletion, planShapeRequest } from "../model/shape-requests.js";
 import { asOwn } from "./library-watch.js";
 import { lockName, withLock } from "./locks.js";
 import { createWriteLimiter, sharedWriteLimiter } from "./write-limiter.js";
@@ -358,7 +361,33 @@ export function libraryPages(env, seams = {}) {
   }
 
   const pageUid = (name) => { try { return host().pageUidByTitle(libraryTitle(name)); } catch { return null; } };
-  const shapeCount = (name) => { const uid = pageUid(name); return uid ? host().pullBlock(uid)?.children?.length ?? 0 : 0; };
+  const shapeCount = (name) => {
+    const uid = pageUid(name);
+    if (!uid) return 0;
+    const kids = host().pullBlock(uid)?.children;
+    if (!Array.isArray(kids)) return 0;
+    return kids.filter((c) => !isAttributeBlock(c?.string)).length;
+  };
+
+  // One batched `:block/_refs` pull for a visible window of graph-library shape block uids.
+  // Returns Map<shapeUid, { count, drawings: [{ drawingUid, pageUid, pageTitle }] }>.
+  function usageFor(blockUids) {
+    const uids = [...new Set((Array.isArray(blockUids) ? blockUids : []).filter((u) => typeof u === "string" && u))];
+    if (!uids.length) return new Map();
+    try {
+      const data = api()?.data;
+      let pulled = [];
+      if (typeof data?.pull_many === "function") {
+        pulled = data.pull_many(SHAPE_USAGE_PULL_PATTERN, uids.map((u) => [":block/uid", u])) ?? [];
+      } else if (typeof data?.pull === "function") {
+        pulled = uids.map((u) => data.pull(SHAPE_USAGE_PULL_PATTERN, [":block/uid", u])).filter(Boolean);
+      }
+      return mapShapeUsagePull(pulled);
+    } catch (error) {
+      console.warn("[plexus] library usage pull failed", error);
+      return new Map();
+    }
+  }
 
   // ---- the editor's own library
   function device() {
@@ -517,7 +546,7 @@ export function libraryPages(env, seams = {}) {
 
   // Prepares one shape for writing (cloned elements, encoded payload, cleaned name, expected children).
   async function prepareShapeForWrite(shape, fallbackName) {
-    const cloned = cloneElements(shape.elements, { newId: env.newId, now: now() });
+    const cloned = cloneElements(stripShapeStamp(shape.elements), { newId: env.newId, now: now() });
     const payload = await encodeShapePayload(cloned);
     const name = cleanShapeName(shape.name, fallbackName);
     const catLine = formatCategoryLine(shape.category ?? null);
@@ -608,6 +637,7 @@ export function libraryPages(env, seams = {}) {
     }
 
     const results = new Array(preparedChunk.length).fill(false);
+    const resultUids = new Array(preparedChunk.length).fill(null);
 
     for (let i = 0; i < preparedChunk.length; i += 1) {
       const expected = preparedChunk[i];
@@ -615,6 +645,7 @@ export function libraryPages(env, seams = {}) {
       if (!uid) {
         const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
         results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
         continue;
       }
 
@@ -643,6 +674,7 @@ export function libraryPages(env, seams = {}) {
         try { await deleteBlockDirect(uid, { onWait }); } catch (e) { console.warn("[plexus] library markdown cleanup failed", e); }
         const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
         results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
         continue;
       }
 
@@ -660,21 +692,24 @@ export function libraryPages(env, seams = {}) {
         await updateBlockDirect(patch, { onWait });
         cacheElements(dataChild.uid, dataChild.editTime ?? 0, decodedElements ?? expected.cloned);
         results[i] = true;
+        resultUids[i] = uid;
       } catch (error) {
         console.warn("[plexus] library verify/collapse failed", error);
         try { await deleteBlockDirect(uid, { onWait }); } catch { /* ignore */ }
         const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
         results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
       }
     }
 
-    return results;
+    return { ok: results, uids: resultUids };
   }
 
   // Writes a batch of shapes to `pUid`: uses bulk fromMarkdown (20/call) when available, else falls back to block.create.
   async function writeShapesBatch(pUid, shapes, fallbackFor, { onProgress = null } = {}) {
     const total = shapes.length;
     const ok = new Array(total).fill(false);
+    const uids = new Array(total).fill(null);
     const progress = { done: 0, total };
     const onWait = makeWaitNotifier(onProgress, progress);
     const hasFromMarkdown = typeof api()?.data?.block?.fromMarkdown === "function";
@@ -686,21 +721,25 @@ export function libraryPages(env, seams = {}) {
         for (let i = start; i < end; i += 1) {
           preparedChunk.push(await prepareShapeForWrite(shapes[i], fallbackFor(i)));
         }
-        const chunkOk = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
-        for (let j = 0; j < chunkOk.length; j += 1) ok[start + j] = chunkOk[j];
+        const chunk = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
+        for (let j = 0; j < chunk.ok.length; j += 1) {
+          ok[start + j] = chunk.ok[j];
+          uids[start + j] = chunk.uids[j];
+        }
         progress.done = end;
         if (end < total) {
           try { onProgress?.({ done: end, total, message: `Adding ${end} of ${total}…` }); } catch { /* ignore */ }
           await sleep(0);
         }
       }
-      return ok;
+      return { ok, uids };
     }
 
     for (let i = 0; i < total; i += 1) {
       const prepared = await prepareShapeForWrite(shapes[i], fallbackFor(i));
       const res = await writePreparedShapeDirect(pUid, prepared, { onWait });
       ok[i] = res.ok;
+      uids[i] = res.ok ? res.blockUid : null;
       const done = i + 1;
       progress.done = done;
       if (done % WRITE_CHUNK === 0 && done < total) {
@@ -708,18 +747,33 @@ export function libraryPages(env, seams = {}) {
         await sleep(0);
       }
     }
-    return ok;
+    return { ok, uids };
+  }
+
+  // Ensures `Source:: <source>` sits as a plain-text first child block on a library page.
+  async function ensureSourceAttribute(pUid, source, { onWait = null } = {}) {
+    const line = formatSourceLine(source);
+    if (!line || !pUid) return;
+    const children = pullBlockTree(pUid)?.children ?? [];
+    const existing = children.find((c) => /^Source::/i.test(String(c?.string ?? "").trim()));
+    if (existing) {
+      if (existing.string !== line) {
+        await updateBlockDirect({ uid: existing.uid, string: line }, { onWait });
+      }
+      return;
+    }
+    await createBlockDirect({ parentUid: pUid, order: 0, string: line }, { onWait });
   }
 
   // shapes: [{ name, elements, category?, keywords? }] (images already removed).
   // Writes via bulk fromMarkdown (20/call) when available or block.create fallback, through the shared rate limiter.
-  // Soft limit 10,000 (warns above). Returns { added, failed, error, warning, ok: [boolean per shape] }.
+  // Soft limit 10,000 (warns above). Returns { added, failed, error, warning, ok: [boolean per shape], uids }.
   async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount(s?.elements) > 0);
-    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], warning: null };
+    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], uids: [], warning: null };
     return withWriteLock(async () => {
       const pUid = pageUid(name);
-      if (!pUid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false), warning: null };
+      if (!pUid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false), uids: found.map(() => null), warning: null };
       const have = shapeCount(name);
       const totalAfter = have + found.length;
       const warning = totalAfter > LIBRARY_SOFT_LIMIT
@@ -729,29 +783,36 @@ export function libraryPages(env, seams = {}) {
 
       const names = shapeNames(found, have);
       const named = found.map((s, i) => ({ ...s, name: names[i] }));
-      const ok = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
+      const batch = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
       invalidate(name);
-      const added = ok.filter(Boolean).length;
+      const added = batch.ok.filter(Boolean).length;
       const failed = found.length - added;
       return {
         added,
         failed,
-        ok,
+        ok: batch.ok,
+        uids: batch.uids,
         warning,
         error: failed > 0 ? "Some shapes could not be written" : null,
       };
     });
   }
 
-  // Installs a set of shapes (e.g. built-in starter library) into `Plexus/Libraries/<targetName>`.
-  // Creates the page if missing, skips any shape names that already exist, and writes the rest in the new format.
-  async function installShapes(targetName, incoming, { onProgress = null } = {}) {
+  // Installs a set of shapes (e.g. built-in starter library or imported .excalidrawlib) into `Plexus/Libraries/<targetName>`.
+  // Creates the page if missing, stores `Source::` as the first child when `source` is provided, skips any shape names
+  // that already exist, and writes the rest in the new format.
+  async function installShapes(targetName, incoming, { onProgress = null, source = null } = {}) {
     const valid = (Array.isArray(incoming) ? incoming : []).filter((s) => liveCount(s?.elements) > 0);
-    if (!valid.length) return { added: 0, skipped: 0, failed: 0, error: "Nothing to add", target: targetName };
+    if (!valid.length) return { added: 0, skipped: 0, failed: 0, uids: [], error: "Nothing to add", target: targetName };
     return withWriteLock(async () => {
+      const onWait = makeWaitNotifier(onProgress);
       const title = libraryTitle(targetName);
-      const pUid = await ensurePageDirect(title, { onWait: makeWaitNotifier(onProgress) });
-      if (!pUid) return { added: 0, skipped: 0, failed: valid.length, error: "Could not create the library", target: targetName };
+      const pUid = await ensurePageDirect(title, { onWait });
+      if (!pUid) return { added: 0, skipped: 0, failed: valid.length, uids: [], error: "Could not create the library", target: targetName };
+
+      if (source) {
+        try { await ensureSourceAttribute(pUid, source, { onWait }); } catch (error) { console.warn("[plexus] library source write failed", error); }
+      }
 
       const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
       const existingNames = existing.map((s) => s.name);
@@ -759,7 +820,7 @@ export function libraryPages(env, seams = {}) {
       const skipped = valid.length - toAdd.length;
       if (!toAdd.length) {
         invalidate(targetName);
-        return { added: 0, skipped, failed: 0, error: null, warning: null, target: targetName };
+        return { added: 0, skipped, failed: 0, uids: [], error: null, warning: null, target: targetName };
       }
 
       const totalAfter = existing.length + toAdd.length;
@@ -768,17 +829,102 @@ export function libraryPages(env, seams = {}) {
         : null;
       if (warning) console.warn(`[plexus] ${warning}`);
 
-      const ok = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
-      const added = ok.filter(Boolean).length;
+      const batch = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const added = batch.ok.filter(Boolean).length;
       const failed = toAdd.length - added;
       invalidate(targetName);
       return {
         added,
         skipped,
         failed,
+        uids: batch.uids,
         warning,
         target: targetName,
         error: failed > 0 ? "Some shapes could not be written" : null,
+      };
+    });
+  }
+
+  // ---- Shape requests on `Plexus/Shape requests` (for "Ask for a new shape…" and agent tools)
+  async function createShapeRequest({ description, category, library }) {
+    const plan = planShapeRequest({ description, category, library, newUid: makeUid });
+    if (plan.error) return { ok: false, error: plan.error };
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
+      const pUid = await ensurePageDirect(SHAPE_REQUESTS_PAGE, { onWait });
+      if (!pUid) return { ok: false, error: "Could not create the shape requests page" };
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string }, { onWait });
+      for (let i = 0; i < plan.children.length; i += 1) {
+        const child = plan.children[i];
+        await createBlockDirect({ parentUid: plan.block.uid, order: i, uid: child.uid, string: child.string }, { onWait });
+      }
+      return {
+        ok: true,
+        uid: plan.block.uid,
+        page: SHAPE_REQUESTS_PAGE,
+        description: plan.description,
+        category: plan.category,
+        categoryName: plan.categoryName,
+        library: plan.library,
+      };
+    });
+  }
+
+  function listShapeRequests() {
+    let pUid = null;
+    try { pUid = host().pageUidByTitle(SHAPE_REQUESTS_PAGE); } catch { pUid = null; }
+    if (!pUid) return [];
+    const page = pullBlockTree(pUid);
+    const direct = page?.children ?? [];
+    const enriched = direct.map((child) => {
+      const full = pullBlockTree(child.uid);
+      return {
+        uid: child.uid,
+        string: full?.string ?? child.string,
+        order: child.order,
+        children: full?.children ?? [],
+      };
+    });
+    return mapShapeRequests(enriched);
+  }
+
+  // Adds one validated/normalised shape via the bulk writer (creating the library page if needed), and optionally
+  // marks a shape request block DONE with a `Shape:: ((uid))` child.
+  async function addAgentShape({ library, name, category = null, keywords = [], elements, requestUid = null }) {
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
+      let reqBlock = null;
+      if (requestUid) {
+        reqBlock = pullBlockTree(requestUid);
+        if (!reqBlock) return { ok: false, notFound: true, error: `Request block "${requestUid}" was not found` };
+      }
+      const title = libraryTitle(library);
+      const pUid = await ensurePageDirect(title, { onWait });
+      if (!pUid) return { ok: false, error: "Could not create the library page" };
+
+      const batch = await writeShapesBatch(pUid, [{ name, category, keywords, elements }], () => name);
+      invalidate(library);
+      if (!batch.ok[0] || !batch.uids[0]) {
+        return { ok: false, error: "Could not write the shape to the library" };
+      }
+      const shapeUid = batch.uids[0];
+      let requestCompleted = false;
+      if (reqBlock) {
+        const donePlan = planRequestCompletion(reqBlock.string, shapeUid);
+        if (!donePlan.error) {
+          await updateBlockDirect({ uid: requestUid, string: donePlan.string }, { onWait });
+          await createBlockDirect({ parentUid: requestUid, order: "last", string: donePlan.childString }, { onWait });
+          requestCompleted = true;
+        }
+      }
+      return {
+        ok: true,
+        uid: shapeUid,
+        library,
+        name,
+        category,
+        keywords,
+        requestCompleted,
       };
     });
   }
@@ -956,9 +1102,9 @@ export function libraryPages(env, seams = {}) {
   }
 
   const made = {
-    list, listAsync, shapes, loadShapes, invalidate, elementsOf, loadElements, shapeCount, pageUid, device,
+    list, listAsync, shapes, loadShapes, invalidate, elementsOf, loadElements, shapeCount, pageUid, usageFor, device,
     onWritten, watch, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes,
-    installShapes, upgradeLibrary, transfer,
+    installShapes, upgradeLibrary, transfer, createShapeRequest, listShapeRequests, addAgentShape,
     busy: () => busy,
   };
   if (!seams.fresh) instances.set(env, made);

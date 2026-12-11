@@ -283,7 +283,9 @@ Plexus registers tools on `window.RoamExtensionTools` (key `roam-plexus`), so an
 | `px_inspect_library` | `text` (library file JSON, max 5 MB) | counts, per-item bounds, groups, missing images, hash |
 | `px_find_icons` | `query`, `limit?` | icon names for an `icon` op |
 | `px_result` | `requestId` | the stored receipt of an earlier call |
-| `px_guide` | `topic?` | worked examples and rules by topic |
+| `px_guide` | `topic?` | worked examples and rules by topic (`shapes` covers the Visual notes house style) |
+| `px_shape_requests` | `limit?` | open shape requests on `Plexus/Shape requests` |
+| `px_library_add` | `library`, `name`, `elements`, `category?`, `keywords?`, `keepStyle?`, `requestUid?`, `requestId?`, `dryRun?` | validates, normalises and writes a shape to a graph library, optionally marking a request done |
 
 `px_apply` writes only the drawing open full-screen, as one undo step through the write guard. Ops are `add`, `update`, `delete`, `move` and `select`. An arrow or line with both `start` and `end` element ids (existing, or added earlier in the same ops) needs no `x`, `y` or `points`; a label is edited through the shape's `labelId`. A `link` is `[[Page]]`, `((block uid))`, an http(s) address or `null`. Bound arrows the ops did not edit follow the shapes they moved. `px_apply` and `px_run_command` need a `uid`; a write never guesses the open drawing. Every tool replies in one envelope (`apiVersion`, `session`, `ok`, `status`, `target`, `revision`, `mutation`, `persistence`, `warnings`, and `errorDetail` with a code and a recover line on failure), and arguments over 2 MiB are refused. A wrong `expectedRevision` returns `stale` and writes nothing; one invalid op fails the whole call; the same `requestId` again returns the first receipt without writing. "Copy selection for agent" and "Agent instructions" in the command list copy the selection as JSON, or a short guide, to the clipboard.
 

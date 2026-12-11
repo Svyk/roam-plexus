@@ -29,6 +29,7 @@ import {
   builtinLibraries, checkLibraryName, libraryTitle, planTransfer, registerBuiltinLibrary, targetNameForBuiltin,
   transferMessage,
 } from "../model/library-store.js";
+import { shapeUsageLabel, stampShapeElements } from "../model/library-usage.js";
 import { countShapeCategories, searchShapes } from "../model/shape-search.js";
 import { renderShapeSvg } from "../model/shape-svg.js";
 import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
@@ -44,10 +45,12 @@ import { commonBounds, liveElements } from "../model/scene.js";
 import { zoomIntoRegion } from "../host/region-zoom.js";
 import { motionOk } from "../host/theme.js";
 import { svgToElements } from "../model/svg-to-elements.js";
+import { importDroppedLibraryFile, openLibraryImportFlow } from "./library.js";
 import { pagesAll, pagesTab } from "./pages.js";
 import { mindMapDoor } from "../view/mindmap.js";
 import { mountLibraryEdgeTab } from "../view/library-edge-tab.js";
 import { createResourceTab } from "../view/resource-browser.js";
+import { closeShapeUsagePopover, openShapeUsagePopover } from "../view/shape-usage.js";
 import { closeSidePanel, onSidePanelChange, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
 export const id = "browser";
@@ -106,6 +109,7 @@ function controller(env) {
   let drag = null;
   let chooser = null;
   let activeCategory = null;
+  const shapeUsageCache = new Map();
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {};
@@ -231,9 +235,15 @@ function controller(env) {
     if (item.source === "builtin") return builtinElements(item);
     return item.elements ?? [];
   };
-  const buildFromElements = (item, els) => (item.framework
-    ? buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } })
-    : instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId }));
+  const buildFromElements = (item, els) => {
+    if (item.framework) return buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } });
+    const placed = instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId });
+    if (item.source === "page") {
+      const uid = item.blockUid ?? item.uid;
+      if (uid) return stampShapeElements(placed, uid);
+    }
+    return placed;
+  };
   const buildItem = (item) => buildFromElements(item, shapeElements(item));
 
   const placeBuiltLibrary = (ed, built, at) => {
@@ -937,34 +947,94 @@ function controller(env) {
   };
 
   const openDrawing = (item, opts = {}) => {
+    const id = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
     const api = env.plexus();
-    if (!api?.open) { env.toast("Could not open that drawing"); return undefined; }
+    if (!id || !api?.open) { env.toast("Could not open that drawing"); return undefined; }
     const sidebar = !!opts?.sidebar;
-    const target = item?.match?.target ?? null;
+    const target = typeof item === "string" ? null : item?.match?.target ?? null;
     if (target?.regionUid) {
       return Promise.resolve(api.open(target.regionUid, { region: true, ...(sidebar ? { sidebar: true } : {}) }))
         .catch(() => env.toast("Could not open that drawing"));
     }
     if (target) {
       const cur = env.editor();
-      if (cur && cur.drawingUid === item.id && !sidebar) {
+      if (cur && cur.drawingUid === id && !sidebar) {
         return glideToTarget(cur.app, target, { fromWhole: false }).catch(() => {});
       }
       // whenOpen refuses while another drawing is open, so then the drawing opens the plain way and glides only if it is ready.
       const ready = !cur && typeof api.whenOpen === "function"
-        ? api.whenOpen(item.id, { sidebar })
-        : api.open(item.id, sidebar ? { sidebar: true } : undefined);
+        ? api.whenOpen(id, { sidebar })
+        : api.open(id, sidebar ? { sidebar: true } : undefined);
       return Promise.resolve(ready)
         .then(async () => {
           const opened = env.editor();
-          if (opened?.app && opened.drawingUid === item.id) {
+          if (opened?.app && opened.drawingUid === id) {
             await glideToTarget(opened.app, target, { fromWhole: true });
           }
         })
         .catch(() => env.toast("Could not open that drawing"));
     }
-    return Promise.resolve(api.open(item.id, sidebar ? { sidebar: true } : undefined))
+    return Promise.resolve(api.open(id, sidebar ? { sidebar: true } : undefined))
       .catch(() => env.toast("Could not open that drawing"));
+  };
+
+  // Batched `:block/_refs` pull per visible window of graph-library tiles; built-in and device tiles get no count.
+  const syncLibraryUsage = (visibleItems, tileNodeOf) => {
+    const graphItems = (Array.isArray(visibleItems) ? visibleItems : []).filter(
+      (it) => it && it.kind === "library" && it.source === "page" && (it.blockUid || it.uid),
+    );
+    if (!graphItems.length) return;
+    const missing = [];
+    for (const it of graphItems) {
+      const uid = it.blockUid ?? it.uid;
+      if (!shapeUsageCache.has(uid)) missing.push(uid);
+    }
+    if (missing.length) {
+      const fetched = pages().usageFor(missing);
+      for (const uid of missing) {
+        shapeUsageCache.set(uid, fetched.get(uid) ?? { count: 0, drawings: [] });
+      }
+    }
+    for (const it of graphItems) {
+      const node = tileNodeOf(it.key);
+      if (!node) continue;
+      const uid = it.blockUid ?? it.uid;
+      const usage = shapeUsageCache.get(uid);
+      const label = shapeUsageLabel(usage?.count ?? 0);
+      const existing = node.querySelector?.(".plexus-rb-usage")
+        ?? (Array.isArray(node.children) ? node.children.find((c) => String(c?.className ?? "").split(/\s+/).includes("plexus-rb-usage")) : null);
+      if (!label) {
+        existing?.remove?.();
+        continue;
+      }
+      if (existing) {
+        existing.textContent = label;
+        existing._plexusDrawings = usage.drawings;
+        continue;
+      }
+      const btn = env.doc.createElement("button");
+      btn.type = "button";
+      btn.className = "plexus-rb-usage";
+      btn.textContent = label;
+      btn.title = "Click to see drawings using this shape";
+      btn._plexusDrawings = usage.drawings;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation?.();
+        e.preventDefault?.();
+        const drawings = btn._plexusDrawings ?? [];
+        if (!drawings.length) return;
+        const dark = env.editor()?.app?.state?.theme === "dark";
+        openShapeUsagePopover({
+          doc: env.doc,
+          anchor: btn,
+          title: it.name,
+          drawings,
+          dark,
+          onOpen: (d, opts) => openDrawing(d.drawingUid, opts),
+        });
+      });
+      node.append(btn);
+    }
   };
 
   const regionList = () => {
@@ -1108,6 +1178,7 @@ function controller(env) {
       },
       load() {
         startLibraryWatch();
+        shapeUsageCache.clear();
         const libs = pages().list();
         const builtins = builtinLibraries();
         const active = resolveLibraryChoice(libs, builtins);
@@ -1137,9 +1208,14 @@ function controller(env) {
         addSelBtn.type = "button";
         addSelBtn.className = "plexus-rb-chip plexus-rb-add-sel";
         addSelBtn.textContent = "Add selection";
+        const importBtn = doc.createElement("button");
+        importBtn.type = "button";
+        importBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-import";
+        importBtn.textContent = "Import…";
+        importBtn.title = "Import a shared .excalidrawlib file or URL";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
-        bar.append(addSelBtn, sync);
+        bar.append(addSelBtn, sync, importBtn);
 
         const inlineBox = doc.createElement("div");
         inlineBox.className = "plexus-rb-lib-inline";
@@ -1424,6 +1500,41 @@ function controller(env) {
           e.stopPropagation?.();
           handleAddSelection().catch((error) => console.warn("[plexus] add selection failed", error));
         });
+        const afterImport = (targetName) => {
+          setLibraryChoice({ kind: "graph", name: targetName });
+          activeCategory = null;
+          reload();
+        };
+        on(importBtn, "click", (e) => {
+          e.stopPropagation?.();
+          openLibraryImportFlow(env, { onDone: afterImport });
+        });
+        const pane = slot.parentNode;
+        if (pane?.addEventListener) {
+          const hasFile = (e) => {
+            const types = e?.dataTransfer?.types;
+            return Array.isArray(types) ? types.includes("Files") : typeof types?.includes === "function" ? types.includes("Files") : !!e?.dataTransfer?.files?.length;
+          };
+          on(pane, "dragover", (e) => {
+            if (!hasFile(e)) return;
+            e.preventDefault?.();
+            try { if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; } catch { /* read-only */ }
+            pane.classList?.add("plexus-rb-drop-target");
+          });
+          on(pane, "dragleave", (e) => {
+            if (e.target === pane) pane.classList?.remove("plexus-rb-drop-target");
+          });
+          on(pane, "drop", (e) => {
+            pane.classList?.remove("plexus-rb-drop-target");
+            const file = e?.dataTransfer?.files?.[0];
+            if (!file) return;
+            const name = String(file.name ?? "").toLowerCase();
+            if (name && !name.endsWith(".excalidrawlib") && !name.endsWith(".json")) return;
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            importDroppedLibraryFile(env, file, { onDone: afterImport }).catch((error) => console.warn("[plexus] drop library failed", error));
+          });
+        }
         on(addToTargetBtn, "click", (e) => {
           e.stopPropagation?.();
           submitExisting().catch((error) => console.warn("[plexus] add to library failed", error));
@@ -1492,6 +1603,7 @@ function controller(env) {
       },
       peekThumb: peekLibraryThumb,
       thumb: libraryThumb,
+      onVisible: syncLibraryUsage,
       onActivate: (list) => insertLibrary(list),
       onInsert: insertLibrary,
       onDrop: insertLibrary,
@@ -1612,6 +1724,7 @@ function controller(env) {
   const panelClosed = () => {
     origin = null;
     stopTracking();
+    closeShapeUsagePopover();
   };
 
   const syncPanelTheme = (handle, ed) => {
@@ -1818,6 +1931,8 @@ function controller(env) {
     caret = null;
     origin = null;
     frameScan.clear();
+    shapeUsageCache.clear();
+    closeShapeUsagePopover();
     chooser = null;
     stopLibraryWatch();
     const handle = sidePanelHandle();

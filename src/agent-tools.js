@@ -6,11 +6,14 @@ import { inspectLibrary } from "./model/agent-library.js";
 import { guideFor, TOPIC_NAMES } from "./model/agent-guide.js";
 import { MAX_INPUT_BYTES, envelope, inputSize } from "./model/agent-envelope.js";
 import { DEFAULT_PADDING, DEFAULT_SCALE, MAX_EXPORT_IDS, MAX_PADDING, checkArea, fitScale, idsInArea } from "./model/agent-export.js";
+import { libraryPages } from "./host/library-pages.js";
+import { sharedWriteLimiter } from "./host/write-limiter.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { compassApi } from "./model/compass.js";
 import { publicWhen } from "./model/command-rank.js";
 import { plainText } from "./model/mindmap.js";
 import { liveElements } from "./model/scene.js";
+import { SHAPE_REQUESTS_PAGE, planRequestCompletion, prepareLibraryAdd } from "./model/shape-requests.js";
 import { STARTERS, buildStarter, remapForInsert } from "./model/templates.js";
 
 // Agent tools for drawings (CLI-01 to CLI-48; see the parity spec). Every tool answers in one envelope (CLI-26). Registered next to the region
@@ -909,7 +912,154 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool];
+  // One store for these tools; its writes share the graph-wide Roam write limiter with the Library tab.
+  let libStoreMade = null;
+  const libStore = () => {
+    if (!host || !api) return null;
+    if (!libStoreMade) libStoreMade = libraryPages({ host, api, newId }, { fresh: true, now, sleep, limiter: sharedWriteLimiter(api, { now, sleep }) });
+    return libStoreMade;
+  };
+
+  const shapeRequestsTool = {
+    name: "px_shape_requests",
+    readOnly: true,
+    description: "List open shape requests on Plexus/Shape requests (uid, description, category, library). See px_guide shapes.",
+    parameters: {
+      type: "object",
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: LIST_CAP, description: "Max requests to return (default 50, max 200)." },
+      },
+      additionalProperties: false,
+    },
+    execute({ limit } = {}) {
+      const cap = clamp(limit, 1, LIST_CAP, 50);
+      const store = libStore();
+      let allReqs = [];
+      if (store) {
+        try { allReqs = store.listShapeRequests(); } catch (error) { return coded("INTERNAL", `Could not read shape requests: ${String(error?.message || error)}`); }
+      }
+      const slice = allReqs.slice(0, cap);
+      return {
+        ok: true,
+        page: SHAPE_REQUESTS_PAGE,
+        requests: slice,
+        count: slice.length,
+        total: allReqs.length,
+        truncated: allReqs.length > slice.length,
+      };
+    },
+  };
+
+  const libraryAddTool = {
+    name: "px_library_add",
+    readOnly: false,
+    description: "Validate, normalise to Visual notes style (unless keepStyle) and save a shape to a graph library. Optional requestUid marks the request DONE. See px_guide shapes.",
+    parameters: {
+      type: "object",
+      required: ["library", "name", "elements"],
+      properties: {
+        library: { type: "string", description: "Target graph library name (Plexus/Libraries/<library>)." },
+        name: { type: "string", description: "Shape display name." },
+        category: { type: "string", description: "Taxonomy category id or name (e.g. 'thinking' or 'Ideas and thinking')." },
+        keywords: { type: "array", maxItems: 12, items: { type: "string" }, description: "3 to 8 lowercase search keywords." },
+        elements: { type: "array", maxItems: MAX_OPS, items: { type: "object" }, description: "Native Excalidraw elements (rectangle, ellipse, diamond, line, arrow, freedraw, text)." },
+        keepStyle: { type: "boolean", description: "Skip house-style normalisation when true." },
+        requestUid: { type: "string", description: "Optional open request block uid to mark DONE and link Shape:: ((uid))." },
+        requestId: { type: "string", description: "Optional 1-80 chars [A-Za-z0-9_.-] for idempotent replay." },
+        dryRun: { type: "boolean", description: "true: validate and normalise without writing to the graph." },
+      },
+      additionalProperties: false,
+    },
+    async execute({ library, name, category, keywords, elements, keepStyle, requestUid, requestId, dryRun } = {}) {
+      if (requestId !== undefined && (typeof requestId !== "string" || !REQUEST_ID.test(requestId))) {
+        return coded("BAD_INPUT", "requestId must be 1-80 characters of letters, digits, _ . -");
+      }
+      if (dryRun !== undefined && typeof dryRun !== "boolean") return coded("BAD_INPUT", "dryRun must be true or false");
+      if (keepStyle !== undefined && typeof keepStyle !== "boolean") return coded("BAD_INPUT", "keepStyle must be true or false");
+      if (requestUid !== undefined && (typeof requestUid !== "string" || !clean(requestUid))) {
+        return coded("BAD_INPUT", "requestUid must be a non-empty block uid");
+      }
+      const reqUid = clean(requestUid) || null;
+      const prep = prepareLibraryAdd({ library, name, category, keywords, elements, keepStyle: !!keepStyle, newId, now: now() });
+      if (!prep.ok) return coded("BAD_INPUT", prep.error, prep.errors ? { errors: prep.errors } : {});
+
+      const fingerprint = requestId
+        ? JSON.stringify({ tool: "px_library_add", library: prep.library, name: prep.name, category: prep.category, keywords: prep.keywords, elements: elements ?? null, keepStyle: prep.keepStyle, requestUid: reqUid })
+        : null;
+      if (!dryRun && requestId) {
+        const prior = receipts.get(requestId);
+        if (prior) {
+          if (prior.fingerprint !== fingerprint) return coded("BAD_INPUT", "requestId was already used for different inputs; use a new requestId");
+          return { ...structuredClone(prior.result), replayed: true };
+        }
+      }
+
+      let reqBlock = null;
+      if (reqUid) {
+        try { reqBlock = host?.pullBlock?.(reqUid) ?? null; } catch { reqBlock = null; }
+        if (!reqBlock) return coded("NOT_FOUND", `Request block "${reqUid}" was not found`);
+      }
+
+      if (dryRun) {
+        return {
+          ok: true,
+          dryRun: true,
+          applied: false,
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elementCount: prep.elements.length,
+          bounds: prep.bounds,
+          normalized: !prep.keepStyle,
+          elements: prep.elements,
+          ...(reqUid ? { requestUid: reqUid, requestPlan: planRequestCompletion(reqBlock.string, "<new-shape-uid>") } : {}),
+          ...(requestId ? { receipt: { requestId, at: now(), applied: false, dryRun: true } } : {}),
+        };
+      }
+
+      const store = libStore();
+      if (!store) return coded("UNAVAILABLE", "Roam graph is not available");
+      if (locks.has("library")) return coded("BUSY", "busy", { message: "A library write is still running; retry after it returns." });
+      locks.add("library");
+      try {
+        const written = await store.addAgentShape({
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elements: prep.elements,
+          requestUid: reqUid,
+        });
+        if (!written?.ok) {
+          return coded(written?.notFound ? "NOT_FOUND" : "WRITE_FAILED", written?.error || "Could not write the shape to the library");
+        }
+        const out = {
+          ok: true,
+          uid: written.uid,
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elementCount: prep.elements.length,
+          bounds: prep.bounds,
+          normalized: !prep.keepStyle,
+          applied: true,
+          ...(reqUid ? { requestUid: reqUid, requestDone: !!written.requestCompleted } : {}),
+          ...(requestId ? { receipt: { requestId, at: now(), applied: true, uid: written.uid } } : {}),
+        };
+        if (requestId) {
+          receipts.set(requestId, { fingerprint, result: structuredClone(out) });
+          while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
+        }
+        return out;
+      } finally {
+        locks.delete("library");
+      }
+    },
+  };
+
+  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
@@ -930,6 +1080,8 @@ export function createAgentTools({
     px_open_drawing: ["opens UI", { uid: DEMO, mode: "edit" }],
     px_find_icons: ["none", { query: "flask", limit: 5 }],
     px_result: ["none", { requestId: "add-mixer-1" }],
+    px_shape_requests: ["none", { limit: 20 }],
+    px_library_add: ["writes graph", { library: "Visual notes", name: "Idea card", category: "thinking", keywords: ["idea", "card", "note"], elements: [{ type: "rectangle", x: 0, y: 0, width: 120, height: 80 }] }],
   };
   return wrapTools(list, { publicApi, session, meta: META });
 }

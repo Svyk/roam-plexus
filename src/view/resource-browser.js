@@ -321,6 +321,7 @@ export function createResourceTab(spec, deps) {
     syncSnippet(rec, item);
     node.addEventListener("click", (e) => {
       const t = e.target;
+      if (t?.classList?.contains?.("plexus-rb-usage") || String(t?.className ?? "").split(/\s+/).includes("plexus-rb-usage")) return;
       if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
       if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
       if (into && t === into) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
@@ -470,6 +471,9 @@ export function createResourceTab(spec, deps) {
         || (filtered ? "Nothing matches. Clear the search or the filters." : emptyText());
     }
     syncBatch();
+    if (typeof spec.onVisible === "function") {
+      try { spec.onVisible(visible, (key) => nodes.get(key)?.node ?? null); } catch (error) { warn("onVisible", error); }
+    }
   };
 
   function syncSelection() {

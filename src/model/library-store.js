@@ -14,6 +14,9 @@ export const DEVICE_LABEL = "This device";
 export const COMPUTER_LABEL = "This computer";
 export const LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
 
+// True when a block string is a Roam attribute block (`Name:: value`), e.g. `Source:: https://...` on a library page.
+export const isAttributeBlock = (text) => /^[^:\r\n]+::/.test(String(text ?? "").trim());
+
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 
 // A library name that is safe in a page title: no brackets, tags, slashes or attribute marks.
@@ -75,11 +78,12 @@ export function mapLibraryRows(rows) {
 
 // Light index query for one library page. Selective clause (`:node/title`) first; never returns payload strings.
 // Matches any code fence containing `plexus-shape/` (including ```plain text from fromMarkdown and ```plexus-shape),
-// plus the legacy {{[[excalidraw]]}} format, Category:: and Keywords::.
-export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
+// plus the legacy {{[[excalidraw]]}} format, Category:: and Keywords::. Page-level attribute blocks (`Name::`) are ignored.
+export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] (not [(clojure.string/includes? ?ns "::")]) [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
 
 // Maps query rows (both new 7-column rows and legacy 5-column drawing rows) into a light shape index:
 // [{ uid, blockUid, name, order, category, keywords, dataUid, drawingUid, editTime, format }].
+// Ignores direct-child page attribute blocks (e.g. `Source:: ...`).
 export function mapShapeRows(rows) {
   const byBlock = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -87,6 +91,7 @@ export function mapShapeRows(rows) {
     const uid = String(row[0] ?? "");
     const childUid = String(row[3] ?? "");
     if (!uid || !childUid) continue;
+    if (isAttributeBlock(row[1])) continue;
     const order = finite(Number(row[2])) ? Number(row[2]) : 0;
     const editTime = finite(Number(row[4])) ? Number(row[4]) : 0;
     const kind = row.length >= 6 && row[5] != null ? String(row[5]) : "drawing";

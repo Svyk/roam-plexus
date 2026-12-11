@@ -52,13 +52,13 @@ function setup({ open = "draw00001", elements = [rect("a"), rect("b", 200)], sel
 
 test("tool list, read-only flags and JSON-schema parameters", async () => {
   const { tools } = setup();
-  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide", "px_open_drawing", "px_find_icons", "px_result"]);
+  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide", "px_open_drawing", "px_find_icons", "px_result", "px_shape_requests", "px_library_add"]);
   for (const tool of Object.values(tools)) {
     assert.equal(tool.parameters.type, "object");
     assert.equal(typeof tool.execute, "function");
     assert.ok(tool.description.length > 0 && tool.description.length <= 200, tool.name);
   }
-  assert.deepEqual(Object.values(tools).filter((t) => !t.readOnly).map((t) => t.name), ["px_apply", "px_run_command", "px_create_drawing", "px_open_drawing"]);
+  assert.deepEqual(Object.values(tools).filter((t) => !t.readOnly).map((t) => t.name), ["px_apply", "px_run_command", "px_create_drawing", "px_open_drawing", "px_library_add"]);
 });
 
 test("px_list_drawings lists the graph newest first, or one page with element counts", async () => {
