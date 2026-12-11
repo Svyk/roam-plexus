@@ -1,4 +1,4 @@
-/* Plexus v0.41.1 | MIT | generated; edit src/ */
+/* Plexus v0.42.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -867,6 +867,7 @@ var SETTING_IDS = Object.freeze({
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
   libraryTarget: "library-target",
+  libraryButton: "library-button",
   mdImageDefaults: "md-image-defaults",
   embedHoverBar: "embed-hover-bar",
   texRenderer: "tex-renderer"
@@ -945,6 +946,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
+  [SETTING_IDS.libraryButton]: "Plexus library",
   [SETTING_IDS.mdImageDefaults]: "{}",
   [SETTING_IDS.embedHoverBar]: true,
   [SETTING_IDS.texRenderer]: "roam"
@@ -970,6 +972,7 @@ var PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 var TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
 var LINK_BRACKETS = Object.freeze(["show", "hide"]);
 var TEX_RENDERERS = Object.freeze(["roam", "extras"]);
+var LIBRARY_BUTTONS = Object.freeze(["Plexus library", "Excalidraw library"]);
 var libraryTargetOf = (value) => {
   const text = String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   return text || "auto";
@@ -1056,6 +1059,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
+      { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
@@ -1218,6 +1222,7 @@ function readSettings(extensionAPI) {
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
+    libraryButton: oneOf(get(SETTING_IDS.libraryButton), LIBRARY_BUTTONS, "Plexus library"),
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
     embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
     texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam")
@@ -9374,8 +9379,8 @@ function cutAngles(ellipse, lines) {
       const A = d[0] * d[0] / (f.rx * f.rx) + d[1] * d[1] / (f.ry * f.ry);
       if (A < EPS) continue;
       const B = 2 * (a[0] * d[0] / (f.rx * f.rx) + a[1] * d[1] / (f.ry * f.ry));
-      const C = a[0] * a[0] / (f.rx * f.rx) + a[1] * a[1] / (f.ry * f.ry) - 1;
-      const disc = B * B - 4 * A * C;
+      const C2 = a[0] * a[0] / (f.rx * f.rx) + a[1] * a[1] / (f.ry * f.ry) - 1;
+      const disc = B * B - 4 * A * C2;
       if (disc <= EPS) continue;
       const root = Math.sqrt(disc);
       for (const t of [(-B - root) / (2 * A), (-B + root) / (2 * A)]) {
@@ -10062,8 +10067,8 @@ function intersectLine(element, a, b, { gap = 0 } = {}) {
       const oy = la.y - cy;
       const A = (dx / rx) ** 2 + (dy / ry) ** 2;
       const B = 2 * (ox * dx / (rx * rx) + oy * dy / (ry * ry));
-      const C = (ox / rx) ** 2 + (oy / ry) ** 2 - 1;
-      const disc = B * B - 4 * A * C;
+      const C2 = (ox / rx) ** 2 + (oy / ry) ** 2 - 1;
+      const disc = B * B - 4 * A * C2;
       if (A > 0 && disc >= 0) {
         const root = Math.sqrt(disc);
         for (const t of [(-B - root) / (2 * A), (-B + root) / (2 * A)]) if (t >= 0 && t <= 1) hits2.push({ x: la.x + dx * t, y: la.y + dy * t });
@@ -23621,6 +23626,28 @@ function pageShapeRows(library, shapes2) {
     };
   });
 }
+function builtinShapeRows(lib) {
+  const id55 = String(lib?.id ?? "");
+  const name = String(lib?.name ?? "");
+  return (Array.isArray(lib?.items) ? lib.items : []).filter((it) => Array.isArray(it?.elements) && it.elements.length).map((item, i) => {
+    const label = String(item.name ?? "").trim() || `Shape ${i + 1}`;
+    const n = item.elements.length;
+    const rowId = `bi-${id55}-${item.id ?? i}`;
+    return {
+      kind: "library",
+      id: rowId,
+      key: itemKey("library", rowId),
+      name: label,
+      meta: `${n} ${n === 1 ? "element" : "elements"}`,
+      search: `${label} ${name}`.toLowerCase(),
+      rev: `${num12(item.created, i)}|${label}`,
+      elements: item.elements,
+      source: "builtin",
+      builtinId: id55,
+      library: name
+    };
+  });
+}
 function withLibraryLabel(row) {
   if (!row?.library) return row;
   return { ...row, meta: row.meta ? `${row.library} · ${row.meta}` : row.library, search: `${row.search ?? ""} ${String(row.library).toLowerCase()}`.trim() };
@@ -29803,8 +29830,8 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
 }
 var fire = (win, type, detail, Ctor) => {
   try {
-    const C = Ctor ?? win.CustomEvent ?? globalThis.CustomEvent;
-    if (C) win.dispatchEvent(new C(type, { detail }));
+    const C2 = Ctor ?? win.CustomEvent ?? globalThis.CustomEvent;
+    if (C2) win.dispatchEvent(new C2(type, { detail }));
   } catch (error) {
     console.warn("[plexus] event dispatch failed", error);
   }
@@ -36871,7 +36898,7 @@ function createPackEnv({
       }
     };
   };
-  const measureText = (text, fontSize) => {
+  const measureText2 = (text, fontSize) => {
     try {
       const w = measure3?.(text, fontSize);
       if (Number.isFinite(w)) return w;
@@ -37022,7 +37049,7 @@ function createPackEnv({
         console.warn("[plexus] open commands failed", error);
       }
     } } : {},
-    measure: measureText,
+    measure: measureText2,
     newId,
     center
   });
@@ -41384,9 +41411,11 @@ function commands6(env) {
 // src/packs/browser.js
 var browser_exports = {};
 __export(browser_exports, {
+  builtinLibraries: () => builtinLibraries,
   commands: () => commands8,
   group: () => group8,
   id: () => id8,
+  registerBuiltinLibrary: () => registerBuiltinLibrary,
   setup: () => setup4
 });
 
@@ -43063,6 +43092,8 @@ var LIBRARY_NAME_MAX = 40;
 var SHAPE_NAME_MAX = 60;
 var DEVICE = "device";
 var DEVICE_LABEL = "This device";
+var COMPUTER_LABEL = "This computer";
+var LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
 var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
 function cleanLibraryName(raw) {
   return String(raw ?? "").replace(/\[\[|\]\]|#|[\\/]|::/g, " ").replace(/\s+/g, " ").trim().slice(0, LIBRARY_NAME_MAX).trim();
@@ -43082,7 +43113,7 @@ var sameName2 = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 function checkLibraryName(raw, names = [], { except = null } = {}) {
   const name = cleanLibraryName(raw);
   if (!name) return { name: "", error: "Give the library a name" };
-  if (sameName2(name, DEVICE_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
+  if (sameName2(name, DEVICE_LABEL) || sameName2(name, COMPUTER_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
   if ((names ?? []).some((n) => sameName2(n, name) && !(except != null && sameName2(n, except)))) return { name, error: "A library with that name exists" };
   return { name, error: null };
 }
@@ -43132,8 +43163,6 @@ function transferMessage({ move: move2, count, to, skipped: skipped2 = 0, failed
   const tail = [skipped2 ? `${skipped2} left out` : "", failure].filter(Boolean).join(", ");
   return `${verb} ${n} to ${label}${tail ? ` (${tail})` : ""}`;
 }
-var GRAPH_GROUP = "In this graph";
-var DEVICE_GROUP = "On this computer";
 var SYNCED_NOTE = "Synced with the graph";
 var DEVICE_NOTE = "Only on this computer";
 var NATIVE_ADD_NOTE = "Saved on this computer only";
@@ -43143,7 +43172,7 @@ function resolveLibraryTarget(setting, names = []) {
   const lower = text.toLowerCase();
   if (!text || lower === "auto") return list2.length === 1 ? { target: list2[0] } : { ask: true };
   if (lower === "ask") return { ask: true };
-  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase()) return { target: DEVICE };
+  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase() || lower === COMPUTER_LABEL.toLowerCase()) return { target: DEVICE };
   const hit = list2.find((n) => n.toLowerCase() === lower);
   return hit ? { target: hit } : { ask: true };
 }
@@ -43169,6 +43198,22 @@ function deviceChoices(rows) {
 function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }
+var builtins = /* @__PURE__ */ new Map();
+function registerBuiltinLibrary({ id: id55, name, items } = {}) {
+  const key = String(id55 ?? "").trim();
+  const label = String(name ?? "").trim();
+  if (!key || !label) throw new Error("A built-in library needs an id and a name");
+  const raw = typeof items === "function" ? items() : items;
+  const list2 = (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length);
+  const entry = Object.freeze({ id: key, name: label, items: Object.freeze(list2) });
+  builtins.set(key, entry);
+  return () => {
+    if (builtins.get(key) === entry) builtins.delete(key);
+  };
+}
+function builtinLibraries() {
+  return [...builtins.values()];
+}
 
 // src/host/library-watch.js
 var METHODS2 = ["updateLibrary", "setLibrary"];
@@ -43191,7 +43236,28 @@ var holdersOf = (app) => {
   }
   return out;
 };
-function watchNativeAdds(app, onAdded) {
+var extractIncoming = (name, args) => {
+  const first = args[0];
+  if (name === "updateLibrary") {
+    if (first && typeof first === "object" && "libraryItems" in first) return first.libraryItems;
+    return null;
+  }
+  if (name === "setLibrary") return first;
+  return null;
+};
+var addedItems = (pre, items) => {
+  const ids = new Set(newItemIds(pre, items));
+  if (!ids.size) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const it of Array.isArray(items) ? items : []) {
+    if (it?.id == null || !ids.has(it.id) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+};
+function watchNativeAdds(app, onAdded, { shouldIntercept = null, beforeAdd = null } = {}) {
   const get = app?.library?.getLatestLibrary;
   if (typeof get !== "function" || typeof onAdded !== "function") return () => {
   };
@@ -43211,6 +43277,25 @@ function watchNativeAdds(app, onAdded) {
     if (typeof orig !== "function") return;
     const wrapper = function plexusLibraryWatch(...args) {
       if (stopped || own2 > 0 || depth > 0) return orig.apply(this, args);
+      if (typeof beforeAdd === "function" && (!shouldIntercept || shouldIntercept())) {
+        const raw = extractIncoming(name, args);
+        if (Array.isArray(raw) || raw && typeof raw.then === "function") {
+          depth += 1;
+          return (async () => {
+            try {
+              const [pre, list2] = await Promise.all([read(), Promise.resolve(raw)]);
+              if (stopped || !pre || !Array.isArray(list2)) return await orig.apply(this, args);
+              const added = addedItems(pre, list2);
+              if (!added.length) return await orig.apply(this, args);
+              const decision = beforeAdd(added);
+              if (decision === "handled") return pre;
+              return await orig.apply(this, args);
+            } finally {
+              depth -= 1;
+            }
+          })();
+        }
+      }
       depth += 1;
       const before = read();
       let result;
@@ -43616,20 +43701,21 @@ function libraryPages(env, seams = {}) {
   }
   const resolve = (item) => ({ name: item.name, elements: item.source === "page" ? elementsOf2(item) : item.elements ?? [] });
   async function transfer({ from, to, items, move: move2 }) {
-    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library"));
+    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
     const wanted = picked.map(resolve);
     const res = await add(to, wanted);
     const okItems = picked.filter((_, i) => res.ok[i]);
     const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
     const moved = okItems.map((i) => i.name);
     let error = res.error ?? null;
-    if (move2 && okItems.length) {
+    const removable = okItems.filter((i) => i.source !== "builtin");
+    if (move2 && removable.length) {
       if (from === DEVICE) {
         const dev = device();
         if (!dev) error = "Copied, but could not remove from This device";
         else {
           try {
-            const drop = new Set(okItems.map((i) => i.libId));
+            const drop = new Set(removable.map((i) => i.libId));
             await dev.replace((await dev.read()).filter((it) => !drop.has(it?.id)));
           } catch (e) {
             console.warn("[plexus] library device remove failed", e);
@@ -43637,8 +43723,8 @@ function libraryPages(env, seams = {}) {
           }
         }
       } else {
-        const gone = await removeShapes(okItems.map((i) => i.blockUid));
-        if (gone.error || gone.removed < okItems.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
+        const gone = await removeShapes(removable.map((i) => i.blockUid));
+        if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
       }
     }
     return { count: res.added, skipped: res.skipped, failed: res.failed, error, moved, kept };
@@ -43682,6 +43768,122 @@ function libraryPages(env, seams = {}) {
   };
   if (!seams.fresh) instances.set(env, made);
   return made;
+}
+
+// src/host/library-trigger.js
+var hasClass = (node, cls) => {
+  if (!node) return false;
+  if (typeof node.classList?.contains === "function") return node.classList.contains(cls);
+  return String(node.className ?? "").split(/\s+/).includes(cls);
+};
+function findLibraryTrigger(target, container) {
+  for (let n = target; n && n !== container; n = n.parentNode) {
+    if (String(n.tagName ?? "").toLowerCase() !== "label") continue;
+    if (!hasClass(n, "sidebar-trigger__label-element")) continue;
+    const title = String(n.getAttribute?.("title") ?? n.title ?? "").trim().toLowerCase();
+    if (title === "library") return n;
+    if (!title && n.querySelector?.(".default-sidebar-trigger")) return n;
+  }
+  return null;
+}
+function isNativeLibrarySidebar(openSidebar) {
+  if (!openSidebar || typeof openSidebar !== "object") return false;
+  if (openSidebar.name !== "default") return false;
+  return !openSidebar.tab || openSidebar.tab === "library";
+}
+function closeNativeSidebar(app) {
+  if (!app) return false;
+  try {
+    if (typeof app.toggleSidebar === "function") {
+      app.toggleSidebar({ name: "default", force: false });
+      return true;
+    }
+    if (typeof app.api?.toggleSidebar === "function") {
+      app.api.toggleSidebar({ name: "default", force: false });
+      return true;
+    }
+    if (typeof app.setState === "function") {
+      app.setState({ openSidebar: null });
+      return true;
+    }
+  } catch (error) {
+    console.warn("[plexus] closing native library sidebar failed", error);
+  }
+  return false;
+}
+function installLibraryTrigger({ container, app, enabled: enabled2 = () => true, onToggle, onNativeOpened } = {}) {
+  let stopped = false;
+  let suppressing = false;
+  const offs = [];
+  const isOn = () => {
+    try {
+      return !stopped && !!enabled2();
+    } catch {
+      return false;
+    }
+  };
+  const onPointerDown = (e) => {
+    if (!isOn() || !findLibraryTrigger(e?.target, container)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+  };
+  const onClick = (e) => {
+    if (!isOn() || !findLibraryTrigger(e?.target, container)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    try {
+      onToggle?.();
+    } catch (error) {
+      console.warn("[plexus] library trigger toggle failed", error);
+    }
+  };
+  if (typeof container?.addEventListener === "function") {
+    container.addEventListener("pointerdown", onPointerDown, true);
+    container.addEventListener("click", onClick, true);
+    offs.push(() => {
+      try {
+        container.removeEventListener("pointerdown", onPointerDown, true);
+      } catch {
+      }
+      try {
+        container.removeEventListener("click", onClick, true);
+      } catch {
+      }
+    });
+  }
+  const checkSidebar = (openSidebar) => {
+    if (suppressing || !isOn() || !isNativeLibrarySidebar(openSidebar)) return;
+    suppressing = true;
+    try {
+      closeNativeSidebar(app);
+      onNativeOpened?.();
+    } catch (error) {
+      console.warn("[plexus] native library sidebar suppression failed", error);
+    } finally {
+      suppressing = false;
+    }
+  };
+  if (typeof app?.onChangeEmitter?.on === "function") {
+    try {
+      const off = app.onChangeEmitter.on((_els, appState) => {
+        checkSidebar(appState?.openSidebar ?? app?.state?.openSidebar);
+      });
+      if (typeof off === "function") offs.push(() => {
+        try {
+          off();
+        } catch {
+        }
+      });
+    } catch (error) {
+      console.warn("[plexus] library sidebar watch failed", error);
+    }
+  }
+  checkSidebar(app?.state?.openSidebar);
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    for (const off of offs.splice(0)) off();
+  };
 }
 
 // src/model/resource-info.js
@@ -43818,6 +44020,9 @@ function resourceInfo(item, deps = {}) {
       if (edited) rows.push({ label: "Last edit", value: edited });
       reference = item.blockUid ? `((${item.blockUid}))` : null;
       open6 = true;
+    } else if (item.source === "builtin") {
+      rows.push({ label: "Library", value: item.library || "Built-in" });
+      rows.push({ label: "Stored", value: "Built-in (read-only)" });
     } else {
       rows.push({ label: "Library", value: item.library || "This device" });
       rows.push({ label: "Stored", value: DEVICE_NOTE });
@@ -45869,6 +46074,7 @@ function createResourceTab(spec, deps) {
   const render = (container) => {
     alive = true;
     container.className = `${container.className} plexus-rb`.trim();
+    const topSlot = mk("div", "plexus-rb-top");
     const bar = mk("div", "plexus-rb-bar");
     const search2 = mk("input", "plexus-rb-search");
     search2.type = "search";
@@ -45996,7 +46202,7 @@ function createResourceTab(spec, deps) {
       e.stopPropagation?.();
       leaveDrill({ focus: true });
     });
-    container.append(bar, crumb, kindRow, chips, slot, batch, list2, empty, more);
+    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list2, empty, more);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
@@ -46120,7 +46326,14 @@ function createResourceTab(spec, deps) {
       paint();
     });
     try {
-      spec.controls?.(slot, { reload: () => reload({ force: true }), state });
+      const offTop = spec.topControls?.(topSlot, { reload: () => reload({ force: true }), state, on: on2 });
+      if (typeof offTop === "function") removers.push(offTop);
+    } catch (error) {
+      warn4("topControls", error);
+    }
+    try {
+      const offCtrl = spec.controls?.(slot, { reload: () => reload({ force: true }), state, on: on2 });
+      if (typeof offCtrl === "function") removers.push(offCtrl);
     } catch (error) {
       warn4("controls", error);
     }
@@ -46178,11 +46391,24 @@ var LIBRARY_WAIT_MS = 1500;
 var MAIN_Z = 30;
 var THUMB_WIDTH = 160;
 var SCAN_CHUNK = 8;
+var LAST_LIBRARY_KEY = "plexus.library.last.v1";
 var DRILLED = /* @__PURE__ */ new Set(["dframe", "region"]);
 var controllers2 = /* @__PURE__ */ new WeakMap();
 var lastTab = "all";
 var lastMainTab = "drawings";
-var libraryChoice = DEVICE;
+var encodeChoice = (c) => {
+  if (!c || c.kind === "device") return "dev";
+  if (c.kind === "builtin") return `bi:${c.id}`;
+  return `lib:${c.name}`;
+};
+var decodeChoice = (raw) => {
+  if (raw && typeof raw === "object") return raw;
+  const s = String(raw ?? "");
+  if (s.startsWith("lib:") && s.length > 4) return { kind: "graph", name: s.slice(4) };
+  if (s.startsWith("bi:") && s.length > 3) return { kind: "builtin", id: s.slice(3) };
+  if (s === "dev" || s === DEVICE) return { kind: "device" };
+  return null;
+};
 var plural3 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 var strokeColor = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
@@ -46209,6 +46435,31 @@ function controller2(env) {
   let chooser = null;
   let libWatch = null;
   let offWritten = null;
+  let detachTrigger = () => {
+  };
+  let libraryChoice = (() => {
+    try {
+      return decodeChoice(storage?.getItem?.(LAST_LIBRARY_KEY));
+    } catch {
+      return null;
+    }
+  })();
+  const setLibraryChoice = (choice) => {
+    libraryChoice = choice;
+    try {
+      storage?.setItem?.(LAST_LIBRARY_KEY, encodeChoice(choice));
+    } catch {
+    }
+  };
+  const resolveLibraryChoice = (libs, builtins2) => {
+    if (libraryChoice?.kind === "graph" && libs.some((l) => l.name === libraryChoice.name)) return libraryChoice;
+    if (libraryChoice?.kind === "builtin" && builtins2.some((b) => b.id === libraryChoice.id)) return libraryChoice;
+    if (libraryChoice?.kind === "device") return libraryChoice;
+    if (libs.length) return { kind: "graph", name: libs[0].name };
+    if (builtins2.length) return { kind: "builtin", id: builtins2[0].id };
+    return { kind: "device" };
+  };
+  const isPlexusLibraryMode = () => env.settings?.().libraryButton !== "Excalidraw library";
   const groupName2 = (gid) => GROUPS3.find((g) => g.id === gid)?.name ?? "";
   const objectUrl = (blob) => {
     const U = env.win?.URL ?? globalThis.URL;
@@ -46477,7 +46728,15 @@ function controller2(env) {
     env.toast(error && !removed ? error : `Removed ${plural3(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
     refresh();
   };
+  const copyBuiltinItems = (group55) => {
+    const items = (group55 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin" && Array.isArray(i.elements) && i.elements.length).map((i) => ({ name: i.name, elements: i.elements }));
+    if (!items.length) return;
+    openLibraryAdd(items);
+  };
   const libraryMenu = (item) => {
+    if (item?.kind === "library" && item.source === "builtin") {
+      return [{ id: "copy", label: "Copy to…", run: (it, group55) => copyBuiltinItems(group55) }];
+    }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
     return [
@@ -47036,75 +47295,318 @@ function controller2(env) {
       title: "Library",
       placeholder: "Search shapes and frameworks",
       insertLabel: "Insert on this canvas",
-      empty: () => libraryChoice === DEVICE ? "No shapes saved on this computer yet. Add some to the Excalidraw library." : "No shapes in this library yet. Save a selection to it.",
+      empty: () => {
+        const libs = pages().list();
+        const active = resolveLibraryChoice(libs, builtinLibraries());
+        if (active.kind === "graph") return LIBRARY_EMPTY_GRAPH;
+        if (active.kind === "builtin") return "No shapes in this library.";
+        return "No shapes saved on this computer yet. Select shapes and press Add selection.";
+      },
       load() {
         startLibraryWatch();
         const libs = pages().list();
-        if (libraryChoice !== DEVICE && !libs.some((l) => l.name === libraryChoice)) libraryChoice = DEVICE;
-        chooser?.rebuild(libs);
-        if (libraryChoice !== DEVICE) return pageShapeRows(libraryChoice, pages().shapes(libraryChoice));
+        const builtins2 = builtinLibraries();
+        const active = resolveLibraryChoice(libs, builtins2);
+        libraryChoice = active;
+        chooser?.rebuild(libs, builtins2);
+        if (active.kind === "graph") return pageShapeRows(active.name, pages().shapes(active.name));
+        if (active.kind === "builtin") {
+          const hit = builtins2.find((b) => b.id === active.id);
+          return hit ? builtinShapeRows(hit) : [];
+        }
         const frameworks = frameworkRows(FRAMEWORKS, groupName2);
         return thenRows(deviceRows(), (device) => [...device, ...frameworks]);
       },
-      controls(slot, { reload }) {
+      topControls(slot, { reload, on: on2 }) {
         const doc = env.doc;
         const wrap = doc.createElement("div");
-        wrap.className = "plexus-rb-where";
-        const label = doc.createElement("label");
-        label.className = "plexus-rb-where-label";
-        label.textContent = "Library";
-        const select = doc.createElement("select");
-        select.className = "plexus-rb-select";
-        select.setAttribute?.("aria-label", "Library");
+        wrap.className = "plexus-rb-lib-top";
+        const bar = doc.createElement("div");
+        bar.className = "plexus-rb-lib-bar";
+        const addSelBtn = doc.createElement("button");
+        addSelBtn.type = "button";
+        addSelBtn.className = "plexus-rb-chip plexus-rb-add-sel";
+        addSelBtn.textContent = "Add selection";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
+        bar.append(addSelBtn, sync);
+        const inlineBox = doc.createElement("div");
+        inlineBox.className = "plexus-rb-lib-inline";
+        inlineBox.hidden = true;
+        const targetRow = doc.createElement("div");
+        targetRow.className = "plexus-rb-lib-inline-row plexus-rb-lib-target-row";
+        const targetSelect = doc.createElement("select");
+        targetSelect.className = "plexus-rb-select plexus-rb-lib-target";
+        targetSelect.setAttribute?.("aria-label", "Target library");
+        const addToTargetBtn = doc.createElement("button");
+        addToTargetBtn.type = "button";
+        addToTargetBtn.className = "plexus-rb-chip plexus-rb-lib-add";
+        addToTargetBtn.textContent = "Add";
+        targetRow.append(targetSelect, addToTargetBtn);
+        const createRow = doc.createElement("div");
+        createRow.className = "plexus-rb-lib-inline-row plexus-rb-lib-create-row";
+        const nameInput = doc.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "plexus-rb-lib-name";
+        nameInput.placeholder = "Name your library";
+        nameInput.setAttribute?.("aria-label", "Name your library");
+        nameInput.value = "My shapes";
+        const createBtn = doc.createElement("button");
+        createBtn.type = "button";
+        createBtn.className = "plexus-rb-chip plexus-rb-lib-create";
+        createBtn.textContent = "Create and add";
+        const cancelBtn = doc.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-cancel";
+        cancelBtn.textContent = "Cancel";
+        createRow.append(nameInput, createBtn, cancelBtn);
+        inlineBox.append(targetRow, createRow);
+        const chipRow = doc.createElement("div");
+        chipRow.className = "plexus-rb-lib-chips";
+        chipRow.setAttribute?.("aria-label", "Shape libraries");
+        wrap.append(bar, inlineBox, chipRow);
+        slot.append(wrap);
+        let pending2 = null;
+        const setChipPressed = (btn, value) => {
+          btn.setAttribute?.("aria-pressed", value ? "true" : "false");
+          try {
+            value ? btn.classList?.add("is-on") : btn.classList?.remove("is-on");
+          } catch {
+          }
+        };
         const showSync = () => {
-          const graph = select.value.startsWith("lib:");
-          const device = select.value === "dev";
+          const active = resolveLibraryChoice(pages().list(), builtinLibraries());
+          const graph = active.kind === "graph";
+          const device = active.kind === "device";
           sync.innerHTML = graph ? uiIconSvg("cloud", { size: 14 }) : device ? uiIconSvg("laptop", { size: 14 }) : "";
           sync.title = graph ? SYNCED_NOTE : device ? DEVICE_NOTE : "";
           sync.hidden = !graph && !device;
         };
-        const rebuild = (libs) => {
-          select.replaceChildren();
-          const add = (parent, value, text) => {
+        const fillTargetSelect = (libs) => {
+          targetSelect.replaceChildren();
+          for (const l of libs) {
             const o = doc.createElement("option");
-            o.value = value;
-            o.textContent = text;
-            parent.append(o);
-          };
-          const group55 = (name) => {
-            const g = doc.createElement("optgroup");
-            g.label = name;
-            select.append(g);
-            return g;
-          };
-          if (libs.length) {
-            const graph = group55(GRAPH_GROUP);
-            for (const l of libs) add(graph, `lib:${l.name}`, l.name);
+            o.value = l.name;
+            o.textContent = l.name;
+            targetSelect.append(o);
           }
-          add(group55(DEVICE_GROUP), "dev", DEVICE_LABEL);
-          add(select, "new", "New library…");
-          select.value = libraryChoice === DEVICE ? "dev" : `lib:${libraryChoice}`;
-          showSync();
+          if (libs.length) targetSelect.value = libs[0].name;
+          targetRow.hidden = libs.length === 0;
+          createBtn.textContent = libs.length > 0 ? "Create" : "Create and add";
         };
-        chooser = { rebuild };
-        rebuild(pages().list());
-        select.addEventListener("change", async () => {
-          if (select.value === "new") {
-            const name = await createNamed();
-            if (name) libraryChoice = name;
-            rebuild(pages().list());
+        const closeInline = () => {
+          pending2 = null;
+          inlineBox.hidden = true;
+          addSelBtn.hidden = false;
+        };
+        const openInline = (payload = null) => {
+          pending2 = payload;
+          const libs = pages().list();
+          fillTargetSelect(libs);
+          nameInput.value = "My shapes";
+          addSelBtn.hidden = true;
+          inlineBox.hidden = false;
+          try {
+            nameInput.focus?.();
+            nameInput.select?.();
+          } catch {
+          }
+        };
+        const captureSelection = () => {
+          const ed = env.need();
+          if (!ed) return null;
+          const els = env.selected?.(ed.app) ?? [];
+          if (!els.length) {
+            env.toast("Select something first");
+            return null;
+          }
+          const { items, images } = libraryItems(els, els.map((el) => el.id), { newId: env.newId });
+          if (!items.length) {
+            env.toast(images ? "Images cannot go into a library" : "Select something first");
+            return null;
+          }
+          return { items, images };
+        };
+        const writeToGraph = async (target, items, images = 0) => {
+          if (env.scripted?.()) {
+            env.toast("Writing to a library page opens the editor; not available in a scripted run");
+            return false;
+          }
+          env.toast("Writing to the library…");
+          const res = await pages().add(target, items);
+          if (res.added) {
+            const imgNote = images ? `; ${plural3(images, "image")} left out` : "";
+            const skipNote = res.skipped ? `; ${plural3(res.skipped, "shape")} left out` : "";
+            env.toast(`Added ${plural3(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}`);
             reload();
+            return true;
+          }
+          env.toast(res.error ?? "Nothing was added", { kind: "error" });
+          reload();
+          return false;
+        };
+        const handleAddSelection = async () => {
+          const captured = captureSelection();
+          if (!captured) return;
+          const libs = pages().list();
+          const active = resolveLibraryChoice(libs, builtinLibraries());
+          if (!libs.length || active.kind === "builtin") {
+            openInline(captured);
             return;
           }
-          libraryChoice = select.value === "dev" ? DEVICE : select.value.slice(4);
+          if (active.kind === "graph") {
+            setLibraryChoice(active);
+            await writeToGraph(active.name, captured.items, captured.images);
+            return;
+          }
+          const res = await pages().add(DEVICE, captured.items);
+          if (res.added) {
+            const imgNote = captured.images ? `; ${plural3(captured.images, "image")} left out` : "";
+            env.toast(`Added ${plural3(res.added, "shape")} to ${COMPUTER_LABEL}${imgNote}`);
+            reload();
+          } else {
+            env.toast(res.error ?? "Nothing was added", { kind: "error" });
+          }
+        };
+        const submitCreate = async () => {
+          const libs = pages().list();
+          const check = checkLibraryName(nameInput.value, libs.map((l) => l.name));
+          if (check.error) {
+            env.toast(check.error, { kind: "error" });
+            nameInput.focus?.();
+            return;
+          }
+          const payload = pending2 ?? captureSelection();
+          if (!payload?.items?.length) return;
+          const made2 = await pages().create(check.name);
+          if (made2.error) {
+            env.toast(made2.error, { kind: "error" });
+            nameInput.focus?.();
+            return;
+          }
+          closeInline();
+          setLibraryChoice({ kind: "graph", name: made2.name });
+          await writeToGraph(made2.name, payload.items, payload.images ?? 0);
+        };
+        const submitExisting = async () => {
+          const target = targetSelect.value;
+          if (!target) return;
+          const payload = pending2 ?? captureSelection();
+          if (!payload?.items?.length) return;
+          closeInline();
+          setLibraryChoice({ kind: "graph", name: target });
+          await writeToGraph(target, payload.items, payload.images ?? 0);
+        };
+        const startCopyAll = (builtinId) => {
+          const lib = builtinLibraries().find((b) => b.id === builtinId);
+          if (!lib) return;
+          const items = builtinShapeRows(lib).map((r) => ({ name: r.name, elements: r.elements }));
+          if (!items.length) {
+            env.toast("That library has no shapes");
+            return;
+          }
+          openInline({ items, images: 0 });
+        };
+        const rebuild = (libs, builtins2 = builtinLibraries()) => {
+          const active = resolveLibraryChoice(libs, builtins2);
+          libraryChoice = active;
+          chipRow.replaceChildren();
+          for (const l of libs) {
+            const chip = doc.createElement("button");
+            chip.type = "button";
+            chip.className = "plexus-rb-chip plexus-rb-lib-chip";
+            chip.textContent = l.name;
+            chip.title = SYNCED_NOTE;
+            chip.setAttribute?.("data-lib-kind", "graph");
+            chip.setAttribute?.("data-lib-name", l.name);
+            setChipPressed(chip, active.kind === "graph" && active.name === l.name);
+            chipRow.append(chip);
+          }
+          for (const b of builtins2) {
+            const group55 = doc.createElement("span");
+            group55.className = "plexus-rb-lib-chip-wrap";
+            const chip = doc.createElement("button");
+            chip.type = "button";
+            chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
+            chip.textContent = b.name;
+            chip.title = "Built-in (read-only)";
+            chip.setAttribute?.("data-lib-kind", "builtin");
+            chip.setAttribute?.("data-lib-id", b.id);
+            setChipPressed(chip, active.kind === "builtin" && active.id === b.id);
+            const copyAll = doc.createElement("button");
+            copyAll.type = "button";
+            copyAll.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
+            copyAll.textContent = "Copy all to my library…";
+            copyAll.setAttribute?.("data-copy-all", b.id);
+            group55.append(chip, copyAll);
+            chipRow.append(group55);
+          }
+          const devChip = doc.createElement("button");
+          devChip.type = "button";
+          devChip.className = "plexus-rb-chip plexus-rb-lib-chip";
+          devChip.textContent = COMPUTER_LABEL;
+          devChip.title = DEVICE_NOTE;
+          devChip.setAttribute?.("data-lib-kind", "device");
+          setChipPressed(devChip, active.kind === "device");
+          chipRow.append(devChip);
+          if (!inlineBox.hidden) fillTargetSelect(libs);
           showSync();
-          reload();
+        };
+        chooser = { rebuild, openInline, closeInline };
+        rebuild(pages().list(), builtinLibraries());
+        on2(addSelBtn, "click", (e) => {
+          e.stopPropagation?.();
+          handleAddSelection().catch((error) => console.warn("[plexus] add selection failed", error));
         });
-        label.append(select);
-        wrap.append(label, sync);
-        slot.append(wrap);
+        on2(addToTargetBtn, "click", (e) => {
+          e.stopPropagation?.();
+          submitExisting().catch((error) => console.warn("[plexus] add to library failed", error));
+        });
+        on2(createBtn, "click", (e) => {
+          e.stopPropagation?.();
+          submitCreate().catch((error) => console.warn("[plexus] create library failed", error));
+        });
+        on2(cancelBtn, "click", (e) => {
+          e.stopPropagation?.();
+          closeInline();
+        });
+        on2(nameInput, "keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            submitCreate().catch((error) => console.warn("[plexus] create library failed", error));
+          } else if (e.key === "Escape") {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            closeInline();
+          }
+        });
+        on2(chipRow, "click", (e) => {
+          let node = e.target;
+          while (node && node !== chipRow) {
+            const copyAllId = node.getAttribute?.("data-copy-all");
+            if (copyAllId) {
+              e.stopPropagation?.();
+              startCopyAll(copyAllId);
+              return;
+            }
+            const kind = node.getAttribute?.("data-lib-kind");
+            if (kind) {
+              e.stopPropagation?.();
+              if (kind === "graph") setLibraryChoice({ kind: "graph", name: node.getAttribute("data-lib-name") });
+              else if (kind === "builtin") setLibraryChoice({ kind: "builtin", id: node.getAttribute("data-lib-id") });
+              else setLibraryChoice({ kind: "device" });
+              closeInline();
+              showSync();
+              reload();
+              return;
+            }
+            node = node.parentNode;
+          }
+        });
+        return () => {
+          if (chooser?.rebuild === rebuild) chooser = null;
+        };
       },
       thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : shapeElements(item)) }),
       onActivate: (list2) => insertLibrary(list2),
@@ -47117,7 +47619,8 @@ function controller2(env) {
     startLibraryWatch();
     const frameworks = frameworkRows(FRAMEWORKS, groupName2);
     const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
-    return thenRows(deviceRows(), (device) => [...device, ...named, ...frameworks].map(withLibraryLabel));
+    const builtins2 = builtinLibraries().flatMap(builtinShapeRows);
+    return thenRows(deviceRows(), (device) => [...device, ...named, ...builtins2, ...frameworks].map(withLibraryLabel));
   };
   const allSpec = (list2) => {
     const by = Object.fromEntries(list2.map((t) => [t.id, t]));
@@ -47259,6 +47762,14 @@ function controller2(env) {
     origin = null;
     stopTracking();
   };
+  const syncPanelTheme = (handle, ed) => {
+    if (!handle?.el) return;
+    const dark = ed?.app?.state?.theme === "dark";
+    try {
+      dark ? handle.el.classList?.add("plexus-dark") : handle.el.classList?.remove("plexus-dark");
+    } catch {
+    }
+  };
   const openInDrawing = (tab) => {
     const ed = env.editor();
     const want = TAB_IDS.includes(tab) ? tab : lastTab;
@@ -47266,6 +47777,7 @@ function controller2(env) {
     if (existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main") existing.close();
     if (!(sidePanelHandle()?.isOpen() && sidePanelHandle().doc === env.doc)) openToken += 1;
     const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas, onTab: rememberTab, onClose: panelClosed });
+    syncPanelTheme(handle, ed);
     if (handle && origin !== "main") origin = "drawing";
     return handle;
   };
@@ -47305,7 +47817,42 @@ function controller2(env) {
     if (!handle) env.toast("Could not open the panel", { kind: "error" });
     return handle;
   };
+  const toggleLibraryPanel = () => {
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === "library") {
+      if (h.isCollapsed?.()) {
+        h.collapse(false);
+        return h;
+      }
+      h.close();
+      return null;
+    }
+    return open6("library");
+  };
+  const openLibraryAdd = (items = null) => {
+    const handle = open6("library");
+    if (!handle) return null;
+    if (handle.isCollapsed?.()) handle.collapse(false);
+    chooser?.openInline(Array.isArray(items) && items.length ? { items, images: 0 } : null);
+    return handle;
+  };
+  const attachTrigger = (ed) => {
+    detachTrigger();
+    detachTrigger = () => {
+    };
+    if (!ed) return;
+    detachTrigger = installLibraryTrigger({
+      container: ed.outer ?? ed.el,
+      app: ed.app,
+      enabled: isPlexusLibraryMode,
+      onToggle: toggleLibraryPanel,
+      onNativeOpened: () => {
+        open6("library");
+      }
+    });
+  };
   const onEditor = (ed) => {
+    attachTrigger(ed);
     const handle = sidePanelHandle();
     if (!handle?.isOpen() || handle.doc !== env.doc) return;
     if (ed && handle.place?.() === "main") {
@@ -47321,6 +47868,7 @@ function controller2(env) {
       handle.refresh();
       return;
     }
+    syncPanelTheme(handle, ed);
     handle.setHost(hostOf(ed), dockOffset());
     handle.refresh();
   };
@@ -47361,6 +47909,9 @@ function controller2(env) {
     };
   };
   const dispose = () => {
+    detachTrigger();
+    detachTrigger = () => {
+    };
     endDrag();
     stopTracking();
     caret = null;
@@ -47391,19 +47942,22 @@ function controller2(env) {
     },
     restore: (snap) => {
       if (!snap) return;
-      libraryChoice = snap.library;
+      if (snap.library) setLibraryChoice(decodeChoice(snap.library));
       open6(snap.tab);
-    }
+    },
+    openLibraryAdd
   });
-  const made = { open: open6, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
+  const made = { open: open6, openLibraryAdd, toggleLibraryPanel, attachTrigger, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
   controllers2.set(env, made);
   return made;
 }
 function setup4(env) {
   const c = controller2(env);
-  const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
+  const offOpen = env.onEditorOpen?.((ed2) => c.onEditor(ed2));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
   const offKeys = c.listenKeys();
+  const ed = env.editor?.();
+  if (ed) c.attachTrigger(ed);
   return () => {
     try {
       offOpen?.();
@@ -58786,7 +59340,7 @@ function linksOfSelection(elements, ids, { limit = 30 } = {}) {
 }
 
 // src/view/inspector-panel.js
-var hasClass = (node, c) => {
+var hasClass2 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -58907,7 +59461,7 @@ function createInspectorTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass2(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const pending2 = /* @__PURE__ */ new Map();
     const shownText3 = (r) => r.mixed ? "" : r.value == null ? "" : String(r.value);
@@ -59195,13 +59749,13 @@ function createInspectorTab(deps) {
     });
     on2(chips, "click", (e) => {
       const chip = (() => {
-        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass(n, "plexus-ins-chip")) return n;
+        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass2(n, "plexus-ins-chip")) return n;
         return null;
       })();
       if (!chip) return;
       const tag = chip.getAttribute("data-tag");
       if (!tag) return;
-      if (hasClass(chip, "is-page") && !e.altKey) {
+      if (hasClass2(chip, "is-page") && !e.altKey) {
         deps.open?.({ kind: "page", title: pageOf(tag) }, { sidebar: !!e.shiftKey });
         return;
       }
@@ -59209,7 +59763,7 @@ function createInspectorTab(deps) {
     });
     on2(linkList, "click", (e) => {
       for (let n = e.target; n && n !== linkList; n = n.parentNode) {
-        if (!hasClass(n, "plexus-ins-link")) continue;
+        if (!hasClass2(n, "plexus-ins-link")) continue;
         const kind = n.getAttribute("data-kind");
         const link = kind === "page" ? { kind, title: n.getAttribute("data-title") } : kind === "block" ? { kind, uid: n.getAttribute("data-uid") } : { kind, url: n.getAttribute("data-url") };
         deps.open?.(link, { sidebar: !!e.shiftKey });
@@ -59665,7 +60219,7 @@ var ACTIONS = [
 ];
 var KEY_ACTIONS = { g: "group", u: "ungroup", f: "forward", b: "backward", F: "front", B: "back", l: "lock", Delete: "delete", Backspace: "delete" };
 var MORE = ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"];
-var hasClass2 = (node, c) => {
+var hasClass3 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -59842,7 +60396,7 @@ function createLayersTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass2(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass3(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const viewHeight = () => Number(list2.clientHeight) || FALLBACK_HEIGHT;
     const computeRows = () => {
@@ -60454,11 +61008,11 @@ function createLayersTab(deps) {
     };
     const actionOf = (target) => {
       for (let n = target; n && n !== list2; n = n.parentNode) {
-        if (hasClass2(n, "plexus-lp-eye")) return "eye";
-        if (hasClass2(n, "plexus-lp-lock")) return "lock";
-        if (hasClass2(n, "plexus-lp-more")) return "more";
-        if (hasClass2(n, "plexus-lp-twist")) return "twist";
-        if (hasClass2(n, "plexus-lp-name") || hasClass2(n, "plexus-lp-rename")) return hasClass2(n, "plexus-lp-rename") ? "rename" : "name";
+        if (hasClass3(n, "plexus-lp-eye")) return "eye";
+        if (hasClass3(n, "plexus-lp-lock")) return "lock";
+        if (hasClass3(n, "plexus-lp-more")) return "more";
+        if (hasClass3(n, "plexus-lp-twist")) return "twist";
+        if (hasClass3(n, "plexus-lp-name") || hasClass3(n, "plexus-lp-rename")) return hasClass3(n, "plexus-lp-rename") ? "rename" : "name";
       }
       return null;
     };
@@ -61595,11 +62149,11 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   }
   const result = new Array(n);
   for (let i = 0; i < n; i += 1) {
-    const { L, C } = LC[i];
-    if (o.direction === "right") result[i] = { x: L, y: C };
-    else if (o.direction === "left") result[i] = { x: -(L + ls[i]), y: C };
-    else if (o.direction === "down") result[i] = { x: C, y: L };
-    else result[i] = { x: C, y: -(L + ls[i]) };
+    const { L, C: C2 } = LC[i];
+    if (o.direction === "right") result[i] = { x: L, y: C2 };
+    else if (o.direction === "left") result[i] = { x: -(L + ls[i]), y: C2 };
+    else if (o.direction === "down") result[i] = { x: C2, y: L };
+    else result[i] = { x: C2, y: -(L + ls[i]) };
   }
   if (o.kind === "radial") {
     const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite20(nodes[i].w), h: finite20(nodes[i].h) }));
@@ -61945,6 +62499,7 @@ function setup17(env) {
   };
   let stop2 = () => {
   };
+  const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
   const names = () => {
     try {
       return libraryPages(env).list().map((l) => l.name);
@@ -61992,15 +62547,51 @@ function setup17(env) {
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
+  const writeAddedToGraph = async (target, added) => {
+    const pages = libraryPages(env);
+    const shapes2 = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
+    env.toast("Writing to the library…");
+    const res = await pages.add(target, shapes2);
+    if (res.added) {
+      env.toast(`Added ${plural8(res.added, "shape")} to ${target}${res.skipped ? `; ${plural8(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+    } else {
+      env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    }
+  };
+  const clearNativeToast = (app) => {
+    setTimeout(() => {
+      try {
+        if (app?.state?.toast) app.updateScene?.({ appState: { toast: null }, captureUpdate: "NEVER" });
+      } catch {
+      }
+    }, 0);
+  };
+  const beforeAdd = (app) => (added) => {
+    if (env.scripted?.() || !env.host || !env.api) return "pass";
+    const resolved = resolveLibraryTarget(env.settings?.().libraryTarget, names());
+    if (resolved.target === DEVICE) return "pass";
+    clearNativeToast(app);
+    if (resolved.target) {
+      writeAddedToGraph(resolved.target, added).catch((error) => console.warn("[plexus] route native add failed", error));
+      return "handled";
+    }
+    const hook = panelHooks.get(env)?.openLibraryAdd;
+    if (typeof hook !== "function") return "pass";
+    hook(added);
+    return "handled";
+  };
   const onAdded = (ids) => {
-    if (env.scripted?.()) return;
+    if (env.scripted?.() || isPlexusLibrary()) return;
     env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => {
       moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error));
     } } });
   };
   const offOpen = env.onEditorOpen((ed) => {
     stop2();
-    stop2 = watchNativeAdds(ed?.app, onAdded);
+    stop2 = watchNativeAdds(ed?.app, onAdded, {
+      shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
+      beforeAdd: beforeAdd(ed?.app)
+    });
   });
   const offClose = env.onEditorClose?.(() => {
     stop2();
@@ -94679,10 +95270,10 @@ var swallow3 = (e) => {
   e.stopImmediatePropagation?.();
 };
 var isTextarea = (n) => n?.tagName === "TEXTAREA";
-var hasClass3 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
+var hasClass4 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
 var addClass2 = (n, name) => {
   if (n?.classList) n.classList.add(name);
-  else if (n && !hasClass3(n, name)) n.className = `${n.className} ${name}`.trim();
+  else if (n && !hasClass4(n, name)) n.className = `${n.className} ${name}`.trim();
 };
 var removeClass2 = (n, name) => {
   if (n?.classList) n.classList.remove(name);
@@ -95436,7 +96027,7 @@ function createDock({
   function installObservers() {
     if (typeof MutationObs !== "function") return;
     const outerMo = new MutationObs(safe2("outer observer", () => {
-      if (open6 && !hasClass3(outerEl, "full-screen")) void shutdown(false);
+      if (open6 && !hasClass4(outerEl, "full-screen")) void shutdown(false);
     }));
     outerMo.observe(outerEl, { attributes: true, attributeFilter: ["class"] });
     offs.push(() => outerMo.disconnect());
@@ -95838,6 +96429,976 @@ function healStaleTextEdit(app, root, { setTimer = setTimeout, clearTimer = clea
   };
 }
 
+// src/model/starter-library.js
+var STARTER_LIBRARY_ID = "starter-visual-notes";
+var STARTER_LIBRARY_NAME = "Visual notes (starter)";
+var STROKE_PAL = palette("stroke");
+var FILL_PAL = palette("fill");
+var C = Object.freeze({
+  ink: STROKE_PAL.shades.black[0],
+  // #1e1e1e
+  muted: STROKE_PAL.shades.gray[3],
+  // #868e96
+  subtle: STROKE_PAL.shades.gray[4],
+  // #343a40
+  teal: STROKE_PAL.shades.teal[4],
+  // #099268
+  blueInk: STROKE_PAL.shades.blue[4],
+  // #1971c2
+  redInk: STROKE_PAL.shades.red[4],
+  // #e03131
+  amberInk: STROKE_PAL.shades.yellow[4],
+  // #f08c00
+  // Soft fills
+  yellow: FILL_PAL.shades.yellow[1],
+  // #ffec99
+  blue: FILL_PAL.shades.blue[1],
+  // #a5d8ff
+  green: FILL_PAL.shades.green[1],
+  // #b2f2bb
+  coral: FILL_PAL.shades.red[1],
+  // #ffc9c9
+  sand: FILL_PAL.shades.bronze[1],
+  // #eaddd7
+  paper: FILL_PAL.shades.gray[0],
+  // #f8f9fa
+  none: "transparent"
+});
+var HAND_FONT = 5;
+var LINE_HEIGHT11 = 1.25;
+var round25 = (n) => Math.round(n * 100) / 100;
+function seedFor(key) {
+  const n = parseInt(fnv1a(key), 16) & 2147483647;
+  return n || 1;
+}
+function measureText(str5, fontSize) {
+  const lines = String(str5).split("\n");
+  let maxLen = 1;
+  for (const l of lines) if (l.length > maxLen) maxLen = l.length;
+  return {
+    width: Math.max(12, Math.ceil(maxLen * fontSize * 0.58)),
+    height: Math.ceil(lines.length * fontSize * LINE_HEIGHT11)
+  };
+}
+function arcPts(cx, cy, rx, ry, a0, a1, steps = 12) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = a0 + (a1 - a0) * i / steps;
+    pts.push([round25(cx + rx * Math.cos(t)), round25(cy + ry * Math.sin(t))]);
+  }
+  return pts;
+}
+function cubicPts(p0, p1, p2, p3, steps = 12) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+    const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+    pts.push([round25(x), round25(y)]);
+  }
+  return pts;
+}
+function starPts(cx, cy, outerR, innerR, spikes = 5, startAngle = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = startAngle + i * Math.PI / spikes;
+    pts.push([round25(cx + r * Math.cos(a)), round25(cy + r * Math.sin(a))]);
+  }
+  return pts;
+}
+function gearPts(cx, cy, rOuter, rInner, teeth = 8) {
+  const pts = [];
+  const step = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    pts.push([round25(cx + rInner * Math.cos(a - step * 0.34)), round25(cy + rInner * Math.sin(a - step * 0.34))]);
+    pts.push([round25(cx + rOuter * Math.cos(a - step * 0.18)), round25(cy + rOuter * Math.sin(a - step * 0.18))]);
+    pts.push([round25(cx + rOuter * Math.cos(a + step * 0.18)), round25(cy + rOuter * Math.sin(a + step * 0.18))]);
+    pts.push([round25(cx + rInner * Math.cos(a + step * 0.34)), round25(cy + rInner * Math.sin(a + step * 0.34))]);
+  }
+  return pts;
+}
+function cloudPts(cx, cy, rx, ry, bumps = 9) {
+  const pts = [];
+  const total = bumps * 4;
+  for (let i = 0; i < total; i++) {
+    const t = i / total * Math.PI * 2;
+    const bump6 = 1 + 0.13 * Math.abs(Math.sin(t * bumps / 2));
+    pts.push([round25(cx + rx * bump6 * Math.cos(t)), round25(cy + ry * bump6 * Math.sin(t))]);
+  }
+  return pts;
+}
+function makeKit2() {
+  const els = [];
+  let seq2 = 0;
+  const nextId = () => `tmp${++seq2}`;
+  const baseStyle = (o = {}) => ({
+    strokeColor: o.stroke ?? C.ink,
+    backgroundColor: o.fill ?? C.none,
+    fillStyle: o.fillStyle ?? "solid",
+    strokeWidth: o.sw ?? 2,
+    strokeStyle: o.strokeStyle ?? "solid",
+    roughness: o.roughness ?? 1,
+    opacity: o.opacity ?? 100,
+    angle: o.angle ?? 0,
+    updated: 0
+  });
+  const rect = (x, y, w, h, o = {}) => {
+    const el = newElement("rectangle", {
+      x: round25(x),
+      y: round25(y),
+      width: round25(w),
+      height: round25(h),
+      ...baseStyle(o),
+      roundness: o.sharp ? null : { type: 3 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const ellipse = (x, y, w, h, o = {}) => {
+    const el = newElement("ellipse", {
+      x: round25(x),
+      y: round25(y),
+      width: round25(w),
+      height: round25(h),
+      ...baseStyle(o),
+      roundness: { type: 2 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const circle = (cx, cy, r, o = {}) => ellipse(cx - r, cy - r, r * 2, r * 2, o);
+  const diamond = (x, y, w, h, o = {}) => {
+    const el = newElement("diamond", {
+      x: round25(x),
+      y: round25(y),
+      width: round25(w),
+      height: round25(h),
+      ...baseStyle(o),
+      roundness: o.sharp ? null : { type: 2 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const linear = (type, absPts, o = {}) => {
+    const [x0, y0] = absPts[0];
+    const rel = absPts.map(([px3, py]) => [round25(px3 - x0), round25(py - y0)]);
+    const closed = Boolean(o.closed);
+    if (closed) {
+      const last21 = rel[rel.length - 1];
+      if (last21[0] !== 0 || last21[1] !== 0) rel.push([0, 0]);
+    }
+    const xs = rel.map((p) => p[0]);
+    const ys = rel.map((p) => p[1]);
+    const props = {
+      x: round25(x0),
+      y: round25(y0),
+      width: round25(Math.max(...xs) - Math.min(...xs)),
+      height: round25(Math.max(...ys) - Math.min(...ys)),
+      points: rel,
+      ...baseStyle(o),
+      roundness: o.curved ? { type: 2 } : null
+    };
+    if (type === "line" && closed) props.polygon = true;
+    if (type === "arrow") {
+      props.startArrowhead = o.startHead ?? null;
+      props.endArrowhead = o.endHead === void 0 ? "arrow" : o.endHead;
+      props.elbowed = false;
+    }
+    const el = newElement(type, props, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const line = (pts, o = {}) => linear("line", pts, o);
+  const poly = (pts, o = {}) => linear("line", pts, { ...o, closed: true });
+  const arrow = (pts, o = {}) => linear("arrow", pts, o);
+  const freedraw = (absPts, o = {}) => {
+    const [x0, y0] = absPts[0];
+    const rel = absPts.map(([px3, py]) => [round25(px3 - x0), round25(py - y0)]);
+    const xs = rel.map((p) => p[0]);
+    const ys = rel.map((p) => p[1]);
+    const el = newElement("freedraw", {
+      x: round25(x0),
+      y: round25(y0),
+      width: round25(Math.max(...xs) - Math.min(...xs)),
+      height: round25(Math.max(...ys) - Math.min(...ys)),
+      points: rel,
+      pressures: rel.map(() => 0.5),
+      simulatePressure: true,
+      ...baseStyle({ ...o, roughness: 0 })
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const text = (str5, x, y, o = {}) => {
+    const fontSize = o.size ?? 16;
+    const align = o.align ?? "center";
+    const valign = o.valign ?? "middle";
+    const dim = measureText(str5, fontSize);
+    const w = o.width ?? dim.width;
+    const h = o.height ?? dim.height;
+    const ex = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    const ey = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
+    const el = newElement("text", {
+      x: round25(ex),
+      y: round25(ey),
+      width: round25(w),
+      height: round25(h),
+      text: String(str5),
+      originalText: String(str5),
+      fontSize,
+      fontFamily: HAND_FONT,
+      textAlign: align,
+      verticalAlign: valign,
+      lineHeight: LINE_HEIGHT11,
+      containerId: null,
+      autoResize: true,
+      strokeColor: o.color ?? C.ink,
+      backgroundColor: C.none,
+      fillStyle: "solid",
+      strokeWidth: 1,
+      roughness: 0,
+      opacity: o.opacity ?? 100,
+      angle: o.angle ?? 0,
+      updated: 0
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const face = (cx, cy, r, mood = "happy", fill = C.paper) => {
+    circle(cx, cy, r, { fill, sw: 2 });
+    circle(cx - r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
+    circle(cx + r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
+    if (mood === "happy") {
+      line(arcPts(cx, cy + r * 0.05, r * 0.42, r * 0.34, 0.2, Math.PI - 0.2, 6), { curved: true, sw: 2 });
+    } else if (mood === "neutral") {
+      line([[cx - r * 0.36, cy + r * 0.28], [cx + r * 0.36, cy + r * 0.28]], { sw: 2 });
+    } else if (mood === "sad") {
+      line(arcPts(cx, cy + r * 0.5, r * 0.4, r * 0.3, Math.PI + 0.3, Math.PI * 2 - 0.3, 6), { curved: true, sw: 2 });
+    } else if (mood === "surprised") {
+      ellipse(cx - r * 0.16, cy + r * 0.14, r * 0.32, r * 0.38, { fill: C.coral, sw: 1 });
+      line([[cx - r * 0.5, cy - r * 0.42], [cx - r * 0.2, cy - r * 0.5]], { sw: 1 });
+      line([[cx + r * 0.2, cy - r * 0.5], [cx + r * 0.5, cy - r * 0.42]], { sw: 1 });
+    }
+  };
+  const person = (cx, topY, scale = 1, o = {}) => {
+    const s = scale;
+    const fill = o.fill ?? C.blue;
+    circle(cx, topY + 14 * s, 13 * s, { fill: o.headFill ?? C.paper, sw: 2 });
+    if (o.smile !== false) {
+      circle(cx - 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
+      circle(cx + 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
+      line(arcPts(cx, topY + 14 * s, 5 * s, 4 * s, 0.25, Math.PI - 0.25, 5), { curved: true, sw: 1 });
+    }
+    rect(cx - 14 * s, topY + 30 * s, 28 * s, 36 * s, { fill, sw: 2 });
+    if (o.pose === "thinking") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 54 * s], [cx - 16 * s, topY + 62 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 22 * s, topY + 48 * s], [cx + 7 * s, topY + 26 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "wave") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 58 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 28 * s, topY + 22 * s]], { curved: true, sw: 2 });
+    } else {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 23 * s, topY + 58 * s]], { sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 23 * s, topY + 58 * s]], { sw: 2 });
+    }
+    line([[cx - 7 * s, topY + 66 * s], [cx - 10 * s, topY + 96 * s]], { sw: 2 });
+    line([[cx + 7 * s, topY + 66 * s], [cx + 10 * s, topY + 96 * s]], { sw: 2 });
+  };
+  return { els, rect, ellipse, circle, diamond, line, poly, arrow, freedraw, text, face, person };
+}
+function finalizeItem(name, buildFn) {
+  const kit2 = makeKit2();
+  buildFn(kit2);
+  const raw = kit2.els;
+  const bounds3 = commonBounds(raw) ?? [0, 0, 0, 0];
+  const ox = bounds3[0];
+  const oy = bounds3[1];
+  const hash = fnv1a(name);
+  const itemId = `vn-${hash}`;
+  const groupId = `vn-${hash}-g`;
+  const elements = raw.map((el, i) => ({
+    ...el,
+    id: `vn-${hash}-e${i}`,
+    x: round25(el.x - ox),
+    y: round25(el.y - oy),
+    seed: seedFor(`${name}:seed:${i}`),
+    version: 1,
+    versionNonce: seedFor(`${name}:nonce:${i}`),
+    updated: 0,
+    groupIds: [groupId],
+    isDeleted: false,
+    locked: false,
+    link: null,
+    frameId: null
+  }));
+  return {
+    id: itemId,
+    status: "published",
+    created: 0,
+    name,
+    elements
+  };
+}
+var BOOK_ITEMS = [
+  ["Book · Cover", (k) => {
+    k.rect(8, 6, 174, 240, { fill: C.sand, sw: 2 });
+    k.rect(0, 0, 174, 240, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 22, 240, { fill: C.blue, sw: 2, sharp: true });
+    k.line([[22, 0], [22, 240]], { sw: 2 });
+    k.line([[38, 128], [158, 128]], { sw: 1, stroke: C.teal });
+    k.text("Book Title", 98, 68, { size: 22, color: C.ink });
+    k.text("Subtitle", 98, 102, { size: 13, color: C.muted });
+    k.text("Author", 98, 188, { size: 16, color: C.teal });
+  }],
+  ["Book · Chapter card", (k) => {
+    k.rect(0, 0, 260, 170, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 260, 42, { fill: C.blue, sw: 2 });
+    k.text("Chapter 1", 16, 21, { size: 18, align: "left", color: C.ink });
+    k.line([[16, 66], [244, 66]], { sw: 1, stroke: C.muted, strokeStyle: "dashed" });
+    k.circle(24, 92, 4, { fill: C.teal, sw: 1 });
+    k.text("Key idea", 38, 92, { size: 15, align: "left", color: C.ink });
+    k.circle(24, 122, 4, { fill: C.teal, sw: 1 });
+    k.text("Supporting detail", 38, 122, { size: 14, align: "left", color: C.subtle });
+    k.circle(24, 150, 4, { fill: C.teal, sw: 1 });
+    k.text("Example", 38, 150, { size: 14, align: "left", color: C.muted });
+  }],
+  ["Book · Key-idea ribbon", (k) => {
+    k.poly([[0, 18], [46, 18], [46, 64], [0, 64], [18, 41]], { fill: C.sand, sw: 2 });
+    k.poly([[274, 18], [320, 18], [302, 41], [320, 64], [274, 64]], { fill: C.sand, sw: 2 });
+    k.poly([[30, 52], [46, 52], [46, 64]], { fill: C.muted, sw: 1 });
+    k.poly([[274, 52], [290, 52], [274, 64]], { fill: C.muted, sw: 1 });
+    k.rect(30, 4, 260, 48, { fill: C.yellow, sw: 2, sharp: true });
+    k.text("Key idea", 160, 28, { size: 20, color: C.ink });
+  }],
+  ["Book · Big-idea box", (k) => {
+    k.rect(6, 6, 270, 148, { fill: C.yellow, sw: 2, fillStyle: "hachure" });
+    k.rect(0, 0, 270, 148, { fill: C.paper, sw: 2 });
+    k.poly(starPts(26, 26, 12, 5, 5), { fill: C.yellow, sw: 1 });
+    k.text("Big idea", 48, 26, { size: 20, align: "left", color: C.teal });
+    k.line([[16, 48], [254, 48]], { sw: 1, stroke: C.teal });
+    k.text("Write the core thesis\nin one clear sentence.", 135, 96, { size: 15, color: C.ink });
+  }],
+  ["Book · Quote card", (k) => {
+    k.rect(0, 0, 280, 144, { fill: C.sand, sw: 2 });
+    k.rect(12, 16, 5, 112, { fill: C.teal, stroke: C.teal, sw: 1, sharp: true });
+    k.text("“", 38, 34, { size: 46, color: C.teal });
+    k.text("Quote goes here", 148, 64, { size: 18, color: C.ink });
+    k.text("”", 252, 88, { size: 46, color: C.teal });
+    k.line([[132, 110], [256, 110]], { sw: 1, stroke: C.muted });
+    k.text("— Author, p. 12", 194, 125, { size: 13, color: C.subtle });
+  }],
+  ["Book · Author figure", (k) => {
+    k.circle(64, 52, 46, { fill: C.sand, sw: 2 });
+    k.circle(64, 38, 17, { fill: C.paper, sw: 2 });
+    k.rect(52, 33, 10, 8, { fill: C.none, sw: 1 });
+    k.rect(66, 33, 10, 8, { fill: C.none, sw: 1 });
+    k.line([[62, 37], [66, 37]], { sw: 1 });
+    k.line(arcPts(64, 41, 6, 4, 0.2, Math.PI - 0.2, 5), { curved: true, sw: 1 });
+    k.poly([[34, 88], [44, 64], [84, 64], [94, 88]], { fill: C.blue, sw: 2, curved: true });
+    k.rect(10, 102, 108, 34, { fill: C.paper, sw: 2 });
+    k.text("Author", 64, 119, { size: 16, color: C.ink });
+  }],
+  ["Book · 3 takeaways", (k) => {
+    k.rect(0, 0, 270, 186, { fill: C.paper, sw: 2 });
+    k.text("Top 3 Takeaways", 135, 22, { size: 18, color: C.teal });
+    k.line([[16, 40], [254, 40]], { sw: 1, stroke: C.teal });
+    const fills = [C.yellow, C.blue, C.green];
+    for (let i = 0; i < 3; i++) {
+      const y = 66 + i * 44;
+      k.circle(32, y, 14, { fill: fills[i], sw: 2 });
+      k.text(String(i + 1), 32, y, { size: 15, color: C.ink });
+      k.text(`Takeaway ${i + 1}`, 58, y, { size: 15, align: "left", color: C.ink });
+      if (i < 2) k.line([[56, y + 22], [250, y + 22]], { sw: 1, stroke: C.muted, strokeStyle: "dotted" });
+    }
+  }],
+  ["Book · Summary strip", (k) => {
+    k.rect(0, 0, 360, 112, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 360, 34, { fill: C.sand, sw: 2 });
+    k.line([[120, 0], [120, 112]], { sw: 1, stroke: C.subtle });
+    k.line([[240, 0], [240, 112]], { sw: 1, stroke: C.subtle });
+    k.text("Premise", 60, 17, { size: 15, color: C.ink });
+    k.text("Core Model", 180, 17, { size: 15, color: C.ink });
+    k.text("Verdict", 300, 17, { size: 15, color: C.ink });
+    k.text("Why it matters", 60, 72, { size: 13, color: C.subtle });
+    k.text("Main idea", 180, 72, { size: 13, color: C.subtle });
+    k.text("Key shift", 300, 72, { size: 13, color: C.subtle });
+  }],
+  ["Book · Section header", (k) => {
+    k.diamond(4, 14, 16, 16, { fill: C.teal, sw: 1 });
+    k.text("Section Title", 30, 22, { size: 22, align: "left", color: C.teal });
+    k.line([[0, 42], [250, 42]], { sw: 2, stroke: C.teal });
+    k.line([[0, 47], [170, 47]], { sw: 1, stroke: C.muted });
+  }],
+  ["Book · Page title band", (k) => {
+    k.rect(0, 0, 360, 84, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(6, 6, 348, 72, { fill: C.none, sw: 1, stroke: C.subtle, sharp: true });
+    k.text("Book on a Page", 180, 32, { size: 26, color: C.ink });
+    k.text("Author · One-line thesis", 180, 62, { size: 14, color: C.muted });
+  }],
+  ["Book · Action box", (k) => {
+    k.rect(0, 0, 260, 128, { fill: C.green, sw: 2 });
+    k.rect(12, 12, 108, 28, { fill: C.paper, sw: 1 });
+    k.text("So what?", 66, 26, { size: 15, color: C.teal });
+    k.arrow([[18, 66], [42, 66]], { sw: 2, stroke: C.ink });
+    k.text("Next action", 52, 66, { size: 15, align: "left", color: C.ink });
+    k.arrow([[18, 98], [42, 98]], { sw: 2, stroke: C.ink });
+    k.text("Habit to try", 52, 98, { size: 15, align: "left", color: C.ink });
+  }],
+  ["Book · Instead of / Do this", (k) => {
+    k.rect(0, 0, 240, 46, { fill: C.coral, sw: 2 });
+    k.text("Old approach", 120, 23, { size: 16, color: C.ink });
+    k.line([[16, 36], [224, 10]], { sw: 2, stroke: C.redInk });
+    k.arrow([[120, 50], [120, 88]], { sw: 2, stroke: C.teal });
+    k.text("do this", 162, 69, { size: 13, color: C.teal });
+    k.rect(0, 94, 240, 50, { fill: C.green, sw: 2 });
+    k.line([[18, 120], [26, 128], [40, 110]], { sw: 2, stroke: C.teal });
+    k.text("Better way", 132, 119, { size: 16, color: C.ink });
+  }]
+];
+var CONTAINER_ITEMS = [
+  ["Container · Cloud", (k) => {
+    k.poly(cloudPts(115, 68, 96, 52, 10), { fill: C.blue, sw: 2, curved: true });
+    k.text("Idea", 115, 68, { size: 18, color: C.ink });
+  }],
+  ["Container · Speech bubble", (k) => {
+    const r = 16;
+    const pts = [
+      ...arcPts(220 - r, r, r, r, -Math.PI / 2, 0, 4),
+      ...arcPts(220 - r, 110 - r, r, r, 0, Math.PI / 2, 4),
+      [82, 110],
+      [42, 142],
+      [54, 110],
+      ...arcPts(r, 110 - r, r, r, Math.PI / 2, Math.PI, 4),
+      ...arcPts(r, r, r, r, Math.PI, Math.PI * 1.5, 4)
+    ];
+    k.poly(pts, { fill: C.paper, sw: 2 });
+    k.text("Say it clearly", 110, 55, { size: 16, color: C.ink });
+  }],
+  ["Container · Thought bubble", (k) => {
+    k.poly(cloudPts(115, 60, 92, 48, 9), { fill: C.paper, sw: 2, curved: true });
+    k.circle(68, 126, 10, { fill: C.paper, sw: 2 });
+    k.circle(48, 146, 6, { fill: C.paper, sw: 2 });
+    k.circle(34, 160, 3.5, { fill: C.paper, sw: 1 });
+    k.text("Thought", 115, 60, { size: 16, color: C.ink });
+  }],
+  ["Container · Sticky note", (k) => {
+    k.poly([[0, 0], [150, 0], [150, 124], [124, 150], [0, 150]], { fill: C.yellow, sw: 2 });
+    k.poly([[124, 150], [124, 124], [150, 124]], { fill: C.sand, sw: 2 });
+    k.text("Note", 72, 68, { size: 18, color: C.ink });
+  }],
+  ["Container · Rounded card", (k) => {
+    k.rect(0, 0, 220, 140, { fill: C.paper, sw: 2 });
+    k.line([[16, 40], [204, 40]], { sw: 1, stroke: C.muted });
+    k.text("Card Title", 110, 22, { size: 17, color: C.teal });
+    k.text("Key point", 110, 88, { size: 15, color: C.subtle });
+  }],
+  ["Container · Scroll", (k) => {
+    k.rect(14, 18, 172, 164, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(0, 4, 200, 26, { fill: C.paper, sw: 2 });
+    k.ellipse(186, 4, 14, 26, { fill: C.sand, sw: 2 });
+    k.rect(0, 170, 200, 26, { fill: C.paper, sw: 2 });
+    k.ellipse(0, 170, 14, 26, { fill: C.sand, sw: 2 });
+    k.text("Notes", 100, 100, { size: 18, color: C.ink });
+  }],
+  ["Container · Folder tab frame", (k) => {
+    k.poly([
+      [0, 26],
+      [0, 0],
+      [92, 0],
+      [108, 26],
+      [250, 26],
+      [250, 170],
+      [0, 170]
+    ], { fill: C.sand, sw: 2 });
+    k.rect(10, 38, 230, 122, { fill: C.paper, sw: 1 });
+    k.text("Topic", 48, 14, { size: 14, color: C.ink });
+    k.text("Group related notes", 125, 98, { size: 15, color: C.muted });
+  }],
+  ["Container · Bracket group", (k) => {
+    const brace = [
+      ...cubicPts([38, 0], [18, 0], [18, 24], [18, 56], 8),
+      ...cubicPts([18, 56], [18, 72], [8, 80], [0, 80], 6).slice(1),
+      ...cubicPts([0, 80], [8, 80], [18, 88], [18, 104], 6).slice(1),
+      ...cubicPts([18, 104], [18, 136], [18, 160], [38, 160], 8).slice(1)
+    ];
+    k.line(brace, { curved: true, sw: 2, stroke: C.ink });
+    k.text("Group label", 52, 80, { size: 16, align: "left", color: C.teal });
+  }],
+  ["Container · Highlighter swash", (k) => {
+    k.poly([[8, 6], [228, 0], [220, 40], [0, 44]], {
+      fill: C.yellow,
+      fillStyle: "hachure",
+      stroke: C.yellow,
+      sw: 1
+    });
+    k.text("Key phrase", 114, 22, { size: 20, color: C.ink });
+  }]
+];
+var CONNECTOR_ITEMS = [
+  ["Connector · Curved arrow", (k) => {
+    k.arrow(cubicPts([0, 62], [44, 2], [136, 2], [180, 54], 8), { curved: true, sw: 2, stroke: C.ink });
+  }],
+  ["Connector · Branching arrow (1 to 3)", (k) => {
+    k.arrow([[0, 75], [64, 75], [160, 12]], { curved: true, sw: 2, stroke: C.teal });
+    k.arrow([[0, 75], [160, 75]], { sw: 2, stroke: C.blueInk });
+    k.arrow([[0, 75], [64, 75], [160, 138]], { curved: true, sw: 2, stroke: C.amberInk });
+  }],
+  ["Connector · 3-step cycle", (k) => {
+    const cx = 80;
+    const cy = 80;
+    const r = 64;
+    const colors = [C.teal, C.blueInk, C.amberInk];
+    for (let i = 0; i < 3; i++) {
+      const a0 = -Math.PI / 2 + i * (Math.PI * 2 / 3) + 0.22;
+      const a1 = a0 + Math.PI * 2 / 3 - 0.44;
+      k.arrow(arcPts(cx, cy, r, r, a0, a1, 8), { curved: true, sw: 2, stroke: colors[i] });
+    }
+    k.text("Cycle", cx, cy, { size: 16, color: C.ink });
+  }],
+  ["Connector · Double arrow", (k) => {
+    k.arrow([[0, 32], [200, 32]], { startHead: "arrow", endHead: "arrow", sw: 2, stroke: C.ink });
+    k.text("Trade-off", 100, 10, { size: 14, color: C.muted });
+  }],
+  ["Connector · Numbered steps", (k) => {
+    const fills = [C.yellow, C.blue, C.green];
+    for (let i = 0; i < 3; i++) {
+      const cx = 24 + i * 116;
+      k.circle(cx, 24, 22, { fill: fills[i], sw: 2 });
+      k.text(String(i + 1), cx, 24, { size: 18, color: C.ink });
+      k.text(`Step ${i + 1}`, cx, 62, { size: 14, color: C.ink });
+      if (i < 2) k.arrow([[cx + 28, 24], [cx + 88, 24]], { sw: 2, stroke: C.ink });
+    }
+  }],
+  ["Connector · Swoosh pointer", (k) => {
+    const pts = [
+      ...cubicPts([0, 92], [22, 32], [86, 12], [104, 46], 6),
+      ...cubicPts([104, 46], [116, 70], [74, 76], [78, 48], 6).slice(1),
+      ...cubicPts([78, 48], [82, 18], [132, 14], [178, 14], 6).slice(1)
+    ];
+    k.arrow(pts, { curved: true, sw: 2, stroke: C.teal });
+  }],
+  ["Connector · Wide flow arrow", (k) => {
+    k.poly([
+      [0, 22],
+      [106, 22],
+      [106, 0],
+      [160, 42],
+      [106, 84],
+      [106, 62],
+      [0, 62]
+    ], { fill: C.blue, fillStyle: "hachure", sw: 2 });
+  }]
+];
+var DIAGRAM_ITEMS = [
+  ["Diagram · 2-circle Venn", (k) => {
+    k.circle(78, 80, 74, { fill: C.blue, opacity: 65, sw: 2 });
+    k.circle(162, 80, 74, { fill: C.yellow, opacity: 65, sw: 2 });
+    k.text("A", 54, 80, { size: 18, color: C.ink });
+    k.text("B", 186, 80, { size: 18, color: C.ink });
+    k.text("Both", 120, 80, { size: 14, color: C.ink });
+  }],
+  ["Diagram · 3-circle Venn", (k) => {
+    k.circle(110, 72, 64, { fill: C.yellow, opacity: 60, sw: 2 });
+    k.circle(74, 132, 64, { fill: C.blue, opacity: 60, sw: 2 });
+    k.circle(146, 132, 64, { fill: C.coral, opacity: 60, sw: 2 });
+    k.text("A", 110, 48, { size: 16, color: C.ink });
+    k.text("B", 54, 146, { size: 16, color: C.ink });
+    k.text("C", 166, 146, { size: 16, color: C.ink });
+  }],
+  ["Diagram · 3-level pyramid", (k) => {
+    k.poly([[0, 210], [260, 210], [218, 140], [42, 140]], { fill: C.green, fillStyle: "hachure", sw: 2 });
+    k.poly([[42, 140], [218, 140], [174, 70], [86, 70]], { fill: C.yellow, fillStyle: "hachure", sw: 2 });
+    k.poly([[86, 70], [174, 70], [130, 0]], { fill: C.coral, fillStyle: "hachure", sw: 2 });
+    k.text("Top", 130, 48, { size: 14, color: C.ink });
+    k.text("Middle", 130, 108, { size: 15, color: C.ink });
+    k.text("Foundation", 130, 178, { size: 16, color: C.ink });
+  }],
+  ["Diagram · Funnel", (k) => {
+    k.arrow([[40, 0], [40, 26]], { sw: 1, stroke: C.muted });
+    k.arrow([[105, 0], [105, 26]], { sw: 1, stroke: C.muted });
+    k.arrow([[170, 0], [170, 26]], { sw: 1, stroke: C.muted });
+    k.poly([[10, 34], [200, 34], [174, 82], [36, 82]], { fill: C.blue, sw: 2 });
+    k.poly([[36, 82], [174, 82], [148, 130], [62, 130]], { fill: C.yellow, sw: 2 });
+    k.poly([[62, 130], [148, 130], [124, 178], [86, 178]], { fill: C.green, sw: 2 });
+    k.text("Capture", 105, 58, { size: 15, color: C.ink });
+    k.text("Filter", 105, 106, { size: 15, color: C.ink });
+    k.text("Core", 105, 154, { size: 14, color: C.ink });
+    k.arrow([[105, 184], [105, 214]], { sw: 2, stroke: C.teal });
+  }],
+  ["Diagram · Iceberg", (k) => {
+    k.poly([[130, 0], [178, 72], [82, 72]], { fill: C.paper, sw: 2 });
+    k.poly([[82, 72], [178, 72], [220, 144], [164, 224], [84, 210], [42, 136]], { fill: C.blue, fillStyle: "hachure", sw: 2 });
+    k.line([[0, 72], [38, 66], [76, 78], [116, 66], [156, 78], [196, 66], [260, 72]], { curved: true, sw: 2, stroke: C.blueInk });
+    k.text("Visible", 218, 36, { size: 15, color: C.ink });
+    k.text("Hidden", 130, 148, { size: 18, color: C.ink });
+  }],
+  ["Diagram · Timeline (5 ticks)", (k) => {
+    k.arrow([[0, 52], [350, 52]], { sw: 2, stroke: C.ink });
+    const fills = [C.sand, C.yellow, C.blue, C.green, C.coral];
+    for (let i = 0; i < 5; i++) {
+      const x = 30 + i * 72;
+      k.line([[x, 38], [x, 66]], { sw: 2, stroke: C.ink });
+      k.circle(x, 52, 7, { fill: fills[i], sw: 2 });
+      k.text(`T${i + 1}`, x, i % 2 === 0 ? 18 : 86, { size: 14, color: C.ink });
+    }
+  }],
+  ["Diagram · 2x2 matrix", (k) => {
+    k.rect(24, 0, 140, 120, { fill: C.blue, opacity: 75, sw: 1, sharp: true });
+    k.rect(164, 0, 140, 120, { fill: C.green, opacity: 75, sw: 1, sharp: true });
+    k.rect(24, 120, 140, 120, { fill: C.sand, opacity: 75, sw: 1, sharp: true });
+    k.rect(164, 120, 140, 120, { fill: C.yellow, opacity: 75, sw: 1, sharp: true });
+    k.rect(24, 0, 280, 240, { fill: C.none, sw: 2, sharp: true });
+    k.line([[164, 0], [164, 240]], { sw: 2, strokeStyle: "dashed" });
+    k.line([[24, 120], [304, 120]], { sw: 2, strokeStyle: "dashed" });
+    k.text("Q1", 94, 60, { size: 16, color: C.ink });
+    k.text("Q2", 234, 60, { size: 16, color: C.ink });
+    k.text("Q3", 94, 180, { size: 16, color: C.ink });
+    k.text("Q4", 234, 180, { size: 16, color: C.ink });
+    k.text("Y", 8, 120, { size: 15, color: C.muted });
+    k.text("X axis", 164, 256, { size: 15, color: C.muted });
+  }],
+  ["Diagram · T-chart (pros & cons)", (k) => {
+    k.rect(0, 0, 140, 38, { fill: C.green, sw: 2 });
+    k.rect(140, 0, 140, 38, { fill: C.coral, sw: 2 });
+    k.text("Pros", 70, 19, { size: 17, color: C.ink });
+    k.text("Cons", 210, 19, { size: 17, color: C.ink });
+    k.line([[140, 38], [140, 186]], { sw: 2, stroke: C.ink });
+    k.line([[0, 38], [280, 38]], { sw: 2, stroke: C.ink });
+    for (let i = 0; i < 3; i++) {
+      const y = 70 + i * 40;
+      k.text("+", 18, y, { size: 16, color: C.teal });
+      k.line([[32, y + 4], [124, y + 4]], { sw: 1, stroke: C.muted });
+      k.text("−", 158, y, { size: 16, color: C.redInk });
+      k.line([[172, y + 4], [264, y + 4]], { sw: 1, stroke: C.muted });
+    }
+  }],
+  ["Diagram · Stairs", (k) => {
+    k.poly([
+      [0, 160],
+      [0, 124],
+      [52, 124],
+      [52, 88],
+      [104, 88],
+      [104, 52],
+      [156, 52],
+      [156, 16],
+      [212, 16],
+      [212, 160]
+    ], { fill: C.sand, sw: 2 });
+    k.arrow([[16, 100], [144, 14]], { sw: 2, stroke: C.teal });
+    k.text("Progress", 64, 34, { size: 16, color: C.teal });
+  }],
+  ["Diagram · Mountain with flag", (k) => {
+    k.poly([[120, 168], [186, 68], [248, 168]], { fill: C.blue, sw: 2 });
+    k.poly([[0, 168], [102, 26], [198, 168]], { fill: C.sand, sw: 2 });
+    k.poly([[74, 65], [102, 26], [128, 65], [112, 58], [100, 68], [88, 58]], { fill: C.paper, sw: 1 });
+    k.line([[102, 26], [102, 0]], { sw: 2, stroke: C.ink });
+    k.poly([[102, 0], [142, 10], [102, 20]], { fill: C.coral, sw: 2 });
+    k.text("Goal", 172, 12, { size: 15, color: C.redInk });
+  }],
+  ["Diagram · Path with signpost", (k) => {
+    k.line([[96, 190], [116, 152], [86, 118], [102, 88]], { curved: true, sw: 2, stroke: C.muted });
+    k.line([[116, 190], [136, 152], [106, 118], [112, 88]], { curved: true, sw: 2, stroke: C.muted });
+    k.rect(100, 10, 14, 126, { fill: C.sand, sw: 2, sharp: true });
+    k.poly([[100, 22], [202, 22], [218, 38], [202, 54], [100, 54]], { fill: C.green, sw: 2 });
+    k.text("Path A", 156, 38, { size: 15, color: C.ink });
+    k.poly([[114, 64], [16, 64], [0, 80], [16, 96], [114, 96]], { fill: C.yellow, sw: 2 });
+    k.text("Path B", 60, 80, { size: 15, color: C.ink });
+  }],
+  ["Diagram · Balance scale", (k) => {
+    k.poly([[68, 160], [152, 160], [138, 144], [82, 144]], { fill: C.sand, sw: 2 });
+    k.line([[110, 144], [110, 22]], { sw: 2 });
+    k.circle(110, 20, 8, { fill: C.yellow, sw: 2 });
+    k.line([[28, 36], [192, 36]], { sw: 2 });
+    k.line([[32, 36], [12, 98]], { sw: 1 });
+    k.line([[32, 36], [52, 98]], { sw: 1 });
+    k.poly([[4, 98], [60, 98], [50, 116], [14, 116]], { fill: C.blue, sw: 2 });
+    k.line([[188, 36], [168, 98]], { sw: 1 });
+    k.line([[188, 36], [208, 98]], { sw: 1 });
+    k.poly([[160, 98], [216, 98], [206, 116], [170, 116]], { fill: C.green, sw: 2 });
+  }],
+  ["Diagram · Tree with roots", (k) => {
+    k.poly(cloudPts(110, 58, 72, 46, 9), { fill: C.green, sw: 2, curved: true });
+    k.poly([[96, 96], [124, 96], [130, 152], [90, 152]], { fill: C.sand, sw: 2 });
+    k.line([[10, 152], [210, 152]], { sw: 2, strokeStyle: "dashed", stroke: C.subtle });
+    k.line([[102, 152], [86, 182], [58, 202]], { curved: true, sw: 2, stroke: C.subtle });
+    k.line([[110, 152], [110, 188], [102, 212]], { curved: true, sw: 2, stroke: C.subtle });
+    k.line([[118, 152], [138, 182], [164, 204]], { curved: true, sw: 2, stroke: C.subtle });
+    k.text("Results", 110, 58, { size: 16, color: C.ink });
+    k.text("Roots", 174, 178, { size: 14, color: C.muted });
+  }]
+];
+var PEOPLE_ITEMS = [
+  ["People · Standing figure", (k) => {
+    k.person(40, 0, 1.15, { fill: C.blue });
+  }],
+  ["People · Thinking figure", (k) => {
+    k.person(42, 54, 1.05, { fill: C.sand, pose: "thinking" });
+    k.circle(92, 56, 4, { fill: C.paper, sw: 1 });
+    k.circle(104, 44, 6.5, { fill: C.paper, sw: 2 });
+    k.poly(cloudPts(134, 24, 30, 20, 7), { fill: C.yellow, sw: 2, curved: true });
+    k.text("?", 134, 24, { size: 18, color: C.ink });
+  }],
+  ["People · Two talking", (k) => {
+    k.person(36, 46, 0.95, { fill: C.blue });
+    k.person(144, 46, 0.95, { fill: C.green });
+    k.poly([[42, 0], [104, 0], [104, 30], [72, 30], [58, 42], [62, 30], [42, 30]], { fill: C.paper, sw: 2 });
+    k.line([[54, 12], [90, 12]], { sw: 1, stroke: C.muted });
+    k.line([[54, 20], [82, 20]], { sw: 1, stroke: C.muted });
+    k.poly([[112, 12], [174, 12], [174, 42], [156, 42], [160, 52], [144, 42], [112, 42]], { fill: C.yellow, sw: 2 });
+    k.line([[124, 24], [160, 24]], { sw: 1, stroke: C.subtle });
+    k.line([[124, 32], [152, 32]], { sw: 1, stroke: C.subtle });
+  }],
+  ["People · Small group", (k) => {
+    k.person(34, 16, 0.85, { fill: C.sand });
+    k.person(136, 16, 0.85, { fill: C.green });
+    k.person(85, 0, 1, { fill: C.blue });
+  }],
+  ["People · Four emotion faces", (k) => {
+    k.face(36, 36, 28, "happy", C.green);
+    k.face(114, 36, 28, "neutral", C.sand);
+    k.face(36, 114, 28, "sad", C.blue);
+    k.face(114, 114, 28, "surprised", C.yellow);
+  }]
+];
+var ICON_ITEMS = [
+  ["Icon · Lightbulb", (k) => {
+    const rays = [
+      [[56, 0], [56, 12]],
+      [[16, 16], [24, 24]],
+      [[96, 16], [88, 24]],
+      [[0, 54], [12, 54]],
+      [[100, 54], [112, 54]]
+    ];
+    for (const r of rays) k.line(r, { sw: 2, stroke: C.amberInk });
+    const bulb = [
+      ...arcPts(56, 54, 32, 32, Math.PI * 0.72, Math.PI * 2.28, 16),
+      [70, 96],
+      [42, 96]
+    ];
+    k.poly(bulb, { fill: C.yellow, sw: 2, curved: true });
+    k.line([[48, 86], [52, 64], [56, 70], [60, 64], [64, 86]], { sw: 1, stroke: C.amberInk });
+    k.rect(42, 96, 28, 16, { fill: C.sand, sw: 2 });
+    k.line([[44, 104], [68, 104]], { sw: 1 });
+    k.line([[48, 116], [64, 116]], { sw: 2 });
+  }],
+  ["Icon · Brain", (k) => {
+    const left2 = [
+      [56, 16],
+      [42, 8],
+      [22, 14],
+      [14, 30],
+      [6, 44],
+      [12, 62],
+      [10, 80],
+      [26, 94],
+      [44, 96],
+      [56, 86]
+    ];
+    const right = left2.map(([x, y]) => [112 - x, y]);
+    k.poly(left2, { fill: C.coral, sw: 2, curved: true });
+    k.poly(right, { fill: C.coral, sw: 2, curved: true });
+    k.line([[24, 38], [42, 34], [48, 48]], { curved: true, sw: 1 });
+    k.line([[20, 66], [38, 62], [46, 74]], { curved: true, sw: 1 });
+    k.line([[88, 38], [70, 34], [64, 48]], { curved: true, sw: 1 });
+    k.line([[92, 66], [74, 62], [66, 74]], { curved: true, sw: 1 });
+  }],
+  ["Icon · Heart", (k) => {
+    const pts = [
+      ...cubicPts([50, 26], [38, 0], [0, 4], [0, 36], 8),
+      ...cubicPts([0, 36], [0, 64], [28, 80], [50, 98], 8).slice(1),
+      ...cubicPts([50, 98], [72, 80], [100, 64], [100, 36], 8).slice(1),
+      ...cubicPts([100, 36], [100, 4], [62, 0], [50, 26], 8).slice(1)
+    ];
+    k.poly(pts, { fill: C.coral, sw: 2, curved: true });
+  }],
+  ["Icon · Eye", (k) => {
+    const lid = [
+      ...cubicPts([0, 36], [28, 0], [84, 0], [112, 36], 8),
+      ...cubicPts([112, 36], [84, 72], [28, 72], [0, 36], 8).slice(1)
+    ];
+    k.poly(lid, { fill: C.paper, sw: 2, curved: true });
+    k.circle(56, 36, 20, { fill: C.blue, sw: 2 });
+    k.circle(56, 36, 8, { fill: C.ink, sw: 1 });
+    k.circle(50, 30, 3, { fill: C.paper, stroke: C.paper, sw: 1 });
+  }],
+  ["Icon · Key", (k) => {
+    k.circle(28, 32, 24, { fill: C.yellow, sw: 2 });
+    k.circle(24, 32, 8, { fill: C.paper, sw: 2 });
+    k.line([[52, 32], [116, 32]], { sw: 2 });
+    k.line([[86, 32], [86, 48]], { sw: 2 });
+    k.line([[104, 32], [104, 52]], { sw: 2 });
+  }],
+  ["Icon · Target", (k) => {
+    k.circle(50, 58, 46, { fill: C.coral, sw: 2 });
+    k.circle(50, 58, 30, { fill: C.paper, sw: 2 });
+    k.circle(50, 58, 14, { fill: C.coral, sw: 2 });
+    k.circle(50, 58, 4, { fill: C.ink, sw: 1 });
+    k.arrow([[106, 4], [55, 53]], { sw: 2, stroke: C.ink });
+    k.poly([[94, 2], [106, 4], [98, 12], [88, 10]], { fill: C.teal, sw: 1 });
+    k.poly([[108, 16], [106, 4], [98, 12], [100, 22]], { fill: C.teal, sw: 1 });
+  }],
+  ["Icon · Compass", (k) => {
+    k.circle(52, 52, 48, { fill: C.paper, sw: 2 });
+    k.circle(52, 52, 40, { fill: C.none, sw: 1, stroke: C.muted });
+    k.line([[52, 6], [52, 14]], { sw: 2 });
+    k.line([[52, 90], [52, 98]], { sw: 1 });
+    k.line([[6, 52], [14, 52]], { sw: 1 });
+    k.line([[90, 52], [98, 52]], { sw: 1 });
+    k.poly([[52, 18], [62, 52], [42, 52]], { fill: C.coral, sw: 2 });
+    k.poly([[42, 52], [62, 52], [52, 86]], { fill: C.blue, sw: 2 });
+    k.circle(52, 52, 4, { fill: C.ink, sw: 1 });
+  }],
+  ["Icon · Hourglass", (k) => {
+    k.rect(8, 0, 68, 10, { fill: C.sand, sw: 2 });
+    k.rect(8, 102, 68, 10, { fill: C.sand, sw: 2 });
+    k.poly([[16, 10], [68, 10], [42, 56], [68, 102], [16, 102], [42, 56]], { fill: C.paper, sw: 2 });
+    k.poly([[26, 26], [58, 26], [42, 52]], { fill: C.yellow, sw: 1 });
+    k.poly([[42, 74], [62, 100], [22, 100]], { fill: C.yellow, sw: 1 });
+    k.line([[42, 56], [42, 74]], { sw: 1, stroke: C.amberInk, strokeStyle: "dotted" });
+  }],
+  ["Icon · Gear", (k) => {
+    k.poly(gearPts(52, 52, 48, 35, 8), { fill: C.sand, sw: 2 });
+    k.circle(52, 52, 18, { fill: C.paper, sw: 2 });
+  }],
+  ["Icon · Magnifier", (k) => {
+    k.circle(40, 40, 34, { fill: C.blue, opacity: 70, sw: 2 });
+    k.line(arcPts(40, 40, 22, 22, -Math.PI * 0.8, -Math.PI * 0.35, 6), { curved: true, sw: 2, stroke: C.paper });
+    k.line([[64, 64], [100, 100]], { sw: 4, stroke: C.ink });
+  }],
+  ["Icon · Warning", (k) => {
+    k.poly([[52, 4], [102, 92], [2, 92]], { fill: C.yellow, sw: 2 });
+    k.line([[52, 32], [52, 64]], { sw: 3, stroke: C.ink });
+    k.circle(52, 78, 4, { fill: C.ink, sw: 1 });
+  }],
+  ["Icon · Check", (k) => {
+    k.circle(44, 44, 40, { fill: C.green, sw: 2 });
+    k.line([[24, 46], [38, 60], [66, 28]], { sw: 3, stroke: C.teal });
+  }],
+  ["Icon · Cross", (k) => {
+    k.circle(44, 44, 40, { fill: C.coral, sw: 2 });
+    k.line([[28, 28], [60, 60]], { sw: 3, stroke: C.redInk });
+    k.line([[60, 28], [28, 60]], { sw: 3, stroke: C.redInk });
+  }],
+  ["Icon · Question mark", (k) => {
+    k.circle(44, 44, 40, { fill: C.blue, sw: 2 });
+    const hook = [
+      ...arcPts(44, 34, 14, 13, Math.PI * 1.05, Math.PI * 2.25, 10),
+      [44, 50],
+      [44, 56]
+    ];
+    k.line(hook, { curved: true, sw: 3, stroke: C.ink });
+    k.circle(44, 67, 3.5, { fill: C.ink, sw: 1 });
+  }],
+  ["Icon · Star", (k) => {
+    k.poly(starPts(48, 50, 46, 20, 5), { fill: C.yellow, sw: 2 });
+  }],
+  ["Icon · Stack of books", (k) => {
+    k.rect(0, 68, 106, 26, { fill: C.blue, sw: 2 });
+    k.line([[14, 68], [14, 94]], { sw: 1 });
+    k.line([[90, 77], [104, 77]], { sw: 1 });
+    k.line([[90, 85], [104, 85]], { sw: 1 });
+    k.rect(10, 40, 102, 26, { fill: C.green, sw: 2 });
+    k.line([[24, 40], [24, 66]], { sw: 1 });
+    k.line([[96, 49], [110, 49]], { sw: 1 });
+    k.line([[96, 57], [110, 57]], { sw: 1 });
+    k.rect(4, 12, 98, 26, { fill: C.coral, sw: 2 });
+    k.line([[18, 12], [18, 38]], { sw: 1 });
+    k.line([[86, 21], [100, 21]], { sw: 1 });
+    k.line([[86, 29], [100, 29]], { sw: 1 });
+  }],
+  ["Icon · Open book", (k) => {
+    k.poly([[4, 14], [32, 6], [62, 16], [62, 84], [32, 74], [4, 82]], { fill: C.paper, sw: 2, curved: true });
+    k.poly([[62, 16], [92, 6], [120, 14], [120, 82], [92, 74], [62, 84]], { fill: C.paper, sw: 2, curved: true });
+    for (const dy of [28, 42, 56]) {
+      k.line([[16, dy], [50, dy + 2]], { sw: 1, stroke: C.muted });
+      k.line([[74, dy + 2], [108, dy]], { sw: 1, stroke: C.muted });
+    }
+    k.line([[62, 16], [62, 86]], { sw: 2, stroke: C.ink });
+  }],
+  ["Icon · Pen", (k) => {
+    k.poly([[26, 74], [86, 14], [102, 30], [42, 90]], { fill: C.yellow, sw: 2 });
+    k.poly([[86, 14], [98, 2], [114, 18], [102, 30]], { fill: C.coral, sw: 2 });
+    k.poly([[26, 74], [42, 90], [10, 106]], { fill: C.sand, sw: 2 });
+    k.poly([[16, 94], [22, 100], [10, 106]], { fill: C.ink, sw: 1 });
+  }],
+  ["Icon · Flag", (k) => {
+    k.line([[12, 0], [12, 108]], { sw: 2, stroke: C.ink });
+    k.circle(12, 4, 4, { fill: C.yellow, sw: 1 });
+    k.poly([[12, 10], [48, 4], [88, 16], [88, 56], [48, 44], [12, 52]], { fill: C.coral, sw: 2, curved: true });
+  }],
+  ["Icon · Rocket", (k) => {
+    k.poly([[36, 94], [52, 94], [44, 118]], { fill: C.yellow, sw: 2 });
+    k.poly([[24, 68], [6, 96], [28, 92]], { fill: C.coral, sw: 2 });
+    k.poly([[64, 68], [82, 96], [60, 92]], { fill: C.coral, sw: 2 });
+    k.poly([
+      [44, 0],
+      [64, 28],
+      [66, 74],
+      [58, 94],
+      [30, 94],
+      [22, 74],
+      [24, 28]
+    ], { fill: C.paper, sw: 2, curved: true });
+    k.circle(44, 46, 11, { fill: C.blue, sw: 2 });
+  }],
+  ["Icon · Anchor", (k) => {
+    k.circle(48, 14, 10, { fill: C.yellow, sw: 2 });
+    k.line([[24, 38], [72, 38]], { sw: 2 });
+    k.line([[48, 24], [48, 96]], { sw: 2 });
+    k.line(arcPts(48, 60, 38, 36, 0.25, Math.PI - 0.25, 12), { curved: true, sw: 2 });
+    k.poly([[12, 66], [4, 78], [20, 76]], { fill: C.blue, sw: 2 });
+    k.poly([[84, 66], [92, 78], [76, 76]], { fill: C.blue, sw: 2 });
+  }],
+  ["Icon · Puzzle piece", (k) => {
+    const pts = [
+      [0, 24],
+      [32, 24],
+      ...arcPts(45, 13, 14, 13, Math.PI * 0.72, Math.PI * 2.28, 10),
+      [58, 24],
+      [90, 24],
+      [90, 52],
+      ...arcPts(101, 65, 13, 14, -Math.PI * 0.78, Math.PI * 0.78, 10),
+      [90, 78],
+      [90, 108],
+      [58, 108],
+      ...arcPts(45, 97, 14, 13, Math.PI * 0.28, -Math.PI * 1.28, 10),
+      [32, 108],
+      [0, 108]
+    ];
+    k.poly(pts, { fill: C.blue, sw: 2 });
+  }],
+  ["Icon · Chain link", (k) => {
+    k.rect(8, 28, 64, 34, { fill: C.none, sw: 3, stroke: C.ink, angle: -0.55 });
+    k.rect(42, 16, 64, 34, { fill: C.none, sw: 3, stroke: C.teal, angle: -0.55 });
+  }],
+  ["Icon · Seedling", (k) => {
+    k.poly(arcPts(50, 96, 42, 16, Math.PI, Math.PI * 2, 10), { fill: C.sand, sw: 2, curved: true });
+    k.line([[50, 82], [50, 44]], { curved: true, sw: 2, stroke: C.teal });
+    k.poly([
+      ...cubicPts([50, 52], [32, 22], [4, 24], [8, 48], 6),
+      ...cubicPts([8, 48], [18, 62], [38, 60], [50, 52], 6).slice(1)
+    ], { fill: C.green, sw: 2, curved: true });
+    k.poly([
+      ...cubicPts([50, 44], [64, 14], [94, 14], [90, 38], 6),
+      ...cubicPts([90, 38], [82, 54], [62, 52], [50, 44], 6).slice(1)
+    ], { fill: C.green, sw: 2, curved: true });
+  }]
+];
+var DEFINITIONS = [
+  ...BOOK_ITEMS,
+  ...CONTAINER_ITEMS,
+  ...CONNECTOR_ITEMS,
+  ...DIAGRAM_ITEMS,
+  ...PEOPLE_ITEMS,
+  ...ICON_ITEMS
+];
+function starterLibraryItems() {
+  return DEFINITIONS.map(([name, buildFn]) => finalizeItem(name, buildFn));
+}
+
 // src/extension.js
 var activeLifecycle = null;
 var THUMB_WIDTHS = [160, 480];
@@ -96025,6 +97586,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     lifecycle.add(() => {
       delete flagTarget.__ROAM_PLEXUS_VERSION;
     });
+    lifecycle.add(registerBuiltinLibrary({ id: STARTER_LIBRARY_ID, name: STARTER_LIBRARY_NAME, items: starterLibraryItems }));
     await initializeSettings(extensionAPI);
     let refreshTimer = null;
     let refreshAll = () => {

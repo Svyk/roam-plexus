@@ -2281,7 +2281,8 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
   box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
 }
 :root.bp3-dark .plexus-portal.plexus-sp,
-body.bt-theme-dark .plexus-portal.plexus-sp {
+body.bt-theme-dark .plexus-portal.plexus-sp,
+.plexus-portal.plexus-sp.plexus-dark {
   --plexus-bg: #252a31;
   --plexus-fg: #e9ecef;
   --plexus-border: #495057;
@@ -2346,6 +2347,7 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 .plexus-rb-star:focus-visible,
 .plexus-rb-main:focus-visible,
 .plexus-rb-search:focus-visible,
+.plexus-rb-lib-name:focus-visible,
 .plexus-rb-select:focus-visible {
   outline: 2px solid var(--plexus-accent);
   outline-offset: 1px;
@@ -2396,6 +2398,7 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
 /* resource list */
 .plexus-rb-bar { display: flex; gap: 4px; }
 .plexus-rb-search,
+.plexus-rb-lib-name,
 .plexus-rb-select {
   min-width: 0;
   padding: 4px 8px;
@@ -2405,7 +2408,8 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
   color: inherit;
   font: inherit;
 }
-.plexus-rb-search { flex: 1; }
+.plexus-rb-search,
+.plexus-rb-lib-name { flex: 1; }
 .plexus-rb-chips,
 .plexus-rb-batch,
 .plexus-rb-controls,
@@ -2416,7 +2420,23 @@ body.bt-theme-dark .plexus-portal.plexus-sp {
   gap: 4px;
   margin-top: 8px;
 }
+.plexus-rb-top:empty,
 .plexus-rb-controls:empty { display: none; }
+.plexus-rb-lib-top { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.plexus-rb-lib-bar { display: flex; align-items: center; gap: 6px; }
+.plexus-rb-add-sel { font-weight: 600; border-color: var(--plexus-accent); color: var(--plexus-accent); }
+.plexus-rb-sync { display: inline-flex; align-items: center; opacity: 0.7; }
+.plexus-rb-lib-inline { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--plexus-border); border-radius: 6px; background: var(--plexus-muted); }
+.plexus-rb-lib-inline[hidden],
+.plexus-rb-lib-inline-row[hidden],
+.plexus-rb-add-sel[hidden],
+.plexus-rb-sync[hidden] { display: none; }
+.plexus-rb-lib-inline-row { display: flex; align-items: center; gap: 4px; }
+.plexus-rb-lib-target { flex: 1; }
+.plexus-rb-lib-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.plexus-rb-lib-chip-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.plexus-rb-lib-chip--readonly { border-style: dashed; }
+.plexus-rb-lib-copyall { font-size: 11px; padding: 2px 6px; }
 .plexus-rb-where-label { display: flex; align-items: center; gap: 4px; opacity: 0.85; }
 .plexus-rb-tag { flex: 1 1 100%; }
 .plexus-rb-chip {

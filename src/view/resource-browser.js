@@ -503,6 +503,7 @@ export function createResourceTab(spec, deps) {
   const render = (container) => {
     alive = true;
     container.className = `${container.className} plexus-rb`.trim();
+    const topSlot = mk("div", "plexus-rb-top");
     const bar = mk("div", "plexus-rb-bar");
     const search = mk("input", "plexus-rb-search");
     search.type = "search";
@@ -603,7 +604,7 @@ export function createResourceTab(spec, deps) {
     const crumbName = mk("span", "plexus-rb-crumb-name");
     crumb.append(back, crumbName);
     on(back, "click", (e) => { e.stopPropagation?.(); leaveDrill({ focus: true }); });
-    container.append(bar, crumb, kindRow, chips, slot, batch, list, empty, more);
+    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list, empty, more);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
@@ -681,7 +682,14 @@ export function createResourceTab(spec, deps) {
 
     syncCollections();
     unsubscribe = store.subscribe(() => { syncCollections(); paint(); });
-    try { spec.controls?.(slot, { reload: () => reload({ force: true }), state }); } catch (error) { warn("controls", error); }
+    try {
+      const offTop = spec.topControls?.(topSlot, { reload: () => reload({ force: true }), state, on });
+      if (typeof offTop === "function") removers.push(offTop);
+    } catch (error) { warn("topControls", error); }
+    try {
+      const offCtrl = spec.controls?.(slot, { reload: () => reload({ force: true }), state, on });
+      if (typeof offCtrl === "function") removers.push(offCtrl);
+    } catch (error) { warn("controls", error); }
     reload({ force: true });
   };
 

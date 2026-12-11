@@ -79,9 +79,9 @@ const tiles = (doc) => activePane(doc).findAll("plexus-rb-tile");
 const nameOf = (tile) => tile.findAll("plexus-rb-name")[0].textContent;
 const names = (doc) => tiles(doc).map(nameOf);
 const tabButton = (doc, title) => panelOf(doc).findAll("plexus-sp-tab").find((b) => b.textContent === title);
-const chooser = (doc) => activePane(doc).findAll("plexus-rb-select").find((s) => s.attrs["aria-label"] === "Library");
-const optionLabels = (select) => select.children.flatMap((o) => (o.tag === "optgroup" ? o.children.map((c) => c.textContent) : [o.textContent]));
-const groupLabels = (select) => select.children.filter((o) => o.tag === "optgroup").map((g) => [g.label, g.children.map((c) => c.textContent)]);
+const chips = (doc) => activePane(doc).findAll("plexus-rb-lib-chip");
+const chipLabels = (doc) => chips(doc).map((c) => c.textContent);
+const activeChip = (doc) => chips(doc).find((c) => c.attrs["aria-pressed"] === "true");
 const tileNamed = (doc, name) => tiles(doc).find((t) => nameOf(t) === name);
 
 async function openLibrary(s) {
@@ -90,30 +90,32 @@ async function openLibrary(s) {
   fire(tabButton(s.doc, "Library"), "click", {});
   await settle();
 }
-async function choose(s, value) {
-  const select = chooser(s.doc);
-  select.value = value;
-  fire(select, "change", {});
+async function choose(s, label) {
+  const chip = chips(s.doc).find((c) => c.textContent === label);
+  assert.ok(chip, `chip "${label}" not found in [${chipLabels(s.doc).join(", ")}]`);
+  fire(chip, "click", {});
   await settle();
 }
 async function finish(s, cleanup) {
-  if (chooser(s.doc)?.value !== "dev") await choose(s, "dev");
   closeResourceInfo();
   cleanup?.();
   closeSidePanel();
 }
 
-test("Library tab: a chooser lists This device, each named library and New library…; a named library shows its shapes with a preview", async () => {
+test("Library tab: source chips list each graph library and This computer; a graph library shows its shapes with a preview", async () => {
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  assert.deepEqual(optionLabels(chooser(s.doc)), ["Arrows", "Pumps", "This device", "New library…"]);
-  assert.deepEqual(groupLabels(chooser(s.doc)), [["In this graph", ["Arrows", "Pumps"]], ["On this computer", ["This device"]]]);
-  assert.ok(names(s.doc).length > 30, "This device lists the frameworks");
-  await choose(s, "lib:Arrows");
+  assert.deepEqual(chipLabels(s.doc), ["Arrows", "Pumps", "This computer"]);
+  assert.equal(activeChip(s.doc).textContent, "Arrows");
   assert.deepEqual(names(s.doc), ["Up arrow", "Down arrow"]);
   assert.equal(tiles(s.doc)[0].findAll("plexus-rb-svg").length, 1);
-  assert.equal(chooser(s.doc).value, "lib:Arrows");
+  await choose(s, "This computer");
+  assert.equal(activeChip(s.doc).textContent, "This computer");
+  assert.ok(names(s.doc).length > 30, "This computer lists the frameworks");
+  await choose(s, "Arrows");
+  assert.deepEqual(names(s.doc), ["Up arrow", "Down arrow"]);
+  assert.equal(activeChip(s.doc).textContent, "Arrows");
   await finish(s, cleanup);
 });
 
@@ -121,40 +123,39 @@ test("the library you chose is remembered when the panel is closed and opened ag
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Pumps");
+  await choose(s, "Pumps");
   closeSidePanel();
   await settle();
   await openLibrary(s);
-  assert.equal(chooser(s.doc).value, "lib:Pumps");
+  assert.equal(activeChip(s.doc).textContent, "Pumps");
   assert.deepEqual(names(s.doc), ["Big pump"]);
   await finish(s, cleanup);
 });
 
-test("a library that was deleted falls back to This device", async () => {
+test("a library that was deleted falls back to the next library or This computer", async () => {
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Pumps");
+  await choose(s, "Pumps");
   s.g.titles.delete("Plexus/Libraries/Pumps");
   sidePanelHandle().refresh();
   await settle();
-  assert.equal(chooser(s.doc).value, "dev");
+  assert.equal(activeChip(s.doc).textContent, "Arrows");
+  s.g.titles.delete("Plexus/Libraries/Arrows");
+  sidePanelHandle().refresh();
+  await settle();
+  assert.equal(activeChip(s.doc).textContent, "This computer");
   await finish(s, cleanup);
 });
 
-test("New library… in the chooser makes the page and shows it empty; a cancelled name changes nothing", async () => {
-  const s = setup();
+test("empty graph library shows the Add selection empty state message", async () => {
+  const s = setup({ seed: false });
+  s.g.seedPage("Plexus/Libraries/Fresh");
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  s.forms.push({ name: "Fresh" });
-  await choose(s, "new");
-  assert.ok(s.g.titles.has("Plexus/Libraries/Fresh"));
-  assert.equal(chooser(s.doc).value, "lib:Fresh");
+  assert.equal(activeChip(s.doc).textContent, "Fresh");
   assert.equal(names(s.doc).length, 0);
-  assert.match(activePane(s.doc).findAll("plexus-rb-empty")[0].textContent, /No shapes in this library yet/);
-  await choose(s, "new");
-  assert.equal(chooser(s.doc).value, "lib:Fresh");
-  assert.equal([...s.g.titles.keys()].filter((t) => t.startsWith("Plexus/Libraries/")).length, 3);
+  assert.equal(activePane(s.doc).findAll("plexus-rb-empty")[0].textContent, "Select shapes and press Add selection. This library syncs through your graph.");
   await finish(s, cleanup);
 });
 
@@ -162,7 +163,7 @@ test("a shape tile menu offers Move, Copy, Remove, Rename and Resource informati
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
   assert.deepEqual(s.env.lastPick.items.map((i) => i.label), ["Add to collection…", "Move to library…", "Copy to library…", "Remove from library", "Rename…", "Resource information"]);
@@ -173,7 +174,7 @@ test("Move to library puts the shape on the other page and takes it off the firs
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   s.picks.push("move", "lib:Pumps");
   fire(tileNamed(s.doc, "Up arrow").findAll("plexus-rb-coll")[0], "click", {});
   await until(() => /Moved 1 shape to Pumps/.test(s.toasts.at(-1) ?? ""));
@@ -190,7 +191,7 @@ test("Copy to library with several selected shapes copies them all and keeps the
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   fire(tiles(s.doc)[0].findAll("plexus-rb-main")[0], "click", { shiftKey: true });
   fire(tiles(s.doc)[1].findAll("plexus-rb-main")[0], "click", { shiftKey: true });
   s.picks.push("copy", "lib:Pumps");
@@ -206,7 +207,7 @@ test("Copy to This device merges into the editor library; New library… as a ta
   const s = setup({ device });
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Pumps");
+  await choose(s, "Pumps");
   s.picks.push("copy", "dev");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await until(() => /Copied 1 shape to This device/.test(s.toasts.at(-1) ?? ""));
@@ -224,7 +225,7 @@ test("a cancelled target writes nothing", async () => {
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   const before = s.g.blocks.size;
   s.picks.push("move");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
@@ -238,7 +239,7 @@ test("Remove from library asks first; a yes removes the shape's blocks only", as
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   s.picks.push("remove", "no");
   fire(tiles(s.doc)[0].findAll("plexus-rb-coll")[0], "click", {});
   await settle();
@@ -256,7 +257,7 @@ test("Rename works for a shape in a named library and refreshes the list", async
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   s.picks.push("rename");
   s.forms.push({ name: " Left  arrow " });
   fire(tileNamed(s.doc, "Up arrow").findAll("plexus-rb-coll")[0], "click", {});
@@ -291,7 +292,7 @@ test("Resource information from the tile menu opens a popover for a library shap
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Arrows");
+  await choose(s, "Arrows");
   s.picks.push("info");
   const tile = tileNamed(s.doc, "Up arrow");
   fire(tile.findAll("plexus-rb-coll")[0], "click", {});
@@ -378,20 +379,20 @@ test("Resource information for an icon and a frame needs no graph read and has n
 
 const syncMark = (doc) => activePane(doc).findAll("plexus-rb-sync")[0];
 
-test("Library tab: a graph library shows the cloud mark, This device the laptop mark", async () => {
+test("Library tab: a graph library shows the cloud mark, This computer the laptop mark", async () => {
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
   const titleOf = (n) => n.attrs?.title ?? n.title;
   assert.equal(syncMark(s.doc).hidden, false);
-  assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("laptop", { size: 14 }));
-  assert.equal(titleOf(syncMark(s.doc)), "Only on this computer");
-  await choose(s, "lib:Arrows");
-  assert.equal(syncMark(s.doc).hidden, false);
   assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("cloud", { size: 14 }));
   assert.equal(titleOf(syncMark(s.doc)), "Synced with the graph");
-  await choose(s, "dev");
+  await choose(s, "This computer");
+  assert.equal(syncMark(s.doc).hidden, false);
   assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("laptop", { size: 14 }));
+  assert.equal(titleOf(syncMark(s.doc)), "Only on this computer");
+  await choose(s, "Arrows");
+  assert.equal(syncMark(s.doc).innerHTML, uiIconSvg("cloud", { size: 14 }));
   await finish(s, cleanup);
 });
 
@@ -404,7 +405,7 @@ test("Library tab: a library page that changes in the graph refreshes the tiles 
   s.watches[0].handler({ ":block/children": [] }, { ":block/children": [{ ":block/uid": "new" }] });
   await new Promise((r) => setTimeout(r, 260));
   await settle();
-  assert.deepEqual(optionLabels(chooser(s.doc)), ["Arrows", "Pumps", "Valves", "This device", "New library…"]);
+  assert.deepEqual(chipLabels(s.doc), ["Arrows", "Pumps", "Valves", "This computer"]);
   assert.equal(s.watches.length, 3, "the new library page is watched too");
   await finish(s, cleanup);
 });
@@ -426,7 +427,7 @@ test("Library tab: a library write refreshes the tiles once it is done", async (
   const s = setup();
   const cleanup = browser.setup(s.env);
   await openLibrary(s);
-  await choose(s, "lib:Pumps");
+  await choose(s, "Pumps");
   assert.deepEqual(names(s.doc), ["Big pump"]);
   const made = await s.g.host.createBlock({ parentUid: s.g.titles.get("Plexus/Libraries/Pumps"), order: "last", string: "Added elsewhere" });
   const d = await s.g.host.createDrawing({ parentUid: made, order: "last" });

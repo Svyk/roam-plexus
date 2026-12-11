@@ -1,7 +1,7 @@
 // Shape library: save the selection as an .excalidrawlib file, add it to the editor's Library panel or to a named library
 // (a page under Plexus/Libraries), manage those libraries, and bring shapes in from a library file.
 import { asOwn, watchNativeAdds } from "../host/library-watch.js";
-import { libraryPages } from "../host/library-pages.js";
+import { libraryPages, panelHooks } from "../host/library-pages.js";
 import { fileName, instantiateItem, itemLabel, libraryFile, libraryItems, parseLibraryFile } from "../model/library-tools.js";
 import {
   DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, SYNCED_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
@@ -84,10 +84,15 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const NO_LIBRARY = "The library is not available here";
 const MAX_DEVICE_ROWS = 200;
 
-// Watches the open drawing for the editor's own "Add to library" and offers to move what it saved to the graph.
+// Watches the open drawing for Excalidraw's own "Add to library":
+// - When "Library button opens" is "Plexus library" (default), routes new shapes to the graph library from
+//   resolveLibraryTarget, or opens the Plexus Library tab with the inline name field focused when that resolves to ask.
+//   The device library stays untouched.
+// - When "Library button opens" is "Excalidraw library", leaves the native save alone and offers to move to the graph.
 export function setup(env) {
   if (typeof env.onEditorOpen !== "function") return () => {};
   let stop = () => {};
+  const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
   const names = () => { try { return libraryPages(env).list().map((l) => l.name); } catch { return []; } };
   const moveTo = async (ids) => {
     const pages = libraryPages(env);
@@ -114,13 +119,46 @@ export function setup(env) {
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
+  const writeAddedToGraph = async (target, added) => {
+    const pages = libraryPages(env);
+    const shapes = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
+    env.toast("Writing to the library…");
+    const res = await pages.add(target, shapes);
+    if (res.added) {
+      env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.skipped ? `; ${plural(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+    } else {
+      env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    }
+  };
+  const clearNativeToast = (app) => {
+    setTimeout(() => {
+      try { if (app?.state?.toast) app.updateScene?.({ appState: { toast: null }, captureUpdate: "NEVER" }); } catch { /* editor closed */ }
+    }, 0);
+  };
+  const beforeAdd = (app) => (added) => {
+    if (env.scripted?.() || !env.host || !env.api) return "pass";
+    const resolved = resolveLibraryTarget(env.settings?.().libraryTarget, names());
+    if (resolved.target === DEVICE) return "pass";
+    clearNativeToast(app);
+    if (resolved.target) {
+      writeAddedToGraph(resolved.target, added).catch((error) => console.warn("[plexus] route native add failed", error));
+      return "handled";
+    }
+    const hook = panelHooks.get(env)?.openLibraryAdd;
+    if (typeof hook !== "function") return "pass";
+    hook(added);
+    return "handled";
+  };
   const onAdded = (ids) => {
-    if (env.scripted?.()) return;
+    if (env.scripted?.() || isPlexusLibrary()) return;
     env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => { moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error)); } } });
   };
   const offOpen = env.onEditorOpen((ed) => {
     stop();
-    stop = watchNativeAdds(ed?.app, onAdded);
+    stop = watchNativeAdds(ed?.app, onAdded, {
+      shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
+      beforeAdd: beforeAdd(ed?.app),
+    });
   });
   const offClose = env.onEditorClose?.(() => { stop(); stop = () => {}; });
   return () => {
