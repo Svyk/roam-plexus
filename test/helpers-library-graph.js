@@ -1,21 +1,26 @@
-// A small in-memory Roam for the library tests: pages, blocks, drawing blocks with elements, the datalog queries the
-// library code runs, and the public API call whenOpen that fills a drawing. Not a test file (no .test.js suffix).
+// A small in-memory Roam for the library tests: pages, blocks, drawing blocks and compact plexus-shape blocks,
+// the datalog queries the library code runs, pull/create/update/delete, and whenOpen. Not a test file.
 import { LIBRARIES_PREFIX, LIBRARIES_QUERY, SHAPES_QUERY } from "../src/model/library-store.js";
 
-export function fakeGraph({ original = "orig00001", device = null, openFails = false, outer: outerNode = null } = {}) {
+export function fakeGraph({ original = "orig00001", device = null, openFails = false, createFails = false, outer: outerNode = null } = {}) {
   let n = 0;
   let clock = 1000;
   const nextUid = () => `u${String(++n).padStart(8, "0")}`;
   const blocks = new Map();
   const titles = new Map();
   const drawings = new Map();
-  const log = { sidebarRemoved: [], opens: [], updates: [], deleted: [] };
+  const log = { sidebarRemoved: [], opens: [], updates: [], deleted: [], created: [] };
   const state = { editor: original ? { drawingUid: original, app: null, outer: null } : null, minimized: 0 };
 
-  const make = (uid, string, parent) => {
-    blocks.set(uid, { uid, string, parent, children: [], editTime: ++clock });
-    if (parent && blocks.get(parent)) blocks.get(parent).children.push(uid);
-    return uid;
+  const make = (uid, string, parent, { open = true, order = "last" } = {}) => {
+    const id = uid || nextUid();
+    blocks.set(id, { uid: id, string, parent, open, children: [], editTime: ++clock });
+    if (parent && blocks.get(parent)) {
+      const kids = blocks.get(parent).children;
+      if (typeof order === "number" && order >= 0 && order <= kids.length) kids.splice(order, 0, id);
+      else kids.push(id);
+    }
+    return id;
   };
   const dropBlock = (uid) => {
     const b = blocks.get(uid);
@@ -29,12 +34,18 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
   };
   const seedPage = (title, shapes = []) => {
     const page = nextUid();
-    blocks.set(page, { uid: page, string: "", title, parent: null, children: [], editTime: ++clock });
+    blocks.set(page, { uid: page, string: "", title, parent: null, open: true, children: [], editTime: ++clock });
     titles.set(title, page);
     for (const s of shapes) {
-      const name = make(nextUid(), s.name, page);
-      const d = make(nextUid(), "{{[[excalidraw]]}}", name);
-      drawings.set(d, s.elements);
+      const name = make(nextUid(), s.name, page, { open: s.open ?? true });
+      if (s.categoryLine) make(nextUid(), s.categoryLine, name);
+      if (s.keywordsLine) make(nextUid(), s.keywordsLine, name);
+      if (s.payloadBlock != null) {
+        make(nextUid(), s.payloadBlock, name);
+      } else {
+        const d = make(nextUid(), "{{[[excalidraw]]}}", name);
+        drawings.set(d, s.elements);
+      }
     }
     return page;
   };
@@ -49,9 +60,20 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
     pullBlock: (uid) => {
       const b = blocks.get(uid);
       if (!b) return null;
-      return { uid, string: b.string, editTime: b.editTime, children: b.children.map((c, order) => ({ uid: c, string: blocks.get(c).string, order })) };
+      return {
+        uid,
+        string: b.string,
+        open: b.open !== false,
+        editTime: b.editTime,
+        children: b.children.map((c, order) => ({ uid: c, string: blocks.get(c).string, open: blocks.get(c).open !== false, order })),
+      };
     },
-    createBlock: async ({ parentUid, string = "" }) => make(nextUid(), string, parentUid),
+    createBlock: async ({ parentUid, string = "", uid, open, order = "last" }) => {
+      if (createFails) throw new Error("createBlock failed");
+      const id = make(uid || nextUid(), string, parentUid, { open: open ?? true, order });
+      log.created.push({ parentUid, uid: id, string, open });
+      return id;
+    },
     createDrawing: async ({ parentUid }) => ({ uid: make(nextUid(), "{{[[excalidraw]]}}", parentUid) }),
     deleteBlock: async (uid) => { dropBlock(uid); return true; },
     drawing: (uid) => (blocks.has(uid) ? { elements: drawings.get(uid) ?? [], editTime: blocks.get(uid).editTime } : null),
@@ -65,16 +87,38 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
       const rows = [];
       page.children.forEach((c, order) => {
         const nb = blocks.get(c);
-        for (const d of nb.children) if (blocks.get(d).string.startsWith("{{[[excalidraw]]}}")) rows.push([c, nb.string, order, d, blocks.get(d).editTime]);
+        if (!nb) return;
+        for (const d of nb.children) {
+          const cb = blocks.get(d);
+          if (!cb) continue;
+          const s = String(cb.string ?? "");
+          if (s.startsWith("```plexus-shape")) rows.push([c, nb.string, order, d, cb.editTime, "shape", ""]);
+          else if (s.startsWith("{{[[excalidraw]]}}")) rows.push([c, nb.string, order, d, cb.editTime, "drawing", ""]);
+          else if (s.startsWith("Category::")) rows.push([c, nb.string, order, d, cb.editTime, "category", s]);
+          else if (s.startsWith("Keywords::")) rows.push([c, nb.string, order, d, cb.editTime, "keywords", s]);
+        }
       });
       return rows;
     }
     return [];
   };
   const api = {
+    util: { generateUID: nextUid },
     data: {
       q,
+      pull: (_pattern, lookup) => {
+        const uid = Array.isArray(lookup) && lookup[0] === ":block/uid" ? lookup[1] : null;
+        if (!uid) return null;
+        const b = blocks.get(uid);
+        if (!b) return null;
+        return { ":block/uid": b.uid, ":block/string": b.string, ":edit/time": b.editTime, ":block/open": b.open !== false };
+      },
       page: {
+        create: async ({ page }) => {
+          const uid = page.uid || nextUid();
+          blocks.set(uid, { uid, string: "", title: page.title, parent: null, open: true, children: [], editTime: ++clock });
+          titles.set(page.title, uid);
+        },
         update: async ({ page }) => {
           const old = [...titles].find(([, u]) => u === page.uid);
           if (old) { titles.delete(old[0]); titles.set(page.title, page.uid); blocks.get(page.uid).title = page.title; }
@@ -84,7 +128,23 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
           if (old) { titles.delete(old[0]); dropBlock(page.uid); }
         },
       },
-      block: { update: async ({ block }) => { log.updates.push(block); const b = blocks.get(block.uid); if (b) b.string = block.string; } },
+      block: {
+        create: async ({ location, block }) => {
+          if (createFails) throw new Error("block.create failed");
+          const id = make(block.uid || nextUid(), block.string ?? "", location["parent-uid"], { open: block.open ?? true, order: location.order ?? "last" });
+          log.created.push({ parentUid: location["parent-uid"], uid: id, string: block.string ?? "", open: block.open, order: location.order });
+        },
+        update: async ({ block }) => {
+          log.updates.push(block);
+          const b = blocks.get(block.uid);
+          if (b) {
+            if (block.string !== undefined) b.string = block.string;
+            if (block.open !== undefined) b.open = block.open;
+            b.editTime = ++clock;
+          }
+        },
+        delete: async ({ block }) => { dropBlock(block.uid); },
+      },
     },
     ui: { rightSidebar: { removeWindow: ({ window }) => log.sidebarRemoved.push(window["block-uid"]) } },
   };

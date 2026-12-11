@@ -17,11 +17,15 @@ import { iconSvg } from "../model/icon-set.js";
 import { libraryPages, panelHooks } from "../host/library-pages.js";
 import { installLibraryTrigger } from "../host/library-trigger.js";
 import { asOwn } from "../host/library-watch.js";
+import { builtinThumbKey, createShapeThumbCache, pageThumbKey } from "../host/thumb-cache.js";
 import { instantiateItem, libraryItems } from "../model/library-tools.js";
 import {
   COMPUTER_LABEL, DEVICE, DEVICE_LABEL, DEVICE_NOTE, LIBRARY_EMPTY_GRAPH, SYNCED_NOTE, builtinLibraries, checkLibraryName,
-  libraryTitle, planTransfer, registerBuiltinLibrary, transferMessage,
+  libraryTitle, planTransfer, registerBuiltinLibrary, targetNameForBuiltin, transferMessage,
 } from "../model/library-store.js";
+import { countShapeCategories, searchShapes } from "../model/shape-search.js";
+import { renderShapeSvg } from "../model/shape-svg.js";
+import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
 import { uiIconSvg } from "../model/ui-icons.js";
 import { resourceInfo } from "../model/resource-info.js";
 import {
@@ -55,12 +59,14 @@ let lastMainTab = "drawings";
 
 const encodeChoice = (c) => {
   if (!c || c.kind === "device") return "dev";
+  if (c.kind === "all") return "all";
   if (c.kind === "builtin") return `bi:${c.id}`;
   return `lib:${c.name}`;
 };
 const decodeChoice = (raw) => {
   if (raw && typeof raw === "object") return raw;
   const s = String(raw ?? "");
+  if (s === "all") return { kind: "all" };
   if (s.startsWith("lib:") && s.length > 4) return { kind: "graph", name: s.slice(4) };
   if (s.startsWith("bi:") && s.length > 3) return { kind: "builtin", id: s.slice(3) };
   if (s === "dev" || s === DEVICE) return { kind: "device" };
@@ -84,11 +90,13 @@ function controller(env) {
   const store = createStoreBinding({ storage, key: STORE_KEY });
   const queue = createLoadQueue();
   const thumbCache = createLru(400);
+  const shapeThumbCache = createShapeThumbCache({ idb: env.win?.indexedDB ?? globalThis.indexedDB });
   const urls = new Set();
   const where = { rule: "graph", tag: "" };
   const unregister = [];
   let drag = null;
   let chooser = null;
+  let activeCategory = null;
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {};
@@ -100,6 +108,7 @@ function controller(env) {
     try { storage?.setItem?.(LAST_LIBRARY_KEY, encodeChoice(choice)); } catch { /* ignore */ }
   };
   const resolveLibraryChoice = (libs, builtins) => {
+    if (libraryChoice?.kind === "all") return libraryChoice;
     if (libraryChoice?.kind === "graph" && libs.some((l) => l.name === libraryChoice.name)) return libraryChoice;
     if (libraryChoice?.kind === "builtin" && builtins.some((b) => b.id === libraryChoice.id)) return libraryChoice;
     if (libraryChoice?.kind === "device") return libraryChoice;
@@ -187,19 +196,29 @@ function controller(env) {
   };
 
   const pages = () => libraryPages(env);
-  // The elements of a library tile: a page shape reads its drawing, a device shape carries them.
-  const shapeElements = (item) => (item.source === "page" ? pages().elementsOf(item) : item.elements ?? []);
-  const buildItem = (item) => (item.framework
+  const builtinElements = (item) => {
+    if (Array.isArray(item?.elements) && item.elements.length) return item.elements;
+    const lib = builtinLibraries().find((b) => b.id === item?.builtinId);
+    return lib?.elementsOf?.(item.shapeId) ?? [];
+  };
+  // Synchronous elements lookup: works immediately for built-ins, device shapes, legacy drawings and cached new-format shapes.
+  const shapeElements = (item) => {
+    if (item.source === "page") return pages().elementsOf(item);
+    if (item.source === "builtin") return builtinElements(item);
+    return item.elements ?? [];
+  };
+  // Async elements loader: pulls & decompresses cold plexus-shape/1 blocks on demand.
+  const loadShapeElements = async (item) => {
+    if (item.source === "page") return await pages().loadElements(item);
+    if (item.source === "builtin") return builtinElements(item);
+    return item.elements ?? [];
+  };
+  const buildFromElements = (item, els) => (item.framework
     ? buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } })
-    : instantiateItem({ elements: shapeElements(item) }, { x: 0, y: 0 }, { newId: env.newId }));
+    : instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId }));
+  const buildItem = (item) => buildFromElements(item, shapeElements(item));
 
-  const insertLibrary = (list, at = null) => {
-    const ed = env.need();
-    if (!ed) return;
-    const built = [];
-    for (const item of list) {
-      try { const els = buildItem(item); if (els.length) built.push({ item, els }); } catch (error) { console.warn("[plexus] browse build failed", error); }
-    }
+  const placeBuiltLibrary = (ed, built, at) => {
     if (!built.length) { env.toast("Could not place that shape"); return; }
     const c = at ?? env.center(ed.app);
     if (built.length === 1 && built[0].item.framework) {
@@ -212,6 +231,63 @@ function controller(env) {
     }
     const elements = placeInRow(built.map((b) => b.els), c);
     env.insert(ed, built.length === 1 ? "Insert shape" : "Insert shapes", elements);
+  };
+
+  const needsAsyncElements = (item) => item?.source === "page" && item.format === "shape" && !pages().elementsOf(item).length;
+
+  const insertLibrary = (list, at = null) => {
+    const ed = env.need();
+    if (!ed) return;
+    if (list.some(needsAsyncElements)) {
+      return (async () => {
+        const built = [];
+        for (const item of list) {
+          try {
+            const raw = item.framework ? null : await loadShapeElements(item);
+            const els = buildFromElements(item, raw ?? []);
+            if (els.length) built.push({ item, els });
+          } catch (error) { console.warn("[plexus] browse build failed", error); }
+        }
+        placeBuiltLibrary(ed, built, at);
+      })();
+    }
+    const built = [];
+    for (const item of list) {
+      try { const els = buildItem(item); if (els.length) built.push({ item, els }); } catch (error) { console.warn("[plexus] browse build failed", error); }
+    }
+    placeBuiltLibrary(ed, built, at);
+  };
+
+  const shapeThumbKeyFor = (item) => {
+    if (!item || item.kind !== "library") return null;
+    if (item.source === "page") {
+      const uid = item.dataUid ?? item.drawingUid;
+      return uid ? pageThumbKey(uid, item.editTime) : null;
+    }
+    if (item.source === "builtin") {
+      return builtinThumbKey(item.builtinId, item.shapeId ?? item.id, item.builtinVersion ?? "1");
+    }
+    return null;
+  };
+
+  const peekLibraryThumb = (item) => {
+    const key = shapeThumbKeyFor(item);
+    if (!key) return null;
+    const hit = shapeThumbCache.peek(key);
+    return hit ? { svg: hit } : null;
+  };
+
+  const libraryThumb = async (item) => {
+    const key = shapeThumbKeyFor(item);
+    if (key) {
+      const cached = await shapeThumbCache.get(key);
+      if (cached) return { svg: cached };
+    }
+    const els = item.framework ? buildItem(item) : await loadShapeElements(item);
+    const svg = renderShapeSvg(els);
+    if (!svg) return null;
+    if (key) shapeThumbCache.set(key, svg).catch(() => {});
+    return { svg };
   };
 
   const thenRows = (rows, fn) => (rows && typeof rows.then === "function" ? rows.then(fn) : fn(rows));
@@ -247,7 +323,7 @@ function controller(env) {
       if (!panelOpen()) { stopLibraryWatch(); return; }
       if (!pages().busy()) refresh();
     });
-    offWritten = store.onWritten(() => { if (panelOpen()) refresh(); else stopLibraryWatch(); });
+    offWritten = store.onWritten(() => { if (panelOpen()) { store.invalidate(); refresh(); } else stopLibraryWatch(); });
     libWatch.sync();
   };
   const bySource = (shapes) => {
@@ -320,7 +396,7 @@ function controller(env) {
     for (const [from, items] of parts) {
       const plan = planTransfer({ from, to, count: items.length, move });
       if (plan.error) { error = error ?? plan.error; continue; }
-      const res = await pages().transfer({ from, to, items, move });
+      const res = await pages().transfer({ from, to, items, move, onProgress: ({ message }) => env.toast(message) });
       count += res.count;
       skipped += res.skipped;
       failed += res.failed;
@@ -349,8 +425,9 @@ function controller(env) {
 
   const copyBuiltinItems = (group) => {
     const items = (group ?? [])
-      .filter((i) => i?.kind === "library" && i.source === "builtin" && Array.isArray(i.elements) && i.elements.length)
-      .map((i) => ({ name: i.name, elements: i.elements }));
+      .filter((i) => i?.kind === "library" && i.source === "builtin")
+      .map((i) => ({ name: i.name, category: i.category ?? null, keywords: i.keywords ?? [], elements: builtinElements(i) }))
+      .filter((i) => Array.isArray(i.elements) && i.elements.length);
     if (!items.length) return;
     openLibraryAdd(items);
   };
@@ -431,10 +508,18 @@ function controller(env) {
     } catch { fail(); }
   };
 
-  const infoFor = (item) => resourceInfo(item, {
-    elementsOf: elementsFor,
-    pageOf: (it) => (it.kind === "drawing" && it.meta ? { title: it.meta, uid: null } : null),
-  });
+  const infoFor = (item) => {
+    if (needsAsyncElements(item)) {
+      return pages().loadElements(item).then((els) => resourceInfo(item, {
+        elementsOf: () => els,
+        pageOf: () => null,
+      }));
+    }
+    return resourceInfo(item, {
+      elementsOf: elementsFor,
+      pageOf: (it) => (it.kind === "drawing" && it.meta ? { title: it.meta, uid: null } : null),
+    });
+  };
 
   // ---- by Roam's main window: the panel docks there and inserts go into the outline
   let origin = null;
@@ -809,10 +894,14 @@ function controller(env) {
       onDrop: insertIcons,
     },
     {
-      id: "library", title: "Library", placeholder: "Search shapes and frameworks", insertLabel: "Insert on this canvas",
+      id: "library", title: "Library", placeholder: "Search shapes, keywords or #category", insertLabel: "Insert on this canvas",
+      virtual: true,
+      hasFilter: () => !!activeCategory,
+      search: (list, query) => searchShapes(list, query, { category: activeCategory }),
       empty: () => {
         const libs = pages().list();
         const active = resolveLibraryChoice(libs, builtinLibraries());
+        if (active.kind === "all") return "No shapes found across your libraries.";
         if (active.kind === "graph") return LIBRARY_EMPTY_GRAPH;
         if (active.kind === "builtin") return "No shapes in this library.";
         return "No shapes saved on this computer yet. Select shapes and press Add selection.";
@@ -824,15 +913,20 @@ function controller(env) {
         const active = resolveLibraryChoice(libs, builtins);
         libraryChoice = active;
         chooser?.rebuild(libs, builtins);
-        if (active.kind === "graph") return pageShapeRows(active.name, pages().shapes(active.name));
+        const finalize = (rows) => {
+          chooser?.rebuildCategories(rows);
+          return rows;
+        };
+        if (active.kind === "all") return thenRows(loadEveryShape(), finalize);
+        if (active.kind === "graph") return finalize(pageShapeRows(active.name, pages().shapes(active.name)));
         if (active.kind === "builtin") {
           const hit = builtins.find((b) => b.id === active.id);
-          return hit ? builtinShapeRows(hit) : [];
+          return finalize(hit ? builtinShapeRows(hit) : []);
         }
         const frameworks = frameworkRows(FRAMEWORKS, groupName);
-        return thenRows(deviceRows(), (device) => [...device, ...frameworks]);
+        return thenRows(deviceRows(), (device) => finalize([...device, ...frameworks]));
       },
-      topControls(slot, { reload, on }) {
+      topControls(slot, { reload, repaint, on }) {
         const doc = env.doc;
         const wrap = doc.createElement("div");
         wrap.className = "plexus-rb-lib-top";
@@ -885,7 +979,11 @@ function controller(env) {
         chipRow.className = "plexus-rb-lib-chips";
         chipRow.setAttribute?.("aria-label", "Shape libraries");
 
-        wrap.append(bar, inlineBox, chipRow);
+        const catRow = doc.createElement("div");
+        catRow.className = "plexus-rb-cat-chips";
+        catRow.setAttribute?.("aria-label", "Shape categories");
+
+        wrap.append(bar, inlineBox, chipRow, catRow);
         slot.append(wrap);
 
         let pending = null;
@@ -948,15 +1046,16 @@ function controller(env) {
 
         const writeToGraph = async (target, items, images = 0) => {
           if (env.scripted?.()) {
-            env.toast("Writing to a library page opens the editor; not available in a scripted run");
+            env.toast("Writing to a library page is not available in a scripted run");
             return false;
           }
           env.toast("Writing to the library…");
-          const res = await pages().add(target, items);
+          const res = await pages().add(target, items, { onProgress: ({ message }) => env.toast(message) });
           if (res.added) {
             const imgNote = images ? `; ${plural(images, "image")} left out` : "";
             const skipNote = res.skipped ? `; ${plural(res.skipped, "shape")} left out` : "";
-            env.toast(`Added ${plural(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}`);
+            const warnNote = res.warning ? `. ${res.warning}` : "";
+            env.toast(`Added ${plural(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}${warnNote}`);
             reload();
             return true;
           }
@@ -970,7 +1069,7 @@ function controller(env) {
           if (!captured) return;
           const libs = pages().list();
           const active = resolveLibraryChoice(libs, builtinLibraries());
-          if (!libs.length || active.kind === "builtin") {
+          if (!libs.length || active.kind === "builtin" || active.kind === "all") {
             openInline(captured);
             return;
           }
@@ -1013,18 +1112,68 @@ function controller(env) {
           await writeToGraph(target, payload.items, payload.images ?? 0);
         };
 
-        const startCopyAll = (builtinId) => {
+        const installBuiltin = async (builtinId) => {
+          if (env.scripted?.()) {
+            env.toast("Writing to a library page is not available in a scripted run");
+            return;
+          }
           const lib = builtinLibraries().find((b) => b.id === builtinId);
           if (!lib) return;
-          const items = builtinShapeRows(lib).map((r) => ({ name: r.name, elements: r.elements }));
+          const rawItems = typeof lib.getItems === "function" ? lib.getItems() : (lib.items ?? []);
+          const items = rawItems.map((it) => ({
+            name: it.name,
+            category: it.category ?? null,
+            keywords: Array.isArray(it.keywords) ? it.keywords : [],
+            elements: it.elements,
+          }));
           if (!items.length) { env.toast("That library has no shapes"); return; }
-          openInline({ items, images: 0 });
+          const target = targetNameForBuiltin(lib);
+          env.toast(`Adding ${items.length} shapes to ${target}…`);
+          const res = await pages().installShapes(target, items, { onProgress: ({ message }) => env.toast(message) });
+          setLibraryChoice({ kind: "graph", name: target });
+          activeCategory = null;
+          if (res.added > 0) {
+            env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.error ? `. ${res.error}` : ""}`);
+          } else if (res.skipped > 0 && !res.error) {
+            env.toast(`All shapes are already in ${target}`);
+          } else {
+            env.toast(res.error ?? "Nothing was added", { kind: "error" });
+          }
+          reload();
+        };
+
+        const rebuildCategories = (rows) => {
+          const counts = countShapeCategories(rows);
+          if (activeCategory && !counts.has(activeCategory)) activeCategory = null;
+          catRow.replaceChildren();
+          for (const cat of SHAPE_CATEGORIES) {
+            const count = counts.get(cat.id) ?? 0;
+            if (!count) continue;
+            const chip = doc.createElement("button");
+            chip.type = "button";
+            chip.className = "plexus-rb-chip plexus-rb-cat-chip";
+            chip.setAttribute?.("data-cat-id", cat.id);
+            chip.textContent = `${cat.name} (${count})`;
+            chip.title = cat.hint;
+            setChipPressed(chip, activeCategory === cat.id);
+            catRow.append(chip);
+          }
         };
 
         const rebuild = (libs, builtins = builtinLibraries()) => {
           const active = resolveLibraryChoice(libs, builtins);
           libraryChoice = active;
           chipRow.replaceChildren();
+          if (libs.length + builtins.length > 0) {
+            const allChip = doc.createElement("button");
+            allChip.type = "button";
+            allChip.className = "plexus-rb-chip plexus-rb-lib-all";
+            allChip.textContent = "All";
+            allChip.title = "All shape libraries";
+            allChip.setAttribute?.("data-lib-kind", "all");
+            setChipPressed(allChip, active.kind === "all");
+            chipRow.append(allChip);
+          }
           for (const l of libs) {
             const chip = doc.createElement("button");
             chip.type = "button";
@@ -1047,12 +1196,12 @@ function controller(env) {
             chip.setAttribute?.("data-lib-kind", "builtin");
             chip.setAttribute?.("data-lib-id", b.id);
             setChipPressed(chip, active.kind === "builtin" && active.id === b.id);
-            const copyAll = doc.createElement("button");
-            copyAll.type = "button";
-            copyAll.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
-            copyAll.textContent = "Copy all to my library…";
-            copyAll.setAttribute?.("data-copy-all", b.id);
-            group.append(chip, copyAll);
+            const installBtn = doc.createElement("button");
+            installBtn.type = "button";
+            installBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
+            installBtn.textContent = "Add to my graph";
+            installBtn.setAttribute?.("data-install-builtin", b.id);
+            group.append(chip, installBtn);
             chipRow.append(group);
           }
           const devChip = doc.createElement("button");
@@ -1067,7 +1216,7 @@ function controller(env) {
           showSync();
         };
 
-        chooser = { rebuild, openInline, closeInline };
+        chooser = { rebuild, rebuildCategories, openInline, closeInline };
         rebuild(pages().list(), builtinLibraries());
 
         on(addSelBtn, "click", (e) => {
@@ -1097,21 +1246,39 @@ function controller(env) {
         on(chipRow, "click", (e) => {
           let node = e.target;
           while (node && node !== chipRow) {
-            const copyAllId = node.getAttribute?.("data-copy-all");
-            if (copyAllId) {
+            const installId = node.getAttribute?.("data-install-builtin");
+            if (installId) {
               e.stopPropagation?.();
-              startCopyAll(copyAllId);
+              installBuiltin(installId).catch((error) => console.warn("[plexus] starter install failed", error));
               return;
             }
             const kind = node.getAttribute?.("data-lib-kind");
             if (kind) {
               e.stopPropagation?.();
-              if (kind === "graph") setLibraryChoice({ kind: "graph", name: node.getAttribute("data-lib-name") });
+              if (kind === "all") setLibraryChoice({ kind: "all" });
+              else if (kind === "graph") setLibraryChoice({ kind: "graph", name: node.getAttribute("data-lib-name") });
               else if (kind === "builtin") setLibraryChoice({ kind: "builtin", id: node.getAttribute("data-lib-id") });
               else setLibraryChoice({ kind: "device" });
+              activeCategory = null;
               closeInline();
               showSync();
               reload();
+              return;
+            }
+            node = node.parentNode;
+          }
+        });
+        on(catRow, "click", (e) => {
+          let node = e.target;
+          while (node && node !== catRow) {
+            const catId = node.getAttribute?.("data-cat-id");
+            if (catId) {
+              e.stopPropagation?.();
+              activeCategory = activeCategory === catId ? null : catId;
+              for (const child of catRow.children) {
+                setChipPressed(child, child.getAttribute?.("data-cat-id") === activeCategory);
+              }
+              repaint();
               return;
             }
             node = node.parentNode;
@@ -1122,7 +1289,8 @@ function controller(env) {
           if (chooser?.rebuild === rebuild) chooser = null;
         };
       },
-      thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : shapeElements(item)) }),
+      peekThumb: peekLibraryThumb,
+      thumb: libraryThumb,
       onActivate: (list) => insertLibrary(list),
       onInsert: insertLibrary,
       onDrop: insertLibrary,
@@ -1161,8 +1329,9 @@ function controller(env) {
         { kind: "image", load: () => kindTab.image.load({}) },
         pages.part(state),
       ],
-      compose: (parts, opts) => pages.compose(mergeResults(parts, { ...opts, searchers: { icon: searchIconItems } }), opts),
+      compose: (parts, opts) => pages.compose(mergeResults(parts, { ...opts, searchers: { icon: searchIconItems, library: (list, q) => searchShapes(list, q) } }), opts),
       controls: (slot, ctx) => pages.controls(slot, ctx),
+      peekThumb: (item) => kindTab[item.kind]?.peekThumb?.(item) ?? null,
       thumb: (item) => kindTab[item.kind]?.thumb?.(item) ?? null,
       onActivate: (items, opts) => Promise.all(perKind(items, (t, g) => t?.onActivate?.(g, opts))),
       onSelect: (items) => { perKind(items, (t, g) => t?.onSelect?.(g)); },
@@ -1385,6 +1554,7 @@ function controller(env) {
     for (const off of unregister.splice(0)) off();
     queue.stop();
     thumbCache.clear();
+    shapeThumbCache.dispose();
     const U = env.win?.URL ?? globalThis.URL;
     for (const url of urls) { try { U?.revokeObjectURL?.(url); } catch { /* already gone */ } }
     urls.clear();

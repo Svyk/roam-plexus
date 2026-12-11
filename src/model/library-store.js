@@ -1,8 +1,12 @@
+import { parseCategoryLine, parseKeywordsLine } from "./shape-payload.js";
+
 // Named shape libraries kept on Roam pages. Pure: names, titles, queries, rows and the plan of a move or copy.
-// Layout (the same as Plexus/Templates): the page `Plexus/Libraries/<Name>` holds one block per shape, the shape's
-// name as plain text, and under it one drawing block with the shape's elements.
+// Layout: the page `Plexus/Libraries/<Name>` holds one collapsed plain-text block per shape, with optional
+// `Category:: [[Shapes/<Category>]]` and `Keywords:: a, b` children plus a ```` ```plexus-shape ```` data child.
+// Legacy libraries with a `{{[[excalidraw]]}}` drawing child continue to be read untouched.
 export const LIBRARIES_PREFIX = "Plexus/Libraries/";
-export const LIBRARY_CAP = 500;
+export const LIBRARY_SOFT_LIMIT = 10000;
+export const LIBRARY_CAP = LIBRARY_SOFT_LIMIT;
 export const LIBRARY_NAME_MAX = 40;
 export const SHAPE_NAME_MAX = 60;
 export const DEVICE = "device";
@@ -69,29 +73,111 @@ export function mapLibraryRows(rows) {
   return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 }
 
-// The shapes of one library page: a name block with a drawing block under it. Arguments travel as data.
-export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?du ?dt :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?d] [?d :block/uid ?du] [?d :block/string ?ds] [(clojure.string/starts-with? ?ds "{{[[excalidraw]]}}")] [?d :edit/time ?dt]]`;
+// Light index query for one library page. Selective clause (`:node/title`) first; never returns payload strings.
+// Matches both the new ```plexus-shape format and the legacy {{[[excalidraw]]}} format, plus Category:: and Keywords::.
+export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`plexus-shape")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
 
+// Maps query rows (both new 7-column rows and legacy 5-column drawing rows) into a light shape index:
+// [{ uid, blockUid, name, order, category, keywords, dataUid, drawingUid, editTime, format }].
 export function mapShapeRows(rows) {
   const byBlock = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
-    const blockUid = String(row?.[0] ?? "");
-    const drawingUid = String(row?.[3] ?? "");
-    if (!blockUid || !drawingUid) continue;
-    const prev = byBlock.get(blockUid);
+    if (!Array.isArray(row)) continue;
+    const uid = String(row[0] ?? "");
+    const childUid = String(row[3] ?? "");
+    if (!uid || !childUid) continue;
     const order = finite(Number(row[2])) ? Number(row[2]) : 0;
-    if (prev && prev.drawingUid <= drawingUid) continue;
-    byBlock.set(blockUid, { blockUid, drawingUid, name: cleanShapeName(row[1]), order, editTime: finite(Number(row[4])) ? Number(row[4]) : 0 });
+    const editTime = finite(Number(row[4])) ? Number(row[4]) : 0;
+    const kind = row.length >= 6 && row[5] != null ? String(row[5]) : "drawing";
+    const meta = row.length >= 7 && row[6] != null ? String(row[6]) : "";
+
+    let entry = byBlock.get(uid);
+    if (!entry) {
+      entry = {
+        uid,
+        blockUid: uid,
+        name: cleanShapeName(row[1]),
+        order,
+        category: null,
+        keywords: [],
+        dataUid: null,
+        drawingUid: null,
+        editTime: 0,
+        format: null,
+      };
+      byBlock.set(uid, entry);
+    }
+
+    if (kind === "shape") {
+      if (entry.format !== "shape" || (entry.dataUid && childUid < entry.dataUid)) {
+        entry.dataUid = childUid;
+        entry.editTime = editTime;
+        entry.format = "shape";
+        entry.drawingUid = null;
+      }
+    } else if (kind === "drawing") {
+      if (entry.format !== "shape") {
+        if (!entry.dataUid || childUid < entry.dataUid) {
+          entry.dataUid = childUid;
+          entry.drawingUid = childUid;
+          entry.editTime = editTime;
+          entry.format = "drawing";
+        }
+      }
+    } else if (kind === "category") {
+      const cat = parseCategoryLine(meta);
+      if (cat && !entry.category) entry.category = cat;
+    } else if (kind === "keywords") {
+      const kws = parseKeywordsLine(meta);
+      if (kws.length) {
+        const seen = new Set(entry.keywords.map((k) => k.toLowerCase()));
+        for (const kw of kws) {
+          if (!seen.has(kw.toLowerCase())) {
+            seen.add(kw.toLowerCase());
+            entry.keywords.push(kw);
+          }
+        }
+      }
+    }
   }
-  return [...byBlock.values()].sort((a, b) => a.order - b.order || (a.blockUid < b.blockUid ? -1 : 1));
+
+  return [...byBlock.values()]
+    .filter((e) => e.dataUid && e.format)
+    .sort((a, b) => a.order - b.order || (a.uid < b.uid ? -1 : 1));
 }
 
-// How many shapes may still be added.
-export const roomLeft = (count) => Math.max(0, LIBRARY_CAP - (finite(count) ? count : 0));
+// How many shapes remain below the soft limit of 10,000.
+export const roomLeft = (count) => Math.max(0, LIBRARY_SOFT_LIMIT - (finite(count) ? count : 0));
 
 // Names for new shapes: the item's own name, else "Shape N" counting on from what the library holds.
 export function shapeNames(items, existing = 0) {
   return (items ?? []).map((item, i) => cleanShapeName(item?.name, `Shape ${existing + i + 1}`));
+}
+
+// Target graph library name for installing a built-in library ("Visual notes (starter)" -> "Visual notes").
+export function targetNameForBuiltin(lib) {
+  const raw = String(lib?.name ?? "");
+  const stripped = cleanLibraryName(raw.replace(/\s*\(starter\)\s*$/i, ""));
+  return stripped || cleanLibraryName(raw) || "Visual notes";
+}
+
+// Filters `incoming` shapes to only those whose cleaned name does not already exist in `existingNames`.
+export function missingShapesToInstall(existingNames, incoming) {
+  const have = new Set();
+  for (const name of Array.isArray(existingNames) ? existingNames : []) {
+    const clean = cleanShapeName(name);
+    if (clean) have.add(clean.toLowerCase());
+  }
+  const out = [];
+  for (const shape of Array.isArray(incoming) ? incoming : []) {
+    const clean = cleanShapeName(shape?.name);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (have.has(key)) continue;
+    have.add(key);
+    out.push(shape);
+  }
+  return out;
 }
 
 // What a move or copy does. `from` and `to` are DEVICE or a library name; ids are the item keys. Returns
@@ -166,18 +252,73 @@ export function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }
 
-// ---- built-in read-only shape libraries (registered at startup, e.g. starter library)
+// ---- built-in read-only shape libraries (registered lazily at startup, e.g. starter library)
 const builtins = new Map();
 
-// Registers a read-only built-in library ({ id, name, items }). Re-registering the same id replaces it.
+// Registers a read-only built-in library ({ id, name, index, items, version }).
+// Neither `index()` nor `items()` is called at registration time: `index()` runs when the panel first needs it,
+// and `items()` runs only when an element is actually needed. Re-registering the same id replaces it.
 // Returns an unregister function.
-export function registerBuiltinLibrary({ id, name, items } = {}) {
+export function registerBuiltinLibrary({ id, name, index = null, items = null, version = "1" } = {}) {
   const key = String(id ?? "").trim();
   const label = String(name ?? "").trim();
   if (!key || !label) throw new Error("A built-in library needs an id and a name");
-  const raw = typeof items === "function" ? items() : items;
-  const list = (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length);
-  const entry = Object.freeze({ id: key, name: label, items: Object.freeze(list) });
+  const ver = String(version || "1");
+
+  let cachedItems = null;
+  let byId = null;
+  let cachedIndex = null;
+
+  const getItems = () => {
+    if (!cachedItems) {
+      const raw = typeof items === "function" ? items() : items;
+      cachedItems = Object.freeze(
+        (Array.isArray(raw) ? raw : [])
+          .filter((it) => it && Array.isArray(it.elements) && it.elements.length)
+          .map((it) => ({
+            ...it,
+            category: it.category ?? null,
+            keywords: Array.isArray(it.keywords) ? it.keywords : [],
+          })),
+      );
+      byId = new Map();
+      cachedItems.forEach((it, i) => {
+        const sid = it.id != null ? String(it.id) : String(i);
+        byId.set(sid, it);
+      });
+    }
+    return cachedItems;
+  };
+
+  const getIndex = () => {
+    if (!cachedIndex) {
+      const source = index != null ? (typeof index === "function" ? index() : index) : getItems();
+      cachedIndex = Object.freeze(
+        (Array.isArray(source) ? source : []).map((it, i) => Object.freeze({
+          id: it?.id != null ? String(it.id) : String(i),
+          name: String(it?.name ?? "").trim() || `Shape ${i + 1}`,
+          category: it?.category ?? null,
+          keywords: Object.freeze(Array.isArray(it?.keywords) ? it.keywords : []),
+        })),
+      );
+    }
+    return cachedIndex;
+  };
+
+  const elementsOf = (shapeId) => {
+    getItems();
+    return byId.get(String(shapeId))?.elements ?? [];
+  };
+
+  const entry = Object.freeze({
+    id: key,
+    name: label,
+    version: ver,
+    getIndex,
+    getItems,
+    elementsOf,
+    get items() { return getItems(); },
+  });
   builtins.set(key, entry);
   return () => {
     if (builtins.get(key) === entry) builtins.delete(key);

@@ -554,17 +554,22 @@ test("built-in library registry: register, list, insert, Copy to…, and Copy al
       await settle();
       assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Copied one").map((r) => r[1]), ["Process step"]);
 
-      // Chip "Copy all to my library…" copies all items of the built-in library using the same inline flow.
-      const copyAllBtn = activePane(s.doc).findAll("plexus-rb-lib-copyall")[0];
-      assert.equal(copyAllBtn.textContent, "Copy all to my library…");
-      fire(copyAllBtn, "click", {});
-      assert.equal(inlineBox(s.doc).hidden, false);
-      assert.equal(targetSelect(s.doc).value, "Copied one");
-      nameInput(s.doc).value = "All starter";
-      fire(createBtn(s.doc), "click", {});
-      await until(() => /^Added 2 shapes to All starter/.test(s.toasts.at(-1) ?? ""));
+      // Chip "Add to my graph" copies the built-in library directly to Plexus/Libraries/<name> and never duplicates on repeat.
+      const installBtn = activePane(s.doc).findAll("plexus-rb-lib-copyall")[0];
+      assert.equal(installBtn.textContent, "Add to my graph");
+      fire(installBtn, "click", {});
+      await until(() => /^Added 2 shapes to Starter/.test(s.toasts.at(-1) ?? ""));
       await settle();
-      assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/All starter").map((r) => r[1]), ["Process step", "Decision"]);
+      assert.ok(s.g.titles.has("Plexus/Libraries/Starter"));
+      assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Starter").map((r) => r[1]), ["Process step", "Decision"]);
+      assert.equal(activeChip(s.doc).textContent, "Starter");
+      assert.equal(activeChip(s.doc).getAttribute("data-lib-kind"), "graph");
+
+      // Running "Add to my graph" a second time skips existing names and creates no duplicates.
+      fire(activePane(s.doc).findAll("plexus-rb-lib-copyall")[0], "click", {});
+      await until(() => /All shapes are already in Starter/.test(s.toasts.at(-1) ?? ""));
+      await settle();
+      assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Starter").map((r) => r[1]), ["Process step", "Decision"]);
     } finally {
       offBrowser();
       closeSidePanel();

@@ -1,29 +1,32 @@
 import { cloneElements } from "../model/library-tools.js";
 import {
-  DEVICE, LIBRARIES_QUERY, LIBRARY_CAP, SHAPES_QUERY, checkLibraryName, cleanShapeName, libraryTitle, mapLibraryRows, mapShapeRows, roomLeft,
-  shapeNames,
+  DEVICE, LIBRARIES_QUERY, LIBRARY_SOFT_LIMIT, SHAPES_QUERY, checkLibraryName, cleanShapeName, libraryTitle, mapLibraryRows, mapShapeRows,
+  missingShapesToInstall, shapeNames,
 } from "../model/library-store.js";
+import { createLru } from "../model/resource-tools.js";
 import { liveElements } from "../model/scene.js";
+import {
+  decodePlainShapePayload, decodeShapePayload, encodeShapePayload, formatShapeCodeBlock, planShapeBlocks,
+} from "../model/shape-payload.js";
 import { asOwn } from "./library-watch.js";
 import { lockName, withLock } from "./locks.js";
 
 // Named shape libraries on Roam pages (Plexus/Libraries/<Name>), and the editor's own library ("This device") behind
-// the same calls. Reads are synchronous pulls; every write runs under one lock, through the host, and is verified.
-const CLOSE_WAIT_MS = 3000;
-const VERIFY_POLL_MS = 20;
-const CLOSE_POLL_MS = 20;
+// the same calls. Writes go straight through roamAlphaAPI.data.block.create / data.page.create with explicit uids
+// (never opening Excalidraw or the sidebar). Reads support both the compact ```plexus-shape format and legacy
+// {{[[excalidraw]]}} drawings. Library indices are cached in memory and invalidated via debounced pull watches.
+export const WRITE_CHUNK = 25;
 const WATCH_DEBOUNCE_MS = 150;
-const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/string {:block/children [:block/uid]}]}]";
-const VERIFY_TIMEOUT_MS = 8000;
-const OPEN_TIMEOUT_MS = 15000;
+const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
+const DATA_PULL_PATTERN = "[:block/string :edit/time]";
 
 const instances = new WeakMap();
-// env -> { snapshot(), restore(snap) }: the Browse pack registers how to save and bring back its open side panel.
+// env -> { openLibraryAdd(items), snapshot?(), restore?(snap) }: the Browse pack registers hooks for library adds.
 export const panelHooks = new WeakMap();
 const liveCount = (els) => (Array.isArray(els) ? els.reduce((n, e) => n + (e && !e.isDeleted ? 1 : 0), 0) : 0);
 const holderOf = (app) => [app, app?.library, app?.api].find((h) => typeof h?.updateLibrary === "function") ?? null;
 
-// libraryPages(env) -> the one store for this env. `seams` (sleep, now, withLockFn) are for tests.
+// libraryPages(env) -> the one store for this env. `seams` (sleep, now, withLockFn, fresh) are for tests.
 export function libraryPages(env, seams = {}) {
   const known = instances.get(env);
   if (known && !seams.fresh) return known;
@@ -33,22 +36,209 @@ export function libraryPages(env, seams = {}) {
   let busy = false;
   const written = new Set();
 
+  // Per-library index cache: name -> { list, dirty, loading: Promise | null }.
+  // Keeps the last good index while an async reload runs.
+  const indexCache = new Map();
+  // Decoded element cache keyed by `${dataUid}@${editTime}` (and fallback `${dataUid}@0`).
+  const elementCache = createLru(500);
+
   const host = () => env.host;
   const api = () => env.api;
   const graph = () => { try { return host().graphName(); } catch { return "graph"; } };
 
+  const makeUid = () => {
+    try {
+      const u = api()?.util?.generateUID?.();
+      if (u) return String(u);
+    } catch { /* fallback */ }
+    if (typeof env.newId === "function") return String(env.newId());
+    return `plx${Math.random().toString(36).slice(2, 11)}`;
+  };
+
+  async function queryAsync(query, ...args) {
+    const data = api()?.data;
+    if (typeof data?.async?.q === "function") return await data.async.q(query, ...args);
+    if (typeof data?.backend?.q === "function") return await data.backend.q(query, ...args);
+    if (typeof data?.q === "function") return data.q(query, ...args);
+    return [];
+  }
+
+  function querySync(query, ...args) {
+    if (typeof api()?.data?.q !== "function") return [];
+    return api().data.q(query, ...args);
+  }
+
+  function pullDataBlock(uid) {
+    if (!uid) return null;
+    try {
+      if (typeof api()?.data?.pull === "function") {
+        const raw = api().data.pull(DATA_PULL_PATTERN, [":block/uid", uid]);
+        if (raw && raw[":block/string"] !== undefined) {
+          return { string: String(raw[":block/string"] ?? ""), editTime: Number(raw[":edit/time"]) || 0 };
+        }
+      }
+    } catch { /* fall through */ }
+    try {
+      const b = host()?.pullBlock?.(uid);
+      if (b) return { string: String(b.string ?? ""), editTime: Number(b.editTime) || 0 };
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open }) {
+    const id = uid || makeUid();
+    const block = { uid: id, string, ...(open === undefined ? {} : { open }) };
+    if (typeof api()?.data?.block?.create === "function") {
+      await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
+      return id;
+    }
+    return await host().createBlock({ parentUid, order, string, uid: id, open });
+  }
+
+  async function deleteBlockDirect(uid) {
+    if (typeof api()?.data?.block?.delete === "function") {
+      await api().data.block.delete({ block: { uid } });
+      return true;
+    }
+    return await host().deleteBlock(uid);
+  }
+
+  async function ensurePageDirect(title) {
+    const existing = host().pageUidByTitle(title);
+    if (existing) return existing;
+    if (typeof api()?.data?.page?.create === "function") {
+      const uid = makeUid();
+      try {
+        await api().data.page.create({ page: { title, uid } });
+      } catch (error) {
+        const found = host().pageUidByTitle(title);
+        if (found) return found;
+        throw error;
+      }
+      return host().pageUidByTitle(title) || uid;
+    }
+    return await host().ensurePage(title);
+  }
+
+  // ---- index caching
+  function invalidate(name = null) {
+    if (name == null) {
+      for (const rec of indexCache.values()) rec.dirty = true;
+      return;
+    }
+    const rec = indexCache.get(name);
+    if (rec) rec.dirty = true;
+  }
+
+  function cacheElements(dataUid, editTime, elements) {
+    if (!dataUid) return;
+    elementCache.set(`${dataUid}@${Number(editTime) || 0}`, elements);
+    elementCache.set(`${dataUid}@latest`, elements);
+  }
+
   // ---- reading
   function list() {
     if (typeof api()?.data?.q !== "function") return [];
-    try { return mapLibraryRows(api().data.q(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
+    try { return mapLibraryRows(querySync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
   }
 
+  async function listAsync() {
+    try { return mapLibraryRows(await queryAsync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
+  }
+
+  // Synchronous light index read (uses cache when clean, or last good while an async reload is running).
   function shapes(name) {
-    try { return mapShapeRows(api().data.q(SHAPES_QUERY, libraryTitle(name))); } catch (error) { console.warn("[plexus] library read failed", error); return []; }
+    const rec = indexCache.get(name);
+    if (rec && (!rec.dirty || rec.loading)) return rec.list;
+    try {
+      const next = mapShapeRows(querySync(SHAPES_QUERY, libraryTitle(name)));
+      indexCache.set(name, { list: next, dirty: false, loading: rec?.loading ?? null });
+      return next;
+    } catch (error) {
+      console.warn("[plexus] library read failed", error);
+      return rec?.list ?? [];
+    }
   }
 
+  // Async light index read preferring roamAlphaAPI.data.async.q / data.backend.q.
+  // Keeps the last good index available via shapes(name) while the reload runs.
+  async function loadShapes(name, { force = false } = {}) {
+    const rec = indexCache.get(name);
+    if (rec && !rec.dirty && !force) return rec.list;
+    if (rec?.loading) return rec.loading;
+    const holder = rec ?? { list: [], dirty: true, loading: null };
+    indexCache.set(name, holder);
+    const job = (async () => {
+      try {
+        const next = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+        holder.list = next;
+        holder.dirty = false;
+        return next;
+      } catch (error) {
+        console.warn("[plexus] library async read failed", error);
+        return holder.list;
+      } finally {
+        holder.loading = null;
+      }
+    })();
+    holder.loading = job;
+    return job;
+  }
+
+  function shapeDataUid(shape) {
+    return shape?.dataUid ?? shape?.drawingUid ?? null;
+  }
+
+  // Synchronous element read: works immediately for legacy drawing format, cached shapes, and plain JSON payloads.
   function elementsOf(shape) {
-    try { return liveElements(host().drawing(shape?.drawingUid)?.elements); } catch { return []; }
+    if (!shape) return [];
+    const uid = shapeDataUid(shape);
+    if (!uid) return [];
+    const fmt = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
+    if (fmt === "drawing") {
+      try { return liveElements(host().drawing(uid)?.elements); } catch { return []; }
+    }
+    const key = `${uid}@${Number(shape.editTime) || 0}`;
+    const hit = elementCache.get(key) ?? elementCache.get(`${uid}@latest`);
+    if (hit) return hit;
+    const pulled = pullDataBlock(uid);
+    if (!pulled?.string) return [];
+    try {
+      const plain = decodePlainShapePayload(pulled.string);
+      if (plain) {
+        const live = liveElements(plain.elements);
+        cacheElements(uid, pulled.editTime || shape.editTime, live);
+        return live;
+      }
+    } catch (error) {
+      console.warn("[plexus] plain shape decode failed", error);
+    }
+    return [];
+  }
+
+  // Async element loader: pulls the data block string by uid only when needed and decompresses plexus-shape/1.
+  async function loadElements(shape) {
+    if (!shape) return [];
+    const uid = shapeDataUid(shape);
+    if (!uid) return [];
+    const fmt = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
+    if (fmt === "drawing") {
+      try { return liveElements(host().drawing(uid)?.elements); } catch { return []; }
+    }
+    const key = `${uid}@${Number(shape.editTime) || 0}`;
+    const hit = elementCache.get(key);
+    if (hit) return hit;
+    const pulled = pullDataBlock(uid);
+    if (!pulled?.string) return [];
+    try {
+      const decoded = await decodeShapePayload(pulled.string);
+      const live = liveElements(decoded.elements);
+      cacheElements(uid, pulled.editTime || shape.editTime, live);
+      return live;
+    } catch (error) {
+      console.warn("[plexus] shape decode failed", error);
+      return [];
+    }
   }
 
   const pageUid = (name) => { try { return host().pageUidByTitle(libraryTitle(name)); } catch { return null; } };
@@ -91,33 +281,48 @@ export function libraryPages(env, seams = {}) {
     return () => { written.delete(cb); };
   }
 
-  // Calls `onChange` (debounced) when a library page changes in the graph, for example a shape saved on another
-  // computer that has just synced. One pull watch per library page, no polling. sync() follows the list of libraries.
+  // Calls `onChange` (debounced) when a library page changes in the graph, invalidating that page's cached index
+  // while keeping the last good index until reload completes. One pull watch per library page, no polling.
   function watch(onChange) {
     const marks = new Map();
+    const dirtyNames = new Set();
     let timer = null;
     let stopped = false;
-    const fire = () => {
+    const fire = (libName) => {
       if (stopped) return;
+      if (libName) {
+        invalidate(libName);
+        dirtyNames.add(libName);
+      } else {
+        invalidate();
+      }
       clearTimeout(timer);
-      timer = setTimeout(() => { timer = null; if (!stopped) onChange(); }, WATCH_DEBOUNCE_MS);
+      timer = setTimeout(() => {
+        timer = null;
+        if (stopped) return;
+        const namesToReload = [...dirtyNames];
+        dirtyNames.clear();
+        for (const n of namesToReload) loadShapes(n, { force: true }).catch(() => {});
+        onChange();
+      }, WATCH_DEBOUNCE_MS);
     };
     const drop = (mark) => { try { api().data.removePullWatch(WATCH_PATTERN, mark.ident, mark.handler); } catch (error) { console.warn("[plexus] library unwatch failed", error); } };
     function sync() {
       if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
-      const now = new Map(list().map((l) => [l.uid, l.name]));
-      for (const [uid, mark] of [...marks]) if (!now.has(uid)) { drop(mark); marks.delete(uid); }
-      for (const uid of now.keys()) {
+      const current = new Map(list().map((l) => [l.uid, l.name]));
+      for (const [uid, mark] of [...marks]) if (!current.has(uid)) { drop(mark); marks.delete(uid); indexCache.delete(mark.name); }
+      for (const [uid, name] of current.entries()) {
         if (marks.has(uid) || !uid) continue;
         const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
-        const handler = (before, after) => { if (JSON.stringify(before) !== JSON.stringify(after)) fire(); };
-        try { api().data.addPullWatch(WATCH_PATTERN, ident, handler); marks.set(uid, { ident, handler }); } catch (error) { console.warn("[plexus] library watch failed", error); }
+        const handler = (before, after) => { if (JSON.stringify(before) !== JSON.stringify(after)) fire(name); };
+        try { api().data.addPullWatch(WATCH_PATTERN, ident, handler); marks.set(uid, { ident, handler, name }); } catch (error) { console.warn("[plexus] library watch failed", error); }
       }
     }
     function stop() {
       if (stopped) return;
       stopped = true;
       clearTimeout(timer);
+      dirtyNames.clear();
       for (const mark of marks.values()) drop(mark);
       marks.clear();
     }
@@ -128,7 +333,8 @@ export function libraryPages(env, seams = {}) {
     const check = checkLibraryName(rawName, list().map((l) => l.name));
     if (check.error) return { error: check.error };
     return withWriteLock(async () => {
-      await host().ensurePage(libraryTitle(check.name));
+      await ensurePageDirect(libraryTitle(check.name));
+      invalidate(check.name);
       return pageUid(check.name) ? { name: check.name } : { error: "Could not create the library" };
     });
   }
@@ -141,6 +347,8 @@ export function libraryPages(env, seams = {}) {
       if (!uid) return { error: "That library is gone" };
       if (oldName === check.name) return { name: check.name };
       await api().data.page.update({ page: { uid, title: libraryTitle(check.name) } });
+      indexCache.delete(oldName);
+      invalidate(check.name);
       return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
     });
   }
@@ -151,6 +359,7 @@ export function libraryPages(env, seams = {}) {
       const uid = pageUid(name);
       if (!uid) return { name };
       await api().data.page.delete({ page: { uid } });
+      indexCache.delete(name);
       return pageUid(name) ? { error: "Could not delete the library" } : { name };
     });
   }
@@ -160,6 +369,7 @@ export function libraryPages(env, seams = {}) {
     if (!name) return { error: "Type a name for the shape" };
     return withWriteLock(async () => {
       await api().data.block.update({ block: { uid: blockUid, string: name } });
+      invalidate();
       return host().pullBlock(blockUid)?.string === name ? { name } : { error: "Could not rename the shape" };
     });
   }
@@ -168,103 +378,205 @@ export function libraryPages(env, seams = {}) {
     return withWriteLock(async () => {
       let removed = 0;
       for (const uid of blockUids ?? []) {
-        try { await host().deleteBlock(uid); removed += 1; } catch (error) { console.warn("[plexus] library shape delete failed", error); }
+        try { await deleteBlockDirect(uid); removed += 1; } catch (error) { console.warn("[plexus] library shape delete failed", error); }
       }
+      invalidate();
       return { removed };
     });
   }
 
-  // ---- filling drawings (Roam's editor is the only writer of a drawing)
-  async function closeEditor() {
-    if (!env.editor()) return true;
-    let wake = () => {};
-    const closed = new Promise((resolve) => { wake = resolve; });
-    const off = env.onEditorClose?.(() => wake());
+  // Writes one complete shape (block + Category::/Keywords::/code block) directly via data.block.create.
+  async function writeOneShape(pUid, shape, fallbackName) {
+    const cloned = cloneElements(shape.elements, { newId: env.newId, now: now() });
+    const payload = await encodeShapePayload(cloned);
+    const plan = planShapeBlocks({
+      name: shape.name,
+      fallbackName,
+      category: shape.category ?? null,
+      keywords: shape.keywords ?? [],
+      payload,
+      newUid: makeUid,
+    });
+    let parentCreated = false;
     try {
-      try { env.editor()?.outer?.querySelector?.(".bp3-icon-minimize")?.click?.(); } catch (error) { console.warn("[plexus] minimize failed", error); }
-      const end = now() + CLOSE_WAIT_MS;
-      while (env.editor()) {
-        if (now() >= end) return false;
-        await Promise.race([closed, sleep(CLOSE_POLL_MS)]);
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false });
+      parentCreated = true;
+      for (let c = 0; c < plan.children.length; c += 1) {
+        const child = plan.children[c];
+        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string });
       }
-      return true;
-    } finally { try { off?.(); } catch { /* already gone */ } }
-  }
-
-  const removeSidebarWindow = (uid) => {
-    try { api().ui?.rightSidebar?.removeWindow?.({ window: { type: "block", "block-uid": uid } }); } catch (error) { console.warn("[plexus] sidebar remove failed", error); }
-  };
-
-  // entries: [{ uid, elements }]. Returns the uids whose drawing holds its elements afterwards.
-  async function fill(entries) {
-    const plexus = env.plexus?.();
-    if (typeof plexus?.whenOpen !== "function") return { error: "Libraries need the Plexus editor", ok: [] };
-    const original = env.editor()?.drawingUid ?? null;
-    const panel = original ? panelHooks.get(env)?.snapshot?.() ?? null : null;
-    if (original && !(await closeEditor())) return { error: "Could not close the drawing", ok: [] };
-    const ok = [];
-    let error = null;
-    try {
-      for (const entry of entries) {
-        let opened = false;
-        try {
-          const scene = await plexus.whenOpen(entry.uid, { sidebar: true, timeoutMs: OPEN_TIMEOUT_MS });
-          opened = true;
-          scene.add(entry.elements, { select: false });
-          const want = liveCount(entry.elements);
-          const end = now() + VERIFY_TIMEOUT_MS;
-          for (;;) {
-            if (liveCount(host().drawing(entry.uid)?.elements) >= want) { ok.push(entry.uid); break; }
-            if (now() >= end) break;
-            await sleep(VERIFY_POLL_MS);
-          }
-        } catch (e) {
-          console.warn("[plexus] library fill failed", e);
-        }
-        if (opened || env.editor()?.drawingUid === entry.uid) {
-          try { await closeEditor(); } catch (e) { console.warn("[plexus] library close failed", e); }
-        }
-        removeSidebarWindow(entry.uid);
+      const pulled = pullDataBlock(plan.dataUid);
+      cacheElements(plan.dataUid, pulled?.editTime ?? 0, cloned);
+      return { ok: true, blockUid: plan.block.uid, dataUid: plan.dataUid };
+    } catch (error) {
+      console.warn("[plexus] library shape write failed", error);
+      if (parentCreated) {
+        try { await deleteBlockDirect(plan.block.uid); } catch (e) { console.warn("[plexus] library cleanup failed", e); }
       }
-    } finally {
-      if (original) {
-        try { await plexus.whenOpen(original, { timeoutMs: OPEN_TIMEOUT_MS }); } catch (e) { console.warn("[plexus] library reopen failed", e); error = "Reopen the drawing from the outline"; }
-        if (panel && !error) { try { panelHooks.get(env)?.restore(panel); } catch (e) { console.warn("[plexus] panel restore failed", e); } }
-      }
+      return { ok: false, blockUid: null, dataUid: null };
     }
-    return { ok, error };
   }
 
-  // shapes: [{ name, elements }] (images already removed). Returns { added, failed, error, ok: [boolean per shape] }.
-  async function addShapes(name, wanted) {
+  // shapes: [{ name, elements, category?, keywords? }] (images already removed).
+  // Writes in chunks of 25 shapes, yielding between chunks and reporting progress. Soft limit 10,000 (warns above).
+  // Returns { added, failed, error, warning, ok: [boolean per shape] }.
+  async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount(s?.elements) > 0);
-    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [] };
+    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], warning: null };
     return withWriteLock(async () => {
-      const uid = pageUid(name);
-      if (!uid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false) };
+      const pUid = pageUid(name);
+      if (!pUid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false), warning: null };
       const have = shapeCount(name);
-      if (found.length > roomLeft(have)) return { error: `A library holds at most ${LIBRARY_CAP} shapes`, added: 0, failed: found.length, ok: found.map(() => false) };
+      const totalAfter = have + found.length;
+      const warning = totalAfter > LIBRARY_SOFT_LIMIT
+        ? `Library "${name}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})`
+        : null;
+      if (warning) console.warn(`[plexus] ${warning}`);
+
       const names = shapeNames(found, have);
-      const made = [];
+      const ok = new Array(found.length).fill(false);
       for (let i = 0; i < found.length; i += 1) {
-        try {
-          const blockUid = await host().createBlock({ parentUid: uid, order: "last", string: names[i] });
-          const drawing = await host().createDrawing({ parentUid: blockUid, order: "last" });
-          made.push({ blockUid, uid: drawing.uid, elements: cloneElements(found[i].elements, { newId: env.newId }) });
-        } catch (error) {
-          console.warn("[plexus] library shape create failed", error);
-          made.push(null);
+        const res = await writeOneShape(pUid, { ...found[i], name: names[i] }, names[i]);
+        ok[i] = res.ok;
+        const done = i + 1;
+        if (done % WRITE_CHUNK === 0 && done < found.length) {
+          try { onProgress?.({ done, total: found.length, message: `Adding ${done} of ${found.length}…` }); } catch { /* ignore */ }
+          await sleep(0);
         }
       }
-      const filled = await fill(made.filter(Boolean).map((m) => ({ uid: m.uid, elements: m.elements })));
-      const done = new Set(filled.ok);
-      const ok = made.map((m) => !!m && done.has(m.uid));
-      for (const m of made) {
-        if (!m || done.has(m.uid)) continue;
-        if (liveCount(host().drawing(m.uid)?.elements) === 0) { try { await host().deleteBlock(m.blockUid); } catch (e) { console.warn("[plexus] library cleanup failed", e); } }
-      }
+      invalidate(name);
       const added = ok.filter(Boolean).length;
-      return { added, failed: found.length - added, ok, error: filled.error ?? (added < found.length ? "Some shapes could not be written" : null) };
+      const failed = found.length - added;
+      return {
+        added,
+        failed,
+        ok,
+        warning,
+        error: failed > 0 ? "Some shapes could not be written" : null,
+      };
+    });
+  }
+
+  // Installs a set of shapes (e.g. built-in starter library) into `Plexus/Libraries/<targetName>`.
+  // Creates the page if missing, skips any shape names that already exist, and writes the rest in the new format.
+  async function installShapes(targetName, incoming, { onProgress = null } = {}) {
+    const valid = (Array.isArray(incoming) ? incoming : []).filter((s) => liveCount(s?.elements) > 0);
+    if (!valid.length) return { added: 0, skipped: 0, failed: 0, error: "Nothing to add", target: targetName };
+    return withWriteLock(async () => {
+      const title = libraryTitle(targetName);
+      const pUid = await ensurePageDirect(title);
+      if (!pUid) return { added: 0, skipped: 0, failed: valid.length, error: "Could not create the library", target: targetName };
+
+      const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
+      const existingNames = existing.map((s) => s.name);
+      const toAdd = missingShapesToInstall(existingNames, valid);
+      const skipped = valid.length - toAdd.length;
+      if (!toAdd.length) {
+        invalidate(targetName);
+        return { added: 0, skipped, failed: 0, error: null, warning: null, target: targetName };
+      }
+
+      const totalAfter = existing.length + toAdd.length;
+      const warning = totalAfter > LIBRARY_SOFT_LIMIT
+        ? `Library "${targetName}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})`
+        : null;
+      if (warning) console.warn(`[plexus] ${warning}`);
+
+      let added = 0;
+      let failed = 0;
+      for (let i = 0; i < toAdd.length; i += 1) {
+        const fallback = `Shape ${existing.length + i + 1}`;
+        const res = await writeOneShape(pUid, toAdd[i], fallback);
+        if (res.ok) added += 1; else failed += 1;
+        const done = i + 1;
+        if (done % WRITE_CHUNK === 0 && done < toAdd.length) {
+          try { onProgress?.({ done, total: toAdd.length, message: `Adding ${done} of ${toAdd.length}…` }); } catch { /* ignore */ }
+          await sleep(0);
+        }
+      }
+      invalidate(targetName);
+      return {
+        added,
+        skipped,
+        failed,
+        warning,
+        target: targetName,
+        error: failed > 0 ? "Some shapes could not be written" : null,
+      };
+    });
+  }
+
+  // Upgrades one graph library in place from the legacy {{[[excalidraw]]}} format to ```plexus-shape:
+  //   1. Write the new payload child under the existing shape block (preserving its uid).
+  //   2. Read back the new child and confirm the decoded element count matches the source drawing.
+  //   3. Only then delete the old drawing child.
+  async function upgradeLibrary(name, { onProgress = null } = {}) {
+    return withWriteLock(async () => {
+      const pUid = pageUid(name);
+      if (!pUid) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
+      const all = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+      const legacy = all.filter((s) => s.format === "drawing" && s.dataUid);
+      const skipped = all.length - legacy.length;
+      if (!legacy.length) {
+        return { upgraded: 0, failed: 0, skipped, total: all.length, alreadyUpgraded: true, error: null };
+      }
+
+      let upgraded = 0;
+      let failed = 0;
+      for (let i = 0; i < legacy.length; i += 1) {
+        const shape = legacy[i];
+        const elements = liveElements(host().drawing(shape.dataUid)?.elements);
+        if (!elements.length) {
+          failed += 1;
+          continue;
+        }
+        let newChildUid = null;
+        try {
+          const payload = await encodeShapePayload(elements);
+          newChildUid = makeUid();
+          // 1. Write the new child under the existing shape block (keeping shape.uid intact).
+          await createBlockDirect({
+            parentUid: shape.uid,
+            order: "last",
+            uid: newChildUid,
+            string: formatShapeCodeBlock(payload),
+          });
+          // 2. Read back and confirm that element counts match.
+          const readBack = pullDataBlock(newChildUid);
+          if (!readBack?.string) throw new Error("Read-back block missing");
+          const decoded = await decodeShapePayload(readBack.string);
+          if (!decoded || liveCount(decoded.elements) !== elements.length) {
+            throw new Error(`Element count mismatch: expected ${elements.length}, got ${liveCount(decoded?.elements)}`);
+          }
+          // 3. Only now delete the old drawing child.
+          await deleteBlockDirect(shape.dataUid);
+          // Collapse the shape block (best effort, keeping its uid and name).
+          try { await api()?.data?.block?.update?.({ block: { uid: shape.uid, open: false } }); } catch { /* optional */ }
+          cacheElements(newChildUid, readBack.editTime, decoded.elements);
+          upgraded += 1;
+        } catch (error) {
+          console.warn("[plexus] shape upgrade failed; keeping old drawing child", error);
+          failed += 1;
+          // Clean up the bad new child if it was created, leaving the old drawing child untouched.
+          if (newChildUid) {
+            try { await deleteBlockDirect(newChildUid); } catch { /* ignore */ }
+          }
+        }
+        const done = i + 1;
+        if (done % WRITE_CHUNK === 0 && done < legacy.length) {
+          try { onProgress?.({ done, total: legacy.length, message: `Upgrading ${done} of ${legacy.length}…` }); } catch { /* ignore */ }
+          await sleep(0);
+        }
+      }
+      invalidate(name);
+      return {
+        upgraded,
+        failed,
+        skipped,
+        total: all.length,
+        alreadyUpgraded: false,
+        error: failed > 0 && upgraded === 0 ? "Could not upgrade the library shapes" : null,
+      };
     });
   }
 
@@ -284,31 +596,44 @@ export function libraryPages(env, seams = {}) {
   }
 
   // Puts shapes into a library: DEVICE or a library name. `ok` lines up with `wanted`.
-  async function add(target, wanted) {
+  async function add(target, wanted, opts = {}) {
     const list = wanted ?? [];
     const found = [];
     const at = [];
     list.forEach((s, i) => {
       const elements = (s?.elements ?? []).filter((el) => el && !el.isDeleted && el.type !== "image");
-      if (elements.length) { found.push({ name: s.name, elements }); at.push(i); }
+      if (elements.length) {
+        found.push({
+          name: s.name,
+          elements,
+          ...(s.category !== undefined ? { category: s.category } : {}),
+          ...(s.keywords !== undefined ? { keywords: s.keywords } : {}),
+        });
+        at.push(i);
+      }
     });
     const skipped = list.length - found.length;
     const none = list.map(() => false);
     if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: none, skipped };
-    const res = target === DEVICE ? await addToDevice(found) : await addShapes(target, found);
+    const res = target === DEVICE ? await addToDevice(found) : await addShapes(target, found, opts);
     const ok = [...none];
     at.forEach((index, k) => { ok[index] = !!res.ok?.[k]; });
     return { added: 0, failed: found.length, ...res, ok, skipped };
   }
 
-  // Browse items -> { name, elements } (page shapes read their drawing).
-  const resolve = (item) => ({ name: item.name, elements: item.source === "page" ? elementsOf(item) : item.elements ?? [] });
+  // Browse items -> { name, elements, category, keywords } (page shapes lazily load their payload).
+  const resolveItem = async (item) => ({
+    name: item.name,
+    category: item.category ?? null,
+    keywords: Array.isArray(item.keywords) ? item.keywords : [],
+    elements: item.source === "page" ? await loadElements(item) : item.elements ?? [],
+  });
 
   // Copies or moves browse items between libraries. Built-in items are read-only (copied, never removed).
-  async function transfer({ from, to, items, move }) {
+  async function transfer({ from, to, items, move, onProgress = null }) {
     const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
-    const wanted = picked.map(resolve);
-    const res = await add(to, wanted);
+    const wanted = await Promise.all(picked.map(resolveItem));
+    const res = await add(to, wanted, { onProgress });
     const okItems = picked.filter((_, i) => res.ok[i]);
     const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
     const moved = okItems.map((i) => i.name);
@@ -325,11 +650,11 @@ export function libraryPages(env, seams = {}) {
           } catch (e) { console.warn("[plexus] library device remove failed", e); error = "Copied, but could not remove from This device"; }
         }
       } else {
-        const gone = await removeShapes(removable.map((i) => i.blockUid));
+        const gone = await removeShapes(removable.map((i) => i.blockUid ?? i.uid));
         if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
       }
     }
-    return { count: res.added, skipped: res.skipped, failed: res.failed, error, moved, kept };
+    return { count: res.added, skipped: res.skipped, failed: res.failed, error, warning: res.warning ?? null, moved, kept };
   }
 
   async function removeItems(from, items) {
@@ -347,11 +672,13 @@ export function libraryPages(env, seams = {}) {
         return { error: "Could not remove from the library", removed: 0 };
       }
     }
-    return removeShapes(items.map((i) => i.blockUid));
+    return removeShapes(items.map((i) => i.blockUid ?? i.uid));
   }
 
   const made = {
-    list, shapes, elementsOf, shapeCount, pageUid, device, onWritten, watch, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes, transfer,
+    list, listAsync, shapes, loadShapes, invalidate, elementsOf, loadElements, shapeCount, pageUid, device,
+    onWritten, watch, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes,
+    installShapes, upgradeLibrary, transfer,
     busy: () => busy,
   };
   if (!seams.fresh) instances.set(env, made);

@@ -43,10 +43,10 @@ test("extension exports the Roam lifecycle contract and survives repeated unload
   await extension.onunload();
   await extension.onunload();
 
-  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 4);
-  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 4);
+  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 5);
+  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 5);
   assert.ok(api.calls.some(([name, label]) => name === "panel:create" && label === "Plexus"));
-  assert.deepEqual(api.calls.filter(([name]) => name === "command:add").map(([, label]) => label), ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings"]);
+  assert.deepEqual(api.calls.filter(([name]) => name === "command:add").map(([, label]) => label), ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings", "Plexus: Upgrade library storage"]);
 });
 
 test("a second load disposes the previous runtime before registering again", async () => {
@@ -56,8 +56,8 @@ test("a second load disposes the previous runtime before registering again", asy
   await extension.onload({ extensionAPI: firstApi, extension: { version: "one" } });
   const cleanup = await extension.onload({ extensionAPI: secondApi, extension: { version: "two" } });
 
-  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 4);
-  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 4);
+  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 5);
+  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 5);
   await cleanup();
 });
 
@@ -194,7 +194,7 @@ test("the palette holds four commands, Mind map and Capture note carry default h
     removeCommand: async ({ label }) => { slash.push(["remove", label]); },
   };
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "t" } });
-  assert.deepEqual([...added.keys()], ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings"]);
+  assert.deepEqual([...added.keys()], ["Plexus: Commands\u2026", "Plexus: Mind map", "Plexus: Capture note\u2026", "Plexus: Browse drawings", "Plexus: Upgrade library storage"]);
   assert.equal(added.get("Plexus: Mind map")["default-hotkey"], "alt-shift-m");
   assert.equal(added.get("Plexus: Capture note\u2026")["default-hotkey"], "alt-shift-c");
   assert.equal([...added.values()].filter((c) => c["default-hotkey"]).length, 2);

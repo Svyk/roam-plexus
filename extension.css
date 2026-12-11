@@ -2434,6 +2434,10 @@ body.bt-theme-dark .plexus-portal.plexus-sp,
 .plexus-rb-lib-inline-row { display: flex; align-items: center; gap: 4px; }
 .plexus-rb-lib-target { flex: 1; }
 .plexus-rb-lib-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.plexus-rb-cat-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.plexus-rb-cat-chips:empty { display: none; }
+.plexus-rb-cat-chip { font-size: 11px; padding: 1px 7px; }
+.plexus-rb-cat-count { opacity: 0.65; font-size: 10px; margin-left: 3px; }
 .plexus-rb-lib-chip-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .plexus-rb-lib-chip--readonly { border-style: dashed; }
 .plexus-rb-lib-copyall { font-size: 11px; padding: 2px 6px; }
@@ -2509,7 +2513,9 @@ body.bt-theme-dark .plexus-portal.plexus-sp,
   opacity: 0.55;
 }
 .plexus-rb-img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.plexus-rb-svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+svg.plexus-rb-svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+span.plexus-rb-svg { display: block; width: 100%; height: 100%; }
+span.plexus-rb-svg svg { display: block; width: 100%; height: 100%; }
 .plexus-rb-markup { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .plexus-rb-markup svg { width: 32px; height: 32px; }
 .plexus-rb-name,
