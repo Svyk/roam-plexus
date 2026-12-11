@@ -7,6 +7,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts.
 - Roam's AI chat can now look at its drawing (new px_look), a new chat-made drawing opens zoomed to fit instead of under the toolbar, a chat edit scrolls into view when it lands off screen, and a fresh write reports "pending" instead of "unsaved" while Roam stores it. The chat guide covers graphs, mind maps, charts, tables and Mermaid.
 - Roam's AI chat can now draw a flowchart, tree or concept map from nodes and links without working out any coordinates (px_draw_graph), and build the live mind map from any block or whole page (px_mindmap).
+- Mermaid flowcharts now draw loops, merges, chains, "A & B" groups, the usual node shapes and link styles, and subgraphs as frames; lines Plexus cannot read are skipped and listed instead of cancelling the whole diagram, and a command that could not draw reports a failure to scripts and agents instead of "ok".
+- Agents can set smooth curves (roundness), arrowheads, fonts and text alignment, and draw freehand strokes; the layout check no longer calls short arrow labels too big.
 
 ## [0.46.0]
 

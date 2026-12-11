@@ -1,117 +1,336 @@
-// Flowchart TD/LR only. No mermaid library. A line that does not match rejects the whole diagram.
+// Mermaid flowcharts without the mermaid library: shapes, link styles, chains, "A & B" groups, subgraphs and a layered
+// layout for any directed graph (cycles included). A statement that cannot be read is skipped and reported, not fatal.
 import { createBuilder } from "./build.js";
 import { cardElement } from "./neighbours.js";
-import { layoutTree } from "./mindmap.js";
+import { layoutNodes } from "./layout-tools.js";
 import { rawText } from "./raw-text.js";
 
 export const MERMAID_BLOCK = "{{[[mermaid]]}}";
 
-const ID = "([A-Za-z][A-Za-z0-9_]*)";
-const NODE = `${ID}(?:\\[([^\\]\\n]+)\\])?`;
-const NODE_ONLY = new RegExp(`^${ID}\\[([^\\]\\n]+)\\]$`);
-const EDGE = new RegExp(`^${NODE}\\s*-->\\s*(?:\\|([^|\\n]+)\\|\\s*)?${NODE}$`);
+const DIRECTIONS = { TD: "down", TB: "down", LR: "right", RL: "left", BT: "up" };
+const HEADER = /^(?:flowchart|graph)(?:\s+(TD|TB|LR|RL|BT))?\s*;?$/i;
+const IGNORED = /^(?:classDef|class|style|linkStyle|click|direction|accTitle|accDescr|callback|href)(?:\s|$)/i;
+const ID_CHAR = /[A-Za-z0-9_À-￿]/;
 
-function addNode(nodes, order, id, label) {
-  if (!id) return;
-  if (!nodes.has(id)) {
-    nodes.set(id, label || id);
-    order.push(id);
-    return;
+// Opening text, closing texts and drawing of every node shape. "round" covers rounded and stadium shapes.
+const SHAPES = [
+  ["(((", [")))"], "circle"],
+  ["[(", [")]"], "rect"],
+  ["([", ["])"], "round"],
+  ["((", ["))"], "circle"],
+  ["{{", ["}}"], "diamond"],
+  ["[[", ["]]"], "rect"],
+  ["[/", ["/]", "\\]"], "rect"],
+  ["[\\", ["\\]", "/]"], "rect"],
+  ["{", ["}"], "diamond"],
+  ["[", ["]"], "rect"],
+  ["(", [")"], "round"],
+  [">", ["]"], "rect"],
+];
+
+const cleanText = (text) => String(text).replace(/<br\s*\/?>/gi, "\n").replace(/\s*\n\s*/g, "\n").trim();
+const unquote = (text) => String(text).trim().replace(/^"(.*)"$/s, "$1");
+
+// Splits a line into statements on ";" outside quotes and brackets.
+function splitStatements(line) {
+  const out = [];
+  let depth = 0;
+  let quoted = false;
+  let cur = "";
+  for (const ch of line) {
+    if (ch === '"') quoted = !quoted;
+    else if (!quoted) {
+      if ("[({".includes(ch)) depth += 1;
+      else if ("])}".includes(ch)) depth = Math.max(0, depth - 1);
+      else if (ch === ";" && depth === 0) { out.push(cur); cur = ""; continue; }
+    }
+    cur += ch;
   }
-  if (label && nodes.get(id) === id) nodes.set(id, label);
+  out.push(cur);
+  return out.map((t) => t.trim()).filter(Boolean);
 }
 
-function parseLine(line) {
-  const edge = EDGE.exec(line);
-  if (edge) {
+// One node at s[start]: id, optional shape text, optional ":::class". Returns { node, i } or null.
+function readNode(s, start) {
+  let i = start;
+  while (i < s.length && ID_CHAR.test(s[i])) i += 1;
+  if (i === start) return null;
+  const id = s.slice(start, i);
+  if (id === "end") return null;
+  const node = { id, label: null, shape: null };
+  const shape = SHAPES.find(([open]) => s.startsWith(open, i));
+  if (shape) {
+    const [open, closers, kind] = shape;
+    let j = i + open.length;
+    let label;
+    if (s[j] === '"') {
+      const q = s.indexOf('"', j + 1);
+      if (q < 0) return null;
+      label = s.slice(j + 1, q);
+      j = q + 1;
+      const closer = closers.find((c) => s.startsWith(c, j));
+      if (!closer) return null;
+      j += closer.length;
+    } else {
+      let at = -1;
+      let used = "";
+      for (const c of closers) {
+        const k = s.indexOf(c, j);
+        if (k >= 0 && (at < 0 || k < at)) { at = k; used = c; }
+      }
+      if (at < 0) return null;
+      label = s.slice(j, at);
+      j = at + used.length;
+    }
+    node.label = cleanText(label) || null;
+    node.shape = kind;
+    i = j;
+  }
+  const cls = /^:::[A-Za-z0-9_-]+/.exec(s.slice(i));
+  if (cls) i += cls[0].length;
+  return { node, i };
+}
+
+const skipSpace = (s, i) => { let k = i; while (k < s.length && /\s/.test(s[k])) k += 1; return k; };
+
+const HEADS = { ">": "arrow", o: "circle_outline", x: "bar" };
+
+// A link at s[start]: { i, label, dashed, thick, head, tail }. Returns null when there is none.
+function readLink(s, start) {
+  const rest = s.slice(start);
+  // "-- text -->", "== text ==>", "-. text .->"
+  const withText = /^(<?)(--|==|-\.)\s+(.+?)\s+(-->|--->|---|--[ox]|==>|===|==[ox]|\.->|\.-)(?=\s|$)/.exec(rest);
+  if (withText) {
+    const [whole, back, open, text, close] = withText;
+    const last = close[close.length - 1];
     return {
-      kind: "edge",
-      from: edge[1],
-      fromLabel: edge[2] || null,
-      label: edge[3] ? edge[3].trim() : "",
-      to: edge[4],
-      toLabel: edge[5] || null,
+      i: start + whole.length, label: cleanText(unquote(text)), dashed: open === "-.", thick: open === "==",
+      head: HEADS[last] ?? null, tail: back ? "arrow" : null,
     };
   }
-  const node = NODE_ONLY.exec(line);
-  if (node) return { kind: "node", id: node[1], label: node[2] };
-  return null;
+  const plain = /^(<?)(-\.+-|-{2,}|={2,})([>ox])?/.exec(rest);
+  if (!plain) return null;
+  let [whole, back, body, end] = plain;
+  if ((end === "o" || end === "x") && rest[whole.length] !== undefined && !/[\s|]/.test(rest[whole.length])) {
+    whole = whole.slice(0, -1);
+    end = undefined;
+  }
+  let i = start + whole.length;
+  let label = "";
+  const piped = /^\s*\|([^|]*)\|/.exec(s.slice(i));
+  if (piped) { label = cleanText(unquote(piped[1])); i += piped[0].length; }
+  return { i, label, dashed: body.startsWith("-."), thick: body.startsWith("="), head: HEADS[end] ?? null, tail: back ? "arrow" : null };
 }
 
-export function parseFlowchart(text) {
-  const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!lines.length) return null;
-  const head = /^flowchart\s+(TD|LR)$/i.exec(lines[0]);
-  if (!head) return null;
-  const dir = head[1].toUpperCase();
-  const nodes = new Map();
-  const order = [];
+// "A & B" group at s[start]. Returns { nodes, i } or null.
+function readGroup(s, start) {
+  const nodes = [];
+  let i = skipSpace(s, start);
+  for (;;) {
+    const got = readNode(s, i);
+    if (!got) return null;
+    nodes.push(got.node);
+    i = skipSpace(s, got.i);
+    if (s[i] === "&") { i = skipSpace(s, i + 1); continue; }
+    return { nodes, i };
+  }
+}
+
+// One statement: { nodes, edges: [{ from, to, link }] } or null.
+function readStatement(s) {
+  const first = readGroup(s, 0);
+  if (!first) return null;
+  const nodes = [...first.nodes];
   const edges = [];
-  for (const line of lines.slice(1)) {
-    const parsed = parseLine(line);
-    if (!parsed) return null;
-    if (parsed.kind === "node") addNode(nodes, order, parsed.id, parsed.label);
-    else {
-      addNode(nodes, order, parsed.from, parsed.fromLabel);
-      addNode(nodes, order, parsed.to, parsed.toLabel);
-      if (parsed.from !== parsed.to) edges.push({ from: parsed.from, to: parsed.to, label: parsed.label });
-    }
+  let prev = first.nodes;
+  let i = first.i;
+  while (i < s.length) {
+    const link = readLink(s, i);
+    if (!link) return null;
+    const next = readGroup(s, link.i);
+    if (!next) return null;
+    nodes.push(...next.nodes);
+    for (const a of prev) for (const b of next.nodes) edges.push({ from: a.id, to: b.id, link });
+    prev = next.nodes;
+    i = next.i;
   }
-  if (!order.length) return null;
-  return {
-    dir,
-    layout: dir === "LR" ? "right" : "down",
-    nodes: order.map((id) => ({ id, label: nodes.get(id) })),
-    edges,
-  };
+  return { nodes, edges };
 }
 
-function flowchartTree(parsed) {
-  const ids = parsed.nodes.map((node) => node.id);
-  const kids = new Map(ids.map((id) => [id, []]));
-  const incoming = new Map(ids.map((id) => [id, 0]));
-  for (const edge of parsed.edges) {
-    if (!kids.has(edge.from) || !kids.has(edge.to) || edge.from === edge.to) continue;
-    if (kids.get(edge.from).includes(edge.to)) continue;
-    kids.get(edge.from).push(edge.to);
-    incoming.set(edge.to, incoming.get(edge.to) + 1);
+// Lines without blanks, front matter and %% comments, with their 1-based line number.
+function sourceLines(text) {
+  const raw = String(text ?? "").replace(/^﻿/, "").split(/\r\n|\r|\n/);
+  let i = 0;
+  if (raw[0]?.trim() === "---") {
+    let j = 1;
+    while (j < raw.length && raw[j].trim() !== "---") j += 1;
+    if (j < raw.length) i = j + 1;
   }
-  const seen = new Set();
-  const build = (id) => {
-    if (seen.has(id)) return { uid: id, open: true, children: [] };
-    seen.add(id);
-    const node = { uid: id, open: true, children: [] };
-    for (const child of kids.get(id)) {
-      if (seen.has(child)) continue;
-      node.children.push(build(child));
-    }
-    return node;
-  };
-  const roots = ids.filter((id) => incoming.get(id) === 0);
-  const tree = build(roots[0] || ids[0]);
-  for (const id of ids) if (!seen.has(id)) tree.children.push(build(id));
-  return tree;
+  const out = [];
+  for (; i < raw.length; i += 1) {
+    const t = raw[i].trim();
+    if (t && !t.startsWith("%%")) out.push({ n: i + 1, text: t });
+  }
+  return out;
 }
+
+// Text after "subgraph": `id [Title]`, `id["Title"]`, `Title` or `id`. Returns { id, title }.
+function readSubgraph(rest) {
+  const m = /^([A-Za-z0-9_À-￿]+)\s*\[\s*(.*?)\s*\]$/.exec(rest);
+  if (m) return { id: m[1], title: cleanText(unquote(m[2])) || m[1] };
+  const plain = unquote(rest);
+  return { id: plain.replace(/\s+/g, "_"), title: cleanText(plain) };
+}
+
+// Parses flowchart or graph text. Returns { dir, layout, nodes, edges, subgraphs, skipped }, or null when the text is not a
+// flowchart or holds no node. nodes: { id, label, shape ("rect" | "round" | "circle" | "diamond"), group? }. edges: { from,
+// to, label } plus dashed / thick / head / tail only when they differ from a plain arrow. A node inside nested subgraphs
+// belongs to the innermost one. skipped: [{ n, text }], every statement that could not be read (n is the line number).
+export function parseFlowchart(text) {
+  const lines = sourceLines(text);
+  if (!lines.length) return null;
+  const head = HEADER.exec(lines[0].text);
+  if (!head) return null;
+  const raw = (head[1] || "TD").toUpperCase();
+  const dir = raw === "TB" ? "TD" : raw;
+  const body = [];
+  for (const { n, text: t } of lines.slice(1)) for (const part of splitStatements(t)) body.push({ n, text: part });
+  const groupIds = new Set();
+  for (const { text: t } of body) {
+    const m = /^subgraph\s+(.+)$/i.exec(t);
+    if (m) groupIds.add(readSubgraph(m[1]).id);
+  }
+  const nodes = new Map();
+  const edges = [];
+  const subgraphs = [];
+  const skipped = [];
+  const stack = [];
+  const addNode = (node) => {
+    let known = nodes.get(node.id);
+    if (!known) {
+      known = { id: node.id, label: node.label || node.id, shape: node.shape || "rect", named: !!node.label, shaped: !!node.shape };
+      if (stack.length) known.group = stack[stack.length - 1].id;
+      nodes.set(node.id, known);
+      return;
+    }
+    if (node.label && !known.named) { known.label = node.label; known.named = true; }
+    if (node.shape && !known.shaped) { known.shape = node.shape; known.shaped = true; }
+    if (!known.group && stack.length) known.group = stack[stack.length - 1].id;
+  };
+  for (const { n, text: t } of body) {
+    const sub = /^subgraph\s+(.+)$/i.exec(t);
+    if (sub) {
+      const made = readSubgraph(sub[1]);
+      subgraphs.push(made);
+      stack.push(made);
+      continue;
+    }
+    if (/^end$/i.test(t)) { stack.pop(); continue; }
+    if (IGNORED.test(t)) continue;
+    const st = readStatement(t);
+    if (!st || st.nodes.some((node) => groupIds.has(node.id))) { skipped.push({ n, text: t }); continue; }
+    for (const node of st.nodes) addNode(node);
+    for (const { from, to, link } of st.edges) {
+      if (from === to) continue;
+      const edge = { from, to, label: link.label };
+      if (link.dashed) edge.dashed = true;
+      if (link.thick) edge.thick = true;
+      if (link.head !== "arrow") edge.head = link.head;
+      if (link.tail) edge.tail = link.tail;
+      edges.push(edge);
+    }
+  }
+  if (!nodes.size) return null;
+  const list = [...nodes.values()].map(({ named: _n, shaped: _s, ...node }) => node);
+  const used = new Set(list.map((node) => node.group).filter(Boolean));
+  return { dir, layout: DIRECTIONS[dir], nodes: list, edges, subgraphs: subgraphs.filter((g) => used.has(g.id)), skipped };
+}
+
+// "Skipped 2 lines: ..." for a toast, or "" when nothing was skipped.
+export function skippedNote(parsed, max = 3) {
+  const list = parsed?.skipped ?? [];
+  if (!list.length) return "";
+  const shown = list.slice(0, max).map((s) => (s.text.length > 40 ? `${s.text.slice(0, 37)}...` : s.text));
+  return `Skipped ${list.length} ${list.length === 1 ? "line" : "lines"}: ${shown.join("; ")}${list.length > max ? "; ..." : ""}`;
+}
+
+const FRAME_PAD = 24;
 
 export function flowchartElements(parsed, { measure, newId, origin = { x: 0, y: 0 } } = {}) {
   if (!parsed?.nodes?.length) return [];
   const builder = createBuilder({ measure, newId });
   const ids = new Map();
-  for (const node of parsed.nodes) ids.set(node.id, builder.box(node.label || node.id, { x: 0, y: 0 }));
+  for (const node of parsed.nodes) {
+    const shape = node.shape || "rect";
+    builder.sharpness(shape === "rect" ? "sharp" : "round");
+    const type = shape === "diamond" ? "diamond" : shape === "circle" ? "ellipse" : "rectangle";
+    ids.set(node.id, builder.box(node.label || node.id, { type }));
+  }
+  const arrows = [];
+  const drawn = [];
   for (const edge of parsed.edges) {
     const from = ids.get(edge.from);
     const to = ids.get(edge.to);
     if (!from || !to || edge.from === edge.to) continue;
-    builder.arrow(from, to, edge.label ? { label: edge.label } : {});
+    const opts = {};
+    if (edge.label) opts.label = edge.label;
+    if (edge.dashed) opts.strokeStyle = "dashed";
+    if (edge.thick) opts.strokeWidth = 4;
+    if ("head" in edge) opts.endArrowhead = edge.head;
+    if (edge.tail) opts.startArrowhead = edge.tail;
+    arrows.push({ id: builder.arrow(from, to, opts), from: edge.from, to: edge.to });
+    drawn.push(edge);
   }
-  const sizes = {};
-  for (const node of parsed.nodes) sizes[node.id] = builder.size(ids.get(node.id));
-  const pos = layoutTree({ tree: flowchartTree(parsed), sizes, layout: parsed.layout, root: origin });
-  for (const node of parsed.nodes) {
-    const at = pos[node.id];
-    if (at) builder.place(ids.get(node.id), at.x, at.y);
+  const index = new Map(parsed.nodes.map((node, i) => [node.id, i]));
+  const sizes = parsed.nodes.map((node) => builder.size(ids.get(node.id)));
+  const labelled = drawn.filter((e) => e.label);
+  const labelW = labelled.length ? Math.max(...labelled.map((e) => Math.ceil(typeof measure === "function" ? measure(e.label, 16) : e.label.length * 9))) : 0;
+  const graph = drawn.map((e) => [index.get(e.from), index.get(e.to)]);
+  const spots = layoutNodes(sizes.map((s) => ({ x: 0, y: 0, w: s.width, h: s.height })), graph, {
+    kind: "layered", direction: parsed.layout || "down", layerGap: Math.max(80, labelW + 56), nodeGap: 40,
+  });
+  const minX = Math.min(...spots.map((p) => p.x));
+  const minY = Math.min(...spots.map((p) => p.y));
+  const boxes = parsed.nodes.map((_, i) => ({ x: origin.x + spots[i].x - minX, y: origin.y + spots[i].y - minY, w: sizes[i].width, h: sizes[i].height }));
+  parsed.nodes.forEach((node, i) => builder.place(ids.get(node.id), boxes[i].x, boxes[i].y));
+  for (const group of parsed.subgraphs ?? []) {
+    const members = parsed.nodes.filter((node) => node.group === group.id);
+    if (!members.length) continue;
+    const mine = members.map((node) => boxes[index.get(node.id)]);
+    const x1 = Math.min(...mine.map((b) => b.x)) - FRAME_PAD;
+    const y1 = Math.min(...mine.map((b) => b.y)) - FRAME_PAD - 8;
+    const x2 = Math.max(...mine.map((b) => b.x + b.w)) + FRAME_PAD;
+    const y2 = Math.max(...mine.map((b) => b.y + b.h)) + FRAME_PAD;
+    builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group.title, children: members.map((node) => ids.get(node.id)) });
   }
-  return builder.elements();
+  const out = builder.elements();
+  bendMutualArrows(out, arrows);
+  return out;
+}
+
+// Two arrows between the same pair of shapes (A to B and B to A) would lie on one line: bow each one sideways.
+function bendMutualArrows(elements, arrows) {
+  const have = new Set(arrows.map((a) => `${a.from}>${a.to}`));
+  const byId = new Map(elements.map((el) => [el.id, el]));
+  for (const a of arrows) {
+    if (!have.has(`${a.to}>${a.from}`)) continue;
+    const el = byId.get(a.id);
+    if (!el || !Array.isArray(el.points) || el.points.length !== 2) continue;
+    const [dx, dy] = el.points[1];
+    const len = Math.hypot(dx, dy);
+    if (!(len > 1)) continue;
+    const bow = Math.min(40, Math.max(18, len * 0.2));
+    const mid = [dx / 2 + (-dy / len) * bow, dy / 2 + (dx / len) * bow];
+    el.points = [[0, 0], mid, [dx, dy]];
+    el.roundness = { type: 2 };
+    el.width = Math.max(0, dx, mid[0]) - Math.min(0, dx, mid[0]);
+    el.height = Math.max(0, dy, mid[1]) - Math.min(0, dy, mid[1]);
+    for (const child of elements) {
+      if (child.type !== "text" || child.containerId !== el.id) continue;
+      child.x = el.x + mid[0] - child.width / 2;
+      child.y = el.y + mid[1] - child.height / 2;
+    }
+  }
 }
 
 function cleanLabel(value, fallback) {

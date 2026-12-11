@@ -17,6 +17,13 @@ function numbersOk(el) {
   return true;
 }
 
+function pathLength(el) {
+  const pts = Array.isArray(el.points) ? el.points : [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return total;
+}
+
 function boxOf(el) {
   const b = elementBounds(el);
   return b && b.every(fin) ? b : null;
@@ -58,6 +65,11 @@ export function checkLayout(elements) {
     if (el.type === "text" && el.containerId) {
       const owner = byId.get(el.containerId);
       if (!owner) { add("DANGLING_BINDING", [el.id], "This text is bound to a container that is gone.", "Update its containerId or delete it."); continue; }
+      if (isLinear(owner)) {
+        const length = pathLength(owner);
+        if ((el.width || 0) > length + 0.5) add("ARROW_LABEL_LONG", [owner.id, el.id], "The label is longer than its arrow.", "Lengthen the arrow or shorten the label.");
+        continue;
+      }
       const inset = INSET[owner.type] ?? 1;
       const room = Math.max(0, (owner.width || 0) * inset - PAD);
       const roomH = Math.max(0, (owner.height || 0) * inset - PAD);

@@ -1,6 +1,6 @@
 // Mermaid pack: draws gantt, timeline, quadrant, ER, state and mind map text as editable elements in one frame,
 // and copies a selected mind map back out as Mermaid text. Parsing and drawing live in model/mermaid-*.js.
-import { parseFlowchart, flowchartElements } from "../model/flowchart.js";
+import { parseFlowchart, flowchartElements, skippedNote } from "../model/flowchart.js";
 import { MermaidError, KINDS, detectKind, parseMermaid } from "../model/mermaid-parse.js";
 import { drawMermaid, frameElements, sceneToMindmap } from "../model/mermaid-draw.js";
 
@@ -34,24 +34,29 @@ async function clipboardText(env) {
 }
 
 function report(env, error) {
-  if (error instanceof MermaidError || error?.name === "GenError") env.toast(error.message);
-  else { console.warn("[plexus] mermaid failed", error); env.toast("Could not draw that diagram"); }
+  if (error instanceof MermaidError || error?.name === "GenError") env.toast(error.message, { kind: "error" });
+  else { console.warn("[plexus] mermaid failed", error); env.toast("Could not draw that diagram", { kind: "error" }); }
 }
 
 // Parses and draws `text`; returns { elements, frameId } or null after toasting why not.
 function buildDiagram(env, text, center) {
   const kind = detectKind(text);
   if (!kind) {
-    env.toast(`Supported diagrams: ${KINDS.join(", ")}`);
+    env.toast(`Supported diagrams: ${KINDS.join(", ")}`, { kind: "error" });
     return null;
   }
   try {
     if (kind === "flowchart") {
-      const parsed = parseFlowchart(String(text).replace(/\r\n?/g, "\n").replace(/^\s*graph\b/i, "flowchart"));
-      if (!parsed) { env.toast("Use Mermaid flowchart for this one"); return null; }
-      const els = flowchartElements(parsed, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } });
-      if (!els.length) { env.toast("Use Mermaid flowchart for this one"); return null; }
-      return frameElements(els, "Flowchart", { newId: env.newId, center });
+      const parsed = parseFlowchart(text);
+      const els = parsed ? flowchartElements(parsed, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } }) : [];
+      if (!els.length) {
+        env.toast("Could not read that flowchart: start with flowchart TD or flowchart LR, then lines like A[Plan] --> B{OK?}", { kind: "error" });
+        return null;
+      }
+      const note = skippedNote(parsed);
+      if (note) env.toast(note);
+      // Frames cannot nest: a flowchart with subgraphs keeps its subgraph frames and gets no outer one.
+      return frameElements(els, "Flowchart", { newId: env.newId, center, wrap: !els.some((el) => el.type === "frame") });
     }
     return drawMermaid(parseMermaid(text), { newId: env.newId, measure: env.measure, center });
   } catch (error) {
@@ -82,7 +87,7 @@ export function commands(env) {
         });
         if (!values) return;
         const text = String(values.text ?? "").trim();
-        if (!text) return env.toast("Paste some Mermaid text first");
+        if (!text) return env.toast("Paste some Mermaid text first", { kind: "error" });
         lastText = text;
         const built = buildDiagram(env, text, centerOf(env, editor.app));
         if (!built) return;

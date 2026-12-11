@@ -99,10 +99,12 @@ test("diagram: the flowchart is drawn with the existing flowchart code, in a fra
   assert.ok(out.filter((el) => el.type === "arrow").length >= 1);
 });
 
-test("diagram: a flowchart the old parser cannot read says so and writes nothing", async () => {
-  const s = setup({ form: { text: "flowchart TD\n A --> B --> C" } });
+test("diagram: a flowchart with nothing readable says so as an error and writes nothing", async () => {
+  const s = setup({ form: { text: "flowchart TD\n ??? !!!" } });
   await s.row("diagram").run({});
-  assert.deepEqual(s.toasts, ["Use Mermaid flowchart for this one"]);
+  assert.equal(s.toasts.length, 1);
+  assert.match(s.toasts[0][0], /^Could not read that flowchart/);
+  assert.deepEqual(s.toasts[0][1], { kind: "error" });
   assert.equal(s.applies.length, 0);
 });
 
@@ -110,7 +112,8 @@ test("diagram: a parse problem toasts the line and writes nothing", async () => 
   const s = setup({ form: { text: "gantt\n  A :2024-01-01, 1d\n  B :b, after nope, 2d" } });
   await s.row("diagram").run({});
   assert.equal(s.toasts.length, 1);
-  assert.match(s.toasts[0], /^Line 3: expected .*no task "nope"/);
+  assert.match(s.toasts[0][0], /^Line 3: expected .*no task "nope"/);
+  assert.deepEqual(s.toasts[0][1], { kind: "error" });
   assert.equal(s.applies.length, 0);
 });
 
@@ -118,13 +121,13 @@ test("diagram: an unknown kind toasts the supported list", async () => {
   const s = setup({ form: { text: "sequenceDiagram\n A->>B: hi" } });
   await s.row("diagram").run({});
   assert.equal(s.applies.length, 0);
-  assert.match(s.toasts[0], /^Supported diagrams: gantt, timeline, quadrantChart, erDiagram, stateDiagram-v2, mindmap, flowchart$/);
+  assert.match(s.toasts[0][0], /^Supported diagrams: gantt, timeline, quadrantChart, erDiagram, stateDiagram-v2, mindmap, flowchart$/);
 });
 
 test("diagram: empty text asks for text, cancel writes nothing", async () => {
   const empty = setup({ form: { text: "   \n " } });
   await empty.row("diagram").run({});
-  assert.deepEqual(empty.toasts, ["Paste some Mermaid text first"]);
+  assert.deepEqual(empty.toasts, [["Paste some Mermaid text first", { kind: "error" }]]);
   assert.equal(empty.applies.length, 0);
   const cancelled = setup({ form: null });
   await cancelled.row("diagram").run({});
@@ -137,7 +140,7 @@ test("diagram: too many elements toasts the limit", async () => {
   const s = setup({ form: { text: src } });
   await s.row("diagram").run({});
   assert.equal(s.applies.length, 0);
-  assert.match(s.toasts[0], /limit/);
+  assert.match(s.toasts[0][0], /limit/);
 });
 
 test("diagram: the clipboard prefills the form when it holds Mermaid, and a rejected read is harmless", async () => {

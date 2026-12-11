@@ -11,18 +11,27 @@ import { isConnectable } from "./connector-tools.js";
 import { stickyPair } from "./text-tools.js";
 import { expandGroupUnits, gatherMembers } from "./api-tools.js";
 import { rawText } from "./raw-text.js";
+import { HAND_FONT } from "./starter/kit.js";
 
 // Agent tools (CLI-06 to CLI-14, CLI-23, CLI-27): pure helpers. Nothing here touches a scene or the graph.
 export const MAX_OPS = 500;
 export const MAX_READ = 2000;
-export const ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame", "sticky"]);
+export const ADD_TYPES = Object.freeze(["rectangle", "ellipse", "diamond", "text", "line", "arrow", "frame", "sticky", "freedraw"]);
 export const UPDATE_FIELDS = Object.freeze([
   "x", "y", "width", "height", "angle", "text", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth",
   "strokeStyle", "roughness", "opacity", "link", "locked", "frameId", "groupIds", "points",
+  "roundness", "startArrowhead", "endArrowhead", "fontFamily", "textAlign", "verticalAlign",
 ]);
+export const ROUNDNESS_VALUES = Object.freeze(["round", "sharp"]);
+export const ARROWHEAD_VALUES = Object.freeze(["arrow", "bar", "dot", "circle", "circle_outline", "triangle", "triangle_outline", "diamond", "diamond_outline"]);
+export const FONT_FAMILY_NAMES = Object.freeze({ hand: HAND_FONT, normal: 6, code: 3 });
+const FONT_FAMILY_NUMBERS = new Set([1, 2, 3, 5, 6, 7, 8, 9]);
+export const TEXT_ALIGN_VALUES = Object.freeze(["left", "center", "right"]);
+export const VERTICAL_ALIGN_VALUES = Object.freeze(["top", "middle", "bottom"]);
 const ADD_FIELDS = new Set([
   "type", "id", "x", "y", "width", "height", "text", "label", "points", "strokeColor", "backgroundColor", "fillStyle",
   "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "frameId", "groupIds", "start", "end", "ref", "fontSize", "angle",
+  "roundness", "startArrowhead", "endArrowhead", "fontFamily", "textAlign", "verticalAlign", "pressures", "simulatePressure",
 ]);
 const STYLE_DEFAULTS = Object.freeze({
   strokeColor: "#1e1e1e", backgroundColor: "transparent", fillStyle: "solid", strokeStyle: "solid", strokeWidth: 2, roughness: 1, opacity: 100,
@@ -139,6 +148,18 @@ function normalizePoints(points) {
   return { dx: x0, dy: y0, points: rel, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 }
 
+const fontFamilyOf = (value) => {
+  if (typeof value === "string") return FONT_FAMILY_NAMES[value];
+  return Number.isInteger(value) && FONT_FAMILY_NUMBERS.has(value) ? value : undefined;
+};
+
+// The Excalidraw roundness object for a friendly value on this element type (null = sharp).
+function roundnessFor(type, value) {
+  if (value === "round") return type === "rectangle" ? { type: 3 } : { type: 2 };
+  if (isPlain(value)) return { type: value.type };
+  return null;
+}
+
 // Field checks shared by add and update. Returns an error string or null.
 function checkField(key, value) {
   switch (key) {
@@ -166,6 +187,22 @@ function checkField(key, value) {
       if (value === null) return null;
       if (typeof value !== "string" || value.length > 2000) return "link must be null, [[Page]], ((block uid)) or an http(s) address";
       return ["page", "block", "url"].includes(classifyLink(value)?.kind) ? null : "link must be null, [[Page]], ((block uid)) or an http(s) address";
+    case "roundness":
+      if (value === null || ROUNDNESS_VALUES.includes(value)) return null;
+      if (isPlain(value) && (value.type === 2 || value.type === 3)) return null;
+      return `roundness must be one of ${ROUNDNESS_VALUES.join(", ")}`;
+    case "startArrowhead": case "endArrowhead":
+      return value === null || ARROWHEAD_VALUES.includes(value) ? null : `${key} must be null or one of ${ARROWHEAD_VALUES.join(", ")}`;
+    case "fontFamily":
+      return fontFamilyOf(value) !== undefined ? null : `fontFamily must be one of ${Object.keys(FONT_FAMILY_NAMES).join(", ")} or a font number (${[...FONT_FAMILY_NUMBERS].join(", ")})`;
+    case "textAlign":
+      return TEXT_ALIGN_VALUES.includes(value) ? null : `textAlign must be one of ${TEXT_ALIGN_VALUES.join(", ")}`;
+    case "verticalAlign":
+      return VERTICAL_ALIGN_VALUES.includes(value) ? null : `verticalAlign must be one of ${VERTICAL_ALIGN_VALUES.join(", ")}`;
+    case "simulatePressure":
+      return typeof value === "boolean" ? null : "simulatePressure must be true or false";
+    case "pressures":
+      return Array.isArray(value) && value.length <= MAX_POINTS && value.every((v) => fin(v) && v >= 0 && v <= 1) ? null : "pressures must be a list of numbers from 0 to 1";
     case "locked":
       return typeof value === "boolean" ? null : "locked must be true or false";
     case "groupIds":
@@ -191,6 +228,16 @@ export function checkSafeFields(obj) {
   if (obj.points !== undefined && (!Array.isArray(obj.points) || !obj.points.every((p) => Array.isArray(p) && fin(p[0]) && fin(p[1])))) return "points must be finite [x, y] pairs";
   return null;
 }
+
+const ROUNDABLE = new Set(["rectangle", "diamond", "line", "arrow"]);
+// fontFamily / textAlign / verticalAlign of a spec as element props (fontFamily friendly names become numbers).
+const textStyleOf = (spec) => {
+  const out = {};
+  if (spec.fontFamily !== undefined) out.fontFamily = fontFamilyOf(spec.fontFamily);
+  if (spec.textAlign !== undefined) out.textAlign = spec.textAlign;
+  if (spec.verticalAlign !== undefined) out.verticalAlign = spec.verticalAlign;
+  return out;
+};
 
 const describe = (op) => (isPlain(op) && typeof op.op === "string" ? op.op : "?");
 
@@ -247,12 +294,12 @@ export function planOps(elements, ops, { newId, measure } = {}) {
   };
 
   // Bound text for a new shape or arrow. Returns the label element, or null after fail().
-  const addLabel = (ownerId, label, fail) => {
+  const addLabel = (ownerId, label, fail, textStyle = {}) => {
     const owner = work.get(ownerId);
     const size = textSize(label, LABEL_FONT, measure);
     const labelEl = newElement("text", {
       x: 0, y: 0, ...size, text: label, originalText: label, fontSize: LABEL_FONT, textAlign: "center", verticalAlign: "middle",
-      containerId: owner.id, groupIds: [...owner.groupIds], frameId: owner.frameId, strokeColor: owner.strokeColor,
+      containerId: owner.id, groupIds: [...owner.groupIds], frameId: owner.frameId, strokeColor: owner.strokeColor, ...textStyle,
     }, { newId: makeId });
     if (work.has(labelEl.id)) { fail(`Generated id ${labelEl.id} is already in use`); return null; }
     put(labelEl);
@@ -303,11 +350,18 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (spec.id !== undefined && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail("id must be a short string");
     if (spec.id !== undefined && (clientIds.has(spec.id) || work.has(spec.id))) return fail(`id ${spec.id} is already used`);
     if ((spec.start !== undefined || spec.end !== undefined) && !linear) return fail("start and end are for arrows and lines only");
-    if (spec.points !== undefined && type !== "line" && type !== "arrow") return fail("points are for lines and arrows only");
+    if (spec.points !== undefined && type !== "line" && type !== "arrow" && type !== "freedraw") return fail("points are for lines, arrows and freedraw only");
     if (spec.text !== undefined && type !== "text" && type !== "sticky") return fail("text is for text elements; use label for a shape");
     if (spec.ref !== undefined && type !== "rectangle") return fail("ref is for rectangles only");
     if (spec.fontSize !== undefined && type !== "text" && type !== "sticky") return fail("fontSize is for text and sticky elements only");
     if (type === "frame" && spec.groupIds?.length) return fail("A frame cannot be in a group");
+    if (spec.roundness !== undefined && !ROUNDABLE.has(type)) return fail("roundness is for rectangles, diamonds, lines and arrows");
+    if ((spec.startArrowhead !== undefined || spec.endArrowhead !== undefined) && type !== "arrow") return fail("startArrowhead and endArrowhead are for arrows only");
+    if ((spec.pressures !== undefined || spec.simulatePressure !== undefined) && type !== "freedraw") return fail("pressures and simulatePressure are for freedraw only");
+    const textStyle = textStyleOf(spec);
+    if (Object.keys(textStyle).length && !(type === "text" || type === "sticky" || (typeof spec.label === "string" && spec.label !== "" && type !== "frame" && type !== "line"))) {
+      return fail("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
+    }
     let frameId = null;
     if (spec.frameId !== undefined) {
       frameId = frameFor(spec.frameId, fail);
@@ -327,7 +381,13 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (spec.link !== undefined) common.link = spec.link;
     if (spec.angle !== undefined) common.angle = ((spec.angle % TAU) + TAU) % TAU;
     const label = typeof spec.label === "string" && spec.label !== "" ? spec.label : null;
-    if (type === "sticky") return addSticky(spec, { style, frameId, common }, fail);
+    if (type === "sticky") {
+      const before = created.length;
+      addSticky(spec, { style, frameId, common }, fail);
+      const made = created.length > before ? created[created.length - 1] : null;
+      if (made?.labelId && Object.keys(textStyle).length) edit(made.labelId, textStyle);
+      return;
+    }
     let el;
     let labelEl = null;
     if (type === "text") {
@@ -335,12 +395,22 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       if (spec.width !== undefined || spec.height !== undefined) return fail("text sizes itself; leave out width and height");
       const fontSize = spec.fontSize ?? FONT_SIZE;
       const size = textSize(spec.text, fontSize, measure);
-      el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common }, { newId: makeId });
+      el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common, ...textStyle }, { newId: makeId });
     } else if (type === "frame") {
       const w = spec.width ?? 400;
       const h = spec.height ?? 300;
       if (!(w > 0) || !(h > 0)) return fail("a frame needs a width and height above 0");
       el = { ...baseElement(String(makeId()), "frame", spec.x, spec.y, w, h), strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...common, frameId: null, name: label };
+    } else if (type === "freedraw") {
+      if (spec.points === undefined) return fail("freedraw needs points");
+      if (spec.width !== undefined || spec.height !== undefined) return fail("a freedraw sizes itself from its points; leave out width and height");
+      if (label) return fail("freedraw cannot hold a label");
+      if (spec.pressures !== undefined && spec.pressures.length !== spec.points.length) return fail("pressures must hold one value per point");
+      const p = normalizePoints(spec.points);
+      el = newElement("freedraw", {
+        x: ox + p.dx, y: oy + p.dy, ...common, points: p.points, width: p.width, height: p.height,
+        pressures: spec.pressures ? [...spec.pressures] : [], simulatePressure: spec.simulatePressure ?? true,
+      }, { newId: makeId });
     } else if (type === "line" || type === "arrow") {
       if (spec.width !== undefined && spec.points !== undefined) return fail("give points or width and height, not both");
       const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
@@ -349,6 +419,10 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       el = newElement(type, { x: ox + p.dx, y: oy + p.dy, ...common }, { newId: makeId });
       Object.assign(el, { points: p.points, width: p.width, height: p.height });
       if (type === "line") el.endArrowhead = null;
+      if (type === "arrow") {
+        if (spec.startArrowhead !== undefined) el.startArrowhead = spec.startArrowhead;
+        if (spec.endArrowhead !== undefined) el.endArrowhead = spec.endArrowhead;
+      }
     } else {
       let w = spec.width;
       let h = spec.height;
@@ -364,6 +438,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
         if (spec.link === undefined) el.link = embed.ref;
       }
     }
+    if (spec.roundness !== undefined) el.roundness = roundnessFor(type, spec.roundness);
     if (work.has(el.id)) return fail(`Generated id ${el.id} is already in use`);
     put(el);
     order.push(el.id);
@@ -405,7 +480,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
-      labelEl = addLabel(el.id, label, fail);
+      labelEl = addLabel(el.id, label, fail, textStyle);
       if (!labelEl) return;
     } else if (label && type === "line") {
       return fail("lines cannot hold a label; use an arrow");
@@ -428,8 +503,14 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (el.locked && set.locked !== false) return fail(`Element ${op.id} is locked; set locked to false first`);
     const linear = el.type === "line" || el.type === "arrow";
     if (set.text !== undefined && el.type !== "text") return fail("text is for text elements; update the label by its labelId");
-    if (set.points !== undefined && !linear) return fail("points are for lines and arrows only");
-    if (linear && (set.width !== undefined || set.height !== undefined)) return fail("resize a line or arrow through points");
+    const pointed = linear || el.type === "freedraw";
+    if (set.points !== undefined && !pointed) return fail("points are for lines, arrows and freedraw only");
+    if (pointed && (set.width !== undefined || set.height !== undefined)) return fail("resize a line, arrow or freedraw through points");
+    if (set.roundness !== undefined && !ROUNDABLE.has(el.type)) return fail("roundness is for rectangles, diamonds, lines and arrows");
+    if ((set.startArrowhead !== undefined || set.endArrowhead !== undefined) && el.type !== "arrow") return fail("startArrowhead and endArrowhead are for arrows only");
+    const textStyle = textStyleOf(set);
+    const styled = Object.keys(textStyle).length ? (el.type === "text" ? el : labelOf(el.id)) : null;
+    if (Object.keys(textStyle).length && !styled) return fail("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
     if (el.type === "text" && (set.width !== undefined || set.height !== undefined)) return fail("text sizes itself; leave out width and height");
     if (el.type === "text" && el.containerId && (set.x !== undefined || set.y !== undefined)) return fail("a label follows its container; move the container");
     if (el.type === "frame" && set.frameId) return fail("A frame cannot sit in a frame");
@@ -439,6 +520,9 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       if (set[key] !== undefined) patch[key] = set[key];
     }
     if (set.angle !== undefined) patch.angle = ((set.angle % TAU) + TAU) % TAU;
+    if (set.roundness !== undefined) patch.roundness = roundnessFor(el.type, set.roundness);
+    for (const key of ["startArrowhead", "endArrowhead"]) if (set[key] !== undefined) patch[key] = set[key];
+    if (styled === el) Object.assign(patch, textStyle);
     if (set.groupIds !== undefined) patch.groupIds = [...set.groupIds];
     if (set.frameId !== undefined) {
       const frameId = frameFor(set.frameId, fail);
@@ -448,6 +532,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
     if (set.points !== undefined) {
       const p = normalizePoints(set.points);
       Object.assign(patch, { x: (set.x ?? el.x) + p.dx, y: (set.y ?? el.y) + p.dy, points: p.points, width: p.width, height: p.height });
+      if (el.type === "freedraw") Object.assign(patch, { pressures: [], simulatePressure: true });
     }
     if (set.text !== undefined) {
       if (!el.containerId && !set.text.trim()) return fail("text cannot be empty; delete the element instead");
@@ -455,6 +540,7 @@ export function planOps(elements, ops, { newId, measure } = {}) {
       Object.assign(patch, { text: set.text, originalText: set.text, ...size });
     }
     const next = edit(el.id, patch);
+    if (styled && styled !== el) edit(styled.id, textStyle);
     if (["x", "y", "width", "height", "angle"].some((k) => set[k] !== undefined)) moved.add(el.id);
     if ((el.type === "frame" || el.type === "magicframe") && (set.x !== undefined || set.y !== undefined)) {
       const dx = (set.x ?? el.x) - el.x;
