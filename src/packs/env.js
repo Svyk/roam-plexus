@@ -35,6 +35,7 @@ export function createPackEnv({
   setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions,
 } = {}) {
   const toast = (message, opts) => {
+    if (script && opts?.kind === "error") script.errors.push(String(message));
     try {
       if (toaster?.show) toaster.show(message, opts);
       else console.warn("[plexus]", message);
@@ -90,14 +91,17 @@ export function createPackEnv({
   let script = null;
   const runScripted = async (fn, answers, { timeoutMs = 20000 } = {}) => {
     if (script) throw new Error("A scripted run is already active");
-    const mine = { queue: Array.isArray(answers) ? [...answers] : [] };
+    const mine = { queue: Array.isArray(answers) ? [...answers] : [], errors: [] };
     script = mine;
     let timer;
     try {
       const limit = new Promise((_, reject) => {
         timer = setTimeout(() => { if (script === mine) script = null; reject(new Error("Timed out")); }, timeoutMs);
       });
-      return await Promise.race([Promise.resolve().then(fn), limit]);
+      const result = await Promise.race([Promise.resolve().then(fn), limit]);
+      // A command that told the person about a failure (an error toast) did not succeed: say so to the caller.
+      if (mine.errors.length) throw new Error(mine.errors[0]);
+      return result;
     } finally {
       clearTimeout(timer);
       if (script === mine) script = null;

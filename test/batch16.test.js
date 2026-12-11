@@ -21,9 +21,12 @@ test("parseFlowchart reads TD nodes and an arrow, and rejects other diagrams", (
   assert.equal(inline.layout, "right");
   assert.equal(inline.edges[0].label, "yes");
   assert.equal(parseFlowchart("sequenceDiagram\nA->>B: hi"), null);
-  assert.equal(parseFlowchart("graph TD\nA-->B"), null);
-  assert.equal(parseFlowchart("flowchart TD\nA[One]\nhello"), null);
-  assert.equal(parseFlowchart("flowchart TB\nA[One]-->B[Two]"), null);
+  assert.equal(parseFlowchart("flowchart TD"), null);
+  assert.equal(parseFlowchart("graph TD\nA-->B").nodes.length, 2);
+  assert.equal(parseFlowchart("flowchart TB\nA[One]-->B[Two]").dir, "TD");
+  const rough = parseFlowchart("flowchart TD\nA[One]\nhello there");
+  assert.deepEqual(rough.nodes.map((n) => n.id), ["A"]);
+  assert.deepEqual(rough.skipped, [{ n: 3, text: "hello there" }]);
 });
 
 test("flowchart elements lay out down or right and paste is not an importer", () => {

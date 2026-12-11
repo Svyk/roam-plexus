@@ -839,8 +839,11 @@ export function drawMermaid(parsed, { newId, measure, center = [0, 0] } = {}) {
 }
 
 // Wraps already built elements (a flowchart) in a frame named `name`, centred on `center`.
-export function frameElements(elements, name, { newId, center = [0, 0] } = {}) {
+// wrap: false keeps the elements as they are (a drawing that holds its own frames, since frames cannot nest); frameId is then
+// the first frame among them, or null.
+export function frameElements(elements, name, { newId, center = [0, 0], wrap = true } = {}) {
   const placed = finish(elements, center);
+  if (!wrap) return { elements: placed, frameId: placed.find((el) => el.type === "frame")?.id ?? null, name };
   const framed = frameAround(placed, name, newId);
   return { elements: framed.elements, frameId: framed.frameId, name };
 }

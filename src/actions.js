@@ -38,7 +38,7 @@ import { queryPageTitles } from "./model/query-live.js";
 import { openInsertPicker } from "./view/insert-picker.js";
 import { nextStampNumber, stackCopies, stampElements, stickyElements } from "./model/stamps.js";
 import { STICKY_SIZE, getStickyPrefs } from "./model/habits-tools.js";
-import { MERMAID_BLOCK, flowchartElements, flowchartFromCards, parseFlowchart } from "./model/flowchart.js";
+import { MERMAID_BLOCK, flowchartElements, flowchartFromCards, parseFlowchart, skippedNote } from "./model/flowchart.js";
 import { EXPAND_ROLES, appendExpanded, chooseNeighbours, expandElements, neighbourRows, presentUids, selectedCard } from "./model/neighbours.js";
 import { breadcrumbRows, inboxList, isDrawingString, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
 import { createBuilder } from "./model/build.js";
@@ -2892,6 +2892,8 @@ export function createActions({
         toaster.show("Could not add to the drawing", { kind: "error" });
         return null;
       }
+      const note = skippedNote(parsed);
+      if (note) toaster.show(note);
       return elements.filter((el) => el.type === "rectangle").map((el) => el.id);
     }),
 

@@ -4,6 +4,9 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Mermaid flowcharts now draw loops, merges, chains, "A & B" groups, the usual node shapes and link styles, and subgraphs as frames; lines Plexus cannot read are skipped and listed instead of cancelling the whole diagram, and a command that could not draw reports a failure to scripts and agents instead of "ok".
+- Agents can set smooth curves (roundness), arrowheads, fonts and text alignment, and draw freehand strokes; the layout check no longer calls short arrow labels too big.
+
 ## [0.46.0]
 
 - Presenting a closed drawing whose slides reveal in steps now opens the drawing behind the presenter and closes it afterwards, so hidden shapes no longer leave white stripes through visible ones.
