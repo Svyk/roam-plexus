@@ -4,6 +4,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.41.1]
+
+- Fixed: clicking a reference in a drawing's reference list (the number on a shape or frame) did nothing when the reference was a picture of the drawing; the whole row now opens it, Shift+click in the sidebar.
+- Fixed: Roam's right-click menu on a reference in that list closed before "Jump to block" or "Open in sidebar" could run.
+- Fixed: the Snip scissors on a drawing in the outline covered Roam's full-screen button; it now sits to its left.
+
 ## [0.41.0]
 
 - Snip: cut a part of a drawing into a block ref you can paste anywhere. Shift+Alt+S, the toolbar's Snip button, "Snip part of drawing" on the canvas menu, or the scissors on the hover bar of a drawing or region picture in the outline. Drag a box (Shift keeps it square, Space moves it, Escape cancels; edges snap to nearby shapes unless Alt is held). It writes a region block with the new kind `k=box`, puts `((uid))` on the clipboard along with a picture for other apps, and a toast offers "Insert on today's page", "Insert below" (from the outline) and "Undo". Snipping the same box twice reuses the block. Click a snip anywhere to open the drawing and glide from the whole drawing into that part, with one pulse on arrival; Shift+click opens it in the sidebar. A snip pasted onto another drawing redraws when its source changes. Every region kind now glides the same way.

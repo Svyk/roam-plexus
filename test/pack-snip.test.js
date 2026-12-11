@@ -199,3 +199,40 @@ test("setup: a link click on a region opens it zoomed (Shift: in the sidebar); t
   assert.equal(doc.body.findAll("plexus-snip-tool").length, 0);
   assert.equal(doc.listeners.length, 0);
 });
+
+function hoverRig({ withFullscreen }) {
+  const { env, doc } = fakeEnv();
+  const off = snip.setup(env);
+  const img = doc.createElement("img");
+  img.getBoundingClientRect = () => ({ left: 100, top: 50, right: 400, bottom: 250, width: 300, height: 200 });
+  const resize = doc.createElement("div");
+  const fsRect = { left: 376, top: 50, right: 400, bottom: 74, width: 24, height: 24 };
+  if (withFullscreen) {
+    const fs = doc.createElement("a");
+    fs.getBoundingClientRect = () => fsRect;
+    resize.querySelector = (sel) => (sel === "a.bp3-icon-fullscreen" ? fs : null);
+  } else {
+    resize.querySelector = () => null;
+  }
+  img.matches = (sel) => sel === "img.rm-inline-img--excalidraw";
+  img.closest = (sel) => (sel === ".rm-inline-img__resize" ? resize : null);
+  doc.body.append(img);
+  fire(img, "pointerover", {});
+  const btn = doc.body.findAll("plexus-snip-preview")[0];
+  return { off, btn, fsRect };
+}
+
+test("setup: the preview scissors sit left of Roam's full-screen button and do not overlap it", () => {
+  const { off, btn, fsRect } = hoverRig({ withFullscreen: true });
+  const left = parseInt(btn.style.left, 10);
+  assert.ok(left + 28 <= fsRect.left, "the scissors end before the full-screen button starts");
+  assert.equal(parseInt(btn.style.top, 10), fsRect.top);
+  off();
+});
+
+test("setup: without a full-screen button the scissors keep clear of the top-right corner", () => {
+  const { off, btn } = hoverRig({ withFullscreen: false });
+  assert.equal(btn.style.left, "336px");
+  assert.equal(btn.style.top, "54px");
+  off();
+});

@@ -1,4 +1,4 @@
-/* Plexus v0.41.0 | MIT | generated; edit src/ */
+/* Plexus v0.41.1 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -16840,8 +16840,16 @@ function createCanvasBacklinks({
     }
     return false;
   };
+  const PORTAL_SEL = ".bp3-portal, .bp3-popover, .bp3-menu, .bp3-context-menu";
+  const inPortal = (target) => {
+    try {
+      return !!target?.closest?.(PORTAL_SEL);
+    } catch {
+      return false;
+    }
+  };
   const onOutside = (e) => {
-    if (!inside2(e?.target)) closePopover();
+    if (!inside2(e?.target) && !inPortal(e?.target)) closePopover();
   };
   function openPopover(key) {
     closePopover();
@@ -16858,6 +16866,7 @@ function createCanvasBacklinks({
     for (const ref of badge.refs.slice(0, BACKLINK_ROW_CAP)) {
       const row = doc.createElement("div");
       row.className = "plexus-backlink-row";
+      row.title = "Click to open · Shift+click opens in the sidebar";
       const page = doc.createElement("div");
       page.className = "plexus-backlink-page";
       page.textContent = ref.page;
@@ -16898,6 +16907,7 @@ function createCanvasBacklinks({
         body.textContent = ref.string;
       }
       const onClick = (e) => {
+        if ((e?.button ?? 0) !== 0) return;
         for (let n = e?.target; n; n = n.parentNode ?? n.parentElement) {
           if (n === addButton) return;
           if (n === row) break;
@@ -16911,8 +16921,15 @@ function createCanvasBacklinks({
           warn16("backlinks open failed", error);
         }
       };
-      row.addEventListener("click", onClick);
-      rowHandlers.push([row, onClick]);
+      row.addEventListener("click", onClick, true);
+      rowHandlers.push([row, onClick, "click", true]);
+      const onBodyDown = (e) => {
+        if ((e?.button ?? 0) !== 0) return;
+        e?.stopPropagation?.();
+      };
+      body.addEventListener("mousedown", onBodyDown, true);
+      body.addEventListener("pointerdown", onBodyDown, true);
+      rowHandlers.push([body, onBodyDown, "mousedown", true], [body, onBodyDown, "pointerdown", true]);
     }
     if (badge.refs.length > BACKLINK_ROW_CAP) {
       const more = doc.createElement("div");
@@ -16943,7 +16960,7 @@ function createCanvasBacklinks({
         warn16("backlinks unmount failed", error);
       }
     }
-    for (const [row, fn] of p.rowHandlers) row.removeEventListener("click", fn);
+    for (const [target, fn, type = "click", capture = false] of p.rowHandlers) target.removeEventListener(type, fn, capture);
     p.el.removeEventListener("mousedown", p.stop);
     p.el.removeEventListener("pointerdown", p.stop);
     p.el.remove();
@@ -77735,9 +77752,14 @@ function setup29(env) {
     if (!r || r.width < 48 || r.height < 32) return;
     const b = ensureBtn();
     hoverImg = t;
-    b.style.left = `${Math.round(r.right - 32)}px`;
+    b.style.left = `${Math.round(r.right - 64)}px`;
     b.style.top = `${Math.round(r.top + 4)}px`;
     if (b.parentNode !== doc.body) doc.body.append(b);
+    const fs = t.closest?.(".rm-inline-img__resize")?.querySelector?.("a.bp3-icon-fullscreen")?.getBoundingClientRect?.();
+    if (fs && fs.width > 0 && fs.height > 0) {
+      b.style.left = `${Math.round(fs.left - (b.offsetWidth || 28) - 6)}px`;
+      b.style.top = `${Math.round(fs.top)}px`;
+    }
   });
   listen(doc, "pointerout", (e) => {
     if (!hoverImg || e.target !== hoverImg) return;
