@@ -2,13 +2,15 @@ export const REGION_COMPONENT = "plexus-region";
 export const CONTAINER_STRING = "{{[[plexus-regions]]}}";
 export const REGION_BUTTON_CLASS = "rm-xparser-default-plexus-region";
 export const DEFAULT_PAD = 10;
-export const SUPPORTED_KINDS = Object.freeze(["area", "rect", "group", "frame", "cframe", "poly", "imgrect", "imgpoly"]);
+export const SUPPORTED_KINDS = Object.freeze(["area", "rect", "group", "frame", "cframe", "poly", "imgrect", "imgpoly", "box"]);
+// A box (a snip) is a free rectangle in scene units: integers, at least MIN_BOX wide and high.
+export const MIN_BOX = 8;
 export const RESERVED_KINDS = Object.freeze(["img", "view"]);
 
 const ID_RE = /^[A-Za-z0-9_-]+$/;
 export const isId = (value) => typeof value === "string" && ID_RE.test(value);
 const HEAD_RE = /^\s*\{\{\[\[plexus-region\]\]:\s*([^}]*)\}\}(?: ([\s\S]*))?$/;
-const KNOWN_KEYS = new Set(["k", "d", "ids", "pad", "el", "f", "g", "fr", "p", "i"]);
+const KNOWN_KEYS = new Set(["k", "d", "ids", "pad", "el", "f", "g", "fr", "p", "i", "b"]);
 const OPEN_AT_100 = "100";
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
@@ -36,6 +38,19 @@ export function normalizeFrac(f) {
   if (nums.some((n) => !Number.isFinite(n))) return null;
   const out = nums.map((n) => round4(clamp01(n)));
   if (out[2] <= 0 || out[3] <= 0) return null;
+  return out;
+}
+
+// [x, y, w, h] (or { x, y, w, h }) -> four integers with w and h at least MIN_BOX; else null.
+export function normalizeBox(b) {
+  let v;
+  if (Array.isArray(b)) v = b;
+  else if (b && typeof b === "object") v = [b.x, b.y, b.w, b.h];
+  if (!v || v.length !== 4) return null;
+  const nums = v.map((n) => (typeof n === "string" && n.trim() === "" ? NaN : Number(n)));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  const out = nums.map((n) => Math.round(n));
+  if (out[2] < MIN_BOX || out[3] < MIN_BOX) return null;
   return out;
 }
 
@@ -140,6 +155,16 @@ export function parseRegion(blockString) {
     err = parseIndex() || parseFrac();
   } else if (kind === "imgpoly") {
     err = parseIndex() || parsePoly();
+  } else if (kind === "box") {
+    // Tokens other kinds use mean nothing on a box: keep them as unknown tokens so a rewrite does not drop them.
+    for (const [key, value] of [...args].reverse()) if (key !== "k" && key !== "d" && key !== "b") extra.unshift([key, value]);
+    if (!args.has("b")) err = "missing b";
+    else {
+      const parts = args.get("b").split(",");
+      const box = parts.length === 4 && parts.every((x) => /^-?\d+$/.test(x)) ? normalizeBox(parts) : null;
+      if (box) region.b = box;
+      else err = "bad b";
+    }
   }
   if (err) return fail(err);
   region.supported = true;
@@ -193,6 +218,10 @@ export function serializeRegion(region) {
       need(p, "bad p");
       tokens.push(`p=${p.join(",")}`);
     }
+  } else if (kind === "box") {
+    const b = normalizeBox(region.b);
+    need(b, "bad b");
+    tokens.push(`b=${b.join(",")}`);
   }
   const extras = region.extra ?? [];
   if (region.zoom === 100 && !extras.some((pair) => pair?.[0] === "z")) tokens.push(`z=${OPEN_AT_100}`);
@@ -219,6 +248,7 @@ export function geometryKey(region) {
     case "poly": return `${base}|${region.el}|${(region.p ?? []).join(",")}`;
     case "imgrect": return `${base}|${region.i}|${(region.f ?? []).join(",")}`;
     case "imgpoly": return `${base}|${region.i}|${(region.p ?? []).join(",")}`;
+    case "box": return `${base}|${(region.b ?? []).join(",")}`;
     default: return base;
   }
 }
