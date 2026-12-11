@@ -36,6 +36,7 @@ import { attrWrite, chosenAttrs, parseAttr } from "./model/page-card.js";
 import { queryPageTitles } from "./model/query-live.js";
 import { openInsertPicker } from "./view/insert-picker.js";
 import { nextStampNumber, stackCopies, stampElements, stickyElements } from "./model/stamps.js";
+import { STICKY_SIZE, getStickyPrefs } from "./model/habits-tools.js";
 import { MERMAID_BLOCK, flowchartElements, flowchartFromCards, parseFlowchart } from "./model/flowchart.js";
 import { EXPAND_ROLES, appendExpanded, chooseNeighbours, expandElements, neighbourRows, presentUids, selectedCard } from "./model/neighbours.js";
 import { breadcrumbRows, inboxList, isDrawingString, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
@@ -2947,9 +2948,12 @@ export function createActions({
       return added.filter((el) => el.type === "rectangle").map((el) => el.id);
     }),
 
-    stickyNote: () => once("sticky", () => placeBuilt("Sticky note", (c, newId) => stickyElements({
-      x: c.x - 100, y: c.y - 70, newId, measure,
-    }))),
+    stickyNote: () => once("sticky", () => {
+      const prefs = getStickyPrefs();
+      return placeBuilt("Sticky note", (c, newId) => stickyElements({
+        x: c.x - STICKY_SIZE / 2, y: c.y - STICKY_SIZE / 2, fill: prefs.fill, showDate: prefs.showDate, newId, measure,
+      }));
+    }),
 
     numberStamp: () => once("stamp", () => {
       const editor = native.activeEditor(doc);

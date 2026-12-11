@@ -28,20 +28,22 @@ test("nextStampNumber is one more than the largest whole number already on the c
   assert.equal(nextStampNumber(els), 13);
 });
 
-test("stickyElements is a yellow rounded rectangle with bound text Note", () => {
+test("stickyElements is a flat 200x200 yellow rectangle tagged plexusSticky with bound text Note", () => {
   let n = 0;
   const els = stickyElements({ x: 30, y: 40, newId: () => `s${n++}` });
   const box = els.find((el) => el.type === "rectangle");
   const text = els.find((el) => el.type === "text");
   assert.equal(box.backgroundColor, STICKY_FILL);
   assert.equal(box.fillStyle, "solid");
-  assert.equal(box.strokeColor, "#1e1e1e");
+  assert.equal(box.strokeColor, "transparent");
+  assert.equal(box.strokeWidth, 0);
   assert.equal(box.roughness, 0);
-  assert.deepEqual(box.roundness, { type: 3 });
+  assert.equal(box.roundness, null);
+  assert.ok(box.customData?.plexusSticky);
   assert.equal(box.x, 30);
   assert.equal(box.y, 40);
-  assert.ok(box.width >= 200);
-  assert.ok(box.height >= 140);
+  assert.equal(box.width, 200);
+  assert.equal(box.height, 200);
   assert.equal(text.originalText, "Note");
   assert.equal(text.containerId, box.id);
   assert.deepEqual(box.boundElements, [{ id: text.id, type: "text" }]);
@@ -488,7 +490,7 @@ test("sticky, number stamp, and stack write through the drawing commands", async
   assert.equal(box.id, stickyId);
   assert.equal(box.backgroundColor, STICKY_FILL);
   assert.equal(box.x, 300);
-  assert.equal(box.y, 230);
+  assert.equal(box.y, 200);
   assert.equal(note.originalText, "Note");
   assert.equal(note.containerId, box.id);
   assert.equal(sticky.writes[0].appState.selectedElementIds[box.id], true);
