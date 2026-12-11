@@ -3,6 +3,7 @@
 // pointerdown is left alone because the grip drag needs it). The grip drags it with pointer capture and a double-click
 // on the grip collapses it. The caller owns what to show and where.
 import { iconMarkup } from "./icon-node.js";
+import { acquireFastTip } from "./fast-tip.js";
 
 // Fired on the document whenever the panel appears or goes away, so the toolbar's Tools button follows it.
 export const TOOLS_DOCK_EVENT = "plexus-tools-dock";
@@ -15,12 +16,16 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
   root.style.zIndex = String(zIndex);
   root.addEventListener("mousedown", (e) => e.preventDefault?.());
 
+  const tipHandle = acquireFastTip(doc);
   const listeners = [];
   const on = (node, type, fn) => { node.addEventListener(type, fn); listeners.push([node, type, fn]); };
+  const keepTipCleanups = [];
   // The buttons render() makes; their listeners go when render() replaces them.
   const buttonListeners = [];
+  const buttonTipCleanups = [];
   const onButton = (node, type, fn) => { node.addEventListener(type, fn); buttonListeners.push([node, type, fn]); };
   const dropButtonListeners = () => {
+    for (const off of buttonTipCleanups.splice(0)) { try { off(); } catch { /* gone */ } }
     for (const [node, type, fn] of buttonListeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
   };
   const mk = (tag, className, text) => {
@@ -40,8 +45,9 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
     const b = mk("button", `plexus-dock-button ${className}`);
     b.type = "button";
     b.setAttribute?.("tabindex", "-1");
-    b.setAttribute?.("title", title);
     b.setAttribute?.("aria-label", title);
+    const offTip = tipHandle.tip.attach(b, { name: title, side: "top" });
+    (keep ? keepTipCleanups : buttonTipCleanups).push(offTip);
     if (handlers.click) bind(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
     if (handlers.contextmenu) bind(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
     return b;
@@ -166,7 +172,9 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
       if (dead) return;
       dead = true;
       dropButtonListeners();
+      for (const off of keepTipCleanups.splice(0)) { try { off(); } catch { /* gone */ } }
       for (const [node, type, fn] of listeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
+      tipHandle.release();
       try { root.remove?.(); } catch { /* gone */ }
     },
   };

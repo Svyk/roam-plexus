@@ -81,43 +81,73 @@ test("the bar is a toolbar with three groups in the agreed order", () => {
   assert.equal(bar.children.at(-1), w.more());
 });
 
-test("every button draws an icon and names itself in title and aria-label with its shortcut", () => {
+test("every button draws an icon, names itself in aria-label with its shortcut, drops native title, and shows a fast tip on focus", () => {
   const w = makeToolbarWorld();
-  createEditorToolbar(fullOptions(w)).show(w.outer);
+  const tb = createEditorToolbar(fullOptions(w));
+  tb.show(w.outer);
   for (const key of FULL_KEYS) {
     const b = w.button(key);
     assert.match(b.innerHTML, /^<svg /, key);
     assert.match(b.innerHTML, /currentColor/, key);
-    assert.ok(b.title, key);
-    assert.equal(b.attrs["aria-label"], b.title, key);
-    assert.equal(b.textContent, "", `${key} shows no text in icon mode`);
+    assert.equal(b.title, "", `${key} has no native title`);
+    assert.ok(b.attrs["aria-label"], key);
+    b.fire("focus");
+    const tip = w.tip();
+    assert.ok(tip && !tip.hidden, `${key} shows fast tip on focus`);
+    assert.equal(b.attrs["aria-describedby"], tip.attrs.id, `${key} sets aria-describedby`);
+    assert.ok(tip.querySelector(".plexus-fast-tip-name").textContent, key);
+    assert.ok(tip.querySelector(".plexus-fast-tip-desc").textContent, `${key} tip has description`);
+    b.fire("blur");
+    assert.equal(b.attrs["aria-describedby"], undefined, `${key} clears aria-describedby on blur`);
   }
-  assert.equal(w.button("region").title, "Region (Shift+Option+R)");
-  assert.equal(w.button("image").title, "Image region (Shift+Option+I)");
-  assert.equal(w.button("embed").title, "Embed… (Shift+Option+E)");
-  assert.equal(w.button("note").title, "Note (Shift+Option+N)");
-  assert.equal(w.button("mindmap").title, "Mind map (Shift+Option+M)");
-  assert.equal(w.button("present").title, "Present (Shift+Option+P)");
-  assert.equal(w.button("outline").title, "Outline (Shift+Option+O)");
-  assert.equal(w.button("back").title, "Back (Alt+←)");
-  assert.equal(w.button("frames").title, "Frames");
-  assert.equal(w.button("commands").title, "All commands");
+  assert.equal(w.button("region").attrs["aria-label"], "Region (Shift+Option+R)");
+  assert.equal(w.button("image").attrs["aria-label"], "Image region (Shift+Option+I)");
+  assert.equal(w.button("embed").attrs["aria-label"], "Embed… (Shift+Option+E)");
+  assert.equal(w.button("note").attrs["aria-label"], "Note (Shift+Option+N)");
+  assert.equal(w.button("mindmap").attrs["aria-label"], "Mind map (Shift+Option+M)");
+  assert.equal(w.button("present").attrs["aria-label"], "Present (Shift+Option+P)");
+  assert.equal(w.button("outline").attrs["aria-label"], "Outline (Shift+Option+O)");
+  assert.equal(w.button("back").attrs["aria-label"], "Back (Alt+←)");
+  assert.equal(w.button("frames").attrs["aria-label"], "Frames");
+  assert.equal(w.button("commands").attrs["aria-label"], "All commands");
   assert.match(w.button("frames").innerHTML, /plexus-tb-chev/);
+
+  // Verify the tip renders full name, kbd shortcut, and hint for a button with a hotkey.
+  w.button("region").fire("focus");
+  const tip = w.tip();
+  assert.equal(tip.querySelector(".plexus-fast-tip-name").textContent, "Region");
+  assert.equal(tip.querySelector(".plexus-fast-tip-kbd").textContent, "Shift+Option+R");
+  assert.equal(tip.querySelector(".plexus-fast-tip-desc").textContent, "Mark an area to reference from a block");
+  tb.hide();
 });
 
-test("toolbarLabels: icons shows no names, names puts a short name beside each icon", () => {
+test("toolbarLabels: under is the default, icons shows no names, names puts a short name beside each icon", () => {
+  const expectedLabels = ["Region", "Image", "Frames", "Embed", "Pages", "Note", "Mind map", "Present", "Regions", "Outline", "Back", "Browse", "Tools", "Commands"];
   const names = (value) => {
     const w = makeToolbarWorld();
     createEditorToolbar(fullOptions(w, { settings: () => ({ toolbarLabels: value }) })).show(w.outer);
     return { w, text: FULL_KEYS.map((k) => w.button(k).children.map((c) => c.textContent).join("")) };
   };
-  assert.deepEqual(names("icons").text, FULL_KEYS.map(() => ""));
-  assert.deepEqual(names(undefined).text, FULL_KEYS.map(() => ""));
-  assert.deepEqual(names("junk").text, FULL_KEYS.map(() => ""));
+  const def = names(undefined);
+  assert.deepEqual(def.text, expectedLabels);
+  assert.ok(def.w.bar().className.includes("plexus-toolbar-under"));
+  const under = names("under");
+  assert.deepEqual(under.text, expectedLabels);
+  assert.ok(under.w.bar().className.includes("plexus-toolbar-under"));
+  const junk = names("junk");
+  assert.deepEqual(junk.text, expectedLabels);
+  assert.ok(junk.w.bar().className.includes("plexus-toolbar-under"));
+
+  const icons = names("icons");
+  assert.deepEqual(icons.text, FULL_KEYS.map(() => ""));
+  assert.equal(icons.w.bar().className.includes("plexus-toolbar-under"), false);
+  assert.equal(icons.w.bar().className.includes("plexus-toolbar-names"), false);
+
   const on = names("names");
-  assert.deepEqual(on.text, ["Region", "Image", "Frames", "Embed", "Pages", "Note", "Mind map", "Present", "Regions", "Outline", "Back", "Browse", "Tools", "Commands"]);
+  assert.deepEqual(on.text, expectedLabels);
   assert.ok(on.w.bar().className.includes("plexus-toolbar-names"));
-  assert.equal(on.w.button("region").title, "Region (Shift+Option+R)", "the tooltip keeps the full name");
+  assert.equal(on.w.button("region").attrs["aria-label"], "Region (Shift+Option+R)", "aria-label keeps the full name");
+  assert.equal(on.w.button("region").title, "", "no native title in names mode");
 });
 
 test("a button whose callback is missing is left out", () => {
@@ -132,7 +162,11 @@ test("Embed falls back to the clipboard action when there is no picker", async (
   let clip = 0;
   createEditorToolbar(BASE({ doc: w.doc, onEmbed() { clip += 1; } })).show(w.outer);
   const b = w.button("embed");
-  assert.equal(b.title, "Embed block (Shift+Option+E)");
+  assert.equal(b.title, "");
+  assert.equal(b.attrs["aria-label"], "Embed block (Shift+Option+E)");
+  b.fire("focus");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-name").textContent, "Embed block");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-kbd").textContent, "Shift+Option+E");
   b.fire("click");
   await tick();
   assert.equal(clip, 1);
@@ -259,9 +293,14 @@ test("Snip, Fill and Pick colour sit in the create group when their commands exi
   const ran = [];
   createEditorToolbar(fullOptions(w, { hasCommand: () => true, runCommand: (id) => ran.push(id) })).show(w.outer);
   assert.deepEqual(w.groups()[0].children.map((b) => b.attrs["data-key"]), ["region", "image", "frames", "embed", "pages", "note", "mindmap", "snip", "fill", "pick"]);
-  assert.equal(w.button("snip").title, "Snip part of drawing (Shift+Alt+S)");
-  assert.equal(w.button("fill").title, "Fill (G)");
-  assert.equal(w.button("pick").title, "Pick colour (Shift+Alt+D)");
+  assert.equal(w.button("snip").title, "");
+  assert.equal(w.button("snip").attrs["aria-label"], "Snip part of drawing (Shift+Alt+S)");
+  assert.equal(w.button("fill").attrs["aria-label"], "Fill (G)");
+  assert.equal(w.button("pick").attrs["aria-label"], "Pick colour (Shift+Alt+D)");
+  w.button("fill").fire("focus");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-name").textContent, "Fill");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-kbd").textContent, "G");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-desc").textContent, "Fill an enclosed area with colour");
   for (const key of ["snip", "fill", "pick"]) assert.match(w.button(key).innerHTML, /^<svg /, key);
   w.button("snip").fire("click");
   w.button("fill").fire("click");
@@ -335,7 +374,8 @@ test("Outline follows dockOpen, and place() centres on the canvas minus the dock
   tb.show(w.outer);
   const ob = w.button("outline");
   assert.equal(ob.attrs["aria-pressed"], "false");
-  assert.match(ob.title, /Shift\+.*O/);
+  assert.equal(ob.title, "");
+  assert.match(ob.attrs["aria-label"], /Shift\+.*O/);
   ob.fire("click");
   await tick();
   assert.equal(toggled, 1);
@@ -412,14 +452,45 @@ test("overflow: a narrow canvas moves groups from the right into the More menu, 
   tb.hide();
 });
 
-test("overflow: names mode is wider, so it overflows where icons do not", () => {
-  const widthOf = (b) => (b.children.length ? 90 : 30);
+test("overflow: names and under modes use real measured widths, so they overflow where icons do not", () => {
+  const widthOf = (b) => {
+    const label = b.children[0]?.textContent ?? "";
+    if (!label) return 30;
+    return b.parentNode?.parentNode?.classes?.().includes("plexus-toolbar-under")
+      ? Math.max(34, label.length * 6 + 12)
+      : 90;
+  };
   const w = makeToolbarWorld({ canvasWidth: 700, widthOf });
   createEditorToolbar(fullOptions(w, { settings: () => ({ toolbarLabels: "names" }) })).show(w.outer);
   assert.ok(FULL_KEYS.some((k) => w.button(k).hidden));
+  const under = makeToolbarWorld({ canvasWidth: 680, widthOf });
+  createEditorToolbar(fullOptions(under, { settings: () => ({ toolbarLabels: "under" }) })).show(under.outer);
+  assert.ok(FULL_KEYS.some((k) => under.button(k).hidden), "under mode overflows using measured per-button widths");
   const icons = makeToolbarWorld({ canvasWidth: 700, widthOf });
-  createEditorToolbar(fullOptions(icons)).show(icons.outer);
+  createEditorToolbar(fullOptions(icons, { settings: () => ({ toolbarLabels: "icons" }) })).show(icons.outer);
   assert.equal(FULL_KEYS.some((k) => icons.button(k).hidden), false);
+});
+
+test("More button and More menu rows use fast tip with name and shortcut only (no description, no native title)", async () => {
+  const w = makeToolbarWorld({ canvasWidth: 400 });
+  const tb = createEditorToolbar(fullOptions(w));
+  tb.show(w.outer);
+  assert.equal(w.more().title, "");
+  assert.equal(w.more().attrs["aria-label"], "More");
+  w.more().fire("focus");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-name").textContent, "More");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-desc"), null);
+  w.more().fire("click");
+  await tick();
+  const rows = w.popover().children.filter((n) => n.tag === "button");
+  const outlineRow = rows.find((r) => r.children[1]?.textContent === "Outline");
+  assert.ok(outlineRow);
+  assert.equal(outlineRow.title, "");
+  outlineRow.fire("focus");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-name").textContent, "Outline");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-kbd").textContent, "Shift+Option+O");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-desc"), null, "More menu row tip has name and shortcut only");
+  tb.hide();
 });
 
 test("More opens a menu of the hidden buttons with icon and name, runs one, and closes", async () => {

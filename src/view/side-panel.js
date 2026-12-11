@@ -15,8 +15,21 @@ const CANVAS = "canvas.excalidraw__canvas.interactive";
 
 const registry = new Map();
 const registryListeners = new Set();
+const panelChangeListeners = new Set();
 let current = null;
 const memory = { width: DEFAULT_WIDTH, collapsed: false };
+
+const emitPanelChange = () => {
+  for (const cb of [...panelChangeListeners]) {
+    try { cb(current); } catch (error) { warn("panel change", error); }
+  }
+};
+
+export function onSidePanelChange(cb) {
+  if (typeof cb !== "function") return () => {};
+  panelChangeListeners.add(cb);
+  return () => { panelChangeListeners.delete(cb); };
+}
 
 const warn = (what, error) => console.warn(`[plexus] side panel ${what} failed`, error);
 
@@ -187,6 +200,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       try { hostEl.style.setProperty("--plexus-sp-w", `${offset + w}px`); } catch { /* detached */ }
       addClass(hostEl, "plexus-sp-narrowed");
     }
+    if (current === handle) emitPanelChange();
   };
 
   const unNarrow = () => {
@@ -287,6 +301,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     }
     try { t.onShow?.(pane); } catch (error) { warn(`tab ${id} show`, error); }
     try { onTab?.(id); } catch (error) { warn("tab callback", error); }
+    if (current === handle) emitPanelChange();
     return true;
   };
 
@@ -443,6 +458,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     tabIds: () => tabList().map((t) => t.id),
     isCollapsed: () => collapsed,
     width: () => width,
+    edgeOffset: () => (where === "main" ? 0 : offset + (collapsed ? STRIP_WIDTH : width)),
     show,
     focus,
     setHost,
@@ -473,6 +489,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       try { root.remove?.(); } catch (error) { warn("remove", error); }
       if (current === handle) current = null;
       openPanels.delete(handle);
+      emitPanelChange();
       try { onClose?.(); } catch (error) { warn("close callback", error); }
     },
   };
@@ -492,6 +509,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   openPanels.add(handle);
   const first = tab && tabList().some((t) => t.id === tab) ? tab : tabList()[0]?.id;
   if (first) show(first);
+  else emitPanelChange();
   focus();
   return handle;
 }

@@ -942,7 +942,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.markerFrames]: true,
   [SETTING_IDS.markerOnlyHidden]: false,
   [SETTING_IDS.markerTitlesHidden]: false,
-  [SETTING_IDS.toolbarLabels]: "icons",
+  [SETTING_IDS.toolbarLabels]: "under",
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
@@ -969,7 +969,7 @@ var PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
 var PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
 var TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
 var PASTE_URLS = Object.freeze(["ask", "card", "text"]);
-var TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
+var TOOLBAR_LABELS = Object.freeze(["under", "icons", "names"]);
 var LINK_BRACKETS = Object.freeze(["show", "hide"]);
 var TEX_RENDERERS = Object.freeze(["roam", "extras"]);
 var LIBRARY_BUTTONS = Object.freeze(["Plexus library", "Excalidraw library"]);
@@ -1055,7 +1055,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.zoomMin, name: "Smallest zoom (%)", description: "Lowest zoom allowed, 10 to 100.", action: { type: "input", placeholder: "10" } },
       { id: SETTING_IDS.zoomMax, name: "Largest zoom (%)", description: "Highest zoom allowed, 100 to 3000.", action: { type: "input", placeholder: "3000" } },
       { id: SETTING_IDS.dynamicStyle, name: "Tint the toolbar from the canvas colour", description: "none: leave the toolbar alone. colourful: take the canvas hue. grey: take only its lightness.", action: { type: "select", items: ["none", "colourful", "grey"] } },
-      { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "icons: icons, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["icons", "names"] } },
+      { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "under: small label under each icon. icons: icons only, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["under", "icons", "names"] } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
@@ -1218,7 +1218,7 @@ function readSettings(extensionAPI) {
     markerFrames: on(get(SETTING_IDS.markerFrames)),
     markerOnlyHidden: onlyTrue(get(SETTING_IDS.markerOnlyHidden)),
     markerTitlesHidden: onlyTrue(get(SETTING_IDS.markerTitlesHidden)),
-    toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "icons"),
+    toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "under"),
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
@@ -3420,7 +3420,7 @@ function elementBounds(el) {
       return corners();
   }
 }
-function unrotatedFraction(element, point, { clamp: clamp15 = false } = {}) {
+function unrotatedFraction(element, point, { clamp: clamp16 = false } = {}) {
   if (!element || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   const x = Number(element.x) || 0;
   const y = Number(element.y) || 0;
@@ -3431,7 +3431,7 @@ function unrotatedFraction(element, point, { clamp: clamp15 = false } = {}) {
   let fx = (lx - x) / w;
   let fy = (ly - y) / h;
   const outside = fx < -1e-9 || fy < -1e-9 || fx > 1 + 1e-9 || fy > 1 + 1e-9;
-  if (outside && !clamp15) return null;
+  if (outside && !clamp16) return null;
   return { x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)) };
 }
 function unrotatedRectFraction(element, a, b) {
@@ -5204,27 +5204,27 @@ var BAR_PAD = 4;
 var MORE_W = BTN_W + GROUP_GAP;
 var GROUPS = Object.freeze(["create", "view", "panels"]);
 var ITEMS = Object.freeze([
-  Object.freeze({ key: "region", group: "create", icon: "square-dashed", name: "Region", short: "Region", hotkey: "region" }),
-  Object.freeze({ key: "image", group: "create", icon: "image", name: "Image region", short: "Image", hotkey: "image" }),
-  Object.freeze({ key: "frames", group: "create", icon: "frame", name: "Frames", short: "Frames", menu: true }),
-  Object.freeze({ key: "embed", group: "create", icon: "link", name: "Embed…", short: "Embed", hotkey: "embed" }),
-  Object.freeze({ key: "pages", group: "create", icon: "file-plus", name: "Bring in pages and blocks…", short: "Pages", command: "pack.pages.bring-in" }),
-  Object.freeze({ key: "note", group: "create", icon: "sticky-note", name: "Note", short: "Note", hotkey: "note" }),
-  Object.freeze({ key: "mindmap", group: "create", icon: "network", name: "Mind map", short: "Mind map", hotkey: "mindmap" }),
-  Object.freeze({ key: "snip", group: "create", icon: "scissors", name: "Snip part of drawing", short: "Snip", command: "pack.snip.snip", keys: "Shift+Alt+S" }),
-  Object.freeze({ key: "fill", group: "create", icon: "paint-bucket", name: "Fill", short: "Fill", command: "pack.colourtools.fill-tool", keys: "G" }),
-  Object.freeze({ key: "pick", group: "create", icon: "pipette", name: "Pick colour", short: "Pick", command: "pack.colourtools.pick-colour", keys: "Shift+Alt+D" }),
-  Object.freeze({ key: "present", group: "view", icon: "presentation", name: "Present", short: "Present", hotkey: "present" }),
-  Object.freeze({ key: "regions", group: "view", icon: "scan", name: "Regions", short: "Regions" }),
-  Object.freeze({ key: "outline", group: "view", icon: "list-tree", name: "Outline", short: "Outline", hotkey: "dock" }),
-  Object.freeze({ key: "back", group: "view", icon: "undo-2", name: "Back", short: "Back", keys: "Alt+←" }),
-  Object.freeze({ key: "browse", group: "panels", icon: "library", name: "Browse", short: "Browse", command: "pack.browser.browse" }),
-  Object.freeze({ key: "tools", group: "panels", icon: "wrench", name: "Tools", short: "Tools", command: "pack.toolsdock.toggle" }),
-  Object.freeze({ key: "commands", group: "panels", icon: "command", name: "All commands", short: "Commands" })
+  Object.freeze({ key: "region", group: "create", icon: "square-dashed", name: "Region", short: "Region", hint: "Mark an area to reference from a block", hotkey: "region" }),
+  Object.freeze({ key: "image", group: "create", icon: "image", name: "Image region", short: "Image", hint: "Pin a spot on an image to reference from a block", hotkey: "image" }),
+  Object.freeze({ key: "frames", group: "create", icon: "frame", name: "Frames", short: "Frames", hint: "Add, resize or lay out frames and slides", menu: true }),
+  Object.freeze({ key: "embed", group: "create", icon: "link", name: "Embed…", short: "Embed", hint: "Place a live Roam page or block on the canvas", hotkey: "embed" }),
+  Object.freeze({ key: "pages", group: "create", icon: "file-plus", name: "Bring in pages and blocks…", short: "Pages", hint: "Search and place Roam pages or blocks", command: "pack.pages.bring-in" }),
+  Object.freeze({ key: "note", group: "create", icon: "sticky-note", name: "Note", short: "Note", hint: "Drop a sticky note backed by a Roam block", hotkey: "note" }),
+  Object.freeze({ key: "mindmap", group: "create", icon: "network", name: "Mind map", short: "Mind map", hint: "Start or extend a mind map on the canvas", hotkey: "mindmap" }),
+  Object.freeze({ key: "snip", group: "create", icon: "scissors", name: "Snip part of drawing", short: "Snip", hint: "Cut a box of the drawing into a block ref", command: "pack.snip.snip", keys: "Shift+Alt+S" }),
+  Object.freeze({ key: "fill", group: "create", icon: "paint-bucket", name: "Fill", short: "Fill", hint: "Fill an enclosed area with colour", command: "pack.colourtools.fill-tool", keys: "G" }),
+  Object.freeze({ key: "pick", group: "create", icon: "pipette", name: "Pick colour", short: "Pick", hint: "Sample a colour from the canvas", command: "pack.colourtools.pick-colour", keys: "Shift+Alt+D" }),
+  Object.freeze({ key: "present", group: "view", icon: "presentation", name: "Present", short: "Present", hint: "Step through frames in presentation mode", hotkey: "present" }),
+  Object.freeze({ key: "regions", group: "view", icon: "scan", name: "Regions", short: "Regions", hint: "Show or hide region outlines on the canvas" }),
+  Object.freeze({ key: "outline", group: "view", icon: "list-tree", name: "Outline", short: "Outline", hint: "Show the outline beside the drawing", hotkey: "dock" }),
+  Object.freeze({ key: "back", group: "view", icon: "undo-2", name: "Back", short: "Back", hint: "Return to the previous view", keys: "Alt+←" }),
+  Object.freeze({ key: "browse", group: "panels", icon: "library", name: "Browse", short: "Browse", hint: "Find drawings, frames, images and shapes", command: "pack.browser.browse" }),
+  Object.freeze({ key: "tools", group: "panels", icon: "wrench", name: "Tools", short: "Tools", hint: "Open the floating tools panel", command: "pack.toolsdock.toggle" }),
+  Object.freeze({ key: "commands", group: "panels", icon: "command", name: "All commands", short: "Commands", hint: "Search every Plexus command" })
 ]);
-var LABEL_MODES = Object.freeze(["icons", "names"]);
+var LABEL_MODES = Object.freeze(["under", "icons", "names"]);
 function labelMode(value) {
-  return value === "names" ? "names" : "icons";
+  return LABEL_MODES.includes(value) ? value : "under";
 }
 function planOverflow({ items, available, gap = BTN_GAP, groupGap = GROUP_GAP, pad: pad3 = BAR_PAD, more = MORE_W } = {}) {
   const list2 = Array.isArray(items) ? items : [];
@@ -5771,6 +5771,456 @@ function uiIconSvg(name, { size = 16, strokeWidth = 1.75 } = {}) {
   return icon ? iconSvg(icon, { color: "currentColor", size, strokeWidth }) : "";
 }
 
+// src/view/fast-tip.js
+var TIP_DELAY_MS = 250;
+var TIP_WARM_MS = 150;
+var TIP_Z_INDEX = 100010;
+var nextTipId = 0;
+function createFastTipState({
+  delay = TIP_DELAY_MS,
+  warm = TIP_WARM_MS,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id55) => clearTimeout(id55),
+  onShow = () => {
+  },
+  onHide = () => {
+  }
+} = {}) {
+  let visible = false;
+  let current15 = null;
+  let pending2 = null;
+  let showTimer = null;
+  let warmTimer = null;
+  let isWarm = false;
+  const cancelShow = () => {
+    if (showTimer != null) {
+      clearTimer(showTimer);
+      showTimer = null;
+    }
+    pending2 = null;
+  };
+  const cancelWarm = () => {
+    if (warmTimer != null) {
+      clearTimer(warmTimer);
+      warmTimer = null;
+    }
+    isWarm = false;
+  };
+  const showNow = (target) => {
+    cancelShow();
+    cancelWarm();
+    const same3 = visible && current15 === target;
+    visible = true;
+    current15 = target;
+    if (!same3) onShow(target);
+  };
+  const hideNow = ({ keepWarm = false } = {}) => {
+    cancelShow();
+    if (!keepWarm) cancelWarm();
+    if (!visible) return;
+    visible = false;
+    current15 = null;
+    onHide();
+    if (keepWarm && warm > 0) {
+      cancelWarm();
+      isWarm = true;
+      warmTimer = setTimer(() => {
+        warmTimer = null;
+        isWarm = false;
+      }, warm);
+    }
+  };
+  return {
+    enter(target) {
+      if (target == null) return;
+      if (visible || isWarm) {
+        showNow(target);
+        return;
+      }
+      if (pending2 === target && showTimer != null) return;
+      cancelShow();
+      pending2 = target;
+      if (delay <= 0) {
+        showNow(target);
+        return;
+      }
+      showTimer = setTimer(() => {
+        showTimer = null;
+        const next = pending2;
+        pending2 = null;
+        if (next != null) showNow(next);
+      }, delay);
+    },
+    leave(target) {
+      if (target != null && target !== current15 && target !== pending2) return;
+      if (target != null && target === pending2 && !visible) {
+        cancelShow();
+        return;
+      }
+      hideNow({ keepWarm: visible });
+    },
+    focus(target) {
+      if (target == null) return;
+      showNow(target);
+    },
+    blur(target) {
+      if (target != null && target !== current15 && target !== pending2) return;
+      hideNow({ keepWarm: false });
+    },
+    click() {
+      hideNow({ keepWarm: false });
+    },
+    escape() {
+      hideNow({ keepWarm: false });
+    },
+    scroll() {
+      hideNow({ keepWarm: false });
+    },
+    dispose() {
+      hideNow({ keepWarm: false });
+    },
+    state() {
+      return { visible, target: current15, pending: pending2, warm: isWarm };
+    }
+  };
+}
+var clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+function placeFastTip({ anchor, tip, viewport, side = "top", gap = 8, margin = 8 } = {}) {
+  const aLeft = Number(anchor?.left) || 0;
+  const aTop = Number(anchor?.top) || 0;
+  const aW = Math.max(0, Number(anchor?.width) || (Number(anchor?.right) || aLeft) - aLeft);
+  const aH = Math.max(0, Number(anchor?.height) || (Number(anchor?.bottom) || aTop) - aTop);
+  const aRight = Number.isFinite(Number(anchor?.right)) ? Number(anchor.right) : aLeft + aW;
+  const aBottom = Number.isFinite(Number(anchor?.bottom)) ? Number(anchor.bottom) : aTop + aH;
+  const tW = Math.max(0, Number(tip?.width) || 0);
+  const tH = Math.max(0, Number(tip?.height) || 0);
+  const vW = Number(viewport?.width) > 0 ? Number(viewport.width) : 1200;
+  const vH = Number(viewport?.height) > 0 ? Number(viewport.height) : 800;
+  const maxLeft = Math.max(margin, vW - margin - tW);
+  const maxTop = Math.max(margin, vH - margin - tH);
+  const centeredX = () => clamp(aLeft + aW / 2 - tW / 2, margin, maxLeft);
+  const centeredY = () => clamp(aTop + aH / 2 - tH / 2, margin, maxTop);
+  const candidates = {
+    top: () => ({ fits: aTop - gap - tH >= margin, left: centeredX(), top: aTop - gap - tH, side: "top" }),
+    bottom: () => ({ fits: aBottom + gap + tH <= vH - margin, left: centeredX(), top: aBottom + gap, side: "bottom" }),
+    left: () => ({ fits: aLeft - gap - tW >= margin, left: aLeft - gap - tW, top: centeredY(), side: "left" }),
+    right: () => ({ fits: aRight + gap + tW <= vW - margin, left: aRight + gap, top: centeredY(), side: "right" })
+  };
+  const orders = {
+    top: ["top", "bottom", "left", "right"],
+    bottom: ["bottom", "top", "left", "right"],
+    left: ["left", "right", "top", "bottom"],
+    right: ["right", "left", "top", "bottom"]
+  };
+  const order = orders[side] ?? orders.top;
+  let chosen = null;
+  for (const name of order) {
+    const attempt = candidates[name]();
+    if (attempt.fits) {
+      chosen = attempt;
+      break;
+    }
+  }
+  if (!chosen) chosen = candidates[order[0]]();
+  return {
+    left: Math.round(clamp(chosen.left, margin, maxLeft)),
+    top: Math.round(clamp(chosen.top, margin, maxTop)),
+    side: chosen.side
+  };
+}
+var isDarkAnchor = (el) => {
+  for (let n = el; n; n = n.parentNode) {
+    const cls = String(n.className ?? "");
+    if (cls.split(/\s+/).includes("plexus-dark")) return true;
+  }
+  return false;
+};
+var clearDescribedBy = (el, tipId) => {
+  if (!el) return;
+  try {
+    const cur = el.getAttribute?.("aria-describedby");
+    if (cur !== tipId) return;
+    if (typeof el.removeAttribute === "function") el.removeAttribute("aria-describedby");
+    else el.setAttribute?.("aria-describedby", "");
+  } catch {
+  }
+};
+function createFastTip({
+  doc,
+  delay = TIP_DELAY_MS,
+  warm = TIP_WARM_MS,
+  setTimer,
+  clearTimer,
+  zIndex = TIP_Z_INDEX
+} = {}) {
+  const view2 = doc?.defaultView ?? null;
+  const tipId = `plexus-fast-tip-${++nextTipId}`;
+  const attached = /* @__PURE__ */ new Map();
+  let tipEl = null;
+  let describedEl = null;
+  let docListening = false;
+  let disposed = false;
+  const ensureEl = () => {
+    if (tipEl || !doc?.createElement) return tipEl;
+    const node = doc.createElement("div");
+    node.className = "plexus-portal plexus-fast-tip";
+    node.setAttribute?.("role", "tooltip");
+    node.setAttribute?.("id", tipId);
+    node.id = tipId;
+    node.hidden = true;
+    node.setAttribute?.("hidden", "");
+    tipEl = node;
+    return tipEl;
+  };
+  const onDocKeyDown = (e) => {
+    if (e?.key === "Escape") sm.escape();
+  };
+  const onDocScroll = () => {
+    sm.scroll();
+  };
+  const listenGlobal = () => {
+    if (docListening) return;
+    docListening = true;
+    try {
+      doc?.addEventListener?.("keydown", onDocKeyDown, true);
+    } catch {
+    }
+    try {
+      doc?.addEventListener?.("scroll", onDocScroll, true);
+    } catch {
+    }
+    try {
+      view2?.addEventListener?.("scroll", onDocScroll, true);
+    } catch {
+    }
+  };
+  const unlistenGlobal = () => {
+    if (!docListening) return;
+    docListening = false;
+    try {
+      doc?.removeEventListener?.("keydown", onDocKeyDown, true);
+    } catch {
+    }
+    try {
+      doc?.removeEventListener?.("scroll", onDocScroll, true);
+    } catch {
+    }
+    try {
+      view2?.removeEventListener?.("scroll", onDocScroll, true);
+    } catch {
+    }
+  };
+  const renderSpec = (node, spec) => {
+    for (const child of [...node.children ?? []]) {
+      try {
+        child.remove?.();
+      } catch {
+      }
+    }
+    const head2 = doc.createElement("div");
+    head2.className = "plexus-fast-tip-head";
+    const nameEl = doc.createElement("span");
+    nameEl.className = "plexus-fast-tip-name";
+    nameEl.textContent = String(spec.name ?? "");
+    head2.append(nameEl);
+    if (spec.shortcut) {
+      const kbd = doc.createElement("kbd");
+      kbd.className = "plexus-fast-tip-kbd";
+      kbd.textContent = String(spec.shortcut);
+      head2.append(kbd);
+    }
+    node.append(head2);
+    if (spec.hint) {
+      const desc = doc.createElement("div");
+      desc.className = "plexus-fast-tip-desc";
+      desc.textContent = String(spec.hint);
+      node.append(desc);
+    }
+  };
+  const hideDom = () => {
+    unlistenGlobal();
+    clearDescribedBy(describedEl, tipId);
+    describedEl = null;
+    if (tipEl) {
+      tipEl.hidden = true;
+      tipEl.setAttribute?.("hidden", "");
+    }
+  };
+  const showDom = (el) => {
+    if (disposed || !el) return;
+    const entry = attached.get(el);
+    if (!entry) return;
+    let spec = null;
+    try {
+      spec = typeof entry.spec === "function" ? entry.spec() : entry.spec;
+    } catch {
+      spec = null;
+    }
+    if (!spec || !spec.name) {
+      hideDom();
+      return;
+    }
+    const node = ensureEl();
+    if (!node) return;
+    if (describedEl && describedEl !== el) clearDescribedBy(describedEl, tipId);
+    renderSpec(node, spec);
+    if (isDarkAnchor(el)) node.classList?.add?.("plexus-dark");
+    else node.classList?.remove?.("plexus-dark");
+    if (doc.body && node.parentNode !== doc.body) {
+      try {
+        doc.body.append(node);
+      } catch {
+      }
+    }
+    node.hidden = false;
+    node.removeAttribute?.("hidden");
+    node.style.zIndex = String(zIndex);
+    try {
+      const anchor = el.getBoundingClientRect?.();
+      const tipRect = node.getBoundingClientRect?.();
+      if (anchor) {
+        const pos3 = placeFastTip({
+          anchor,
+          tip: tipRect ?? { width: 160, height: 32 },
+          viewport: { width: Number(view2?.innerWidth) || 1200, height: Number(view2?.innerHeight) || 800 },
+          side: spec.side ?? "top"
+        });
+        node.style.left = `${pos3.left}px`;
+        node.style.top = `${pos3.top}px`;
+      }
+    } catch {
+    }
+    try {
+      el.setAttribute?.("aria-describedby", tipId);
+    } catch {
+    }
+    describedEl = el;
+    listenGlobal();
+  };
+  const sm = createFastTipState({
+    delay,
+    warm,
+    setTimer: setTimer ?? ((fn, ms) => (view2?.setTimeout ?? setTimeout)(fn, ms)),
+    clearTimer: clearTimer ?? ((id55) => (view2?.clearTimeout ?? clearTimeout)(id55)),
+    onShow: showDom,
+    onHide: hideDom
+  });
+  const detach = (el) => {
+    const entry = attached.get(el);
+    if (!entry) return;
+    attached.delete(el);
+    if (describedEl === el || sm.state().target === el || sm.state().pending === el) {
+      sm.blur(el);
+    }
+    for (const [type, fn] of entry.listeners) {
+      try {
+        el.removeEventListener?.(type, fn);
+      } catch {
+      }
+    }
+  };
+  const attach = (el, spec) => {
+    if (disposed || !el) return () => {
+    };
+    if (attached.has(el)) detach(el);
+    try {
+      el.title = "";
+      el.removeAttribute?.("title");
+    } catch {
+    }
+    let ignoreFocus = false;
+    const onEnter = () => {
+      ignoreFocus = false;
+      sm.enter(el);
+    };
+    const onLeave = () => {
+      sm.leave(el);
+    };
+    const onPointerDown = () => {
+      ignoreFocus = true;
+      sm.click();
+    };
+    const onClick = () => {
+      sm.click();
+    };
+    const onFocus = () => {
+      if (ignoreFocus) {
+        ignoreFocus = false;
+        return;
+      }
+      sm.focus(el);
+    };
+    const onBlur = () => {
+      ignoreFocus = false;
+      sm.blur(el);
+    };
+    const listeners = [
+      ["pointerenter", onEnter],
+      ["pointerleave", onLeave],
+      ["pointerdown", onPointerDown],
+      ["click", onClick],
+      ["focus", onFocus],
+      ["blur", onBlur]
+    ];
+    for (const [type, fn] of listeners) {
+      try {
+        el.addEventListener?.(type, fn);
+      } catch {
+      }
+    }
+    attached.set(el, { spec, listeners });
+    return () => detach(el);
+  };
+  return {
+    id: tipId,
+    get el() {
+      return tipEl;
+    },
+    attach,
+    detach,
+    hide: () => sm.click(),
+    current: () => sm.state(),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const el of [...attached.keys()]) detach(el);
+      sm.dispose();
+      unlistenGlobal();
+      try {
+        tipEl?.remove?.();
+      } catch {
+      }
+      tipEl = null;
+    }
+  };
+}
+var sharedByDoc = /* @__PURE__ */ new WeakMap();
+function acquireFastTip(doc) {
+  if (!doc || typeof doc !== "object") {
+    const tip = createFastTip({ doc });
+    return { tip, release: () => tip.dispose() };
+  }
+  let slot = sharedByDoc.get(doc);
+  if (!slot) {
+    slot = { tip: createFastTip({ doc }), refs: 0 };
+    sharedByDoc.set(doc, slot);
+  }
+  slot.refs += 1;
+  let released = false;
+  return {
+    tip: slot.tip,
+    release() {
+      if (released) return;
+      released = true;
+      slot.refs -= 1;
+      if (slot.refs <= 0) {
+        if (sharedByDoc.get(doc) === slot) sharedByDoc.delete(doc);
+        slot.tip.dispose();
+      }
+    }
+  };
+}
+
 // src/model/command-icons.js
 var COMMAND_ICONS = Object.freeze({
   // core commands
@@ -6145,17 +6595,26 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
   root.setAttribute?.("aria-label", "Tools");
   root.style.zIndex = String(zIndex);
   root.addEventListener("mousedown", (e) => e.preventDefault?.());
+  const tipHandle = acquireFastTip(doc);
   const listeners = [];
   const on2 = (node, type, fn) => {
     node.addEventListener(type, fn);
     listeners.push([node, type, fn]);
   };
+  const keepTipCleanups = [];
   const buttonListeners = [];
+  const buttonTipCleanups = [];
   const onButton = (node, type, fn) => {
     node.addEventListener(type, fn);
     buttonListeners.push([node, type, fn]);
   };
   const dropButtonListeners = () => {
+    for (const off of buttonTipCleanups.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
     for (const [node, type, fn] of buttonListeners.splice(0)) {
       try {
         node.removeEventListener(type, fn);
@@ -6180,8 +6639,9 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     const b = mk("button", `plexus-dock-button ${className}`);
     b.type = "button";
     b.setAttribute?.("tabindex", "-1");
-    b.setAttribute?.("title", title);
     b.setAttribute?.("aria-label", title);
+    const offTip = tipHandle.tip.attach(b, { name: title, side: "top" });
+    (keep ? keepTipCleanups : buttonTipCleanups).push(offTip);
     if (handlers.click) bind(b, "click", (e) => {
       e.preventDefault?.();
       e.stopPropagation?.();
@@ -6328,12 +6788,19 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
       if (dead2) return;
       dead2 = true;
       dropButtonListeners();
+      for (const off of keepTipCleanups.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
       for (const [node, type, fn] of listeners.splice(0)) {
         try {
           node.removeEventListener(type, fn);
         } catch {
         }
       }
+      tipHandle.release();
       try {
         root.remove?.();
       } catch {
@@ -6376,10 +6843,6 @@ function syncExcalPopoverClass(outerEl, body) {
 function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeSlide, onLayout, doc, onAreaRegion, onImageRegion, onEmbed, onEmbedPicker, onNote, onPresent, canPresent, onMindMap, onToggleRegions, regionsVisible, onToggleDock, dockOpen, dockInset, onBack, canBack, runCommand, hasCommand, onCommands, toolsOpen, settings, MutationObserverImpl = globalThis.MutationObserver }) {
   const view2 = doc.defaultView;
   const mac = /mac|iphone|ipad/i.test(String(view2?.navigator?.platform ?? ""));
-  const withKey = (name, id55) => {
-    const keys = hotkeyFor(id55, { mac });
-    return keys ? `${name} (${keys})` : name;
-  };
   let bar = null;
   let outer = null;
   let built = [];
@@ -6395,6 +6858,17 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   let popoverWatch = null;
   let sizeWatch = null;
   let lastPreset = DEFAULT_PRESET2;
+  let tipHandle = null;
+  const tipCleanups = [];
+  const popoverTipCleanups = [];
+  const drainCleanups = (list2) => {
+    for (const off of list2.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+  };
   const stopPopoverWatch = () => {
     try {
       popoverWatch?.disconnect?.();
@@ -6433,6 +6907,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   };
   function closePopover({ refocus: refocus2 = false } = {}) {
     if (!popover) return;
+    drainCleanups(popoverTipCleanups);
     const held = inside2(popover, doc.activeElement);
     doc.removeEventListener?.("pointerdown", onDocPointerDown, true);
     doc.removeEventListener?.("keydown", onDocKeyDown, true);
@@ -6480,7 +6955,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     if (popover && popoverButton === moreButton) closePopover();
     for (const it of built) it.el.hidden = false;
     for (const g of groupEls) g.hidden = false;
-    if (moreButton) moreButton.hidden = true;
+    if (moreButton) moreButton.hidden = false;
     const sizes = built.map((it) => {
       let width = 0;
       try {
@@ -6490,7 +6965,17 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
       }
       return { group: it.def.group, width };
     });
-    const plan = planOverflow({ items: sizes, available });
+    let moreWidth = 0;
+    if (moreButton) {
+      try {
+        moreWidth = moreButton.getBoundingClientRect?.()?.width ?? 0;
+      } catch {
+        moreWidth = 0;
+      }
+      moreButton.hidden = true;
+    }
+    const more = (Number.isFinite(moreWidth) && moreWidth > 0 ? moreWidth : BTN_W) + GROUP_GAP;
+    const plan = planOverflow({ items: sizes, available, more });
     built.forEach((it, i) => {
       it.el.hidden = i >= plan.keep;
     });
@@ -6538,10 +7023,11 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("mousedown", (e) => e.preventDefault());
   };
-  const iconButton = ({ icon, title, extraClass = "", chevron = false, text = "" }) => {
+  const iconButton = ({ icon, ariaLabel, extraClass = "", chevron = false, text = "", tipSpec = null }) => {
     const b = doc.createElement("button");
     b.type = "button";
-    b.className = `plexus-tb-btn${extraClass ? ` ${extraClass}` : ""}`;
+    const chevClass = chevron ? " plexus-tb-has-chev" : "";
+    b.className = `plexus-tb-btn${chevClass}${extraClass ? ` ${extraClass}` : ""}`;
     b.innerHTML = uiIconSvg(icon, { size: 16 }) + (chevron ? `<span class="plexus-tb-chev">${uiIconSvg("chevron-down", { size: 10 })}</span>` : "");
     if (text) {
       const name = doc.createElement("span");
@@ -6549,8 +7035,9 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
       name.textContent = text;
       b.append?.(name);
     }
-    b.title = title;
-    b.setAttribute?.("aria-label", title);
+    b.setAttribute?.("aria-label", ariaLabel);
+    if (tipSpec && tipHandle) tipCleanups.push(tipHandle.tip.attach(b, tipSpec));
+    else b.title = ariaLabel;
     settle(b);
     return b;
   };
@@ -6580,7 +7067,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     doc.addEventListener?.("pointerdown", onDocPointerDown, true);
     doc.addEventListener?.("keydown", onDocKeyDown, true);
   };
-  const menuRow = (label, runRow, { disabled = false, title, icon = null, on: on2 = false } = {}) => {
+  const menuRow = (label, runRow, { disabled = false, title, icon = null, on: on2 = false, tipSpec = null } = {}) => {
     const b = doc.createElement("button");
     b.type = "button";
     b.className = "plexus-toolbar-button plexus-frames-row";
@@ -6596,7 +7083,8 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     } else {
       b.textContent = label;
     }
-    if (title) b.title = title;
+    if (tipSpec && tipHandle) popoverTipCleanups.push(tipHandle.tip.attach(b, tipSpec));
+    else if (title) b.title = title;
     if (on2) b.setAttribute?.("aria-pressed", "true");
     b.disabled = disabled;
     b.addEventListener("click", (e) => {
@@ -6662,7 +7150,13 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
         }
       }
       const runRow = it.menu ? () => openFrames(moreButton) : it.run;
-      return menuRow(it.label, runRow, { disabled: !can, title: it.title, icon: it.def.icon, on: on2 });
+      return menuRow(it.label, runRow, {
+        disabled: !can,
+        title: it.title,
+        icon: it.def.icon,
+        on: on2,
+        tipSpec: { name: it.label, shortcut: it.shortcut, side: "right" }
+      });
     });
     showPopover(moreButton, rows);
   };
@@ -6719,6 +7213,9 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   };
   const hide = () => {
     closePopover();
+    drainCleanups(tipCleanups);
+    tipHandle?.release();
+    tipHandle = null;
     stopPopoverWatch();
     popoverButton = null;
     view2?.removeEventListener("resize", place3);
@@ -6753,6 +7250,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     show(outerEl) {
       hide();
       outer = outerEl;
+      tipHandle = acquireFastTip(doc);
       if (typeof MutationObserverImpl === "function") {
         try {
           popoverWatch = new MutationObserverImpl(() => syncExcalPopoverClass(outer, doc.body));
@@ -6762,9 +7260,12 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
         }
       }
       syncExcalPopoverClass(outerEl, doc.body);
-      const names = labelMode(settings?.()?.toolbarLabels) === "names";
+      const mode = labelMode(settings?.()?.toolbarLabels);
+      const under = mode === "under";
+      const names = mode === "names";
+      const modeClass = under ? " plexus-toolbar-under" : names ? " plexus-toolbar-names" : "";
       bar = doc.createElement("div");
-      bar.className = `plexus-portal plexus-toolbar${names ? " plexus-toolbar-names" : ""}`;
+      bar.className = `plexus-portal plexus-toolbar${modeClass}`;
       bar.setAttribute?.("role", "toolbar");
       bar.setAttribute?.("aria-label", "Plexus");
       bar.style.zIndex = String(baseZIndex(doc, outerEl) + 1);
@@ -6776,8 +7277,15 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
       for (const entry of entries2()) {
         const { def } = entry;
         const label = entry.label ?? def.name;
-        const title = def.keys ? `${label} (${def.keys})` : def.hotkey ? withKey(label, def.hotkey) : label;
-        const el = iconButton({ icon: def.icon, title, chevron: !!def.menu, text: names ? entry.short ?? def.short : "" });
+        const shortcut = def.keys ? def.keys : def.hotkey ? hotkeyFor(def.hotkey, { mac }) : "";
+        const ariaLabel = shortcut ? `${label} (${shortcut})` : label;
+        const el = iconButton({
+          icon: def.icon,
+          ariaLabel,
+          chevron: !!def.menu,
+          text: under || names ? entry.short ?? def.short : "",
+          tipSpec: { name: label, shortcut, hint: def.hint ?? "", side: "top" }
+        });
         el.setAttribute?.("data-key", def.key);
         if (def.menu) {
           el.setAttribute?.("aria-haspopup", "menu");
@@ -6804,9 +7312,15 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
           groupEls.push(groupEl);
         }
         groupEl.append(el);
-        built.push({ ...entry, el, groupEl, label, title });
+        built.push({ ...entry, el, groupEl, label, shortcut, title: ariaLabel });
       }
-      moreButton = iconButton({ icon: "ellipsis", title: "More", extraClass: "plexus-tb-more" });
+      moreButton = iconButton({
+        icon: "ellipsis",
+        ariaLabel: "More",
+        extraClass: "plexus-tb-more",
+        text: under ? "More" : "",
+        tipSpec: { name: "More", side: "top" }
+      });
       moreButton.setAttribute?.("aria-haspopup", "menu");
       moreButton.setAttribute?.("aria-expanded", "false");
       moreButton.hidden = true;
@@ -9006,7 +9520,7 @@ var TAU = Math.PI * 2;
 var EPS = 1e-9;
 var finite3 = (n) => Number.isFinite(n);
 var dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-var clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var finitePoints = (pts) => Array.isArray(pts) && pts.every((p) => Array.isArray(p) && finite3(p[0]) && finite3(p[1]));
 var boundsOf2 = (pts) => {
   const xs = pts.map((p) => p[0]);
@@ -9050,7 +9564,7 @@ function cornerRadius(el) {
     const fixed = finite3(el.roundness.value) ? el.roundness.value : 32;
     r = m <= fixed / 0.25 ? m * 0.25 : fixed;
   } else r = m * 0.25;
-  return clamp(r, 0, m / 2);
+  return clamp2(r, 0, m / 2);
 }
 function arc(cx, cy, rx, ry, a0, a1, steps) {
   const out = [];
@@ -9200,7 +9714,7 @@ function segDist(p, a, b) {
   const dy = b[1] - a[1];
   const l2 = dx * dx + dy * dy;
   if (l2 < EPS) return dist(p, a);
-  const t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
+  const t = clamp2(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 function simplify(pts, tolerance) {
@@ -9262,7 +9776,7 @@ function splineSample(pts, perSegment = 12) {
   const closed = isClosedPoints(pts, EPS);
   const base3 = closed ? pts.slice(0, -1) : pts;
   const n = base3.length;
-  const at = (i) => closed ? base3[(i % n + n) % n] : base3[clamp(i, 0, n - 1)];
+  const at = (i) => closed ? base3[(i % n + n) % n] : base3[clamp2(i, 0, n - 1)];
   const out = [];
   const segs = closed ? n : n - 1;
   for (let i = 0; i < segs; i += 1) {
@@ -9287,7 +9801,7 @@ function freehandToLine(el, tolerance, { newId } = {}) {
   if (simple.length < 2 || pathLength(simple) < EPS) return null;
   return lineFromPoints(el, simple, {
     newId,
-    extra: { roughness: 0, roundness: { type: 2 }, strokeWidth: clamp((el.strokeWidth || 1) * 3, 1, 64) }
+    extra: { roughness: 0, roundness: { type: 2 }, strokeWidth: clamp2((el.strokeWidth || 1) * 3, 1, 64) }
   });
 }
 function sampleLine(el, step = 4) {
@@ -9316,7 +9830,7 @@ var PROFILES = [
 ];
 var MIN_PRESSURE = 0.05;
 function pressureAt(profile, t) {
-  const u = clamp(finite3(t) ? t : 0, 0, 1);
+  const u = clamp2(finite3(t) ? t : 0, 0, 1);
   switch (profile) {
     case "thick-thin":
       return 1 - (1 - MIN_PRESSURE) * u;
@@ -9357,7 +9871,7 @@ function evenWidthPatch(el) {
 }
 function highlighterPatch(el) {
   if (el?.type !== "freedraw" || el.locked || el.isDeleted) return null;
-  return { opacity: 40, strokeWidth: clamp((el.strokeWidth || 1) * 3, 1, 16), index: null };
+  return { opacity: 40, strokeWidth: clamp2((el.strokeWidth || 1) * 3, 1, 16), index: null };
 }
 var frame = (el) => ({ c: [el.x + el.width / 2, el.y + el.height / 2], rx: el.width / 2, ry: el.height / 2, angle: finite3(el.angle) ? el.angle : 0 });
 var toLocal = (f, p) => {
@@ -9420,7 +9934,7 @@ function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
 }
 function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
   if (!(ellipse?.width > 0) || !(ellipse?.height > 0) || !finite3(startDeg) || !finite3(sweepDeg)) return null;
-  const sweep = clamp(sweepDeg, 1, 359);
+  const sweep = clamp2(sweepDeg, 1, 359);
   const f = frame(ellipse);
   const a0 = startDeg * Math.PI / 180;
   const sw = sweep * Math.PI / 180;
@@ -9533,8 +10047,8 @@ function fixedPointOf(el, point) {
   const p = num4(el.angle) ? rotatePoint(point, c, -num4(el.angle)) : point;
   const w = Math.abs(num4(el.width)) || 1;
   const h = Math.abs(num4(el.height)) || 1;
-  const clamp15 = (v) => Math.min(1, Math.max(0, v));
-  return [clamp15((p[0] - num4(el.x)) / w), clamp15((p[1] - num4(el.y)) / h)];
+  const clamp16 = (v) => Math.min(1, Math.max(0, v));
+  return [clamp16((p[0] - num4(el.x)) / w), clamp16((p[1] - num4(el.y)) / h)];
 }
 function headingAtPoint(el, point) {
   const [fx, fy] = fixedPointOf(el, point);
@@ -10149,8 +10663,8 @@ var NAME_TABLE = new Map(NAMES.split(",").map((pair) => {
   return [name, hex];
 }));
 var isNum2 = (v) => typeof v === "number" && Number.isFinite(v);
-var clamp2 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var byte = (v) => Math.round(clamp2(v, 0, 255));
+var clamp3 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var byte = (v) => Math.round(clamp3(v, 0, 255));
 var round3 = (v) => Math.round(v * 1e3) / 1e3;
 var num5 = (token2, scale = 1) => {
   const t = String(token2).trim();
@@ -10188,8 +10702,8 @@ function hueOf(token2) {
 function hslToRgb(h, s, l) {
   if (![h, s, l].every(isNum2)) return null;
   const hh = (h % 360 + 360) % 360 / 360;
-  const ss = clamp2(s, 0, 1);
-  const ll = clamp2(l, 0, 1);
+  const ss = clamp3(s, 0, 1);
+  const ll = clamp3(l, 0, 1);
   if (ss === 0) {
     const v = byte(ll * 255);
     return { r: v, g: v, b: v };
@@ -10209,9 +10723,9 @@ function hslToRgb(h, s, l) {
 }
 function rgbToHsl(r, g, b) {
   if (![r, g, b].every(isNum2)) return null;
-  const rr = clamp2(r, 0, 255) / 255;
-  const gg = clamp2(g, 0, 255) / 255;
-  const bb = clamp2(b, 0, 255) / 255;
+  const rr = clamp3(r, 0, 255) / 255;
+  const gg = clamp3(g, 0, 255) / 255;
+  const bb = clamp3(b, 0, 255) / 255;
   const max = Math.max(rr, gg, bb);
   const min = Math.min(rr, gg, bb);
   const l = (max + min) / 2;
@@ -10224,11 +10738,11 @@ function rgbToHsl(r, g, b) {
   else h = (rr - gg) / d + 4;
   h *= 60;
   if (h < 0) h += 360;
-  return { h, s: clamp2(s, 0, 1), l };
+  return { h, s: clamp3(s, 0, 1), l };
 }
 function parseColor(input) {
   if (input && typeof input === "object" && isNum2(input.r) && isNum2(input.g) && isNum2(input.b)) {
-    return { r: byte(input.r), g: byte(input.g), b: byte(input.b), a: isNum2(input.a) ? clamp2(input.a, 0, 1) : 1 };
+    return { r: byte(input.r), g: byte(input.g), b: byte(input.b), a: isNum2(input.a) ? clamp3(input.a, 0, 1) : 1 };
   }
   if (typeof input !== "string") return null;
   const s = input.trim().toLowerCase();
@@ -10239,7 +10753,7 @@ function parseColor(input) {
   if (fn) {
     const parts = fn[2].replace(/[,/]/g, " ").split(/\s+/).filter(Boolean);
     if (parts.length < 3 || parts.length > 4) return null;
-    const a = parts.length === 4 ? clamp2(num5(parts[3], 1), 0, 1) : 1;
+    const a = parts.length === 4 ? clamp3(num5(parts[3], 1), 0, 1) : 1;
     if (!Number.isFinite(a)) return null;
     if (fn[1].startsWith("rgb")) {
       const [r, g, b] = parts.slice(0, 3).map((p) => num5(p, 255));
@@ -10289,32 +10803,32 @@ function withHsl(input, change) {
 }
 function lighten(input, amount = 0.1) {
   if (!isNum2(amount)) return null;
-  return withHsl(input, (c) => ({ ...c, l: clamp2(c.l + amount, 0, 1) }));
+  return withHsl(input, (c) => ({ ...c, l: clamp3(c.l + amount, 0, 1) }));
 }
 function darken(input, amount = 0.1) {
   if (!isNum2(amount)) return null;
-  return withHsl(input, (c) => ({ ...c, l: clamp2(c.l - amount, 0, 1) }));
+  return withHsl(input, (c) => ({ ...c, l: clamp3(c.l - amount, 0, 1) }));
 }
 function saturate(input, amount = 0.1) {
   if (!isNum2(amount)) return null;
-  return withHsl(input, (c) => ({ ...c, s: clamp2(c.s + amount, 0, 1) }));
+  return withHsl(input, (c) => ({ ...c, s: clamp3(c.s + amount, 0, 1) }));
 }
 function desaturate(input, amount = 0.1) {
   if (!isNum2(amount)) return null;
-  return withHsl(input, (c) => ({ ...c, s: clamp2(c.s - amount, 0, 1) }));
+  return withHsl(input, (c) => ({ ...c, s: clamp3(c.s - amount, 0, 1) }));
 }
 function mix(a, b, ratio = 0.5) {
   const x = parseColor(a);
   const y = parseColor(b);
   if (!x || !y || !isNum2(ratio)) return null;
-  const t = clamp2(ratio, 0, 1);
+  const t = clamp3(ratio, 0, 1);
   const lerp2 = (p, q) => p + (q - p) * t;
   return toHex({ r: lerp2(x.r, y.r), g: lerp2(x.g, y.g), b: lerp2(x.b, y.b), a: lerp2(x.a, y.a) });
 }
 function alpha(input, a) {
   const c = parseColor(input);
   if (!c || !isNum2(a)) return null;
-  return toHex({ ...c, a: clamp2(a, 0, 1) });
+  return toHex({ ...c, a: clamp3(a, 0, 1) });
 }
 function luminance(input) {
   const c = parseColor(input);
@@ -24048,8 +24562,26 @@ var DEFAULT_WIDTH = 320;
 var CANVAS = "canvas.excalidraw__canvas.interactive";
 var registry = /* @__PURE__ */ new Map();
 var registryListeners = /* @__PURE__ */ new Set();
+var panelChangeListeners = /* @__PURE__ */ new Set();
 var current2 = null;
 var memory = { width: DEFAULT_WIDTH, collapsed: false };
+var emitPanelChange = () => {
+  for (const cb of [...panelChangeListeners]) {
+    try {
+      cb(current2);
+    } catch (error) {
+      warn2("panel change", error);
+    }
+  }
+};
+function onSidePanelChange(cb) {
+  if (typeof cb !== "function") return () => {
+  };
+  panelChangeListeners.add(cb);
+  return () => {
+    panelChangeListeners.delete(cb);
+  };
+}
 var warn2 = (what, error) => console.warn(`[plexus] side panel ${what} failed`, error);
 var TEXT_INPUTS = /* @__PURE__ */ new Set(["", "text", "search", "url", "email", "tel", "password", "number"]);
 var writable = (node) => {
@@ -24232,6 +24764,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
       }
       addClass(hostEl, "plexus-sp-narrowed");
     }
+    if (current2 === handle) emitPanelChange();
   };
   const unNarrow = () => {
     if (!hostEl) return;
@@ -24362,6 +24895,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     } catch (error) {
       warn2("tab callback", error);
     }
+    if (current2 === handle) emitPanelChange();
     return true;
   };
   const addTabButton = (t) => {
@@ -24546,6 +25080,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     tabIds: () => tabList().map((t) => t.id),
     isCollapsed: () => collapsed,
     width: () => width,
+    edgeOffset: () => where === "main" ? 0 : offset + (collapsed ? STRIP_WIDTH : width),
     show,
     focus,
     setHost,
@@ -24593,6 +25128,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
       }
       if (current2 === handle) current2 = null;
       openPanels.delete(handle);
+      emitPanelChange();
       try {
         onClose?.();
       } catch (error) {
@@ -24615,6 +25151,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
   openPanels.add(handle);
   const first = tab && tabList().some((t) => t.id === tab) ? tab : tabList()[0]?.id;
   if (first) show(first);
+  else emitPanelChange();
   focus();
   return handle;
 }
@@ -30492,7 +31029,7 @@ var PNG_CHARS_CAP = 4e6;
 var SVG_CHARS_CAP = 1e6;
 var DRAWINGS_QUERY = `[:find ?u ?pu ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :block/uid ?pu] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`;
 var clean = (v) => typeof v === "string" ? v.trim() : "";
-var clamp3 = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback;
+var clamp4 = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : fallback;
 function toBase64(bytes) {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
@@ -30819,7 +31356,7 @@ function createAgentTools({
       additionalProperties: false
     },
     execute({ page, limit } = {}) {
-      const cap = clamp3(limit, 1, LIST_CAP3, 50);
+      const cap = clamp4(limit, 1, LIST_CAP3, 50);
       const want = clean(page);
       if (want) {
         let pageUid = null;
@@ -30924,7 +31461,7 @@ function createAgentTools({
         if (missing.length) missingIds = missing.slice(0, 50);
         only = only ? new Set([...wanted].filter((id55) => only.has(id55))) : wanted;
       }
-      const cap = clamp3(limit, 1, READ_MAX, READ_DEFAULT);
+      const cap = clamp4(limit, 1, READ_MAX, READ_DEFAULT);
       const summary = summarizeScene(s.elements, { includeText: text, max: cap, offset, ...only ? { only } : {} });
       const next = summary.truncated ? `${rev2}.${offset + summary.elements.length}` : null;
       return {
@@ -31070,7 +31607,7 @@ function createAgentTools({
         const hay = `${c?.label ?? ""} ${c?.id ?? ""} ${c?.group ?? ""}`.toLowerCase();
         return words.every((w) => hay.includes(w));
       });
-      const slice = matches.slice(0, clamp3(limit, 1, 500, 500)).map((c) => ({
+      const slice = matches.slice(0, clamp4(limit, 1, 500, 500)).map((c) => ({
         ...c,
         ...c?.when !== void 0 ? { when: publicWhen(c.when) } : {},
         ...typeof c?.hint === "string" && c.hint ? { hint: c.hint } : {}
@@ -31160,7 +31697,7 @@ function createAgentTools({
         if (!live6) {
           const target = clean(uid) || openEditor()?.uid;
           if (!target) return coded3("NOT_OPEN", "No drawing is open; pass uid");
-          const width = clamp3(maxWidth, 64, 2e3, 800);
+          const width = clamp4(maxWidth, 64, 2e3, 800);
           let blob2 = null;
           try {
             blob2 = await publicApi?.thumbnail?.(target, { maxWidth: width, render: true });
@@ -31536,7 +32073,7 @@ function createAgentTools({
     },
     execute({ query, limit } = {}) {
       if (query !== void 0 && typeof query !== "string") return coded3("BAD_INPUT", "query must be a string");
-      const cap = clamp3(limit, 1, 100, 20);
+      const cap = clamp4(limit, 1, 100, 20);
       const found = searchIcons(query ?? "", { limit: ICONS.length });
       const icons = found.slice(0, cap).map((i) => ({ name: i.n, tags: String(i.t ?? "") }));
       return { ok: true, icons, count: icons.length, total: found.length, truncated: found.length > icons.length };
@@ -37103,7 +37640,7 @@ var SCENE_KEYWORD = "plexus-scene";
 var EXCALIDRAW_KEYWORD = "application/vnd.excalidraw+json";
 var EXPORT_KEYS = ["background", "theme", "padding", "scale", "scene"];
 var PNG_MAGIC = [137, 80, 78, 71, 13, 10, 26, 10];
-var clamp4 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp5 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 function mergeExport(drawing, last21, defaults = EXPORT_DEFAULTS) {
   const out = { ...defaults };
   for (const key of EXPORT_KEYS) {
@@ -37146,8 +37683,8 @@ function readChoice(values, { hasSelection: hasSelection2 = false } = {}) {
       output: pick3(raw.output, ["download", "copy", "insert"], "download"),
       background: pick3(raw.background, ["solid", "transparent"], "solid"),
       theme: pick3(raw.theme, ["light", "dark", "follow"], "light"),
-      padding: Math.round(clamp4(pad3, 0, 500)),
-      scale: Math.round(clamp4(scale, 0.5, 5) * 100) / 100,
+      padding: Math.round(clamp5(pad3, 0, 500)),
+      scale: Math.round(clamp5(scale, 0.5, 5) * 100) / 100,
       scene: raw.scene === true || raw.scene === "yes",
       remember: raw.remember === true || raw.remember === "yes"
     }
@@ -38966,7 +39503,7 @@ var GenError = class extends Error {
     this.name = "GenError";
   }
 };
-var clamp5 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp6 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var isNum7 = Number.isFinite;
 function checkCount(n) {
   if (n > MAX_ELEMENTS2) throw new GenError(`That would create ${n} elements; the limit is ${MAX_ELEMENTS2}`);
@@ -39089,7 +39626,7 @@ function weekdayOf(y, m, d) {
 function calendarArgs({ year, weekStart, cell: cell2 }) {
   const y = Math.trunc(Number(year));
   if (!isNum7(y) || y < 1 || y > 9999) throw new GenError("Year must be between 1 and 9999");
-  const c = clamp5(isNum7(Number(cell2)) ? Number(cell2) : 36, 16, 120);
+  const c = clamp6(isNum7(Number(cell2)) ? Number(cell2) : 36, 16, 120);
   return { year: y, weekStart: Number(weekStart) === 0 ? 0 : 1, cell: c };
 }
 function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], newId, measure: measure3 } = {}) {
@@ -39333,7 +39870,7 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
   };
 }
 function goldenElements({ cx, cy, width, height, angle = 0, steps = 8, orientation = "br", output = "both", outline = true, newId, measure: measure3 }) {
-  const n = clamp5(Math.trunc(Number(steps)) || 8, 2, 16);
+  const n = clamp6(Math.trunc(Number(steps)) || 8, 2, 16);
   if (!(width > 1 && height > 1) || ![cx, cy, width, height, angle].every(isNum7)) throw new GenError("The rectangle is too small");
   const g = goldenGeometry({ width, height, steps: n, orientation });
   const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1 } });
@@ -39597,9 +40134,9 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   if (![xFrom, xTo, xScale, yScale, samples].every(isNum7)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
   if (Math.abs(xFrom) > 1e9 || Math.abs(xTo) > 1e9) throw new GenError("x values must be between -1,000,000,000 and 1,000,000,000");
-  const xs = clamp5(xScale, 1, 1e3);
-  const ys = clamp5(yScale, 1, 1e3);
-  const n = clamp5(Math.trunc(samples), 20, 1e3);
+  const xs = clamp6(xScale, 1, 1e3);
+  const ys = clamp6(yScale, 1, 1e3);
+  const n = clamp6(Math.trunc(samples), 20, 1e3);
   if ((xTo - xFrom) * xs > 2e4) throw new GenError("That plot is too wide; lower the scale or the range");
   const vals = [];
   for (let k = 0; k <= n; k++) {
@@ -39638,7 +40175,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   if (!segments.length) throw new GenError("Nothing to plot in that range");
   if (segments.length > 800) throw new GenError("The curve breaks into too many pieces; try fewer samples");
   const mk = createMaker({ newId, measure: measure3 });
-  const axisX = clamp5(0, xFrom, xTo) * xs;
+  const axisX = clamp6(0, xFrom, xTo) * xs;
   const els = [];
   const x0 = xFrom * xs;
   const x1 = xTo * xs;
@@ -39852,7 +40389,7 @@ function radar(mk, { labels, series, title }) {
     els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED2 }));
   }
   series.forEach((s, j) => {
-    const pts = s.values.map((v, i) => at(i, clamp5(v ?? 0, 0, sc.max) / sc.max * R));
+    const pts = s.values.map((v, i) => at(i, clamp6(v ?? 0, 0, sc.max) / sc.max * R));
     els.push(mk.line([...pts, pts[0]], { strokeColor: PALETTE[j % PALETTE.length], strokeWidth: 2 }));
   });
   if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom" }));
@@ -39870,7 +40407,7 @@ function chartElements({ text, type = "bars", title = "", header = "auto", cente
   if (type === "radar") els = radar(mk, { labels, series, title: t });
   else {
     const per = type === "bars" ? series.length * 20 + 16 : 48;
-    els = cartesian(mk, { labels, series, plotW: clamp5(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type });
+    els = cartesian(mk, { labels, series, plotW: clamp6(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type });
   }
   return finish2(els, center);
 }
@@ -47176,6 +47713,189 @@ function commands7(env) {
   ];
 }
 
+// src/view/library-edge-tab.js
+var LIBRARY_EDGE_TAB_CLASS = "plexus-lib-tab";
+var LIBRARY_MANAGED_CLASS = "plexus-lib-managed";
+var COMPACT_HEIGHT_PX = 220;
+var LIBRARY_TAB_HINT = "Browse and add shapes from your libraries";
+var hasClass2 = (node, cls) => {
+  if (!node) return false;
+  if (typeof node.classList?.contains === "function") return node.classList.contains(cls);
+  return String(node.className ?? "").split(/\s+/).includes(cls);
+};
+var addClass2 = (node, cls) => {
+  if (!node) return;
+  try {
+    if (typeof node.classList?.add === "function") node.classList.add(cls);
+    else if (!hasClass2(node, cls)) node.className = `${node.className ?? ""} ${cls}`.trim();
+  } catch {
+  }
+};
+var removeClass2 = (node, cls) => {
+  if (!node) return;
+  try {
+    if (typeof node.classList?.remove === "function") node.classList.remove(cls);
+    else node.className = String(node.className ?? "").split(/\s+/).filter((c) => c && c !== cls).join(" ");
+  } catch {
+  }
+};
+var existingTabs = (container) => {
+  if (!container) return [];
+  if (typeof container.querySelectorAll === "function") {
+    try {
+      return Array.from(container.querySelectorAll(`.${LIBRARY_EDGE_TAB_CLASS}`));
+    } catch {
+    }
+  }
+  return Array.from(container.children ?? []).filter((n) => hasClass2(n, LIBRARY_EDGE_TAB_CLASS));
+};
+function isCompactHeight(height) {
+  const n = Number(height);
+  return Number.isFinite(n) && n > 0 && n < COMPACT_HEIGHT_PX;
+}
+var containerHeight = (container) => {
+  try {
+    const h = Number(container?.getBoundingClientRect?.()?.height);
+    if (Number.isFinite(h) && h > 0) return h;
+  } catch {
+  }
+  const client = Number(container?.clientHeight);
+  if (Number.isFinite(client) && client > 0) return client;
+  const offset = Number(container?.offsetHeight);
+  return Number.isFinite(offset) && offset > 0 ? offset : 0;
+};
+function mountLibraryEdgeTab({
+  doc,
+  container,
+  onToggle,
+  dark = false,
+  panelState = null,
+  ResizeObserverImpl = null
+} = {}) {
+  if (!doc?.createElement || !container?.append) {
+    return { el: null, syncPanel() {
+    }, syncTheme() {
+    }, syncHeight() {
+    }, dispose() {
+    } };
+  }
+  for (const stale of existingTabs(container)) {
+    try {
+      stale.remove?.();
+    } catch {
+    }
+  }
+  addClass2(container, LIBRARY_MANAGED_CLASS);
+  const tab = doc.createElement("button");
+  tab.type = "button";
+  tab.className = `plexus-portal ${LIBRARY_EDGE_TAB_CLASS}`;
+  tab.setAttribute?.("aria-label", "Library");
+  tab.setAttribute?.("aria-pressed", "false");
+  const ico = doc.createElement("span");
+  ico.className = "plexus-lib-tab-ico";
+  ico.setAttribute?.("aria-hidden", "true");
+  ico.innerHTML = uiIconSvg("book-open", { size: 15 });
+  const label = doc.createElement("span");
+  label.className = "plexus-lib-tab-label";
+  label.textContent = "Library";
+  tab.append(ico, label);
+  const tipHandle = acquireFastTip(doc);
+  const detachTip = tipHandle.tip.attach(tab, {
+    name: "Library",
+    hint: LIBRARY_TAB_HINT,
+    side: "left"
+  });
+  const onPointerDown = (e) => {
+    e?.stopPropagation?.();
+  };
+  const onClick = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    try {
+      onToggle?.();
+    } catch (error) {
+      console.warn("[plexus] library edge tab toggle failed", error);
+    }
+  };
+  tab.addEventListener?.("pointerdown", onPointerDown);
+  tab.addEventListener?.("click", onClick);
+  container.append(tab);
+  let disposed = false;
+  const syncTheme = (isDark) => {
+    if (disposed) return;
+    if (isDark) addClass2(tab, "plexus-dark");
+    else removeClass2(tab, "plexus-dark");
+  };
+  const syncHeight = (explicitHeight = null) => {
+    if (disposed) return;
+    const h = explicitHeight != null ? explicitHeight : containerHeight(container);
+    const compact = isCompactHeight(h);
+    if (compact) addClass2(tab, "plexus-lib-tab--compact");
+    else removeClass2(tab, "plexus-lib-tab--compact");
+    label.hidden = compact;
+  };
+  const syncPanel = ({ open: open6 = false, offset = 0, libraryActive = false } = {}) => {
+    if (disposed) return;
+    const rightPx = open6 ? Math.max(0, Math.round(Number(offset) || 0)) : 0;
+    try {
+      tab.style.setProperty?.("--plexus-lib-tab-right", `${rightPx}px`);
+    } catch {
+    }
+    if (hasClass2(container, "full-screen")) tab.style.right = `${rightPx}px`;
+    else tab.style.right = "0px";
+    if (open6) addClass2(tab, "plexus-lib-tab--panel-open");
+    else removeClass2(tab, "plexus-lib-tab--panel-open");
+    tab.setAttribute?.("aria-pressed", libraryActive ? "true" : "false");
+  };
+  syncTheme(dark);
+  syncHeight();
+  syncPanel(panelState ?? {});
+  const view2 = doc.defaultView ?? null;
+  let sizeWatch = null;
+  const RO = ResizeObserverImpl ?? view2?.ResizeObserver;
+  if (typeof RO === "function") {
+    try {
+      sizeWatch = new RO(() => syncHeight());
+      sizeWatch.observe(container);
+    } catch {
+      sizeWatch = null;
+    }
+  }
+  return {
+    el: tab,
+    syncPanel,
+    syncTheme,
+    syncHeight,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      try {
+        sizeWatch?.disconnect?.();
+      } catch {
+      }
+      sizeWatch = null;
+      try {
+        tab.removeEventListener?.("pointerdown", onPointerDown);
+      } catch {
+      }
+      try {
+        tab.removeEventListener?.("click", onClick);
+      } catch {
+      }
+      try {
+        detachTip();
+      } catch {
+      }
+      tipHandle.release();
+      try {
+        tab.remove?.();
+      } catch {
+      }
+      if (existingTabs(container).length === 0) removeClass2(container, LIBRARY_MANAGED_CLASS);
+    }
+  };
+}
+
 // src/view/resource-info.js
 var ISOLATED6 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var WIDTH = 288;
@@ -48493,6 +49213,12 @@ function controller2(env) {
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {
+  };
+  let activeEditor2 = null;
+  let edgeTab = null;
+  let offPanelChange = () => {
+  };
+  let offThemeChange = () => {
   };
   let libraryChoice = (() => {
     try {
@@ -50056,11 +50782,69 @@ function controller2(env) {
     chooser?.openInline(Array.isArray(items) && items.length ? { items, images: 0 } : null);
     return handle;
   };
+  const readPanelState = () => {
+    const h = sidePanelHandle();
+    const open7 = !!h?.isOpen() && h.doc === env.doc && h.place?.() !== "main";
+    const collapsed = !!h?.isCollapsed?.();
+    const libraryActive = open7 && !collapsed && h.activeTab() === "library";
+    const offset = open7 ? h.edgeOffset?.() ?? h.width?.() ?? 0 : 0;
+    return { open: open7, offset, libraryActive };
+  };
+  const unmountEdgeTab = () => {
+    try {
+      offPanelChange();
+    } catch {
+    }
+    offPanelChange = () => {
+    };
+    try {
+      offThemeChange();
+    } catch {
+    }
+    offThemeChange = () => {
+    };
+    try {
+      edgeTab?.dispose();
+    } catch {
+    }
+    edgeTab = null;
+  };
+  const syncEdgeTab = () => {
+    unmountEdgeTab();
+    const ed = activeEditor2;
+    if (!ed || !isPlexusLibraryMode()) return;
+    const container = ed.outer ?? ed.el;
+    if (!container) return;
+    edgeTab = mountLibraryEdgeTab({
+      doc: env.doc,
+      container,
+      onToggle: toggleLibraryPanel,
+      dark: ed.app?.state?.theme === "dark",
+      panelState: readPanelState()
+    });
+    offPanelChange = onSidePanelChange(() => {
+      edgeTab?.syncPanel(readPanelState());
+    });
+    if (typeof ed.app?.onChangeEmitter?.on === "function") {
+      try {
+        const off = ed.app.onChangeEmitter.on((_els, appState) => {
+          const dark = (appState?.theme ?? ed.app?.state?.theme) === "dark";
+          edgeTab?.syncTheme(dark);
+        });
+        if (typeof off === "function") offThemeChange = off;
+      } catch {
+      }
+    }
+  };
   const attachTrigger = (ed) => {
     detachTrigger();
     detachTrigger = () => {
     };
-    if (!ed) return;
+    activeEditor2 = ed ?? null;
+    if (!ed) {
+      unmountEdgeTab();
+      return;
+    }
     detachTrigger = installLibraryTrigger({
       container: ed.outer ?? ed.el,
       app: ed.app,
@@ -50070,6 +50854,7 @@ function controller2(env) {
         open6("library");
       }
     });
+    syncEdgeTab();
   };
   const onEditor = (ed) => {
     attachTrigger(ed);
@@ -50132,6 +50917,8 @@ function controller2(env) {
     detachTrigger();
     detachTrigger = () => {
     };
+    activeEditor2 = null;
+    unmountEdgeTab();
     endDrag();
     stopTracking();
     caret = null;
@@ -50168,7 +50955,10 @@ function controller2(env) {
     },
     openLibraryAdd
   });
-  const made = { open: open6, openLibraryAdd, toggleLibraryPanel, attachTrigger, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
+  const syncEdgeTabHeight = () => {
+    edgeTab?.syncHeight();
+  };
+  const made = { open: open6, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
   controllers2.set(env, made);
   return made;
 }
@@ -50176,6 +50966,10 @@ function setup4(env) {
   const c = controller2(env);
   const offOpen = env.onEditorOpen?.((ed2) => c.onEditor(ed2));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
+  const offSetting = env.onSettingChange?.((key) => {
+    if (!key || key === "libraryButton") c.syncEdgeTab();
+  });
+  const offResize = env.listen?.(env.win, "resize", () => c.syncEdgeTabHeight());
   const offKeys = c.listenKeys();
   const ed = env.editor?.();
   if (ed) c.attachTrigger(ed);
@@ -50186,6 +50980,14 @@ function setup4(env) {
     }
     try {
       offClose?.();
+    } catch {
+    }
+    try {
+      offSetting?.();
+    } catch {
+    }
+    try {
+      offResize?.();
     } catch {
     }
     try {
@@ -50249,14 +51051,14 @@ var NATIVE_MAX_ZOOM = 30;
 var TINT_MODES = Object.freeze(["none", "colourful", "grey"]);
 var TINT_VARS = Object.freeze(["--island-bg-color", "--color-surface-lowest", "--color-surface-low", "--color-surface-mid", "--color-surface-high"]);
 var num21 = (v, fallback = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
-var clamp6 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp7 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf4 = (state) => {
   const raw = typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value;
   return Number.isFinite(raw) && raw > 0 ? raw : 1;
 };
 function zoomLimits(minPct, maxPct) {
-  const lo = clamp6(num21(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
-  const hi = clamp6(num21(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
+  const lo = clamp7(num21(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
+  const hi = clamp7(num21(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
   return lo <= hi ? { lo, hi } : { lo: NATIVE_MIN_ZOOM, hi: NATIVE_MAX_ZOOM };
 }
 var limitsAreNative = (minPct, maxPct) => {
@@ -50274,16 +51076,16 @@ function zoomKeeping(state, next, px3, py) {
 function clampZoomPatch(state, minPct, maxPct) {
   const { lo, hi } = zoomLimits(minPct, maxPct);
   const zoom = zoomOf4(state);
-  const next = clamp6(zoom, lo, hi);
+  const next = clamp7(zoom, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
   return zoomKeeping(state, next, num21(state?.width) / 2, num21(state?.height) / 2);
 }
 function invertedWheelPatch(state, clientX, clientY, deltaY, { minPct = 10, maxPct = 3e3 } = {}) {
-  const delta = clamp6(num21(deltaY), -10, 10);
+  const delta = clamp7(num21(deltaY), -10, 10);
   if (!delta || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const { lo, hi } = zoomLimits(minPct, maxPct);
   const zoom = zoomOf4(state);
-  const next = clamp6(zoom + delta / 100, lo, hi);
+  const next = clamp7(zoom + delta / 100, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
   return zoomKeeping(state, next, clientX - num21(state?.offsetLeft), clientY - num21(state?.offsetTop));
 }
@@ -50307,7 +51109,7 @@ function parseColour(value) {
   if (m) {
     const alpha2 = m[4] == null ? 1 : m[4].endsWith("%") ? Number.parseFloat(m[4]) / 100 : Number(m[4]);
     if (alpha2 === 0) return null;
-    return [m[1], m[2], m[3]].map((n) => clamp6(Number(n), 0, 255));
+    return [m[1], m[2], m[3]].map((n) => clamp7(Number(n), 0, 255));
   }
   return null;
 }
@@ -50325,14 +51127,14 @@ function rgbToHsl2([r, g, b]) {
   if (max === R) h = (G - B) / d % 6;
   else if (max === G) h = (B - R) / d + 2;
   else h = (R - G) / d + 4;
-  return { h: (h * 60 + 360) % 360, s: clamp6(s, 0, 1), l };
+  return { h: (h * 60 + 360) % 360, s: clamp7(s, 0, 1), l };
 }
 function hslToHex({ h, s, l }) {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = l - c / 2;
   const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return `#${[r, g, b].map((v) => Math.round(clamp6(v + m, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${[r, g, b].map((v) => Math.round(clamp7(v + m, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 var LIGHT = { "--island-bg-color": 0.96, "--color-surface-lowest": 0.98, "--color-surface-low": 0.95, "--color-surface-mid": 0.91, "--color-surface-high": 0.86 };
 var DARK = { "--island-bg-color": 0.17, "--color-surface-lowest": 0.12, "--color-surface-low": 0.15, "--color-surface-mid": 0.2, "--color-surface-high": 0.25 };
@@ -50341,14 +51143,14 @@ function tintVars(background, mode, { dark = false } = {}) {
   const rgb = parseColour(background);
   if (!rgb) return null;
   const { h, s } = rgbToHsl2(rgb);
-  const sat = mode === "grey" || s < 0.05 ? 0 : clamp6(s * 0.9, 0.25, 0.55);
+  const sat = mode === "grey" || s < 0.05 ? 0 : clamp7(s * 0.9, 0.25, 0.55);
   const levels = dark ? DARK : LIGHT;
   const out = {};
   for (const name of TINT_VARS) out[name] = hslToHex({ h, s: sat, l: levels[name] });
   return out;
 }
 var tintModeOf = (value) => TINT_MODES.includes(value) ? value : "none";
-var fitZoomFactor = (value) => clamp6(Math.round(num21(value, 100)), 10, 3e3) / 100;
+var fitZoomFactor = (value) => clamp7(Math.round(num21(value, 100)), 10, 3e3) / 100;
 function themeFlip({ enabled: enabled2, lastDark, nowDark, appTheme }) {
   if (!enabled2 || !!lastDark === !!nowDark) return null;
   const want = nowDark ? "dark" : "light";
@@ -52894,8 +53696,8 @@ var NAMES2 = {
   aqua: "00ffff",
   orange: "ffa500"
 };
-var clamp7 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var hex22 = (n) => clamp7(Math.round(n), 0, 255).toString(16).padStart(2, "0");
+var clamp8 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var hex22 = (n) => clamp8(Math.round(n), 0, 255).toString(16).padStart(2, "0");
 function parseColor5(input) {
   if (typeof input !== "string") return null;
   let s = input.trim().toLowerCase();
@@ -52910,7 +53712,7 @@ function parseColor5(input) {
 }
 function formatColor({ r, g, b, a = 1 }) {
   const base3 = `#${hex22(r)}${hex22(g)}${hex22(b)}`;
-  const alpha2 = Math.round(clamp7(Number.isFinite(a) ? a : 1, 0, 1) * 255);
+  const alpha2 = Math.round(clamp8(Number.isFinite(a) ? a : 1, 0, 1) * 255);
   return alpha2 >= 255 ? base3 : `${base3}${hex22(alpha2)}`;
 }
 function rgbToHsl3(r, g, b) {
@@ -52930,8 +53732,8 @@ function rgbToHsl3(r, g, b) {
   return { h: (h * 60 + 360) % 360, s: s * 100, l: l * 100 };
 }
 function hslToRgb2(h, s, l) {
-  const sn = clamp7(s, 0, 100) / 100;
-  const ln = clamp7(l, 0, 100) / 100;
+  const sn = clamp8(s, 0, 100) / 100;
+  const ln = clamp8(l, 0, 100) / 100;
   const hn = (h % 360 + 360) % 360 / 60;
   const c = (1 - Math.abs(2 * ln - 1)) * sn;
   const x = c * (1 - Math.abs(hn % 2 - 1));
@@ -52953,16 +53755,16 @@ function mapColor(color, fn) {
 }
 function scaleToward(value, p) {
   const v = Number.isFinite(value) ? value : 0;
-  const q = clamp7(Number.isFinite(p) ? p : 0, -100, 100);
+  const q = clamp8(Number.isFinite(p) ? p : 0, -100, 100);
   return q >= 0 ? v + (100 - v) * q / 100 : v * (1 + q / 100);
 }
 var shiftColor = (color, { hue = 0, saturation = 0, lightness = 0 } = {}) => mapColor(color, (c) => ({ ...c, h: c.h + (Number(hue) || 0), s: scaleToward(c.s, saturation), l: scaleToward(c.l, lightness) }));
-var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp7(c.l + delta, 0, 100) }));
+var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp8(c.l + delta, 0, 100) }));
 var invertColor2 = (color) => mapColor(color, (c) => ({ ...c, l: 100 - c.l }));
 function withAlpha(color, alphaPercent) {
   const rgb = parseColor5(color);
   if (!rgb || !Number.isFinite(alphaPercent)) return color;
-  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp7(alphaPercent, 0, 100) / 100 });
+  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp8(alphaPercent, 0, 100) / 100 });
 }
 function cleanPatch(el, patch) {
   if (!patch) return null;
@@ -52989,7 +53791,7 @@ function adjustPatch(el, { target = "both", hue = 0, saturation = 0, lightness =
     if (target === "background" || target === "both") patch.backgroundColor = shiftColor(el.backgroundColor, tweak);
   }
   const p = Number(opacity) || 0;
-  if (p) patch.opacity = clamp7(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
+  if (p) patch.opacity = clamp8(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
   return cleanPatch(el, patch);
 }
 function stepPatch(el, which, delta) {
@@ -53010,7 +53812,7 @@ var STROKE_MAX = 40;
 function strokeWidthPatch(el, width) {
   if (!el || el.locked || el.isDeleted || el.type === "text" || el.type === "image") return null;
   if (!Number.isFinite(width)) return null;
-  return cleanPatch(el, { strokeWidth: clamp7(width, STROKE_MIN, STROKE_MAX) });
+  return cleanPatch(el, { strokeWidth: clamp8(width, STROKE_MIN, STROKE_MAX) });
 }
 var FILL_STYLES4 = [
   { id: "hachure", label: "Hachure" },
@@ -53034,7 +53836,7 @@ function fillStylePatch(el, style) {
 }
 function roughnessPatch(el, value) {
   if (!drawn(el) || !Number.isFinite(value)) return null;
-  return cleanPatch(el, { roughness: clamp7(Math.round(value), 0, 3) });
+  return cleanPatch(el, { roughness: clamp8(Math.round(value), 0, 3) });
 }
 var BOX_CHOICES = [
   { id: "rectangle", label: "Rectangle" },
@@ -53365,7 +54167,7 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
 // src/model/sketch-tools.js
 var EPS5 = 1e-9;
 var finite21 = Number.isFinite;
-var clamp8 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp9 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var dist4 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function boundsLoop(pts) {
   let x1 = Infinity;
@@ -53407,7 +54209,7 @@ function segDist2(px3, py, ax2, ay2, bx, by) {
   const dx = bx - ax2;
   const dy = by - ay2;
   const l2 = dx * dx + dy * dy;
-  const t = l2 < EPS5 ? 0 : clamp8(((px3 - ax2) * dx + (py - ay2) * dy) / l2, 0, 1);
+  const t = l2 < EPS5 ? 0 : clamp9(((px3 - ax2) * dx + (py - ay2) * dy) / l2, 0, 1);
   return Math.hypot(px3 - (ax2 + t * dx), py - (ay2 + t * dy));
 }
 var ramanujan = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
@@ -53506,7 +54308,7 @@ var turnAt = (p, i, k, m) => {
   const v2y = c[1] - b[1];
   const l = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
   if (!(l > EPS5)) return 0;
-  return Math.acos(clamp8((v1x * v2x + v1y * v2y) / l, -1, 1));
+  return Math.acos(clamp9((v1x * v2x + v1y * v2y) / l, -1, 1));
 };
 function lineThrough(pts) {
   let mx = 0;
@@ -53634,12 +54436,12 @@ function recognise(points, { minSize = 12, minConfidence = 0.2 } = {}) {
     let dev = 0;
     for (const p of rs) dev = Math.max(dev, Math.abs((p[0] - rs[0][0]) * uy - (p[1] - rs[0][1]) * ux));
     if (chord / total >= 0.88 && dev <= 0.07 * chord) {
-      const confidence2 = clamp8(1 - dev / (0.1 * chord), 0, 1);
+      const confidence2 = clamp9(1 - dev / (0.1 * chord), 0, 1);
       return confidence2 < minConfidence ? NONE : { kind: "line", confidence: confidence2, shape: { points: [[first[0], first[1]], [last21[0], last21[1]]] } };
     }
     for (const forward of [true, false]) {
       const hit = arrowFrom(forward ? rs : [...rs].reverse(), total);
-      if (hit) return { kind: "arrow", confidence: clamp8(0.6 + 0.4 * (1 - hit.dev), 0.5, 1), shape: { points: [[hit.from[0], hit.from[1]], [hit.to[0], hit.to[1]]] } };
+      if (hit) return { kind: "arrow", confidence: clamp9(0.6 + 0.4 * (1 - hit.dev), 0.5, 1), shape: { points: [[hit.from[0], hit.from[1]], [hit.to[0], hit.to[1]]] } };
     }
     return NONE;
   }
@@ -53666,7 +54468,7 @@ function recognise(points, { minSize = 12, minConfidence = 0.2 } = {}) {
   let best = null;
   for (const c of cands) if (!best || c.score < best.score) best = c;
   if (!best || best.score > MAX_RESIDUAL) return NONE;
-  const confidence = clamp8(1 - best.score / MAX_RESIDUAL, 0, 1);
+  const confidence = clamp9(1 - best.score / MAX_RESIDUAL, 0, 1);
   if (confidence < minConfidence) return NONE;
   return { kind: best.kind, confidence, shape: best.shape };
 }
@@ -53743,7 +54545,7 @@ function intersectParams(a, b) {
   const t = (qx * sy - qy * sx) / den;
   const u = (qx * ry - qy * rx) / den;
   if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
-  return [clamp8(t, 0, 1), clamp8(u, 0, 1)];
+  return [clamp9(t, 0, 1), clamp9(u, 0, 1)];
 }
 var shoelace = (poly) => {
   let s = 0;
@@ -53812,7 +54614,7 @@ function findFaces(polylines, { tolerance } = {}) {
       const dx = s[2] - s[0];
       const dy = s[3] - s[1];
       const l2 = dx * dx + dy * dy;
-      const t = l2 < EPS5 ? 0 : clamp8(((e.p[0] - s[0]) * dx + (e.p[1] - s[1]) * dy) / l2, 0, 1);
+      const t = l2 < EPS5 ? 0 : clamp9(((e.p[0] - s[0]) * dx + (e.p[1] - s[1]) * dy) / l2, 0, 1);
       const q = [s[0] + dx * t, s[1] + dy * t];
       const d = dist4(e.p, q);
       if (d < bestD) {
@@ -57800,9 +58602,9 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
       li.append(entry(item));
       ul.append(li);
     }
-    clamp15(ul);
+    clamp16(ul);
   };
-  const clamp15 = (ul) => {
+  const clamp16 = (ul) => {
     try {
       const popover = ul.closest?.(".popover") ?? ul.parentNode;
       if (!popover?.getBoundingClientRect) return;
@@ -59473,7 +60275,7 @@ var STEP_MAX = 50;
 var FRAME_PAD3 = 16;
 var KEY_IDS = Object.freeze(["find", "wrap", "autoresize"]);
 var num26 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
-var clamp9 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp10 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf5 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 function parseStep(value) {
   if (value === null || value === void 0 || value === "") return null;
@@ -59482,14 +60284,14 @@ function parseStep(value) {
   return Math.round(n * 10) / 10;
 }
 function stepZoomPatch(state, clientX, clientY, deltaY, stepPct, { invert = false, minPct = 10, maxPct = 3e3 } = {}) {
-  const dy = clamp9(num26(deltaY), -10, 10);
+  const dy = clamp10(num26(deltaY), -10, 10);
   if (!dy || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const step = parseStep(stepPct);
   if (step === null) return null;
-  const lo = Math.max(0.1, clamp9(num26(minPct, 10), 10, 100) / 100);
-  const hi = Math.min(30, clamp9(num26(maxPct, 3e3), 100, 3e3) / 100);
+  const lo = Math.max(0.1, clamp10(num26(minPct, 10), 10, 100) / 100);
+  const hi = Math.min(30, clamp10(num26(maxPct, 3e3), 100, 3e3) / 100);
   const zoom = zoomOf5(state);
-  const next = clamp9(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
+  const next = clamp10(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
   if (!Number.isFinite(next) || Math.abs(next - zoom) < 1e-9) return null;
   const px3 = clientX - num26(state?.offsetLeft);
   const py = clientY - num26(state?.offsetTop);
@@ -59572,7 +60374,7 @@ function toggleAutoResize(texts, { measure: measure3 }) {
   const wrap = list2.some((el) => el.autoResize !== false);
   const plan = emptyPlan2();
   for (const el of list2) {
-    const spec = wrap ? { width: clamp9(Math.ceil(num26(el.width, 20)), 20, 5e3) } : { auto: true };
+    const spec = wrap ? { width: clamp10(Math.ceil(num26(el.width, 20)), 20, 5e3) } : { auto: true };
     const one2 = fitTextWidth([el], spec, { measure: measure3 });
     if (one2) for (const [id55, next] of one2.changed) plan.changed.set(id55, next);
   }
@@ -61561,7 +62363,7 @@ function linksOfSelection(elements, ids, { limit = 30 } = {}) {
 }
 
 // src/view/inspector-panel.js
-var hasClass2 = (node, c) => {
+var hasClass3 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -61682,7 +62484,7 @@ function createInspectorTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass2(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass3(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const pending2 = /* @__PURE__ */ new Map();
     const shownText3 = (r) => r.mixed ? "" : r.value == null ? "" : String(r.value);
@@ -61970,13 +62772,13 @@ function createInspectorTab(deps) {
     });
     on2(chips, "click", (e) => {
       const chip = (() => {
-        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass2(n, "plexus-ins-chip")) return n;
+        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass3(n, "plexus-ins-chip")) return n;
         return null;
       })();
       if (!chip) return;
       const tag = chip.getAttribute("data-tag");
       if (!tag) return;
-      if (hasClass2(chip, "is-page") && !e.altKey) {
+      if (hasClass3(chip, "is-page") && !e.altKey) {
         deps.open?.({ kind: "page", title: pageOf(tag) }, { sidebar: !!e.shiftKey });
         return;
       }
@@ -61984,7 +62786,7 @@ function createInspectorTab(deps) {
     });
     on2(linkList, "click", (e) => {
       for (let n = e.target; n && n !== linkList; n = n.parentNode) {
-        if (!hasClass2(n, "plexus-ins-link")) continue;
+        if (!hasClass3(n, "plexus-ins-link")) continue;
         const kind = n.getAttribute("data-kind");
         const link = kind === "page" ? { kind, title: n.getAttribute("data-title") } : kind === "block" ? { kind, uid: n.getAttribute("data-uid") } : { kind, url: n.getAttribute("data-url") };
         deps.open?.(link, { sidebar: !!e.shiftKey });
@@ -62440,7 +63242,7 @@ var ACTIONS = [
 ];
 var KEY_ACTIONS = { g: "group", u: "ungroup", f: "forward", b: "backward", F: "front", B: "back", l: "lock", Delete: "delete", Backspace: "delete" };
 var MORE = ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"];
-var hasClass3 = (node, c) => {
+var hasClass4 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -62617,7 +63419,7 @@ function createLayersTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass3(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass4(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const viewHeight = () => Number(list2.clientHeight) || FALLBACK_HEIGHT;
     const computeRows = () => {
@@ -63229,11 +64031,11 @@ function createLayersTab(deps) {
     };
     const actionOf = (target) => {
       for (let n = target; n && n !== list2; n = n.parentNode) {
-        if (hasClass3(n, "plexus-lp-eye")) return "eye";
-        if (hasClass3(n, "plexus-lp-lock")) return "lock";
-        if (hasClass3(n, "plexus-lp-more")) return "more";
-        if (hasClass3(n, "plexus-lp-twist")) return "twist";
-        if (hasClass3(n, "plexus-lp-name") || hasClass3(n, "plexus-lp-rename")) return hasClass3(n, "plexus-lp-rename") ? "rename" : "name";
+        if (hasClass4(n, "plexus-lp-eye")) return "eye";
+        if (hasClass4(n, "plexus-lp-lock")) return "lock";
+        if (hasClass4(n, "plexus-lp-more")) return "more";
+        if (hasClass4(n, "plexus-lp-twist")) return "twist";
+        if (hasClass4(n, "plexus-lp-name") || hasClass4(n, "plexus-lp-rename")) return hasClass4(n, "plexus-lp-rename") ? "rename" : "name";
       }
       return null;
     };
@@ -72125,7 +72927,7 @@ var GRID2 = "#e9ecef";
 var LH2 = 1.25;
 var LIGHT2 = ["#d0ebff", "#ffe8cc", "#d3f9d8", "#ffc9c9", "#e5dbff", "#c5f6fa", "#fcc2d7", "#e9ecef"];
 var isNum10 = Number.isFinite;
-var clamp10 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp11 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function kit({ newId, measure: measure3 }) {
   const widthOf2 = (line, fs) => {
     let w = NaN;
@@ -72486,7 +73288,7 @@ function drawGantt(p, k) {
   const titleW = Math.max(...tasks.map((t) => k.textW(t.title, FS))) + 20;
   const x0 = secW + titleW + 12;
   const spanDays = span / 864e5;
-  const chartW = clamp10(Math.round(spanDays * 24), 480, 1100);
+  const chartW = clamp11(Math.round(spanDays * 24), 480, 1100);
   const scale = chartW / span;
   const xOf = (t) => x0 + PADX + (t - tmin) * scale;
   const totalW = x0 + chartW + 2 * PADX;
@@ -73847,7 +74649,7 @@ var HIDDEN_OPACITY = 10;
 var CONTAINER_STRING2 = "Flashcards";
 var MODES2 = Object.freeze({ one: "Hide one, show the rest", all: "Hide all, guess one" });
 var fin13 = (n, d = 0) => Number.isFinite(Number(n)) ? Number(n) : d;
-var clamp11 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp12 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var round24 = (n) => Math.round(n * 100) / 100;
 var isMask = (el) => !!el && !el.isDeleted && (el.type === "rectangle" || el.type === "ellipse") && el.customData?.plexus?.mask === true;
 var masksOf = (elements) => liveElements(elements).filter(isMask);
@@ -73879,7 +74681,7 @@ function newMask(bounds3, { newId } = {}) {
 function planAdd(selected, centre, zoom = 1, { newId } = {}) {
   const shapes2 = (Array.isArray(selected) ? selected : []).filter((el) => el && !el.isDeleted && !el.locked && !isMask(el) && !isFrame4(el) && el.type !== "text" && el.type !== "arrow" && el.type !== "line" && el.type !== "freedraw");
   if (shapes2.length) return shapes2.map((el) => newMask(elementBounds(el), { newId }));
-  const k = clamp11(fin13(zoom, 1) || 1, 0.1, 10);
+  const k = clamp12(fin13(zoom, 1) || 1, 0.1, 10);
   const w = MASK_SIZE.width / k;
   const h = MASK_SIZE.height / k;
   const cx = fin13(centre?.x);
@@ -73904,7 +74706,7 @@ function toggleMasks(elements) {
     if (hiding && p.maskHidden !== true) {
       patches.set(el.id, bump(el, { opacity: HIDDEN_OPACITY, customData: mergePlexusData(el.customData, { maskHidden: true, maskOpacity: fin13(el.opacity, 100) }) }));
     } else if (!hiding && p.maskHidden === true) {
-      const back = clamp11(fin13(p.maskOpacity, 100), 1, 100);
+      const back = clamp12(fin13(p.maskOpacity, 100), 1, 100);
       patches.set(el.id, bump(el, { opacity: back, customData: mergePlexusData(el.customData, { maskHidden: false }) }));
     }
   }
@@ -73995,7 +74797,7 @@ function maskShape(el, accent, ox, oy) {
   const w = Math.max(0, round24(fin13(el.width)));
   const h = Math.max(0, round24(fin13(el.height)));
   const fill = accent ? ACCENT_FILL : colour2(el.backgroundColor, MASK_FILL);
-  const opacity = accent ? 1 : clamp11(fin13(el.opacity, 100), 0, 100) / 100;
+  const opacity = accent ? 1 : clamp12(fin13(el.opacity, 100), 0, 100) / 100;
   const angle = fin13(el.angle);
   const rot = angle ? ` transform="rotate(${round24(angle * 180 / Math.PI)} ${round24(x + w / 2)} ${round24(y + h / 2)})"` : "";
   const common = `fill="${fill}" fill-opacity="${opacity}"${rot}`;
@@ -74996,15 +75798,15 @@ var GRID3 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 var GAP8 = 4;
 var EPS8 = 0.01;
 var num31 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
-var clamp12 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var clamp13 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var pos2 = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
 var oneOf4 = (v, list2, d) => list2.includes(String(v)) ? String(v) : d;
 var esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var mm = (n) => `${Number((Number.isFinite(n) ? n : 0).toFixed(2))}mm`;
 function paperDims(paper, customW, customH) {
   if (paper === "custom") {
-    const w = clamp12(num31(customW, SLIDE_MM[0]), 50, 2e3);
-    const h = clamp12(num31(customH, SLIDE_MM[1]), 50, 2e3);
+    const w = clamp13(num31(customW, SLIDE_MM[0]), 50, 2e3);
+    const h = clamp13(num31(customH, SLIDE_MM[1]), 50, 2e3);
     return [Math.min(w, h), Math.max(w, h)];
   }
   return [...PAPERS[paper] ?? PAPERS.letter];
@@ -75047,14 +75849,14 @@ function fitSize2(cw, ch, bw, bh, fit3 = "fit", scale = 100) {
   const w = pos2(cw);
   const h = pos2(ch);
   if (fit3 === "actual") {
-    const k2 = MM_PER_PX * clamp12(num31(scale, 100), 1, 1e4) / 100;
+    const k2 = MM_PER_PX * clamp13(num31(scale, 100), 1, 1e4) / 100;
     return { w: w * k2, h: h * k2 };
   }
   const k = fit3 === "fill" ? Math.max(bw / w, bh / h) : Math.min(bw / w, bh / h);
   return { w: w * k, h: h * k };
 }
 function tileGrid(W, H, bw, bh, overlap = 0, cap = Infinity) {
-  const ov = clamp12(num31(overlap), 0, Math.min(bw, bh) / 2);
+  const ov = clamp13(num31(overlap), 0, Math.min(bw, bh) / 2);
   const stepX = bw - ov;
   const stepY = bh - ov;
   const cols = W <= bw + EPS8 ? 1 : Math.ceil((W - ov) / stepX - 1e-9);
@@ -75140,7 +75942,7 @@ function planPrint(items, choiceIn) {
   const c = { ...defaultChoice(), ...choiceIn };
   const list2 = Array.isArray(items) ? items : [];
   const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const margin = clamp12(num31(c.margin, 10), 0, 50);
+  const margin = clamp13(num31(c.margin, 10), 0, 50);
   const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
   const pages = [];
   const handout = isHandout(c);
@@ -75176,8 +75978,8 @@ function planPrint(items, choiceIn) {
       const own3 = c.paper === FRAME_PAPER;
       const orient = own3 ? num31(item.w) > num31(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
       const d = own3 ? (() => {
-        const w = clamp12(Math.round(pos2(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
-        const h = clamp12(Math.round(pos2(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
+        const w = clamp13(Math.round(pos2(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
+        const h = clamp13(Math.round(pos2(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
         return w - 2 * margin < 10 || h - 2 * margin < 10 ? null : { w, h };
       })() : sheet(orient);
       if (!d) return tooBig;
@@ -75347,7 +76149,7 @@ function layoutFrames2(content, { paper = "a4", customW, customH, orientation = 
   const landscape = orientation === "landscape";
   const pw = (landscape ? long : short) / MM_PER_PX;
   const ph = (landscape ? short : long) / MM_PER_PX;
-  const ov = clamp12(num31(overlap), 0, 50) / MM_PER_PX;
+  const ov = clamp13(num31(overlap), 0, 50) / MM_PER_PX;
   const W = Math.max(1, content[2] - content[0]);
   const H = Math.max(1, content[3] - content[1]);
   const stepX = pw - Math.min(ov, pw / 2);
@@ -75435,7 +76237,7 @@ function renderScale(item, maxMm) {
   const w = pos2(item.w);
   const h = pos2(item.h);
   const want = Math.max(1, num31(maxMm, 100)) / 25.4 * 200 / w;
-  let k = clamp12(Math.round(want * 2) / 2, 1, 4);
+  let k = clamp13(Math.round(want * 2) / 2, 1, 4);
   while (k > 1 && w * k * h * k > 6e7) k -= 0.5;
   return Math.max(1, k);
 }
@@ -76911,7 +77713,7 @@ __export(shapes_exports, {
 var BUBBLE_KINDS = ["rounded", "oval", "cloud", "shout", "thought"];
 var LINE_HEIGHT10 = 1.25;
 var finite26 = (n) => Number.isFinite(n);
-var clamp13 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp14 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
   let a = seed >>> 0 || 1;
   return () => {
@@ -76953,7 +77755,7 @@ function bodyRing(kind, x, y, w, h, seed = 1) {
   if (kind === "oval") return ellipseRing(cx, cy, rx, ry, 64);
   if (kind === "shout") {
     const rand = mulberry32(seed);
-    const spikes = clamp13(Math.round(perimeter(rx, ry) / Math.max(18, Math.min(w, h) * 0.34)), 10, 22);
+    const spikes = clamp14(Math.round(perimeter(rx, ry) / Math.max(18, Math.min(w, h) * 0.34)), 10, 22);
     const out = [];
     for (let i = 0; i < spikes * 2; i++) {
       const a = Math.PI * i / spikes - Math.PI / 2;
@@ -76964,7 +77766,7 @@ function bodyRing(kind, x, y, w, h, seed = 1) {
     return out;
   }
   if (kind === "cloud" || kind === "thought") {
-    const n = clamp13(Math.round(perimeter(rx, ry) / (Math.min(w, h) * 0.34)), 8, 24);
+    const n = clamp14(Math.round(perimeter(rx, ry) / (Math.min(w, h) * 0.34)), 8, 24);
     const rb = Math.max(2, Math.min(perimeter(rx, ry) / n * 0.62, Math.min(rx, ry) * 0.6));
     const crx = Math.max(1, rx - rb);
     const cry = Math.max(1, ry - rb);
@@ -77071,7 +77873,7 @@ function buildBubble(params) {
       });
     }
   } else if (tail) {
-    const half2 = clamp13(Math.min(w, h) * 0.13, 6, 30);
+    const half2 = clamp14(Math.min(w, h) * 0.13, 6, 30);
     const normal = [-tail.dir[1], tail.dir[0]];
     const sink = Math.min(Math.min(w, h) * 0.2, 18);
     const b1 = [tail.root[0] + normal[0] * half2 - tail.dir[0] * sink, tail.root[1] + normal[1] * half2 - tail.dir[1] * sink];
@@ -97532,16 +98334,16 @@ var swallow3 = (e) => {
   e.stopImmediatePropagation?.();
 };
 var isTextarea = (n) => n?.tagName === "TEXTAREA";
-var hasClass4 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
-var addClass2 = (n, name) => {
+var hasClass5 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
+var addClass3 = (n, name) => {
   if (n?.classList) n.classList.add(name);
-  else if (n && !hasClass4(n, name)) n.className = `${n.className} ${name}`.trim();
+  else if (n && !hasClass5(n, name)) n.className = `${n.className} ${name}`.trim();
 };
-var removeClass2 = (n, name) => {
+var removeClass3 = (n, name) => {
   if (n?.classList) n.classList.remove(name);
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
-var clamp14 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp15 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var uidOfId = (id55) => String(id55 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
@@ -97591,7 +98393,7 @@ function createDock({
   let lastCaret = null;
   let lastKeyAt = 0;
   let strayLogged = false;
-  let requestedWidth = clamp14(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+  let requestedWidth = clamp15(Number(width) || 320, DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
   let applyQueued = false;
   let drag = null;
   let narrowMode = "narrowed";
@@ -97695,7 +98497,7 @@ function createDock({
   if (!hasParent) parentBtn.setAttribute?.("hidden", "");
   const effectiveWidth = () => {
     const inner2 = Number(view2?.innerWidth) || DOCK_MAX_WIDTH * 2;
-    return clamp14(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
+    return clamp15(requestedWidth, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.min(DOCK_MAX_WIDTH, Math.floor(inner2 / 2))));
   };
   let theme = null;
   let themeBg = null;
@@ -97752,8 +98554,8 @@ function createDock({
     if (!await frames(2)) return;
     if (widthOf2() !== w0) return;
     narrowMode = "overlay";
-    removeClass2(outerEl, "plexus-dock-narrowed");
-    addClass2(el, "plexus-dock--overlay");
+    removeClass3(outerEl, "plexus-dock-narrowed");
+    addClass3(el, "plexus-dock--overlay");
     try {
       const icon = outerEl?.querySelector?.(".bp3-icon-minimize");
       const rect = icon?.getBoundingClientRect?.();
@@ -98045,8 +98847,8 @@ function createDock({
     label.textContent = text || "Outline";
     label.draggable = !!dragRef;
     label.setAttribute?.("draggable", dragRef ? "true" : "false");
-    if (rootKind === "parent") addClass2(el, "plexus-dock--parent-root");
-    else removeClass2(el, "plexus-dock--parent-root");
+    if (rootKind === "parent") addClass3(el, "plexus-dock--parent-root");
+    else removeClass3(el, "plexus-dock--parent-root");
     parentBtn.setAttribute?.("aria-pressed", rootKind === "parent" ? "true" : "false");
   }
   async function setRoot(which) {
@@ -98278,7 +99080,7 @@ function createDock({
     }));
     on2(handle, "pointermove", safe2("resize", (e) => {
       if (!drag) return;
-      requestedWidth = clamp14(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
+      requestedWidth = clamp15(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
       scheduleApply();
     }));
     on2(handle, "pointerup", finishDrag);
@@ -98289,7 +99091,7 @@ function createDock({
   function installObservers() {
     if (typeof MutationObs !== "function") return;
     const outerMo = new MutationObs(safe2("outer observer", () => {
-      if (open6 && !hasClass4(outerEl, "full-screen")) void shutdown(false);
+      if (open6 && !hasClass5(outerEl, "full-screen")) void shutdown(false);
     }));
     outerMo.observe(outerEl, { attributes: true, attributeFilter: ["class"] });
     offs.push(() => outerMo.disconnect());
@@ -98328,8 +99130,8 @@ function createDock({
     unwatch = null;
     try {
       el.style.display = "none";
-      removeClass2(outerEl, "plexus-dock-narrowed");
-      removeClass2(doc.body, "plexus-dock-open");
+      removeClass3(outerEl, "plexus-dock-narrowed");
+      removeClass3(doc.body, "plexus-dock-open");
       styleEl.remove?.();
       containerEl?.focus?.({ preventScroll: true });
     } catch (error) {
@@ -98354,8 +99156,8 @@ function createDock({
   applyWidth();
   styleHost.append(styleEl);
   doc.body.append(el);
-  addClass2(doc.body, "plexus-dock-open");
-  addClass2(outerEl, "plexus-dock-narrowed");
+  addClass3(doc.body, "plexus-dock-open");
+  addClass3(outerEl, "plexus-dock-narrowed");
   const width0 = widthOf2();
   installKeys();
   installHeader();

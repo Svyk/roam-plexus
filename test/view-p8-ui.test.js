@@ -192,7 +192,12 @@ test("Regions button toggles and mirrors aria-pressed; Back is gated, titled and
   const regions = w.button("regions");
   const backButton = w.button("back");
   assert.equal(regions.attrs["aria-pressed"], "false");
-  assert.equal(backButton.title, "Back (Alt+←)");
+  assert.equal(backButton.title, "");
+  assert.equal(backButton.attrs["aria-label"], "Back (Alt+←)");
+  backButton.fire("focus");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-name").textContent, "Back");
+  assert.equal(w.tip().querySelector(".plexus-fast-tip-kbd").textContent, "Alt+←");
+  backButton.fire("blur");
   assert.equal(backButton.disabled, true);
   regions.fire("click");
   await tick();

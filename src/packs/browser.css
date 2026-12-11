@@ -1,4 +1,112 @@
 /* Side panel and resource browser. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
+.plexus-lib-managed label.sidebar-trigger__label-element[title="Library"],
+.plexus-lib-managed label.sidebar-trigger__label-element:has(.default-sidebar-trigger) {
+  display: none !important;
+}
+
+.plexus-lib-managed:not(.full-screen) {
+  position: relative;
+}
+
+.plexus-portal.plexus-lib-tab {
+  --plexus-bg: #fff;
+  --plexus-fg: #182026;
+  --plexus-border: rgba(16, 22, 26, 0.2);
+  --plexus-accent: #1971c2;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 28px;
+  padding: 10px 0;
+  margin: 0;
+  border: 1px solid var(--plexus-border);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  color: var(--plexus-fg);
+  background: var(--plexus-bg);
+  box-shadow: -2px 0 8px rgba(16, 22, 26, 0.14);
+  font: 500 11px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  user-select: none;
+}
+
+.excalidraw-outer-container.full-screen > .plexus-portal.plexus-lib-tab {
+  position: fixed;
+  right: var(--plexus-lib-tab-right, 0px);
+}
+
+.plexus-portal.plexus-lib-tab .plexus-lib-tab-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.plexus-portal.plexus-lib-tab .plexus-lib-tab-ico svg {
+  display: block;
+}
+
+.plexus-portal.plexus-lib-tab .plexus-lib-tab-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-lib-tab.plexus-lib-tab--compact {
+  padding: 8px 0;
+  gap: 0;
+}
+
+.plexus-portal.plexus-lib-tab.plexus-lib-tab--compact .plexus-lib-tab-label {
+  display: none;
+}
+
+.plexus-portal.plexus-lib-tab:hover {
+  background: color-mix(in srgb, var(--plexus-fg) 10%, var(--plexus-bg));
+}
+
+.plexus-portal.plexus-lib-tab:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: -2px;
+}
+
+.plexus-portal.plexus-lib-tab[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--plexus-accent) 18%, var(--plexus-bg));
+  border-color: color-mix(in srgb, var(--plexus-accent) 55%, var(--plexus-border));
+  color: var(--plexus-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-portal.plexus-lib-tab {
+    transition: background-color 100ms ease, color 100ms ease;
+  }
+}
+
+:root.bp3-dark .plexus-portal.plexus-lib-tab,
+body.bt-theme-dark .plexus-portal.plexus-lib-tab,
+.plexus-portal.plexus-lib-tab.plexus-dark {
+  --plexus-bg: #252a31;
+  --plexus-fg: #f6f7f9;
+  --plexus-border: rgba(255, 255, 255, 0.3);
+  --plexus-accent: #74c0fc;
+  color: var(--plexus-fg);
+}
+
+:root.bp3-dark .plexus-portal.plexus-lib-tab[aria-pressed="true"],
+body.bt-theme-dark .plexus-portal.plexus-lib-tab[aria-pressed="true"],
+.plexus-portal.plexus-lib-tab.plexus-dark[aria-pressed="true"] {
+  color: var(--plexus-accent);
+}
+
 .plexus-sp-narrowed {
   right: var(--plexus-sp-w) !important;
   width: auto !important;

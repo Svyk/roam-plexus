@@ -276,3 +276,18 @@ test("embedHoverBar: on by default and in the panel; only false or \"false\" tur
   assert.equal(rows.length, 1);
   assert.equal(rows[0].action.type, "switch");
 });
+
+test("toolbarLabels defaults to under, accepts under/icons/names, and lists all three in settings", () => {
+  assert.equal(SETTING_IDS.toolbarLabels, "toolbar-labels");
+  assert.equal(readSettings(fakeApi()).toolbarLabels, "under");
+  assert.equal(readSettings(fakeApi({ "toolbar-labels": "under" })).toolbarLabels, "under");
+  assert.equal(readSettings(fakeApi({ "toolbar-labels": "icons" })).toolbarLabels, "icons");
+  assert.equal(readSettings(fakeApi({ "toolbar-labels": "names" })).toolbarLabels, "names");
+  assert.equal(readSettings(fakeApi({ "toolbar-labels": "bogus" })).toolbarLabels, "under");
+  const item = createSettingsPanel().settings.find((s) => s.id === "toolbar-labels");
+  assert.ok(item);
+  assert.equal(item.name, "Toolbar buttons");
+  assert.equal(item.action.type, "select");
+  assert.deepEqual(item.action.items, ["under", "icons", "names"]);
+  assert.match(item.description, /under:/);
+});

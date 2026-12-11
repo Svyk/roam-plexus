@@ -12,32 +12,33 @@ export const MORE_W = BTN_W + GROUP_GAP;
 
 export const GROUPS = Object.freeze(["create", "view", "panels"]);
 
-// key: the callback name in createEditorToolbar. name: full name for the tooltip and the menu. short: the word beside
-// the icon in "names" mode. hotkey: id for hotkeyFor. command: registry command run by id.
+// key: the callback name in createEditorToolbar. name: full name for the tooltip and the menu. short: the word under
+// the icon ("under" mode) or beside it ("names" mode). hint: one-line description for the fast tooltip (< 60 chars).
+// hotkey: id for hotkeyFor. command: registry command run by id.
 export const ITEMS = Object.freeze([
-  Object.freeze({ key: "region", group: "create", icon: "square-dashed", name: "Region", short: "Region", hotkey: "region" }),
-  Object.freeze({ key: "image", group: "create", icon: "image", name: "Image region", short: "Image", hotkey: "image" }),
-  Object.freeze({ key: "frames", group: "create", icon: "frame", name: "Frames", short: "Frames", menu: true }),
-  Object.freeze({ key: "embed", group: "create", icon: "link", name: "Embed…", short: "Embed", hotkey: "embed" }),
-  Object.freeze({ key: "pages", group: "create", icon: "file-plus", name: "Bring in pages and blocks…", short: "Pages", command: "pack.pages.bring-in" }),
-  Object.freeze({ key: "note", group: "create", icon: "sticky-note", name: "Note", short: "Note", hotkey: "note" }),
-  Object.freeze({ key: "mindmap", group: "create", icon: "network", name: "Mind map", short: "Mind map", hotkey: "mindmap" }),
-  Object.freeze({ key: "snip", group: "create", icon: "scissors", name: "Snip part of drawing", short: "Snip", command: "pack.snip.snip", keys: "Shift+Alt+S" }),
-  Object.freeze({ key: "fill", group: "create", icon: "paint-bucket", name: "Fill", short: "Fill", command: "pack.colourtools.fill-tool", keys: "G" }),
-  Object.freeze({ key: "pick", group: "create", icon: "pipette", name: "Pick colour", short: "Pick", command: "pack.colourtools.pick-colour", keys: "Shift+Alt+D" }),
-  Object.freeze({ key: "present", group: "view", icon: "presentation", name: "Present", short: "Present", hotkey: "present" }),
-  Object.freeze({ key: "regions", group: "view", icon: "scan", name: "Regions", short: "Regions" }),
-  Object.freeze({ key: "outline", group: "view", icon: "list-tree", name: "Outline", short: "Outline", hotkey: "dock" }),
-  Object.freeze({ key: "back", group: "view", icon: "undo-2", name: "Back", short: "Back", keys: "Alt+←" }),
-  Object.freeze({ key: "browse", group: "panels", icon: "library", name: "Browse", short: "Browse", command: "pack.browser.browse" }),
-  Object.freeze({ key: "tools", group: "panels", icon: "wrench", name: "Tools", short: "Tools", command: "pack.toolsdock.toggle" }),
-  Object.freeze({ key: "commands", group: "panels", icon: "command", name: "All commands", short: "Commands" }),
+  Object.freeze({ key: "region", group: "create", icon: "square-dashed", name: "Region", short: "Region", hint: "Mark an area to reference from a block", hotkey: "region" }),
+  Object.freeze({ key: "image", group: "create", icon: "image", name: "Image region", short: "Image", hint: "Pin a spot on an image to reference from a block", hotkey: "image" }),
+  Object.freeze({ key: "frames", group: "create", icon: "frame", name: "Frames", short: "Frames", hint: "Add, resize or lay out frames and slides", menu: true }),
+  Object.freeze({ key: "embed", group: "create", icon: "link", name: "Embed…", short: "Embed", hint: "Place a live Roam page or block on the canvas", hotkey: "embed" }),
+  Object.freeze({ key: "pages", group: "create", icon: "file-plus", name: "Bring in pages and blocks…", short: "Pages", hint: "Search and place Roam pages or blocks", command: "pack.pages.bring-in" }),
+  Object.freeze({ key: "note", group: "create", icon: "sticky-note", name: "Note", short: "Note", hint: "Drop a sticky note backed by a Roam block", hotkey: "note" }),
+  Object.freeze({ key: "mindmap", group: "create", icon: "network", name: "Mind map", short: "Mind map", hint: "Start or extend a mind map on the canvas", hotkey: "mindmap" }),
+  Object.freeze({ key: "snip", group: "create", icon: "scissors", name: "Snip part of drawing", short: "Snip", hint: "Cut a box of the drawing into a block ref", command: "pack.snip.snip", keys: "Shift+Alt+S" }),
+  Object.freeze({ key: "fill", group: "create", icon: "paint-bucket", name: "Fill", short: "Fill", hint: "Fill an enclosed area with colour", command: "pack.colourtools.fill-tool", keys: "G" }),
+  Object.freeze({ key: "pick", group: "create", icon: "pipette", name: "Pick colour", short: "Pick", hint: "Sample a colour from the canvas", command: "pack.colourtools.pick-colour", keys: "Shift+Alt+D" }),
+  Object.freeze({ key: "present", group: "view", icon: "presentation", name: "Present", short: "Present", hint: "Step through frames in presentation mode", hotkey: "present" }),
+  Object.freeze({ key: "regions", group: "view", icon: "scan", name: "Regions", short: "Regions", hint: "Show or hide region outlines on the canvas" }),
+  Object.freeze({ key: "outline", group: "view", icon: "list-tree", name: "Outline", short: "Outline", hint: "Show the outline beside the drawing", hotkey: "dock" }),
+  Object.freeze({ key: "back", group: "view", icon: "undo-2", name: "Back", short: "Back", hint: "Return to the previous view", keys: "Alt+←" }),
+  Object.freeze({ key: "browse", group: "panels", icon: "library", name: "Browse", short: "Browse", hint: "Find drawings, frames, images and shapes", command: "pack.browser.browse" }),
+  Object.freeze({ key: "tools", group: "panels", icon: "wrench", name: "Tools", short: "Tools", hint: "Open the floating tools panel", command: "pack.toolsdock.toggle" }),
+  Object.freeze({ key: "commands", group: "panels", icon: "command", name: "All commands", short: "Commands", hint: "Search every Plexus command" }),
 ]);
 
-export const LABEL_MODES = Object.freeze(["icons", "names"]);
+export const LABEL_MODES = Object.freeze(["under", "icons", "names"]);
 
 export function labelMode(value) {
-  return value === "names" ? "names" : "icons";
+  return LABEL_MODES.includes(value) ? value : "under";
 }
 
 // How many of the first items stay on the bar when `available` px is all there is. `items` is [{ group, width }] in bar

@@ -13,6 +13,13 @@ export function makeToolbarWorld({ buttonWidth = 30, widthOf = null, canvasWidth
       removeEventListener(t, f) { this.handlers[t] = (this.handlers[t] || []).filter((g) => g !== f); },
       setAttribute(k, v) { this.attrs[k] = String(v); },
       getAttribute(k) { return this.attrs[k] ?? null; },
+      removeAttribute(k) { delete this.attrs[k]; },
+      classList: {
+        add(c) { if (!n.classes().includes(c)) n.className = `${n.className} ${c}`.trim(); },
+        remove(c) { n.className = n.classes().filter((x) => x !== c).join(" "); },
+        toggle(c, on) { if (on) this.add(c); else this.remove(c); },
+        contains(c) { return n.classes().includes(c); },
+      },
       contains(x) { for (let c = x; c; c = c.parentNode) if (c === this) return true; return false; },
       focus() { world.doc.activeElement = this; },
       getBoundingClientRect() {
@@ -69,6 +76,7 @@ export function makeToolbarWorld({ buttonWidth = 30, widthOf = null, canvasWidth
     groups: () => (world.bar()?.children ?? []).filter((n) => n.classes().includes("plexus-tb-group")),
     more: () => all(body).find((n) => n.classes?.().includes("plexus-tb-more")) ?? null,
     popover: () => all(body).find((n) => n.classes?.().includes("plexus-frames-popover")) ?? null,
+    tip: () => all(body).find((n) => n.classes?.().includes("plexus-fast-tip")) ?? null,
     fireDoc(t, e = {}) { for (const [fn] of [...(docListeners[t] || [])]) fn({ stopPropagation() {}, preventDefault() {}, ...e }); },
   };
   return world;

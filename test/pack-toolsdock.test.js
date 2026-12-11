@@ -63,7 +63,14 @@ test("each section lists its commands with an icon and a title; a command the re
   const icon = first.children[0];
   assert.ok(icon.classes.has("plexus-dock-icon"));
   assert.match(icon.innerHTML, /^<svg/);
-  assert.equal(first.attrs.title, "Sticky note (Alt+S)");
+  assert.equal(first.attrs.title, undefined, "no native title when fast tip is attached");
+  assert.equal(first.attrs["aria-label"], "Sticky note (Alt+S)");
+  pointer(first, "focus");
+  const tip = w.body.children.find((c) => c.classes.has("plexus-fast-tip"));
+  assert.ok(tip && !tip.hidden, "fast tip appears on dock button focus");
+  assert.equal(tip.all().find((n) => n.classes.has("plexus-fast-tip-name")).textContent, "Sticky note (Alt+S)");
+  assert.equal(tip.all().find((n) => n.classes.has("plexus-fast-tip-desc")), undefined, "dock tip has no description");
+  pointer(first, "blur");
   const right = buttons(section(dock, "arrange"), "plexus-dock-pin").find((b) => b.attrs["data-pin"] === "pack.align.right");
   assert.equal(right.children[0].style.transform, "scaleX(-1)");
 });
@@ -127,7 +134,8 @@ test("a pin that does not fit the selection is dimmed, says why in its title, an
   const [, fontUp] = buttons(dock, "plexus-dock-pin");
   assert.ok(fontUp.classes.has("plexus-dim"));
   assert.equal(fontUp.attrs["aria-disabled"], "true");
-  assert.equal(fontUp.attrs.title, "Font size up. Makes text bigger. Needs: select text");
+  assert.equal(fontUp.attrs.title, undefined);
+  assert.equal(fontUp.attrs["aria-label"], "Font size up. Makes text bigger. Needs: select text");
   click(fontUp);
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(w.ran, []);
@@ -331,7 +339,8 @@ test("a section button whose command needs another selection is dimmed with the 
   const sticky = buttons(section(dock, "insert"), "plexus-dock-pin")[0];
   assert.ok(sticky.classes.has("plexus-dim"));
   assert.equal(sticky.attrs["aria-disabled"], "true");
-  assert.match(sticky.attrs.title, /Needs: select text/);
+  assert.equal(sticky.attrs.title, undefined);
+  assert.match(sticky.attrs["aria-label"], /Needs: select text/);
   click(sticky);
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(w.ran, []);
@@ -365,7 +374,8 @@ test("pens: six built-in pens with round swatches, then More pens", () => {
   assert.equal(swatch.style.height, "14px");
   assert.equal(swatch.style.width, "14px");
   assert.equal(pen("fine").attrs["aria-pressed"], "false");
-  assert.match(pen("marker").attrs.title, /Marker \(width 4\)/);
+  assert.equal(pen("marker").attrs.title, undefined);
+  assert.match(pen("marker").attrs["aria-label"], /Marker \(width 4\)/);
 });
 
 test("pens: a click on a pen that is not active applies it at once and switches to freehand", () => {

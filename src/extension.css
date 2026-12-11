@@ -125,6 +125,94 @@
   opacity: 0.7;
 }
 
+.plexus-portal.plexus-toolbar-under .plexus-tb-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 34px;
+  height: auto;
+  padding: 4px 6px 3px;
+}
+
+.plexus-portal.plexus-toolbar-under .plexus-tb-btn.plexus-tb-has-chev {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  justify-items: center;
+  align-items: center;
+  column-gap: 1px;
+  row-gap: 2px;
+}
+
+.plexus-portal.plexus-toolbar-under .plexus-tb-btn.plexus-tb-has-chev .plexus-tb-chev {
+  margin-left: 0;
+}
+
+.plexus-portal.plexus-toolbar-under .plexus-tb-btn .plexus-tb-name {
+  grid-column: 1 / -1;
+  max-width: 60px;
+  font-size: 10px;
+  line-height: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-fast-tip {
+  --plexus-bg: #fff;
+  --plexus-fg: #182026;
+  --plexus-border: rgba(16, 22, 26, 0.2);
+  --plexus-accent: #1971c2;
+  position: fixed;
+  z-index: 100010;
+  max-width: 280px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--plexus-border);
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  box-shadow: 0 3px 12px rgba(16, 22, 26, 0.18);
+  font: 12px/1.35 system-ui, -apple-system, sans-serif;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plexus-portal.plexus-fast-tip[hidden] {
+  display: none !important;
+}
+
+.plexus-portal.plexus-fast-tip .plexus-fast-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-fast-tip .plexus-fast-tip-name {
+  font-weight: 600;
+}
+
+.plexus-portal.plexus-fast-tip .plexus-fast-tip-kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--plexus-border);
+  background: rgba(92, 112, 128, 0.12);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-fast-tip .plexus-fast-tip-desc {
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .plexus-portal .plexus-tb-btn:hover {
   background: rgba(92, 112, 128, 0.15);
 }
@@ -368,7 +456,10 @@ body.bt-theme-dark .plexus-root.plexus-chip {
 }
 
 :root.bp3-dark .plexus-portal.plexus-toolbar,
-body.bt-theme-dark .plexus-portal.plexus-toolbar {
+body.bt-theme-dark .plexus-portal.plexus-toolbar,
+:root.bp3-dark .plexus-portal.plexus-fast-tip,
+body.bt-theme-dark .plexus-portal.plexus-fast-tip,
+.plexus-portal.plexus-fast-tip.plexus-dark {
   --plexus-bg: #252a31;
   --plexus-fg: #f6f7f9;
   --plexus-border: rgba(255, 255, 255, 0.3);

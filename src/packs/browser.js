@@ -39,8 +39,9 @@ import { liveElements } from "../model/scene.js";
 import { svgToElements } from "../model/svg-to-elements.js";
 import { pagesAll, pagesTab } from "./pages.js";
 import { mindMapDoor } from "../view/mindmap.js";
+import { mountLibraryEdgeTab } from "../view/library-edge-tab.js";
 import { createResourceTab } from "../view/resource-browser.js";
-import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
+import { closeSidePanel, onSidePanelChange, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
 export const id = "browser";
 export const group = "Browse";
@@ -101,6 +102,10 @@ function controller(env) {
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {};
+  let activeEditor = null;
+  let edgeTab = null;
+  let offPanelChange = () => {};
+  let offThemeChange = () => {};
   let libraryChoice = (() => {
     try { return decodeChoice(storage?.getItem?.(LAST_LIBRARY_KEY)); } catch { return null; }
   })();
@@ -1485,10 +1490,59 @@ function controller(env) {
     return handle;
   };
 
+  const readPanelState = () => {
+    const h = sidePanelHandle();
+    const open = !!h?.isOpen() && h.doc === env.doc && h.place?.() !== "main";
+    const collapsed = !!h?.isCollapsed?.();
+    const libraryActive = open && !collapsed && h.activeTab() === "library";
+    const offset = open ? (h.edgeOffset?.() ?? h.width?.() ?? 0) : 0;
+    return { open, offset, libraryActive };
+  };
+
+  const unmountEdgeTab = () => {
+    try { offPanelChange(); } catch { /* already gone */ }
+    offPanelChange = () => {};
+    try { offThemeChange(); } catch { /* already gone */ }
+    offThemeChange = () => {};
+    try { edgeTab?.dispose(); } catch { /* already gone */ }
+    edgeTab = null;
+  };
+
+  const syncEdgeTab = () => {
+    unmountEdgeTab();
+    const ed = activeEditor;
+    if (!ed || !isPlexusLibraryMode()) return;
+    const container = ed.outer ?? ed.el;
+    if (!container) return;
+    edgeTab = mountLibraryEdgeTab({
+      doc: env.doc,
+      container,
+      onToggle: toggleLibraryPanel,
+      dark: ed.app?.state?.theme === "dark",
+      panelState: readPanelState(),
+    });
+    offPanelChange = onSidePanelChange(() => {
+      edgeTab?.syncPanel(readPanelState());
+    });
+    if (typeof ed.app?.onChangeEmitter?.on === "function") {
+      try {
+        const off = ed.app.onChangeEmitter.on((_els, appState) => {
+          const dark = (appState?.theme ?? ed.app?.state?.theme) === "dark";
+          edgeTab?.syncTheme(dark);
+        });
+        if (typeof off === "function") offThemeChange = off;
+      } catch { /* ignore */ }
+    }
+  };
+
   const attachTrigger = (ed) => {
     detachTrigger();
     detachTrigger = () => {};
-    if (!ed) return;
+    activeEditor = ed ?? null;
+    if (!ed) {
+      unmountEdgeTab();
+      return;
+    }
     detachTrigger = installLibraryTrigger({
       container: ed.outer ?? ed.el,
       app: ed.app,
@@ -1496,6 +1550,7 @@ function controller(env) {
       onToggle: toggleLibraryPanel,
       onNativeOpened: () => { open("library"); },
     });
+    syncEdgeTab();
   };
 
   // A drawing opening over a panel that began on a page takes the panel along; closing it puts the panel back.
@@ -1549,6 +1604,8 @@ function controller(env) {
   const dispose = () => {
     detachTrigger();
     detachTrigger = () => {};
+    activeEditor = null;
+    unmountEdgeTab();
     endDrag();
     stopTracking();
     caret = null;
@@ -1583,7 +1640,11 @@ function controller(env) {
     openLibraryAdd,
   });
 
-  const made = { open, openLibraryAdd, toggleLibraryPanel, attachTrigger, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
+  const syncEdgeTabHeight = () => {
+    edgeTab?.syncHeight();
+  };
+
+  const made = { open, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
   controllers.set(env, made);
   return made;
 }
@@ -1592,12 +1653,16 @@ export function setup(env) {
   const c = controller(env);
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
+  const offSetting = env.onSettingChange?.((key) => { if (!key || key === "libraryButton") c.syncEdgeTab(); });
+  const offResize = env.listen?.(env.win, "resize", () => c.syncEdgeTabHeight());
   const offKeys = c.listenKeys();
   const ed = env.editor?.();
   if (ed) c.attachTrigger(ed);
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
+    try { offSetting?.(); } catch { /* already gone */ }
+    try { offResize?.(); } catch { /* already gone */ }
     try { offKeys?.(); } catch { /* already gone */ }
     c.dispose();
   };
