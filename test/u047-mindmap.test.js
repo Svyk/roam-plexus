@@ -133,3 +133,20 @@ test("px_mindmap: bad input, missing page, an open drawing and a refused root an
   const none = createAgentTools({ host: {}, publicApi: {}, api: {}, scenes: {}, guard: {}, native: {} }).find((x) => x.name === "px_mindmap");
   assert.equal((await none.execute({ blockUid: "blk000001" })).code, "UNAVAILABLE");
 });
+
+test("page-root mind map: editing or folding the root never writes to the page uid", async () => {
+  const { createMmWriter } = await import("../src/host/mmwrites.js");
+  const writes = [];
+  const api = {
+    graph: { name: "g" },
+    data: {
+      pull: (pattern, [, uid]) => (uid === "pg" ? { ":block/uid": "pg", ":node/title": "Recipe" } : null),
+      block: { update: async (a) => { writes.push(a); } },
+    },
+  };
+  const w = createMmWriter({ api, withLockFn: async (n, fn) => ({ acquired: true, value: await fn() }), raf: () => {} });
+  assert.deepEqual(await w.updateString("pg", "pg", "New title", "Recipe"), { ok: false, reason: "page" });
+  assert.deepEqual(await w.updateString("pg", "pg", "x", ""), { ok: false, reason: "page" });
+  assert.deepEqual(await w.setOpen("pg", "pg", false), { ok: false, reason: "page" });
+  assert.deepEqual(writes, []);
+});

@@ -131,8 +131,7 @@ test("guide: graph, mindmap and charts-tables topics, px_look rule, correct merm
 
 test("every px tool the guide names exists", () => {
   const names = new Set(createAgentTools({}).map((t) => t.name));
-  const later = new Set(["px_draw_graph", "px_mindmap"]); // TODO: drop once the graph and mindmap tools are merged
   for (const topic of Object.values(TOPICS)) {
-    for (const m of topic.text.matchAll(/\bpx_[a-z_]+/g)) assert.ok(names.has(m[0]) || later.has(m[0]), m[0]);
+    for (const m of topic.text.matchAll(/\bpx_[a-z_]+/g)) assert.ok(names.has(m[0]), m[0]);
   }
 });

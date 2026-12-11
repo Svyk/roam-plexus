@@ -148,17 +148,5 @@ export function planGraph(input, { at = null, frame = null, sceneBounds = null, 
   return { ok: true, elements: els, ids, edgeIds, warnings };
 }
 
-// checkLayout over the new elements. A label on an arrow is not held to the arrow's box (a straight vertical arrow is
-// 0 wide), so those overflow findings are left out.
-export function checkGraphLayout(elements) {
-  const report = checkLayout(elements);
-  const arrows = new Set(elements.filter((el) => el.type === "arrow").map((el) => el.id));
-  const findings = report.findings.filter((f) => !(f.code === "TEXT_OVERFLOW" && arrows.has(f.ids[0])));
-  const counts = { ...report.counts };
-  const dropped = report.findings.length - findings.length;
-  if (dropped) {
-    counts.TEXT_OVERFLOW = (counts.TEXT_OVERFLOW || 0) - dropped;
-    if (counts.TEXT_OVERFLOW <= 0) delete counts.TEXT_OVERFLOW;
-  }
-  return { ...report, findings, counts, total: Object.values(counts).reduce((a, n) => a + n, 0) };
-}
+// Arrow labels are measured against the path (ARROW_LABEL_LONG), so the plain check fits graphs.
+export const checkGraphLayout = (elements) => checkLayout(elements);

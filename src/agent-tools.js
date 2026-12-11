@@ -1100,7 +1100,7 @@ export function createAgentTools({
   const guideTool = {
     name: "px_guide",
     readOnly: true,
-    description: `Short how-to with worked examples, by topic. Start with first-drawing, graph or rules. Call without a topic for the list of ${TOPIC_NAMES.length} topics.`,
+    description: `Short how-to with examples, by topic. Start with first-drawing or rules. Call without a topic for the list of ${TOPIC_NAMES.length} topics.`,
     parameters: {
       type: "object",
       properties: { topic: { type: "string", enum: [...TOPIC_NAMES], description: "One topic; leave out for the list." } },
@@ -1213,12 +1213,12 @@ export function createAgentTools({
   const libraryAddTool = {
     name: "px_library_add",
     readOnly: false,
-    description: "Validate, normalise to Visual notes style (unless keepStyle) and save a shape to a graph library. Optional requestUid marks the request DONE. See px_guide shapes.",
+    description: "Validate a shape, restyle it unless keepStyle, and save it to a Plexus shape library. Optional requestUid marks the request DONE. See px_guide shapes.",
     parameters: {
       type: "object",
       required: ["library", "name", "elements"],
       properties: {
-        library: { type: "string", description: "Target graph library name (Plexus/Libraries/<library>)." },
+        library: { type: "string", description: "Target library name (Plexus/Libraries/<library>)." },
         name: { type: "string", description: "Shape display name." },
         category: { type: "string", description: "Taxonomy category id or name (e.g. 'thinking' or 'Ideas and thinking')." },
         keywords: { type: "array", maxItems: 12, items: { type: "string" }, description: "3 to 8 lowercase search keywords." },

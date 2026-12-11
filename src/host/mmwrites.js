@@ -104,8 +104,9 @@ export function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = wit
   // Compare-and-set: writes only when the block still holds baseString.
   function updateString(rootUid, uid, string, baseString) {
     return run(rootUid, async () => {
-      const raw = pullRaw("[:block/uid :block/string]", uid);
+      const raw = pullRaw("[:block/uid :block/string :node/title]", uid);
       if (!raw) return { ok: false, reason: "missing" };
+      if (typeof raw[":node/title"] === "string") return { ok: false, reason: "page" };
       if ((raw[":block/string"] ?? "") !== baseString) return { ok: false, reason: "changed" };
       if (string === baseString) return { ok: true, written: false };
       await api.data.block.update({ block: { uid, string } });
@@ -115,6 +116,7 @@ export function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = wit
 
   function setOpen(rootUid, uid, open) {
     return run(rootUid, async () => {
+      if (typeof pullRaw("[:block/uid :node/title]", uid)?.[":node/title"] === "string") return { ok: false, reason: "page" };
       await api.data.block.update({ block: { uid, open: !!open } });
       return { ok: true };
     });

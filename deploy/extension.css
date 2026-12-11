@@ -2513,6 +2513,12 @@ body.bt-theme-dark .plexus-portal.plexus-review-popover {
 .plexus-review-popover [hidden] {
   display: none;
 }
+
+/* A full-screen drawing stops at the right sidebar (Roam's AI chat lives there) while data-plexus-fs-room and --plexus-fs-right are set. */
+.excalidraw-outer-container.full-screen[data-plexus-fs-room] {
+  right: var(--plexus-fs-right) !important;
+  width: auto !important;
+}
 /* pack: bind */
 /* Bound shape link dots: a small clickable dot outside the top-right corner of each shape bound to a Roam block. */
 .plexus-portal.plexus-binddots {

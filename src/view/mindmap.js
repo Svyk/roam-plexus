@@ -812,6 +812,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       writer.updateString(root, uid, value, base).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "changed") toast(CHANGED_ELSEWHERE, { kind: "error" });
+          if (result.reason === "page") toast("This node is the page title. Rename the page in Roam.", { kind: "error" });
           refreshRoot(root);
         }
       }).catch((error) => { warn("write", error); failToast(); refreshRoot(root); });
