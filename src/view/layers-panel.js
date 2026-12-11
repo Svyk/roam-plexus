@@ -1,6 +1,7 @@
 // The Layers tab of the side panel: a windowed tree of the drawing (front on top) with select, hide, lock, rename,
 // drag to reorder and a filter. All reading and writing goes through deps, so the tab never touches the host
 // directly; the pure logic is src/model/layer-tools.js. It subscribes to scene changes only while it is showing.
+import { layerTargets, planDelete, planGroup, planMoveToLayer, planOrder, planUngroup, topNodes } from "../model/layer-ops.js";
 import {
   ROW_H, ancestorKeys, applyChangedTo, buildTree, containerKeys, dropAt, flatten, frameOfSelection, planMove, planStep,
   rangeIds, renameChanged, rowSelected, sceneSignature, scrollToRow, selectionSignature, toggleHidden, toggleIds, toggleLocked,
@@ -15,6 +16,19 @@ const EYE = ["M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z
 const EYE_OFF = [...EYE, "M2.5 13.5l11-11"];
 const LOCK = ["M4 7.5h8v6H4z", "M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2"];
 const LOCK_OPEN = ["M4 7.5h8v6H4z", "M5.5 7.5V5.5a2.5 2.5 0 0 1 4.6-1.3"];
+
+const ACTIONS = [
+  { id: "group", label: "Group", hint: "Group  (G)" },
+  { id: "ungroup", label: "Ungroup", hint: "Ungroup  (U)" },
+  { id: "forward", label: "Forward", hint: "Bring forward  (F)" },
+  { id: "backward", label: "Back", hint: "Send backward  (B)" },
+  { id: "front", label: "To front", hint: "Bring to front  (Shift+F)" },
+  { id: "back", label: "To back", hint: "Send to back  (Shift+B)" },
+  { id: "lock", label: "Lock", hint: "Lock or unlock  (L)" },
+  { id: "delete", label: "Delete", hint: "Delete  (Delete)" },
+];
+const KEY_ACTIONS = { g: "group", u: "ungroup", f: "forward", b: "backward", F: "front", B: "back", l: "lock", Delete: "delete", Backspace: "delete" };
+const MORE = ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"];
 
 const hasClass = (node, c) => { try { return !!node?.classList?.contains(c); } catch { return false; } };
 const setOn = (node, c, on) => { try { if (on) node.classList.add(c); else node.classList.remove(c); } catch { /* detached */ } };
@@ -126,6 +140,22 @@ export function createLayersTab(deps) {
     const frameBtn = toggle("plexus-lp-frame", "Only this frame", "Show only the frame that holds the selection");
     const lockedBtn = toggle("plexus-lp-locked", "Hide locked", "Hide locked layers from the list");
     const collapseBtn = toggle("plexus-lp-collapse", "Collapse all", "Collapse every group and frame");
+    const actionBar = mk("div", "plexus-lp-actions");
+    actionBar.setAttribute("role", "toolbar");
+    actionBar.setAttribute("aria-label", "Layer actions");
+    const actionBtns = new Map();
+    for (const a of ACTIONS) {
+      const b = mk("button", `plexus-lp-action plexus-lp-action--${a.id}`, a.label);
+      b.type = "button";
+      b.title = a.hint;
+      b.setAttribute("aria-label", a.hint);
+      actionBar.append(b);
+      actionBtns.set(a.id, b);
+    }
+    const moveSelect = mk("select", "plexus-lp-move");
+    moveSelect.title = "Move the selection to another layer  (M)";
+    moveSelect.setAttribute("aria-label", "Move to layer");
+    actionBar.append(moveSelect);
     const list = mk("div", "plexus-lp-list");
     list.setAttribute("role", "tree");
     list.setAttribute("aria-label", "Layers");
@@ -136,7 +166,11 @@ export function createLayersTab(deps) {
     list.append(sizer, dropLine);
     const empty = mk("div", "plexus-lp-empty", "Nothing here yet");
     empty.setAttribute("hidden", "");
-    root.append(bar, toggles, list, empty);
+    const menu = mk("div", "plexus-lp-menu");
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("hidden", "");
+    list.append(menu);
+    root.append(bar, toggles, actionBar, list, empty);
 
     // ---- reading
     const edit = () => { try { return deps.editor?.() ?? null; } catch { return null; } };
@@ -203,7 +237,14 @@ export function createLayersTab(deps) {
       lock.setAttribute("aria-label", n.locked ? "Unlock" : "Lock");
       lock.title = n.locked ? "Unlock" : "Lock";
       lock.append(svgIcon(doc, n.locked ? LOCK : LOCK_OPEN));
-      el.append(twist, glyph, name, eye, lock);
+      const more = mk("button", "plexus-lp-act plexus-lp-more");
+      more.type = "button";
+      more.setAttribute("tabindex", "-1");
+      more.setAttribute("aria-label", "Layer actions");
+      more.setAttribute("aria-haspopup", "menu");
+      more.title = "Layer actions";
+      more.append(svgIcon(doc, MORE));
+      el.append(twist, glyph, name, eye, lock, more);
       stateClasses(el, row);
       return el;
     };
@@ -223,9 +264,9 @@ export function createLayersTab(deps) {
     const draw = (force = false) => {
       if (dead) return;
       const none = !tree || tree.size === 0;
-      if (none) { empty.removeAttribute("hidden"); empty.textContent = "Nothing here yet"; list.setAttribute("hidden", ""); sizer.replaceChildren(); lastRange = null; return; }
+      if (none) { empty.removeAttribute("hidden"); empty.textContent = "Nothing here yet"; list.setAttribute("hidden", ""); sizer.replaceChildren(); lastRange = null; syncActions(); return; }
       list.removeAttribute("hidden");
-      if (!rows.length) { empty.removeAttribute("hidden"); empty.textContent = "No layers match"; sizer.replaceChildren(); sizer.style.height = "0px"; lastRange = null; return; }
+      if (!rows.length) { empty.removeAttribute("hidden"); empty.textContent = "No layers match"; sizer.replaceChildren(); sizer.style.height = "0px"; lastRange = null; syncActions(); return; }
       empty.setAttribute("hidden", "");
       sizer.style.height = `${rows.length * ROW_H}px`;
       const range = windowRange({ scrollTop: list.scrollTop || 0, viewHeight: viewHeight(), total: rows.length });
@@ -239,6 +280,7 @@ export function createLayersTab(deps) {
       if (rename) { const input = sizer.findAll?.("plexus-lp-rename")?.[0] ?? sizer.querySelector?.(".plexus-lp-rename"); if (input && !input.focused && doc.activeElement !== input) { try { input.focus(); input.select?.(); } catch { /* detached */ } } }
       list.setAttribute("aria-activedescendant", focusKey && rowIndex(focusKey) >= 0 ? `plexus-lp-${focusKey}` : "");
       syncToggles();
+      syncActions();
     };
 
     const syncStates = () => {
@@ -261,6 +303,128 @@ export function createLayersTab(deps) {
       setOn(collapseBtn, "is-on", allCollapsed);
       collapseBtn.textContent = allCollapsed ? "Expand all" : "Collapse all";
     };
+
+    // ---- layer actions: group, order, delete, lock, quick move
+    const actionNodes = () => {
+      if (!tree) return [];
+      const picked = topSelected();
+      if (picked.length) return picked;
+      const focus = focusKey ? tree.byKey.get(focusKey) : null;
+      return focus ? [focus] : [];
+    };
+    const enabledFor = (id, nodes) => {
+      const top = topNodes(nodes);
+      if (!top.length) return false;
+      const level = top.every((n) => n.parent === top[0].parent);
+      switch (id) {
+        case "group": return top.length >= 2 && level && !top.some((n) => n.kind === "frame");
+        case "ungroup": return top.some((n) => n.kind === "group");
+        case "forward": case "backward": case "front": case "back": return level;
+        default: return true;
+      }
+    };
+    const lockWord = (nodes) => (nodes.length && nodes.every((n) => n.locked) ? "Unlock" : "Lock");
+    let moveSig = "";
+    const syncActions = () => {
+      const nodes = actionNodes();
+      for (const [id, b] of actionBtns) {
+        const on = enabledFor(id, nodes);
+        if (on) b.removeAttribute("disabled"); else b.setAttribute("disabled", "");
+        b.disabled = !on;
+        if (id === "lock") b.textContent = lockWord(nodes);
+      }
+      const targets = nodes.length && tree ? layerTargets(tree, nodes) : [];
+      const sig = targets.map((t) => t.key + t.label).join("|") + (nodes.length ? "+" : "-");
+      if (sig === moveSig) return;
+      moveSig = sig;
+      const head = mk("option", "", "Move to…");
+      head.value = "";
+      const opts = [head];
+      for (const t of targets) { const o = mk("option", "", t.label); o.value = t.key; opts.push(o); }
+      moveSelect.replaceChildren(...opts);
+      moveSelect.value = "";
+      moveSelect.disabled = !nodes.length || targets.length < 2;
+      if (moveSelect.disabled) moveSelect.setAttribute("disabled", ""); else moveSelect.removeAttribute("disabled");
+    };
+    const planAction = (id, elements, keys, targetKey) => {
+      const t = buildTree(elements);
+      const nodes = keys.map((k) => t.byKey.get(k)).filter(Boolean);
+      if (!nodes.length) return { error: "That layer is gone" };
+      switch (id) {
+        case "group": return planGroup(elements, nodes, deps.newId);
+        case "ungroup": return planUngroup(elements, nodes);
+        case "delete": return planDelete(elements, nodes);
+        case "move": return planMoveToLayer(elements, t, nodes, targetKey);
+        case "lock": {
+          const ids = [...new Set(nodes.flatMap((n) => n.ids))];
+          const { changed, locking } = toggleLocked(elements, ids);
+          return changed.size ? { elements: applyChangedTo(elements, changed), moved: changed.size, select: null, label: locking ? "Lock layers" : "Unlock layers" } : { elements, moved: 0 };
+        }
+        default: return planOrder(elements, t, nodes, id);
+      }
+    };
+    const doAction = (id, keys, targetKey = null) => {
+      const ed = edit();
+      if (!ed || !tree || !keys.length) return false;
+      const probe = planAction(id, sceneNow(ed), keys, targetKey);
+      if (probe.error) { try { deps.toast?.(probe.error); } catch { /* no toaster */ } return false; }
+      if (!probe.moved) return false;
+      return write(probe.label, (cur) => { const r = planAction(id, cur, keys, targetKey); return r.error || !r.moved ? null : r.elements; }, probe.select);
+    };
+    const closeMenu = (refocus = false) => {
+      if (menu.hidden) return;
+      menu.setAttribute("hidden", "");
+      menu.replaceChildren();
+      if (refocus) { try { list.focus(); } catch { /* detached */ } }
+    };
+    const openMenu = (key) => {
+      const nodes = mine(key);
+      if (!nodes.length) return;
+      const keys = nodes.map((n) => n.key);
+      closeMenu();
+      const items = [];
+      for (const a of ACTIONS) {
+        const label = a.id === "lock" ? lockWord(nodes) : a.label;
+        const b = mk("button", "plexus-lp-menu-item", label);
+        b.type = "button";
+        b.setAttribute("role", "menuitem");
+        b.title = a.hint;
+        const on = enabledFor(a.id, nodes);
+        b.disabled = !on;
+        if (!on) b.setAttribute("disabled", "");
+        b.addEventListener("click", (e) => { e.stopPropagation?.(); closeMenu(true); doAction(a.id, keys); });
+        items.push(b);
+      }
+      const targets = layerTargets(tree, nodes);
+      if (targets.length > 1) {
+        const sel = mk("select", "plexus-lp-menu-move");
+        sel.setAttribute("aria-label", "Move to layer");
+        const head = mk("option", "", "Move to…");
+        head.value = "";
+        sel.append(head);
+        for (const t of targets) { const o = mk("option", "", t.label); o.value = t.key; sel.append(o); }
+        sel.addEventListener("change", () => { const v = sel.value; closeMenu(true); if (v) doAction("move", keys, v); });
+        items.push(sel);
+      }
+      menu.replaceChildren(...items);
+      const at = rowIndex(key);
+      menu.style.top = `${Math.max(0, at) * ROW_H + ROW_H}px`;
+      menu.removeAttribute("hidden");
+      try { items.find((i) => !i.disabled)?.focus(); } catch { /* detached */ }
+    };
+    for (const a of ACTIONS) on(actionBtns.get(a.id), "click", () => { const keys = actionNodes().map((n) => n.key); doAction(a.id, keys); try { list.focus(); } catch { /* detached */ } });
+    on(moveSelect, "change", () => { const v = moveSelect.value; moveSelect.value = ""; if (v) doAction("move", actionNodes().map((n) => n.key), v); try { list.focus(); } catch { /* detached */ } });
+    on(menu, "keydown", (e) => {
+      e.stopPropagation?.();
+      if (e.key === "Escape") { e.preventDefault?.(); closeMenu(true); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const items = Array.from(menu.children).filter((i) => !i.disabled);
+      if (!items.length) return;
+      const at = items.indexOf(doc.activeElement);
+      e.preventDefault?.();
+      items[(Math.max(at, 0) + (e.key === "ArrowDown" ? 1 : items.length - 1) + (at < 0 ? -1 : 0)) % items.length]?.focus?.();
+    });
+    on(menu, "focusout", (e) => { if (!menu.hidden && !menu.contains?.(e.relatedTarget)) closeMenu(); });
 
     // ---- rebuilding
     const rebuild = () => {
@@ -498,6 +662,7 @@ export function createLayersTab(deps) {
       for (let n = target; n && n !== list; n = n.parentNode) {
         if (hasClass(n, "plexus-lp-eye")) return "eye";
         if (hasClass(n, "plexus-lp-lock")) return "lock";
+        if (hasClass(n, "plexus-lp-more")) return "more";
         if (hasClass(n, "plexus-lp-twist")) return "twist";
         if (hasClass(n, "plexus-lp-name") || hasClass(n, "plexus-lp-rename")) return hasClass(n, "plexus-lp-rename") ? "rename" : "name";
       }
@@ -531,6 +696,8 @@ export function createLayersTab(deps) {
       focusKey = key;
       if (act === "eye") { toggleEye(key); return; }
       if (act === "lock") { toggleLock(key); return; }
+      if (act === "more") { openMenu(key); return; }
+      closeMenu();
       if (act === "twist") { const r = rows[rowIndex(key)]; if (r) setCollapsedKey(key, !r.collapsed); return; }
       const node = tree.byKey.get(key);
       if (!node) return;
@@ -560,7 +727,7 @@ export function createLayersTab(deps) {
       const key = rowKeyOf(e.target);
       const act = actionOf(e.target);
       suppressClick = false;
-      if (!key || act === "eye" || act === "lock" || act === "twist" || act === "rename") return;
+      if (!key || act === "eye" || act === "lock" || act === "more" || act === "twist" || act === "rename") return;
       endDrag();
       drag = { key, x: Number(e.clientX) || 0, y: Number(e.clientY) || 0, active: false, target: null, listeners: [] };
       const move = (ev) => {
@@ -606,6 +773,12 @@ export function createLayersTab(deps) {
       const idx = focusKey ? rowIndex(focusKey) : -1;
       const cur = idx >= 0 ? rows[idx] : null;
       const go = (to, extend) => { const r = rows[Math.min(rows.length - 1, Math.max(0, to))]; focusRow(r.key, { select: true, extend }); };
+      const action = !e.ctrlKey && !e.metaKey && !e.altKey ? KEY_ACTIONS[e.key] : null;
+      if (action) {
+        e.preventDefault?.();
+        doAction(action, actionNodes().map((n) => n.key));
+        return;
+      }
       switch (e.key) {
         case "ArrowDown":
         case "ArrowUp": {
@@ -638,6 +811,16 @@ export function createLayersTab(deps) {
         case "F2":
           e.preventDefault?.();
           if (cur) startRename(cur.key);
+          return;
+        case "m":
+        case "M":
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          e.preventDefault?.();
+          try { moveSelect.focus(); } catch { /* detached */ }
+          return;
+        case "ContextMenu":
+          e.preventDefault?.();
+          if (cur) openMenu(cur.key);
           return;
         case "Escape":
           e.preventDefault?.();
@@ -702,6 +885,7 @@ export function createLayersTab(deps) {
       dispose() {
         if (dead) return;
         dead = true;
+        closeMenu();
         unsubscribe();
         try { observer?.disconnect(); } catch { /* gone */ }
         if (cancelFrame) { cancelFrame(); cancelFrame = null; }
