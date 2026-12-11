@@ -33754,7 +33754,7 @@ function initialArea(v, { hasSelection: hasSelection2, hasFrames }) {
   if (raw === "frame" && !hasFrames) return "all";
   return raw;
 }
-function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [], box: box2 = null, withOutput = false, dpr = 1 } = {}) {
+function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [], box: box2 = null, withOutput = false, dpr = 1, saved = false } = {}) {
   const v = { ...EXPORT_DEFAULTS, ...initial };
   const frameList2 = Array.isArray(frames) ? frames : [];
   const hasFrames = frameList2.length > 0;
@@ -33780,7 +33780,7 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
-    { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: false }
+    { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved }
   );
   return fields;
 }
@@ -33821,6 +33821,9 @@ function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], 
   }
   return { choice };
 }
+var hasSavedExport = (options) => EXPORT_OPTION_KEYS.some((k) => options && options[k] !== void 0);
+var EXPORT_OPTION_KEYS = ["format", "area", "background", "theme", "padding", "scale", "scene"];
+var clearExportChanges = () => Object.fromEntries(EXPORT_OPTION_KEYS.map((k) => [k, null]));
 var exportOptionChanges = (choice) => ({
   format: choice.format === "svg" ? "svg" : "png",
   area: EXPORT_AREAS.includes(choice.area) ? choice.area : choice.scope === "selection" ? "selection" : "all",
@@ -45067,7 +45070,7 @@ var globalDefaults = (env) => {
     return {};
   }
 };
-async function finishExport(env, ed, choice) {
+async function finishExport(env, ed, choice, { hadSaved = false } = {}) {
   lastExport.value = { area: choice.area, scope: choice.scope, format: choice.format, background: choice.background, theme: choice.theme, padding: choice.padding, scale: choice.scale, scene: choice.scene };
   if (choice.area === "box" && choice.box) exportBoxes.set(ed.drawingUid, choice.box);
   const result = await runExport(env, ed, choice);
@@ -45081,6 +45084,9 @@ async function finishExport(env, ed, choice) {
   if (result && choice.remember) {
     const state = readState(env, ed.drawingUid);
     if (state && await save(env, ed, state, exportOptionChanges(choice)) === "saved") env.toast("Export options saved for this drawing");
+  } else if (result && hadSaved && !choice.remember) {
+    const state = readState(env, ed.drawingUid);
+    if (state && await save(env, ed, state, clearExportChanges()) === "saved") env.toast("Export options cleared for this drawing");
   }
   return result;
 }
@@ -45146,12 +45152,13 @@ async function exportWithOptions(env, { draft = null, box: box2 = null } = {}) {
   if (hasSelection2 && area3 !== "frame" && area3 !== "box") area3 = "selection";
   const initial = draft ? { ...merged, ...draft } : { ...merged, area: area3, scope: area3 === "selection" ? "selection" : "all" };
   const dpr = Number(env.win?.devicePixelRatio) || 1;
+  const hadSaved = hasSavedExport(state.options);
   if (env.scripted()) {
-    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection: hasSelection2, frames, box: activeBox, withOutput: true, dpr }), submitLabel: "Export" });
+    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection: hasSelection2, frames, box: activeBox, withOutput: true, dpr, saved: hadSaved }), submitLabel: "Export" });
     if (!form) return;
     const parsed = readChoice(form, { hasSelection: hasSelection2, frames, box: activeBox, dpr });
     if (parsed.error) return env.toast(parsed.error);
-    return finishExport(env, ed, parsed.choice);
+    return finishExport(env, ed, parsed.choice, { hadSaved });
   }
   let dialog2 = dialogs.get(env.doc);
   if (!dialog2) {
@@ -45176,9 +45183,9 @@ async function exportWithOptions(env, { draft = null, box: box2 = null } = {}) {
         return exportWithOptions(env, { draft: { ...values, area: drawn2 || activeBox ? "box" : "all" }, box: drawn2 ?? activeBox });
       }).catch((error) => console.warn("[plexus] export box failed", error));
     },
-    fields: exportFields(initial, { hasSelection: hasSelection2, frames, box: activeBox, dpr }),
+    fields: exportFields(initial, { hasSelection: hasSelection2, frames, box: activeBox, dpr, saved: hadSaved }),
     onSubmit: (choice) => {
-      Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error));
+      Promise.resolve(finishExport(env, ed, choice, { hadSaved })).catch((error) => console.warn("[plexus] export failed", error));
     }
   });
 }

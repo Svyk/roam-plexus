@@ -105,7 +105,7 @@ function initialArea(v, { hasSelection, hasFrames }) {
 }
 
 // The one form spec behind both the export dialog and the scripted env.form.
-export function exportFields(initial, { hasSelection = false, frames = [], box = null, withOutput = false, dpr = 1 } = {}) {
+export function exportFields(initial, { hasSelection = false, frames = [], box = null, withOutput = false, dpr = 1, saved = false } = {}) {
   const v = { ...EXPORT_DEFAULTS, ...initial };
   const frameList = Array.isArray(frames) ? frames : [];
   const hasFrames = frameList.length > 0;
@@ -132,7 +132,7 @@ export function exportFields(initial, { hasSelection = false, frames = [], box =
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
-    { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: false },
+    { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved },
   );
   return fields;
 }
@@ -175,6 +175,13 @@ export function readChoice(values, { hasSelection = false, frames = [], box = nu
   }
   return { choice };
 }
+
+// True when the drawing already has any saved Export option.
+export const hasSavedExport = (options) => EXPORT_OPTION_KEYS.some((k) => options && options[k] !== undefined);
+const EXPORT_OPTION_KEYS = ["format", "area", "background", "theme", "padding", "scale", "scene"];
+
+// Clears every saved Export option of the drawing (planMany treats null as clear).
+export const clearExportChanges = () => Object.fromEntries(EXPORT_OPTION_KEYS.map((k) => [k, null]));
 
 // The attribute changes "remember for this drawing" writes.
 export const exportOptionChanges = (choice) => ({
