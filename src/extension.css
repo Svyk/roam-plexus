@@ -2345,3 +2345,171 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
 .plexus-form-radio { display: flex; align-items: center; gap: 6px; }
 .plexus-form-swatches { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
 .plexus-form-swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; }
+
+/* 0.45 study: masks revealed while presenting, motion paths, and the flashcard review popover */
+.plexus-portal.plexus-present .plexus-present-masks,
+.plexus-portal.plexus-present .plexus-present-motions {
+  position: absolute;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-present .plexus-present-masks[hidden],
+.plexus-portal.plexus-present .plexus-present-motions[hidden] {
+  display: none;
+}
+
+.plexus-portal.plexus-present .plexus-present-mask {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: center;
+}
+
+.plexus-portal.plexus-present .plexus-present-mask[data-revealed] {
+  outline: 1px dashed rgba(246, 247, 249, 0.35);
+}
+
+.plexus-portal.plexus-present .plexus-present-mask:focus-visible {
+  outline: 2px solid #74c0fc;
+}
+
+.plexus-portal.plexus-present .plexus-present-motion {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: center;
+}
+
+.plexus-portal.plexus-present .plexus-present-motion-box {
+  border: 2px solid;
+}
+
+.plexus-portal.plexus-review-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 22, 26, 0.35);
+}
+
+.plexus-portal.plexus-review-popover {
+  --plexus-bg: #fff;
+  --plexus-fg: #182026;
+  --plexus-border: rgba(16, 22, 26, 0.2);
+  --plexus-accent: #1971c2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 12px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  color: var(--plexus-fg);
+  background: var(--plexus-bg);
+  box-shadow: 0 8px 24px rgba(16, 22, 26, 0.25);
+  outline: none;
+}
+
+:root.bp3-dark .plexus-portal.plexus-review-popover,
+body.bt-theme-dark .plexus-portal.plexus-review-popover {
+  --plexus-bg: #252a31;
+  --plexus-fg: #f6f7f9;
+  --plexus-border: rgba(255, 255, 255, 0.3);
+  --plexus-accent: #74c0fc;
+}
+
+.plexus-review-popover .plexus-review-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plexus-review-popover .plexus-review-title {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-review-popover .plexus-review-count {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.plexus-review-popover .plexus-review-close {
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-review-popover .plexus-review-stage {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+}
+
+.plexus-review-popover .plexus-review-img {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  background: #fff;
+}
+
+.plexus-review-popover .plexus-review-error {
+  font-size: 12px;
+  color: #e03131;
+}
+
+.plexus-review-popover .plexus-review-actions,
+.plexus-review-popover .plexus-review-footer,
+.plexus-review-popover .plexus-review-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plexus-review-popover .plexus-review-actions {
+  flex-direction: column;
+}
+
+.plexus-review-popover .plexus-review-footer {
+  justify-content: space-between;
+}
+
+.plexus-review-popover .plexus-review-rate {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-review-popover .plexus-review-rate:hover,
+.plexus-review-popover .plexus-review-rate:focus-visible {
+  border-color: var(--plexus-accent);
+}
+
+.plexus-review-popover .plexus-review-rate-date {
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.plexus-review-popover [hidden] {
+  display: none;
+}

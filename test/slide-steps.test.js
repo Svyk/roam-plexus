@@ -308,8 +308,8 @@ test("effectFrames and transitionFrames are off under reduced motion", () => {
 });
 
 test("normaliseOptions clamps and falls back; dimColour spans the range", () => {
-  assert.deepEqual(normaliseOptions(undefined), { transition: "none", transitionMs: 240, dim: 100, maxZoom: 0 });
-  assert.deepEqual(normaliseOptions({ transition: "slide", transitionMs: "9000", dim: "-5", maxZoom: "300" }), { transition: "slide", transitionMs: 2000, dim: 0, maxZoom: 300 });
+  assert.deepEqual(normaliseOptions(undefined), { transition: "none", transitionMs: 240, dim: 100, maxZoom: 0, maskReveal: true });
+  assert.deepEqual(normaliseOptions({ transition: "slide", transitionMs: "9000", dim: "-5", maxZoom: "300" }), { transition: "slide", transitionMs: 2000, dim: 0, maxZoom: 300, maskReveal: true });
   assert.equal(normaliseOptions({ transition: "spin", maxZoom: 10 }).transition, "none");
   assert.equal(normaliseOptions({ maxZoom: 10 }).maxZoom, 0, "a cap below 25 percent is no cap");
   assert.equal(dimColour(100), "#0b0d0f");

@@ -5,11 +5,14 @@
 import { replaceById } from "../model/elements.js";
 import { unitIds } from "../model/frame-tools.js";
 import { classifyLink } from "../model/link-tools.js";
-import { frameMembers, orderFrames, presentFrames } from "../model/slides.js";
+import { commonBounds, elementBounds, liveElements } from "../model/scene.js";
+import { frameMembers, orderFrames, presentFrames, secondsOf, visibleAt } from "../model/slides.js";
 import { isMarker } from "../model/marker-tools.js";
+import { cropSvgToBox, isMask } from "../model/occlusion-tools.js";
 import {
-  EXIT_EFFECTS, MAX_SECONDS, MIN_SECONDS, STEP_DURATIONS, STEP_EFFECTS, TRANSITIONS, clearStepPatches, exitPatches, moveSlide, normaliseOptions,
-  normaliseTimer, pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
+  EXIT_EFFECTS, MAX_SECONDS, MIN_SECONDS, MOTION_EFFECT, STEP_DURATIONS, STEP_EFFECTS, STEP_TRIGGERS, TRANSITIONS,
+  cleanDelayMs, cleanTrigger, clearStepPatches, exitPatches, motionPatches, moveSlide, normaliseOptions, normaliseTimer,
+  pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
 } from "../model/slide-steps.js";
 import { setPresentHook } from "../view/present.js";
 import { openSlideSorter } from "../view/slide-sorter.js";
@@ -34,12 +37,13 @@ let sorterFlush = null;
 
 const EFFECT_LABELS = {
   appear: "Appear", fade: "Fade", "slide-left": "Slide in from the left", "slide-right": "Slide in from the right",
-  "slide-up": "Slide in from above", "slide-down": "Slide in from below", zoom: "Zoom in",
+  "slide-up": "Slide in from above", "slide-down": "Slide in from below", zoom: "Zoom in", [MOTION_EFFECT]: "Move along path",
 };
 const EXIT_LABELS = {
   disappear: "Disappear", "fade-out": "Fade out", "slide-out-left": "Slide out to the left", "slide-out-right": "Slide out to the right",
   "slide-out-up": "Slide out upward", "slide-out-down": "Slide out downward",
 };
+const TRIGGER_LABELS = { click: "On click", "with-previous": "With previous", "after-previous": "After previous" };
 const DURATION_LABELS = { fast: "Fast", normal: "Normal", slow: "Slow" };
 const TRANSITION_LABELS = { none: "None", fade: "Fade", slide: "Slide" };
 
@@ -221,7 +225,7 @@ export function commands(env) {
 
   const optionsFromSettings = () => {
     const s = env.settings?.() ?? {};
-    return { transition: s.presentTransition, transitionMs: s.presentTransitionMs, dim: s.presentDim, maxZoom: s.presentMaxZoom };
+    return { transition: s.presentTransition, transitionMs: s.presentTransitionMs, dim: s.presentDim, maxZoom: s.presentMaxZoom, maskReveal: s.presentMaskReveal };
   };
 
   const launch = async () => {
@@ -279,6 +283,7 @@ export function commands(env) {
         { key: "transitionMs", label: "Transition time (ms)", type: "number", value: prev.transitionMs, min: 0, max: 2000, step: 20 },
         { key: "dim", label: "Brightness around the slide (0 to 100)", type: "number", value: prev.dim, min: 0, max: 100, step: 5 },
         { key: "maxZoom", label: "Largest zoom (%, 0 for no limit)", type: "number", value: prev.maxZoom, min: 0, max: 800, step: 25 },
+        { key: "maskReveal", label: "Masks: reveal on click", type: "checkbox", value: prev.maskReveal },
       ],
     });
     if (!values) return;
@@ -289,9 +294,18 @@ export function commands(env) {
   const stepOrder = async () => {
     const ed = env.need();
     if (!ed) return;
-    const picked = env.selected(ed.app, { boundText: false }).filter((el) => el.frameId && el.type !== "frame" && el.type !== "magicframe");
+    const allPicked = env.selected(ed.app, { boundText: false }).filter((el) => el.type !== "frame" && el.type !== "magicframe");
+    const picked = allPicked.filter((el) => el.frameId);
     if (!picked.length) return env.toast("Select shapes inside a frame");
-    const prev = last.get("steps") ?? { type: "enter", mode: "sequence", start: "", effect: "fade", exitEffect: "fade-out", duration: "normal" };
+    const frameId = picked[0].frameId;
+    const frameEl = env.all(ed.app).find((el) => el.id === frameId && !el.isDeleted) ?? null;
+    const curSeconds = frameEl ? secondsOf(frameEl) : null;
+    const looksLikeMotion = allPicked.length === 2 && allPicked.filter((el) => el.type === "line" || el.type === "arrow").length === 1;
+    const prev = last.get("steps") ?? {
+      type: "enter", mode: "sequence", start: "", effect: "fade", exitEffect: "fade-out",
+      duration: "normal", trigger: "click", delay: 0, hidePath: true,
+    };
+    const effectOptions = [...STEP_EFFECTS, MOTION_EFFECT].map((v) => ({ value: v, label: EFFECT_LABELS[v] }));
     const values = await env.form({
       title: "Step order",
       submitLabel: "Apply",
@@ -303,12 +317,16 @@ export function commands(env) {
         { key: "mode", label: "Reveal", type: "select", value: prev.mode, options: [
           { value: "sequence", label: "One at a time, top to bottom" },
           { value: "together", label: "All at the same step" },
-          { value: "clear", label: "Remove steps (both kinds)" },
+          { value: "clear", label: "Remove steps (all kinds)" },
         ] },
         { key: "start", label: "First step", type: "text", value: prev.start, placeholder: "Next free step" },
-        { key: "effect", label: "Effect when it comes in", type: "select", value: prev.effect, options: STEP_EFFECTS.map((v) => ({ value: v, label: EFFECT_LABELS[v] })) },
+        { key: "effect", label: "Effect when it comes in", type: "select", value: looksLikeMotion ? MOTION_EFFECT : prev.effect, options: effectOptions },
         { key: "exitEffect", label: "Effect when it goes away", type: "select", value: prev.exitEffect ?? "fade-out", options: EXIT_EFFECTS.map((v) => ({ value: v, label: EXIT_LABELS[v] })) },
         { key: "duration", label: "Speed", type: "select", value: prev.duration, options: Object.keys(STEP_DURATIONS).map((v) => ({ value: v, label: `${DURATION_LABELS[v]} (${STEP_DURATIONS[v]} ms)` })) },
+        { key: "trigger", label: "Start", type: "select", value: prev.trigger ?? "click", options: STEP_TRIGGERS.map((v) => ({ value: v, label: TRIGGER_LABELS[v] })) },
+        { key: "delay", label: "Delay (seconds)", type: "number", value: prev.delay ?? 0, min: 0, max: 10, step: 0.5 },
+        { key: "hidePath", label: "Hide path while presenting", type: "checkbox", value: prev.hidePath !== false },
+        { key: "slideSeconds", label: "Auto-advance slide after (seconds)", type: "text", value: curSeconds != null ? String(curSeconds) : "", placeholder: "Off" },
       ],
     });
     if (!values) return;
@@ -317,23 +335,63 @@ export function commands(env) {
     const raw = String(values.start ?? "").trim();
     const start = raw === "" ? null : Number(raw);
     if (start !== null && (!Number.isInteger(start) || start < 1 || start > 999)) return env.toast("First step must be a whole number from 1 to 999");
-    const effect = STEP_EFFECTS.includes(values.effect) ? values.effect : "fade";
+    const isMotion = !exit && values.effect === MOTION_EFFECT;
+    const effect = isMotion ? MOTION_EFFECT : (STEP_EFFECTS.includes(values.effect) ? values.effect : "fade");
     const exitEffect = EXIT_EFFECTS.includes(values.exitEffect) ? values.exitEffect : "fade-out";
     const duration = STEP_DURATIONS[values.duration] ? values.duration : "normal";
-    last.set("steps", { type: exit ? "exit" : "enter", mode, start: raw, effect, exitEffect, duration });
+    const trigger = cleanTrigger(values.trigger);
+    const delaySec = Number.isFinite(Number(values.delay)) ? Math.min(10, Math.max(0, Number(values.delay))) : 0;
+    const delayMs = cleanDelayMs(delaySec * 1000);
+    const hidePath = values.hidePath !== false && values.hidePath !== "false";
+    let nextSeconds = curSeconds;
+    if (values.slideSeconds !== undefined) {
+      const rawSec = String(values.slideSeconds ?? "").trim();
+      if (rawSec === "" || rawSec === "0") nextSeconds = null;
+      else {
+        const parsedSec = Number(rawSec);
+        if (!Number.isFinite(parsedSec) || parsedSec < MIN_SECONDS || parsedSec > MAX_SECONDS) {
+          return env.toast(`Auto-advance seconds must be between ${MIN_SECONDS} and ${MAX_SECONDS}`);
+        }
+        nextSeconds = Math.round(parsedSec);
+      }
+    }
+    const secondsChanged = !!frameEl && nextSeconds !== curSeconds;
+    last.set("steps", { type: exit ? "exit" : "enter", mode, start: raw, effect: isMotion ? prev.effect : effect, exitEffect, duration, trigger, delay: delaySec, hidePath });
     const ids = picked.map((el) => el.id);
+    const allIds = allPicked.map((el) => el.id);
+    const mergePatches = (stepMap, current) => {
+      const merged = new Map(stepMap);
+      if (secondsChanged && frameEl) {
+        for (const [k, v] of setSeconds(current, [frameEl.id], nextSeconds)) merged.set(k, v);
+      }
+      return merged;
+    };
     if (mode === "clear") {
-      const patches = clearStepPatches(env.all(ed.app), ids);
-      if (!patches.size) return env.toast("Those shapes have no steps");
-      write(ed, "Remove steps", (current) => clearStepPatches(current, ids), { select: ids });
-      return env.toast(`Removed steps from ${patches.size} shape${patches.size === 1 ? "" : "s"}`);
+      const stepMap = clearStepPatches(env.all(ed.app), allIds);
+      const merged = mergePatches(stepMap, env.all(ed.app));
+      if (!merged.size) return env.toast("Those shapes have no steps");
+      write(ed, "Remove steps", (current) => mergePatches(clearStepPatches(current, allIds), current), { select: ids });
+      return env.toast(stepMap.size ? `Removed steps from ${stepMap.size} shape${stepMap.size === 1 ? "" : "s"}` : "Slide auto-advance updated");
+    }
+    if (isMotion) {
+      const found = motionPatches(env.all(ed.app), allIds, { start, duration, trigger, delayMs, hidePath });
+      if (found.error) return env.toast(found.error);
+      const merged = mergePatches(found.patches, env.all(ed.app));
+      if (!merged.size) return env.toast("Those shapes already have those steps");
+      write(ed, "Step order", (current) => mergePatches(motionPatches(current, allIds, { start, duration, trigger, delayMs, hidePath }).patches, current), { select: allIds });
+      return env.toast("Motion path set");
     }
     const make = exit ? exitPatches : stepPatches;
-    const opts = { start, together: mode === "together", effect: exit ? exitEffect : effect, duration };
+    const opts = {
+      start, together: mode === "together", effect: exit ? exitEffect : effect, duration,
+      ...(values.trigger !== undefined ? { trigger } : {}),
+      ...(values.delay !== undefined ? { delayMs } : {}),
+    };
     const found = make(env.all(ed.app), ids, opts);
-    if (!found.patches.size) return env.toast("Those shapes already have those steps");
-    write(ed, "Step order", (current) => make(current, ids, opts).patches, { select: ids });
-    env.toast(`${exit ? "Exit steps" : "Steps"} set on ${found.patches.size} shape${found.patches.size === 1 ? "" : "s"}`);
+    const merged = mergePatches(found.patches, env.all(ed.app));
+    if (!merged.size) return env.toast("Those shapes already have those steps");
+    write(ed, "Step order", (current) => mergePatches(make(current, ids, opts).patches, current), { select: ids });
+    env.toast(found.patches.size ? `${exit ? "Exit steps" : "Steps"} set on ${found.patches.size} shape${found.patches.size === 1 ? "" : "s"}` : "Slide auto-advance updated");
   };
 
   return [
@@ -398,6 +456,7 @@ export function setup(env) {
       transitionMs: mine.transitionMs ?? s.presentTransitionMs,
       dim: mine.dim ?? s.presentDim,
       maxZoom: mine.maxZoom ?? s.presentMaxZoom,
+      maskReveal: mine.maskReveal ?? s.presentMaskReveal,
     });
   };
   const sceneFor = (uid) => {
@@ -420,12 +479,82 @@ export function setup(env) {
       const extras = slideExtras(scene, mine);
       out.slides = list.map((sl, i) => ({ ...sl, ...(extras[i] ?? {}) }));
     }
+    const blobUrls = new Set();
+    const revokeBlobs = () => {
+      for (const u of blobUrls) {
+        try { (env.win?.URL ?? globalThis.URL)?.revokeObjectURL?.(u); } catch { /* gone */ }
+      }
+      blobUrls.clear();
+    };
+    const makeSvgUrl = (svg) => {
+      if (typeof svg !== "string" || !svg) return null;
+      const BlobCtor = env.win?.Blob ?? globalThis.Blob;
+      const urlApi = env.win?.URL ?? globalThis.URL;
+      if (typeof BlobCtor !== "function" || typeof urlApi?.createObjectURL !== "function") return null;
+      const u = urlApi.createObjectURL(new BlobCtor([svg], { type: "image/svg+xml" }));
+      if (u) blobUrls.add(u);
+      return u;
+    };
     const userClose = args.onClose;
     out.onClose = (info) => {
+      revokeBlobs();
       if (uid && info?.frameId) left.set(uid, { frameId: info.frameId, build: info.build ?? 0 });
       try { panelTab?.setPresenting(null); } catch (error) { console.warn("[plexus] slides panel update failed", error); }
       userClose?.(info);
     };
+    // Render unmasked base slide SVGs (for interactive mask reveal) and moving shape SVGs (for motion paths) asynchronously.
+    const userOpen = args.onOpen;
+    if (scene && uid) {
+      out.onOpen = (handle) => {
+        userOpen?.(handle);
+        const sceneApi = env.plexus?.()?.scene?.(uid);
+        if (!sceneApi?.exportSvg) return;
+        const finalSlides = Array.isArray(out.slides) ? out.slides : list;
+        const liveEls = liveElements(scene);
+        const byId = new Map(liveEls.map((el) => [el.id, el]));
+        const frameMap = new Map(orderFrames(scene).map((f) => [f.id, f]));
+        const needMasks = out.options.maskReveal && finalSlides.some((sl) => sl?.drawingUid === uid && sl?.masks?.length);
+        const motionShapeIds = new Set();
+        for (const sl of finalSlides) {
+          if (sl?.drawingUid !== uid || !sl?.motions?.length) continue;
+          for (const m of sl.motions) if (m?.id) motionShapeIds.add(m.id);
+        }
+        if (!needMasks && !motionShapeIds.size) return;
+        (async () => {
+          for (const shapeId of motionShapeIds) {
+            if (!handle.isOpen()) return;
+            const bound = liveEls.filter((el) => el.containerId === shapeId).map((el) => el.id);
+            try {
+              const svg = await sceneApi.exportSvg([shapeId, ...bound], { padding: 0, background: "transparent" });
+              if (!handle.isOpen()) return;
+              const u = makeSvgUrl(svg);
+              if (u) handle.setMotionUrl?.(shapeId, u);
+            } catch (error) { console.warn("[plexus] motion shape export failed", error); }
+          }
+          if (!needMasks) return;
+          for (let i = 0; i < finalSlides.length; i += 1) {
+            if (!handle.isOpen()) return;
+            const sl = finalSlides[i];
+            if (sl?.drawingUid !== uid || !sl?.masks?.length || !sl?.frameId) continue;
+            const frame = frameMap.get(sl.frameId);
+            if (!frame) continue;
+            const build = Number.isInteger(sl.build) ? sl.build : 0;
+            const base = frameMembers(liveEls, frame.id).filter((el) => !isMask(el) && visibleAt(el, byId, build));
+            const baseBounds = commonBounds(base);
+            const [fx1, fy1, fx2, fy2] = elementBounds(frame);
+            const area = { x: fx1, y: fy1, w: fx2 - fx1, h: fy2 - fy1 };
+            if (!base.length || !baseBounds || !(area.w > 0) || !(area.h > 0)) continue;
+            try {
+              const svg = await sceneApi.exportSvg(base.map((el) => el.id), { padding: 0, background: "transparent" });
+              if (!handle.isOpen()) return;
+              const cropped = cropSvgToBox(svg, { base: baseBounds, area });
+              const u = makeSvgUrl(cropped);
+              if (u) handle.setSlide?.(i, { baseUrl: u });
+            } catch (error) { console.warn("[plexus] unmasked slide export failed", error); }
+          }
+        })();
+      };
+    }
     const userSlide = args.onSlide;
     out.onSlide = (info) => {
       try { panelTab?.setPresenting(info?.frameId ?? null); } catch (error) { console.warn("[plexus] slides panel update failed", error); }

@@ -131,11 +131,11 @@ test("card text and tag", () => {
 
 test("readOptions: defaults, page needed, bad input", () => {
   const has = { selected: true, frame: false, all: true };
-  assert.deepEqual(readOptions({}, { has }).options, { which: "selected", mode: "one", where: "drawing", page: "", tag: "" });
+  assert.deepEqual(readOptions({}, { has }).options, { which: "selected", mode: "one", where: "drawing", page: "", tag: "", review: false });
   assert.equal(readOptions({ which: "frame" }, { has }).options.which, "selected");
   assert.equal(readOptions({ where: "page", page: "  " }, { has }).error, "Type the page title");
   assert.equal(readOptions({ where: "page", page: "A [[b]]" }, { has }).error, "That page title does not work");
-  assert.deepEqual(readOptions({ where: "page", page: " Heart  cards ", mode: "all", tag: "#memo" }, { has }).options, { which: "selected", mode: "all", where: "page", page: "Heart cards", tag: "#memo" });
+  assert.deepEqual(readOptions({ where: "page", page: " Heart  cards ", mode: "all", tag: "#memo" }, { has }).options, { which: "selected", mode: "all", where: "page", page: "Heart cards", tag: "#memo", review: false });
   assert.ok(readOptions({}, { has: {} }).error);
   assert.ok(readOptions(null, { has: { all: true } }).options);
 });

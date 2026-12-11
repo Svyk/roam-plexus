@@ -63,7 +63,7 @@ The command palette holds two Plexus entries:
 | Browse | Side panel with tabs | Browse…, Browse drawings, Browse icons, Browse frames |
 | Present | Slide sorter, timers, steps and options | Slide sorter…, Present…, Present with timer…, Step order…, Presenting options… |
 | Print | PDF, handouts and page frames | Print or save as PDF…, Print handouts…, Printable layout… |
-| Study | Flashcards from image masks | Add mask, Mask from selection, Make flashcards from masks… |
+| Study | Flashcards from image masks | Add mask, Mask from selection, Make flashcards from masks…, Review due flashcards… |
 | Canvas | Canvas preferences and behaviours | Zoom limits…, Canvas tint…, Relation ends…, Select newest |
 | Sketch | Clean up freehand | Stroke to shape, Fill region…, Tidy handwriting, Palm guard: on/off |
 | Shapes | Combine shapes and speech bubbles | Combine…, Combine: union, Speech bubble… |
@@ -140,7 +140,7 @@ Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX pre
 - A drawing embed shows a quick look button; Space on a focused embed opens it, Enter or Shift+Space opens the editor. "Quick look at drawing…" zooms from 25% to 800%.
 - "Slide sorter…" reorders, skips and times slides. Skipped slides are left out of every presenter. "Present…" asks where to start; E leaves the slide show to edit, F goes full screen.
 - "Print or save as PDF…" prints frames, the selection or the whole drawing with 1, 2, 3, 4 or 6 per page, notes, page ranges, tiling and crop marks. "Print handouts…" is the same dialog set to 4 per page.
-- "Make flashcards from masks…" turns masks over an image into `Flashcards` blocks with a question picture and an answer picture.
+- "Make flashcards from masks…" turns masks over an image into `Flashcards` blocks with a question picture and an answer picture. With "Review with Better Tasks" each card is a `{{[[TODO]]}}` with `BT_attrDue::`; click its question picture to review it, or run "Review due flashcards…". While presenting, click a mask to reveal it.
 
 ## Browse on any page
 
@@ -179,7 +179,7 @@ Click a snip in any block to open the drawing and glide from the whole drawing i
 
 ## Slides panel and page builder
 
-The Slides tab of the side panel shows live thumbnails with step counts and speaker notes, named decks, drag or Alt+Up/Down reordering, "Fit frame to screen", and Present (click from the start, Alt+click from that slide). "Step order…" has exit steps; holding Space pauses "Present with timer…". "Printable layout…" opens a strip with Add page right or below, Rotate page, Remove page, Number pages, "Print empty pages" and a page count; the old grid is "Cover with pages…".
+The Slides tab of the side panel shows live thumbnails with step counts and speaker notes, named decks, drag or Alt+Up/Down reordering, "Fit frame to screen", and Present (click from the start, Alt+click from that slide). "Step order…" has exit steps, timed starts (With previous, After previous, a delay, auto-advance) and "Move along path"; holding Space pauses "Present with timer…". "Printable layout…" opens a strip with Add page right or below, Rotate page, Remove page, Number pages, "Print empty pages" and a page count; the old grid is "Cover with pages…".
 
 ## Capture notes
 

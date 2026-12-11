@@ -242,7 +242,7 @@ test("Step order… gets an effect and a speed, remembers them, and stores them 
   const p = current.find((e) => e.id === "p");
   assert.equal(stepOf(p), 1);
   assert.deepEqual([p.customData.plexus.stepFx, p.customData.plexus.stepMs], ["zoom", 480]);
-  assert.deepEqual(s.state.forms[0].fields.map((f) => f.key), ["type", "mode", "start", "effect", "exitEffect", "duration"]);
+  assert.deepEqual(s.state.forms[0].fields.map((f) => f.key), ["type", "mode", "start", "effect", "exitEffect", "duration", "trigger", "delay", "hidePath", "slideSeconds"]);
   assert.equal(s.state.forms[0].fields[3].value, "fade", "fade is the default effect");
   assert.equal(s.state.forms[0].fields[5].value, "normal");
   await s.cmd("step-order").run();

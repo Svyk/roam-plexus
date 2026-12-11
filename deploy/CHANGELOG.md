@@ -2,6 +2,14 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Presenting a slide with masks: click a mask to fade it away, click again to cover it. Space or Right arrow reveals the next mask in reading order before moving on, R reveals all masks on the slide and H covers them again. Nothing is written to the drawing. Turn it off with "Masks: reveal on click" in "Presenting options…".
+- "Step order…" can start a step On click, With previous or After previous, with a delay of up to 10 seconds, and can move a slide on by itself after a number of seconds. A frame that already had seconds set in the slide sorter now moves on by itself in ordinary presenting too.
+- New step effect "Move along path": select one shape and one line or arrow. While presenting, the shape glides along the line and stays at the end. "Hide path while presenting" (on by default) keeps the line off the slides.
+- "Make flashcards from masks…" has a "Review with Better Tasks" option. Each card becomes `{{[[TODO]]}} Review: …` with `BT_attrDue:: [[tomorrow]]` and `Plexus review:: 0`, so Better Tasks shows it on the day it is due. Click the card's question picture anywhere in Roam to review it: Show answer, then Again, Hard, Good or Easy, each with its next date. The answer moves the due date in place; the task stays a task. "Stop reviewing" marks it done.
+- New command "Review due flashcards…" walks today's due cards one after another.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.
