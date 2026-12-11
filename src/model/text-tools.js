@@ -5,8 +5,9 @@ import { arrowLabelRect, arrowLabelWrapWidth } from "./arrowlabel.js";
 import { frameOf } from "./hit-tools.js";
 import { detachRemoved } from "./line-tools.js";
 import { wrapLines } from "./mindmap.js";
-import { STICKY_FILL } from "./stamps.js";
 import { rawLines, rawText } from "./raw-text.js";
+
+const STICKY_FILL = "#fff3bf";
 
 // Pure text tools for the text pack. Every function takes `measure(text, fontSize) -> width` so tests can fake it.
 // Plans: { changed: Map(id -> element), added: [], before: Map(id -> [elements put just under that id]), select: [] }.
@@ -213,7 +214,8 @@ export function stickyPair({ text, x, y, fontSize = 20, fontFamily = 5, lineHeig
   const W = Math.max(fin(boxW, m.boxW), 1);
   const H = Math.max(fin(boxH, m.boxH), 1);
   const rect = newElement("rectangle", {
-    x, y, width: W, height: H, backgroundColor: STICKY_FILL, fillStyle: "solid", strokeColor: "#1e1e1e", strokeWidth: 2, roughness: 0,
+    x, y, width: W, height: H, backgroundColor: STICKY_FILL, fillStyle: "solid", strokeColor: "transparent", strokeWidth: 0, roughness: 0, roundness: null,
+    customData: { plexusSticky: { v: 1 } },
   }, { newId });
   const label = newElement("text", {
     text: m.lines.join("\n"), originalText: String(text), fontSize, fontFamily, lineHeight, textAlign: "center", verticalAlign: "middle",

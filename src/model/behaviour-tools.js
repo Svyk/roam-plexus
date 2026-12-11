@@ -54,7 +54,7 @@ export function multilineText({ text, center = { x: 0, y: 0 }, measure, newId, f
 
 // ---- FORK-20: newest and by age ----
 
-const stamp = (el) => fin(el.updated, 0);
+const stamp = (el) => (Number.isFinite(el?.customData?.plexusCreated) && el.customData.plexusCreated > 0 ? el.customData.plexusCreated : fin(el.updated, 0));
 const pickable = (el) => isLive(el) && !el.locked;
 
 // Elements changed within `windowMs` of the most recent change; ids grown to groups and bound text.

@@ -78,6 +78,7 @@ export const SETTING_IDS = Object.freeze({
   mdImageDefaults: "md-image-defaults",
   embedHoverBar: "embed-hover-bar",
   texRenderer: "tex-renderer",
+  duplicateNumbering: "duplicate-numbering",
 });
 
 const DEFAULTS = Object.freeze({
@@ -158,6 +159,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.mdImageDefaults]: "{}",
   [SETTING_IDS.embedHoverBar]: true,
   [SETTING_IDS.texRenderer]: "roam",
+  [SETTING_IDS.duplicateNumbering]: true,
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -304,6 +306,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.zoomStep, name: "Wheel zoom step (%)", description: "How much one wheel notch zooms. Blank keeps the native step.", action: { type: "input", placeholder: "" } },
       { id: SETTING_IDS.pasteUrl, name: "Pasted web addresses", description: "ask: choose each time. card: a link card. text: plain text.", action: { type: "select", items: ["ask", "card", "text"] } },
       { id: SETTING_IDS.autoShape, name: "Turn rough shapes into clean ones", description: "A freehand shape is redrawn as a clean one when you lift the pen.", action: { type: "switch" } },
+      { id: SETTING_IDS.duplicateNumbering, name: "Duplicate continues numbers", description: "Duplicating a text or shape starting with a list marker (1., a), Step 1) advances the copy.", action: { type: "switch" } },
       { id: SETTING_IDS.debug, name: "Debug logging", description: "Log Plexus diagnostics to the console.", action: { type: "switch" } },
       { id: SETTING_IDS.cardAltArrows, name: "Card Alt+arrows", description: "Selects the nearest card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.cardParent, name: "Card Shift+Tab", description: "Selects the parent card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
@@ -461,6 +464,7 @@ export function readSettings(extensionAPI) {
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
     embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
     texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam"),
+    duplicateNumbering: on(get(SETTING_IDS.duplicateNumbering)),
   };
 }
 

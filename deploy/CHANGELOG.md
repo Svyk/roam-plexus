@@ -2,6 +2,14 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Sticky notes now keep a fixed 200×200 flat look (no border, 6 soft colours) and scale their text between 12 and 36 px as you type or delete. New commands: "Sticky colour…", "Sticky note date: on/off" (adds a small creation-date footer in the note's group), and "Make sticky note" (turns a selected rectangle with text into one).
+- Duplicating a text or shape that starts with a list marker (`1.`, `1)`, `(1)`, `a.`, `a)`, `A.`, `i.`, `I.`, or `Step 1`) advances the marker of whichever of the pair sits later in reading order (after an Alt-drag that is usually the moved original), with multiple copies advancing top to bottom, left to right; pasting from another drawing is left alone. New setting: "Duplicate continues numbers" (on by default).
+- Double-clicking within 10 px of a selected arrow's start or end toggles that arrowhead between none and the last-used head without opening the label editor.
+- Alt+Arrow selects and Alt+Shift+Arrow adds the next flowchart box in that direction (preferring shapes connected by an arrow, otherwise nearest in a 45° cone) and scrolls it into view, leaving Excalidraw's own handler untouched when nothing qualifies.
+- New elements in an open drawing are stamped with their creation time (`customData.plexusCreated`) without marking existing drawings dirty on open, and "Select newest" and "Select by age…" now use it.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.

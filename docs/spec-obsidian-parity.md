@@ -829,11 +829,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-13 | Text tool: click edits only the label itself, hover shows what a click does | Left out | Too deep for an extension: text tool internals |
 | FORK-14 | Keep editing text when the window loses focus | Left out | Too deep for an extension: blur handling in the editor |
 | FORK-15 | Paste multiline text as one element, toast to split into lines, remembered | Partial | Setting "Paste several lines"; a toast offers "Split into lines"; the choice lasts for the session |
-| FORK-16 | Duplicate advances list markers (`1.` to `2.`, `a)` to `b)`) | Partial | Plexus "Number stamp" 0.29.0 stamps, does not follow duplicate |
+| FORK-16 | Duplicate advances list markers (`1.` to `2.`, `a)` to `b)`) | Shipped | Canvas habits: Ctrl/Cmd+D and Alt-drag advance `1.`, `1)`, `(1)`, `a.`, `a)`, `A.`, `i.`, `I.`, and `Step 1` in reading order (skips paste; setting `duplicate-numbering`) |
 | FORK-17 | Labels of rotated/bound containers stay horizontal | Left out | Too deep for an extension: renderer |
 | FORK-18 | Wrap several selected texts into containers at once | Shipped | Text: "Wrap texts in boxes" |
-| FORK-19 | Sticky note element (auto-fit font, flat, creation-date footer, own colour domain) | Partial | Plexus "Sticky note" 0.29.0 is a yellow rectangle with bound text |
-| FORK-20 | Element creation timestamps (`created`) | Partial | Canvas: "Select newest", "Select by age…"; no creation stamp is stored |
+| FORK-19 | Sticky note element (auto-fit font, flat, creation-date footer, own colour domain) | Shipped | Canvas habits: 200×200 flat sticky notes auto-fit text (12–36 px), 6 soft colours ("Sticky colour…"), grouped creation-date footer ("Sticky note date: on/off"), and "Make sticky note" |
+| FORK-20 | Element creation timestamps (`created`) | Shipped | Canvas habits: stamps `customData.plexusCreated` on new elements without dirtying drawings on open; used by "Select newest" and "Select by age…" |
 | FORK-21 | Draw to shape (freehand stroke recognized as rectangle, ellipse, diamond, line, arrow) | Partial | Sketch: "Stroke to shape", "Auto shape: on/off"; setting "Turn rough shapes into clean ones"; no arrow end binding or preview |
 | FORK-22 | Switch shape: Tab opens a panel to change rectangle/diamond/ellipse and linear types | Shipped | Style: "Change shape…"; no Tab panel |
 | FORK-23 | Bucket fill tool (fill the enclosed region under the click) | Shipped | Colour tools: "Fill tool" (G) fills the enclosed area under the click, with a hover preview; "Pick colour" (Shift+Alt+D) |
@@ -854,10 +854,10 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-38 | Arrow binding and midpoint snapping as saved preferences | Partial | `isBindingEnabled` exists in 0.18.0 state; midpoint toggle does not |
 | FORK-39 | Arrowheads fitted to short last segments, filled along the outline | Left out | Too deep for an extension: renderer |
 | FORK-40 | ERD cardinality arrowheads (one, many, one-or-many, exactly-one, zero-or-one, zero-or-many) | Shipped | Canvas: "Relation ends…" |
-| FORK-41 | Double-click an arrow end to toggle its arrowhead | Partial | Arrows: "Cycle arrowheads"; no double-click on the end |
+| FORK-41 | Double-click an arrow end to toggle its arrowhead | Shipped | Canvas habits: double-click within 10 px of a selected arrow's start or end toggles its arrowhead without opening the label editor; Arrows: "Cycle arrowheads" |
 | FORK-42 | Drag an arrow's label along the arrow (`labelPosition`) | Left out | Too deep for an extension: new element field |
 | FORK-43 | Bind text to an arrow endpoint | Left out | Too deep for an extension: new binding kind |
-| FORK-44 | Alt+arrow moves to the flowchart node that is visually next | Partial | Plexus NAV-10 does anchors only; Roam has the older Alt+arrow |
+| FORK-44 | Alt+arrow moves to the flowchart node that is visually next | Shipped | Canvas habits & behaviours: Alt+Arrow selects and Alt+Shift+Arrow adds the next flowchart shape (connected arrows first, then 45° cone) and scrolls it into view; falls through to Excalidraw when no target qualifies |
 | FORK-45 | Flowchart creation (Ctrl/Cmd+arrow adds a linked node) | Left out | Native in Roam: 0.18.0; plain arrows now count as links in the fork |
 | FORK-46 | Diamond quarter snap points | Left out | Too deep for an extension: snapping internals |
 | FORK-47 | Paste chart: multi-series bar and line, radar, header and delimiter detection | Shipped | Generate: "Chart from table…" (bars, lines, radar, header detection) |

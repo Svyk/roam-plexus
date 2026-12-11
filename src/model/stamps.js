@@ -1,7 +1,8 @@
 import { commonBounds } from "./scene.js";
 import { createBuilder } from "./build.js";
+import { STICKY_COLORS, STICKY_SIZE, buildStickyElements } from "./habits-tools.js";
 
-export const STICKY_FILL = "#fff3bf";
+export const STICKY_FILL = STICKY_COLORS[0].fill;
 export const STACK_GAP = 16;
 
 // Next canvas stamp: one more than the largest whole number already written as text, or 1.
@@ -75,16 +76,8 @@ export function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = 
   });
 }
 
-export function stickyElements({ x = 0, y = 0, newId, measure } = {}) {
-  const b = createBuilder({
-    newId,
-    measure,
-    style: { backgroundColor: STICKY_FILL, fillStyle: "solid", strokeColor: "#1e1e1e", roughness: 0 },
-  });
-  b.box("Note", {
-    x, y, backgroundColor: STICKY_FILL, strokeColor: "#1e1e1e", roughness: 0, minWidth: 200, minHeight: 140,
-  });
-  return b.elements();
+export function stickyElements({ x = 0, y = 0, size = STICKY_SIZE, text = "Note", fill = STICKY_FILL, showDate = false, created = Date.now(), newId, measure } = {}) {
+  return buildStickyElements({ x, y, size, text, fill, showDate, created, newId, measure });
 }
 
 export function stampElements({ x = 0, y = 0, n = 1, newId, measure } = {}) {

@@ -18,6 +18,7 @@ import * as frames from "./frames.js";
 import * as frameworks from "./frameworks.js";
 import * as generate from "./generate.js";
 import * as gestures from "./gestures.js";
+import * as habits from "./habits.js";
 import * as images from "./images.js";
 import * as inspect from "./inspect.js";
 import * as layers from "./layers.js";
@@ -73,6 +74,7 @@ export const PACKS = [
   frameworks,
   generate,
   gestures,
+  habits,
   images,
   inspect,
   layers,
