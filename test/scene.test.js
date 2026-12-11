@@ -372,3 +372,19 @@ test("regionSceneBBox with a shared index matches the unindexed result for every
   }
   assert.ok(index.byGroup instanceof Map);
 });
+
+test("viewPngCropRect: a shape poking out of its frame, cut off in Roam's view PNG, still crops", () => {
+  const els = [
+    { id: "f", type: "frame", x: 0, y: 0, width: 200, height: 100, angle: 0 },
+    { id: "r", type: "rectangle", x: -40, y: 20, width: 80, height: 40, angle: 0, frameId: "f" },
+    { id: "t", type: "rectangle", x: 300, y: 0, width: 100, height: 100, angle: 0 },
+  ];
+  const appState = { frameRendering: { name: false, clip: true } };
+  // Clipped: x 0..400, y 0..100, plus 10 padding each side.
+  const crop = viewPngCropRect({ elements: els, appState, bbox: [300, 0, 400, 100], naturalWidth: 420, naturalHeight: 120 });
+  assert.deepEqual(crop, { sx: 310, sy: 10, sw: 100, sh: 100 });
+  // Unclipped export (x -40..400) still crops the same scene box.
+  const wide = viewPngCropRect({ elements: els, appState, bbox: [300, 0, 400, 100], naturalWidth: 460, naturalHeight: 120 });
+  assert.deepEqual(wide, { sx: 350, sy: 10, sw: 100, sh: 100 });
+  assert.equal(viewPngCropRect({ elements: els, appState, bbox: [300, 0, 400, 100], naturalWidth: 500, naturalHeight: 120 }).error, "bounds-mismatch");
+});

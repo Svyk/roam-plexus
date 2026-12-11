@@ -56,8 +56,22 @@ export function decorateEmptyDrawing(container, { doc, uid, elements, open } = {
   try { rect = container.getBoundingClientRect?.() ?? null; } catch { rect = null; }
   const { width, height } = cardSize(rect);
   const card = buildEmptyDrawingCard({ doc, width, height, onOpen: () => open?.(uid) });
+  const color = textColorOutside(container, doc);
+  if (color) card.style.color = color;
   container.append(card);
   return card;
+}
+
+// The text colour of the block around the embed. Roam's Excalidraw container sets its own (light theme) ink, so a card
+// that inherits from it is dark-on-dark under a dark theme that does not mark itself with bp3-dark.
+export function textColorOutside(container, doc) {
+  try {
+    const outer = container.closest?.(".excalidraw-outer-container") ?? container;
+    const around = outer.parentElement;
+    if (!around) return null;
+    const color = doc.defaultView?.getComputedStyle?.(around)?.color;
+    return typeof color === "string" && color ? color : null;
+  } catch { return null; }
 }
 
 export function removeEmptyDrawingCards(doc) {

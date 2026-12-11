@@ -68,3 +68,21 @@ test("removeEmptyDrawingCards clears every card", () => {
   assert.equal(removeEmptyDrawingCards(doc), 1);
   assert.equal(a.children.length, 0);
 });
+
+test("the card takes the text colour of the block around the embed, not the Excalidraw container's ink", () => {
+  const doc = new FakeDoc();
+  const around = { color: "rgb(220, 220, 220)" };
+  const outer = { parentElement: around };
+  const added = [];
+  const box = {
+    closest: (sel) => (sel === ".excalidraw-outer-container" ? outer : null),
+    querySelector: () => null,
+    getBoundingClientRect: () => ({ width: 400, height: 225 }),
+    append: (n) => added.push(n),
+  };
+  const view = { getComputedStyle: (el) => ({ color: el === around ? around.color : "rgb(32, 43, 51)" }) };
+  Object.defineProperty(doc, "defaultView", { value: view, configurable: true });
+  const card = decorateEmptyDrawing(box, { doc, uid: "u", elements: [], open() {} });
+  assert.equal(added[0], card);
+  assert.equal(card.style.color, "rgb(220, 220, 220)");
+});

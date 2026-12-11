@@ -231,6 +231,27 @@ export function exportBounds(elements, appState) {
   return [x1, y1, x2, y2];
 }
 
+// exportBounds with every framed element cut to its frame, the way a drawing with frame clipping on is drawn: a shape
+// that pokes out of its frame does not widen Roam's view PNG. Null when nothing is left.
+export function clippedExportBounds(elements, appState) {
+  const live = liveElements(elements);
+  const frames = new Map();
+  for (const el of live) if (el.type === "frame" || el.type === "magicframe") frames.set(el.id, elementBounds(el));
+  if (!frames.size || appState?.frameRendering?.clip === false) return exportBounds(elements, appState);
+  const kept = [];
+  for (const el of live) {
+    const b = elementBounds(el);
+    const f = el.frameId ? frames.get(el.frameId) : null;
+    if (!f) { kept.push(b); continue; }
+    const c = [Math.max(b[0], f[0]), Math.max(b[1], f[1]), Math.min(b[2], f[2]), Math.min(b[3], f[3])];
+    if (c[2] > c[0] && c[3] > c[1]) kept.push(c);
+  }
+  if (!kept.length) return null;
+  let [x1, y1, x2, y2] = [Math.min(...kept.map((b) => b[0])), Math.min(...kept.map((b) => b[1])), Math.max(...kept.map((b) => b[2])), Math.max(...kept.map((b) => b[3]))];
+  if (showsFrameLabel(appState)) for (const f of frames.values()) { x1 = Math.min(x1, f[0]); y1 = Math.min(y1, f[1] - FRAME_LABEL_HEIGHT); x2 = Math.max(x2, f[2]); }
+  return [x1, y1, x2, y2];
+}
+
 function validCrop(c) {
   return !!c && c.width > 0 && c.height > 0 && c.naturalWidth > 0 && c.naturalHeight > 0;
 }
@@ -349,12 +370,16 @@ export function regionSceneBBox(region, elements, appState, index) {
 }
 
 export function viewPngCropRect({ elements, appState, bbox, naturalWidth, naturalHeight, padding = VIEW_EXPORT_PADDING }) {
-  const cb = exportBounds(elements, appState);
-  if (!cb || !bbox) return { error: "bounds-mismatch", expected: [0, 0], actual: [naturalWidth, naturalHeight] };
-  const ew = Math.round(cb[2] - cb[0] + 2 * padding);
-  const eh = Math.round(cb[3] - cb[1] + 2 * padding);
-  if (Math.abs(naturalWidth - ew) > 2 || Math.abs(naturalHeight - eh) > 2) {
-    return { error: "bounds-mismatch", expected: [ew, eh], actual: [naturalWidth, naturalHeight] };
+  // Roam's view PNG either keeps a shape that pokes out of its frame or cuts it at the frame: take the bounds that fit.
+  const size = (b) => [Math.round(b[2] - b[0] + 2 * padding), Math.round(b[3] - b[1] + 2 * padding)];
+  const fits = (b) => { const [w, h] = size(b); return Math.abs(naturalWidth - w) <= 2 && Math.abs(naturalHeight - h) <= 2; };
+  const plain = exportBounds(elements, appState);
+  if (!plain || !bbox) return { error: "bounds-mismatch", expected: [0, 0], actual: [naturalWidth, naturalHeight] };
+  let cb = plain;
+  if (!fits(plain)) {
+    const clipped = clippedExportBounds(elements, appState);
+    if (!clipped || !fits(clipped)) return { error: "bounds-mismatch", expected: size(plain), actual: [naturalWidth, naturalHeight] };
+    cb = clipped;
   }
   const ox = cb[0] - padding;
   const oy = cb[1] - padding;
