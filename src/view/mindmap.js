@@ -2169,7 +2169,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     const raw = writer.pullTree(blockUid);
     if (!raw) return null;
     const full = treeFromPull(raw);
-    return { string: raw[":block/string"] ?? "", visible: full ? visibleNodes(full).length : 0, total: full ? countHidden(full) + 1 : 0 };
+    const page = typeof raw[":node/title"] === "string";
+    return { string: raw[":block/string"] ?? (page ? raw[":node/title"] : ""), page, visible: full ? visibleNodes(full).length : 0, total: full ? countHidden(full) + 1 : 0 };
   }
 
   return {

@@ -3236,6 +3236,8 @@ export function createActions({
 
     mindMapFromOutline: (blockUid) => once(`mindmap:${blockUid}`, () => mindMapFromOutlineOnce(blockUid)),
 
+    buildMindMap: (args) => once(`mindmap:${args?.rootUid}`, () => buildMindMap(args)),
+
     openRegion: (regionUid, opts) => once(`open:${regionUid}`, () => openRegionOnce(regionUid, opts)),
 
     // One cframe region per frame that has none, in slide order (cap 50 per run).
@@ -5310,44 +5312,50 @@ export function createActions({
     return blob;
   }
 
-  async function mindMapFromOutlineOnce(blockUid) {
-    if (!mindmap || !isId(blockUid)) {
-      toaster.show("Click into a block first", { kind: "error" });
-      return null;
-    }
-    const info = mindmap.outlineInfo(blockUid);
-    if (!info) {
-      toaster.show("Block not found", { kind: "error" });
-      return null;
-    }
+  // The one path under the command and px_mindmap. { ok: true, drawingUid, rootUid, nodes, layout } or
+  // { ok: false, code, error, recover?, toast }. rootUid is a block, or a page when the outline is a whole page.
+  async function buildMindMap({ rootUid, parentUid = null, layout = null } = {}) {
+    if (!mindmap || !isId(rootUid)) return { ok: false, code: "BAD_INPUT", error: "Click into a block first", toast: "Click into a block first" };
+    const info = mindmap.outlineInfo(rootUid);
+    if (!info) return { ok: false, code: "NOT_FOUND", error: "Block not found", toast: "Block not found" };
     if (isExcludedString(info.string)) {
-      toaster.show("Drawings cannot be a mind map root", { kind: "error" });
-      return null;
+      return { ok: false, code: "BAD_INPUT", error: "Drawings cannot be a mind map root", toast: "Drawings cannot be a mind map root", recover: "Pick an outline block that is not a drawing." };
     }
     if (info.visible >= mindmap.NODE_CAP) {
-      toaster.show(`Collapse some branches first (${info.total} blocks)`, { kind: "error" });
-      return null;
+      return { ok: false, code: "TOO_LARGE", error: `Collapse some branches first (${info.total} blocks)`, toast: `Collapse some branches first (${info.total} blocks)`, recover: `Pick a sub-block with fewer than ${mindmap.NODE_CAP} blocks, or ask the person to fold branches.` };
     }
     let drawingUid;
     try {
-      const at = api.data.pull("[:block/order {:block/_children [:block/uid]}]", [":block/uid", blockUid]);
-      const parent = at?.[":block/_children"]?.[0]?.[":block/uid"];
-      if (!parent) throw new Error("no parent");
+      let parent = parentUid;
+      let order = "last";
+      if (!parent && info.page) parent = rootUid;
+      if (!parent) {
+        const at = api.data.pull("[:block/order {:block/_children [:block/uid]}]", [":block/uid", rootUid]);
+        parent = at?.[":block/_children"]?.[0]?.[":block/uid"];
+        if (!parent) throw new Error("no parent");
+        order = (at[":block/order"] ?? 0) + 1;
+      }
       drawingUid = api.util.generateUID();
       await api.data.block.create({
-        location: { "parent-uid": parent, order: (at[":block/order"] ?? 0) + 1 },
+        location: { "parent-uid": parent, order },
         block: { uid: drawingUid, string: "{{[[excalidraw]]}}" },
       });
     } catch (error) {
       console.warn("[plexus] mind map drawing create failed", error);
-      toaster.show("Could not create the drawing", { kind: "error" });
-      return null;
+      return { ok: false, code: "WRITE_FAILED", error: "Could not create the drawing", toast: "Could not create the drawing" };
     }
     const opened = await openDrawingOnce(drawingUid);
-    if (!opened || disposed) return null;
-    const ok = await mindmap.showOutline({ app: opened.app, rootUid: blockUid });
-    if (!ok && !disposed) toaster.show("Could not build the mind map", { kind: "error" });
-    return ok ? drawingUid : null;
+    if (!opened || disposed) return { ok: false, code: "NOT_OPEN", error: "The drawing was created but could not be opened", drawingUid, toast: null };
+    const ok = await mindmap.showOutline({ app: opened.app, rootUid });
+    if (!ok) return { ok: false, code: "WRITE_FAILED", error: "Could not build the mind map", drawingUid, toast: disposed ? null : "Could not build the mind map" };
+    const chosen = layout && layout !== "right" && mindmap.setLayout?.(opened.app, layout) ? layout : "right";
+    return { ok: true, drawingUid, rootUid, nodes: info.visible, layout: chosen };
+  }
+
+  async function mindMapFromOutlineOnce(blockUid) {
+    const out = await buildMindMap({ rootUid: blockUid });
+    if (!out.ok && out.toast) toaster.show(out.toast, { kind: "error" });
+    return out.ok ? out.drawingUid : null;
   }
 
 

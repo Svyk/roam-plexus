@@ -62,7 +62,8 @@ export function treeFromPull(pull, opts = {}) {
     const uid = pick(p, "uid");
     if (typeof uid !== "string") return null;
     const string = pick(p, "string");
-    const str = typeof string === "string" ? string : "";
+    const title = isRoot && p && typeof p === "object" ? p[":node/title"] : undefined;
+    const str = typeof string === "string" ? string : typeof title === "string" ? title : "";
     if (isExcludedString(str)) return null;
     if (!isRoot && isHiddenString(str)) return null;
     if (!isRoot && prune && prune.has(uid)) return null;

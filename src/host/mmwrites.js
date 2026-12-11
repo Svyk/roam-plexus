@@ -1,7 +1,7 @@
 import { withLock, lockName } from "./locks.js";
 import { isExcludedString } from "../model/mindmap.js";
 
-const TREE_PATTERN = "[:block/uid :block/string :block/open :block/order {:block/children ...}]";
+const TREE_PATTERN = "[:block/uid :block/string :node/title :block/open :block/order {:block/children ...}]";
 const COPY_CAP = 200;
 
 const byOrder = (a, b) => (a[":block/order"] ?? 0) - (b[":block/order"] ?? 0);
