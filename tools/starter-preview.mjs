@@ -5,18 +5,19 @@ import { newElement } from "../src/model/elements.js";
 import { fnv1a } from "../src/model/hash.js";
 import { instantiateItem } from "../src/model/library-tools.js";
 import { commonBounds } from "../src/model/scene.js";
+import { SHAPE_CATEGORIES } from "../src/model/shape-taxonomy.js";
 import {
   STARTER_LIBRARY_NAME,
   starterLibraryItems,
 } from "../src/model/starter-library.js";
 
-const DEFAULT_OUT = "/tmp/wo/plexus-042/starter.excalidraw";
+const DEFAULT_OUT = "/tmp/wo/plexus-043/starter.excalidraw";
 const COLS = 6;
-const CELL_W = 420;
-const CELL_H = 340;
+const CELL_W = 430;
+const CELL_H = 380;
 const PAD_X = 60;
 const PAD_Y = 120;
-const CAPTION_GAP = 16;
+const CAPTION_GAP = 14;
 const CAPTION_FONT = 14;
 const HAND_FONT = 5;
 
@@ -60,39 +61,36 @@ export function buildPreviewScene() {
   let seq = 0;
   const nextId = () => `prev-${++seq}`;
 
-  // Group items in presentation order so each category gets its own clean section band
-  const groups = [];
-  const byGroup = new Map();
+  // Group items by taxonomy category in canonical SHAPE_CATEGORIES order
+  const byCat = new Map(SHAPE_CATEGORIES.map((c) => [c.id, []]));
   for (const item of items) {
-    const groupName = item.name.split(" · ")[0];
-    if (!byGroup.has(groupName)) {
-      byGroup.set(groupName, []);
-      groups.push(groupName);
-    }
-    byGroup.get(groupName).push(item);
+    if (!byCat.has(item.category)) byCat.set(item.category, []);
+    byCat.get(item.category).push(item);
   }
 
-  // Page header
   const totalW = COLS * CELL_W;
   elements.push(captionEl(
     "prev-title",
-    `${STARTER_LIBRARY_NAME} (${items.length} shapes)`,
+    `${STARTER_LIBRARY_NAME} (${items.length} shapes · ${SHAPE_CATEGORIES.length} categories)`,
     PAD_X + totalW / 2,
     30,
     { size: 32, color: "#1e1e1e" },
   ));
 
   let cursorY = PAD_Y;
-  for (const groupName of groups) {
-    const list = byGroup.get(groupName);
-    const headerId = `prev-hdr-${fnv1a(groupName)}`;
+  for (const cat of SHAPE_CATEGORIES) {
+    const list = byCat.get(cat.id) ?? [];
+    if (!list.length) continue;
+    const heading = `${cat.name} (${list.length})`;
+    const headerId = `prev-hdr-${cat.id}`;
+
     elements.push(newElement("text", {
       x: PAD_X,
       y: cursorY,
-      width: Math.ceil(`${groupName} (${list.length})`.length * 22 * 0.58),
+      width: Math.ceil(heading.length * 22 * 0.58),
       height: Math.ceil(22 * 1.25),
-      text: `${groupName} (${list.length})`,
-      originalText: `${groupName} (${list.length})`,
+      text: heading,
+      originalText: heading,
       fontSize: 22,
       fontFamily: HAND_FONT,
       textAlign: "left",
@@ -144,7 +142,7 @@ export function buildPreviewScene() {
       elements.push(captionEl(`prev-cap-${item.id}`, item.name, cx, captionY));
     }
 
-    cursorY += rows * CELL_H + 56;
+    cursorY += rows * CELL_H + 64;
   }
 
   return {
