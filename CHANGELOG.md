@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Presenting a closed drawing no longer blanks most of the slide when a hidden line, arrow or pen stroke is covered: only the stroke itself is hidden.
+
 ## [0.45.0]
 
 - New command "Search inside drawings…" opens Browse on the Drawings tab from anywhere in Roam. The Drawings search now looks inside every drawing: its text, frame names, region captions, hidden tags and notes, and the pages it links. Put words in quotes to match them exactly; `#tag` or `[[Page]]` shows only drawings that link that page.

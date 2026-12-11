@@ -225,7 +225,7 @@ export function idsWithoutOccluders(ids, elements, regionUid) {
   return (ids || []).filter((id) => !drop.has(id));
 }
 
-export function coverBoxes(elements, ids, bbox) {
+export function coverBoxes(elements, ids, bbox, { pad = true } = {}) {
   if (!bbox) return [];
   const [bx, by, bx2, by2] = bbox;
   const bw = bx2 - bx;
@@ -235,11 +235,21 @@ export function coverBoxes(elements, ids, bbox) {
   const out = [];
   for (const el of liveElements(elements)) {
     if (!set.has(el.id)) continue;
+    const strokeW = Number.isFinite(el.strokeWidth) ? el.strokeWidth : 1;
+    if ((el.type === "line" || el.type === "arrow" || el.type === "freedraw") && Array.isArray(el.points) && el.points.length > 1) {
+      const poly = el.points.map((p) => [(el.x + p[0] - bx) / bw, (el.y + p[1] - by) / bh]);
+      if (poly.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))) {
+        out.push({ poly, width: (strokeW + 6) / bw });
+        continue;
+      }
+    }
     const [x1, y1, x2, y2] = elementBounds(el);
-    const left = (x1 - bx) / bw;
-    const top = (y1 - by) / bh;
-    const right = (x2 - bx) / bw;
-    const bottom = (y2 - by) / bh;
+    const padX = pad ? (strokeW + 2) / bw : 0;
+    const padY = pad ? (strokeW + 2) / bh : 0;
+    const left = (x1 - bx) / bw - padX;
+    const top = (y1 - by) / bh - padY;
+    const right = (x2 - bx) / bw + padX;
+    const bottom = (y2 - by) / bh + padY;
     const x = Math.max(0, left);
     const y = Math.max(0, top);
     const w = Math.min(1, right) - x;

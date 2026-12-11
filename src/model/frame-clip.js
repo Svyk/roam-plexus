@@ -52,5 +52,5 @@ export function clipCovers(elements, frameId, bbox) {
     else if (touches(box, bbox)) outsiders.push({ index, box, id: el.id });
   });
   const ids = outsiders.filter((o) => !memberBoxes.some((m) => m.index > o.index && touches(m.box, o.box))).map((o) => o.id);
-  return ids.length ? coverBoxes(live, ids, bbox) : [];
+  return ids.length ? coverBoxes(live, ids, bbox, { pad: false }) : [];
 }
