@@ -262,8 +262,8 @@ test("frameCrop returns null for bad input and never produces NaN", () => {
   assert.equal(frameCrop({ bounds: [0, 0, 0, 0], frame: { x: 0, y: 0, width: 5, height: 5 }, pad: 0 }), null);
 });
 
-test("option keys cover the seven options", () => {
-  assert.deepEqual(OPTION_KEYS, ["thumbnail", "mode", "background", "theme", "padding", "scale", "scene"]);
+test("option keys cover the nine options", () => {
+  assert.deepEqual(OPTION_KEYS, ["thumbnail", "mode", "format", "area", "background", "theme", "padding", "scale", "scene"]);
 });
 
 test("drawingName still reads direct children and now reads meta children too", () => {

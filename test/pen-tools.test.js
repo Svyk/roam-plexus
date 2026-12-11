@@ -94,7 +94,8 @@ test("storage parse rejects bad JSON and bad shapes, drops bad entries and built
   assert.deepEqual(parsed.map((p) => p.id), ["custom-good", "w"]);
   assert.equal(parsed[1].strokeWidth, 2);
   assert.equal(parsed[1].opacity, 100);
-  assert.ok(!("roughness" in parsed[1]) && !("strokeStyle" in parsed[1]));
+  assert.ok(!("roughness" in parsed[1]));
+  assert.equal(parsed[1].strokeStyle, "dashed");
   const long = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, label: `C${i}` }));
   assert.equal(parseStored(JSON.stringify(long)).length, MAX_CUSTOM);
   assert.deepEqual(parseStored(serialize([good])), [good]);

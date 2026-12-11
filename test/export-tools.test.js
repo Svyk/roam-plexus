@@ -32,11 +32,11 @@ test("mergeExport does not mutate the defaults", () => {
 
 test("exportFields prefills, and offers the selection only when there is one", () => {
   const plain = exportFields({ ...EXPORT_DEFAULTS, scope: "selection" }, { hasSelection: false });
-  assert.equal(plain.find((f) => f.key === "scope").value, "all");
-  assert.equal(plain.find((f) => f.key === "scope").options.length, 1);
+  assert.equal(plain.find((f) => f.key === "area").value, "all");
+  assert.equal(plain.find((f) => f.key === "area").options.map((o) => o.value).join(","), "all,box");
   assert.equal(plain.some((f) => f.key === "output"), false);
   const withSel = exportFields({ ...EXPORT_DEFAULTS, scope: "selection", theme: "dark", padding: 7 }, { hasSelection: true, withOutput: true });
-  assert.equal(withSel.find((f) => f.key === "scope").value, "selection");
+  assert.equal(withSel.find((f) => f.key === "area").value, "selection");
   assert.equal(withSel.find((f) => f.key === "theme").value, "dark");
   assert.equal(withSel.find((f) => f.key === "padding").value, 7);
   assert.equal(withSel.some((f) => f.key === "output"), true);
@@ -45,7 +45,7 @@ test("exportFields prefills, and offers the selection only when there is one", (
 
 test("readChoice cleans values, clamps ranges and refuses non-numbers", () => {
   const ok = readChoice({ scope: "selection", format: "svg", output: "insert", background: "transparent", theme: "follow", padding: "600", scale: "0.1", scene: true, remember: true }, { hasSelection: true });
-  assert.deepEqual(ok.choice, { scope: "selection", format: "svg", output: "insert", background: "transparent", theme: "follow", padding: 500, scale: 0.5, scene: true, remember: true });
+  assert.deepEqual(ok.choice, { area: "selection", scope: "selection", format: "svg", output: "insert", background: "transparent", theme: "follow", padding: 500, scale: 0.5, scene: true, remember: true });
   assert.equal(readChoice({ scope: "selection", padding: 1, scale: 1 }, { hasSelection: false }).choice.scope, "all");
   assert.equal(readChoice({ padding: "x", scale: 2 }).error, "Padding must be a number");
   assert.equal(readChoice({ padding: 1, scale: "" }).error, "Scale must be a number");
@@ -59,7 +59,7 @@ test("readChoice cleans values, clamps ranges and refuses non-numbers", () => {
 
 test("exportOptionChanges and exportAppState", () => {
   const choice = readChoice({ background: "transparent", theme: "dark", padding: 12, scale: 3, scene: true }).choice;
-  assert.deepEqual(exportOptionChanges(choice), { background: "transparent", theme: "dark", padding: 12, scale: 3, scene: true });
+  assert.deepEqual(exportOptionChanges(choice), { format: "png", area: "all", background: "transparent", theme: "dark", padding: 12, scale: 3, scene: true });
   assert.deepEqual(exportAppState(choice), { exportBackground: false, exportWithDarkMode: true, exportEmbedScene: false, exportPadding: 12 });
   assert.equal(exportAppState({ ...choice, theme: "follow" }, { dark: true }).exportWithDarkMode, true);
   assert.equal(exportAppState({ ...choice, theme: "follow" }, { dark: false }).exportWithDarkMode, false);

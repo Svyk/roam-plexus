@@ -1,0 +1,46 @@
+.plexus-portal .plexus-tb-pen .plexus-tb-pen-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+.plexus-portal .plexus-tb-pen-dot {
+  display: inline-block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--plexus-border, rgba(16, 22, 26, 0.2));
+}
+.plexus-portal .plexus-tb-pen[aria-pressed="true"] .plexus-tb-pen-dot {
+  box-shadow: 0 0 0 2px var(--plexus-accent, #1971c2);
+}
+
+.plexus-portal.plexus-pen-dialog .plexus-pen-preview {
+  display: flex;
+  justify-content: center;
+  min-height: 56px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  color: var(--plexus-fg, #1e1e1e);
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-picker {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: transparent;
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-text { width: 90px; }
+.plexus-portal.plexus-pen-dialog .plexus-pen-current-ink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+:root.bp3-dark .plexus-portal.plexus-pen-dialog .plexus-pen-preview { border-color: #495057; color: #e9ecef; }

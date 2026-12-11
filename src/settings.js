@@ -81,6 +81,9 @@ export const SETTING_IDS = Object.freeze({
   texRenderer: "tex-renderer",
   customKeys: "custom-keys",
   duplicateNumbering: "duplicate-numbering",
+  toolbarPens: "toolbar-pens",
+  exportDefaults: "export-defaults",
+  exportPair: "export-pair",
 });
 
 const DEFAULTS = Object.freeze({
@@ -163,6 +166,9 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.texRenderer]: "roam",
   [SETTING_IDS.customKeys]: "{}",
   [SETTING_IDS.duplicateNumbering]: true,
+  [SETTING_IDS.toolbarPens]: "fine,pen,marker",
+  [SETTING_IDS.exportDefaults]: "{}",
+  [SETTING_IDS.exportPair]: false,
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -327,6 +333,8 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.cardCopy, name: "Card copy link", description: "Copies the card's block link. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.cardSidebar, name: "Card open in sidebar", description: "Opens the card block in the sidebar. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.cardQuickLook, name: "Card quick look", description: "Opens a quick look of the card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
+      { id: SETTING_IDS.toolbarPens, name: "Pens on the toolbar", description: "Pen ids shown as pen slots on the bottom toolbar, separated by commas, up to 5. Blank shows none. Built-in ids: fine, pen, marker, brush, pencil, highlighter.", action: { type: "input", placeholder: "fine,pen,marker" } },
+      { id: SETTING_IDS.exportPair, name: "Keep export image as a light and dark pair", description: "Keep export image writes two pictures on close, one light and one dark, instead of one.", action: { type: "switch" } },
       { id: SETTING_IDS.previewModifier, name: "Preview links only while holding Ctrl/Cmd", description: "Show a link preview only while Ctrl or Cmd is held. Off keeps the preview after a short hover.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.minimap, name: "Minimap", description: "Show a corner map on a large drawing. Click or drag it to pan.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.compass, name: "Compass", description: "Show in Compass from the command list, and with Alt held on a canvas link. Off hides the command, the chooser buttons, and the Alt click.", action: wrap({ type: "switch" }) },
@@ -480,6 +488,9 @@ export function readSettings(extensionAPI) {
     texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam"),
     customKeys: customKeysOf(get(SETTING_IDS.customKeys)),
     duplicateNumbering: on(get(SETTING_IDS.duplicateNumbering)),
+    toolbarPens: typeof get(SETTING_IDS.toolbarPens) === "string" ? get(SETTING_IDS.toolbarPens) : "fine,pen,marker",
+    exportDefaults: typeof get(SETTING_IDS.exportDefaults) === "string" ? get(SETTING_IDS.exportDefaults) : "{}",
+    exportPair: onlyTrue(get(SETTING_IDS.exportPair)),
   };
 }
 

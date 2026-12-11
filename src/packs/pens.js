@@ -1,27 +1,137 @@
-// Pens pack: pen presets that set the native current-item style and switch to the freehand tool.
-// Same contract as arrows.js. Pure logic lives in model/pen-tools.js. Custom presets live in memory and in localStorage.
+// Pens pack: pen presets that set the native current-item style and switch to the freehand tool, toolbar pen slots,
+// the "Edit pen…" dialog with live taper preview, and automatic taper/smoothing post-processing for finished strokes.
+// Pure logic lives in model/pen-tools.js; dialog UI in view/pen-dialog.js.
 import { bump, replaceById } from "../model/elements.js";
 import {
-  STORAGE_KEY, allPens, appStatePatch, clashesBuiltin, findPen, mergeCustom, parseStored, presetFromState, removeCustom, serialize, strokePatch, takeStash, wantsPenOnOpen,
+  BUILTIN_PENS, MAX_TOOLBAR_PENS, OVERRIDES_STORAGE_KEY, PENS_CHANGE_EVENT, SMOOTH_MODES, STORAGE_KEY, STROKE_STYLES, TAPER_PROFILES,
+  addToolbarPen, allPens, appStatePatch, clashesBuiltin, clearOverride, findPen, isBuiltinPen, mergeCustom, mergeOverride,
+  needsPostProcess, parseOverrides, parseStored, parseToolbarPens, planToolbarPens, postProcessStroke, presetFromState,
+  removeCustom, removeToolbarPen, replaceToolbarPen, serialize, serializeOverrides, serializeToolbarPens, smoothOf,
+  strokePatch, strokeStyleOf, takeStash, taperOf, wantsPenOnOpen,
 } from "../model/pen-tools.js";
+import { openPenDialog } from "../view/pen-dialog.js";
 
 export const id = "pens";
 export const group = "Pens";
+export { PENS_CHANGE_EVENT };
 
+const CANVAS = "canvas.excalidraw__canvas.interactive";
 const lastName = new Map();
 
 // commands() and setup() share one state object per env: the pre-pen values, the current and the previous pen.
 const states = new WeakMap();
 const stateFor = (env) => {
   let st = states.get(env);
-  if (!st) { st = { stash: null, stashUid: null, current: null, previous: null }; states.set(env, st); }
+  if (!st) {
+    st = {
+      stash: null, stashUid: null, current: null, previous: null,
+      armed: null, downOff: null, dialog: null, postTimers: new Set(),
+    };
+    states.set(env, st);
+  }
   return st;
 };
+
+const onCanvas = (target) => { try { return !!target?.matches?.(CANVAS); } catch { return false; } };
+
+function newestFreedraw(elements) {
+  let best = null;
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.locked || el.type !== "freedraw") continue;
+    best = el;
+  }
+  return best;
+}
+
+function announce(env) {
+  try {
+    const doc = env?.doc;
+    const Ev = env?.win?.CustomEvent ?? globalThis.CustomEvent;
+    if (doc?.dispatchEvent && typeof Ev === "function") doc.dispatchEvent(new Ev(PENS_CHANGE_EVENT));
+  } catch { /* no event target */ }
+}
+
+function readCustomFrom(st, storage) {
+  if (typeof st.getCustom === "function") return st.getCustom();
+  try { const raw = storage?.getItem(STORAGE_KEY); return raw ? parseStored(raw) : []; } catch { return []; }
+}
+
+function writeCustomTo(st, storage, next) {
+  if (typeof st.setCustom === "function") { st.setCustom(next); return; }
+  try { storage?.setItem(STORAGE_KEY, serialize(next)); } catch { /* memory only */ }
+}
+
+function readOverridesFrom(st, storage) {
+  if (typeof st.getOverrides === "function") return st.getOverrides();
+  try { const raw = storage?.getItem(OVERRIDES_STORAGE_KEY); return raw ? parseOverrides(raw) : {}; } catch { return {}; }
+}
+
+function writeOverridesTo(st, storage, next) {
+  if (typeof st.setOverrides === "function") { st.setOverrides(next); return; }
+  try { storage?.setItem(OVERRIDES_STORAGE_KEY, serializeOverrides(next)); } catch { /* memory only */ }
+}
+
+function stopPostWatch(env, st) {
+  if (st.downOff) {
+    try { st.downOff(); } catch { /* already removed */ }
+    st.downOff = null;
+  }
+  st.armed = null;
+  const clear = (t) => (env.win?.clearTimeout ?? clearTimeout)(t);
+  for (const t of st.postTimers) clear(t);
+  st.postTimers.clear();
+}
+
+function syncPostWatch(env, st, preset) {
+  if (!needsPostProcess(preset)) {
+    stopPostWatch(env, st);
+    return;
+  }
+  if (st.downOff || typeof env.listen !== "function" || !env.doc) return;
+  st.downOff = env.listen(env.doc, "pointerdown", (e) => {
+    st.armed = null;
+    if (!st.current) return;
+    if (e?.target && !onCanvas(e.target)) return;
+    let editor = null;
+    try { editor = env.editor?.(); } catch { editor = null; }
+    if (!editor?.app || editor.app.state?.activeTool?.type !== "freedraw") return;
+    const before = newestFreedraw(env.all?.(editor.app) ?? editor.app.getSceneElementsIncludingDeleted?.() ?? [])?.id ?? null;
+    st.armed = { drawingUid: editor.drawingUid ?? null, penId: st.current, before };
+  }, { capture: true });
+}
+
+function finishStroke(env, st, armed, storageFn, attempt = 0) {
+  let editor = null;
+  try { editor = env.editor?.(); } catch { editor = null; }
+  if (!editor?.app || (armed.drawingUid && editor.drawingUid !== armed.drawingUid)) return;
+  if (editor.app.state?.activeTool?.type !== "freedraw") return;
+  if (editor.app.state?.newElement) {
+    if (attempt < 1) {
+      const t = (env.win?.setTimeout ?? setTimeout)(() => {
+        st.postTimers.delete(t);
+        try { finishStroke(env, st, armed, storageFn, attempt + 1); } catch (error) { console.warn("[plexus] pen stroke pass failed", error); }
+      }, 30);
+      st.postTimers.add(t);
+    }
+    return;
+  }
+  const elements = env.all?.(editor.app) ?? editor.app.getSceneElementsIncludingDeleted?.() ?? [];
+  const stroke = newestFreedraw(elements);
+  if (!stroke || stroke.id === armed.before) return;
+  const storage = storageFn();
+  const pen = findPen(armed.penId, readCustomFrom(st, storage), readOverridesFrom(st, storage));
+  if (!pen) return;
+  const patch = postProcessStroke(stroke, pen);
+  if (!patch || typeof env.apply !== "function") return;
+  // captureUpdate: "NEVER" (undo: false) avoids pushing a second undo step on top of the stroke Excalidraw just drew.
+  env.apply(editor, "Pen stroke", (cur) => replaceById(cur, new Map([[stroke.id, bump(stroke, patch)]])), { undo: false });
+}
 
 export function setup(env) {
   const st = stateFor(env);
   const timers = new Set();
   const later = (fn) => (env.win?.setTimeout ?? setTimeout)(fn, 0);
+  const storage = () => { try { return env.win?.localStorage ?? null; } catch { return null; } };
   const check = () => {
     if (!st.stash) return;
     let editor = null;
@@ -31,8 +141,24 @@ export function setup(env) {
     st.stash = null;
     st.stashUid = null;
     st.current = null;
+    stopPostWatch(env, st);
+    announce(env);
   };
-  const onEvent = () => {
+  const onPointerUp = () => {
+    const armed = st.armed;
+    if (armed) {
+      st.armed = null;
+      const t = later(() => {
+        st.postTimers.delete(t);
+        try { finishStroke(env, st, armed, storage); } catch (error) { console.warn("[plexus] pen stroke pass failed", error); }
+      });
+      st.postTimers.add(t);
+    }
+    if (!st.stash) return;
+    const t = later(() => { timers.delete(t); try { check(); } catch (error) { console.warn("[plexus] pens restore failed", error); } });
+    timers.add(t);
+  };
+  const onKeyUp = () => {
     if (!st.stash) return;
     const t = later(() => { timers.delete(t); try { check(); } catch (error) { console.warn("[plexus] pens restore failed", error); } });
     timers.add(t);
@@ -49,15 +175,24 @@ export function setup(env) {
     if (ed.app?.state?.penMode) return;
     env.setAppState(ed, { penMode: true });
   };
+  const onClose = () => {
+    stopPostWatch(env, st);
+    st.dialog?.close?.();
+    st.dialog = null;
+  };
   const removers = [
-    env.listen(env.doc, "pointerup", onEvent, { capture: true }),
-    env.listen(env.doc, "keyup", onEvent, { capture: true }),
+    env.listen(env.doc, "pointerup", onPointerUp, { capture: true }),
+    env.listen(env.doc, "keyup", onKeyUp, { capture: true }),
     env.onEditorOpen?.(onOpen),
+    env.onEditorClose?.(onClose),
   ].filter((r) => typeof r === "function");
   return () => {
     for (const r of removers) r();
     for (const t of timers) (env.win?.clearTimeout ?? clearTimeout)(t);
     timers.clear();
+    stopPostWatch(env, st);
+    st.dialog?.close?.();
+    st.dialog = null;
   };
 }
 
@@ -72,6 +207,8 @@ function usePen(env, editor, preset, { quiet = false } = {}) {
   try { editor.app?.setActiveTool?.({ type: "freedraw" }); } catch { /* the style is set; the tool stays */ }
   if (st.current && st.current !== preset.id) st.previous = st.current;
   st.current = preset.id;
+  syncPostWatch(env, st, preset);
+  announce(env);
   if (!quiet) env.toast(`Pen: ${preset.label}`);
   return undefined;
 }
@@ -85,23 +222,23 @@ function restorePen(env, editor) {
   st.current = null;
   st.stash = null;
   st.stashUid = null;
+  stopPostWatch(env, st);
+  announce(env);
   return true;
 }
 
-// What the tools dock needs from this pack: the pen list, the active pen, apply, undo and the settings of one pen.
+// What the tools dock and bottom toolbar need from this pack: the pen list, slots, active pen, apply, restore, edit and slot actions.
 export function penControls(env, deps = {}) {
   const st = stateFor(env);
   const storage = () => { try { return deps.storage ?? env.win?.localStorage ?? null; } catch { return null; } };
-  const customList = () => {
-    if (typeof st.getCustom === "function") return st.getCustom();
-    try { const raw = storage()?.getItem(STORAGE_KEY); return raw ? parseStored(raw) : []; } catch { return []; }
-  };
-  const saveCustom = (next) => {
-    if (typeof st.setCustom === "function") { st.setCustom(next); return; }
-    try { storage()?.setItem(STORAGE_KEY, serialize(next)); } catch { /* memory only */ }
-  };
+  const customList = () => readCustomFrom(st, storage());
+  const saveCustom = (next) => writeCustomTo(st, storage(), next);
+  const overridesMap = () => readOverridesFrom(st, storage());
+  const saveOverrides = (next) => writeOverridesTo(st, storage(), next);
+  const listAll = () => allPens(customList(), overridesMap());
+
   const pickItems = (first) => {
-    const all = allPens(customList()).map((p) => ({ id: p.id, label: p.label }));
+    const all = listAll().map((p) => ({ id: p.id, label: p.label }));
     const at = all.findIndex((p) => p.id === first);
     return at > 0 ? [all[at], ...all.slice(0, at), ...all.slice(at + 1)] : all;
   };
@@ -113,21 +250,133 @@ export function penControls(env, deps = {}) {
   };
   const openPicker = async (editor, preselect) => {
     const chosen = await env.pick({ title: "Pen preset", items: pickItems(preselect) });
-    const preset = chosen ? findPen(chosen.id, customList()) : null;
+    const preset = chosen ? findPen(chosen.id, customList(), overridesMap()) : null;
     if (preset && editor) usePen(env, editor, preset);
   };
+  const saveEdited = (editor, draft) => {
+    if (isBuiltinPen(draft.id)) {
+      saveOverrides(mergeOverride(overridesMap(), draft));
+    } else {
+      saveCustom(mergeCustom(customList(), draft));
+    }
+    const fresh = findPen(draft.id, customList(), overridesMap());
+    if (fresh && editor && active(editor) === draft.id) usePen(env, editor, fresh, { quiet: true });
+    else announce(env);
+    env.toast(`Saved pen ${draft.label}`);
+  };
+  const resetBuiltin = (editor, penId) => {
+    if (!isBuiltinPen(penId)) return;
+    saveOverrides(clearOverride(overridesMap(), penId));
+    const fresh = findPen(penId, customList(), overridesMap());
+    if (fresh && editor && active(editor) === penId) usePen(env, editor, fresh, { quiet: true });
+    else announce(env);
+    env.toast(`Reset pen ${fresh?.label ?? penId}`);
+  };
+  const editPen = async (editor, penId) => {
+    let targetId = penId;
+    if (!targetId) {
+      const chosen = await env.pick({ title: "Edit pen", items: pickItems(active(editor)) });
+      if (!chosen) return;
+      targetId = chosen.id;
+    }
+    const pen = findPen(targetId, customList(), overridesMap());
+    if (!pen) return env.toast("Pen not found");
+    const builtin = isBuiltinPen(pen.id);
+    if (env.scripted?.() || !env.doc?.createElement || !env.doc?.body) {
+      const values = await env.form({
+        title: "Edit pen",
+        submitLabel: "Save",
+        fields: [
+          { key: "name", label: "Name", type: "text", value: pen.label },
+          { key: "colour", label: "Colour", type: "text", value: pen.color ?? "", hint: "Blank keeps the current ink, or a colour like #e03131" },
+          { key: "width", label: "Stroke width", type: "number", value: pen.strokeWidth, min: 0.5, max: 40, step: 0.5 },
+          { key: "opacity", label: "Opacity (%)", type: "number", value: pen.opacity, min: 0, max: 100, step: 5 },
+          { key: "strokeStyle", label: "Stroke style", type: "select", value: strokeStyleOf(pen.strokeStyle), options: STROKE_STYLES.map((v) => ({ value: v, label: v })) },
+          { key: "taper", label: "Taper", type: "select", value: taperOf(pen.taper), options: TAPER_PROFILES.map((v) => ({ value: v, label: v })) },
+          { key: "smooth", label: "Smooth strokes", type: "select", value: smoothOf(pen.smooth), options: SMOOTH_MODES.map((v) => ({ value: v, label: v })) },
+        ],
+      });
+      if (!values) return;
+      const name = String(values.name ?? "").trim();
+      if (!name) return env.toast("Give the pen a name");
+      if (clashesBuiltin(name, builtin ? pen.id : null)) return env.toast("That name belongs to a built-in pen");
+      const colourText = String(values.colour ?? "").trim();
+      if (colourText && !/^#[0-9a-fA-F]{3,8}$/.test(colourText)) return env.toast("Use a colour like #e03131, or leave it blank");
+      saveEdited(editor, {
+        id: pen.id,
+        label: name,
+        strokeWidth: Number(values.width),
+        opacity: Number(values.opacity),
+        color: colourText || null,
+        strokeStyle: strokeStyleOf(values.strokeStyle),
+        taper: taperOf(values.taper),
+        smooth: smoothOf(values.smooth),
+      });
+      return;
+    }
+    return new Promise((resolve) => {
+      st.dialog = openPenDialog({
+        doc: env.doc,
+        pen,
+        isBuiltin: builtin,
+        onSave: (draft) => saveEdited(editor, draft),
+        onReset: builtin ? (idToReset) => resetBuiltin(editor, idToReset) : undefined,
+        onClose: () => { st.dialog = null; resolve(); },
+      });
+      if (!st.dialog) resolve();
+    });
+  };
+
+  const currentSlotIds = () => parseToolbarPens(env.settings?.()?.toolbarPens, MAX_TOOLBAR_PENS);
+  const saveSlotIds = async (ids) => {
+    const serialized = serializeToolbarPens(ids, MAX_TOOLBAR_PENS);
+    if (typeof env.setSetting === "function") await env.setSetting("toolbarPens", serialized);
+    announce(env);
+    return serialized;
+  };
+  const changeSlot = async (_editor, oldPenId) => {
+    const chosen = await env.pick({ title: "Change toolbar pen", items: pickItems(oldPenId) });
+    if (!chosen || chosen.id === oldPenId) return;
+    await saveSlotIds(replaceToolbarPen(currentSlotIds(), oldPenId, chosen.id, MAX_TOOLBAR_PENS));
+    env.toast(`Toolbar slot set to ${chosen.label}`);
+  };
+  const removeSlot = async (penId) => {
+    const before = currentSlotIds();
+    const next = removeToolbarPen(before, penId);
+    if (next.length === before.length) return;
+    await saveSlotIds(next);
+    env.toast("Removed pen from toolbar");
+  };
+  const addSlot = async () => {
+    const cur = currentSlotIds();
+    if (cur.length >= MAX_TOOLBAR_PENS) return env.toast(`Toolbar already has ${MAX_TOOLBAR_PENS} pens`);
+    const available = listAll().filter((p) => !cur.includes(p.id)).map((p) => ({ id: p.id, label: p.label }));
+    if (!available.length) return env.toast("Every pen is already on the toolbar");
+    const chosen = await env.pick({ title: "Add pen to toolbar", items: available });
+    if (!chosen) return;
+    const res = addToolbarPen(cur, chosen.id, MAX_TOOLBAR_PENS);
+    if (!res.added) return;
+    await saveSlotIds(res.ids);
+    env.toast(`Added ${chosen.label} to toolbar`);
+  };
+
   return {
-    pens: () => allPens(customList()),
+    pens: listAll,
     active,
     openPicker,
     apply(editor, penId, opts) {
-      const preset = findPen(penId, customList());
+      const preset = findPen(penId, customList(), overridesMap());
       if (!preset || !editor) return false;
       usePen(env, editor, preset, { quiet: true, ...opts });
       return true;
     },
     restore: (editor) => restorePen(env, editor),
-    // A custom pen opens its own form; a built-in pen opens the pen list with that pen first.
+    toolbarSlots: () => planToolbarPens(env.settings?.()?.toolbarPens, listAll(), { max: MAX_TOOLBAR_PENS }),
+    editPen,
+    changeSlot,
+    removeSlot,
+    addSlot,
+    // A custom pen opens its quick settings form; a built-in pen opens the pen list with that pen first.
     async settings(editor, penId) {
       const custom = customList();
       const mine = custom.find((p) => p.id === penId);
@@ -150,8 +399,9 @@ export function penControls(env, deps = {}) {
       if (colourText && !/^#[0-9a-fA-F]{3,8}$/.test(colourText)) return env.toast("Use a colour like #e03131, or leave it blank");
       const next = { ...mine, label: name, strokeWidth: Number(values.width), opacity: Number(values.opacity), color: colourText || null };
       saveCustom(mergeCustom(custom, next));
-      const fresh = findPen(penId, customList());
+      const fresh = findPen(penId, customList(), overridesMap());
       if (fresh && editor && active(editor) === penId) usePen(env, editor, fresh, { quiet: true });
+      else announce(env);
       env.toast(`Saved pen ${name}`);
     },
   };
@@ -160,21 +410,29 @@ export function penControls(env, deps = {}) {
 export function commands(env, deps = {}) {
   const storage = () => { try { return deps.storage ?? env.win?.localStorage ?? null; } catch { return null; } };
   let custom = [];
+  let overrides = {};
   try { const raw = storage()?.getItem(STORAGE_KEY); if (raw) custom = parseStored(raw); } catch { /* memory only */ }
+  try { const raw = storage()?.getItem(OVERRIDES_STORAGE_KEY); if (raw) overrides = parseOverrides(raw); } catch { /* memory only */ }
   const st = stateFor(env);
 
   const persist = () => { try { storage()?.setItem(STORAGE_KEY, serialize(custom)); } catch { /* memory only */ } };
-  const items = () => allPens(custom).map((p) => ({ id: p.id, label: p.label }));
+  const persistOverrides = () => { try { storage()?.setItem(OVERRIDES_STORAGE_KEY, serializeOverrides(overrides)); } catch { /* memory only */ } };
+  const items = () => allPens(custom, overrides).map((p) => ({ id: p.id, label: p.label }));
 
   const use = (editor, preset) => usePen(env, editor, preset);
   st.getCustom = () => custom;
   st.setCustom = (next) => { custom = next; persist(); };
+  st.getOverrides = () => overrides;
+  st.setOverrides = (next) => { overrides = next; persistOverrides(); };
+
+  const controls = penControls(env, deps);
+
   const direct = (rowId, label, presetId, keywords, hint) => ({
     id: rowId, label, keywords, when: "any", hint,
     run: () => {
       const editor = env.need();
       if (!editor) return;
-      const preset = findPen(presetId, custom);
+      const preset = findPen(presetId, custom, overrides);
       if (preset) use(editor, preset);
     },
   });
@@ -190,7 +448,7 @@ export function commands(env, deps = {}) {
         const editor = env.need();
         if (!editor) return;
         const chosen = await env.pick({ title: "Pen preset", items: items() });
-        const preset = chosen ? findPen(chosen.id, custom) : null;
+        const preset = chosen ? findPen(chosen.id, custom, overrides) : null;
         if (preset) use(editor, preset);
       },
     },
@@ -206,7 +464,7 @@ export function commands(env, deps = {}) {
       run: () => {
         const editor = env.need();
         if (!editor) return;
-        const preset = st.previous ? findPen(st.previous, custom) : null;
+        const preset = st.previous ? findPen(st.previous, custom, overrides) : null;
         if (!preset) return env.toast("No earlier pen yet");
         use(editor, preset);
         return undefined;
@@ -239,7 +497,7 @@ export function commands(env, deps = {}) {
         const strokes = env.selected(editor.app, { groups: true, boundText: false }).filter((el) => el.type === "freedraw" && !el.locked);
         if (!strokes.length) return env.toast("Select a freehand stroke first");
         const chosen = await env.pick({ title: "Apply pen preset", items: items() });
-        const preset = chosen ? findPen(chosen.id, custom) : null;
+        const preset = chosen ? findPen(chosen.id, custom, overrides) : null;
         if (!preset) return;
         const ids = new Set(strokes.map((s) => s.id));
         const ok = env.apply(editor, "Pen preset to selection", (cur) =>
@@ -270,6 +528,7 @@ export function commands(env, deps = {}) {
         lastName.set("name", name);
         custom = mergeCustom(custom, preset);
         persist();
+        announce(env);
         env.toast(`Saved pen ${preset.label}`);
         return undefined;
       },
@@ -286,8 +545,38 @@ export function commands(env, deps = {}) {
         if (!chosen) return;
         custom = removeCustom(custom, chosen.id);
         persist();
+        // Drop the deleted pen from toolbar-pens if it was pinned there.
+        const curSlots = parseToolbarPens(env.settings?.()?.toolbarPens, MAX_TOOLBAR_PENS);
+        if (curSlots.includes(chosen.id) && typeof env.setSetting === "function") {
+          await env.setSetting("toolbarPens", serializeToolbarPens(removeToolbarPen(curSlots, chosen.id), MAX_TOOLBAR_PENS));
+        }
+        announce(env);
         env.toast(`Removed pen ${chosen.label}`);
         return undefined;
+      },
+    },
+    {
+      id: "edit",
+      label: "Edit pen…",
+      keywords: ["pen", "configure", "taper", "smooth", "colour", "color", "width", "style", "dialog"],
+      when: "any",
+      hint: "Edits a pen's colour, width, taper and smoothing",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        await controls.editPen(editor);
+      },
+    },
+    {
+      id: "toolbar-add",
+      label: "Add pen to toolbar…",
+      keywords: ["pen", "toolbar", "slot", "bar", "pin"],
+      when: "any",
+      hint: "Adds a pen slot to the bottom toolbar",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        await controls.addSlot(editor);
       },
     },
   ];

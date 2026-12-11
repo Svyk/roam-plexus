@@ -35,6 +35,7 @@ import { createMmWriter } from "./host/mmwrites.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { exportWithOptions } from "./packs/options.js";
+import { penControls } from "./packs/pens.js";
 import { packCommands, packSetups } from "./packs/registry.js";
 import { PALETTE_LABEL } from "./model/browse-anywhere.js";
 import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./host/snapshots.js";
@@ -307,6 +308,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
 
     let actions = null;
     let packParts = null;
+    let toolbarPens = null;
     let citeBacklinks = null;
     let audit = null;
     let toggleLayer = null;
@@ -442,6 +444,24 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           try { return commandList.some((c) => c.id === id); } catch { return true; }
         },
         onCommands: () => openCommandList(),
+        penSlots: () => toolbarPens?.toolbarSlots() ?? [],
+        activePen: () => {
+          const ed = native.activeEditor(doc);
+          return ed ? (toolbarPens?.active(ed) ?? null) : null;
+        },
+        onPenClick: (penId) => {
+          const ed = native.activeEditor(doc);
+          if (ed) toolbarPens?.apply(ed, penId);
+        },
+        onPenChange: (penId) => {
+          const ed = native.activeEditor(doc);
+          if (ed) return toolbarPens?.changeSlot(ed, penId);
+        },
+        onPenEdit: (penId) => {
+          const ed = native.activeEditor(doc);
+          if (ed) return toolbarPens?.editPen(ed, penId);
+        },
+        onPenRemove: (penId) => toolbarPens?.removeSlot(penId),
       });
       lifecycle.add(() => { toolbarRefresh = () => {}; toolbar.dispose(); });
       toolbarRefresh = () => toolbar.refresh();
@@ -1970,6 +1990,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
       openCommands: () => openCommandList(),
     });
+    toolbarPens = penControls(packEnv);
     settingsNotifier = createSettingsNotifier({ read: getSettings, notify: (key, value) => packEnv.setSetting(key, value) });
     lifecycle.add(() => { settingsNotifier = null; });
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];

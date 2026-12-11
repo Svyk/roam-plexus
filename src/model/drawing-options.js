@@ -15,6 +15,8 @@ export const MODES = Object.freeze(["edit", "view", "zen"]);
 export const OPTIONS = Object.freeze({
   thumbnail: Object.freeze({ name: "Drawing thumbnail", kind: "text" }),
   mode: Object.freeze({ name: "Drawing mode", kind: "enum", values: MODES }),
+  format: Object.freeze({ name: "Export format", kind: "enum", values: Object.freeze(["png", "svg"]) }),
+  area: Object.freeze({ name: "Export area", kind: "enum", values: Object.freeze(["all", "selection", "frame", "box"]) }),
   background: Object.freeze({ name: "Export background", kind: "enum", values: Object.freeze(["transparent", "solid"]) }),
   theme: Object.freeze({ name: "Export theme", kind: "enum", values: Object.freeze(["light", "dark", "follow"]) }),
   padding: Object.freeze({ name: "Export padding", kind: "int", min: 0, max: 500 }),

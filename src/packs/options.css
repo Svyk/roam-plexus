@@ -60,3 +60,17 @@
   color: #e9ecef;
 }
 :root.bp3-dark .plexus-export-extended .plexus-form-input { border-color: #495057; }
+
+.plexus-export-extended .plexus-export-size {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.plexus-export-extended .plexus-export-box-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plexus-export-extended .plexus-export-box-info { font-size: 12px; opacity: 0.8; }
+.plexus-export-extended .plexus-export-match-screen { margin-left: 6px; white-space: nowrap; }
+.plexus-export-extended .plexus-form-row[hidden] { display: none; }

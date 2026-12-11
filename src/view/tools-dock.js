@@ -8,7 +8,7 @@ import { acquireFastTip } from "./fast-tip.js";
 // Fired on the document whenever the panel appears or goes away, so the toolbar's Tools button follows it.
 export const TOOLS_DOCK_EVENT = "plexus-tools-dock";
 
-export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onMorePens, onMove, onMinimise, onClose } = {}) {
+export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onClose } = {}) {
   const root = doc.createElement("div");
   root.className = "plexus-portal plexus-dock-island";
   root.setAttribute?.("role", "toolbar");
@@ -132,7 +132,10 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
         box.append(mk("div", "plexus-dock-heading", "Pens"));
         const grid = mk("div", "plexus-dock-grid");
         for (const pen of view.pens) {
-          const b = button("plexus-dock-pen", pen.title, { click: () => onPen?.(pen.id) });
+          const b = button("plexus-dock-pen", pen.title, {
+            click: () => onPen?.(pen.id),
+            contextmenu: onPenEdit ? () => onPenEdit(pen.id) : undefined,
+          });
           b.setAttribute?.("aria-pressed", pen.pressed ? "true" : "false");
           b.setAttribute?.("data-pen", pen.id);
           const dot = mk("span", "plexus-dock-swatch");

@@ -5068,6 +5068,20 @@ svg.plexus-mm-cross.plexus-mm-linkguide line {
   color: #e9ecef;
 }
 :root.bp3-dark .plexus-export-extended .plexus-form-input { border-color: #495057; }
+
+.plexus-export-extended .plexus-export-size {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.plexus-export-extended .plexus-export-box-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plexus-export-extended .plexus-export-box-info { font-size: 12px; opacity: 0.8; }
+.plexus-export-extended .plexus-export-match-screen { margin-left: 6px; white-space: nowrap; }
+.plexus-export-extended .plexus-form-row[hidden] { display: none; }
 /* pack: pages */
 /* Pages tab in Browse: the Strata score on a row, the Strata chip, and the ring that points at an embed already on the canvas. */
 .plexus-pg-chips { margin-top: 8px; }
@@ -5110,6 +5124,53 @@ body.bt-theme-dark .plexus-portal.plexus-pg-pulse { --plexus-accent: #74c0fc; }
 @media (prefers-reduced-motion: reduce) {
   .plexus-portal.plexus-pg-pulse { animation: none; }
 }
+/* pack: pens */
+.plexus-portal .plexus-tb-pen .plexus-tb-pen-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+.plexus-portal .plexus-tb-pen-dot {
+  display: inline-block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--plexus-border, rgba(16, 22, 26, 0.2));
+}
+.plexus-portal .plexus-tb-pen[aria-pressed="true"] .plexus-tb-pen-dot {
+  box-shadow: 0 0 0 2px var(--plexus-accent, #1971c2);
+}
+
+.plexus-portal.plexus-pen-dialog .plexus-pen-preview {
+  display: flex;
+  justify-content: center;
+  min-height: 56px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  color: var(--plexus-fg, #1e1e1e);
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-picker {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: transparent;
+}
+.plexus-portal.plexus-pen-dialog .plexus-pen-color-text { width: 90px; }
+.plexus-portal.plexus-pen-dialog .plexus-pen-current-ink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+:root.bp3-dark .plexus-portal.plexus-pen-dialog .plexus-pen-preview { border-color: #495057; color: #e9ecef; }
 /* pack: print */
 /* Print dialog: fields, a live page count and a strip of page thumbnails. */
 .plexus-portal.plexus-print-dialog {

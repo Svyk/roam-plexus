@@ -3,17 +3,24 @@
 // Only an explicit command writes the graph. Opening or reading a drawing never does. The one exception is the
 // `thumbRename: always` setting, which follows a frame the user renamed when the editor closes.
 import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
-import { exportAppState, exportFields, exportOptionChanges, mergeExport, pngWithScene, readChoice, readSceneFromImage, svgWithScene } from "../model/export-tools.js";
+import {
+  EXPORT_DEFAULTS, exportAppState, exportFields, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
+  readChoice, readSceneFromImage, serializeExportDefaults, svgWithScene,
+} from "../model/export-tools.js";
+import { exportBounds, sceneToViewport, viewportToScene } from "../model/scene.js";
 import { importElements } from "../model/import-scene.js";
 import { sceneDocument } from "../model/carry.js";
 import { withoutMarkerIds } from "../model/marker-tools.js";
 import { createExportDialog } from "../view/export-dialog.js";
 import { downloadBlob, pickImageFile, svgToPngBlob } from "../view/export-render.js";
+import { startSnipTool } from "../view/snip-tool.js";
 
 export const id = "options";
 export const group = "Drawing options";
 
 const lastExport = { value: null };
+// The last box drawn for "Export an area", per drawing, for this session only.
+const exportBoxes = new Map();
 const dialogs = new WeakMap();
 const asked = new Set();
 
@@ -225,7 +232,16 @@ export async function runExport(env, ed, choice) {
   const live = env.live(ed.app);
   const selected = env.selectedIds(ed.app);
   // Marker frames and their titles never export; what is inside them does.
-  const ids = withoutMarkerIds(live, choice.scope === "selection" && selected.length ? selected : live.map((el) => el.id));
+  let rect = null;
+  if (choice.area === "frame") {
+    const f = live.find((el) => el.id === choice.frameId && (el.type === "frame" || el.type === "magicframe"));
+    if (!f) { env.toast("That frame is gone"); return null; }
+    rect = { x: f.x, y: f.y, width: f.width, height: f.height };
+  } else if (choice.area === "box") {
+    rect = normalizeBoxRect(choice.box);
+    if (!rect) { env.toast("Draw a box first"); return null; }
+  }
+  const ids = withoutMarkerIds(live, !rect && choice.scope === "selection" && selected.length ? selected : live.map((el) => el.id));
   if (!ids.length) { env.toast("Nothing to export"); return null; }
   const scene = env.plexus()?.scene?.(ed.drawingUid);
   if (!scene?.exportSvg) { env.toast("Export is not available here", { kind: "error" }); return null; }
@@ -238,7 +254,11 @@ export async function runExport(env, ed, choice) {
   };
   let svg = null;
   env.setAppState(ed, exportAppState(choice, { dark: st.theme === "dark" }));
-  try { svg = await scene.exportSvg(ids); } catch (error) { console.warn("[plexus] export failed", error); } finally { env.setAppState(ed, prev); }
+  let failure = null;
+  try { svg = await (rect ? scene.exportSvg(ids, { rect, margin: choice.padding }) : scene.exportSvg(ids)); }
+  catch (error) { failure = error; console.warn("[plexus] export failed", error); }
+  finally { env.setAppState(ed, prev); }
+  if (!svg && /^Nothing in that area/.test(String(failure?.message ?? ""))) { env.toast("Nothing in that area"); return null; }
   if (!svg) { env.toast("Could not export", { kind: "error" }); return null; }
   const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
   let blob;
@@ -291,9 +311,18 @@ export async function runExport(env, ed, choice) {
   return "insert";
 }
 
+const globalDefaults = (env) => {
+  try { return parseExportDefaults(env.settings?.()?.exportDefaults); } catch { return {}; }
+};
+
 async function finishExport(env, ed, choice) {
-  lastExport.value = { scope: choice.scope, format: choice.format, background: choice.background, theme: choice.theme, padding: choice.padding, scale: choice.scale, scene: choice.scene };
+  lastExport.value = { area: choice.area, scope: choice.scope, format: choice.format, background: choice.background, theme: choice.theme, padding: choice.padding, scale: choice.scale, scene: choice.scene };
+  if (choice.area === "box" && choice.box) exportBoxes.set(ed.drawingUid, choice.box);
   const result = await runExport(env, ed, choice);
+  // The last values used become the default for drawings that have none of their own (a setting, not the graph).
+  if (result && typeof env.setSetting === "function") {
+    try { await env.setSetting("exportDefaults", serializeExportDefaults(lastExport.value)); } catch (error) { console.warn("[plexus] export defaults not saved", error); }
+  }
   if (result && choice.remember) {
     const state = readState(env, ed.drawingUid);
     if (state && (await save(env, ed, state, exportOptionChanges(choice))) === "saved") env.toast("Export options saved for this drawing");
@@ -302,7 +331,8 @@ async function finishExport(env, ed, choice) {
 }
 
 const quickChoice = (env, ed, state, format, output) => ({
-  ...mergeExport(state?.options, lastExport.value),
+  ...mergeExport(state?.options, lastExport.value, { ...EXPORT_DEFAULTS, ...globalDefaults(env) }),
+  area: env.selectedIds(ed.app).length ? "selection" : "all",
   scope: env.selectedIds(ed.app).length ? "selection" : "all",
   format,
   output,
@@ -317,18 +347,56 @@ const needDrawing = (env) => {
   return { ed, state };
 };
 
-// "Export drawing…": the form (or full dialog) starts from this drawing's saved export options and the last values used.
-// The core command of that name runs this, so there is one export path.
-export async function exportWithOptions(env) {
+// The scene size of an export area, without padding: { w, h } or null.
+function areaSize(env, ed, { area, frameId, box }) {
+  const live = env.live(ed.app);
+  if (area === "box") { const b = normalizeBoxRect(box); return b ? { w: b.width, h: b.height } : null; }
+  if (area === "frame") {
+    const f = live.find((el) => el.id === frameId);
+    return f ? { w: Math.abs(f.width), h: Math.abs(f.height) } : null;
+  }
+  const picked = area === "selection" ? new Set(env.selectedIds(ed.app)) : null;
+  const ids = new Set(withoutMarkerIds(live, live.filter((el) => !picked || picked.has(el.id)).map((el) => el.id)));
+  const b = exportBounds(live.filter((el) => ids.has(el.id)), ed.app.state);
+  return b ? { w: b[2] - b[0], h: b[3] - b[1] } : null;
+}
+
+// Drag a box on the canvas (the Snip tool), then reopen the export dialog with that box. Resolves the box or null.
+async function drawExportBox(env, ed) {
+  const app = ed.app;
+  const st = app.state ?? {};
+  const zoom = (typeof st.zoom === "number" ? st.zoom : st.zoom?.value) || 1;
+  const area = { left: st.offsetLeft || 0, top: st.offsetTop || 0, width: st.width || 0, height: st.height || 0 };
+  const handle = startSnipTool({
+    doc: env.doc, area,
+    toScene: (x, y) => viewportToScene({ x, y, appState: app.state }),
+    toScreen: (x, y) => sceneToViewport({ x, y, appState: app.state }),
+    unitsPerPx: 1 / zoom,
+    hint: "Drag the area to export · Shift square · Space move · Esc cancel",
+  });
+  const r = await handle.promise;
+  if (!r || env.editor?.()?.app !== app) return null;
+  return normalizeBoxRect({ x: Math.min(r.x1, r.x2), y: Math.min(r.y1, r.y2), width: Math.abs(r.x2 - r.x1), height: Math.abs(r.y2 - r.y1) });
+}
+
+// "Export drawing…": the form (or full dialog) starts from this drawing's saved export options, then the last values
+// used, then the remembered defaults. The core command of that name runs this, so there is one export path.
+export async function exportWithOptions(env, { draft = null, box = null } = {}) {
   const got = needDrawing(env);
   if (!got) return;
   const { ed, state } = got;
   const hasSelection = env.selectedIds(ed.app).length > 0;
-  const initial = { ...mergeExport(state.options, lastExport.value), scope: hasSelection ? "selection" : "all" };
+  const frames = framesOf(env, ed).map((f) => ({ id: f.id, name: f.name }));
+  const activeBox = normalizeBoxRect(box) ?? normalizeBoxRect(exportBoxes.get(ed.drawingUid));
+  const merged = mergeExport(state.options, lastExport.value, { ...EXPORT_DEFAULTS, ...globalDefaults(env) });
+  let area = merged.area;
+  if (hasSelection && area !== "frame" && area !== "box") area = "selection";
+  const initial = draft ? { ...merged, ...draft } : { ...merged, area, scope: area === "selection" ? "selection" : "all" };
+  const dpr = Number(env.win?.devicePixelRatio) || 1;
   if (env.scripted()) {
-    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, withOutput: true }), submitLabel: "Export" });
+    const form = await env.form({ title: "Export", fields: exportFields(initial, { hasSelection, frames, box: activeBox, withOutput: true, dpr }), submitLabel: "Export" });
     if (!form) return;
-    const parsed = readChoice(form, { hasSelection });
+    const parsed = readChoice(form, { hasSelection, frames, box: activeBox, dpr });
     if (parsed.error) return env.toast(parsed.error);
     return finishExport(env, ed, parsed.choice);
   }
@@ -336,7 +404,17 @@ export async function exportWithOptions(env) {
   if (!dialog) { dialog = createExportDialog({ doc: env.doc }); dialogs.set(env.doc, dialog); }
   dialog.open({
     hasSelection,
-    fields: exportFields(initial, { hasSelection }),
+    frames,
+    box: activeBox,
+    dpr,
+    sceneSizeFor: (spec) => { try { return areaSize(env, ed, spec); } catch { return null; } },
+    onDrawBox: (values) => {
+      Promise.resolve(drawExportBox(env, ed)).then((drawn) => {
+        if (drawn) exportBoxes.set(ed.drawingUid, drawn);
+        return exportWithOptions(env, { draft: { ...values, area: drawn || activeBox ? "box" : "all" }, box: drawn ?? activeBox });
+      }).catch((error) => console.warn("[plexus] export box failed", error));
+    },
+    fields: exportFields(initial, { hasSelection, frames, box: activeBox, dpr }),
     onSubmit: (choice) => { Promise.resolve(finishExport(env, ed, choice)).catch((error) => console.warn("[plexus] export failed", error)); },
   });
 }

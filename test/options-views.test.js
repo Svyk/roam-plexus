@@ -63,7 +63,7 @@ test("the full export dialog is prefilled, isolates keys and submits the clean c
   assert.equal(root.open, true);
   assert.equal(control(root, "Theme").value, "dark");
   assert.equal(control(root, "Padding (px)").value, "33");
-  assert.equal(control(root, "Export").value, "selection");
+  assert.equal(control(root, "Area").value, "selection");
   control(root, "Padding (px)").value = "40";
   control(root, "Format").value = "svg";
   const key = control(root, "Theme").fire("keydown", { key: "a" });

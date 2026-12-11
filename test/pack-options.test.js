@@ -586,7 +586,7 @@ test("Export selection only exports the selected ids", async () => {
 test("Export with remember writes the export options as attributes, only then", async () => {
   const t = makeEnv({ scripted: true, answers: [{ format: "svg", padding: 15, scale: 3, background: "transparent", theme: "dark", scene: true, remember: true }] });
   await row(t.env, "export").run({});
-  assert.deepEqual(t.calls.create.slice(1).map((c) => c.string).sort(), ["Export background:: transparent", "Export padding:: 15", "Export scale:: 3", "Export scene:: yes", "Export theme:: dark"]);
+  assert.deepEqual(t.calls.create.slice(1).map((c) => c.string).sort(), ["Export area:: all", "Export background:: transparent", "Export format:: svg", "Export padding:: 15", "Export scale:: 3", "Export scene:: yes", "Export theme:: dark"]);
   const plain = makeEnv({ scripted: true, answers: [{ format: "svg" }] });
   await row(plain.env, "export").run({});
   assert.deepEqual(plain.calls.create, []);
