@@ -2,11 +2,14 @@
 // (a page under Plexus/Libraries), manage those libraries, and bring shapes in from a library file.
 import { asOwn, watchNativeAdds } from "../host/library-watch.js";
 import { libraryPages, panelHooks } from "../host/library-pages.js";
+import { libraryNameFromSource, parseImportedLibrary } from "../model/library-import.js";
 import { fileName, instantiateItem, itemLabel, libraryFile, libraryItems, parseLibraryFile } from "../model/library-tools.js";
 import {
   DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, SYNCED_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
 } from "../model/library-store.js";
 import { libraryRows } from "../model/resource-tools.js";
+import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
+import { closeLibraryImportDialog, openLibraryImportDialog } from "../view/library-import.js";
 
 export const id = "library";
 export const group = "Shape library";
@@ -83,6 +86,67 @@ export async function addToLibrary(app, items) {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const NO_LIBRARY = "The library is not available here";
 const MAX_DEVICE_ROWS = 200;
+
+// Opens the shared-library Import dialog (file picker, drag-drop, or URL / addLibrary link) and writes through
+// the 0.43 bulk writer (`installShapes`), storing `Source::` and skipping existing shape names on re-import.
+export function openLibraryImportFlow(env, { initial = null, onDone = null } = {}) {
+  if (env.scripted?.()) {
+    env.toast("Choose the library file or URL in the dialog; not available in a scripted run");
+    return null;
+  }
+  const pages = env.host && env.api ? libraryPages(env) : null;
+  if (!pages) {
+    env.toast("Libraries are not available here");
+    return null;
+  }
+  const existingLibraries = pages.list().map((l) => l.name);
+  const dark = env.editor?.()?.app?.state?.theme === "dark";
+  return openLibraryImportDialog({
+    doc: env.doc,
+    existingLibraries,
+    initial,
+    dark,
+    pickFile: env.pickFile ?? pickFile,
+    fetchFn: env.fetch ?? env.win?.fetch ?? globalThis.fetch,
+    onImport: async ({ targetName, shapes, source, onProgress }) => {
+      const res = await pages.installShapes(targetName, shapes, { source, onProgress });
+      if (res.added > 0) {
+        const skipNote = res.skipped ? ` (${plural(res.skipped, "existing shape")} skipped)` : "";
+        const warnNote = res.warning ? `. ${res.warning}` : "";
+        const errNote = res.error ? `. ${res.error}` : "";
+        env.toast(`Imported ${plural(res.added, "shape")} to ${targetName}${skipNote}${errNote}${warnNote}`);
+        try { onDone?.(targetName, res); } catch { /* ignore */ }
+      } else if (res.skipped > 0 && !res.error) {
+        env.toast(`All ${plural(res.skipped, "shape")} already exist in ${targetName}`);
+        try { onDone?.(targetName, res); } catch { /* ignore */ }
+      } else if (res.error) {
+        env.toast(res.error, { kind: "error" });
+      }
+      return res;
+    },
+  });
+}
+
+// Reads a dropped .excalidrawlib File and opens the Import dialog pre-loaded with its items.
+export async function importDroppedLibraryFile(env, file, { onDone = null } = {}) {
+  if (!file) return null;
+  if (file.size > MAX_FILE_BYTES) {
+    env.toast("The library file is too large (5 MB limit)", { kind: "error" });
+    return null;
+  }
+  let text;
+  try { text = await readFileText(file); } catch { env.toast("Could not read the file", { kind: "error" }); return null; }
+  const parsed = parseImportedLibrary(text, { newId: env.newId });
+  if (parsed.error) {
+    env.toast(parsed.error, { kind: "error" });
+    return null;
+  }
+  const name = file.name || "imported.excalidrawlib";
+  return openLibraryImportFlow(env, {
+    initial: { items: parsed.items, source: name, suggestedName: libraryNameFromSource(name) },
+    onDone,
+  });
+}
 
 // Watches the open drawing for Excalidraw's own "Add to library":
 // - When "Library button opens" is "Plexus library" (default), routes new shapes to the graph library from
@@ -163,6 +227,7 @@ export function setup(env) {
   const offClose = env.onEditorClose?.(() => { stop(); stop = () => {}; });
   return () => {
     stop();
+    closeLibraryImportDialog();
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
   };
@@ -327,10 +392,14 @@ export function commands(env) {
     {
       id: "import",
       label: "Import library file…",
-      keywords: ["excalidrawlib", "open", "stencil", "shapes", "load"],
+      keywords: ["excalidrawlib", "open", "stencil", "shapes", "load", "url", "shared"],
       when: "any",
-      hint: "Adds every shape in a library file to a library",
+      hint: "Imports shapes from a library file or URL",
       run: async () => {
+        if (env.doc?.createElement && env.doc?.body && store()) {
+          openLibraryImportFlow(env);
+          return;
+        }
         const ed = env.need();
         if (!ed) return;
         const items = await readLibraryFile();
@@ -519,6 +588,55 @@ export function commands(env) {
         const elements = instantiateItem(item, env.center(ed.app), { newId: env.newId });
         if (!elements.length) { env.toast("That shape is empty"); return; }
         env.insert(ed, "Insert library shape", elements);
+      },
+    },
+    {
+      id: "askShape",
+      label: "Ask for a new shape…",
+      keywords: ["request", "agent", "create", "draw", "shape", "ai", "claude", "words"],
+      when: "any",
+      hint: "Writes a shape request block for an agent to draw",
+      run: async () => {
+        const pages = store();
+        if (!pages) { env.toast("Libraries are not available here"); return; }
+        const names = libraryNames();
+        const libField = names.length
+          ? {
+            key: "library",
+            type: "select",
+            label: "Target library",
+            value: names[0],
+            options: [...names.map((n) => ({ value: n, label: n })), { value: "__new__", label: "New library…" }],
+          }
+          : { key: "library", type: "text", label: "Target library", value: "My shapes" };
+        const values = await env.form({
+          title: "Ask for a new shape",
+          submitLabel: "Save request",
+          fields: [
+            { key: "description", type: "text", label: "Description", value: "", placeholder: "e.g. Lab flask with bubbles" },
+            {
+              key: "category",
+              type: "select",
+              label: "Category",
+              value: SHAPE_CATEGORIES[0].id,
+              options: SHAPE_CATEGORIES.map((c) => ({ value: c.id, label: c.name })),
+            },
+            libField,
+          ],
+        });
+        if (!values) return;
+        let targetLib = values.library;
+        if (targetLib === "__new__") {
+          targetLib = await createNamed();
+          if (!targetLib) return;
+        }
+        const res = await pages.createShapeRequest({
+          description: values.description,
+          category: values.category,
+          library: targetLib,
+        });
+        if (!res.ok) { env.toast(res.error ?? "Could not save shape request", { kind: "error" }); return; }
+        env.toast(`Saved shape request to ${res.page}`);
       },
     },
   ];

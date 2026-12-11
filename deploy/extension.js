@@ -2962,8 +2962,8 @@ function moveUnit2(elements, unit3, dx, dy) {
   }
   return out;
 }
-function replaceById(current15, changedMap, added = []) {
-  const next = current15.map((el) => changedMap.get(el.id) ?? el);
+function replaceById(current17, changedMap, added = []) {
+  const next = current17.map((el) => changedMap.get(el.id) ?? el);
   for (const el of added) next.push(el.index === void 0 ? { ...el, index: null } : el);
   return next;
 }
@@ -5792,7 +5792,7 @@ function createFastTipState({
   }
 } = {}) {
   let visible = false;
-  let current15 = null;
+  let current17 = null;
   let pending2 = null;
   let showTimer = null;
   let warmTimer = null;
@@ -5814,9 +5814,9 @@ function createFastTipState({
   const showNow = (target) => {
     cancelShow();
     cancelWarm();
-    const same3 = visible && current15 === target;
+    const same3 = visible && current17 === target;
     visible = true;
-    current15 = target;
+    current17 = target;
     if (!same3) onShow(target);
   };
   const hideNow = ({ keepWarm = false } = {}) => {
@@ -5824,7 +5824,7 @@ function createFastTipState({
     if (!keepWarm) cancelWarm();
     if (!visible) return;
     visible = false;
-    current15 = null;
+    current17 = null;
     onHide();
     if (keepWarm && warm > 0) {
       cancelWarm();
@@ -5857,7 +5857,7 @@ function createFastTipState({
       }, delay);
     },
     leave(target) {
-      if (target != null && target !== current15 && target !== pending2) return;
+      if (target != null && target !== current17 && target !== pending2) return;
       if (target != null && target === pending2 && !visible) {
         cancelShow();
         return;
@@ -5869,7 +5869,7 @@ function createFastTipState({
       showNow(target);
     },
     blur(target) {
-      if (target != null && target !== current15 && target !== pending2) return;
+      if (target != null && target !== current17 && target !== pending2) return;
       hideNow({ keepWarm: false });
     },
     click() {
@@ -5885,7 +5885,7 @@ function createFastTipState({
       hideNow({ keepWarm: false });
     },
     state() {
-      return { visible, target: current15, pending: pending2, warm: isWarm };
+      return { visible, target: current17, pending: pending2, warm: isWarm };
     }
   };
 }
@@ -9042,7 +9042,7 @@ function drawingName(children, metaChildren) {
   return null;
 }
 function namePlan(children, value, metaChildren, metaUid) {
-  const current15 = drawingName(children, metaChildren);
+  const current17 = drawingName(children, metaChildren);
   const next = String(value ?? "").trim();
   if (!next) {
     const matched = [...Array.isArray(children) ? children : [], ...Array.isArray(metaChildren) ? metaChildren : []].filter((child) => NAME_RE.test(String(child?.string ?? "")));
@@ -9054,8 +9054,8 @@ function namePlan(children, value, metaChildren, metaUid) {
     return { action: "delete", uid: uids[0], ...uids.length > 1 ? { uids } : {}, ...emptied ? { deleteMeta: metaUid } : {} };
   }
   const string = `Name:: ${next}`;
-  if (current15 && current15.value === next) return { action: "none" };
-  if (current15) return { action: "update", uid: current15.uid, string };
+  if (current17 && current17.value === next) return { action: "none" };
+  if (current17) return { action: "update", uid: current17.uid, string };
   return { action: "create", string };
 }
 function nameState(pullBlock, uid, { nested = false } = {}) {
@@ -9637,9 +9637,9 @@ function shapeToLine(el, { newId } = {}) {
   if (!pts || pts.length < 3 || !finitePoints(pts)) return null;
   return lineFromPoints(el, pts, { newId });
 }
-function detachFrom(current15, ids) {
+function detachFrom(current17, ids) {
   const out = /* @__PURE__ */ new Map();
-  for (const el of current15) {
+  for (const el of current17) {
     if (el.isDeleted || ids.has(el.id)) continue;
     const patch = {};
     if (el.type === "text" && el.containerId && ids.has(el.containerId)) patch.containerId = null;
@@ -9660,9 +9660,9 @@ function detachRemoved(list2, ids) {
   const patches = detachFrom(list2, ids);
   return patches.size ? list2.map((el) => patches.get(el.id) ?? el) : list2;
 }
-function expandInPlace(current15, map) {
+function expandInPlace(current17, map) {
   const out = [];
-  for (const el of current15) {
+  for (const el of current17) {
     const hit = map.get(el.id);
     if (hit === void 0) out.push(el);
     else if (Array.isArray(hit)) out.push(...hit);
@@ -11466,13 +11466,13 @@ function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = 
   const w = Math.max(1, Math.ceil(num7(measure3 ? measure3(label, FONT) : label.length * FONT * 0.6, label.length * FONT * 0.6)));
   const h = Math.ceil(FONT * LINE);
   const live6 = liveElements(elements || []);
-  const current15 = live6.find((el) => el.id === arrow.id) || arrow;
-  const pts = Array.isArray(current15.points) && current15.points.length ? current15.points : [[0, 0]];
+  const current17 = live6.find((el) => el.id === arrow.id) || arrow;
+  const pts = Array.isArray(current17.points) && current17.points.length ? current17.points : [[0, 0]];
   const mid = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] : pts[Math.floor(pts.length / 2)];
-  const cx = num7(current15.x) + num7(mid[0]);
-  const cy = num7(current15.y) + num7(mid[1]);
+  const cx = num7(current17.x) + num7(mid[0]);
+  const cy = num7(current17.y) + num7(mid[1]);
   const place3 = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
-  const existing = boundTextOf(live6, current15);
+  const existing = boundTextOf(live6, current17);
   if (existing) {
     return { changed: /* @__PURE__ */ new Map([[existing.id, bump(existing, { ...place3, text: label, originalText: label })]]), added: [] };
   }
@@ -11483,10 +11483,10 @@ function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = 
     fontSize: FONT,
     textAlign: "center",
     verticalAlign: "middle",
-    containerId: current15.id
+    containerId: current17.id
   }, newId ? { newId } : void 0);
-  const arrowNext = bump(current15, { boundElements: [...current15.boundElements || [], { id: text.id, type: "text" }] });
-  return { changed: /* @__PURE__ */ new Map([[current15.id, arrowNext]]), added: [text] };
+  const arrowNext = bump(current17, { boundElements: [...current17.boundElements || [], { id: text.id, type: "text" }] });
+  return { changed: /* @__PURE__ */ new Map([[current17.id, arrowNext]]), added: [text] };
 }
 var CENTRE_GAP = 80;
 var CARD_GAP = 24;
@@ -12010,14 +12010,14 @@ function revealPatch(el, state, margin = 80) {
   const y = num9(el?.y);
   const view2 = fitView({ minX: x, minY: y, maxX: x + Math.abs(w), maxY: y + Math.abs(h) }, state, margin);
   if (!view2 || ![view2.zoom, view2.scrollX, view2.scrollY].every(Number.isFinite)) return null;
-  const current15 = num9(state?.zoom?.value, 1) || 1;
-  if (view2.zoom <= current15) return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
+  const current17 = num9(state?.zoom?.value, 1) || 1;
+  if (view2.zoom <= current17) return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
   const cx = x + w / 2;
   const cy = y + h / 2;
   return {
-    zoom: { value: current15 },
-    scrollX: num9(state?.width) / 2 / current15 - cx,
-    scrollY: num9(state?.height) / 2 / current15 - cy
+    zoom: { value: current17 },
+    scrollX: num9(state?.width) / 2 / current17 - cx,
+    scrollY: num9(state?.height) / 2 / current17 - cy
   };
 }
 
@@ -14256,12 +14256,12 @@ function measureBlock(text, fontSize, lineHeight, measure3) {
   for (const l of lines) w = Math.max(w, meas(measure3, l, fontSize));
   return { width: Math.ceil(w), height: lines.length * fontSize * lineHeight };
 }
-function applyPlan(current15, { changed = /* @__PURE__ */ new Map(), added = [], before = /* @__PURE__ */ new Map() } = {}) {
+function applyPlan(current17, { changed = /* @__PURE__ */ new Map(), added = [], before = /* @__PURE__ */ new Map() } = {}) {
   const fresh2 = (el) => el.index === void 0 ? { ...el, index: null } : el;
   const out = [];
   const used = /* @__PURE__ */ new Set();
-  const ids = new Set(current15.map((el) => el.id));
-  for (const el of current15) {
+  const ids = new Set(current17.map((el) => el.id));
+  for (const el of current17) {
     const pre = before.get(el.id);
     if (pre) {
       for (const p of pre) out.push(fresh2(p));
@@ -14272,7 +14272,7 @@ function applyPlan(current15, { changed = /* @__PURE__ */ new Map(), added = [],
   for (const [id55, list2] of before) if (!used.has(id55) && !ids.has(id55)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
   const removed = /* @__PURE__ */ new Set();
-  for (const el of current15) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
+  for (const el of current17) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
   return detachRemoved(out, removed);
 }
 var emptyPlan = () => ({ changed: /* @__PURE__ */ new Map(), added: [], before: /* @__PURE__ */ new Map(), select: [] });
@@ -15416,8 +15416,8 @@ function transcludePatch(el, blockString, { brackets = "show" } = {}) {
   const uid = transcludeUid(el);
   if (!uid) return null;
   const text = blockWords(blockString, { brackets }) || NESTED_MARK;
-  const current15 = el.text === text && el.originalText === text;
-  if (current15 && el.customData?.[RAW_KEY] === `((${uid}))` && el.customData?.[REFS_KEY]?.[uid] === text) return null;
+  const current17 = el.text === text && el.originalText === text;
+  if (current17 && el.customData?.[RAW_KEY] === `((${uid}))` && el.customData?.[REFS_KEY]?.[uid] === text) return null;
   return {
     ...el,
     text,
@@ -16782,8 +16782,8 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
     let changed = false;
     const next = elements.map((el) => {
       if (!el || el.id !== id55 || el.isDeleted) return el;
-      const current15 = rawText(el);
-      if (current15 === text && el.text === text) return el;
+      const current17 = rawText(el);
+      if (current17 === text && el.text === text) return el;
       changed = true;
       return {
         ...el,
@@ -17407,11 +17407,11 @@ function createCanvasBacklinks({
           e?.stopPropagation?.();
           e?.stopImmediatePropagation?.();
           e?.preventDefault?.();
-          const current15 = badges.get(key) ?? badge;
+          const current17 = badges.get(key) ?? badge;
           try {
             onAddToCanvas({
-              elementId: current15.elementId ?? null,
-              bbox: current15.bbox ? [...current15.bbox] : null,
+              elementId: current17.elementId ?? null,
+              bbox: current17.bbox ? [...current17.bbox] : null,
               ref: { uid: ref.uid, string: ref.string, page: ref.page }
             });
           } catch (error) {
@@ -18025,7 +18025,7 @@ var within2 = (node, root) => {
 };
 var hasText = (children) => (children || []).some((c) => String(c?.string ?? "").trim() || hasText(c?.children));
 function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTimer }) {
-  let current15 = null;
+  let current17 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
   const cancelFrame = caf ?? ((id55) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id55) : clearTimeout(id55));
@@ -18034,9 +18034,9 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   const unlater = clearTimer ?? ((id55) => clearTimeout(id55));
   const close2 = () => {
-    const state = current15;
+    const state = current17;
     if (!state) return;
-    current15 = null;
+    current17 = null;
     state.teardown();
     state.dialog.removeEventListener?.("keydown", state.onKey);
     state.dialog.removeEventListener?.("keyup", state.onKeyUp);
@@ -18063,7 +18063,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
     }
   };
   return {
-    isOpen: () => !!current15,
+    isOpen: () => !!current17,
     close: close2,
     dispose: close2,
     // slides: [{ name, url|null, notes?: { rootUid, onAdd? }, links?: [{ x, y, w, h, link }], seconds?, group? }].
@@ -18193,7 +18193,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       let cssW = 0;
       let cssH = 0;
       const ctx = safe(() => canvas.getContext?.("2d")) ?? null;
-      const live6 = () => current15?.dialog === dialog2;
+      const live6 = () => current17?.dialog === dialog2;
       const reduced = () => safe(() => view2?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) === true;
       const stopMotion = () => {
         for (const a of anims.splice(0)) {
@@ -18785,7 +18785,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         view2?.removeEventListener?.("blur", onWindowBlur);
       };
       const info = () => ({ index: at, frameId: list2[at]?.frameId ?? null, build: list2[at]?.build ?? 0, name: list2[at]?.name ?? "" });
-      current15 = { dialog: dialog2, preload, onKey, onKeyUp, onClick, onCancel, onClosed, onClose, teardown, info };
+      current17 = { dialog: dialog2, preload, onKey, onKeyUp, onClick, onCancel, onClosed, onClose, teardown, info };
       doc.body.append(dialog2);
       show();
       dialog2.showModal();
@@ -18801,20 +18801,20 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
       }
       startTimer();
       announce();
-      const state = current15;
+      const state = current17;
       return {
         setSlide(i, patch) {
-          if (current15 !== state || !list2[i]) return;
+          if (current17 !== state || !list2[i]) return;
           Object.assign(list2[i], patch);
           if (i === at || i === at + 1) show();
           if (i === at && patch && "notes" in patch) renderNotes();
         },
-        isOpen: () => current15 === state,
+        isOpen: () => current17 === state,
         close: () => {
-          if (current15 === state) close2();
+          if (current17 === state) close2();
         },
         notice: (text) => {
-          if (current15 === state) notice(text);
+          if (current17 === state) notice(text);
         }
       };
     }
@@ -19484,7 +19484,7 @@ function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, s
 // src/view/lightbox.js
 var ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 function createLightbox({ doc, zIndex = 100002 } = {}) {
-  let current15 = null;
+  let current17 = null;
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
     if (className) n.className = className;
@@ -19492,9 +19492,9 @@ function createLightbox({ doc, zIndex = 100002 } = {}) {
     return n;
   };
   function close2() {
-    const c = current15;
+    const c = current17;
     if (!c) return;
-    current15 = null;
+    current17 = null;
     for (const [target, type, fn, opts] of c.listeners.splice(0)) {
       try {
         target.removeEventListener(type, fn, opts);
@@ -19551,7 +19551,7 @@ function createLightbox({ doc, zIndex = 100002 } = {}) {
       sharp: false,
       sharpBusy: false
     };
-    current15 = state;
+    current17 = state;
     const boxOf5 = () => {
       const r = stage.getBoundingClientRect?.() ?? { width: 0, height: 0 };
       return { w: r.width || doc.defaultView?.innerWidth || 800, h: r.height || doc.defaultView?.innerHeight || 600 };
@@ -19566,10 +19566,10 @@ function createLightbox({ doc, zIndex = 100002 } = {}) {
       if (typeof loadSharp !== "function" || state.sharpBusy || !wantsSharp(state.view.scale, state.sharp)) return;
       state.sharpBusy = true;
       Promise.resolve().then(() => loadSharp()).then((entry) => {
-        if (current15 !== state || !entry?.url) return;
+        if (current17 !== state || !entry?.url) return;
         const next = new doc.defaultView.Image();
         next.onload = () => {
-          if (current15 !== state) return;
+          if (current17 !== state) return;
           pic.src = entry.url;
           state.sharp = true;
         };
@@ -19611,7 +19611,7 @@ function createLightbox({ doc, zIndex = 100002 } = {}) {
       act(action);
     });
     on2(doc, "keydown", (e) => {
-      if (current15 !== state) return;
+      if (current17 !== state) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -19725,7 +19725,7 @@ function createLightbox({ doc, zIndex = 100002 } = {}) {
   return {
     open: open6,
     close: close2,
-    isOpen: () => !!current15,
+    isOpen: () => !!current17,
     dispose: close2
   };
 }
@@ -20498,7 +20498,7 @@ function keepPadding({ region, whole: whole2, t, kind, basePad = 10 } = {}) {
   const base3 = Number.isInteger(basePad) ? basePad : 10;
   return { vpad: Math.min(VIEW_PAD_MAX, Math.max(0, Math.round(base3 + grow))) };
 }
-function viewChoices({ frames = [], regions = [], current: current15 = "region", cap = 200 } = {}) {
+function viewChoices({ frames = [], regions = [], current: current17 = "region", cap = 200 } = {}) {
   const rows = [{ value: "region", label: "This region" }, { value: "whole", label: "Whole drawing" }];
   for (const f of frames) {
     if (rows.length >= cap) break;
@@ -20508,7 +20508,7 @@ function viewChoices({ frames = [], regions = [], current: current15 = "region",
     if (rows.length >= cap) break;
     rows.push({ value: `ref:${r.uid}`, label: `Region: ${r.label}` });
   }
-  return rows.map((row) => ({ ...row, current: row.value === current15 }));
+  return rows.map((row) => ({ ...row, current: row.value === current17 }));
 }
 function rovingIndex(index, n, key) {
   if (!(n > 0)) return null;
@@ -20535,14 +20535,14 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
     timerFor = null;
   };
   const closeMenu = ({ focus = false } = {}) => {
-    const current15 = menu;
+    const current17 = menu;
     menu = null;
-    if (!current15) return;
-    current15.el.remove?.();
-    current15.btn.setAttribute?.("aria-expanded", "false");
+    if (!current17) return;
+    current17.el.remove?.();
+    current17.btn.setAttribute?.("aria-expanded", "false");
     if (focus) {
       try {
-        current15.btn.focus?.({ preventScroll: true });
+        current17.btn.focus?.({ preventScroll: true });
       } catch {
       }
     }
@@ -21215,9 +21215,9 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
   let optionsHandle = null;
   let chooser = null;
   const closeChooser = () => {
-    const current15 = chooser;
+    const current17 = chooser;
     chooser = null;
-    current15?.dispose();
+    current17?.dispose();
   };
   const manyLinks = (region) => {
     const links = captionLinks(region?.caption);
@@ -22077,9 +22077,9 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     const ov = freshOverride(info);
     const base3 = Number.isInteger(region.pad) ? region.pad : PAD_DEFAULT;
     const copies = copiesOf(info);
-    const current15 = ov.show === "frame" && frames.some((f) => f.id === ov.frame) ? `frame:${ov.frame}` : ov.show === "whole" ? "whole" : "region";
+    const current17 = ov.show === "frame" && frames.some((f) => f.id === ov.frame) ? `frame:${ov.frame}` : ov.show === "whole" ? "whole" : "region";
     const fields = [
-      { key: "show", type: "select", label: "Show", value: current15, options: [{ value: "region", label: "Saved region" }, { value: "whole", label: "Whole drawing" }, ...frames.map((f) => ({ value: `frame:${f.id}`, label: `Frame: ${f.name}` }))] },
+      { key: "show", type: "select", label: "Show", value: current17, options: [{ value: "region", label: "Saved region" }, { value: "whole", label: "Whole drawing" }, ...frames.map((f) => ({ value: `frame:${f.id}`, label: `Frame: ${f.name}` }))] },
       { key: "vpad", type: "number", label: "Padding", min: 0, max: 200, step: 1, value: Number.isInteger(ov.vpad) ? ov.vpad : base3 }
     ];
     if (copies.length) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: [{ value: "this", label: "This one" }, { value: "all", label: `All ${copies.length + 1} copies on this page` }] });
@@ -22103,7 +22103,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
       timer = null;
       if (submitted) return;
       const at = (name) => controls[fields.findIndex((f) => f.key === name)];
-      const patch = optionsPatch({ show: at("show")?.value ?? current15, vpad: at("vpad")?.value }, base3);
+      const patch = optionsPatch({ show: at("show")?.value ?? current17, vpad: at("vpad")?.value }, base3);
       const persisted = { ...parseOverrides(getSettings()?.refOverrides), ...sessionOverrides };
       previewOverrides[key] = withOverride(persisted, info.blockUid, info.refUid, patch)[key] ?? {};
       previewing = true;
@@ -22334,8 +22334,8 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
         }
       };
       const nudgeWidth = (img, key, shift2) => {
-        const current15 = img?.getBoundingClientRect?.().width || info.w;
-        const next = keyWidth(current15, key, { shift: shift2 });
+        const current17 = img?.getBoundingClientRect?.().width || info.w;
+        const next = keyWidth(current17, key, { shift: shift2 });
         if (next == null || !img) return false;
         img.style.width = `${next}px`;
         img.style.height = "auto";
@@ -23650,12 +23650,12 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     rings.set(drawingUid, ring);
     while (rings.size > maxDrawings) rings.delete(rings.keys().next().value);
   }
-  function deltaOf(current15, nextEls) {
+  function deltaOf(current17, nextEls) {
     const nextById = new Map(nextEls.map((e) => [e?.id, e]));
     const curIds = /* @__PURE__ */ new Set();
     const before = [];
     let removed = 0;
-    for (const el of current15) {
+    for (const el of current17) {
       if (!el) continue;
       curIds.add(el.id);
       if (el.isDeleted) continue;
@@ -23670,26 +23670,26 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
   function guardedWrite(app, opts = {}) {
     if (disposed || !app) return false;
     const { drawingUid, next, label = "Change", captureUpdate, appState, force = false } = opts;
-    const current15 = app.getSceneElementsIncludingDeleted?.() ?? [];
-    const nextEls = typeof next === "function" ? next(current15) : next;
+    const current17 = app.getSceneElementsIncludingDeleted?.() ?? [];
+    const nextEls = typeof next === "function" ? next(current17) : next;
     if (!Array.isArray(nextEls)) return false;
-    const before = liveCount(current15);
+    const before = liveCount(current17);
     const after = liveCount(nextEls);
     if (!force && before > 10 && after * 5 <= before) {
-      refuse2(app, opts, before - after, before, current15);
+      refuse2(app, opts, before - after, before, current17);
       return false;
     }
-    const delta = captureUpdate !== "NEVER" ? deltaOf(current15, nextEls) : null;
+    const delta = captureUpdate !== "NEVER" ? deltaOf(current17, nextEls) : null;
     app.updateScene({ elements: nextEls, ...appState ? { appState } : {}, ...captureUpdate !== void 0 ? { captureUpdate } : {} });
     if (delta && delta.removed > 0 && drawingUid) push(drawingUid, { drawingUid, time: now(), label, before: delta.before, added: delta.added });
     return true;
   }
-  function refuse2(app, opts, n, m, current15) {
+  function refuse2(app, opts, n, m, current17) {
     const { drawingUid, next, label = "Change", captureUpdate, appState, onApplyAnyway } = opts;
     const key = `${drawingUid}|${label}|${n}|${m}`;
     if (pending2 && pending2.key === key && now() < pending2.until) return;
     const token2 = { key, until: now() + ACTION_MS };
-    const sig = signature(current15);
+    const sig = signature(current17);
     const run = () => {
       dropPending(token2);
       if (disposed) return;
@@ -23747,10 +23747,10 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
       for (const id55 of entry.added) added.add(id55);
     }
     for (const id55 of added) before.delete(id55);
-    const current15 = app.getSceneElementsIncludingDeleted?.() ?? [];
-    const byId = new Map(current15.map((e) => [e?.id, e]));
+    const current17 = app.getSceneElementsIncludingDeleted?.() ?? [];
+    const byId = new Map(current17.map((e) => [e?.id, e]));
     const stamp4 = Date.now();
-    const elements = current15.map((el) => {
+    const elements = current17.map((el) => {
       const old = before.get(el?.id);
       if (old) return { ...old, version: (el.version || 0) + 1, versionNonce: nonce4(), updated: stamp4 };
       if (el && added.has(el.id) && !el.isDeleted) return { ...el, isDeleted: true, version: (el.version || 0) + 1, versionNonce: nonce4(), updated: stamp4 };
@@ -25907,13 +25907,13 @@ function remapForInsert(elements, { centre = null, newId = rid2, now = Date.now(
   }
   return out;
 }
-function withTemplateFrames(current15, added) {
+function withTemplateFrames(current17, added) {
   const frames = added.filter(isFrameLike4);
-  if (!frames.length) return [...current15, ...added];
-  const { rewrite: rewrite2, orders } = planOrders(current15, frames.length);
+  if (!frames.length) return [...current17, ...added];
+  const { rewrite: rewrite2, orders } = planOrders(current17, frames.length);
   let k = 0;
   const ordered = added.map((el) => isFrameLike4(el) ? withOrder(el, orders[k++]) : el);
-  return [...applyOrderRewrite(current15, rewrite2), ...ordered];
+  return [...applyOrderRewrite(current17, rewrite2), ...ordered];
 }
 var isImage = (el) => el.type === "image";
 function selectionToTemplate(elements, selectedIds) {
@@ -26963,14 +26963,14 @@ function collect(root) {
   if (overflow) return { error: `This SVG is too detailed to import (over ${MAX_ELEMENTS.toLocaleString("en-US")} shapes)` };
   return { items, skipped: stats.skipped };
 }
-function paintOf(value, current15, stats) {
+function paintOf(value, current17, stats) {
   const p = parseColor3(value);
   if (!p || p.none) return null;
-  if (p.current) return { color: current15, alpha: 1 };
+  if (p.current) return { color: current17, alpha: 1 };
   if (p.url) {
     stats.skipped++;
     const fb = p.fallback;
-    if (fb && !fb.none && !fb.url) return fb.current ? { color: current15, alpha: 1 } : fb;
+    if (fb && !fb.none && !fb.url) return fb.current ? { color: current17, alpha: 1 } : fb;
     return { color: "#888888", alpha: 1 };
   }
   return p;
@@ -26979,10 +26979,10 @@ var unit = (v) => {
   const n = Number.parseFloat(v);
   return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
 };
-function resolveStyle(style, current15, stats) {
-  const fill = paintOf(style.fill, current15, stats);
+function resolveStyle(style, current17, stats) {
+  const fill = paintOf(style.fill, current17, stats);
   const sw = parseLength(style["stroke-width"], 1);
-  const stroke = sw > 0 ? paintOf(style.stroke, current15, stats) : null;
+  const stroke = sw > 0 ? paintOf(style.stroke, current17, stats) : null;
   const fillA = fill ? fill.alpha * unit(style["fill-opacity"]) : 0;
   const strokeA = stroke ? stroke.alpha * unit(style["stroke-opacity"]) : 0;
   const dash = String(style["stroke-dasharray"] ?? "none").trim().toLowerCase();
@@ -27050,7 +27050,7 @@ function svgToElements(source, opts = {}) {
   if (collected.error) return { error: collected.error };
   const { items, skipped: skipped2 } = collected;
   const stats = { skipped: skipped2 };
-  const current15 = opts.currentColor || DEFAULT_COLOR2;
+  const current17 = opts.currentColor || DEFAULT_COLOR2;
   const title = root.children.find((c) => localName(c.name) === "title")?.text?.trim() || null;
   if (!items.length) return { error: "The SVG has no shapes Plexus can import" };
   const frame2 = frameOf2(root, items);
@@ -27109,7 +27109,7 @@ function svgToElements(source, opts = {}) {
     return true;
   };
   for (const it of items) {
-    const st = resolveStyle(it.style, current15, stats);
+    const st = resolveStyle(it.style, current17, stats);
     if (!st.fill && !st.stroke) continue;
     if (st.opacity <= 0) continue;
     const T3 = multiply(fit3, it.m);
@@ -27358,7 +27358,7 @@ function expandElements({ source, rows, role, newId, settings } = {}) {
   }
   return elements;
 }
-function appendExpanded(current15, added) {
+function appendExpanded(current17, added) {
   const extra = /* @__PURE__ */ new Map();
   for (const el of added || []) {
     if (el?.type !== "arrow") continue;
@@ -27378,7 +27378,7 @@ function appendExpanded(current15, added) {
       version: (el.version || 0) + 1
     };
   };
-  return [...(current15 || []).map(patch), ...(added || []).map(patch)];
+  return [...(current17 || []).map(patch), ...(added || []).map(patch)];
 }
 
 // src/model/flowchart.js
@@ -27720,9 +27720,9 @@ function invertDarkPlan(elements, dark, haveFile = () => true) {
   }
   return { patches, missing };
 }
-function liveTargets(current15, ids) {
+function liveTargets(current17, ids) {
   const want = new Set(ids);
-  return current15.filter((el) => want.has(el.id) && isEditableImage(el));
+  return current17.filter((el) => want.has(el.id) && isEditableImage(el));
 }
 
 // src/model/extras-compat.js
@@ -29053,7 +29053,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       drawingUid: uid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => [...current15, ...elements],
+      next: (current17) => [...current17, ...elements],
       appState: { selectedElementIds: selectedElementIds2, selectedGroupIds: {} }
     });
     if (!ok2) throw new Error(`Not applied: ${label} was refused`);
@@ -30791,6 +30791,361 @@ function inspectLibrary(text) {
   return { ok: true, itemCount: items.length, items: items.slice(0, 200), truncated: items.length > 200, missingImages: [...missing].slice(0, 50), hash: fnv1a(text), bytes: text.length };
 }
 
+// src/model/starter/kit.js
+var STROKE_PAL = palette("stroke");
+var FILL_PAL = palette("fill");
+var C = Object.freeze({
+  ink: STROKE_PAL.shades.black[0],
+  // #1e1e1e
+  muted: STROKE_PAL.shades.gray[3],
+  // #868e96
+  subtle: STROKE_PAL.shades.gray[4],
+  // #343a40
+  teal: STROKE_PAL.shades.teal[4],
+  // #099268
+  blueInk: STROKE_PAL.shades.blue[4],
+  // #1971c2
+  redInk: STROKE_PAL.shades.red[4],
+  // #e03131
+  amberInk: STROKE_PAL.shades.yellow[4],
+  // #f08c00
+  // Soft fills
+  yellow: FILL_PAL.shades.yellow[1],
+  // #ffec99
+  blue: FILL_PAL.shades.blue[1],
+  // #a5d8ff
+  green: FILL_PAL.shades.green[1],
+  // #b2f2bb
+  coral: FILL_PAL.shades.red[1],
+  // #ffc9c9
+  sand: FILL_PAL.shades.bronze[1],
+  // #eaddd7
+  paper: FILL_PAL.shades.gray[0],
+  // #f8f9fa
+  none: "transparent"
+});
+var HAND_FONT = 5;
+var LINE_HEIGHT9 = 1.25;
+var round22 = (n) => Math.round(n * 100) / 100;
+function seedFor(key) {
+  const n = parseInt(fnv1a(key), 16) & 2147483647;
+  return n || 1;
+}
+function slugify(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function defineCategory(category, specs) {
+  return specs.map(([name, kw, build2, explicitId]) => ({
+    id: explicitId ?? `${category}-${slugify(name)}`,
+    name,
+    category,
+    keywords: Array.isArray(kw) ? kw.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : String(kw).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    build: build2
+  }));
+}
+function measureText(str5, fontSize) {
+  const lines = String(str5).split("\n");
+  let maxLen = 1;
+  for (const l of lines) if (l.length > maxLen) maxLen = l.length;
+  return {
+    width: Math.max(12, Math.ceil(maxLen * fontSize * 0.58)),
+    height: Math.ceil(lines.length * fontSize * LINE_HEIGHT9)
+  };
+}
+function arcPts(cx, cy, rx, ry, a0, a1, steps = 12) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = a0 + (a1 - a0) * i / steps;
+    pts.push([round22(cx + rx * Math.cos(t)), round22(cy + ry * Math.sin(t))]);
+  }
+  return pts;
+}
+function cubicPts(p0, p1, p2, p3, steps = 12) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+    const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+    pts.push([round22(x), round22(y)]);
+  }
+  return pts;
+}
+function starPts(cx, cy, outerR, innerR, spikes = 5, startAngle = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = startAngle + i * Math.PI / spikes;
+    pts.push([round22(cx + r * Math.cos(a)), round22(cy + r * Math.sin(a))]);
+  }
+  return pts;
+}
+function gearPts(cx, cy, rOuter, rInner, teeth = 8) {
+  const pts = [];
+  const step = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    pts.push([round22(cx + rInner * Math.cos(a - step * 0.34)), round22(cy + rInner * Math.sin(a - step * 0.34))]);
+    pts.push([round22(cx + rOuter * Math.cos(a - step * 0.18)), round22(cy + rOuter * Math.sin(a - step * 0.18))]);
+    pts.push([round22(cx + rOuter * Math.cos(a + step * 0.18)), round22(cy + rOuter * Math.sin(a + step * 0.18))]);
+    pts.push([round22(cx + rInner * Math.cos(a + step * 0.34)), round22(cy + rInner * Math.sin(a + step * 0.34))]);
+  }
+  return pts;
+}
+function cloudPts(cx, cy, rx, ry, bumps = 9) {
+  const pts = [];
+  const total = bumps * 4;
+  for (let i = 0; i < total; i++) {
+    const t = i / total * Math.PI * 2;
+    const bump6 = 1 + 0.13 * Math.abs(Math.sin(t * bumps / 2));
+    pts.push([round22(cx + rx * bump6 * Math.cos(t)), round22(cy + ry * bump6 * Math.sin(t))]);
+  }
+  return pts;
+}
+function regPolyPts(cx, cy, r, sides = 6, startAngle = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < sides; i++) {
+    const a = startAngle + i * Math.PI * 2 / sides;
+    pts.push([round22(cx + r * Math.cos(a)), round22(cy + r * Math.sin(a))]);
+  }
+  return pts;
+}
+function pieSlicePts(cx, cy, r, a0, a1, steps = 10) {
+  return [[round22(cx), round22(cy)], ...arcPts(cx, cy, r, r, a0, a1, steps)];
+}
+var kitBuilds = 0;
+function makeKit() {
+  kitBuilds += 1;
+  const els = [];
+  let seq2 = 0;
+  const nextId = () => `tmp${++seq2}`;
+  const baseStyle = (o = {}) => ({
+    strokeColor: o.stroke ?? C.ink,
+    backgroundColor: o.fill ?? C.none,
+    fillStyle: o.fillStyle ?? "solid",
+    strokeWidth: o.sw ?? 2,
+    strokeStyle: o.strokeStyle ?? "solid",
+    roughness: o.roughness ?? 1,
+    opacity: o.opacity ?? 100,
+    angle: o.angle ?? 0,
+    updated: 0
+  });
+  const rect = (x, y, w, h, o = {}) => {
+    const el = newElement("rectangle", {
+      x: round22(x),
+      y: round22(y),
+      width: round22(w),
+      height: round22(h),
+      ...baseStyle(o),
+      roundness: o.sharp ? null : { type: 3 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const ellipse = (x, y, w, h, o = {}) => {
+    const el = newElement("ellipse", {
+      x: round22(x),
+      y: round22(y),
+      width: round22(w),
+      height: round22(h),
+      ...baseStyle(o),
+      roundness: { type: 2 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const circle = (cx, cy, r, o = {}) => ellipse(cx - r, cy - r, r * 2, r * 2, o);
+  const diamond = (x, y, w, h, o = {}) => {
+    const el = newElement("diamond", {
+      x: round22(x),
+      y: round22(y),
+      width: round22(w),
+      height: round22(h),
+      ...baseStyle(o),
+      roundness: o.sharp ? null : { type: 2 }
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const linear = (type, absPts, o = {}) => {
+    const [x0, y0] = absPts[0];
+    const rel = absPts.map(([px3, py]) => [round22(px3 - x0), round22(py - y0)]);
+    const closed = Boolean(o.closed);
+    if (closed) {
+      const last21 = rel[rel.length - 1];
+      if (last21[0] !== 0 || last21[1] !== 0) rel.push([0, 0]);
+    }
+    const xs = rel.map((p) => p[0]);
+    const ys = rel.map((p) => p[1]);
+    const props = {
+      x: round22(x0),
+      y: round22(y0),
+      width: round22(Math.max(...xs) - Math.min(...xs)),
+      height: round22(Math.max(...ys) - Math.min(...ys)),
+      points: rel,
+      ...baseStyle(o),
+      roundness: o.curved ? { type: 2 } : null
+    };
+    if (type === "line" && closed) props.polygon = true;
+    if (type === "arrow") {
+      props.startArrowhead = o.startHead ?? null;
+      props.endArrowhead = o.endHead === void 0 ? "arrow" : o.endHead;
+      props.elbowed = false;
+    }
+    const el = newElement(type, props, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const line = (pts, o = {}) => linear("line", pts, o);
+  const poly = (pts, o = {}) => linear("line", pts, { ...o, closed: true });
+  const arrow = (pts, o = {}) => linear("arrow", pts, o);
+  const freedraw = (absPts, o = {}) => {
+    const [x0, y0] = absPts[0];
+    const rel = absPts.map(([px3, py]) => [round22(px3 - x0), round22(py - y0)]);
+    const xs = rel.map((p) => p[0]);
+    const ys = rel.map((p) => p[1]);
+    const el = newElement("freedraw", {
+      x: round22(x0),
+      y: round22(y0),
+      width: round22(Math.max(...xs) - Math.min(...xs)),
+      height: round22(Math.max(...ys) - Math.min(...ys)),
+      points: rel,
+      pressures: rel.map(() => 0.5),
+      simulatePressure: true,
+      ...baseStyle({ ...o, roughness: 0 })
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const text = (str5, x, y, o = {}) => {
+    const fontSize = o.size ?? 16;
+    const align = o.align ?? "center";
+    const valign = o.valign ?? "middle";
+    const dim = measureText(str5, fontSize);
+    const w = o.width ?? dim.width;
+    const h = o.height ?? dim.height;
+    const ex = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    const ey = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
+    const el = newElement("text", {
+      x: round22(ex),
+      y: round22(ey),
+      width: round22(w),
+      height: round22(h),
+      text: String(str5),
+      originalText: String(str5),
+      fontSize,
+      fontFamily: HAND_FONT,
+      textAlign: align,
+      verticalAlign: valign,
+      lineHeight: LINE_HEIGHT9,
+      containerId: null,
+      autoResize: true,
+      strokeColor: o.color ?? C.ink,
+      backgroundColor: C.none,
+      fillStyle: "solid",
+      strokeWidth: 1,
+      roughness: 0,
+      opacity: o.opacity ?? 100,
+      angle: o.angle ?? 0,
+      updated: 0
+    }, { newId: nextId });
+    els.push(el);
+    return el;
+  };
+  const face = (cx, cy, r, mood = "happy", fill = C.paper) => {
+    circle(cx, cy, r, { fill, sw: 2 });
+    circle(cx - r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
+    circle(cx + r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
+    if (mood === "happy") {
+      line(arcPts(cx, cy + r * 0.05, r * 0.42, r * 0.34, 0.2, Math.PI - 0.2, 6), { curved: true, sw: 2 });
+    } else if (mood === "neutral") {
+      line([[cx - r * 0.36, cy + r * 0.28], [cx + r * 0.36, cy + r * 0.28]], { sw: 2 });
+    } else if (mood === "sad") {
+      line(arcPts(cx, cy + r * 0.5, r * 0.4, r * 0.3, Math.PI + 0.3, Math.PI * 2 - 0.3, 6), { curved: true, sw: 2 });
+    } else if (mood === "surprised") {
+      ellipse(cx - r * 0.16, cy + r * 0.14, r * 0.32, r * 0.38, { fill: C.coral, sw: 1 });
+      line([[cx - r * 0.5, cy - r * 0.42], [cx - r * 0.2, cy - r * 0.5]], { sw: 1 });
+      line([[cx + r * 0.2, cy - r * 0.5], [cx + r * 0.5, cy - r * 0.42]], { sw: 1 });
+    }
+  };
+  const person = (cx, topY, scale = 1, o = {}) => {
+    const s = scale;
+    const fill = o.fill ?? C.blue;
+    circle(cx, topY + 14 * s, 13 * s, { fill: o.headFill ?? C.paper, sw: 2 });
+    if (o.smile !== false) {
+      circle(cx - 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
+      circle(cx + 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
+      if (o.mood === "confused") {
+        line([[cx - 4.5 * s, topY + 19 * s], [cx, topY + 17 * s], [cx + 4.5 * s, topY + 19 * s]], { curved: true, sw: 1 });
+      } else {
+        line(arcPts(cx, topY + 14 * s, 5 * s, 4 * s, 0.25, Math.PI - 0.25, 5), { curved: true, sw: 1 });
+      }
+    }
+    rect(cx - 14 * s, topY + 30 * s, 28 * s, 36 * s, { fill, sw: 2 });
+    if (o.pose === "thinking") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 54 * s], [cx - 16 * s, topY + 62 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 22 * s, topY + 48 * s], [cx + 7 * s, topY + 26 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "wave") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 58 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 28 * s, topY + 22 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "point") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 22 * s, topY + 58 * s]], { sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 42 * s, topY + 34 * s]], { sw: 2 });
+    } else if (o.pose === "celebrate") {
+      line([[cx - 14 * s, topY + 36 * s], [cx - 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 36 * s], [cx + 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "shrug") {
+      line([[cx - 14 * s, topY + 40 * s], [cx - 26 * s, topY + 48 * s], [cx - 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 40 * s], [cx + 26 * s, topY + 48 * s], [cx + 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
+    } else {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 23 * s, topY + 58 * s]], { sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 23 * s, topY + 58 * s]], { sw: 2 });
+    }
+    if (o.legs === "walk") {
+      line([[cx - 6 * s, topY + 66 * s], [cx - 18 * s, topY + 96 * s]], { sw: 2 });
+      line([[cx + 6 * s, topY + 66 * s], [cx + 20 * s, topY + 94 * s]], { sw: 2 });
+    } else if (o.legs !== "none") {
+      line([[cx - 7 * s, topY + 66 * s], [cx - 10 * s, topY + 96 * s]], { sw: 2 });
+      line([[cx + 7 * s, topY + 66 * s], [cx + 10 * s, topY + 96 * s]], { sw: 2 });
+    }
+  };
+  return { els, rect, ellipse, circle, diamond, line, poly, arrow, freedraw, text, face, person };
+}
+function finalizeItem(spec) {
+  const kit2 = makeKit();
+  spec.build(kit2);
+  const raw = kit2.els;
+  const bounds3 = commonBounds(raw) ?? [0, 0, 0, 0];
+  const ox = bounds3[0];
+  const oy = bounds3[1];
+  const itemId = spec.id;
+  const groupId = `${itemId}-g`;
+  const elements = raw.map((el, i) => ({
+    ...el,
+    id: `${itemId}-e${i}`,
+    x: round22(el.x - ox),
+    y: round22(el.y - oy),
+    seed: seedFor(`${itemId}:seed:${i}`),
+    version: 1,
+    versionNonce: seedFor(`${itemId}:nonce:${i}`),
+    updated: 0,
+    groupIds: [groupId],
+    isDeleted: false,
+    locked: false,
+    link: null,
+    frameId: null
+  }));
+  return {
+    id: itemId,
+    status: "published",
+    created: 0,
+    name: spec.name,
+    category: spec.category,
+    keywords: [...spec.keywords],
+    elements
+  };
+}
+
 // src/model/agent-guide.js
 var T2 = (title, lines) => ({ title, text: lines.join("\n") });
 var TOPICS = Object.freeze({
@@ -30827,12 +31182,17 @@ var TOPICS = Object.freeze({
     "- Run a command that returned NEEDS_PERSON. Tell the person which command and why, and carry on with the rest."
   ]),
   shapes: T2("Shapes", [
-    "Types: rectangle, ellipse, diamond, frame, text, line, arrow, sticky. Give x and y (top-left). width and height are optional when a label is given.",
-    "label puts bound text inside a shape. To change it later, update the text by its labelId.",
-    "sticky is a note: text (or label) is wrapped and the note sizes itself to fit. Leave out width and height.",
-    "Style fields: strokeColor, backgroundColor (a colour or 'transparent'), fillStyle, strokeWidth, strokeStyle, roughness, opacity.",
+    "Canvas ops (px_apply): rectangle, ellipse, diamond, frame, text, line, arrow, sticky. Give x, y; width/height optional with label. Edit a label by its labelId. sticky wraps text and sizes itself. Locked elements refuse edits until {locked:false}.",
     'Example: {"op":"add","element":{"type":"sticky","x":0,"y":0,"text":"Check the seals"}}',
-    "Locked elements refuse changes: update {locked:false} first."
+    "Library shapes (px_shape_requests -> px_library_add) — Visual notes house style:",
+    `- Strokes: ink ${C.ink} (primary), subtle ${C.subtle}, muted ${C.muted}, teal ${C.teal}, blue ${C.blueInk}, red ${C.redInk}, amber ${C.amberInk}.`,
+    `- Fills: yellow ${C.yellow}, blue ${C.blue}, green ${C.green}, coral ${C.coral}, sand ${C.sand}, paper ${C.paper}, transparent (${C.none}).`,
+    "- Stroke widths: 2 for main outlines, 1 for interior detail, 4 for bold emphasis. Roughness: 1 (hand-drawn).",
+    `- Font: Excalifont (fontFamily ${HAND_FONT}), sizes 14-20, lineHeight 1.25. Use short generic placeholder text (e.g. 'Title', 'Key idea', 'Step 1'), never lorem ipsum or private data.`,
+    "- Size & grouping: longest side 60 to 400 px, origin near (0, 0), every element in the shape shares one groupId.",
+    "- Native types only: rectangle, ellipse, diamond, line, arrow, freedraw, text (points start at [0,0]). No images or frames.",
+    "- Original drawings only: compose every shape from scratch with native primitives; never copy or trace third-party or copyrighted artwork.",
+    "- Workflow: call px_shape_requests to list open requests, build elements, then call px_library_add (pass requestUid to mark the request DONE and link Shape:: ((uid)))."
   ]),
   arrows: T2("Arrows", [
     "connect joins two shapes with a bound arrow: {op:'connect', from, to, fromSide?, toSide?, kind?, heads?, label?}.",
@@ -30874,7 +31234,7 @@ var TOPICS = Object.freeze({
   ]),
   library: T2("Library files", [
     "px_inspect_library takes the text of a library file and reports item count, per-item size, groups, bound text, missing images and a hash.",
-    "It never changes a drawing. Check a file with it before you ask the person to import it.",
+    "px_shape_requests lists open requests on Plexus/Shape requests; px_library_add validates, normalises and writes a shape to Plexus/Libraries/<Name> (see topic 'shapes').",
     "Use px_list_commands with query 'library' for the commands that import or insert library shapes; they need a person."
   ]),
   import: T2("Import", [
@@ -30990,6 +31350,2685 @@ function fitScale(elements, { scale = DEFAULT_SCALE, padding = DEFAULT_PADDING, 
   }
   if (!fits(size)) return { ok: false, pixels: size.pixels, width: size.width, height: size.height };
   return { ok: true, scale: s, lowered: s < Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale)), ...size };
+}
+
+// src/model/shape-taxonomy.js
+var SHAPE_CATEGORY_PREFIX = "Shapes/";
+var SHAPE_CATEGORIES = Object.freeze([
+  { id: "book", name: "Book page", hint: "covers, chapter cards, quotes, takeaways, page bands" },
+  { id: "layout", name: "Layouts", hint: "page skeletons, grids, columns, slide and card frames" },
+  { id: "container", name: "Containers", hint: "cards, bubbles, clouds, sticky notes, banners, brackets" },
+  { id: "connector", name: "Arrows", hint: "arrows, curves, branches, cycles, pointers, flows" },
+  { id: "diagram", name: "Diagrams", hint: "Venn, matrix, pyramid, funnel, timeline, iceberg, frameworks" },
+  { id: "chart", name: "Charts", hint: "bars, lines, pies, gauges, tables, scales" },
+  { id: "people", name: "People", hint: "figures, poses, faces, hands, groups" },
+  { id: "thinking", name: "Ideas and thinking", hint: "lightbulb, brain, puzzle, question, focus" },
+  { id: "objects", name: "Objects and tools", hint: "everyday objects, tools, office, home" },
+  { id: "nature", name: "Nature and places", hint: "plants, weather, landscape, buildings, travel" },
+  { id: "tech", name: "Technology", hint: "devices, screens, data, network, code" },
+  { id: "science", name: "Science and health", hint: "lab, molecules, cells, body, medicine" },
+  { id: "symbols", name: "Symbols and marks", hint: "checks, crosses, stars, numbers, emphasis marks, underlines" }
+].map((c) => Object.freeze(c)));
+var BY_ID = new Map(SHAPE_CATEGORIES.map((c) => [c.id, c]));
+var BY_NAME = new Map(SHAPE_CATEGORIES.map((c) => [c.name.toLowerCase(), c]));
+var categoryById = (id55) => BY_ID.get(String(id55 ?? "")) ?? null;
+function categoryOf(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const bare = text.replace(/^\[\[|\]\]$/g, "");
+  const name = bare.startsWith(SHAPE_CATEGORY_PREFIX) ? bare.slice(SHAPE_CATEGORY_PREFIX.length) : bare;
+  return BY_ID.get(name) ?? BY_NAME.get(name.toLowerCase()) ?? null;
+}
+var categoryPageTitle = (category) => `${SHAPE_CATEGORY_PREFIX}${(categoryOf(category) ?? categoryById(category))?.name ?? category}`;
+
+// src/model/shape-payload.js
+var SHAPE_NAME_MAX = 60;
+var cleanBlockShapeName = (raw, fallback = "") => {
+  const clean3 = String(raw ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}/g, " ").replace(/\s+/g, " ").trim().slice(0, SHAPE_NAME_MAX).trim();
+  return clean3 || fallback;
+};
+var SHAPE_FENCE_LANG = "plexus-shape";
+var PAYLOAD_VERSION = 1;
+var PAYLOAD_PREFIX = `plexus-shape/${PAYLOAD_VERSION} `;
+var SAFE_LINK2 = /* @__PURE__ */ new Set(["page", "block", "url"]);
+var finite12 = (n) => typeof n === "number" && Number.isFinite(n);
+var r14 = (n) => Math.round(n * 10) / 10;
+var COMMON_DEFAULTS = Object.freeze({
+  angle: 0,
+  strokeColor: "#1e1e1e",
+  backgroundColor: "transparent",
+  fillStyle: "solid",
+  strokeWidth: 2,
+  strokeStyle: "solid",
+  roughness: 1,
+  opacity: 100,
+  frameId: null,
+  roundness: null,
+  locked: false,
+  index: null,
+  isDeleted: false,
+  boundElements: null,
+  link: null
+});
+var LINEAR_DEFAULTS = Object.freeze({
+  lastCommittedPoint: null,
+  startBinding: null,
+  endBinding: null,
+  startArrowhead: null,
+  elbowed: false
+});
+var FREEDRAW_DEFAULTS = Object.freeze({
+  simulatePressure: true,
+  lastCommittedPoint: null
+});
+var TEXT_DEFAULTS = Object.freeze({
+  fontSize: 20,
+  fontFamily: 5,
+  textAlign: "left",
+  verticalAlign: "top",
+  containerId: null,
+  autoResize: true,
+  lineHeight: 1.25
+});
+var ALWAYS_DROP = /* @__PURE__ */ new Set(["version", "versionNonce", "updated"]);
+function sameValue2(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === 0 && b.length === 0;
+  return false;
+}
+function defaultsForType(type) {
+  if (type === "line") return { ...COMMON_DEFAULTS, ...LINEAR_DEFAULTS, endArrowhead: null };
+  if (type === "arrow") return { ...COMMON_DEFAULTS, ...LINEAR_DEFAULTS, endArrowhead: "arrow" };
+  if (type === "freedraw") return { ...COMMON_DEFAULTS, ...FREEDRAW_DEFAULTS };
+  if (type === "text") return { ...COMMON_DEFAULTS, ...TEXT_DEFAULTS };
+  return COMMON_DEFAULTS;
+}
+function roundPoints(points) {
+  if (!Array.isArray(points)) return points;
+  return points.map((pt2) => {
+    if (!Array.isArray(pt2)) return pt2;
+    const out = [finite12(pt2[0]) ? r14(pt2[0]) : 0, finite12(pt2[1]) ? r14(pt2[1]) : 0];
+    if (pt2.length > 2 && finite12(pt2[2])) out.push(r14(pt2[2]));
+    return out;
+  });
+}
+function compactElement(el) {
+  if (!el || typeof el !== "object" || typeof el.type !== "string") return null;
+  const defs = defaultsForType(el.type);
+  const out = {};
+  for (const key of Object.keys(el)) {
+    if (key === "__proto__" || ALWAYS_DROP.has(key)) continue;
+    let val = el[key];
+    if (val === void 0) continue;
+    if (key === "x" || key === "y" || key === "width" || key === "height") {
+      val = finite12(val) ? r14(val) : 0;
+    } else if (key === "points") {
+      val = roundPoints(val);
+    } else if (key === "pressures" && Array.isArray(val)) {
+      if (val.length === 0) continue;
+      val = val.map((p) => finite12(p) ? r14(p) : p);
+    } else if (key === "groupIds" && Array.isArray(val) && val.length === 0) {
+      continue;
+    } else if (key === "originalText" && el.type === "text" && val === el.text) {
+      continue;
+    }
+    if (key in defs && sameValue2(val, defs[key])) continue;
+    out[key] = val;
+  }
+  return out;
+}
+function compactElements(elements) {
+  const out = [];
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted) continue;
+    const c = compactElement(el);
+    if (c) out.push(c);
+  }
+  return out;
+}
+function restoreElement(raw, { now = Date.now(), seedFn = nonce } = {}) {
+  if (!raw || typeof raw !== "object" || typeof raw.type !== "string") return null;
+  const defs = defaultsForType(raw.type);
+  const el = { ...defs };
+  el.groupIds = [];
+  if (raw.type === "freedraw") el.pressures = [];
+  if (raw.type === "line" || raw.type === "arrow") el.points = [[0, 0], [0, 0]];
+  if (raw.type === "text") {
+    el.text = "";
+    el.originalText = "";
+  }
+  for (const key of Object.keys(raw)) {
+    if (key === "__proto__") continue;
+    el[key] = raw[key];
+  }
+  el.x = finite12(el.x) ? el.x : 0;
+  el.y = finite12(el.y) ? el.y : 0;
+  el.width = finite12(el.width) ? el.width : 0;
+  el.height = finite12(el.height) ? el.height : 0;
+  if (!Array.isArray(el.groupIds)) el.groupIds = [];
+  if (el.type === "freedraw" && !Array.isArray(el.pressures)) el.pressures = [];
+  if (el.type === "text" && raw.originalText === void 0) el.originalText = el.text ?? "";
+  if (!finite12(el.seed)) el.seed = seedFn();
+  el.version = finite12(raw.version) ? raw.version : 1;
+  el.versionNonce = finite12(raw.versionNonce) ? raw.versionNonce : nonce();
+  el.updated = finite12(raw.updated) ? raw.updated : now;
+  el.isDeleted = raw.isDeleted === true;
+  if (el.boundElements === void 0) el.boundElements = null;
+  if (el.link === void 0) el.link = null;
+  if (el.link != null && !SAFE_LINK2.has(classifyLink(el.link)?.kind)) el.link = null;
+  return el;
+}
+function restoreElements(rawList, opts = {}) {
+  const out = [];
+  for (const raw of Array.isArray(rawList) ? rawList : []) {
+    const el = restoreElement(raw, opts);
+    if (el) out.push(el);
+  }
+  return out;
+}
+function bytesToBase64(bytes) {
+  if (typeof Buffer === "function" && typeof globalThis.btoa !== "function") {
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+  }
+  const CHUNK = 32768;
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(bin);
+}
+function base64ToBytes(b64) {
+  const clean3 = String(b64 ?? "").replace(/\s+/g, "");
+  if (!clean3) return new Uint8Array(0);
+  if (typeof Buffer === "function" && typeof globalThis.atob !== "function") {
+    const buf = Buffer.from(clean3, "base64");
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
+  const bin = atob(clean3);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function runStream(bytes, stream) {
+  const writer = stream.writable.getWriter();
+  const writeDone = writer.write(bytes).then(() => writer.close());
+  const reader = stream.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  for (; ; ) {
+    const { value, done: done2 } = await reader.read();
+    if (done2) break;
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  await writeDone;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+async function deflateRaw(text) {
+  const bytes = new TextEncoder().encode(text);
+  return runStream(bytes, new CompressionStream("deflate-raw"));
+}
+async function inflateRaw(bytes) {
+  const raw = await runStream(bytes, new DecompressionStream("deflate-raw"));
+  return new TextDecoder().decode(raw);
+}
+async function encodeShapePayload(elements) {
+  const compact = compactElements(elements);
+  const json = JSON.stringify({ v: PAYLOAD_VERSION, elements: compact });
+  const compressed = await deflateRaw(json);
+  return `${PAYLOAD_PREFIX}${bytesToBase64(compressed)}`;
+}
+function formatShapeCodeBlock(payload) {
+  return `\`\`\`${SHAPE_FENCE_LANG}
+${String(payload ?? "").trim()}
+\`\`\``;
+}
+function extractShapePayload(input) {
+  if (typeof input !== "string") return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("```")) {
+    const m = /^```([^\r\n]*)\r?\n([\s\S]*?)\r?\n?```$/.exec(trimmed);
+    if (!m) return null;
+    const lang = m[1].trim();
+    const body = m[2].trim();
+    if (!body) return null;
+    const firstLine = body.split(/\r?\n/, 1)[0].trim();
+    if (firstLine.startsWith("plexus-shape/")) return body;
+    if (lang === SHAPE_FENCE_LANG && firstLine.startsWith("{")) return body;
+    return null;
+  }
+  if (trimmed.startsWith("plexus-shape/") || trimmed.startsWith("{")) return trimmed;
+  return null;
+}
+function parseDecodedObject(jsonText, opts) {
+  let data;
+  try {
+    data = JSON.parse(jsonText);
+  } catch (error) {
+    throw new Error(`Invalid shape JSON: ${error.message}`);
+  }
+  if (!data || typeof data !== "object" || !Array.isArray(data.elements)) {
+    throw new Error("Invalid shape payload: missing elements array");
+  }
+  const v = data.v === void 0 ? 1 : Number(data.v);
+  if (v !== PAYLOAD_VERSION) {
+    throw new Error(`Unsupported shape JSON version: ${data.v}`);
+  }
+  return { v, elements: restoreElements(data.elements, opts) };
+}
+function decodePlainShapePayload(input, opts = {}) {
+  const payload = extractShapePayload(input);
+  if (!payload || !payload.startsWith("{")) return null;
+  return parseDecodedObject(payload, opts);
+}
+async function decodeShapePayload(input, opts = {}) {
+  const payload = extractShapePayload(input);
+  if (!payload) throw new Error("Invalid plexus-shape payload");
+  if (payload.startsWith("{")) return parseDecodedObject(payload, opts);
+  const header = /^plexus-shape\/([^\s]+)(?:\s+([\s\S]+))?$/.exec(payload);
+  if (!header) throw new Error("Invalid plexus-shape header");
+  const ver = header[1];
+  if (ver !== String(PAYLOAD_VERSION)) {
+    throw new Error(`Unsupported plexus-shape version: ${ver}`);
+  }
+  const b64 = (header[2] ?? "").trim();
+  if (!b64) throw new Error("Empty plexus-shape payload");
+  let bytes;
+  try {
+    bytes = base64ToBytes(b64);
+  } catch (error) {
+    throw new Error(`Invalid base64 in plexus-shape payload: ${error.message}`);
+  }
+  let jsonText;
+  try {
+    jsonText = await inflateRaw(bytes);
+  } catch (error) {
+    throw new Error(`Could not decompress plexus-shape payload: ${error.message}`);
+  }
+  return parseDecodedObject(jsonText, opts);
+}
+function cleanKeywords(raw) {
+  const list2 = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of list2) {
+    const clean3 = String(entry ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}|[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean3) continue;
+    const key = clean3.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean3);
+  }
+  return out;
+}
+function formatCategoryLine(category) {
+  if (!category) return null;
+  const cat = categoryOf(category);
+  if (!cat) return null;
+  return `Category:: [[${categoryPageTitle(cat.id)}]]`;
+}
+function formatKeywordsLine(keywords) {
+  const list2 = cleanKeywords(keywords);
+  return list2.length ? `Keywords:: ${list2.join(", ")}` : null;
+}
+function parseCategoryLine(line) {
+  const m = /^Category::\s*(.*)$/i.exec(String(line ?? "").trim());
+  if (!m) return null;
+  const cat = categoryOf(m[1].trim());
+  return cat ? cat.id : null;
+}
+function parseKeywordsLine(line) {
+  const m = /^Keywords::\s*(.*)$/i.exec(String(line ?? "").trim());
+  if (!m) return [];
+  return cleanKeywords(m[1]);
+}
+function planShapeBlocks({ name, fallbackName = "Shape 1", category = null, keywords = [], payload, blockUid = null, newUid } = {}) {
+  const gen = typeof newUid === "function" ? newUid : () => `plx${Math.random().toString(36).slice(2, 11)}`;
+  const uid = blockUid || String(gen());
+  const shapeName = cleanBlockShapeName(name, fallbackName);
+  const children = [];
+  const catLine = formatCategoryLine(category);
+  if (catLine) children.push({ uid: String(gen()), string: catLine, role: "category" });
+  const kwLine = formatKeywordsLine(keywords);
+  if (kwLine) children.push({ uid: String(gen()), string: kwLine, role: "keywords" });
+  const dataUid = String(gen());
+  children.push({ uid: dataUid, string: formatShapeCodeBlock(payload), role: "data" });
+  return {
+    block: { uid, string: shapeName, open: false },
+    children,
+    dataUid
+  };
+}
+function formatShapeMarkdown({ name, fallbackName = "Shape 1", category = null, keywords = [], payload } = {}) {
+  const shapeName = String(name ?? "").replace(/[\r\n]+/g, " ").trim() || fallbackName;
+  const lines = [`- ${shapeName}`];
+  const catLine = formatCategoryLine(category);
+  if (catLine) lines.push(`  - ${catLine}`);
+  const kwLine = formatKeywordsLine(keywords);
+  if (kwLine) lines.push(`  - ${kwLine}`);
+  const cleanPayload = String(payload ?? "").trim();
+  lines.push(`  - \`\`\`${SHAPE_FENCE_LANG}`);
+  lines.push(`    ${cleanPayload}`);
+  lines.push("    ```");
+  return lines.join("\n");
+}
+function formatShapesMarkdown(shapes2) {
+  return (Array.isArray(shapes2) ? shapes2 : []).map((s, i) => formatShapeMarkdown({ ...s, fallbackName: s?.fallbackName ?? `Shape ${i + 1}` })).join("\n");
+}
+
+// src/model/library-store.js
+var LIBRARIES_PREFIX = "Plexus/Libraries/";
+var LIBRARY_SOFT_LIMIT = 1e4;
+var LIBRARY_NAME_MAX = 40;
+var SHAPE_NAME_MAX2 = 60;
+var DEVICE = "device";
+var DEVICE_LABEL = "This device";
+var COMPUTER_LABEL = "This computer";
+var LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
+var isAttributeBlock = (text) => /^[^:\r\n]+::/.test(String(text ?? "").trim());
+var finite13 = (n) => typeof n === "number" && Number.isFinite(n);
+function cleanLibraryName(raw) {
+  return String(raw ?? "").replace(/\[\[|\]\]|#|[\\/]|::/g, " ").replace(/\s+/g, " ").trim().slice(0, LIBRARY_NAME_MAX).trim();
+}
+function cleanShapeName(raw, fallback = "") {
+  const clean3 = String(raw ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}/g, " ").replace(/\s+/g, " ").trim().slice(0, SHAPE_NAME_MAX2).trim();
+  return clean3 || fallback;
+}
+var libraryTitle = (name) => `${LIBRARIES_PREFIX}${name}`;
+function libraryNameFromTitle(title) {
+  const t = String(title ?? "");
+  if (!t.startsWith(LIBRARIES_PREFIX)) return null;
+  const name = t.slice(LIBRARIES_PREFIX.length);
+  return name && !name.includes("/") ? name : null;
+}
+var sameName2 = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+function checkLibraryName(raw, names = [], { except = null } = {}) {
+  const name = cleanLibraryName(raw);
+  if (!name) return { name: "", error: "Give the library a name" };
+  if (sameName2(name, DEVICE_LABEL) || sameName2(name, COMPUTER_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
+  if ((names ?? []).some((n) => sameName2(n, name) && !(except != null && sameName2(n, except)))) return { name, error: "A library with that name exists" };
+  return { name, error: null };
+}
+var LIBRARIES_QUERY = `[:find ?t ?u :where [?p :node/title ?t] [?p :block/uid ?u] [(clojure.string/starts-with? ?t "${LIBRARIES_PREFIX}")]]`;
+function mapLibraryRows(rows) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const title = String(row?.[0] ?? "");
+    const name = libraryNameFromTitle(title);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push({ name, title, uid: String(row?.[1] ?? "") });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
+}
+var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] (not [(clojure.string/includes? ?ns "::")]) [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
+function mapShapeRows(rows) {
+  const byBlock = /* @__PURE__ */ new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(row)) continue;
+    const uid = String(row[0] ?? "");
+    const childUid2 = String(row[3] ?? "");
+    if (!uid || !childUid2) continue;
+    if (isAttributeBlock(row[1])) continue;
+    const order = finite13(Number(row[2])) ? Number(row[2]) : 0;
+    const editTime = finite13(Number(row[4])) ? Number(row[4]) : 0;
+    const kind = row.length >= 6 && row[5] != null ? String(row[5]) : "drawing";
+    const meta = row.length >= 7 && row[6] != null ? String(row[6]) : "";
+    let entry = byBlock.get(uid);
+    if (!entry) {
+      entry = {
+        uid,
+        blockUid: uid,
+        name: cleanShapeName(row[1]),
+        order,
+        category: null,
+        keywords: [],
+        dataUid: null,
+        drawingUid: null,
+        editTime: 0,
+        format: null
+      };
+      byBlock.set(uid, entry);
+    }
+    if (kind === "shape") {
+      if (entry.format !== "shape" || entry.dataUid && childUid2 < entry.dataUid) {
+        entry.dataUid = childUid2;
+        entry.editTime = editTime;
+        entry.format = "shape";
+        entry.drawingUid = null;
+      }
+    } else if (kind === "drawing") {
+      if (entry.format !== "shape") {
+        if (!entry.dataUid || childUid2 < entry.dataUid) {
+          entry.dataUid = childUid2;
+          entry.drawingUid = childUid2;
+          entry.editTime = editTime;
+          entry.format = "drawing";
+        }
+      }
+    } else if (kind === "category") {
+      const cat = parseCategoryLine(meta);
+      if (cat && !entry.category) entry.category = cat;
+    } else if (kind === "keywords") {
+      const kws = parseKeywordsLine(meta);
+      if (kws.length) {
+        const seen = new Set(entry.keywords.map((k) => k.toLowerCase()));
+        for (const kw of kws) {
+          if (!seen.has(kw.toLowerCase())) {
+            seen.add(kw.toLowerCase());
+            entry.keywords.push(kw);
+          }
+        }
+      }
+    }
+  }
+  return [...byBlock.values()].filter((e) => e.dataUid && e.format).sort((a, b) => a.order - b.order || (a.uid < b.uid ? -1 : 1));
+}
+function shapeNames(items, existing = 0) {
+  return (items ?? []).map((item, i) => cleanShapeName(item?.name, `Shape ${existing + i + 1}`));
+}
+function targetNameForBuiltin(lib) {
+  const raw = String(lib?.name ?? "");
+  const stripped = cleanLibraryName(raw.replace(/\s*\(starter\)\s*$/i, ""));
+  return stripped || cleanLibraryName(raw) || "Visual notes";
+}
+function missingShapesToInstall(existingNames, incoming) {
+  const have = /* @__PURE__ */ new Set();
+  for (const name of Array.isArray(existingNames) ? existingNames : []) {
+    const clean3 = cleanShapeName(name);
+    if (clean3) have.add(clean3.toLowerCase());
+  }
+  const out = [];
+  for (const shape of Array.isArray(incoming) ? incoming : []) {
+    const clean3 = cleanShapeName(shape?.name);
+    if (!clean3) continue;
+    const key = clean3.toLowerCase();
+    if (have.has(key)) continue;
+    have.add(key);
+    out.push(shape);
+  }
+  return out;
+}
+function builtinChipState(builtin2, graphLibs = [], existingNamesOf = () => []) {
+  const target = targetNameForBuiltin(builtin2);
+  const rawName = String(builtin2?.name ?? "").trim() || target;
+  const match = (Array.isArray(graphLibs) ? graphLibs : []).find(
+    (l) => l && (sameName2(l.name, target) || sameName2(l.name, rawName))
+  );
+  if (!match) {
+    return {
+      hidden: false,
+      label: rawName,
+      buttonLabel: "Add to my graph",
+      missingCount: null,
+      target
+    };
+  }
+  const index = typeof builtin2.getIndex === "function" ? builtin2.getIndex() : builtin2.items ?? [];
+  const existing = existingNamesOf(match.name) ?? [];
+  const missing = missingShapesToInstall(existing, index);
+  if (missing.length === 0) {
+    return {
+      hidden: true,
+      label: `${target} (built-in)`,
+      buttonLabel: "",
+      missingCount: 0,
+      target
+    };
+  }
+  return {
+    hidden: false,
+    label: `${target} (built-in)`,
+    buttonLabel: `Add ${missing.length} missing to my graph`,
+    missingCount: missing.length,
+    target
+  };
+}
+function planTransfer({ from, to, count, move: move2 }) {
+  if (!count) return { error: "Select a shape first" };
+  if (from === to) return { error: "Pick a different library" };
+  return { from, to, move: !!move2, count };
+}
+function transferMessage({ move: move2, count, to, skipped: skipped2 = 0, failed = 0, kept = [] }) {
+  const label = to === DEVICE ? DEVICE_LABEL : to;
+  const n = `${count} ${count === 1 ? "shape" : "shapes"}`;
+  const verb = move2 ? "Moved" : "Copied";
+  const names = (kept ?? []).filter(Boolean);
+  const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
+  const failure = failed ? shown ? `${failed} failed: ${shown}` : `${failed} failed` : "";
+  const tail = [skipped2 ? `${skipped2} left out` : "", failure].filter(Boolean).join(", ");
+  return `${verb} ${n} to ${label}${tail ? ` (${tail})` : ""}`;
+}
+var SYNCED_NOTE = "Synced with the graph";
+var DEVICE_NOTE = "Only on this computer";
+var NATIVE_ADD_NOTE = "Saved on this computer only";
+function resolveLibraryTarget(setting, names = []) {
+  const text = String(setting ?? "").replace(/\s+/g, " ").trim();
+  const list2 = Array.isArray(names) ? names : [];
+  const lower = text.toLowerCase();
+  if (!text || lower === "auto") return list2.length === 1 ? { target: list2[0] } : { ask: true };
+  if (lower === "ask") return { ask: true };
+  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase() || lower === COMPUTER_LABEL.toLowerCase()) return { target: DEVICE };
+  const hit = list2.find((n) => n.toLowerCase() === lower);
+  return hit ? { target: hit } : { ask: true };
+}
+function moveActionLabel(names = []) {
+  const list2 = Array.isArray(names) ? names : [];
+  return list2.length === 1 ? `Move to ${list2[0]}` : "Move to a library…";
+}
+function newItemIds(before, after) {
+  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id55) => id55 != null));
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const it of Array.isArray(after) ? after : []) {
+    const id55 = it?.id;
+    if (id55 == null || had.has(id55) || seen.has(id55)) continue;
+    seen.add(id55);
+    out.push(id55);
+  }
+  return out;
+}
+function deviceChoices(rows) {
+  return (Array.isArray(rows) ? rows : []).map((row, i) => ({ key: `i${i}`, label: `${row.name} (${row.meta || "shape"})`, row }));
+}
+function pickedChoices(choices, values) {
+  return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
+}
+var builtins = /* @__PURE__ */ new Map();
+function registerBuiltinLibrary({ id: id55, name, index = null, items = null, version = "1" } = {}) {
+  const key = String(id55 ?? "").trim();
+  const label = String(name ?? "").trim();
+  if (!key || !label) throw new Error("A built-in library needs an id and a name");
+  const ver = String(version || "1");
+  let cachedItems2 = null;
+  let byId = null;
+  let cachedIndex2 = null;
+  const getItems = () => {
+    if (!cachedItems2) {
+      const raw = typeof items === "function" ? items() : items;
+      cachedItems2 = Object.freeze(
+        (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length).map((it) => ({
+          ...it,
+          category: it.category ?? null,
+          keywords: Array.isArray(it.keywords) ? it.keywords : []
+        }))
+      );
+      byId = /* @__PURE__ */ new Map();
+      cachedItems2.forEach((it, i) => {
+        const sid = it.id != null ? String(it.id) : String(i);
+        byId.set(sid, it);
+      });
+    }
+    return cachedItems2;
+  };
+  const getIndex = () => {
+    if (!cachedIndex2) {
+      const source = index != null ? typeof index === "function" ? index() : index : getItems();
+      cachedIndex2 = Object.freeze(
+        (Array.isArray(source) ? source : []).map((it, i) => Object.freeze({
+          id: it?.id != null ? String(it.id) : String(i),
+          name: String(it?.name ?? "").trim() || `Shape ${i + 1}`,
+          category: it?.category ?? null,
+          keywords: Object.freeze(Array.isArray(it?.keywords) ? it.keywords : [])
+        }))
+      );
+    }
+    return cachedIndex2;
+  };
+  const elementsOf2 = (shapeId) => {
+    getItems();
+    return byId.get(String(shapeId))?.elements ?? [];
+  };
+  const entry = Object.freeze({
+    id: key,
+    name: label,
+    version: ver,
+    getIndex,
+    getItems,
+    elementsOf: elementsOf2,
+    get items() {
+      return getItems();
+    }
+  });
+  builtins.set(key, entry);
+  return () => {
+    if (builtins.get(key) === entry) builtins.delete(key);
+  };
+}
+function builtinLibraries() {
+  return [...builtins.values()];
+}
+
+// src/model/library-import.js
+var IMPORT_PREVIEW_LIMIT = 24;
+var IMPORT_KEYWORDS_MIN = 3;
+var IMPORT_KEYWORDS_MAX = 8;
+var STOP_WORDS = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "by",
+  "for",
+  "from",
+  "in",
+  "into",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "with",
+  "my",
+  "excalidraw",
+  "excalidrawlib",
+  "library",
+  "lib"
+]);
+var EXTRA_HINTS = Object.freeze({
+  book: ["book", "reading", "chapter", "note", "summary", "marginalia"],
+  layout: ["layout", "template", "wireframe", "grid", "column", "canvas", "slide", "board", "storyboard"],
+  container: ["container", "card", "box", "frame", "callout", "speech", "bubble", "badge", "ribbon", "banner", "sticky"],
+  connector: ["arrow", "connector", "flow", "pointer", "curve", "branch", "cycle", "link"],
+  diagram: ["diagram", "uml", "architecture", "flowchart", "system", "sequence", "state", "erd", "entity", "process", "bpmn", "c4", "mindmap", "roadmap", "funnel", "pyramid", "venn", "matrix", "timeline", "swot"],
+  chart: ["chart", "graph", "plot", "bar", "pie", "gauge", "metric", "kpi", "dashboard", "table", "scale", "sparkline"],
+  people: ["people", "person", "human", "user", "avatar", "character", "team", "actor", "face", "hand", "stick", "figure", "persona"],
+  thinking: ["idea", "thinking", "brain", "mind", "lightbulb", "bulb", "puzzle", "concept", "strategy", "focus", "question"],
+  objects: ["object", "tool", "office", "home", "desk", "furniture", "supply", "everyday", "item", "bookcase", "lamp"],
+  nature: ["nature", "plant", "tree", "weather", "cloud", "sun", "building", "city", "house", "map", "travel", "vehicle", "car", "landscape"],
+  tech: ["tech", "technology", "aws", "azure", "gcp", "cloud", "kubernetes", "k8s", "docker", "server", "database", "db", "network", "code", "dev", "software", "hardware", "device", "laptop", "phone", "mobile", "web", "ui", "ux", "icon", "api", "microservice", "infra", "devops", "git", "linux", "computer", "screen", "data"],
+  science: ["science", "health", "bio", "biology", "chemistry", "chem", "lab", "molecule", "cell", "dna", "medical", "medicine", "body", "anatomy", "physics", "math", "flask"],
+  symbols: ["symbol", "mark", "emoji", "check", "cross", "star", "number", "stamp", "badge", "sign", "alert", "warning", "decoration", "doodle"]
+});
+function splitWords(raw) {
+  return String(raw ?? "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+function singular(word) {
+  if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+  if (word.length > 3 && word.endsWith("es") && !word.endsWith("ses")) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
+  return word;
+}
+var CATEGORY_TOKENS = Object.freeze(
+  SHAPE_CATEGORIES.map((cat) => {
+    const raw = [
+      cat.id,
+      ...splitWords(cat.name),
+      ...splitWords(cat.hint),
+      ...EXTRA_HINTS[cat.id] ?? []
+    ];
+    const exact = /* @__PURE__ */ new Set();
+    const stems = /* @__PURE__ */ new Set();
+    for (const w of raw) {
+      if (w.length < 2 || STOP_WORDS.has(w)) continue;
+      exact.add(w);
+      stems.add(singular(w));
+    }
+    return { id: cat.id, name: cat.name, exact, stems };
+  })
+);
+function isHttpUrl2(raw) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+function extractAddLibraryParam(raw) {
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const sources = [];
+  if (u.hash && u.hash.length > 1) sources.push(u.hash.slice(1));
+  if (u.search && u.search.length > 1) sources.push(u.search.slice(1));
+  for (const part of sources) {
+    const trimmed = part.startsWith("?") ? part.slice(1) : part;
+    const params = new URLSearchParams(trimmed);
+    const inner2 = params.get("addLibrary");
+    if (inner2 && inner2.trim()) return inner2.trim();
+  }
+  return null;
+}
+function decodeLibraryUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return { url: null, original: "", fromAddLink: false, suggestedName: "", error: "Paste a library URL" };
+  if (!isHttpUrl2(text)) {
+    return { url: null, original: text, fromAddLink: false, suggestedName: "", error: "Enter a full http:// or https:// URL" };
+  }
+  const inner2 = extractAddLibraryParam(text);
+  if (inner2 !== null) {
+    let decoded = inner2;
+    if (!isHttpUrl2(decoded)) {
+      try {
+        decoded = decodeURIComponent(decoded);
+      } catch {
+      }
+    }
+    if (!isHttpUrl2(decoded)) {
+      return { url: null, original: text, fromAddLink: true, suggestedName: "", error: "The addLibrary link does not contain a valid http(s) URL" };
+    }
+    return {
+      url: decoded,
+      original: text,
+      fromAddLink: true,
+      suggestedName: libraryNameFromSource(decoded),
+      error: null
+    };
+  }
+  return {
+    url: text,
+    original: text,
+    fromAddLink: false,
+    suggestedName: libraryNameFromSource(text),
+    error: null
+  };
+}
+function libraryNameFromSource(source) {
+  const raw = String(source ?? "").trim();
+  if (!raw) return "Imported library";
+  let base3 = raw;
+  if (isHttpUrl2(raw)) {
+    try {
+      const u = new URL(raw);
+      const segments = u.pathname.split("/").filter(Boolean);
+      base3 = segments.length ? segments[segments.length - 1] : u.hostname;
+    } catch {
+    }
+  } else {
+    const parts = raw.split(/[\\/]/).filter(Boolean);
+    base3 = parts.length ? parts[parts.length - 1] : raw;
+  }
+  try {
+    base3 = decodeURIComponent(base3);
+  } catch {
+  }
+  base3 = base3.replace(/\.(excalidrawlib|json)$/i, "").replace(/[-_.]+/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = cleanLibraryName(base3);
+  if (!cleaned) return "Imported library";
+  if (cleaned === cleaned.toLowerCase()) {
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+  return cleaned;
+}
+function guessCategoryForLibrary(libraryName) {
+  const words = splitWords(libraryName);
+  if (!words.length) return null;
+  let bestId = null;
+  let bestScore = 0;
+  for (const cat of CATEGORY_TOKENS) {
+    let score = 0;
+    for (const w of words) {
+      if (w.length < 2 || STOP_WORDS.has(w)) continue;
+      const stem = singular(w);
+      if (cat.exact.has(w)) score += 3;
+      else if (cat.stems.has(stem)) score += 2;
+      else if (w.length >= 4) {
+        for (const token2 of cat.stems) {
+          if (token2.length >= 4 && (w.includes(token2) || token2.includes(w))) {
+            score += 1;
+            break;
+          }
+        }
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = cat.id;
+    }
+  }
+  return bestScore > 0 ? bestId : null;
+}
+function buildImportKeywords(libraryName, itemName, { category = null, min = IMPORT_KEYWORDS_MIN, max = IMPORT_KEYWORDS_MAX } = {}) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const pushWords = (text, { allowStop = false } = {}) => {
+    for (const w of splitWords(text)) {
+      if (out.length >= max) return;
+      if (w.length < 2) continue;
+      if (!allowStop && STOP_WORDS.has(w)) continue;
+      if (seen.has(w)) continue;
+      seen.add(w);
+      out.push(w);
+    }
+  };
+  pushWords(libraryName);
+  pushWords(itemName);
+  if (out.length < min && category) {
+    const cat = categoryById(category) ?? categoryOf(category);
+    if (cat) {
+      pushWords(cat.name);
+      pushWords(cat.hint);
+    }
+  }
+  if (out.length < min) {
+    for (const fallback of ["shape", "stencil", "drawing", "diagram", "visual"]) {
+      if (out.length >= min) break;
+      if (!seen.has(fallback)) {
+        seen.add(fallback);
+        out.push(fallback);
+      }
+    }
+  }
+  return cleanKeywords(out).map((w) => w.toLowerCase()).slice(0, max);
+}
+function parseImportedLibrary(text, opts = {}) {
+  const parsed = parseLibraryFile(text, opts);
+  if (parsed.error) return parsed;
+  const items = [];
+  for (const item of parsed.items) {
+    const live6 = (item.elements ?? []).filter((el) => el && !el.isDeleted && el.type !== "image");
+    if (!live6.length) continue;
+    items.push({ ...item, elements: live6 });
+  }
+  if (!items.length) return { items: [], error: "The library has no usable shapes" };
+  return { items, error: null };
+}
+function prepareImportedShapes(items, { libraryName = "Imported library", category = null } = {}) {
+  const cleanLib = cleanLibraryName(libraryName) || "Imported library";
+  const cat = category ? categoryOf(category)?.id ?? null : null;
+  const out = [];
+  let index = 0;
+  for (const item of Array.isArray(items) ? items : []) {
+    const live6 = (item?.elements ?? []).filter((el) => el && !el.isDeleted && el.type !== "image");
+    if (!live6.length) continue;
+    index += 1;
+    const name = cleanShapeName(item.name, `${cleanLib} ${index}`);
+    const keywords = buildImportKeywords(cleanLib, name, { category: cat });
+    out.push({
+      id: item.id ?? `imp-${index}`,
+      name,
+      category: cat,
+      keywords,
+      elements: live6
+    });
+  }
+  return out;
+}
+function formatSourceLine(source) {
+  const raw = String(source ?? "").trim();
+  if (!raw) return null;
+  const cleaned = raw.replace(/[\r\n]+/g, " ").replace(/\[\[|\]\]|\(\(|\)\)|\{\{|\}\}|::/g, " ").replace(/#[^\s]*/g, "").replace(/\s+/g, " ").trim().slice(0, 300).trim();
+  return cleaned ? `Source:: ${cleaned}` : null;
+}
+
+// src/model/library-usage.js
+var UID_RE7 = /^[A-Za-z0-9_-]{9}$/;
+var DRAWING_RE4 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
+var SHAPE_USAGE_PULL_PATTERN = "[:block/uid {:block/_refs [:block/uid :block/string {:block/page [:block/uid :node/title]}]}]";
+function stampShapeElements(elements, shapeUid) {
+  const uid = typeof shapeUid === "string" ? shapeUid.trim() : "";
+  if (!Array.isArray(elements)) return [];
+  if (!uid) return elements;
+  return elements.map((el) => {
+    if (!el || typeof el !== "object") return el;
+    const prev = el.customData && typeof el.customData === "object" && !Array.isArray(el.customData) ? el.customData : {};
+    return {
+      ...el,
+      customData: {
+        ...prev,
+        plexusShape: { uid }
+      }
+    };
+  });
+}
+function stripShapeStamp(elements) {
+  if (!Array.isArray(elements)) return [];
+  return elements.map((el) => {
+    if (!el || typeof el !== "object" || !el.customData || !("plexusShape" in el.customData)) return el;
+    const { plexusShape: _drop, ...rest } = el.customData;
+    const copy2 = { ...el };
+    if (Object.keys(rest).length) copy2.customData = rest;
+    else delete copy2.customData;
+    return copy2;
+  });
+}
+function stampedShapeUids(elements) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted) continue;
+    const uid = el?.customData?.plexusShape?.uid;
+    if (typeof uid !== "string" || !UID_RE7.test(uid) || seen.has(uid)) continue;
+    seen.add(uid);
+    out.push(uid);
+  }
+  return out;
+}
+function mapShapeUsagePull(pulled) {
+  const out = /* @__PURE__ */ new Map();
+  for (const entry of Array.isArray(pulled) ? pulled : []) {
+    const shapeUid = entry?.[":block/uid"];
+    if (typeof shapeUid !== "string" || !shapeUid) continue;
+    const refs = Array.isArray(entry?.[":block/_refs"]) ? entry[":block/_refs"] : [];
+    const seenDrawings = /* @__PURE__ */ new Set();
+    const distinctPages = /* @__PURE__ */ new Set();
+    const drawings = [];
+    for (const ref of refs) {
+      const drawingUid = ref?.[":block/uid"];
+      const str5 = ref?.[":block/string"];
+      if (typeof drawingUid !== "string" || !drawingUid || seenDrawings.has(drawingUid)) continue;
+      if (!DRAWING_RE4.test(String(str5 ?? ""))) continue;
+      seenDrawings.add(drawingUid);
+      const pageObj = ref?.[":block/page"] ?? null;
+      const pageUid = typeof pageObj?.[":block/uid"] === "string" && pageObj[":block/uid"] ? pageObj[":block/uid"] : null;
+      const pageTitle = typeof pageObj?.[":node/title"] === "string" ? pageObj[":node/title"] : "";
+      distinctPages.add(pageUid || pageTitle || drawingUid);
+      drawings.push({ drawingUid, pageUid, pageTitle });
+    }
+    drawings.sort((a, b) => a.pageTitle.localeCompare(b.pageTitle, void 0, { numeric: true, sensitivity: "base" }) || (a.drawingUid < b.drawingUid ? -1 : 1));
+    out.set(shapeUid, { count: distinctPages.size, drawings });
+  }
+  return out;
+}
+function shapeUsageLabel(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return `Used in ${Math.round(n)}`;
+}
+
+// src/model/shape-requests.js
+var SHAPE_REQUESTS_PAGE = "Plexus/Shape requests";
+var REQUEST_DESCRIPTION_MAX = 200;
+var MAX_SHAPE_ELEMENTS = 500;
+var MIN_SHAPE_LONGEST = 60;
+var MAX_SHAPE_LONGEST = 400;
+var ALLOWED_SHAPE_TYPES = Object.freeze(/* @__PURE__ */ new Set([
+  "rectangle",
+  "ellipse",
+  "diamond",
+  "line",
+  "arrow",
+  "freedraw",
+  "text"
+]));
+var SAFE_LINK3 = /* @__PURE__ */ new Set(["page", "block", "url"]);
+var TODO_RE = /^\{\{(?:\[\[TODO\]\]|TODO)\}\}\s*/i;
+var DONE_RE = /^\{\{(?:\[\[DONE\]\]|DONE)\}\}\s*/i;
+var REQUEST_PREFIX_RE = /^Shape request:\s*/i;
+var HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+var STROKE_PALETTE = Object.freeze([
+  C.ink,
+  C.subtle,
+  C.muted,
+  C.teal,
+  C.blueInk,
+  C.redInk,
+  C.amberInk
+]);
+var FILL_PALETTE = Object.freeze([
+  C.yellow,
+  C.blue,
+  C.green,
+  C.coral,
+  C.sand,
+  C.paper,
+  C.ink
+]);
+var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
+function parseHexRgb(hex) {
+  const m = HEX_COLOR_RE.exec(String(hex ?? "").trim());
+  if (!m) return null;
+  const raw = m[1];
+  if (raw.length === 3) {
+    return [
+      parseInt(raw[0] + raw[0], 16),
+      parseInt(raw[1] + raw[1], 16),
+      parseInt(raw[2] + raw[2], 16)
+    ];
+  }
+  return [
+    parseInt(raw.slice(0, 2), 16),
+    parseInt(raw.slice(2, 4), 16),
+    parseInt(raw.slice(4, 6), 16)
+  ];
+}
+function nearestPaletteColor(color, palette2, fallback) {
+  const raw = String(color ?? "").trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === "transparent") return fallback === "transparent" ? "transparent" : C.ink;
+  const exact = palette2.find((c) => c.toLowerCase() === raw);
+  if (exact) return exact;
+  const rgb = parseHexRgb(raw);
+  if (!rgb) return fallback;
+  let best = fallback;
+  let bestDist = Infinity;
+  for (const candidate of palette2) {
+    const crgb = parseHexRgb(candidate);
+    if (!crgb) continue;
+    const dr = rgb[0] - crgb[0];
+    const dg = rgb[1] - crgb[1];
+    const db = rgb[2] - crgb[2];
+    const dist5 = dr * dr + dg * dg + db * db;
+    if (dist5 < bestDist) {
+      bestDist = dist5;
+      best = candidate;
+    }
+  }
+  return best;
+}
+function cleanRequestDescription(raw) {
+  return String(raw ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, REQUEST_DESCRIPTION_MAX).trim();
+}
+function formatLibraryLine(libraryName) {
+  const clean3 = cleanLibraryName(libraryName);
+  return clean3 ? `Library:: [[${libraryTitle(clean3)}]]` : null;
+}
+function parseLibraryLine(line) {
+  const m = /^Library::\s*(.*)$/i.exec(String(line ?? "").trim());
+  if (!m) return null;
+  const bare = m[1].trim().replace(/^\[\[|\]\]$/g, "").trim();
+  if (!bare) return null;
+  return libraryNameFromTitle(bare) ?? cleanLibraryName(bare) ?? null;
+}
+function planShapeRequest({ description, category, library, newUid } = {}) {
+  const desc = cleanRequestDescription(description);
+  if (!desc) return { error: "Describe the shape you want" };
+  const cat = categoryOf(category);
+  if (!cat) return { error: "Choose a valid category" };
+  const lib = cleanLibraryName(library);
+  if (!lib) return { error: "Choose a target library" };
+  const gen = typeof newUid === "function" ? newUid : () => `plx${Math.random().toString(36).slice(2, 11)}`;
+  const uid = String(gen());
+  return {
+    error: null,
+    page: SHAPE_REQUESTS_PAGE,
+    block: {
+      uid,
+      string: `{{[[TODO]]}} Shape request: ${desc}`
+    },
+    children: [
+      { uid: String(gen()), string: formatCategoryLine(cat.id) },
+      { uid: String(gen()), string: formatLibraryLine(lib) }
+    ],
+    description: desc,
+    category: cat.id,
+    categoryName: cat.name,
+    library: lib
+  };
+}
+function mapShapeRequests(blocks) {
+  const out = [];
+  const list2 = [...Array.isArray(blocks) ? blocks : []].sort((a, b) => (Number(a?.order) || 0) - (Number(b?.order) || 0));
+  for (const block of list2) {
+    const uid = typeof block?.uid === "string" ? block.uid.trim() : "";
+    const raw = String(block?.string ?? "").trim();
+    if (!uid || !TODO_RE.test(raw)) continue;
+    const body = raw.replace(TODO_RE, "").replace(REQUEST_PREFIX_RE, "").trim();
+    if (!body) continue;
+    let category = null;
+    let library = null;
+    for (const child of Array.isArray(block.children) ? block.children : []) {
+      const s = String(child?.string ?? "").trim();
+      if (!category) {
+        const cat = parseCategoryLine(s);
+        if (cat) {
+          category = cat;
+          continue;
+        }
+      }
+      if (!library) {
+        const lib = parseLibraryLine(s);
+        if (lib) {
+          library = lib;
+        }
+      }
+    }
+    const catObj = category ? categoryById(category) : null;
+    out.push({
+      uid,
+      description: body,
+      category: catObj ? catObj.id : null,
+      categoryName: catObj ? catObj.name : null,
+      library: library ?? null
+    });
+  }
+  return out;
+}
+function planRequestCompletion(blockString, shapeUid) {
+  const uid = String(shapeUid ?? "").trim();
+  if (!uid) return { error: "Missing new shape uid" };
+  const raw = String(blockString ?? "").trim();
+  let nextString;
+  if (TODO_RE.test(raw)) {
+    nextString = raw.replace(TODO_RE, "{{[[DONE]]}} ");
+  } else if (DONE_RE.test(raw)) {
+    nextString = raw;
+  } else {
+    nextString = raw ? `{{[[DONE]]}} ${raw}` : "{{[[DONE]]}} Shape request";
+  }
+  return {
+    error: null,
+    string: nextString,
+    childString: `Shape:: ((${uid}))`
+  };
+}
+function measureTextBox(str5, fontSize, lineHeight = LINE_HEIGHT9) {
+  const lines = String(str5 ?? "").split("\n");
+  let maxLen = 1;
+  for (const l of lines) if (l.length > maxLen) maxLen = l.length;
+  return {
+    width: Math.max(12, Math.ceil(maxLen * fontSize * 0.58)),
+    height: Math.ceil(lines.length * fontSize * lineHeight)
+  };
+}
+function pointBounds(points) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const pt2 of points) {
+    if (pt2[0] < minX) minX = pt2[0];
+    if (pt2[1] < minY) minY = pt2[1];
+    if (pt2[0] > maxX) maxX = pt2[0];
+    if (pt2[1] > maxY) maxY = pt2[1];
+  }
+  return { width: maxX - minX, height: maxY - minY };
+}
+function validateShapeElements(elements) {
+  const errors = [];
+  if (!Array.isArray(elements) || elements.length === 0) {
+    return { ok: false, errors: ["elements must be a non-empty array"] };
+  }
+  if (elements.length > MAX_SHAPE_ELEMENTS) {
+    return { ok: false, errors: [`At most ${MAX_SHAPE_ELEMENTS} elements per shape`] };
+  }
+  const seenIds = /* @__PURE__ */ new Set();
+  for (let i = 0; i < elements.length; i += 1) {
+    const el = elements[i];
+    const at = `elements[${i}]`;
+    if (!el || typeof el !== "object" || Array.isArray(el)) {
+      errors.push(`${at} must be an object`);
+      continue;
+    }
+    if (typeof el.type !== "string" || !ALLOWED_SHAPE_TYPES.has(el.type)) {
+      errors.push(`${at}.type must be one of: ${[...ALLOWED_SHAPE_TYPES].join(", ")}`);
+      continue;
+    }
+    if (el.id !== void 0) {
+      if (typeof el.id !== "string" || !el.id.trim()) {
+        errors.push(`${at}.id must be a non-empty string`);
+      } else if (seenIds.has(el.id)) {
+        errors.push(`${at}.id "${el.id}" is duplicated`);
+      } else {
+        seenIds.add(el.id);
+      }
+    }
+    if (!finite14(el.x) || !finite14(el.y)) {
+      errors.push(`${at} needs finite x and y`);
+    }
+    if (el.isDeleted === true) errors.push(`${at}.isDeleted must be false`);
+    if (el.locked === true) errors.push(`${at}.locked must be false`);
+    if (el.angle !== void 0 && !finite14(el.angle)) errors.push(`${at}.angle must be finite`);
+    if (el.strokeWidth !== void 0 && (!finite14(el.strokeWidth) || el.strokeWidth <= 0)) errors.push(`${at}.strokeWidth must be > 0`);
+    if (el.roughness !== void 0 && (!finite14(el.roughness) || el.roughness < 0 || el.roughness > 2)) errors.push(`${at}.roughness must be 0 to 2`);
+    if (el.opacity !== void 0 && (!finite14(el.opacity) || el.opacity < 0 || el.opacity > 100)) errors.push(`${at}.opacity must be 0 to 100`);
+    if (el.link != null && !SAFE_LINK3.has(classifyLink(el.link)?.kind)) errors.push(`${at}.link is not an allowed link`);
+    if (el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond") {
+      if (!finite14(el.width) || !finite14(el.height) || el.width <= 0 || el.height <= 0) {
+        errors.push(`${at} (${el.type}) needs positive finite width and height`);
+      }
+    } else if (el.type === "text") {
+      if (typeof el.text !== "string" || !el.text.trim()) {
+        errors.push(`${at} (text) needs a non-empty text string`);
+      }
+      if (el.fontSize !== void 0 && (!finite14(el.fontSize) || el.fontSize <= 0)) {
+        errors.push(`${at}.fontSize must be > 0`);
+      }
+      if (el.width !== void 0 && (!finite14(el.width) || el.width < 0)) errors.push(`${at}.width must be finite >= 0`);
+      if (el.height !== void 0 && (!finite14(el.height) || el.height < 0)) errors.push(`${at}.height must be finite >= 0`);
+    } else if (el.type === "line" || el.type === "arrow" || el.type === "freedraw") {
+      if (!Array.isArray(el.points) || el.points.length < 2) {
+        errors.push(`${at} (${el.type}) needs points array with at least 2 points`);
+      } else {
+        let badPoint = false;
+        for (const pt2 of el.points) {
+          if (!Array.isArray(pt2) || pt2.length < 2 || !finite14(pt2[0]) || !finite14(pt2[1])) {
+            badPoint = true;
+            break;
+          }
+        }
+        if (badPoint) {
+          errors.push(`${at}.points must contain [x, y] finite number pairs`);
+        } else if (el.points[0][0] !== 0 || el.points[0][1] !== 0) {
+          errors.push(`${at}.points must start at [0, 0]`);
+        }
+      }
+      if (el.width !== void 0 && !finite14(el.width)) errors.push(`${at}.width must be finite`);
+      if (el.height !== void 0 && !finite14(el.height)) errors.push(`${at}.height must be finite`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+function normalizeShapeElements(elements, { keepStyle = false, newId = null, now = Date.now() } = {}) {
+  let seq2 = 0;
+  const genId = typeof newId === "function" ? newId : () => `sh${Date.now().toString(36)}${(++seq2).toString(36)}`;
+  const idMap2 = /* @__PURE__ */ new Map();
+  const base3 = elements.map((raw) => {
+    const id55 = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : String(genId());
+    if (raw.id) idMap2.set(raw.id, id55);
+    const restored = restoreElement({ ...raw, id: id55 }, { now });
+    restored.isDeleted = false;
+    restored.locked = false;
+    restored.frameId = null;
+    restored.version = 1;
+    restored.seed = Number.isInteger(restored.seed) && restored.seed > 0 ? restored.seed : nonce();
+    restored.versionNonce = Number.isInteger(restored.versionNonce) && restored.versionNonce > 0 ? restored.versionNonce : nonce();
+    restored.updated = finite14(raw.updated) ? raw.updated : now;
+    if (restored.type === "line" || restored.type === "arrow" || restored.type === "freedraw") {
+      const pb = pointBounds(restored.points);
+      if (!finite14(raw.width)) restored.width = round22(pb.width);
+      if (!finite14(raw.height)) restored.height = round22(pb.height);
+    }
+    if (restored.type === "text") {
+      restored.originalText = restored.text;
+      if (!finite14(raw.width) || !finite14(raw.height)) {
+        const measured = measureTextBox(restored.text, restored.fontSize, restored.lineHeight);
+        if (!finite14(raw.width)) restored.width = measured.width;
+        if (!finite14(raw.height)) restored.height = measured.height;
+      }
+    }
+    return restored;
+  });
+  if (keepStyle) return base3;
+  const groupId = String(genId());
+  const bounds3 = commonBounds(base3);
+  const ox = bounds3 ? bounds3[0] : 0;
+  const oy = bounds3 ? bounds3[1] : 0;
+  const bw = bounds3 ? Math.max(0, bounds3[2] - bounds3[0]) : 0;
+  const bh = bounds3 ? Math.max(0, bounds3[3] - bounds3[1]) : 0;
+  const longest = Math.max(bw, bh);
+  let scale = 1;
+  if (longest > 0 && longest < MIN_SHAPE_LONGEST) scale = MIN_SHAPE_LONGEST / longest;
+  else if (longest > MAX_SHAPE_LONGEST) scale = MAX_SHAPE_LONGEST / longest;
+  return base3.map((el) => {
+    const next = {
+      ...el,
+      x: round22((el.x - ox) * scale),
+      y: round22((el.y - oy) * scale),
+      width: round22(el.width * scale),
+      height: round22(el.height * scale),
+      roughness: 1,
+      groupIds: [groupId],
+      strokeColor: nearestPaletteColor(el.strokeColor, STROKE_PALETTE, C.ink),
+      backgroundColor: nearestPaletteColor(el.backgroundColor, FILL_PALETTE, C.none)
+    };
+    if (Array.isArray(el.points)) {
+      next.points = el.points.map((pt2) => {
+        const p = [round22(pt2[0] * scale), round22(pt2[1] * scale)];
+        if (pt2.length > 2 && finite14(pt2[2])) p.push(pt2[2]);
+        return p;
+      });
+    }
+    if (el.type === "text") {
+      next.fontFamily = HAND_FONT;
+      next.fontSize = Math.max(10, Math.round((el.fontSize || 20) * scale));
+      next.lineHeight = LINE_HEIGHT9;
+      next.backgroundColor = C.none;
+    }
+    return next;
+  });
+}
+function prepareLibraryAdd({ library, name, category = null, keywords = [], elements, keepStyle = false, newId = null, now = Date.now() } = {}) {
+  const libName = cleanLibraryName(library);
+  if (!libName) return { ok: false, error: "library must be a non-empty library name" };
+  if (/^(device|this device|this computer)$/i.test(libName)) {
+    return { ok: false, error: "library must name a graph library, not This device" };
+  }
+  const shapeName = cleanShapeName(name);
+  if (!shapeName) return { ok: false, error: "name must be a non-empty shape name" };
+  let catId = null;
+  if (category != null && String(category).trim() !== "") {
+    const cat = categoryOf(category);
+    if (!cat) {
+      return { ok: false, error: `Unknown category "${category}". Use one of: ${categoryPageTitleList()}` };
+    }
+    catId = cat.id;
+  }
+  if (keywords !== void 0 && !Array.isArray(keywords)) {
+    return { ok: false, error: "keywords must be an array of strings" };
+  }
+  const cleanedKeywords = cleanKeywords(keywords ?? []).map((k) => k.toLowerCase()).slice(0, 12);
+  const check = validateShapeElements(elements);
+  if (!check.ok) {
+    return { ok: false, error: check.errors[0], errors: check.errors };
+  }
+  const normalized = normalizeShapeElements(elements, { keepStyle: !!keepStyle, newId, now });
+  const bounds3 = commonBounds(normalized);
+  return {
+    ok: true,
+    library: libName,
+    name: shapeName,
+    category: catId,
+    keywords: cleanedKeywords,
+    elements: normalized,
+    keepStyle: !!keepStyle,
+    bounds: bounds3 ? { width: round22(bounds3[2] - bounds3[0]), height: round22(bounds3[3] - bounds3[1]) } : { width: 0, height: 0 }
+  };
+}
+function categoryPageTitleList() {
+  return ["book", "layout", "container", "connector", "diagram", "chart", "people", "thinking", "objects", "nature", "tech", "science", "symbols"].map((id55) => `${id55} (${categoryPageTitle(id55).replace(/^Shapes\//, "")})`).join(", ");
+}
+
+// src/host/library-watch.js
+var METHODS2 = ["updateLibrary", "setLibrary"];
+var own2 = 0;
+async function asOwn(fn) {
+  own2 += 1;
+  try {
+    return await fn();
+  } finally {
+    own2 -= 1;
+  }
+}
+var holdersOf = (app) => {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const h of [app, app?.library, app?.api]) {
+    if (!h || typeof h !== "object" && typeof h !== "function" || seen.has(h)) continue;
+    seen.add(h);
+    out.push(h);
+  }
+  return out;
+};
+var extractIncoming = (name, args) => {
+  const first = args[0];
+  if (name === "updateLibrary") {
+    if (first && typeof first === "object" && "libraryItems" in first) return first.libraryItems;
+    return null;
+  }
+  if (name === "setLibrary") return first;
+  return null;
+};
+var addedItems = (pre, items) => {
+  const ids = new Set(newItemIds(pre, items));
+  if (!ids.size) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const it of Array.isArray(items) ? items : []) {
+    if (it?.id == null || !ids.has(it.id) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+};
+function watchNativeAdds(app, onAdded, { shouldIntercept = null, beforeAdd = null } = {}) {
+  const get = app?.library?.getLatestLibrary;
+  if (typeof get !== "function" || typeof onAdded !== "function") return () => {
+  };
+  const read = async () => {
+    try {
+      const items = await get.call(app.library);
+      return Array.isArray(items) ? items : [];
+    } catch {
+      return null;
+    }
+  };
+  const wrapped = [];
+  let depth = 0;
+  let stopped = false;
+  const wrap = (holder, name) => {
+    const orig = holder[name];
+    if (typeof orig !== "function") return;
+    const wrapper = function plexusLibraryWatch(...args) {
+      if (stopped || own2 > 0 || depth > 0) return orig.apply(this, args);
+      if (typeof beforeAdd === "function" && (!shouldIntercept || shouldIntercept())) {
+        const raw = extractIncoming(name, args);
+        if (Array.isArray(raw) || raw && typeof raw.then === "function") {
+          depth += 1;
+          return (async () => {
+            try {
+              const [pre, list2] = await Promise.all([read(), Promise.resolve(raw)]);
+              if (stopped || !pre || !Array.isArray(list2)) return await orig.apply(this, args);
+              const added = addedItems(pre, list2);
+              if (!added.length) return await orig.apply(this, args);
+              const decision = beforeAdd(added);
+              if (decision === "handled") return pre;
+              return await orig.apply(this, args);
+            } finally {
+              depth -= 1;
+            }
+          })();
+        }
+      }
+      depth += 1;
+      const before = read();
+      let result;
+      try {
+        result = orig.apply(this, args);
+      } catch (error) {
+        depth -= 1;
+        throw error;
+      }
+      Promise.resolve(result).then(async () => {
+        const [pre, post] = await Promise.all([before, read()]);
+        depth -= 1;
+        if (stopped || !pre || !post) return;
+        const ids = newItemIds(pre, post);
+        if (ids.length) onAdded(ids);
+      }, () => {
+        depth -= 1;
+      });
+      return result;
+    };
+    try {
+      holder[name] = wrapper;
+      wrapped.push({ holder, name, orig, wrapper });
+    } catch {
+    }
+  };
+  for (const holder of holdersOf(app)) for (const name of METHODS2) wrap(holder, name);
+  return () => {
+    stopped = true;
+    for (const { holder, name, orig, wrapper } of wrapped.splice(0)) {
+      try {
+        if (holder[name] === wrapper) holder[name] = orig;
+      } catch {
+      }
+    }
+  };
+}
+
+// src/host/write-limiter.js
+var WRITE_LIMIT_CAPACITY = 1200;
+var WRITE_LIMIT_WINDOW_MS = 6e4;
+var RATE_LIMIT_WAIT_MESSAGE = "Waiting for Roam's write limit…";
+var DEFAULT_RETRY_DELAYS = Object.freeze([5e3, 1e4, 15e3, 3e4, 6e4, 6e4, 6e4]);
+var sharedLimiters = /* @__PURE__ */ new WeakMap();
+function isRateLimitError(error) {
+  const msg = String(error?.message ?? error ?? "");
+  return /rate\s*limit\s*exceeded|maximum\s+mutation\s+rate\s+limit/i.test(msg);
+}
+function createWriteLimiter({
+  capacity = WRITE_LIMIT_CAPACITY,
+  windowMs = WRITE_LIMIT_WINDOW_MS,
+  now = () => Date.now(),
+  sleep: sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  retryDelays = DEFAULT_RETRY_DELAYS
+} = {}) {
+  const cap = Math.max(1, Number(capacity) || WRITE_LIMIT_CAPACITY);
+  const win = Math.max(1, Number(windowMs) || WRITE_LIMIT_WINDOW_MS);
+  const delays = Array.isArray(retryDelays) && retryDelays.length ? retryDelays : DEFAULT_RETRY_DELAYS;
+  const timestamps = [];
+  let tail = Promise.resolve();
+  function prune2(t) {
+    while (timestamps.length > 0 && t - timestamps[0] >= win) {
+      timestamps.shift();
+    }
+  }
+  async function waitForSlot(onWait) {
+    for (; ; ) {
+      const t = now();
+      prune2(t);
+      if (timestamps.length < cap) return;
+      const waitMs = Math.max(1, timestamps[0] + win - t);
+      try {
+        onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
+      } catch {
+      }
+      await sleep2(waitMs);
+    }
+  }
+  function run(fn, { alreadyLanded = null, onWait = null } = {}) {
+    const job2 = tail.then(async () => {
+      let attempt = 0;
+      for (; ; ) {
+        if (attempt > 0 && typeof alreadyLanded === "function") {
+          const check = alreadyLanded();
+          if (check?.landed) return check.value;
+        }
+        await waitForSlot(onWait);
+        timestamps.push(now());
+        try {
+          return await fn();
+        } catch (error) {
+          if (!isRateLimitError(error) || attempt >= delays.length) throw error;
+          if (typeof alreadyLanded === "function") {
+            const check = alreadyLanded();
+            if (check?.landed) return check.value;
+          }
+          const t = now();
+          prune2(t);
+          const windowFree = timestamps.length > 0 ? timestamps[0] + win - t : 0;
+          const backoff = delays[attempt] ?? win;
+          const waitMs = Math.max(
+            1,
+            timestamps.length >= Math.floor(cap / 2) && windowFree > 0 ? Math.min(win, Math.max(backoff, windowFree)) : Math.min(win, backoff)
+          );
+          attempt += 1;
+          try {
+            onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
+          } catch {
+          }
+          await sleep2(waitMs);
+        }
+      }
+    });
+    tail = job2.catch(() => {
+    });
+    return job2;
+  }
+  function stats() {
+    prune2(now());
+    return { used: timestamps.length, capacity: cap, windowMs: win };
+  }
+  return { run, stats };
+}
+function sharedWriteLimiter(key, opts = {}) {
+  if (!key || typeof key !== "object") return createWriteLimiter(opts);
+  let lim = sharedLimiters.get(key);
+  if (!lim) {
+    lim = createWriteLimiter(opts);
+    sharedLimiters.set(key, lim);
+  }
+  return lim;
+}
+
+// src/host/library-pages.js
+var WRITE_CHUNK = 25;
+var MARKDOWN_CHUNK = 20;
+var WATCH_DEBOUNCE_MS = 150;
+var WATCH_PATTERN2 = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
+var DATA_PULL_PATTERN = "[:block/string :edit/time]";
+var TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
+var instances = /* @__PURE__ */ new WeakMap();
+var panelHooks = /* @__PURE__ */ new WeakMap();
+var liveCount2 = (els) => Array.isArray(els) ? els.reduce((n, e) => n + (e && !e.isDeleted ? 1 : 0), 0) : 0;
+var holderOf2 = (app) => [app, app?.library, app?.api].find((h) => typeof h?.updateLibrary === "function") ?? null;
+function libraryPages(env, seams = {}) {
+  const known = instances.get(env);
+  if (known && !seams.fresh) return known;
+  const sleep2 = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const now = seams.now ?? (() => Date.now());
+  const withLockFn = seams.withLockFn ?? withLock;
+  const limiter = seams.limiter ?? (seams.fresh ? createWriteLimiter({ now, sleep: sleep2, ...seams.limiterOpts ?? {} }) : sharedWriteLimiter(env.api ?? env, { now, sleep: sleep2 }));
+  let busy2 = false;
+  const written = /* @__PURE__ */ new Set();
+  const indexCache2 = /* @__PURE__ */ new Map();
+  const elementCache = createLru(500);
+  const host = () => env.host;
+  const api = () => env.api;
+  const graph = () => {
+    try {
+      return host().graphName();
+    } catch {
+      return "graph";
+    }
+  };
+  const makeUid = () => {
+    try {
+      const u = api()?.util?.generateUID?.();
+      if (u) return String(u);
+    } catch {
+    }
+    if (typeof env.newId === "function") return String(env.newId());
+    return `plx${Math.random().toString(36).slice(2, 11)}`;
+  };
+  async function queryAsync(query, ...args) {
+    const data = api()?.data;
+    if (typeof data?.async?.q === "function") return await data.async.q(query, ...args);
+    if (typeof data?.backend?.q === "function") return await data.backend.q(query, ...args);
+    if (typeof data?.q === "function") return data.q(query, ...args);
+    return [];
+  }
+  function querySync(query, ...args) {
+    if (typeof api()?.data?.q !== "function") return [];
+    return api().data.q(query, ...args);
+  }
+  function pullDataBlock(uid) {
+    if (!uid) return null;
+    try {
+      if (typeof api()?.data?.pull === "function") {
+        const raw = api().data.pull(DATA_PULL_PATTERN, [":block/uid", uid]);
+        if (raw && raw[":block/string"] !== void 0) {
+          return { string: String(raw[":block/string"] ?? ""), editTime: Number(raw[":edit/time"]) || 0 };
+        }
+      }
+    } catch {
+    }
+    try {
+      const b = host()?.pullBlock?.(uid);
+      if (b) return { string: String(b.string ?? ""), editTime: Number(b.editTime) || 0 };
+    } catch {
+    }
+    return null;
+  }
+  function pullBlockTree(uid) {
+    if (!uid) return null;
+    try {
+      const b = host()?.pullBlock?.(uid);
+      if (b) {
+        return {
+          uid: b.uid ?? uid,
+          string: String(b.string ?? ""),
+          open: b.open !== false,
+          editTime: Number(b.editTime) || 0,
+          children: Array.isArray(b.children) ? b.children.map((c) => ({
+            uid: c.uid,
+            string: String(c.string ?? ""),
+            order: Number(c.order) || 0,
+            editTime: Number(c.editTime) || 0
+          })) : []
+        };
+      }
+    } catch {
+    }
+    try {
+      if (typeof api()?.data?.pull === "function") {
+        const raw = api().data.pull(TREE_PULL_PATTERN, [":block/uid", uid]);
+        if (raw && raw[":block/uid"]) {
+          const children = (raw[":block/children"] || []).map((c) => ({
+            uid: c[":block/uid"],
+            string: String(c[":block/string"] ?? ""),
+            order: Number(c[":block/order"]) || 0,
+            editTime: Number(c[":edit/time"]) || 0
+          })).sort((a, b) => a.order - b.order);
+          return {
+            uid: raw[":block/uid"],
+            string: String(raw[":block/string"] ?? ""),
+            open: raw[":block/open"] !== false,
+            editTime: Number(raw[":edit/time"]) || 0,
+            children
+          };
+        }
+      }
+    } catch {
+    }
+    return null;
+  }
+  const makeWaitNotifier = (onProgress = null, progress = null) => (message) => {
+    if (typeof onProgress === "function") {
+      try {
+        onProgress({ done: progress?.done ?? 0, total: progress?.total ?? 0, waiting: true, message });
+      } catch {
+      }
+    } else if (typeof env.toast === "function") {
+      try {
+        env.toast(message);
+      } catch {
+      }
+    }
+  };
+  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open6 }, { onWait = null } = {}) {
+    const id55 = uid || makeUid();
+    const block = { uid: id55, string, ...open6 === void 0 ? {} : { open: open6 } };
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.create === "function") {
+          await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
+          return id55;
+        }
+        return await host().createBlock({ parentUid, order, string, uid: id55, open: open6 });
+      },
+      {
+        onWait,
+        alreadyLanded: () => pullBlockTree(id55) ? { landed: true, value: id55 } : { landed: false }
+      }
+    );
+    return id55;
+  }
+  async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
+    if (typeof api()?.data?.block?.update !== "function") return false;
+    await limiter.run(
+      () => api().data.block.update({ block: blockPatch }),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const cur = pullBlockTree(blockPatch.uid);
+          if (!cur) return { landed: false };
+          const strOk = blockPatch.string === void 0 || cur.string === blockPatch.string;
+          const openOk = blockPatch.open === void 0 || cur.open === blockPatch.open;
+          return strOk && openOk ? { landed: true, value: true } : { landed: false };
+        }
+      }
+    );
+    return true;
+  }
+  async function deleteBlockDirect(uid, { onWait = null } = {}) {
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.delete === "function") {
+          await api().data.block.delete({ block: { uid } });
+          return true;
+        }
+        return await host().deleteBlock(uid);
+      },
+      {
+        onWait,
+        alreadyLanded: () => !pullBlockTree(uid) ? { landed: true, value: true } : { landed: false }
+      }
+    );
+    return true;
+  }
+  async function ensurePageDirect(title, { onWait = null } = {}) {
+    const existing = host().pageUidByTitle(title);
+    if (existing) return existing;
+    if (typeof api()?.data?.page?.create === "function") {
+      const uid = makeUid();
+      try {
+        await limiter.run(
+          () => api().data.page.create({ page: { title, uid } }),
+          {
+            onWait,
+            alreadyLanded: () => {
+              const found = host().pageUidByTitle(title);
+              return found ? { landed: true, value: found } : { landed: false };
+            }
+          }
+        );
+      } catch (error) {
+        const found = host().pageUidByTitle(title);
+        if (found) return found;
+        throw error;
+      }
+      return host().pageUidByTitle(title) || uid;
+    }
+    return await limiter.run(
+      () => host().ensurePage(title),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const found = host().pageUidByTitle(title);
+          return found ? { landed: true, value: found } : { landed: false };
+        }
+      }
+    );
+  }
+  function invalidate2(name = null) {
+    if (name == null) {
+      for (const rec2 of indexCache2.values()) rec2.dirty = true;
+      return;
+    }
+    const rec = indexCache2.get(name);
+    if (rec) rec.dirty = true;
+  }
+  function cacheElements(dataUid, editTime, elements) {
+    if (!dataUid) return;
+    elementCache.set(`${dataUid}@${Number(editTime) || 0}`, elements);
+    elementCache.set(`${dataUid}@latest`, elements);
+  }
+  function list2() {
+    if (typeof api()?.data?.q !== "function") return [];
+    try {
+      return mapLibraryRows(querySync(LIBRARIES_QUERY));
+    } catch (error) {
+      console.warn("[plexus] library list failed", error);
+      return [];
+    }
+  }
+  async function listAsync() {
+    try {
+      return mapLibraryRows(await queryAsync(LIBRARIES_QUERY));
+    } catch (error) {
+      console.warn("[plexus] library list failed", error);
+      return [];
+    }
+  }
+  function shapes2(name) {
+    const rec = indexCache2.get(name);
+    if (rec && (!rec.dirty || rec.loading)) return rec.list;
+    try {
+      const next = mapShapeRows(querySync(SHAPES_QUERY, libraryTitle(name)));
+      indexCache2.set(name, { list: next, dirty: false, loading: rec?.loading ?? null });
+      return next;
+    } catch (error) {
+      console.warn("[plexus] library read failed", error);
+      return rec?.list ?? [];
+    }
+  }
+  async function loadShapes(name, { force = false } = {}) {
+    const rec = indexCache2.get(name);
+    if (rec && !rec.dirty && !force) return rec.list;
+    if (rec?.loading) return rec.loading;
+    const holder = rec ?? { list: [], dirty: true, loading: null };
+    indexCache2.set(name, holder);
+    const job2 = (async () => {
+      try {
+        const next = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+        holder.list = next;
+        holder.dirty = false;
+        return next;
+      } catch (error) {
+        console.warn("[plexus] library async read failed", error);
+        return holder.list;
+      } finally {
+        holder.loading = null;
+      }
+    })();
+    holder.loading = job2;
+    return job2;
+  }
+  function shapeDataUid(shape) {
+    return shape?.dataUid ?? shape?.drawingUid ?? null;
+  }
+  function elementsOf2(shape) {
+    if (!shape) return [];
+    const uid = shapeDataUid(shape);
+    if (!uid) return [];
+    const fmt3 = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
+    if (fmt3 === "drawing") {
+      try {
+        return liveElements(host().drawing(uid)?.elements);
+      } catch {
+        return [];
+      }
+    }
+    const key = `${uid}@${Number(shape.editTime) || 0}`;
+    const hit = elementCache.get(key) ?? elementCache.get(`${uid}@latest`);
+    if (hit) return hit;
+    const pulled = pullDataBlock(uid);
+    if (!pulled?.string) return [];
+    try {
+      const plain2 = decodePlainShapePayload(pulled.string);
+      if (plain2) {
+        const live6 = liveElements(plain2.elements);
+        cacheElements(uid, pulled.editTime || shape.editTime, live6);
+        return live6;
+      }
+    } catch (error) {
+      console.warn("[plexus] plain shape decode failed", error);
+    }
+    return [];
+  }
+  async function loadElements(shape) {
+    if (!shape) return [];
+    const uid = shapeDataUid(shape);
+    if (!uid) return [];
+    const fmt3 = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
+    if (fmt3 === "drawing") {
+      try {
+        return liveElements(host().drawing(uid)?.elements);
+      } catch {
+        return [];
+      }
+    }
+    const key = `${uid}@${Number(shape.editTime) || 0}`;
+    const hit = elementCache.get(key);
+    if (hit) return hit;
+    const pulled = pullDataBlock(uid);
+    if (!pulled?.string) return [];
+    try {
+      const decoded = await decodeShapePayload(pulled.string);
+      const live6 = liveElements(decoded.elements);
+      cacheElements(uid, pulled.editTime || shape.editTime, live6);
+      return live6;
+    } catch (error) {
+      console.warn("[plexus] shape decode failed", error);
+      return [];
+    }
+  }
+  const pageUid = (name) => {
+    try {
+      return host().pageUidByTitle(libraryTitle(name));
+    } catch {
+      return null;
+    }
+  };
+  const shapeCount = (name) => {
+    const uid = pageUid(name);
+    if (!uid) return 0;
+    const kids2 = host().pullBlock(uid)?.children;
+    if (!Array.isArray(kids2)) return 0;
+    return kids2.filter((c) => !isAttributeBlock(c?.string)).length;
+  };
+  function usageFor(blockUids) {
+    const uids = [...new Set((Array.isArray(blockUids) ? blockUids : []).filter((u) => typeof u === "string" && u))];
+    if (!uids.length) return /* @__PURE__ */ new Map();
+    try {
+      const data = api()?.data;
+      let pulled = [];
+      if (typeof data?.pull_many === "function") {
+        pulled = data.pull_many(SHAPE_USAGE_PULL_PATTERN, uids.map((u) => [":block/uid", u])) ?? [];
+      } else if (typeof data?.pull === "function") {
+        pulled = uids.map((u) => data.pull(SHAPE_USAGE_PULL_PATTERN, [":block/uid", u])).filter(Boolean);
+      }
+      return mapShapeUsagePull(pulled);
+    } catch (error) {
+      console.warn("[plexus] library usage pull failed", error);
+      return /* @__PURE__ */ new Map();
+    }
+  }
+  function device() {
+    const app = env.editor()?.app;
+    const holder = holderOf2(app);
+    const get = app?.library?.getLatestLibrary;
+    if (!holder || typeof get !== "function") return null;
+    return {
+      read: async () => {
+        const items = await get.call(app.library);
+        return Array.isArray(items) ? items : [];
+      },
+      merge: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: true })),
+      replace: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: false }))
+    };
+  }
+  const withWriteLock = async (fn) => {
+    if (busy2) return { error: "A library is being written" };
+    busy2 = true;
+    try {
+      const lock = await withLockFn(lockName(graph(), "plexus-libraries"), fn);
+      if (!lock.acquired) return { error: "A library is being written elsewhere" };
+      return lock.value;
+    } catch (error) {
+      console.warn("[plexus] library write failed", error);
+      return { error: "Could not write the library" };
+    } finally {
+      busy2 = false;
+      for (const cb of [...written]) {
+        try {
+          cb();
+        } catch (error) {
+          console.warn("[plexus] library written callback failed", error);
+        }
+      }
+    }
+  };
+  function onWritten(cb) {
+    if (typeof cb !== "function") return () => {
+    };
+    written.add(cb);
+    return () => {
+      written.delete(cb);
+    };
+  }
+  function watch(onChange) {
+    const marks = /* @__PURE__ */ new Map();
+    const dirtyNames = /* @__PURE__ */ new Set();
+    let timer = null;
+    let stopped = false;
+    const fire2 = (libName) => {
+      if (stopped) return;
+      if (libName) {
+        invalidate2(libName);
+        dirtyNames.add(libName);
+      } else {
+        invalidate2();
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        if (stopped) return;
+        const namesToReload = [...dirtyNames];
+        dirtyNames.clear();
+        for (const n of namesToReload) loadShapes(n, { force: true }).catch(() => {
+        });
+        onChange();
+      }, WATCH_DEBOUNCE_MS);
+    };
+    const drop = (mark) => {
+      try {
+        api().data.removePullWatch(WATCH_PATTERN2, mark.ident, mark.handler);
+      } catch (error) {
+        console.warn("[plexus] library unwatch failed", error);
+      }
+    };
+    function sync() {
+      if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
+      const current17 = new Map(list2().map((l) => [l.uid, l.name]));
+      for (const [uid, mark] of [...marks]) if (!current17.has(uid)) {
+        drop(mark);
+        marks.delete(uid);
+        indexCache2.delete(mark.name);
+      }
+      for (const [uid, name] of current17.entries()) {
+        if (marks.has(uid) || !uid) continue;
+        const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
+        const handler = (before, after) => {
+          if (JSON.stringify(before) !== JSON.stringify(after)) fire2(name);
+        };
+        try {
+          api().data.addPullWatch(WATCH_PATTERN2, ident, handler);
+          marks.set(uid, { ident, handler, name });
+        } catch (error) {
+          console.warn("[plexus] library watch failed", error);
+        }
+      }
+    }
+    function stop2() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      dirtyNames.clear();
+      for (const mark of marks.values()) drop(mark);
+      marks.clear();
+    }
+    return { sync, stop: stop2, count: () => marks.size };
+  }
+  async function create(rawName) {
+    const check = checkLibraryName(rawName, list2().map((l) => l.name));
+    if (check.error) return { error: check.error };
+    return withWriteLock(async () => {
+      await ensurePageDirect(libraryTitle(check.name), { onWait: makeWaitNotifier() });
+      invalidate2(check.name);
+      return pageUid(check.name) ? { name: check.name } : { error: "Could not create the library" };
+    });
+  }
+  async function rename(oldName, rawName) {
+    const check = checkLibraryName(rawName, list2().map((l) => l.name), { except: oldName });
+    if (check.error) return { error: check.error };
+    return withWriteLock(async () => {
+      const uid = pageUid(oldName);
+      if (!uid) return { error: "That library is gone" };
+      if (oldName === check.name) return { name: check.name };
+      const nextTitle = libraryTitle(check.name);
+      await limiter.run(
+        () => api().data.page.update({ page: { uid, title: nextTitle } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }
+        }
+      );
+      indexCache2.delete(oldName);
+      invalidate2(check.name);
+      return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
+    });
+  }
+  async function remove(name) {
+    return withWriteLock(async () => {
+      const uid = pageUid(name);
+      if (!uid) return { name };
+      await limiter.run(
+        () => api().data.page.delete({ page: { uid } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => !pageUid(name) ? { landed: true, value: true } : { landed: false }
+        }
+      );
+      indexCache2.delete(name);
+      return pageUid(name) ? { error: "Could not delete the library" } : { name };
+    });
+  }
+  async function renameShape(blockUid, rawName) {
+    const name = cleanShapeName(rawName);
+    if (!name) return { error: "Type a name for the shape" };
+    return withWriteLock(async () => {
+      await updateBlockDirect({ uid: blockUid, string: name }, { onWait: makeWaitNotifier() });
+      invalidate2();
+      return host().pullBlock(blockUid)?.string === name ? { name } : { error: "Could not rename the shape" };
+    });
+  }
+  async function removeShapes(blockUids) {
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
+      let removed = 0;
+      for (const uid of blockUids ?? []) {
+        try {
+          await deleteBlockDirect(uid, { onWait });
+          removed += 1;
+        } catch (error) {
+          console.warn("[plexus] library shape delete failed", error);
+        }
+      }
+      invalidate2();
+      return { removed };
+    });
+  }
+  async function prepareShapeForWrite(shape, fallbackName) {
+    const cloned = cloneElements2(stripShapeStamp(shape.elements), { newId: env.newId, now: now() });
+    const payload = await encodeShapePayload(cloned);
+    const name = cleanShapeName(shape.name, fallbackName);
+    const catLine = formatCategoryLine(shape.category ?? null);
+    const kwLine = formatKeywordsLine(shape.keywords ?? []);
+    const expectedChildren = [];
+    if (catLine) expectedChildren.push({ role: "category", string: catLine });
+    if (kwLine) expectedChildren.push({ role: "keywords", string: kwLine });
+    expectedChildren.push({ role: "data", string: formatShapeCodeBlock(payload) });
+    return {
+      name,
+      category: shape.category ?? null,
+      keywords: shape.keywords ?? [],
+      cloned,
+      payload,
+      expectedChildren
+    };
+  }
+  async function writePreparedShapeDirect(pUid, prepared, { onWait = null } = {}) {
+    const plan = planShapeBlocks({
+      name: prepared.name,
+      fallbackName: prepared.name,
+      category: prepared.category,
+      keywords: prepared.keywords,
+      payload: prepared.payload,
+      newUid: makeUid
+    });
+    let parentCreated = false;
+    try {
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false }, { onWait });
+      parentCreated = true;
+      for (let c = 0; c < plan.children.length; c += 1) {
+        const child = plan.children[c];
+        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string }, { onWait });
+      }
+      const pulled = pullDataBlock(plan.dataUid);
+      cacheElements(plan.dataUid, pulled?.editTime ?? 0, prepared.cloned);
+      return { ok: true, blockUid: plan.block.uid, dataUid: plan.dataUid };
+    } catch (error) {
+      console.warn("[plexus] library shape write failed", error);
+      if (parentCreated) {
+        try {
+          await deleteBlockDirect(plan.block.uid, { onWait });
+        } catch (e) {
+          console.warn("[plexus] library cleanup failed", e);
+        }
+      }
+      return { ok: false, blockUid: null, dataUid: null };
+    }
+  }
+  async function writeChunkViaMarkdown(pUid, preparedChunk, { onWait = null } = {}) {
+    const markdown = formatShapesMarkdown(preparedChunk);
+    const beforeChildren = pullBlockTree(pUid)?.children ?? [];
+    const beforeUids = new Set(beforeChildren.map((c) => c.uid));
+    const insertOrder = beforeChildren.length;
+    let createdUids = [];
+    try {
+      const res = await limiter.run(
+        () => api().data.block.fromMarkdown({
+          location: { "parent-uid": pUid, order: insertOrder },
+          "markdown-string": markdown
+        }),
+        {
+          onWait,
+          alreadyLanded: () => {
+            const after = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid));
+            if (after.length > 0) {
+              return { landed: true, value: { uids: after.slice(0, preparedChunk.length).map((c) => c.uid) } };
+            }
+            return { landed: false };
+          }
+        }
+      );
+      if (Array.isArray(res?.uids) && res.uids.length > 0) {
+        createdUids = res.uids.map(String);
+      } else {
+        createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
+      }
+    } catch (error) {
+      console.warn("[plexus] library markdown chunk write failed; checking landed blocks", error);
+      createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
+    }
+    const results = new Array(preparedChunk.length).fill(false);
+    const resultUids = new Array(preparedChunk.length).fill(null);
+    for (let i = 0; i < preparedChunk.length; i += 1) {
+      const expected = preparedChunk[i];
+      const uid = createdUids[i] ?? null;
+      if (!uid) {
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
+        continue;
+      }
+      const block = pullBlockTree(uid);
+      const expectedKids = expected.expectedChildren;
+      let payloadOk = false;
+      let dataChild = null;
+      let decodedElements = null;
+      if (block && block.children.length === expectedKids.length) {
+        dataChild = block.children[block.children.length - 1];
+        if (dataChild?.string) {
+          try {
+            const decoded = await decodeShapePayload(dataChild.string);
+            if (decoded && liveCount2(decoded.elements) === expected.cloned.length) {
+              payloadOk = true;
+              decodedElements = decoded.elements;
+            }
+          } catch {
+            payloadOk = false;
+          }
+        }
+      }
+      if (!payloadOk) {
+        try {
+          await deleteBlockDirect(uid, { onWait });
+        } catch (e) {
+          console.warn("[plexus] library markdown cleanup failed", e);
+        }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
+        continue;
+      }
+      try {
+        for (let c = 0; c < expectedKids.length - 1; c += 1) {
+          const actualChild = block.children[c];
+          const wantChild = expectedKids[c];
+          if (actualChild.string !== wantChild.string) {
+            await updateBlockDirect({ uid: actualChild.uid, string: wantChild.string }, { onWait });
+          }
+        }
+        const patch = block.string !== expected.name ? { uid, string: expected.name, open: false } : { uid, open: false };
+        await updateBlockDirect(patch, { onWait });
+        cacheElements(dataChild.uid, dataChild.editTime ?? 0, decodedElements ?? expected.cloned);
+        results[i] = true;
+        resultUids[i] = uid;
+      } catch (error) {
+        console.warn("[plexus] library verify/collapse failed", error);
+        try {
+          await deleteBlockDirect(uid, { onWait });
+        } catch {
+        }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        resultUids[i] = fb.ok ? fb.blockUid : null;
+      }
+    }
+    return { ok: results, uids: resultUids };
+  }
+  async function writeShapesBatch(pUid, shapes3, fallbackFor, { onProgress = null } = {}) {
+    const total = shapes3.length;
+    const ok2 = new Array(total).fill(false);
+    const uids = new Array(total).fill(null);
+    const progress = { done: 0, total };
+    const onWait = makeWaitNotifier(onProgress, progress);
+    const hasFromMarkdown = typeof api()?.data?.block?.fromMarkdown === "function";
+    if (hasFromMarkdown) {
+      for (let start = 0; start < total; start += MARKDOWN_CHUNK) {
+        const end = Math.min(total, start + MARKDOWN_CHUNK);
+        const preparedChunk = [];
+        for (let i = start; i < end; i += 1) {
+          preparedChunk.push(await prepareShapeForWrite(shapes3[i], fallbackFor(i)));
+        }
+        const chunk2 = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
+        for (let j = 0; j < chunk2.ok.length; j += 1) {
+          ok2[start + j] = chunk2.ok[j];
+          uids[start + j] = chunk2.uids[j];
+        }
+        progress.done = end;
+        if (end < total) {
+          try {
+            onProgress?.({ done: end, total, message: `Adding ${end} of ${total}…` });
+          } catch {
+          }
+          await sleep2(0);
+        }
+      }
+      return { ok: ok2, uids };
+    }
+    for (let i = 0; i < total; i += 1) {
+      const prepared = await prepareShapeForWrite(shapes3[i], fallbackFor(i));
+      const res = await writePreparedShapeDirect(pUid, prepared, { onWait });
+      ok2[i] = res.ok;
+      uids[i] = res.ok ? res.blockUid : null;
+      const done2 = i + 1;
+      progress.done = done2;
+      if (done2 % WRITE_CHUNK === 0 && done2 < total) {
+        try {
+          onProgress?.({ done: done2, total, message: `Adding ${done2} of ${total}…` });
+        } catch {
+        }
+        await sleep2(0);
+      }
+    }
+    return { ok: ok2, uids };
+  }
+  async function ensureSourceAttribute(pUid, source, { onWait = null } = {}) {
+    const line = formatSourceLine(source);
+    if (!line || !pUid) return;
+    const children = pullBlockTree(pUid)?.children ?? [];
+    const existing = children.find((c) => /^Source::/i.test(String(c?.string ?? "").trim()));
+    if (existing) {
+      if (existing.string !== line) {
+        await updateBlockDirect({ uid: existing.uid, string: line }, { onWait });
+      }
+      return;
+    }
+    await createBlockDirect({ parentUid: pUid, order: 0, string: line }, { onWait });
+  }
+  async function addShapes(name, wanted, { onProgress = null } = {}) {
+    const found = (wanted ?? []).filter((s) => liveCount2(s?.elements) > 0);
+    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], uids: [], warning: null };
+    return withWriteLock(async () => {
+      const pUid = pageUid(name);
+      if (!pUid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false), uids: found.map(() => null), warning: null };
+      const have = shapeCount(name);
+      const totalAfter = have + found.length;
+      const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${name}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
+      if (warning) console.warn(`[plexus] ${warning}`);
+      const names = shapeNames(found, have);
+      const named = found.map((s, i) => ({ ...s, name: names[i] }));
+      const batch = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
+      invalidate2(name);
+      const added = batch.ok.filter(Boolean).length;
+      const failed = found.length - added;
+      return {
+        added,
+        failed,
+        ok: batch.ok,
+        uids: batch.uids,
+        warning,
+        error: failed > 0 ? "Some shapes could not be written" : null
+      };
+    });
+  }
+  async function installShapes(targetName, incoming, { onProgress = null, source = null } = {}) {
+    const valid = (Array.isArray(incoming) ? incoming : []).filter((s) => liveCount2(s?.elements) > 0);
+    if (!valid.length) return { added: 0, skipped: 0, failed: 0, uids: [], error: "Nothing to add", target: targetName };
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier(onProgress);
+      const title = libraryTitle(targetName);
+      const pUid = await ensurePageDirect(title, { onWait });
+      if (!pUid) return { added: 0, skipped: 0, failed: valid.length, uids: [], error: "Could not create the library", target: targetName };
+      if (source) {
+        try {
+          await ensureSourceAttribute(pUid, source, { onWait });
+        } catch (error) {
+          console.warn("[plexus] library source write failed", error);
+        }
+      }
+      const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
+      const existingNames = existing.map((s) => s.name);
+      const toAdd = missingShapesToInstall(existingNames, valid);
+      const skipped2 = valid.length - toAdd.length;
+      if (!toAdd.length) {
+        invalidate2(targetName);
+        return { added: 0, skipped: skipped2, failed: 0, uids: [], error: null, warning: null, target: targetName };
+      }
+      const totalAfter = existing.length + toAdd.length;
+      const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${targetName}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
+      if (warning) console.warn(`[plexus] ${warning}`);
+      const batch = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const added = batch.ok.filter(Boolean).length;
+      const failed = toAdd.length - added;
+      invalidate2(targetName);
+      return {
+        added,
+        skipped: skipped2,
+        failed,
+        uids: batch.uids,
+        warning,
+        target: targetName,
+        error: failed > 0 ? "Some shapes could not be written" : null
+      };
+    });
+  }
+  async function createShapeRequest({ description, category, library }) {
+    const plan = planShapeRequest({ description, category, library, newUid: makeUid });
+    if (plan.error) return { ok: false, error: plan.error };
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
+      const pUid = await ensurePageDirect(SHAPE_REQUESTS_PAGE, { onWait });
+      if (!pUid) return { ok: false, error: "Could not create the shape requests page" };
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string }, { onWait });
+      for (let i = 0; i < plan.children.length; i += 1) {
+        const child = plan.children[i];
+        await createBlockDirect({ parentUid: plan.block.uid, order: i, uid: child.uid, string: child.string }, { onWait });
+      }
+      return {
+        ok: true,
+        uid: plan.block.uid,
+        page: SHAPE_REQUESTS_PAGE,
+        description: plan.description,
+        category: plan.category,
+        categoryName: plan.categoryName,
+        library: plan.library
+      };
+    });
+  }
+  function listShapeRequests() {
+    let pUid = null;
+    try {
+      pUid = host().pageUidByTitle(SHAPE_REQUESTS_PAGE);
+    } catch {
+      pUid = null;
+    }
+    if (!pUid) return [];
+    const page = pullBlockTree(pUid);
+    const direct = page?.children ?? [];
+    const enriched = direct.map((child) => {
+      const full = pullBlockTree(child.uid);
+      return {
+        uid: child.uid,
+        string: full?.string ?? child.string,
+        order: child.order,
+        children: full?.children ?? []
+      };
+    });
+    return mapShapeRequests(enriched);
+  }
+  async function addAgentShape({ library, name, category = null, keywords = [], elements, requestUid = null }) {
+    return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
+      let reqBlock = null;
+      if (requestUid) {
+        reqBlock = pullBlockTree(requestUid);
+        if (!reqBlock) return { ok: false, notFound: true, error: `Request block "${requestUid}" was not found` };
+      }
+      const title = libraryTitle(library);
+      const pUid = await ensurePageDirect(title, { onWait });
+      if (!pUid) return { ok: false, error: "Could not create the library page" };
+      const batch = await writeShapesBatch(pUid, [{ name, category, keywords, elements }], () => name);
+      invalidate2(library);
+      if (!batch.ok[0] || !batch.uids[0]) {
+        return { ok: false, error: "Could not write the shape to the library" };
+      }
+      const shapeUid = batch.uids[0];
+      let requestCompleted = false;
+      if (reqBlock) {
+        const donePlan = planRequestCompletion(reqBlock.string, shapeUid);
+        if (!donePlan.error) {
+          await updateBlockDirect({ uid: requestUid, string: donePlan.string }, { onWait });
+          await createBlockDirect({ parentUid: requestUid, order: "last", string: donePlan.childString }, { onWait });
+          requestCompleted = true;
+        }
+      }
+      return {
+        ok: true,
+        uid: shapeUid,
+        library,
+        name,
+        category,
+        keywords,
+        requestCompleted
+      };
+    });
+  }
+  async function upgradeLibrary(name, { onProgress = null } = {}) {
+    return withWriteLock(async () => {
+      const pUid = pageUid(name);
+      if (!pUid) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
+      const all = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+      const legacy = all.filter((s) => s.format === "drawing" && s.dataUid);
+      const skipped2 = all.length - legacy.length;
+      if (!legacy.length) {
+        return { upgraded: 0, failed: 0, skipped: skipped2, total: all.length, alreadyUpgraded: true, error: null };
+      }
+      const progress = { done: 0, total: legacy.length };
+      const onWait = makeWaitNotifier(onProgress, progress);
+      let upgraded = 0;
+      let failed = 0;
+      for (let i = 0; i < legacy.length; i += 1) {
+        const shape = legacy[i];
+        const elements = liveElements(host().drawing(shape.dataUid)?.elements);
+        if (!elements.length) {
+          failed += 1;
+          continue;
+        }
+        let newChildUid = null;
+        try {
+          const payload = await encodeShapePayload(elements);
+          newChildUid = makeUid();
+          await createBlockDirect({
+            parentUid: shape.uid,
+            order: "last",
+            uid: newChildUid,
+            string: formatShapeCodeBlock(payload)
+          }, { onWait });
+          const readBack = pullDataBlock(newChildUid);
+          if (!readBack?.string) throw new Error("Read-back block missing");
+          const decoded = await decodeShapePayload(readBack.string);
+          if (!decoded || liveCount2(decoded.elements) !== elements.length) {
+            throw new Error(`Element count mismatch: expected ${elements.length}, got ${liveCount2(decoded?.elements)}`);
+          }
+          await deleteBlockDirect(shape.dataUid, { onWait });
+          try {
+            await updateBlockDirect({ uid: shape.uid, open: false }, { onWait });
+          } catch {
+          }
+          cacheElements(newChildUid, readBack.editTime, decoded.elements);
+          upgraded += 1;
+        } catch (error) {
+          console.warn("[plexus] shape upgrade failed; keeping old drawing child", error);
+          failed += 1;
+          if (newChildUid) {
+            try {
+              await deleteBlockDirect(newChildUid, { onWait });
+            } catch {
+            }
+          }
+        }
+        const done2 = i + 1;
+        progress.done = done2;
+        if (done2 % WRITE_CHUNK === 0 && done2 < legacy.length) {
+          try {
+            onProgress?.({ done: done2, total: legacy.length, message: `Upgrading ${done2} of ${legacy.length}…` });
+          } catch {
+          }
+          await sleep2(0);
+        }
+      }
+      invalidate2(name);
+      return {
+        upgraded,
+        failed,
+        skipped: skipped2,
+        total: all.length,
+        alreadyUpgraded: false,
+        error: failed > 0 && upgraded === 0 ? "Could not upgrade the library shapes" : null
+      };
+    });
+  }
+  const deviceItems = (found) => found.map((s) => ({ id: String(env.newId()), status: "unpublished", created: now(), name: s.name ?? "", elements: cloneElements2(s.elements, { newId: env.newId }) }));
+  async function addToDevice(found) {
+    const dev = device();
+    if (!dev) return { error: "Open a drawing to use the editor library", added: 0, failed: found.length, ok: found.map(() => false) };
+    try {
+      await dev.merge(deviceItems(found));
+      return { added: found.length, failed: 0, ok: found.map(() => true), error: null };
+    } catch (error) {
+      console.warn("[plexus] library device add failed", error);
+      return { error: "Could not add to the library", added: 0, failed: found.length, ok: found.map(() => false) };
+    }
+  }
+  async function add(target, wanted, opts = {}) {
+    const list3 = wanted ?? [];
+    const found = [];
+    const at = [];
+    list3.forEach((s, i) => {
+      const elements = (s?.elements ?? []).filter((el) => el && !el.isDeleted && el.type !== "image");
+      if (elements.length) {
+        found.push({
+          name: s.name,
+          elements,
+          ...s.category !== void 0 ? { category: s.category } : {},
+          ...s.keywords !== void 0 ? { keywords: s.keywords } : {}
+        });
+        at.push(i);
+      }
+    });
+    const skipped2 = list3.length - found.length;
+    const none2 = list3.map(() => false);
+    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: none2, skipped: skipped2 };
+    const res = target === DEVICE ? await addToDevice(found) : await addShapes(target, found, opts);
+    const ok2 = [...none2];
+    at.forEach((index, k) => {
+      ok2[index] = !!res.ok?.[k];
+    });
+    return { added: 0, failed: found.length, ...res, ok: ok2, skipped: skipped2 };
+  }
+  const resolveItem = async (item) => ({
+    name: item.name,
+    category: item.category ?? null,
+    keywords: Array.isArray(item.keywords) ? item.keywords : [],
+    elements: item.source === "page" ? await loadElements(item) : item.elements ?? []
+  });
+  async function transfer({ from, to, items, move: move2, onProgress = null }) {
+    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
+    const wanted = await Promise.all(picked.map(resolveItem));
+    const res = await add(to, wanted, { onProgress });
+    const okItems = picked.filter((_, i) => res.ok[i]);
+    const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
+    const moved = okItems.map((i) => i.name);
+    let error = res.error ?? null;
+    const removable = okItems.filter((i) => i.source !== "builtin");
+    if (move2 && removable.length) {
+      if (from === DEVICE) {
+        const dev = device();
+        if (!dev) error = "Copied, but could not remove from This device";
+        else {
+          try {
+            const drop = new Set(removable.map((i) => i.libId));
+            await dev.replace((await dev.read()).filter((it) => !drop.has(it?.id)));
+          } catch (e) {
+            console.warn("[plexus] library device remove failed", e);
+            error = "Copied, but could not remove from This device";
+          }
+        }
+      } else {
+        const gone = await removeShapes(removable.map((i) => i.blockUid ?? i.uid));
+        if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
+      }
+    }
+    return { count: res.added, skipped: res.skipped, failed: res.failed, error, warning: res.warning ?? null, moved, kept };
+  }
+  async function removeItems(from, items) {
+    if (from === DEVICE) {
+      const dev = device();
+      if (!dev) return { error: "Open a drawing to use the editor library", removed: 0 };
+      try {
+        const drop = new Set(items.map((i) => i.libId));
+        const before = await dev.read();
+        const next = before.filter((it) => !drop.has(it?.id));
+        await dev.replace(next);
+        return { removed: before.length - next.length };
+      } catch (error) {
+        console.warn("[plexus] library device remove failed", error);
+        return { error: "Could not remove from the library", removed: 0 };
+      }
+    }
+    return removeShapes(items.map((i) => i.blockUid ?? i.uid));
+  }
+  const made = {
+    list: list2,
+    listAsync,
+    shapes: shapes2,
+    loadShapes,
+    invalidate: invalidate2,
+    elementsOf: elementsOf2,
+    loadElements,
+    shapeCount,
+    pageUid,
+    usageFor,
+    device,
+    onWritten,
+    watch,
+    create,
+    rename,
+    remove,
+    renameShape,
+    removeShapes,
+    removeItems,
+    add,
+    addShapes,
+    installShapes,
+    upgradeLibrary,
+    transfer,
+    createShapeRequest,
+    listShapeRequests,
+    addAgentShape,
+    busy: () => busy2
+  };
+  if (!seams.fresh) instances.set(env, made);
+  return made;
 }
 
 // src/model/compass.js
@@ -31278,12 +34317,12 @@ function createAgentTools({
     if (prep.errors.length) {
       return coded3(prep.tooLarge ? "TOO_LARGE" : "BAD_INPUT", "invalid", { errors: prep.errors, revision: sceneRevision(all(ed.app)), message: "Nothing was written." });
     }
-    const current15 = all(ed.app);
-    const rev2 = sceneRevision(current15);
+    const current17 = all(ed.app);
+    const rev2 = sceneRevision(current17);
     if (expectedRevision !== void 0 && (typeof expectedRevision !== "string" || expectedRevision !== rev2)) {
       return coded3("STALE_REVISION", "stale", { revision: rev2, message: "The drawing changed; read it again and resend with the new revision." });
     }
-    const start = base3 ? [...current15, ...base3] : current15;
+    const start = base3 ? [...current17, ...base3] : current17;
     const hasOps = Array.isArray(prep.ops) && prep.ops.length > 0;
     const plan = hasOps || !base3 ? planOps(start, prep.ops, { newId, measure: scenes?.measure }) : { next: start, created: [], updated: [], deleted: [], selection: null, errors: [] };
     if (plan.errors.length) {
@@ -32084,7 +35123,152 @@ function createAgentTools({
       return { ok: true, icons, count: icons.length, total: found.length, truncated: found.length > icons.length };
     }
   };
-  const list2 = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing2, findIcons, resultTool];
+  let libStoreMade = null;
+  const libStore = () => {
+    if (!host || !api) return null;
+    if (!libStoreMade) libStoreMade = libraryPages({ host, api, newId }, { fresh: true, now, sleep: sleep2, limiter: sharedWriteLimiter(api, { now, sleep: sleep2 }) });
+    return libStoreMade;
+  };
+  const shapeRequestsTool = {
+    name: "px_shape_requests",
+    readOnly: true,
+    description: "List open shape requests on Plexus/Shape requests (uid, description, category, library). See px_guide shapes.",
+    parameters: {
+      type: "object",
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: LIST_CAP3, description: "Max requests to return (default 50, max 200)." }
+      },
+      additionalProperties: false
+    },
+    execute({ limit } = {}) {
+      const cap = clamp4(limit, 1, LIST_CAP3, 50);
+      const store = libStore();
+      let allReqs = [];
+      if (store) {
+        try {
+          allReqs = store.listShapeRequests();
+        } catch (error) {
+          return coded3("INTERNAL", `Could not read shape requests: ${String(error?.message || error)}`);
+        }
+      }
+      const slice = allReqs.slice(0, cap);
+      return {
+        ok: true,
+        page: SHAPE_REQUESTS_PAGE,
+        requests: slice,
+        count: slice.length,
+        total: allReqs.length,
+        truncated: allReqs.length > slice.length
+      };
+    }
+  };
+  const libraryAddTool = {
+    name: "px_library_add",
+    readOnly: false,
+    description: "Validate, normalise to Visual notes style (unless keepStyle) and save a shape to a graph library. Optional requestUid marks the request DONE. See px_guide shapes.",
+    parameters: {
+      type: "object",
+      required: ["library", "name", "elements"],
+      properties: {
+        library: { type: "string", description: "Target graph library name (Plexus/Libraries/<library>)." },
+        name: { type: "string", description: "Shape display name." },
+        category: { type: "string", description: "Taxonomy category id or name (e.g. 'thinking' or 'Ideas and thinking')." },
+        keywords: { type: "array", maxItems: 12, items: { type: "string" }, description: "3 to 8 lowercase search keywords." },
+        elements: { type: "array", maxItems: MAX_OPS, items: { type: "object" }, description: "Native Excalidraw elements (rectangle, ellipse, diamond, line, arrow, freedraw, text)." },
+        keepStyle: { type: "boolean", description: "Skip house-style normalisation when true." },
+        requestUid: { type: "string", description: "Optional open request block uid to mark DONE and link Shape:: ((uid))." },
+        requestId: { type: "string", description: "Optional 1-80 chars [A-Za-z0-9_.-] for idempotent replay." },
+        dryRun: { type: "boolean", description: "true: validate and normalise without writing to the graph." }
+      },
+      additionalProperties: false
+    },
+    async execute({ library, name, category, keywords, elements, keepStyle, requestUid, requestId, dryRun } = {}) {
+      if (requestId !== void 0 && (typeof requestId !== "string" || !REQUEST_ID.test(requestId))) {
+        return coded3("BAD_INPUT", "requestId must be 1-80 characters of letters, digits, _ . -");
+      }
+      if (dryRun !== void 0 && typeof dryRun !== "boolean") return coded3("BAD_INPUT", "dryRun must be true or false");
+      if (keepStyle !== void 0 && typeof keepStyle !== "boolean") return coded3("BAD_INPUT", "keepStyle must be true or false");
+      if (requestUid !== void 0 && (typeof requestUid !== "string" || !clean(requestUid))) {
+        return coded3("BAD_INPUT", "requestUid must be a non-empty block uid");
+      }
+      const reqUid = clean(requestUid) || null;
+      const prep = prepareLibraryAdd({ library, name, category, keywords, elements, keepStyle: !!keepStyle, newId, now: now() });
+      if (!prep.ok) return coded3("BAD_INPUT", prep.error, prep.errors ? { errors: prep.errors } : {});
+      const fingerprint = requestId ? JSON.stringify({ tool: "px_library_add", library: prep.library, name: prep.name, category: prep.category, keywords: prep.keywords, elements: elements ?? null, keepStyle: prep.keepStyle, requestUid: reqUid }) : null;
+      if (!dryRun && requestId) {
+        const prior = receipts.get(requestId);
+        if (prior) {
+          if (prior.fingerprint !== fingerprint) return coded3("BAD_INPUT", "requestId was already used for different inputs; use a new requestId");
+          return { ...structuredClone(prior.result), replayed: true };
+        }
+      }
+      let reqBlock = null;
+      if (reqUid) {
+        try {
+          reqBlock = host?.pullBlock?.(reqUid) ?? null;
+        } catch {
+          reqBlock = null;
+        }
+        if (!reqBlock) return coded3("NOT_FOUND", `Request block "${reqUid}" was not found`);
+      }
+      if (dryRun) {
+        return {
+          ok: true,
+          dryRun: true,
+          applied: false,
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elementCount: prep.elements.length,
+          bounds: prep.bounds,
+          normalized: !prep.keepStyle,
+          elements: prep.elements,
+          ...reqUid ? { requestUid: reqUid, requestPlan: planRequestCompletion(reqBlock.string, "<new-shape-uid>") } : {},
+          ...requestId ? { receipt: { requestId, at: now(), applied: false, dryRun: true } } : {}
+        };
+      }
+      const store = libStore();
+      if (!store) return coded3("UNAVAILABLE", "Roam graph is not available");
+      if (locks.has("library")) return coded3("BUSY", "busy", { message: "A library write is still running; retry after it returns." });
+      locks.add("library");
+      try {
+        const written = await store.addAgentShape({
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elements: prep.elements,
+          requestUid: reqUid
+        });
+        if (!written?.ok) {
+          return coded3(written?.notFound ? "NOT_FOUND" : "WRITE_FAILED", written?.error || "Could not write the shape to the library");
+        }
+        const out = {
+          ok: true,
+          uid: written.uid,
+          library: prep.library,
+          name: prep.name,
+          category: prep.category,
+          keywords: prep.keywords,
+          elementCount: prep.elements.length,
+          bounds: prep.bounds,
+          normalized: !prep.keepStyle,
+          applied: true,
+          ...reqUid ? { requestUid: reqUid, requestDone: !!written.requestCompleted } : {},
+          ...requestId ? { receipt: { requestId, at: now(), applied: true, uid: written.uid } } : {}
+        };
+        if (requestId) {
+          receipts.set(requestId, { fingerprint, result: structuredClone(out) });
+          while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
+        }
+        return out;
+      } finally {
+        locks.delete("library");
+      }
+    }
+  };
+  const list2 = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing2, findIcons, resultTool, shapeRequestsTool, libraryAddTool];
   const DEMO = "AbC123xyZ";
   const META2 = {
     px_list_drawings: ["none", { limit: 20 }],
@@ -32102,7 +35286,9 @@ function createAgentTools({
     px_guide: ["none", { topic: "workflow" }],
     px_open_drawing: ["opens UI", { uid: DEMO, mode: "edit" }],
     px_find_icons: ["none", { query: "flask", limit: 5 }],
-    px_result: ["none", { requestId: "add-mixer-1" }]
+    px_result: ["none", { requestId: "add-mixer-1" }],
+    px_shape_requests: ["none", { limit: 20 }],
+    px_library_add: ["writes graph", { library: "Visual notes", name: "Idea card", category: "thinking", keywords: ["idea", "card", "note"], elements: [{ type: "rectangle", x: 0, y: 0, width: 120, height: 80 }] }]
   };
   return wrapTools(list2, { publicApi, session: session3, meta: META2 });
 }
@@ -32161,7 +35347,7 @@ function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard
     version,
     description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, new drawings, layout checks, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns pages of compact elements (limit, cursor) and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To change a drawing, open it (px_open_drawing, or ask the person), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale means read again; px_result returns a stored receipt. px_find_icons names icons for the icon op. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text. Regions are {{[[plexus-region]]}} blocks: px_list_regions, then px_get_region. Never hand-write drawing or region blocks. Failures give code and recover.",
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns pages of elements (limit, cursor) and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To edit a drawing, open it (px_open_drawing), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale means read again; px_result fetches a stored receipt. px_find_icons names icons for the icon op. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text; px_shape_requests lists shape requests and px_library_add saves a shape. Regions: px_list_regions, px_get_region. Never hand-write drawing or region blocks.",
     keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
@@ -32431,7 +35617,7 @@ var PALETTES = Object.freeze({
 });
 var PAGE_RE2 = /\[\[([^\[\]\n]+)\]\]/;
 var BLOCK_RE = /\(\(([A-Za-z0-9_-]+)\)\)/g;
-var DRAWING_RE4 = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
+var DRAWING_RE5 = /\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\}/;
 var MAX_PALETTE = 12;
 var HEX_RE = /#?([0-9a-f]{6}|[0-9a-f]{3})\b/gi;
 function parseColours(text, cap = MAX_PALETTE) {
@@ -32487,7 +35673,7 @@ function parseIndent(text, cap = PASTE_CAP) {
     const indent = m[1].replace(/\t/g, "  ").length;
     const body = m[2].trim().replace(/^[-*]\s+/, "");
     if (!body) continue;
-    if (DRAWING_RE4.test(body)) return { ok: false, reason: "excluded" };
+    if (DRAWING_RE5.test(body)) return { ok: false, reason: "excluded" };
     count += 1;
     if (count > cap) return { ok: false, reason: "cap", count };
     while (stack2.length > 1 && indent <= stack2[stack2.length - 1].indent) stack2.pop();
@@ -34416,8 +37602,8 @@ var DOORS = /* @__PURE__ */ new WeakMap();
 var mindMapDoor = (app) => app && typeof app === "object" ? DOORS.get(app) ?? null : null;
 var defaultRaf = (fn) => typeof globalThis.requestAnimationFrame === "function" ? globalThis.requestAnimationFrame(fn) : setTimeout(fn, 16);
 var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
-  const current15 = app.getSceneElementsIncludingDeleted?.() ?? [];
-  app.updateScene({ elements: typeof next === "function" ? next(current15) : next, ...captureUpdate ? { captureUpdate } : {} });
+  const current17 = app.getSceneElementsIncludingDeleted?.() ?? [];
+  app.updateScene({ elements: typeof next === "function" ? next(current17) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
 var defaultCaf = (id55) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id55) : clearTimeout(id55);
@@ -37007,15 +40193,15 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (!pullRaw("[:block/uid]", parentUid)) return { ok: false, reason: "missing-target" };
       if (neighbour === uid) return { ok: false, reason: "self" };
       if (await insideBranch(uid, parentUid)) return { ok: false, reason: "inside-source" };
-      const current15 = childUids(pullRaw(CHILDREN, parentUid));
-      if (neighbour != null && !current15.includes(neighbour)) return { ok: false, reason: "missing-neighbour" };
+      const current17 = childUids(pullRaw(CHILDREN, parentUid));
+      if (neighbour != null && !current17.includes(neighbour)) return { ok: false, reason: "missing-neighbour" };
       await unfold(parentUid);
-      const same3 = current15.includes(uid);
-      const rest = current15.filter((u) => u !== uid);
+      const same3 = current17.includes(uid);
+      const rest = current17.filter((u) => u !== uid);
       const at = neighbour == null ? rest.length : rest.indexOf(neighbour) + (afterUid != null && beforeUid == null ? 1 : 0);
       if (same3) {
         const blocks = [...rest.slice(0, at), uid, ...rest.slice(at)];
-        if (blocks.every((u, i) => u === current15[i])) return { ok: true, written: false };
+        if (blocks.every((u, i) => u === current17[i])) return { ok: true, written: false };
         if (typeof api.data.block.reorderBlocks === "function") {
           await api.data.block.reorderBlocks({ location: { "parent-uid": parentUid }, blocks });
           return { ok: true, written: true };
@@ -37314,7 +40500,7 @@ function createPackEnv({
     return els;
   };
   const healed = (ed, next) => {
-    if (typeof next === "function") return (current15) => healRefs(followBound(current15, next(current15)));
+    if (typeof next === "function") return (current17) => healRefs(followBound(current17, next(current17)));
     let before = null;
     try {
       before = all(ed.app);
@@ -37332,7 +40518,7 @@ function createPackEnv({
       return false;
     }
   };
-  const insert = (ed, label, elements, { select: select2 = true } = {}) => apply(ed, label, (current15) => [...current15, ...elements], select2 ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
+  const insert = (ed, label, elements, { select: select2 = true } = {}) => apply(ed, label, (current17) => [...current17, ...elements], select2 ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
   let script = null;
   const runScripted = async (fn, answers, { timeoutMs = 2e4 } = {}) => {
     if (script) throw new Error("A scripted run is already active");
@@ -38003,14 +41189,14 @@ function exportPlan({ children, markChildren, hash } = {}) {
 
 // src/model/import-scene.js
 var IMPORT_LIMIT = 5e3;
-var finite12 = (n) => typeof n === "number" && Number.isFinite(n);
-var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite12(el.x) && finite12(el.y) && (el.width === void 0 || finite12(el.width)) && (el.height === void 0 || finite12(el.height));
-var SAFE_LINK2 = /* @__PURE__ */ new Set(["page", "block", "url"]);
+var finite15 = (n) => typeof n === "number" && Number.isFinite(n);
+var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite15(el.x) && finite15(el.y) && (el.width === void 0 || finite15(el.width)) && (el.height === void 0 || finite15(el.height));
+var SAFE_LINK4 = /* @__PURE__ */ new Set(["page", "block", "url"]);
 var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function sanitizeElement2(el) {
   const out = {};
   for (const key of Object.keys(el)) if (!UNSAFE_KEYS.has(key)) out[key] = el[key];
-  if (out.link != null && !SAFE_LINK2.has(classifyLink(out.link)?.kind)) out.link = null;
+  if (out.link != null && !SAFE_LINK4.has(classifyLink(out.link)?.kind)) out.link = null;
   return out;
 }
 function importElements(json, { newId, center = { x: 0, y: 0 }, now = Date.now() } = {}) {
@@ -38940,6 +42126,7 @@ var AGENT_GUIDE = [
   "  px_create_drawing  a new drawing on a page or under a block",
   "  px_check_layout    overlaps, overflow, broken arrows, free space",
   "  px_inspect_library facts about a library file's text",
+  "  px_shape_requests / px_library_add   list open shape requests and add a shape to a graph library",
   "  px_open_drawing / px_find_icons / px_result   open a drawing, search icons, fetch a stored receipt",
   "  px_guide           short how-to by topic (workflow, rules, import, ...)",
   "",
@@ -39151,12 +42338,12 @@ function sameSize(elements, ids, { type, anchor = "topleft" } = {}) {
   }
   return finiteOnly(out);
 }
-var round22 = (v) => Math.round(v * 100) / 100;
+var round23 = (v) => Math.round(v * 100) / 100;
 function selectionBox(elements, ids) {
   const units = movableUnits(elements, ids);
   const b = commonBounds(units.flatMap((u) => u.elements));
   if (!b) return null;
-  return { x: round22(b[0]), y: round22(b[1]), width: round22(b[2] - b[0]), height: round22(b[3] - b[1]), units: units.length };
+  return { x: round23(b[0]), y: round23(b[1]), width: round23(b[2] - b[0]), height: round23(b[3] - b[1]), units: units.length };
 }
 function placeElement(el, b, m) {
   const mapX = (v) => m.x + (v - b.minX) * m.sx;
@@ -39265,8 +42452,8 @@ function boxEach(elements, ids, { padding = 24, rounded = true, newId } = {}) {
   if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin9(v)))) return null;
   return { changed, added, ids: units.flatMap((u) => u.ids) };
 }
-function withBoxes(current15, plan) {
-  const next = replaceById(current15, plan.changed);
+function withBoxes(current17, plan) {
+  const next = replaceById(current17, plan.changed);
   const set = new Set(plan.ids);
   const at = next.findIndex((el) => set.has(el.id));
   if (at < 0) return [...next, ...plan.added];
@@ -39380,7 +42567,7 @@ function commands3(env) {
   };
   const countMoved = (changes) => [...changes.values()].filter((el) => !(el.type === "text" && el.containerId)).length;
   const write2 = (ctx, label, changes, ids) => {
-    env.apply(ctx.editor, label, (current15) => replaceById(current15, changes), { select: selectionIds(env.all(ctx.app), ids) });
+    env.apply(ctx.editor, label, (current17) => replaceById(current17, changes), { select: selectionIds(env.all(ctx.app), ids) });
     return { moved: countMoved(changes) };
   };
   const none2 = (message) => {
@@ -39479,7 +42666,7 @@ function commands4(env) {
         const arrows = env.selected(editor.app, { groups: true, boundText: false }).filter((el) => el.type === "arrow" && !el.locked);
         if (!arrows.length) return env.toast("Select an arrow first");
         const ids = new Set(arrows.map((a) => a.id));
-        env.apply(editor, "Reverse arrows", (current15) => replaceById(current15, new Map(current15.filter((el) => ids.has(el.id)).map((el) => [el.id, bump(el, reverseArrow(el))]))));
+        env.apply(editor, "Reverse arrows", (current17) => replaceById(current17, new Map(current17.filter((el) => ids.has(el.id)).map((el) => [el.id, bump(el, reverseArrow(el))]))));
       }
     }
   ];
@@ -39497,7 +42684,7 @@ __export(behaviours_exports, {
 // src/model/generate-tools.js
 var MAX_ELEMENTS2 = 2e3;
 var PHI = (1 + Math.sqrt(5)) / 2;
-var LINE_HEIGHT9 = 1.25;
+var LINE_HEIGHT10 = 1.25;
 var INK = "#1e1e1e";
 var MUTED = "#868e96";
 var SOFT = "#f1f3f5";
@@ -39561,7 +42748,7 @@ function createMaker({ newId, measure: measure3, style = {} } = {}) {
     let w = 0;
     for (const l of lines) w = Math.max(w, widthOf2(l, fontSize));
     w = Math.ceil(w);
-    const h = lines.length * fontSize * LINE_HEIGHT9;
+    const h = lines.length * fontSize * LINE_HEIGHT10;
     const px3 = anchor === "center" ? x - w / 2 : anchor === "right" ? x - w : x;
     const py = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
     return newElement("text", {
@@ -40583,9 +43770,9 @@ function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure: me
 }
 var URL_PASTE_MODES = Object.freeze(["card", "text", "ask"]);
 var urlPasteMode = (value) => URL_PASTE_MODES.includes(value) ? value : "ask";
-function swapCardForElement(current15, ids, build2) {
+function swapCardForElement(current17, ids, build2) {
   const want = new Set(ids ?? []);
-  const list2 = Array.isArray(current15) ? current15 : [];
+  const list2 = Array.isArray(current17) ? current17 : [];
   const gone = /* @__PURE__ */ new Map();
   let box2 = null;
   for (const el of list2) {
@@ -41211,7 +44398,7 @@ function commands5(env) {
         memory2.set("ends", choices);
         const plan = planRelationEnds(env.all(editor.app), arrows, choices, { newId: env.newId });
         if (!plan) return env.toast("Choose a start or an end");
-        env.apply(editor, "Relation ends", (current15) => replaceById(current15, plan.changed, plan.added), { select: plan.select });
+        env.apply(editor, "Relation ends", (current17) => replaceById(current17, plan.changed, plan.added), { select: plan.select });
       }
     },
     {
@@ -41274,7 +44461,7 @@ function commands5(env) {
           if (part) for (const [k, el] of part) changed.set(k, el);
         }
         if (!changed.size) return env.toast("No links in that text");
-        env.apply(editor, "Toggle link text", (current15) => replaceById(current15, changed));
+        env.apply(editor, "Toggle link text", (current17) => replaceById(current17, changed));
       }
     },
     {
@@ -41379,14 +44566,14 @@ function setup2(env) {
     const plan = splitTextLines(pieceIds(ids), gen());
     if (!plan) return;
     pasteChoice = "lines";
-    env.apply(ed, "Split into lines", (current15) => applyPlan(current15, plan), { select: plan.select });
+    env.apply(ed, "Split into lines", (current17) => applyPlan(current17, plan), { select: plan.select });
   };
   const joinPasted = (ed, ids) => {
     if (env.editor()?.app !== ed.app) return;
     const plan = joinTexts(pieceIds(ids), gen());
     if (!plan) return;
     pasteChoice = null;
-    env.apply(ed, "Paste as one text", (current15) => applyPlan(current15, plan), { select: plan.select });
+    env.apply(ed, "Paste as one text", (current17) => applyPlan(current17, plan), { select: plan.select });
   };
   const onPaste = (e) => {
     const cd = e.clipboardData;
@@ -41424,7 +44611,7 @@ function setup2(env) {
       const plan = splitTextLines([el], gen());
       if (plan) {
         const ids = new Set(plan.select);
-        env.apply(ed, "Paste text", (current15) => applyPlan([...current15, el], plan), { select: plan.select });
+        env.apply(ed, "Paste text", (current17) => applyPlan([...current17, el], plan), { select: plan.select });
         env.toast("Pasted as separate lines", { action: { label: "Paste as one", run: () => joinPasted(ed, ids) } });
         return;
       }
@@ -41579,8 +44766,8 @@ function edgesForCards(elements, cardOfElement) {
   }
   return out;
 }
-var finite13 = (n) => typeof n === "number" && Number.isFinite(n);
-var validRect = (r) => r && finite13(r.x) && finite13(r.y) && finite13(r.w) && finite13(r.h) && r.w >= 0 && r.h >= 0;
+var finite16 = (n) => typeof n === "number" && Number.isFinite(n);
+var validRect = (r) => r && finite16(r.x) && finite16(r.y) && finite16(r.w) && finite16(r.h) && r.w >= 0 && r.h >= 0;
 function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, minW = 60, minH = 32 } = {}) {
   const usable5 = (Array.isArray(cards) ? cards : []).filter((c) => c && c.uid && validRect(c.rect));
   const picked = usable5.slice(0, Math.max(0, cap));
@@ -41593,7 +44780,7 @@ function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, min
     y2 = Math.max(y2, c.rect.y + c.rect.h);
   }
   const span = Math.max(1, x2 - x1);
-  const scale = finite13(width) && width > 0 ? Math.min(1, width / span) : 1;
+  const scale = finite16(width) && width > 0 ? Math.min(1, width / span) : 1;
   const items = picked.map((c) => ({
     uid: c.uid,
     title: c.title ?? "",
@@ -41642,8 +44829,8 @@ function wrapMeasured(text, maxWidth, fontSize, measure3, maxLines = 6) {
 }
 function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure3, fontSize = 16, lineHeight = 1.25 } = {}) {
   const out = [];
-  const ox = finite13(origin?.x) ? origin.x : 0;
-  const oy = finite13(origin?.y) ? origin.y : 0;
+  const ox = finite16(origin?.x) ? origin.x : 0;
+  const oy = finite16(origin?.y) ? origin.y : 0;
   for (const item of items) {
     const x = ox + item.x;
     const y = oy + item.y;
@@ -41980,11 +45167,11 @@ function commands6(env) {
 var browser_exports = {};
 __export(browser_exports, {
   builtinLibraries: () => builtinLibraries,
-  commands: () => commands8,
-  group: () => group8,
-  id: () => id8,
+  commands: () => commands9,
+  group: () => group9,
+  id: () => id9,
   registerBuiltinLibrary: () => registerBuiltinLibrary,
-  setup: () => setup4
+  setup: () => setup5
 });
 
 // src/model/framework-use.js
@@ -43055,7 +46242,7 @@ function wrapWords(text, size, maxW, measure3) {
   }
   return lines;
 }
-function makeKit({ measure: measure3, newId }) {
+function makeKit2({ measure: measure3, newId }) {
   const els = [];
   const fits = /* @__PURE__ */ new Map();
   const add = (el) => {
@@ -43200,7 +46387,7 @@ function edgePoint(r, toward2) {
 var centreOf3 = (r) => [r.x + r.width / 2, r.y + r.height / 2];
 var toneFill = (i) => Number.isInteger(i) && i >= 0 ? TONES[i % TONES.length] : "transparent";
 function gridLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const gap = spec.gap ?? 12;
   const cols = spec.cols;
   const cells = (spec.cells || []).map((c, i) => ({ colSpan: 1, rowSpan: 1, col: i % cols, row: Math.floor(i / cols), ...c }));
@@ -43256,7 +46443,7 @@ function gridLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function columnsLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const colW = spec.colW ?? 260;
   const gap = spec.gap ?? 16;
   const items = spec.columns;
@@ -43269,7 +46456,7 @@ function columnsLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function stepsLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const items = spec.items;
   const n = items.length;
   const column = spec.direction === "column";
@@ -43303,7 +46490,7 @@ function stepsLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function cycleLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const items = spec.items;
   const n = items.length;
   const boxW = spec.boxW ?? 200;
@@ -43333,7 +46520,7 @@ function cycleLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function pyramidLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const levels = spec.levels;
   const n = levels.length;
   const W = spec.width ?? 520;
@@ -43360,7 +46547,7 @@ function pyramidLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function vennLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const c = spec.circles;
   const three = c.length >= 3;
   const r = spec.r ?? 190;
@@ -43394,7 +46581,7 @@ function vennLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function radialLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const items = spec.items;
   const n = items.length;
   const boxW = spec.boxW ?? 200;
@@ -43415,7 +46602,7 @@ function radialLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function treeLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const down = spec.direction === "down";
   const boxW = spec.boxW ?? 200;
   const gapDepth = spec.gapDepth ?? 60;
@@ -43456,7 +46643,7 @@ function treeLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function fishboneLayout2(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const cats = spec.categories;
   const boxW = spec.boxW ?? 200;
   const sp = boxW + 70;
@@ -43482,7 +46669,7 @@ function fishboneLayout2(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function axesLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const W = spec.w ?? 720;
   const H = spec.h ?? 460;
   const ox = 130;
@@ -43532,7 +46719,7 @@ function axesLayout(spec, ctx) {
   return k.finish(ctx.origin);
 }
 function nodesLayout(spec, ctx) {
-  const k = makeKit(ctx);
+  const k = makeKit2(ctx);
   const byId = /* @__PURE__ */ new Map();
   spec.nodes.forEach((nd, i) => {
     const w = nd.w ?? 240;
@@ -43581,7 +46768,7 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   if (!raw) throw new Error("Empty framework");
   const contentW = raw[2] - raw[0];
   const sumW = Math.max(contentW, 420);
-  const k = makeKit({ measure: measure3, newId });
+  const k = makeKit2({ measure: measure3, newId });
   const summary = fw2.summary ? k.text(fw2.summary, 0, 0, { size: HINT_SIZE, color: MUTED3, maxW: sumW }) : null;
   const shiftY = summary ? summary.height + 20 : 0;
   const elements = body;
@@ -43631,7 +46818,7 @@ function placeFramework(elements, centre, size, gap = 80) {
   return { x, y };
 }
 function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0 }, width = 560 } = {}) {
-  const k = makeKit({ measure: measure3, newId });
+  const k = makeKit2({ measure: measure3, newId });
   const lines = [];
   for (const g of groups) {
     lines.push(`${g.name} (${g.items.length})`);
@@ -43651,1831 +46838,6 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
     fontSize: 16,
     lineHeight: LH
   }, { newId });
-}
-
-// src/model/shape-taxonomy.js
-var SHAPE_CATEGORY_PREFIX = "Shapes/";
-var SHAPE_CATEGORIES = Object.freeze([
-  { id: "book", name: "Book page", hint: "covers, chapter cards, quotes, takeaways, page bands" },
-  { id: "layout", name: "Layouts", hint: "page skeletons, grids, columns, slide and card frames" },
-  { id: "container", name: "Containers", hint: "cards, bubbles, clouds, sticky notes, banners, brackets" },
-  { id: "connector", name: "Arrows", hint: "arrows, curves, branches, cycles, pointers, flows" },
-  { id: "diagram", name: "Diagrams", hint: "Venn, matrix, pyramid, funnel, timeline, iceberg, frameworks" },
-  { id: "chart", name: "Charts", hint: "bars, lines, pies, gauges, tables, scales" },
-  { id: "people", name: "People", hint: "figures, poses, faces, hands, groups" },
-  { id: "thinking", name: "Ideas and thinking", hint: "lightbulb, brain, puzzle, question, focus" },
-  { id: "objects", name: "Objects and tools", hint: "everyday objects, tools, office, home" },
-  { id: "nature", name: "Nature and places", hint: "plants, weather, landscape, buildings, travel" },
-  { id: "tech", name: "Technology", hint: "devices, screens, data, network, code" },
-  { id: "science", name: "Science and health", hint: "lab, molecules, cells, body, medicine" },
-  { id: "symbols", name: "Symbols and marks", hint: "checks, crosses, stars, numbers, emphasis marks, underlines" }
-].map((c) => Object.freeze(c)));
-var BY_ID = new Map(SHAPE_CATEGORIES.map((c) => [c.id, c]));
-var BY_NAME = new Map(SHAPE_CATEGORIES.map((c) => [c.name.toLowerCase(), c]));
-var categoryById = (id55) => BY_ID.get(String(id55 ?? "")) ?? null;
-function categoryOf(value) {
-  const text = String(value ?? "").trim();
-  if (!text) return null;
-  const bare = text.replace(/^\[\[|\]\]$/g, "");
-  const name = bare.startsWith(SHAPE_CATEGORY_PREFIX) ? bare.slice(SHAPE_CATEGORY_PREFIX.length) : bare;
-  return BY_ID.get(name) ?? BY_NAME.get(name.toLowerCase()) ?? null;
-}
-var categoryPageTitle = (category) => `${SHAPE_CATEGORY_PREFIX}${(categoryOf(category) ?? categoryById(category))?.name ?? category}`;
-
-// src/model/shape-payload.js
-var SHAPE_NAME_MAX = 60;
-var cleanBlockShapeName = (raw, fallback = "") => {
-  const clean3 = String(raw ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}/g, " ").replace(/\s+/g, " ").trim().slice(0, SHAPE_NAME_MAX).trim();
-  return clean3 || fallback;
-};
-var SHAPE_FENCE_LANG = "plexus-shape";
-var PAYLOAD_VERSION = 1;
-var PAYLOAD_PREFIX = `plexus-shape/${PAYLOAD_VERSION} `;
-var SAFE_LINK3 = /* @__PURE__ */ new Set(["page", "block", "url"]);
-var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
-var r14 = (n) => Math.round(n * 10) / 10;
-var COMMON_DEFAULTS = Object.freeze({
-  angle: 0,
-  strokeColor: "#1e1e1e",
-  backgroundColor: "transparent",
-  fillStyle: "solid",
-  strokeWidth: 2,
-  strokeStyle: "solid",
-  roughness: 1,
-  opacity: 100,
-  frameId: null,
-  roundness: null,
-  locked: false,
-  index: null,
-  isDeleted: false,
-  boundElements: null,
-  link: null
-});
-var LINEAR_DEFAULTS = Object.freeze({
-  lastCommittedPoint: null,
-  startBinding: null,
-  endBinding: null,
-  startArrowhead: null,
-  elbowed: false
-});
-var FREEDRAW_DEFAULTS = Object.freeze({
-  simulatePressure: true,
-  lastCommittedPoint: null
-});
-var TEXT_DEFAULTS = Object.freeze({
-  fontSize: 20,
-  fontFamily: 5,
-  textAlign: "left",
-  verticalAlign: "top",
-  containerId: null,
-  autoResize: true,
-  lineHeight: 1.25
-});
-var ALWAYS_DROP = /* @__PURE__ */ new Set(["version", "versionNonce", "updated"]);
-function sameValue2(a, b) {
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === 0 && b.length === 0;
-  return false;
-}
-function defaultsForType(type) {
-  if (type === "line") return { ...COMMON_DEFAULTS, ...LINEAR_DEFAULTS, endArrowhead: null };
-  if (type === "arrow") return { ...COMMON_DEFAULTS, ...LINEAR_DEFAULTS, endArrowhead: "arrow" };
-  if (type === "freedraw") return { ...COMMON_DEFAULTS, ...FREEDRAW_DEFAULTS };
-  if (type === "text") return { ...COMMON_DEFAULTS, ...TEXT_DEFAULTS };
-  return COMMON_DEFAULTS;
-}
-function roundPoints(points) {
-  if (!Array.isArray(points)) return points;
-  return points.map((pt2) => {
-    if (!Array.isArray(pt2)) return pt2;
-    const out = [finite14(pt2[0]) ? r14(pt2[0]) : 0, finite14(pt2[1]) ? r14(pt2[1]) : 0];
-    if (pt2.length > 2 && finite14(pt2[2])) out.push(r14(pt2[2]));
-    return out;
-  });
-}
-function compactElement(el) {
-  if (!el || typeof el !== "object" || typeof el.type !== "string") return null;
-  const defs = defaultsForType(el.type);
-  const out = {};
-  for (const key of Object.keys(el)) {
-    if (key === "__proto__" || ALWAYS_DROP.has(key)) continue;
-    let val = el[key];
-    if (val === void 0) continue;
-    if (key === "x" || key === "y" || key === "width" || key === "height") {
-      val = finite14(val) ? r14(val) : 0;
-    } else if (key === "points") {
-      val = roundPoints(val);
-    } else if (key === "pressures" && Array.isArray(val)) {
-      if (val.length === 0) continue;
-      val = val.map((p) => finite14(p) ? r14(p) : p);
-    } else if (key === "groupIds" && Array.isArray(val) && val.length === 0) {
-      continue;
-    } else if (key === "originalText" && el.type === "text" && val === el.text) {
-      continue;
-    }
-    if (key in defs && sameValue2(val, defs[key])) continue;
-    out[key] = val;
-  }
-  return out;
-}
-function compactElements(elements) {
-  const out = [];
-  for (const el of Array.isArray(elements) ? elements : []) {
-    if (!el || el.isDeleted) continue;
-    const c = compactElement(el);
-    if (c) out.push(c);
-  }
-  return out;
-}
-function restoreElement(raw, { now = Date.now(), seedFn = nonce } = {}) {
-  if (!raw || typeof raw !== "object" || typeof raw.type !== "string") return null;
-  const defs = defaultsForType(raw.type);
-  const el = { ...defs };
-  el.groupIds = [];
-  if (raw.type === "freedraw") el.pressures = [];
-  if (raw.type === "line" || raw.type === "arrow") el.points = [[0, 0], [0, 0]];
-  if (raw.type === "text") {
-    el.text = "";
-    el.originalText = "";
-  }
-  for (const key of Object.keys(raw)) {
-    if (key === "__proto__") continue;
-    el[key] = raw[key];
-  }
-  el.x = finite14(el.x) ? el.x : 0;
-  el.y = finite14(el.y) ? el.y : 0;
-  el.width = finite14(el.width) ? el.width : 0;
-  el.height = finite14(el.height) ? el.height : 0;
-  if (!Array.isArray(el.groupIds)) el.groupIds = [];
-  if (el.type === "freedraw" && !Array.isArray(el.pressures)) el.pressures = [];
-  if (el.type === "text" && raw.originalText === void 0) el.originalText = el.text ?? "";
-  if (!finite14(el.seed)) el.seed = seedFn();
-  el.version = finite14(raw.version) ? raw.version : 1;
-  el.versionNonce = finite14(raw.versionNonce) ? raw.versionNonce : nonce();
-  el.updated = finite14(raw.updated) ? raw.updated : now;
-  el.isDeleted = raw.isDeleted === true;
-  if (el.boundElements === void 0) el.boundElements = null;
-  if (el.link === void 0) el.link = null;
-  if (el.link != null && !SAFE_LINK3.has(classifyLink(el.link)?.kind)) el.link = null;
-  return el;
-}
-function restoreElements(rawList, opts = {}) {
-  const out = [];
-  for (const raw of Array.isArray(rawList) ? rawList : []) {
-    const el = restoreElement(raw, opts);
-    if (el) out.push(el);
-  }
-  return out;
-}
-function bytesToBase64(bytes) {
-  if (typeof Buffer === "function" && typeof globalThis.btoa !== "function") {
-    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
-  }
-  const CHUNK = 32768;
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-  }
-  return btoa(bin);
-}
-function base64ToBytes(b64) {
-  const clean3 = String(b64 ?? "").replace(/\s+/g, "");
-  if (!clean3) return new Uint8Array(0);
-  if (typeof Buffer === "function" && typeof globalThis.atob !== "function") {
-    const buf = Buffer.from(clean3, "base64");
-    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-  }
-  const bin = atob(clean3);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
-  return out;
-}
-async function runStream(bytes, stream) {
-  const writer = stream.writable.getWriter();
-  const writeDone = writer.write(bytes).then(() => writer.close());
-  const reader = stream.readable.getReader();
-  const chunks = [];
-  let total = 0;
-  for (; ; ) {
-    const { value, done: done2 } = await reader.read();
-    if (done2) break;
-    chunks.push(value);
-    total += value.byteLength;
-  }
-  await writeDone;
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.byteLength;
-  }
-  return out;
-}
-async function deflateRaw(text) {
-  const bytes = new TextEncoder().encode(text);
-  return runStream(bytes, new CompressionStream("deflate-raw"));
-}
-async function inflateRaw(bytes) {
-  const raw = await runStream(bytes, new DecompressionStream("deflate-raw"));
-  return new TextDecoder().decode(raw);
-}
-async function encodeShapePayload(elements) {
-  const compact = compactElements(elements);
-  const json = JSON.stringify({ v: PAYLOAD_VERSION, elements: compact });
-  const compressed = await deflateRaw(json);
-  return `${PAYLOAD_PREFIX}${bytesToBase64(compressed)}`;
-}
-function formatShapeCodeBlock(payload) {
-  return `\`\`\`${SHAPE_FENCE_LANG}
-${String(payload ?? "").trim()}
-\`\`\``;
-}
-function extractShapePayload(input) {
-  if (typeof input !== "string") return null;
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("```")) {
-    const m = /^```([^\r\n]*)\r?\n([\s\S]*?)\r?\n?```$/.exec(trimmed);
-    if (!m) return null;
-    const lang = m[1].trim();
-    const body = m[2].trim();
-    if (!body) return null;
-    const firstLine = body.split(/\r?\n/, 1)[0].trim();
-    if (firstLine.startsWith("plexus-shape/")) return body;
-    if (lang === SHAPE_FENCE_LANG && firstLine.startsWith("{")) return body;
-    return null;
-  }
-  if (trimmed.startsWith("plexus-shape/") || trimmed.startsWith("{")) return trimmed;
-  return null;
-}
-function parseDecodedObject(jsonText, opts) {
-  let data;
-  try {
-    data = JSON.parse(jsonText);
-  } catch (error) {
-    throw new Error(`Invalid shape JSON: ${error.message}`);
-  }
-  if (!data || typeof data !== "object" || !Array.isArray(data.elements)) {
-    throw new Error("Invalid shape payload: missing elements array");
-  }
-  const v = data.v === void 0 ? 1 : Number(data.v);
-  if (v !== PAYLOAD_VERSION) {
-    throw new Error(`Unsupported shape JSON version: ${data.v}`);
-  }
-  return { v, elements: restoreElements(data.elements, opts) };
-}
-function decodePlainShapePayload(input, opts = {}) {
-  const payload = extractShapePayload(input);
-  if (!payload || !payload.startsWith("{")) return null;
-  return parseDecodedObject(payload, opts);
-}
-async function decodeShapePayload(input, opts = {}) {
-  const payload = extractShapePayload(input);
-  if (!payload) throw new Error("Invalid plexus-shape payload");
-  if (payload.startsWith("{")) return parseDecodedObject(payload, opts);
-  const header = /^plexus-shape\/([^\s]+)(?:\s+([\s\S]+))?$/.exec(payload);
-  if (!header) throw new Error("Invalid plexus-shape header");
-  const ver = header[1];
-  if (ver !== String(PAYLOAD_VERSION)) {
-    throw new Error(`Unsupported plexus-shape version: ${ver}`);
-  }
-  const b64 = (header[2] ?? "").trim();
-  if (!b64) throw new Error("Empty plexus-shape payload");
-  let bytes;
-  try {
-    bytes = base64ToBytes(b64);
-  } catch (error) {
-    throw new Error(`Invalid base64 in plexus-shape payload: ${error.message}`);
-  }
-  let jsonText;
-  try {
-    jsonText = await inflateRaw(bytes);
-  } catch (error) {
-    throw new Error(`Could not decompress plexus-shape payload: ${error.message}`);
-  }
-  return parseDecodedObject(jsonText, opts);
-}
-function cleanKeywords(raw) {
-  const list2 = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const entry of list2) {
-    const clean3 = String(entry ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}|[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-    if (!clean3) continue;
-    const key = clean3.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(clean3);
-  }
-  return out;
-}
-function formatCategoryLine(category) {
-  if (!category) return null;
-  const cat = categoryOf(category);
-  if (!cat) return null;
-  return `Category:: [[${categoryPageTitle(cat.id)}]]`;
-}
-function formatKeywordsLine(keywords) {
-  const list2 = cleanKeywords(keywords);
-  return list2.length ? `Keywords:: ${list2.join(", ")}` : null;
-}
-function parseCategoryLine(line) {
-  const m = /^Category::\s*(.*)$/i.exec(String(line ?? "").trim());
-  if (!m) return null;
-  const cat = categoryOf(m[1].trim());
-  return cat ? cat.id : null;
-}
-function parseKeywordsLine(line) {
-  const m = /^Keywords::\s*(.*)$/i.exec(String(line ?? "").trim());
-  if (!m) return [];
-  return cleanKeywords(m[1]);
-}
-function planShapeBlocks({ name, fallbackName = "Shape 1", category = null, keywords = [], payload, blockUid = null, newUid } = {}) {
-  const gen = typeof newUid === "function" ? newUid : () => `plx${Math.random().toString(36).slice(2, 11)}`;
-  const uid = blockUid || String(gen());
-  const shapeName = cleanBlockShapeName(name, fallbackName);
-  const children = [];
-  const catLine = formatCategoryLine(category);
-  if (catLine) children.push({ uid: String(gen()), string: catLine, role: "category" });
-  const kwLine = formatKeywordsLine(keywords);
-  if (kwLine) children.push({ uid: String(gen()), string: kwLine, role: "keywords" });
-  const dataUid = String(gen());
-  children.push({ uid: dataUid, string: formatShapeCodeBlock(payload), role: "data" });
-  return {
-    block: { uid, string: shapeName, open: false },
-    children,
-    dataUid
-  };
-}
-function formatShapeMarkdown({ name, fallbackName = "Shape 1", category = null, keywords = [], payload } = {}) {
-  const shapeName = String(name ?? "").replace(/[\r\n]+/g, " ").trim() || fallbackName;
-  const lines = [`- ${shapeName}`];
-  const catLine = formatCategoryLine(category);
-  if (catLine) lines.push(`  - ${catLine}`);
-  const kwLine = formatKeywordsLine(keywords);
-  if (kwLine) lines.push(`  - ${kwLine}`);
-  const cleanPayload = String(payload ?? "").trim();
-  lines.push(`  - \`\`\`${SHAPE_FENCE_LANG}`);
-  lines.push(`    ${cleanPayload}`);
-  lines.push("    ```");
-  return lines.join("\n");
-}
-function formatShapesMarkdown(shapes2) {
-  return (Array.isArray(shapes2) ? shapes2 : []).map((s, i) => formatShapeMarkdown({ ...s, fallbackName: s?.fallbackName ?? `Shape ${i + 1}` })).join("\n");
-}
-
-// src/model/library-store.js
-var LIBRARIES_PREFIX = "Plexus/Libraries/";
-var LIBRARY_SOFT_LIMIT = 1e4;
-var LIBRARY_NAME_MAX = 40;
-var SHAPE_NAME_MAX2 = 60;
-var DEVICE = "device";
-var DEVICE_LABEL = "This device";
-var COMPUTER_LABEL = "This computer";
-var LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
-var finite15 = (n) => typeof n === "number" && Number.isFinite(n);
-function cleanLibraryName(raw) {
-  return String(raw ?? "").replace(/\[\[|\]\]|#|[\\/]|::/g, " ").replace(/\s+/g, " ").trim().slice(0, LIBRARY_NAME_MAX).trim();
-}
-function cleanShapeName(raw, fallback = "") {
-  const clean3 = String(raw ?? "").replace(/\[\[|\]\]|\(\(|\)\)|#|::|\{\{|\}\}/g, " ").replace(/\s+/g, " ").trim().slice(0, SHAPE_NAME_MAX2).trim();
-  return clean3 || fallback;
-}
-var libraryTitle = (name) => `${LIBRARIES_PREFIX}${name}`;
-function libraryNameFromTitle(title) {
-  const t = String(title ?? "");
-  if (!t.startsWith(LIBRARIES_PREFIX)) return null;
-  const name = t.slice(LIBRARIES_PREFIX.length);
-  return name && !name.includes("/") ? name : null;
-}
-var sameName2 = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
-function checkLibraryName(raw, names = [], { except = null } = {}) {
-  const name = cleanLibraryName(raw);
-  if (!name) return { name: "", error: "Give the library a name" };
-  if (sameName2(name, DEVICE_LABEL) || sameName2(name, COMPUTER_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
-  if ((names ?? []).some((n) => sameName2(n, name) && !(except != null && sameName2(n, except)))) return { name, error: "A library with that name exists" };
-  return { name, error: null };
-}
-var LIBRARIES_QUERY = `[:find ?t ?u :where [?p :node/title ?t] [?p :block/uid ?u] [(clojure.string/starts-with? ?t "${LIBRARIES_PREFIX}")]]`;
-function mapLibraryRows(rows) {
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const title = String(row?.[0] ?? "");
-    const name = libraryNameFromTitle(title);
-    if (!name || seen.has(name.toLowerCase())) continue;
-    seen.add(name.toLowerCase());
-    out.push({ name, title, uid: String(row?.[1] ?? "") });
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
-}
-var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
-function mapShapeRows(rows) {
-  const byBlock = /* @__PURE__ */ new Map();
-  for (const row of Array.isArray(rows) ? rows : []) {
-    if (!Array.isArray(row)) continue;
-    const uid = String(row[0] ?? "");
-    const childUid2 = String(row[3] ?? "");
-    if (!uid || !childUid2) continue;
-    const order = finite15(Number(row[2])) ? Number(row[2]) : 0;
-    const editTime = finite15(Number(row[4])) ? Number(row[4]) : 0;
-    const kind = row.length >= 6 && row[5] != null ? String(row[5]) : "drawing";
-    const meta = row.length >= 7 && row[6] != null ? String(row[6]) : "";
-    let entry = byBlock.get(uid);
-    if (!entry) {
-      entry = {
-        uid,
-        blockUid: uid,
-        name: cleanShapeName(row[1]),
-        order,
-        category: null,
-        keywords: [],
-        dataUid: null,
-        drawingUid: null,
-        editTime: 0,
-        format: null
-      };
-      byBlock.set(uid, entry);
-    }
-    if (kind === "shape") {
-      if (entry.format !== "shape" || entry.dataUid && childUid2 < entry.dataUid) {
-        entry.dataUid = childUid2;
-        entry.editTime = editTime;
-        entry.format = "shape";
-        entry.drawingUid = null;
-      }
-    } else if (kind === "drawing") {
-      if (entry.format !== "shape") {
-        if (!entry.dataUid || childUid2 < entry.dataUid) {
-          entry.dataUid = childUid2;
-          entry.drawingUid = childUid2;
-          entry.editTime = editTime;
-          entry.format = "drawing";
-        }
-      }
-    } else if (kind === "category") {
-      const cat = parseCategoryLine(meta);
-      if (cat && !entry.category) entry.category = cat;
-    } else if (kind === "keywords") {
-      const kws = parseKeywordsLine(meta);
-      if (kws.length) {
-        const seen = new Set(entry.keywords.map((k) => k.toLowerCase()));
-        for (const kw of kws) {
-          if (!seen.has(kw.toLowerCase())) {
-            seen.add(kw.toLowerCase());
-            entry.keywords.push(kw);
-          }
-        }
-      }
-    }
-  }
-  return [...byBlock.values()].filter((e) => e.dataUid && e.format).sort((a, b) => a.order - b.order || (a.uid < b.uid ? -1 : 1));
-}
-function shapeNames(items, existing = 0) {
-  return (items ?? []).map((item, i) => cleanShapeName(item?.name, `Shape ${existing + i + 1}`));
-}
-function targetNameForBuiltin(lib) {
-  const raw = String(lib?.name ?? "");
-  const stripped = cleanLibraryName(raw.replace(/\s*\(starter\)\s*$/i, ""));
-  return stripped || cleanLibraryName(raw) || "Visual notes";
-}
-function missingShapesToInstall(existingNames, incoming) {
-  const have = /* @__PURE__ */ new Set();
-  for (const name of Array.isArray(existingNames) ? existingNames : []) {
-    const clean3 = cleanShapeName(name);
-    if (clean3) have.add(clean3.toLowerCase());
-  }
-  const out = [];
-  for (const shape of Array.isArray(incoming) ? incoming : []) {
-    const clean3 = cleanShapeName(shape?.name);
-    if (!clean3) continue;
-    const key = clean3.toLowerCase();
-    if (have.has(key)) continue;
-    have.add(key);
-    out.push(shape);
-  }
-  return out;
-}
-function builtinChipState(builtin2, graphLibs = [], existingNamesOf = () => []) {
-  const target = targetNameForBuiltin(builtin2);
-  const rawName = String(builtin2?.name ?? "").trim() || target;
-  const match = (Array.isArray(graphLibs) ? graphLibs : []).find(
-    (l) => l && (sameName2(l.name, target) || sameName2(l.name, rawName))
-  );
-  if (!match) {
-    return {
-      hidden: false,
-      label: rawName,
-      buttonLabel: "Add to my graph",
-      missingCount: null,
-      target
-    };
-  }
-  const index = typeof builtin2.getIndex === "function" ? builtin2.getIndex() : builtin2.items ?? [];
-  const existing = existingNamesOf(match.name) ?? [];
-  const missing = missingShapesToInstall(existing, index);
-  if (missing.length === 0) {
-    return {
-      hidden: true,
-      label: `${target} (built-in)`,
-      buttonLabel: "",
-      missingCount: 0,
-      target
-    };
-  }
-  return {
-    hidden: false,
-    label: `${target} (built-in)`,
-    buttonLabel: `Add ${missing.length} missing to my graph`,
-    missingCount: missing.length,
-    target
-  };
-}
-function planTransfer({ from, to, count, move: move2 }) {
-  if (!count) return { error: "Select a shape first" };
-  if (from === to) return { error: "Pick a different library" };
-  return { from, to, move: !!move2, count };
-}
-function transferMessage({ move: move2, count, to, skipped: skipped2 = 0, failed = 0, kept = [] }) {
-  const label = to === DEVICE ? DEVICE_LABEL : to;
-  const n = `${count} ${count === 1 ? "shape" : "shapes"}`;
-  const verb = move2 ? "Moved" : "Copied";
-  const names = (kept ?? []).filter(Boolean);
-  const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
-  const failure = failed ? shown ? `${failed} failed: ${shown}` : `${failed} failed` : "";
-  const tail = [skipped2 ? `${skipped2} left out` : "", failure].filter(Boolean).join(", ");
-  return `${verb} ${n} to ${label}${tail ? ` (${tail})` : ""}`;
-}
-var SYNCED_NOTE = "Synced with the graph";
-var DEVICE_NOTE = "Only on this computer";
-var NATIVE_ADD_NOTE = "Saved on this computer only";
-function resolveLibraryTarget(setting, names = []) {
-  const text = String(setting ?? "").replace(/\s+/g, " ").trim();
-  const list2 = Array.isArray(names) ? names : [];
-  const lower = text.toLowerCase();
-  if (!text || lower === "auto") return list2.length === 1 ? { target: list2[0] } : { ask: true };
-  if (lower === "ask") return { ask: true };
-  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase() || lower === COMPUTER_LABEL.toLowerCase()) return { target: DEVICE };
-  const hit = list2.find((n) => n.toLowerCase() === lower);
-  return hit ? { target: hit } : { ask: true };
-}
-function moveActionLabel(names = []) {
-  const list2 = Array.isArray(names) ? names : [];
-  return list2.length === 1 ? `Move to ${list2[0]}` : "Move to a library…";
-}
-function newItemIds(before, after) {
-  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id55) => id55 != null));
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const it of Array.isArray(after) ? after : []) {
-    const id55 = it?.id;
-    if (id55 == null || had.has(id55) || seen.has(id55)) continue;
-    seen.add(id55);
-    out.push(id55);
-  }
-  return out;
-}
-function deviceChoices(rows) {
-  return (Array.isArray(rows) ? rows : []).map((row, i) => ({ key: `i${i}`, label: `${row.name} (${row.meta || "shape"})`, row }));
-}
-function pickedChoices(choices, values) {
-  return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
-}
-var builtins = /* @__PURE__ */ new Map();
-function registerBuiltinLibrary({ id: id55, name, index = null, items = null, version = "1" } = {}) {
-  const key = String(id55 ?? "").trim();
-  const label = String(name ?? "").trim();
-  if (!key || !label) throw new Error("A built-in library needs an id and a name");
-  const ver = String(version || "1");
-  let cachedItems2 = null;
-  let byId = null;
-  let cachedIndex2 = null;
-  const getItems = () => {
-    if (!cachedItems2) {
-      const raw = typeof items === "function" ? items() : items;
-      cachedItems2 = Object.freeze(
-        (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length).map((it) => ({
-          ...it,
-          category: it.category ?? null,
-          keywords: Array.isArray(it.keywords) ? it.keywords : []
-        }))
-      );
-      byId = /* @__PURE__ */ new Map();
-      cachedItems2.forEach((it, i) => {
-        const sid = it.id != null ? String(it.id) : String(i);
-        byId.set(sid, it);
-      });
-    }
-    return cachedItems2;
-  };
-  const getIndex = () => {
-    if (!cachedIndex2) {
-      const source = index != null ? typeof index === "function" ? index() : index : getItems();
-      cachedIndex2 = Object.freeze(
-        (Array.isArray(source) ? source : []).map((it, i) => Object.freeze({
-          id: it?.id != null ? String(it.id) : String(i),
-          name: String(it?.name ?? "").trim() || `Shape ${i + 1}`,
-          category: it?.category ?? null,
-          keywords: Object.freeze(Array.isArray(it?.keywords) ? it.keywords : [])
-        }))
-      );
-    }
-    return cachedIndex2;
-  };
-  const elementsOf2 = (shapeId) => {
-    getItems();
-    return byId.get(String(shapeId))?.elements ?? [];
-  };
-  const entry = Object.freeze({
-    id: key,
-    name: label,
-    version: ver,
-    getIndex,
-    getItems,
-    elementsOf: elementsOf2,
-    get items() {
-      return getItems();
-    }
-  });
-  builtins.set(key, entry);
-  return () => {
-    if (builtins.get(key) === entry) builtins.delete(key);
-  };
-}
-function builtinLibraries() {
-  return [...builtins.values()];
-}
-
-// src/host/library-watch.js
-var METHODS2 = ["updateLibrary", "setLibrary"];
-var own2 = 0;
-async function asOwn(fn) {
-  own2 += 1;
-  try {
-    return await fn();
-  } finally {
-    own2 -= 1;
-  }
-}
-var holdersOf = (app) => {
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  for (const h of [app, app?.library, app?.api]) {
-    if (!h || typeof h !== "object" && typeof h !== "function" || seen.has(h)) continue;
-    seen.add(h);
-    out.push(h);
-  }
-  return out;
-};
-var extractIncoming = (name, args) => {
-  const first = args[0];
-  if (name === "updateLibrary") {
-    if (first && typeof first === "object" && "libraryItems" in first) return first.libraryItems;
-    return null;
-  }
-  if (name === "setLibrary") return first;
-  return null;
-};
-var addedItems = (pre, items) => {
-  const ids = new Set(newItemIds(pre, items));
-  if (!ids.size) return [];
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const it of Array.isArray(items) ? items : []) {
-    if (it?.id == null || !ids.has(it.id) || seen.has(it.id)) continue;
-    seen.add(it.id);
-    out.push(it);
-  }
-  return out;
-};
-function watchNativeAdds(app, onAdded, { shouldIntercept = null, beforeAdd = null } = {}) {
-  const get = app?.library?.getLatestLibrary;
-  if (typeof get !== "function" || typeof onAdded !== "function") return () => {
-  };
-  const read = async () => {
-    try {
-      const items = await get.call(app.library);
-      return Array.isArray(items) ? items : [];
-    } catch {
-      return null;
-    }
-  };
-  const wrapped = [];
-  let depth = 0;
-  let stopped = false;
-  const wrap = (holder, name) => {
-    const orig = holder[name];
-    if (typeof orig !== "function") return;
-    const wrapper = function plexusLibraryWatch(...args) {
-      if (stopped || own2 > 0 || depth > 0) return orig.apply(this, args);
-      if (typeof beforeAdd === "function" && (!shouldIntercept || shouldIntercept())) {
-        const raw = extractIncoming(name, args);
-        if (Array.isArray(raw) || raw && typeof raw.then === "function") {
-          depth += 1;
-          return (async () => {
-            try {
-              const [pre, list2] = await Promise.all([read(), Promise.resolve(raw)]);
-              if (stopped || !pre || !Array.isArray(list2)) return await orig.apply(this, args);
-              const added = addedItems(pre, list2);
-              if (!added.length) return await orig.apply(this, args);
-              const decision = beforeAdd(added);
-              if (decision === "handled") return pre;
-              return await orig.apply(this, args);
-            } finally {
-              depth -= 1;
-            }
-          })();
-        }
-      }
-      depth += 1;
-      const before = read();
-      let result;
-      try {
-        result = orig.apply(this, args);
-      } catch (error) {
-        depth -= 1;
-        throw error;
-      }
-      Promise.resolve(result).then(async () => {
-        const [pre, post] = await Promise.all([before, read()]);
-        depth -= 1;
-        if (stopped || !pre || !post) return;
-        const ids = newItemIds(pre, post);
-        if (ids.length) onAdded(ids);
-      }, () => {
-        depth -= 1;
-      });
-      return result;
-    };
-    try {
-      holder[name] = wrapper;
-      wrapped.push({ holder, name, orig, wrapper });
-    } catch {
-    }
-  };
-  for (const holder of holdersOf(app)) for (const name of METHODS2) wrap(holder, name);
-  return () => {
-    stopped = true;
-    for (const { holder, name, orig, wrapper } of wrapped.splice(0)) {
-      try {
-        if (holder[name] === wrapper) holder[name] = orig;
-      } catch {
-      }
-    }
-  };
-}
-
-// src/host/write-limiter.js
-var WRITE_LIMIT_CAPACITY = 1200;
-var WRITE_LIMIT_WINDOW_MS = 6e4;
-var RATE_LIMIT_WAIT_MESSAGE = "Waiting for Roam's write limit…";
-var DEFAULT_RETRY_DELAYS = Object.freeze([5e3, 1e4, 15e3, 3e4, 6e4, 6e4, 6e4]);
-var sharedLimiters = /* @__PURE__ */ new WeakMap();
-function isRateLimitError(error) {
-  const msg = String(error?.message ?? error ?? "");
-  return /rate\s*limit\s*exceeded|maximum\s+mutation\s+rate\s+limit/i.test(msg);
-}
-function createWriteLimiter({
-  capacity = WRITE_LIMIT_CAPACITY,
-  windowMs = WRITE_LIMIT_WINDOW_MS,
-  now = () => Date.now(),
-  sleep: sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  retryDelays = DEFAULT_RETRY_DELAYS
-} = {}) {
-  const cap = Math.max(1, Number(capacity) || WRITE_LIMIT_CAPACITY);
-  const win = Math.max(1, Number(windowMs) || WRITE_LIMIT_WINDOW_MS);
-  const delays = Array.isArray(retryDelays) && retryDelays.length ? retryDelays : DEFAULT_RETRY_DELAYS;
-  const timestamps = [];
-  let tail = Promise.resolve();
-  function prune2(t) {
-    while (timestamps.length > 0 && t - timestamps[0] >= win) {
-      timestamps.shift();
-    }
-  }
-  async function waitForSlot(onWait) {
-    for (; ; ) {
-      const t = now();
-      prune2(t);
-      if (timestamps.length < cap) return;
-      const waitMs = Math.max(1, timestamps[0] + win - t);
-      try {
-        onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
-      } catch {
-      }
-      await sleep2(waitMs);
-    }
-  }
-  function run(fn, { alreadyLanded = null, onWait = null } = {}) {
-    const job2 = tail.then(async () => {
-      let attempt = 0;
-      for (; ; ) {
-        if (attempt > 0 && typeof alreadyLanded === "function") {
-          const check = alreadyLanded();
-          if (check?.landed) return check.value;
-        }
-        await waitForSlot(onWait);
-        timestamps.push(now());
-        try {
-          return await fn();
-        } catch (error) {
-          if (!isRateLimitError(error) || attempt >= delays.length) throw error;
-          if (typeof alreadyLanded === "function") {
-            const check = alreadyLanded();
-            if (check?.landed) return check.value;
-          }
-          const t = now();
-          prune2(t);
-          const windowFree = timestamps.length > 0 ? timestamps[0] + win - t : 0;
-          const backoff = delays[attempt] ?? win;
-          const waitMs = Math.max(
-            1,
-            timestamps.length >= Math.floor(cap / 2) && windowFree > 0 ? Math.min(win, Math.max(backoff, windowFree)) : Math.min(win, backoff)
-          );
-          attempt += 1;
-          try {
-            onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
-          } catch {
-          }
-          await sleep2(waitMs);
-        }
-      }
-    });
-    tail = job2.catch(() => {
-    });
-    return job2;
-  }
-  function stats() {
-    prune2(now());
-    return { used: timestamps.length, capacity: cap, windowMs: win };
-  }
-  return { run, stats };
-}
-function sharedWriteLimiter(key, opts = {}) {
-  if (!key || typeof key !== "object") return createWriteLimiter(opts);
-  let lim = sharedLimiters.get(key);
-  if (!lim) {
-    lim = createWriteLimiter(opts);
-    sharedLimiters.set(key, lim);
-  }
-  return lim;
-}
-
-// src/host/library-pages.js
-var WRITE_CHUNK = 25;
-var MARKDOWN_CHUNK = 20;
-var WATCH_DEBOUNCE_MS = 150;
-var WATCH_PATTERN2 = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
-var DATA_PULL_PATTERN = "[:block/string :edit/time]";
-var TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
-var instances = /* @__PURE__ */ new WeakMap();
-var panelHooks = /* @__PURE__ */ new WeakMap();
-var liveCount2 = (els) => Array.isArray(els) ? els.reduce((n, e) => n + (e && !e.isDeleted ? 1 : 0), 0) : 0;
-var holderOf2 = (app) => [app, app?.library, app?.api].find((h) => typeof h?.updateLibrary === "function") ?? null;
-function libraryPages(env, seams = {}) {
-  const known = instances.get(env);
-  if (known && !seams.fresh) return known;
-  const sleep2 = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
-  const now = seams.now ?? (() => Date.now());
-  const withLockFn = seams.withLockFn ?? withLock;
-  const limiter = seams.limiter ?? (seams.fresh ? createWriteLimiter({ now, sleep: sleep2, ...seams.limiterOpts ?? {} }) : sharedWriteLimiter(env.api ?? env, { now, sleep: sleep2 }));
-  let busy2 = false;
-  const written = /* @__PURE__ */ new Set();
-  const indexCache2 = /* @__PURE__ */ new Map();
-  const elementCache = createLru(500);
-  const host = () => env.host;
-  const api = () => env.api;
-  const graph = () => {
-    try {
-      return host().graphName();
-    } catch {
-      return "graph";
-    }
-  };
-  const makeUid = () => {
-    try {
-      const u = api()?.util?.generateUID?.();
-      if (u) return String(u);
-    } catch {
-    }
-    if (typeof env.newId === "function") return String(env.newId());
-    return `plx${Math.random().toString(36).slice(2, 11)}`;
-  };
-  async function queryAsync(query, ...args) {
-    const data = api()?.data;
-    if (typeof data?.async?.q === "function") return await data.async.q(query, ...args);
-    if (typeof data?.backend?.q === "function") return await data.backend.q(query, ...args);
-    if (typeof data?.q === "function") return data.q(query, ...args);
-    return [];
-  }
-  function querySync(query, ...args) {
-    if (typeof api()?.data?.q !== "function") return [];
-    return api().data.q(query, ...args);
-  }
-  function pullDataBlock(uid) {
-    if (!uid) return null;
-    try {
-      if (typeof api()?.data?.pull === "function") {
-        const raw = api().data.pull(DATA_PULL_PATTERN, [":block/uid", uid]);
-        if (raw && raw[":block/string"] !== void 0) {
-          return { string: String(raw[":block/string"] ?? ""), editTime: Number(raw[":edit/time"]) || 0 };
-        }
-      }
-    } catch {
-    }
-    try {
-      const b = host()?.pullBlock?.(uid);
-      if (b) return { string: String(b.string ?? ""), editTime: Number(b.editTime) || 0 };
-    } catch {
-    }
-    return null;
-  }
-  function pullBlockTree(uid) {
-    if (!uid) return null;
-    try {
-      const b = host()?.pullBlock?.(uid);
-      if (b) {
-        return {
-          uid: b.uid ?? uid,
-          string: String(b.string ?? ""),
-          open: b.open !== false,
-          editTime: Number(b.editTime) || 0,
-          children: Array.isArray(b.children) ? b.children.map((c) => ({
-            uid: c.uid,
-            string: String(c.string ?? ""),
-            order: Number(c.order) || 0,
-            editTime: Number(c.editTime) || 0
-          })) : []
-        };
-      }
-    } catch {
-    }
-    try {
-      if (typeof api()?.data?.pull === "function") {
-        const raw = api().data.pull(TREE_PULL_PATTERN, [":block/uid", uid]);
-        if (raw && raw[":block/uid"]) {
-          const children = (raw[":block/children"] || []).map((c) => ({
-            uid: c[":block/uid"],
-            string: String(c[":block/string"] ?? ""),
-            order: Number(c[":block/order"]) || 0,
-            editTime: Number(c[":edit/time"]) || 0
-          })).sort((a, b) => a.order - b.order);
-          return {
-            uid: raw[":block/uid"],
-            string: String(raw[":block/string"] ?? ""),
-            open: raw[":block/open"] !== false,
-            editTime: Number(raw[":edit/time"]) || 0,
-            children
-          };
-        }
-      }
-    } catch {
-    }
-    return null;
-  }
-  const makeWaitNotifier = (onProgress = null, progress = null) => (message) => {
-    if (typeof onProgress === "function") {
-      try {
-        onProgress({ done: progress?.done ?? 0, total: progress?.total ?? 0, waiting: true, message });
-      } catch {
-      }
-    } else if (typeof env.toast === "function") {
-      try {
-        env.toast(message);
-      } catch {
-      }
-    }
-  };
-  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open6 }, { onWait = null } = {}) {
-    const id55 = uid || makeUid();
-    const block = { uid: id55, string, ...open6 === void 0 ? {} : { open: open6 } };
-    await limiter.run(
-      async () => {
-        if (typeof api()?.data?.block?.create === "function") {
-          await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
-          return id55;
-        }
-        return await host().createBlock({ parentUid, order, string, uid: id55, open: open6 });
-      },
-      {
-        onWait,
-        alreadyLanded: () => pullBlockTree(id55) ? { landed: true, value: id55 } : { landed: false }
-      }
-    );
-    return id55;
-  }
-  async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
-    if (typeof api()?.data?.block?.update !== "function") return false;
-    await limiter.run(
-      () => api().data.block.update({ block: blockPatch }),
-      {
-        onWait,
-        alreadyLanded: () => {
-          const cur = pullBlockTree(blockPatch.uid);
-          if (!cur) return { landed: false };
-          const strOk = blockPatch.string === void 0 || cur.string === blockPatch.string;
-          const openOk = blockPatch.open === void 0 || cur.open === blockPatch.open;
-          return strOk && openOk ? { landed: true, value: true } : { landed: false };
-        }
-      }
-    );
-    return true;
-  }
-  async function deleteBlockDirect(uid, { onWait = null } = {}) {
-    await limiter.run(
-      async () => {
-        if (typeof api()?.data?.block?.delete === "function") {
-          await api().data.block.delete({ block: { uid } });
-          return true;
-        }
-        return await host().deleteBlock(uid);
-      },
-      {
-        onWait,
-        alreadyLanded: () => !pullBlockTree(uid) ? { landed: true, value: true } : { landed: false }
-      }
-    );
-    return true;
-  }
-  async function ensurePageDirect(title, { onWait = null } = {}) {
-    const existing = host().pageUidByTitle(title);
-    if (existing) return existing;
-    if (typeof api()?.data?.page?.create === "function") {
-      const uid = makeUid();
-      try {
-        await limiter.run(
-          () => api().data.page.create({ page: { title, uid } }),
-          {
-            onWait,
-            alreadyLanded: () => {
-              const found = host().pageUidByTitle(title);
-              return found ? { landed: true, value: found } : { landed: false };
-            }
-          }
-        );
-      } catch (error) {
-        const found = host().pageUidByTitle(title);
-        if (found) return found;
-        throw error;
-      }
-      return host().pageUidByTitle(title) || uid;
-    }
-    return await limiter.run(
-      () => host().ensurePage(title),
-      {
-        onWait,
-        alreadyLanded: () => {
-          const found = host().pageUidByTitle(title);
-          return found ? { landed: true, value: found } : { landed: false };
-        }
-      }
-    );
-  }
-  function invalidate2(name = null) {
-    if (name == null) {
-      for (const rec2 of indexCache2.values()) rec2.dirty = true;
-      return;
-    }
-    const rec = indexCache2.get(name);
-    if (rec) rec.dirty = true;
-  }
-  function cacheElements(dataUid, editTime, elements) {
-    if (!dataUid) return;
-    elementCache.set(`${dataUid}@${Number(editTime) || 0}`, elements);
-    elementCache.set(`${dataUid}@latest`, elements);
-  }
-  function list2() {
-    if (typeof api()?.data?.q !== "function") return [];
-    try {
-      return mapLibraryRows(querySync(LIBRARIES_QUERY));
-    } catch (error) {
-      console.warn("[plexus] library list failed", error);
-      return [];
-    }
-  }
-  async function listAsync() {
-    try {
-      return mapLibraryRows(await queryAsync(LIBRARIES_QUERY));
-    } catch (error) {
-      console.warn("[plexus] library list failed", error);
-      return [];
-    }
-  }
-  function shapes2(name) {
-    const rec = indexCache2.get(name);
-    if (rec && (!rec.dirty || rec.loading)) return rec.list;
-    try {
-      const next = mapShapeRows(querySync(SHAPES_QUERY, libraryTitle(name)));
-      indexCache2.set(name, { list: next, dirty: false, loading: rec?.loading ?? null });
-      return next;
-    } catch (error) {
-      console.warn("[plexus] library read failed", error);
-      return rec?.list ?? [];
-    }
-  }
-  async function loadShapes(name, { force = false } = {}) {
-    const rec = indexCache2.get(name);
-    if (rec && !rec.dirty && !force) return rec.list;
-    if (rec?.loading) return rec.loading;
-    const holder = rec ?? { list: [], dirty: true, loading: null };
-    indexCache2.set(name, holder);
-    const job2 = (async () => {
-      try {
-        const next = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
-        holder.list = next;
-        holder.dirty = false;
-        return next;
-      } catch (error) {
-        console.warn("[plexus] library async read failed", error);
-        return holder.list;
-      } finally {
-        holder.loading = null;
-      }
-    })();
-    holder.loading = job2;
-    return job2;
-  }
-  function shapeDataUid(shape) {
-    return shape?.dataUid ?? shape?.drawingUid ?? null;
-  }
-  function elementsOf2(shape) {
-    if (!shape) return [];
-    const uid = shapeDataUid(shape);
-    if (!uid) return [];
-    const fmt3 = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
-    if (fmt3 === "drawing") {
-      try {
-        return liveElements(host().drawing(uid)?.elements);
-      } catch {
-        return [];
-      }
-    }
-    const key = `${uid}@${Number(shape.editTime) || 0}`;
-    const hit = elementCache.get(key) ?? elementCache.get(`${uid}@latest`);
-    if (hit) return hit;
-    const pulled = pullDataBlock(uid);
-    if (!pulled?.string) return [];
-    try {
-      const plain2 = decodePlainShapePayload(pulled.string);
-      if (plain2) {
-        const live6 = liveElements(plain2.elements);
-        cacheElements(uid, pulled.editTime || shape.editTime, live6);
-        return live6;
-      }
-    } catch (error) {
-      console.warn("[plexus] plain shape decode failed", error);
-    }
-    return [];
-  }
-  async function loadElements(shape) {
-    if (!shape) return [];
-    const uid = shapeDataUid(shape);
-    if (!uid) return [];
-    const fmt3 = shape.format ?? (shape.drawingUid ? "drawing" : "shape");
-    if (fmt3 === "drawing") {
-      try {
-        return liveElements(host().drawing(uid)?.elements);
-      } catch {
-        return [];
-      }
-    }
-    const key = `${uid}@${Number(shape.editTime) || 0}`;
-    const hit = elementCache.get(key);
-    if (hit) return hit;
-    const pulled = pullDataBlock(uid);
-    if (!pulled?.string) return [];
-    try {
-      const decoded = await decodeShapePayload(pulled.string);
-      const live6 = liveElements(decoded.elements);
-      cacheElements(uid, pulled.editTime || shape.editTime, live6);
-      return live6;
-    } catch (error) {
-      console.warn("[plexus] shape decode failed", error);
-      return [];
-    }
-  }
-  const pageUid = (name) => {
-    try {
-      return host().pageUidByTitle(libraryTitle(name));
-    } catch {
-      return null;
-    }
-  };
-  const shapeCount = (name) => {
-    const uid = pageUid(name);
-    return uid ? host().pullBlock(uid)?.children?.length ?? 0 : 0;
-  };
-  function device() {
-    const app = env.editor()?.app;
-    const holder = holderOf2(app);
-    const get = app?.library?.getLatestLibrary;
-    if (!holder || typeof get !== "function") return null;
-    return {
-      read: async () => {
-        const items = await get.call(app.library);
-        return Array.isArray(items) ? items : [];
-      },
-      merge: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: true })),
-      replace: (items) => asOwn(() => holder.updateLibrary.call(holder, { libraryItems: items, merge: false }))
-    };
-  }
-  const withWriteLock = async (fn) => {
-    if (busy2) return { error: "A library is being written" };
-    busy2 = true;
-    try {
-      const lock = await withLockFn(lockName(graph(), "plexus-libraries"), fn);
-      if (!lock.acquired) return { error: "A library is being written elsewhere" };
-      return lock.value;
-    } catch (error) {
-      console.warn("[plexus] library write failed", error);
-      return { error: "Could not write the library" };
-    } finally {
-      busy2 = false;
-      for (const cb of [...written]) {
-        try {
-          cb();
-        } catch (error) {
-          console.warn("[plexus] library written callback failed", error);
-        }
-      }
-    }
-  };
-  function onWritten(cb) {
-    if (typeof cb !== "function") return () => {
-    };
-    written.add(cb);
-    return () => {
-      written.delete(cb);
-    };
-  }
-  function watch(onChange) {
-    const marks = /* @__PURE__ */ new Map();
-    const dirtyNames = /* @__PURE__ */ new Set();
-    let timer = null;
-    let stopped = false;
-    const fire2 = (libName) => {
-      if (stopped) return;
-      if (libName) {
-        invalidate2(libName);
-        dirtyNames.add(libName);
-      } else {
-        invalidate2();
-      }
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        if (stopped) return;
-        const namesToReload = [...dirtyNames];
-        dirtyNames.clear();
-        for (const n of namesToReload) loadShapes(n, { force: true }).catch(() => {
-        });
-        onChange();
-      }, WATCH_DEBOUNCE_MS);
-    };
-    const drop = (mark) => {
-      try {
-        api().data.removePullWatch(WATCH_PATTERN2, mark.ident, mark.handler);
-      } catch (error) {
-        console.warn("[plexus] library unwatch failed", error);
-      }
-    };
-    function sync() {
-      if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
-      const current15 = new Map(list2().map((l) => [l.uid, l.name]));
-      for (const [uid, mark] of [...marks]) if (!current15.has(uid)) {
-        drop(mark);
-        marks.delete(uid);
-        indexCache2.delete(mark.name);
-      }
-      for (const [uid, name] of current15.entries()) {
-        if (marks.has(uid) || !uid) continue;
-        const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
-        const handler = (before, after) => {
-          if (JSON.stringify(before) !== JSON.stringify(after)) fire2(name);
-        };
-        try {
-          api().data.addPullWatch(WATCH_PATTERN2, ident, handler);
-          marks.set(uid, { ident, handler, name });
-        } catch (error) {
-          console.warn("[plexus] library watch failed", error);
-        }
-      }
-    }
-    function stop2() {
-      if (stopped) return;
-      stopped = true;
-      clearTimeout(timer);
-      dirtyNames.clear();
-      for (const mark of marks.values()) drop(mark);
-      marks.clear();
-    }
-    return { sync, stop: stop2, count: () => marks.size };
-  }
-  async function create(rawName) {
-    const check = checkLibraryName(rawName, list2().map((l) => l.name));
-    if (check.error) return { error: check.error };
-    return withWriteLock(async () => {
-      await ensurePageDirect(libraryTitle(check.name), { onWait: makeWaitNotifier() });
-      invalidate2(check.name);
-      return pageUid(check.name) ? { name: check.name } : { error: "Could not create the library" };
-    });
-  }
-  async function rename(oldName, rawName) {
-    const check = checkLibraryName(rawName, list2().map((l) => l.name), { except: oldName });
-    if (check.error) return { error: check.error };
-    return withWriteLock(async () => {
-      const uid = pageUid(oldName);
-      if (!uid) return { error: "That library is gone" };
-      if (oldName === check.name) return { name: check.name };
-      const nextTitle = libraryTitle(check.name);
-      await limiter.run(
-        () => api().data.page.update({ page: { uid, title: nextTitle } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }
-        }
-      );
-      indexCache2.delete(oldName);
-      invalidate2(check.name);
-      return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
-    });
-  }
-  async function remove(name) {
-    return withWriteLock(async () => {
-      const uid = pageUid(name);
-      if (!uid) return { name };
-      await limiter.run(
-        () => api().data.page.delete({ page: { uid } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => !pageUid(name) ? { landed: true, value: true } : { landed: false }
-        }
-      );
-      indexCache2.delete(name);
-      return pageUid(name) ? { error: "Could not delete the library" } : { name };
-    });
-  }
-  async function renameShape(blockUid, rawName) {
-    const name = cleanShapeName(rawName);
-    if (!name) return { error: "Type a name for the shape" };
-    return withWriteLock(async () => {
-      await updateBlockDirect({ uid: blockUid, string: name }, { onWait: makeWaitNotifier() });
-      invalidate2();
-      return host().pullBlock(blockUid)?.string === name ? { name } : { error: "Could not rename the shape" };
-    });
-  }
-  async function removeShapes(blockUids) {
-    return withWriteLock(async () => {
-      const onWait = makeWaitNotifier();
-      let removed = 0;
-      for (const uid of blockUids ?? []) {
-        try {
-          await deleteBlockDirect(uid, { onWait });
-          removed += 1;
-        } catch (error) {
-          console.warn("[plexus] library shape delete failed", error);
-        }
-      }
-      invalidate2();
-      return { removed };
-    });
-  }
-  async function prepareShapeForWrite(shape, fallbackName) {
-    const cloned = cloneElements2(shape.elements, { newId: env.newId, now: now() });
-    const payload = await encodeShapePayload(cloned);
-    const name = cleanShapeName(shape.name, fallbackName);
-    const catLine = formatCategoryLine(shape.category ?? null);
-    const kwLine = formatKeywordsLine(shape.keywords ?? []);
-    const expectedChildren = [];
-    if (catLine) expectedChildren.push({ role: "category", string: catLine });
-    if (kwLine) expectedChildren.push({ role: "keywords", string: kwLine });
-    expectedChildren.push({ role: "data", string: formatShapeCodeBlock(payload) });
-    return {
-      name,
-      category: shape.category ?? null,
-      keywords: shape.keywords ?? [],
-      cloned,
-      payload,
-      expectedChildren
-    };
-  }
-  async function writePreparedShapeDirect(pUid, prepared, { onWait = null } = {}) {
-    const plan = planShapeBlocks({
-      name: prepared.name,
-      fallbackName: prepared.name,
-      category: prepared.category,
-      keywords: prepared.keywords,
-      payload: prepared.payload,
-      newUid: makeUid
-    });
-    let parentCreated = false;
-    try {
-      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false }, { onWait });
-      parentCreated = true;
-      for (let c = 0; c < plan.children.length; c += 1) {
-        const child = plan.children[c];
-        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string }, { onWait });
-      }
-      const pulled = pullDataBlock(plan.dataUid);
-      cacheElements(plan.dataUid, pulled?.editTime ?? 0, prepared.cloned);
-      return { ok: true, blockUid: plan.block.uid, dataUid: plan.dataUid };
-    } catch (error) {
-      console.warn("[plexus] library shape write failed", error);
-      if (parentCreated) {
-        try {
-          await deleteBlockDirect(plan.block.uid, { onWait });
-        } catch (e) {
-          console.warn("[plexus] library cleanup failed", e);
-        }
-      }
-      return { ok: false, blockUid: null, dataUid: null };
-    }
-  }
-  async function writeChunkViaMarkdown(pUid, preparedChunk, { onWait = null } = {}) {
-    const markdown = formatShapesMarkdown(preparedChunk);
-    const beforeChildren = pullBlockTree(pUid)?.children ?? [];
-    const beforeUids = new Set(beforeChildren.map((c) => c.uid));
-    const insertOrder = beforeChildren.length;
-    let createdUids = [];
-    try {
-      const res = await limiter.run(
-        () => api().data.block.fromMarkdown({
-          location: { "parent-uid": pUid, order: insertOrder },
-          "markdown-string": markdown
-        }),
-        {
-          onWait,
-          alreadyLanded: () => {
-            const after = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid));
-            if (after.length > 0) {
-              return { landed: true, value: { uids: after.slice(0, preparedChunk.length).map((c) => c.uid) } };
-            }
-            return { landed: false };
-          }
-        }
-      );
-      if (Array.isArray(res?.uids) && res.uids.length > 0) {
-        createdUids = res.uids.map(String);
-      } else {
-        createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
-      }
-    } catch (error) {
-      console.warn("[plexus] library markdown chunk write failed; checking landed blocks", error);
-      createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
-    }
-    const results = new Array(preparedChunk.length).fill(false);
-    for (let i = 0; i < preparedChunk.length; i += 1) {
-      const expected = preparedChunk[i];
-      const uid = createdUids[i] ?? null;
-      if (!uid) {
-        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
-        results[i] = fb.ok;
-        continue;
-      }
-      const block = pullBlockTree(uid);
-      const expectedKids = expected.expectedChildren;
-      let payloadOk = false;
-      let dataChild = null;
-      let decodedElements = null;
-      if (block && block.children.length === expectedKids.length) {
-        dataChild = block.children[block.children.length - 1];
-        if (dataChild?.string) {
-          try {
-            const decoded = await decodeShapePayload(dataChild.string);
-            if (decoded && liveCount2(decoded.elements) === expected.cloned.length) {
-              payloadOk = true;
-              decodedElements = decoded.elements;
-            }
-          } catch {
-            payloadOk = false;
-          }
-        }
-      }
-      if (!payloadOk) {
-        try {
-          await deleteBlockDirect(uid, { onWait });
-        } catch (e) {
-          console.warn("[plexus] library markdown cleanup failed", e);
-        }
-        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
-        results[i] = fb.ok;
-        continue;
-      }
-      try {
-        for (let c = 0; c < expectedKids.length - 1; c += 1) {
-          const actualChild = block.children[c];
-          const wantChild = expectedKids[c];
-          if (actualChild.string !== wantChild.string) {
-            await updateBlockDirect({ uid: actualChild.uid, string: wantChild.string }, { onWait });
-          }
-        }
-        const patch = block.string !== expected.name ? { uid, string: expected.name, open: false } : { uid, open: false };
-        await updateBlockDirect(patch, { onWait });
-        cacheElements(dataChild.uid, dataChild.editTime ?? 0, decodedElements ?? expected.cloned);
-        results[i] = true;
-      } catch (error) {
-        console.warn("[plexus] library verify/collapse failed", error);
-        try {
-          await deleteBlockDirect(uid, { onWait });
-        } catch {
-        }
-        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
-        results[i] = fb.ok;
-      }
-    }
-    return results;
-  }
-  async function writeShapesBatch(pUid, shapes3, fallbackFor, { onProgress = null } = {}) {
-    const total = shapes3.length;
-    const ok2 = new Array(total).fill(false);
-    const progress = { done: 0, total };
-    const onWait = makeWaitNotifier(onProgress, progress);
-    const hasFromMarkdown = typeof api()?.data?.block?.fromMarkdown === "function";
-    if (hasFromMarkdown) {
-      for (let start = 0; start < total; start += MARKDOWN_CHUNK) {
-        const end = Math.min(total, start + MARKDOWN_CHUNK);
-        const preparedChunk = [];
-        for (let i = start; i < end; i += 1) {
-          preparedChunk.push(await prepareShapeForWrite(shapes3[i], fallbackFor(i)));
-        }
-        const chunkOk = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
-        for (let j = 0; j < chunkOk.length; j += 1) ok2[start + j] = chunkOk[j];
-        progress.done = end;
-        if (end < total) {
-          try {
-            onProgress?.({ done: end, total, message: `Adding ${end} of ${total}…` });
-          } catch {
-          }
-          await sleep2(0);
-        }
-      }
-      return ok2;
-    }
-    for (let i = 0; i < total; i += 1) {
-      const prepared = await prepareShapeForWrite(shapes3[i], fallbackFor(i));
-      const res = await writePreparedShapeDirect(pUid, prepared, { onWait });
-      ok2[i] = res.ok;
-      const done2 = i + 1;
-      progress.done = done2;
-      if (done2 % WRITE_CHUNK === 0 && done2 < total) {
-        try {
-          onProgress?.({ done: done2, total, message: `Adding ${done2} of ${total}…` });
-        } catch {
-        }
-        await sleep2(0);
-      }
-    }
-    return ok2;
-  }
-  async function addShapes(name, wanted, { onProgress = null } = {}) {
-    const found = (wanted ?? []).filter((s) => liveCount2(s?.elements) > 0);
-    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], warning: null };
-    return withWriteLock(async () => {
-      const pUid = pageUid(name);
-      if (!pUid) return { error: "That library is gone", added: 0, failed: found.length, ok: found.map(() => false), warning: null };
-      const have = shapeCount(name);
-      const totalAfter = have + found.length;
-      const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${name}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
-      if (warning) console.warn(`[plexus] ${warning}`);
-      const names = shapeNames(found, have);
-      const named = found.map((s, i) => ({ ...s, name: names[i] }));
-      const ok2 = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
-      invalidate2(name);
-      const added = ok2.filter(Boolean).length;
-      const failed = found.length - added;
-      return {
-        added,
-        failed,
-        ok: ok2,
-        warning,
-        error: failed > 0 ? "Some shapes could not be written" : null
-      };
-    });
-  }
-  async function installShapes(targetName, incoming, { onProgress = null } = {}) {
-    const valid = (Array.isArray(incoming) ? incoming : []).filter((s) => liveCount2(s?.elements) > 0);
-    if (!valid.length) return { added: 0, skipped: 0, failed: 0, error: "Nothing to add", target: targetName };
-    return withWriteLock(async () => {
-      const title = libraryTitle(targetName);
-      const pUid = await ensurePageDirect(title, { onWait: makeWaitNotifier(onProgress) });
-      if (!pUid) return { added: 0, skipped: 0, failed: valid.length, error: "Could not create the library", target: targetName };
-      const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
-      const existingNames = existing.map((s) => s.name);
-      const toAdd = missingShapesToInstall(existingNames, valid);
-      const skipped2 = valid.length - toAdd.length;
-      if (!toAdd.length) {
-        invalidate2(targetName);
-        return { added: 0, skipped: skipped2, failed: 0, error: null, warning: null, target: targetName };
-      }
-      const totalAfter = existing.length + toAdd.length;
-      const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${targetName}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
-      if (warning) console.warn(`[plexus] ${warning}`);
-      const ok2 = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
-      const added = ok2.filter(Boolean).length;
-      const failed = toAdd.length - added;
-      invalidate2(targetName);
-      return {
-        added,
-        skipped: skipped2,
-        failed,
-        warning,
-        target: targetName,
-        error: failed > 0 ? "Some shapes could not be written" : null
-      };
-    });
-  }
-  async function upgradeLibrary(name, { onProgress = null } = {}) {
-    return withWriteLock(async () => {
-      const pUid = pageUid(name);
-      if (!pUid) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
-      const all = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
-      const legacy = all.filter((s) => s.format === "drawing" && s.dataUid);
-      const skipped2 = all.length - legacy.length;
-      if (!legacy.length) {
-        return { upgraded: 0, failed: 0, skipped: skipped2, total: all.length, alreadyUpgraded: true, error: null };
-      }
-      const progress = { done: 0, total: legacy.length };
-      const onWait = makeWaitNotifier(onProgress, progress);
-      let upgraded = 0;
-      let failed = 0;
-      for (let i = 0; i < legacy.length; i += 1) {
-        const shape = legacy[i];
-        const elements = liveElements(host().drawing(shape.dataUid)?.elements);
-        if (!elements.length) {
-          failed += 1;
-          continue;
-        }
-        let newChildUid = null;
-        try {
-          const payload = await encodeShapePayload(elements);
-          newChildUid = makeUid();
-          await createBlockDirect({
-            parentUid: shape.uid,
-            order: "last",
-            uid: newChildUid,
-            string: formatShapeCodeBlock(payload)
-          }, { onWait });
-          const readBack = pullDataBlock(newChildUid);
-          if (!readBack?.string) throw new Error("Read-back block missing");
-          const decoded = await decodeShapePayload(readBack.string);
-          if (!decoded || liveCount2(decoded.elements) !== elements.length) {
-            throw new Error(`Element count mismatch: expected ${elements.length}, got ${liveCount2(decoded?.elements)}`);
-          }
-          await deleteBlockDirect(shape.dataUid, { onWait });
-          try {
-            await updateBlockDirect({ uid: shape.uid, open: false }, { onWait });
-          } catch {
-          }
-          cacheElements(newChildUid, readBack.editTime, decoded.elements);
-          upgraded += 1;
-        } catch (error) {
-          console.warn("[plexus] shape upgrade failed; keeping old drawing child", error);
-          failed += 1;
-          if (newChildUid) {
-            try {
-              await deleteBlockDirect(newChildUid, { onWait });
-            } catch {
-            }
-          }
-        }
-        const done2 = i + 1;
-        progress.done = done2;
-        if (done2 % WRITE_CHUNK === 0 && done2 < legacy.length) {
-          try {
-            onProgress?.({ done: done2, total: legacy.length, message: `Upgrading ${done2} of ${legacy.length}…` });
-          } catch {
-          }
-          await sleep2(0);
-        }
-      }
-      invalidate2(name);
-      return {
-        upgraded,
-        failed,
-        skipped: skipped2,
-        total: all.length,
-        alreadyUpgraded: false,
-        error: failed > 0 && upgraded === 0 ? "Could not upgrade the library shapes" : null
-      };
-    });
-  }
-  const deviceItems = (found) => found.map((s) => ({ id: String(env.newId()), status: "unpublished", created: now(), name: s.name ?? "", elements: cloneElements2(s.elements, { newId: env.newId }) }));
-  async function addToDevice(found) {
-    const dev = device();
-    if (!dev) return { error: "Open a drawing to use the editor library", added: 0, failed: found.length, ok: found.map(() => false) };
-    try {
-      await dev.merge(deviceItems(found));
-      return { added: found.length, failed: 0, ok: found.map(() => true), error: null };
-    } catch (error) {
-      console.warn("[plexus] library device add failed", error);
-      return { error: "Could not add to the library", added: 0, failed: found.length, ok: found.map(() => false) };
-    }
-  }
-  async function add(target, wanted, opts = {}) {
-    const list3 = wanted ?? [];
-    const found = [];
-    const at = [];
-    list3.forEach((s, i) => {
-      const elements = (s?.elements ?? []).filter((el) => el && !el.isDeleted && el.type !== "image");
-      if (elements.length) {
-        found.push({
-          name: s.name,
-          elements,
-          ...s.category !== void 0 ? { category: s.category } : {},
-          ...s.keywords !== void 0 ? { keywords: s.keywords } : {}
-        });
-        at.push(i);
-      }
-    });
-    const skipped2 = list3.length - found.length;
-    const none2 = list3.map(() => false);
-    if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: none2, skipped: skipped2 };
-    const res = target === DEVICE ? await addToDevice(found) : await addShapes(target, found, opts);
-    const ok2 = [...none2];
-    at.forEach((index, k) => {
-      ok2[index] = !!res.ok?.[k];
-    });
-    return { added: 0, failed: found.length, ...res, ok: ok2, skipped: skipped2 };
-  }
-  const resolveItem = async (item) => ({
-    name: item.name,
-    category: item.category ?? null,
-    keywords: Array.isArray(item.keywords) ? item.keywords : [],
-    elements: item.source === "page" ? await loadElements(item) : item.elements ?? []
-  });
-  async function transfer({ from, to, items, move: move2, onProgress = null }) {
-    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
-    const wanted = await Promise.all(picked.map(resolveItem));
-    const res = await add(to, wanted, { onProgress });
-    const okItems = picked.filter((_, i) => res.ok[i]);
-    const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
-    const moved = okItems.map((i) => i.name);
-    let error = res.error ?? null;
-    const removable = okItems.filter((i) => i.source !== "builtin");
-    if (move2 && removable.length) {
-      if (from === DEVICE) {
-        const dev = device();
-        if (!dev) error = "Copied, but could not remove from This device";
-        else {
-          try {
-            const drop = new Set(removable.map((i) => i.libId));
-            await dev.replace((await dev.read()).filter((it) => !drop.has(it?.id)));
-          } catch (e) {
-            console.warn("[plexus] library device remove failed", e);
-            error = "Copied, but could not remove from This device";
-          }
-        }
-      } else {
-        const gone = await removeShapes(removable.map((i) => i.blockUid ?? i.uid));
-        if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
-      }
-    }
-    return { count: res.added, skipped: res.skipped, failed: res.failed, error, warning: res.warning ?? null, moved, kept };
-  }
-  async function removeItems(from, items) {
-    if (from === DEVICE) {
-      const dev = device();
-      if (!dev) return { error: "Open a drawing to use the editor library", removed: 0 };
-      try {
-        const drop = new Set(items.map((i) => i.libId));
-        const before = await dev.read();
-        const next = before.filter((it) => !drop.has(it?.id));
-        await dev.replace(next);
-        return { removed: before.length - next.length };
-      } catch (error) {
-        console.warn("[plexus] library device remove failed", error);
-        return { error: "Could not remove from the library", removed: 0 };
-      }
-    }
-    return removeShapes(items.map((i) => i.blockUid ?? i.uid));
-  }
-  const made = {
-    list: list2,
-    listAsync,
-    shapes: shapes2,
-    loadShapes,
-    invalidate: invalidate2,
-    elementsOf: elementsOf2,
-    loadElements,
-    shapeCount,
-    pageUid,
-    device,
-    onWritten,
-    watch,
-    create,
-    rename,
-    remove,
-    renameShape,
-    removeShapes,
-    removeItems,
-    add,
-    addShapes,
-    installShapes,
-    upgradeLibrary,
-    transfer,
-    busy: () => busy2
-  };
-  if (!seams.fresh) instances.set(env, made);
-  return made;
 }
 
 // src/host/library-trigger.js
@@ -45927,8 +47289,8 @@ function countShapeCategories(items) {
 }
 
 // src/model/shape-svg.js
-var finite16 = (n) => typeof n === "number" && Number.isFinite(n);
-var num19 = (n, d = 0) => finite16(Number(n)) ? Number(n) : d;
+var finite17 = (n) => typeof n === "number" && Number.isFinite(n);
+var num19 = (n, d = 0) => finite17(Number(n)) ? Number(n) : d;
 var f12 = (n) => String(Math.round(n * 10) / 10);
 var FONT_FAMILIES2 = Object.freeze({
   1: "Virgil, 'Segoe Print', cursive, sans-serif",
@@ -45977,7 +47339,7 @@ function cornerRadius2(el) {
   if (!el.roundness) return 0;
   const minDim = Math.min(Math.abs(num19(el.width)), Math.abs(num19(el.height)));
   if (minDim <= 0) return 0;
-  const val = finite16(el.roundness.value) ? el.roundness.value : null;
+  const val = finite17(el.roundness.value) ? el.roundness.value : null;
   if (el.roundness.type === 3) {
     const adaptive = val ?? 32;
     return Math.min(minDim * 0.25, adaptive);
@@ -46255,11 +47617,11 @@ function renderShapeSvg(elements, opts = {}) {
 }
 
 // src/model/resource-info.js
-var finite17 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite18 = (n) => typeof n === "number" && Number.isFinite(n);
 var whole = (n) => Math.round(n);
 var KIND_LABEL2 = { drawing: "Drawing", frame: "Frame", image: "Image", icon: "Icon", page: "Page" };
 function formatEditTime(ms) {
-  if (!finite17(ms) || ms <= 0) return "";
+  if (!finite18(ms) || ms <= 0) return "";
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "";
   const p = (n) => String(n).padStart(2, "0");
@@ -46268,7 +47630,7 @@ function formatEditTime(ms) {
 function elementsSize(elements) {
   const live6 = liveElements(Array.isArray(elements) ? elements : []);
   const b = commonBounds(live6);
-  if (!b || !b.every(finite17)) return { count: live6.length, width: null, height: null };
+  if (!b || !b.every(finite18)) return { count: live6.length, width: null, height: null };
   return { count: live6.length, width: whole(b[2] - b[0]), height: whole(b[3] - b[1]) };
 }
 var u16be = (b, i) => b[i] << 8 | b[i + 1];
@@ -46351,14 +47713,14 @@ function resourceInfo(item, deps = {}) {
     rows.push({ label: "Kind", value: KIND_LABEL2.frame }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.frame?.width));
     const h = whole(Number(item.frame?.height));
-    if (finite17(w) && finite17(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite18(w) && finite18(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
     rows.push({ label: "Elements", value: String(item.children?.length ?? 0) });
     open6 = true;
   } else if (kind === "image") {
     rows.push({ label: "Kind", value: KIND_LABEL2.image }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.bbox?.[2]) - Number(item.bbox?.[0]));
     const h = whole(Number(item.bbox?.[3]) - Number(item.bbox?.[1]));
-    if (finite17(w) && finite17(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite18(w) && finite18(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
     const head2 = imageHeader(item.dataURL);
     if (head2) {
       if (head2.width && head2.height) rows.push({ label: "Pixels", value: `${head2.width} × ${head2.height}` });
@@ -46404,15 +47766,1250 @@ function resourceInfo(item, deps = {}) {
   return { title: name, rows, open: open6, reference };
 }
 
+// src/packs/library.js
+var library_exports = {};
+__export(library_exports, {
+  MAX_FILE_BYTES: () => MAX_FILE_BYTES,
+  addToLibrary: () => addToLibrary,
+  commands: () => commands7,
+  download: () => download,
+  group: () => group7,
+  id: () => id7,
+  importDroppedLibraryFile: () => importDroppedLibraryFile,
+  openLibraryImportFlow: () => openLibraryImportFlow,
+  pickFile: () => pickFile,
+  setup: () => setup3
+});
+
+// src/view/library-import.js
+var ISOLATED6 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var current4 = null;
+function closeLibraryImportDialog() {
+  current4?.close();
+}
+function readFileText(file) {
+  if (typeof file?.text === "function") return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+async function fetchLibraryFromUrl(rawUrl, { fetchFn = globalThis.fetch } = {}) {
+  const decoded = decodeLibraryUrl(rawUrl);
+  if (decoded.error) return { ok: false, error: decoded.error, networkError: false };
+  if (typeof fetchFn !== "function") {
+    return { ok: false, error: "Network download is not available here. Download the file in your browser and choose it below.", networkError: true };
+  }
+  let response;
+  try {
+    response = await fetchFn(decoded.url, { credentials: "omit" });
+  } catch {
+    return {
+      ok: false,
+      error: "Could not download that library (network or CORS blocked). Download the file in your browser and choose it below.",
+      networkError: true
+    };
+  }
+  if (!response || !response.ok) {
+    const status = response?.status ? ` (HTTP ${response.status})` : "";
+    return {
+      ok: false,
+      error: `Could not download that library${status}. Download the file in your browser and choose it below.`,
+      networkError: true
+    };
+  }
+  let text;
+  try {
+    text = await response.text();
+  } catch {
+    return {
+      ok: false,
+      error: "Could not read the downloaded library. Download the file in your browser and choose it below.",
+      networkError: true
+    };
+  }
+  if (text.length > MAX_BYTES) {
+    return { ok: false, error: "The library file is too large (5 MB limit).", networkError: false };
+  }
+  const parsed = parseImportedLibrary(text);
+  if (parsed.error) return { ok: false, error: parsed.error, networkError: false };
+  return {
+    ok: true,
+    items: parsed.items,
+    source: decoded.url,
+    suggestedName: decoded.suggestedName
+  };
+}
+function openLibraryImportDialog({
+  doc,
+  existingLibraries = [],
+  initial = null,
+  pickFile: pickFile2 = null,
+  fetchFn = globalThis.fetch,
+  onImport = async () => ({ ok: true }),
+  onClose = () => {
+  },
+  dark = false,
+  zIndex = 100006
+} = {}) {
+  if (!doc?.createElement || !doc.body) return null;
+  if (current4) current4.close();
+  const libs = Array.isArray(existingLibraries) ? existingLibraries.filter(Boolean) : [];
+  const listeners = [];
+  let done2 = false;
+  let busy2 = false;
+  let handle = null;
+  let loaded = null;
+  const mk = (tag, className, text) => {
+    const n = doc.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = String(text);
+    return n;
+  };
+  const on2 = (node, type, fn, opts) => {
+    node.addEventListener(type, fn, opts);
+    listeners.push(() => node.removeEventListener?.(type, fn, opts));
+  };
+  const root = mk("div", `plexus-portal plexus-lib-import${dark ? " plexus-dark" : ""}`);
+  root.style.zIndex = String(zIndex);
+  root.setAttribute?.("role", "dialog");
+  root.setAttribute?.("aria-label", "Import library");
+  root.setAttribute?.("tabindex", "-1");
+  const title = mk("div", "plexus-lib-import-title", "Import shape library");
+  const sourceBox = mk("div", "plexus-lib-import-source");
+  const fileRow = mk("div", "plexus-lib-import-row");
+  const chooseBtn = mk("button", "plexus-toolbar-button plexus-lib-import-choose", "Choose file…");
+  chooseBtn.type = "button";
+  const sourceHint = mk("span", "plexus-lib-import-hint", "or drop a .excalidrawlib file here");
+  fileRow.append(chooseBtn, sourceHint);
+  const urlRow = mk("div", "plexus-lib-import-row");
+  const urlInput = mk("input", "plexus-form-input plexus-lib-import-url");
+  urlInput.type = "url";
+  urlInput.placeholder = "Paste a .excalidrawlib URL or Add to Excalidraw link";
+  urlInput.setAttribute?.("aria-label", "Library URL");
+  const fetchBtn = mk("button", "plexus-toolbar-button plexus-lib-import-fetch", "Load URL");
+  fetchBtn.type = "button";
+  urlRow.append(urlInput, fetchBtn);
+  sourceBox.append(fileRow, urlRow);
+  const configBox = mk("div", "plexus-lib-import-config");
+  configBox.hidden = true;
+  const summary = mk("div", "plexus-lib-import-summary", "");
+  const targetSection = mk("div", "plexus-form-row");
+  targetSection.append(mk("label", "plexus-form-label", "Target library"));
+  const modeRow = mk("div", "plexus-lib-import-modes");
+  const newLabel = mk("label", "plexus-form-radio");
+  const newRadio = mk("input", "plexus-form-input");
+  newRadio.type = "radio";
+  newRadio.name = "plexus-lib-import-mode";
+  newRadio.value = "new";
+  newRadio.checked = true;
+  newLabel.append(newRadio, mk("span", "", "New library"));
+  const existLabel = mk("label", "plexus-form-radio");
+  const existRadio = mk("input", "plexus-form-input");
+  existRadio.type = "radio";
+  existRadio.name = "plexus-lib-import-mode";
+  existRadio.value = "existing";
+  existLabel.append(existRadio, mk("span", "", "Existing library"));
+  existLabel.hidden = libs.length === 0;
+  modeRow.append(newLabel, existLabel);
+  const newNameInput = mk("input", "plexus-form-input plexus-lib-import-name");
+  newNameInput.type = "text";
+  newNameInput.placeholder = "Library name";
+  newNameInput.setAttribute?.("aria-label", "New library name");
+  const existSelect = mk("select", "plexus-form-input plexus-lib-import-existing");
+  existSelect.setAttribute?.("aria-label", "Existing library");
+  for (const name of libs) {
+    const opt2 = mk("option", "", name);
+    opt2.value = name;
+    existSelect.append(opt2);
+  }
+  existSelect.hidden = true;
+  targetSection.append(modeRow, newNameInput, existSelect);
+  const catSection = mk("div", "plexus-form-row");
+  catSection.append(mk("label", "plexus-form-label", "Category for all shapes"));
+  const catSelect = mk("select", "plexus-form-input plexus-lib-import-category");
+  catSelect.setAttribute?.("aria-label", "Category");
+  const noneOpt = mk("option", "", "No category");
+  noneOpt.value = "";
+  catSelect.append(noneOpt);
+  for (const cat of SHAPE_CATEGORIES) {
+    const opt2 = mk("option", "", cat.name);
+    opt2.value = cat.id;
+    catSelect.append(opt2);
+  }
+  catSection.append(catSelect);
+  const previewTitle = mk("div", "plexus-form-label", "Preview");
+  const previewGrid = mk("div", "plexus-lib-import-grid");
+  previewGrid.setAttribute?.("role", "list");
+  configBox.append(summary, targetSection, catSection, previewTitle, previewGrid);
+  const statusLine = mk("div", "plexus-lib-import-status", "");
+  const errorLine = mk("div", "plexus-form-error plexus-lib-import-error", "");
+  const actions = mk("div", "plexus-form-actions");
+  const importBtn = mk("button", "plexus-toolbar-button plexus-lib-import-submit", "Import");
+  importBtn.type = "button";
+  importBtn.disabled = true;
+  const cancelBtn = mk("button", "plexus-toolbar-button plexus-lib-import-cancel", "Cancel");
+  cancelBtn.type = "button";
+  actions.append(importBtn, cancelBtn);
+  root.append(title, sourceBox, configBox, statusLine, errorLine, actions);
+  const activeTargetName = () => existRadio.checked && libs.length ? existSelect.value : newNameInput.value;
+  const syncTargetMode = () => {
+    const useExisting = existRadio.checked && libs.length > 0;
+    newNameInput.hidden = useExisting;
+    existSelect.hidden = !useExisting;
+    renderPreview();
+  };
+  const renderPreview = () => {
+    if (!loaded) return;
+    const libName = activeTargetName() || loaded.suggestedName || "Imported library";
+    const prepared = prepareImportedShapes(loaded.items, { libraryName: libName, category: catSelect.value || null });
+    const total = prepared.length;
+    const shown = prepared.slice(0, IMPORT_PREVIEW_LIMIT);
+    summary.textContent = total > IMPORT_PREVIEW_LIMIT ? `${total} shapes (previewing first ${IMPORT_PREVIEW_LIMIT})` : `${total} ${total === 1 ? "shape" : "shapes"}`;
+    previewGrid.replaceChildren();
+    for (const shape of shown) {
+      const tile = mk("div", "plexus-lib-import-tile");
+      tile.setAttribute?.("role", "listitem");
+      const thumb = mk("div", "plexus-lib-import-thumb");
+      const svg = renderShapeSvg(shape.elements, { width: 84, height: 56 });
+      if (svg) thumb.innerHTML = svg;
+      const caption = mk("div", "plexus-lib-import-caption", shape.name);
+      caption.title = shape.name;
+      tile.append(thumb, caption);
+      previewGrid.append(tile);
+    }
+  };
+  const applyLoaded = ({ items, source, suggestedName }) => {
+    loaded = {
+      items,
+      source: String(source ?? ""),
+      suggestedName: suggestedName || libraryNameFromSource(source)
+    };
+    errorLine.textContent = "";
+    statusLine.textContent = loaded.source ? `Source: ${loaded.source}` : "";
+    const exactMatch = libs.find((n) => n.toLowerCase() === loaded.suggestedName.toLowerCase());
+    if (exactMatch) {
+      existRadio.checked = true;
+      newRadio.checked = false;
+      existSelect.value = exactMatch;
+      newNameInput.value = loaded.suggestedName;
+    } else {
+      newRadio.checked = true;
+      existRadio.checked = false;
+      newNameInput.value = loaded.suggestedName;
+    }
+    const guess = guessCategoryForLibrary(loaded.suggestedName);
+    catSelect.value = guess ?? "";
+    configBox.hidden = false;
+    importBtn.disabled = false;
+    syncTargetMode();
+  };
+  const loadFile = async (file) => {
+    if (!file || busy2) return;
+    errorLine.textContent = "";
+    if (file.size > MAX_BYTES) {
+      errorLine.textContent = "The library file is too large (5 MB limit).";
+      return;
+    }
+    let text;
+    try {
+      text = await readFileText(file);
+    } catch {
+      errorLine.textContent = "Could not read that file.";
+      return;
+    }
+    const parsed = parseImportedLibrary(text);
+    if (parsed.error) {
+      errorLine.textContent = parsed.error;
+      return;
+    }
+    const name = file.name || "imported.excalidrawlib";
+    applyLoaded({ items: parsed.items, source: name, suggestedName: libraryNameFromSource(name) });
+  };
+  const handleChooseFile = async () => {
+    if (busy2 || typeof pickFile2 !== "function") return;
+    const file = await pickFile2(doc, ".excalidrawlib,.json,application/json");
+    if (file) await loadFile(file);
+  };
+  const handleLoadUrl = async () => {
+    if (busy2) return;
+    errorLine.textContent = "";
+    statusLine.textContent = "Downloading library…";
+    fetchBtn.disabled = true;
+    chooseBtn.disabled = true;
+    try {
+      const res = await fetchLibraryFromUrl(urlInput.value, { fetchFn });
+      if (done2) return;
+      if (!res.ok) {
+        statusLine.textContent = "";
+        errorLine.textContent = res.error;
+        if (res.networkError) chooseBtn.focus?.();
+        return;
+      }
+      applyLoaded(res);
+    } finally {
+      if (!done2) {
+        fetchBtn.disabled = false;
+        chooseBtn.disabled = false;
+      }
+    }
+  };
+  const handleImport = async () => {
+    if (!loaded || busy2 || done2) return;
+    errorLine.textContent = "";
+    const isNew = !(existRadio.checked && libs.length > 0);
+    let targetName;
+    if (isNew) {
+      const check = checkLibraryName(newNameInput.value, libs);
+      if (check.error) {
+        errorLine.textContent = check.error;
+        newNameInput.focus?.();
+        return;
+      }
+      targetName = check.name;
+    } else {
+      targetName = existSelect.value;
+      if (!targetName) {
+        errorLine.textContent = "Pick an existing library";
+        return;
+      }
+    }
+    const category = catSelect.value || null;
+    const shapes2 = prepareImportedShapes(loaded.items, { libraryName: targetName, category });
+    if (!shapes2.length) {
+      errorLine.textContent = "No usable shapes to import";
+      return;
+    }
+    busy2 = true;
+    importBtn.disabled = true;
+    fetchBtn.disabled = true;
+    chooseBtn.disabled = true;
+    cancelBtn.disabled = true;
+    statusLine.textContent = `Importing ${shapes2.length} ${shapes2.length === 1 ? "shape" : "shapes"}…`;
+    try {
+      const res = await onImport({
+        targetName,
+        isNew,
+        category,
+        shapes: shapes2,
+        source: loaded.source,
+        onProgress: ({ message }) => {
+          if (!done2 && message) statusLine.textContent = message;
+        }
+      });
+      if (done2) return;
+      if (res && res.error && !res.added) {
+        errorLine.textContent = res.error;
+        statusLine.textContent = "";
+        busy2 = false;
+        importBtn.disabled = false;
+        fetchBtn.disabled = false;
+        chooseBtn.disabled = false;
+        cancelBtn.disabled = false;
+        return;
+      }
+      busy2 = false;
+      close2();
+    } catch (err) {
+      if (done2) return;
+      errorLine.textContent = String(err?.message || err || "Import failed");
+      statusLine.textContent = "";
+      busy2 = false;
+      importBtn.disabled = false;
+      fetchBtn.disabled = false;
+      chooseBtn.disabled = false;
+      cancelBtn.disabled = false;
+    }
+  };
+  function close2() {
+    if (done2) return;
+    done2 = true;
+    for (const off of listeners.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    try {
+      root.remove?.();
+    } catch {
+    }
+    if (current4 === handle) current4 = null;
+    try {
+      onClose();
+    } catch (error) {
+      console.warn("[plexus] import dialog close failed", error);
+    }
+  }
+  on2(chooseBtn, "click", (e) => {
+    e.stopPropagation?.();
+    handleChooseFile().catch(() => {
+    });
+  });
+  on2(fetchBtn, "click", (e) => {
+    e.stopPropagation?.();
+    handleLoadUrl().catch(() => {
+    });
+  });
+  on2(importBtn, "click", (e) => {
+    e.stopPropagation?.();
+    handleImport().catch(() => {
+    });
+  });
+  on2(cancelBtn, "click", (e) => {
+    e.stopPropagation?.();
+    if (!busy2) close2();
+  });
+  on2(newRadio, "change", syncTargetMode);
+  on2(existRadio, "change", syncTargetMode);
+  on2(existSelect, "change", renderPreview);
+  on2(newNameInput, "input", renderPreview);
+  on2(catSelect, "change", renderPreview);
+  on2(urlInput, "keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      handleLoadUrl().catch(() => {
+      });
+    }
+  });
+  on2(root, "dragover", (e) => {
+    if (busy2) return;
+    e.preventDefault?.();
+    root.classList?.add("is-drop-target");
+  });
+  on2(root, "dragleave", () => {
+    root.classList?.remove("is-drop-target");
+  });
+  on2(root, "drop", (e) => {
+    root.classList?.remove("is-drop-target");
+    if (busy2) return;
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    loadFile(file).catch(() => {
+    });
+  });
+  const onKey = (e) => {
+    e.stopPropagation?.();
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Escape" && !busy2) {
+      e.preventDefault?.();
+      close2();
+    }
+  };
+  for (const node of [root, urlInput, newNameInput, existSelect, catSelect]) {
+    on2(node, "keydown", onKey);
+    for (const type of ISOLATED6) on2(node, type, (e) => e.stopPropagation?.());
+  }
+  if (initial?.items?.length) {
+    applyLoaded(initial);
+  }
+  try {
+    doc.body.append(root);
+    (initial?.items?.length ? newNameInput : urlInput).focus?.();
+  } catch (error) {
+    console.warn("[plexus] import dialog mount failed", error);
+    close2();
+    return null;
+  }
+  handle = {
+    el: root,
+    close: close2,
+    isOpen: () => !done2,
+    loadFile,
+    loadUrl: handleLoadUrl,
+    submit: handleImport
+  };
+  current4 = handle;
+  return handle;
+}
+
+// src/packs/library.js
+var id7 = "library";
+var group7 = "Shape library";
+var MAX_FILE_BYTES = 5 * 1024 * 1024;
+var last = /* @__PURE__ */ new Map();
+function pickFile(doc, accept, win = doc?.defaultView) {
+  return new Promise((resolve) => {
+    if (!doc?.createElement || !doc.body) {
+      resolve(null);
+      return;
+    }
+    const input = doc.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.style.display = "none";
+    let done2 = false;
+    let timer = null;
+    const onFocus = () => {
+      timer = setTimeout(() => finish3(input.files?.[0] ?? null), 1e3);
+    };
+    const finish3 = (file) => {
+      if (done2) return;
+      done2 = true;
+      clearTimeout(timer);
+      try {
+        win?.removeEventListener?.("focus", onFocus);
+      } catch {
+      }
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener("change", () => finish3(input.files?.[0] ?? null));
+    input.addEventListener("cancel", () => finish3(null));
+    try {
+      win?.addEventListener?.("focus", onFocus, { once: true });
+    } catch {
+    }
+    doc.body.append(input);
+    input.click();
+  });
+}
+function readFileText2(file) {
+  if (typeof file?.text === "function") return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+function download(doc, name, text) {
+  const win = doc?.defaultView;
+  const BlobCtor = win?.Blob ?? globalThis.Blob;
+  const urls = win?.URL?.createObjectURL ? win.URL : globalThis.URL;
+  if (!doc?.createElement || !doc.body || !BlobCtor || !urls?.createObjectURL) return false;
+  const url = urls.createObjectURL(new BlobCtor([text], { type: "application/json" }));
+  const a = doc.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.style.display = "none";
+  doc.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => {
+    try {
+      urls.revokeObjectURL(url);
+    } catch {
+    }
+  }, 1e4);
+  return true;
+}
+async function addToLibrary(app, items) {
+  for (const holder of [app, app?.library, app?.api]) {
+    const fn = holder?.updateLibrary;
+    if (typeof fn !== "function") continue;
+    await asOwn(() => fn.call(holder, { libraryItems: items, merge: true }));
+    return { ok: true };
+  }
+  return { missing: true };
+}
+var plural2 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var NO_LIBRARY = "The library is not available here";
+var MAX_DEVICE_ROWS = 200;
+function openLibraryImportFlow(env, { initial = null, onDone = null } = {}) {
+  if (env.scripted?.()) {
+    env.toast("Choose the library file or URL in the dialog; not available in a scripted run");
+    return null;
+  }
+  const pages = env.host && env.api ? libraryPages(env) : null;
+  if (!pages) {
+    env.toast("Libraries are not available here");
+    return null;
+  }
+  const existingLibraries = pages.list().map((l) => l.name);
+  const dark = env.editor?.()?.app?.state?.theme === "dark";
+  return openLibraryImportDialog({
+    doc: env.doc,
+    existingLibraries,
+    initial,
+    dark,
+    pickFile: env.pickFile ?? pickFile,
+    fetchFn: env.fetch ?? env.win?.fetch ?? globalThis.fetch,
+    onImport: async ({ targetName, shapes: shapes2, source, onProgress }) => {
+      const res = await pages.installShapes(targetName, shapes2, { source, onProgress });
+      if (res.added > 0) {
+        const skipNote = res.skipped ? ` (${plural2(res.skipped, "existing shape")} skipped)` : "";
+        const warnNote = res.warning ? `. ${res.warning}` : "";
+        const errNote = res.error ? `. ${res.error}` : "";
+        env.toast(`Imported ${plural2(res.added, "shape")} to ${targetName}${skipNote}${errNote}${warnNote}`);
+        try {
+          onDone?.(targetName, res);
+        } catch {
+        }
+      } else if (res.skipped > 0 && !res.error) {
+        env.toast(`All ${plural2(res.skipped, "shape")} already exist in ${targetName}`);
+        try {
+          onDone?.(targetName, res);
+        } catch {
+        }
+      } else if (res.error) {
+        env.toast(res.error, { kind: "error" });
+      }
+      return res;
+    }
+  });
+}
+async function importDroppedLibraryFile(env, file, { onDone = null } = {}) {
+  if (!file) return null;
+  if (file.size > MAX_FILE_BYTES) {
+    env.toast("The library file is too large (5 MB limit)", { kind: "error" });
+    return null;
+  }
+  let text;
+  try {
+    text = await readFileText2(file);
+  } catch {
+    env.toast("Could not read the file", { kind: "error" });
+    return null;
+  }
+  const parsed = parseImportedLibrary(text, { newId: env.newId });
+  if (parsed.error) {
+    env.toast(parsed.error, { kind: "error" });
+    return null;
+  }
+  const name = file.name || "imported.excalidrawlib";
+  return openLibraryImportFlow(env, {
+    initial: { items: parsed.items, source: name, suggestedName: libraryNameFromSource(name) },
+    onDone
+  });
+}
+function setup3(env) {
+  if (typeof env.onEditorOpen !== "function") return () => {
+  };
+  let stop2 = () => {
+  };
+  const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
+  const names = () => {
+    try {
+      return libraryPages(env).list().map((l) => l.name);
+    } catch {
+      return [];
+    }
+  };
+  const moveTo = async (ids) => {
+    const pages = libraryPages(env);
+    const dev = pages.device();
+    if (!dev) {
+      env.toast(NO_LIBRARY);
+      return;
+    }
+    let rows;
+    try {
+      const have = new Set(ids);
+      rows = libraryRows((await dev.read()).filter((it) => have.has(it?.id)));
+    } catch {
+      env.toast("Could not read the library");
+      return;
+    }
+    if (!rows.length) {
+      env.toast("Those shapes are gone");
+      return;
+    }
+    const list2 = names();
+    let to = resolveLibraryTarget(env.settings?.().libraryTarget, list2).target;
+    if (!to || to === DEVICE) {
+      const picked = await env.pick({ title: "Move to library", items: [...list2.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })), { id: "new", label: "New library…", detail: SYNCED_NOTE }] });
+      if (!picked) return;
+      if (picked.id === "new") {
+        const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
+        if (!values) return;
+        const made = await pages.create(values.name);
+        if (made.error) {
+          env.toast(made.error, { kind: "error" });
+          return;
+        }
+        to = made.name;
+      } else to = picked.id.slice(4);
+    }
+    env.toast("Writing to the library…");
+    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true, onProgress: ({ message }) => env.toast(message) });
+    if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
+    else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
+  };
+  const writeAddedToGraph = async (target, added) => {
+    const pages = libraryPages(env);
+    const shapes2 = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
+    env.toast("Writing to the library…");
+    const res = await pages.add(target, shapes2, { onProgress: ({ message }) => env.toast(message) });
+    if (res.added) {
+      env.toast(`Added ${plural2(res.added, "shape")} to ${target}${res.skipped ? `; ${plural2(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+    } else {
+      env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    }
+  };
+  const clearNativeToast = (app) => {
+    setTimeout(() => {
+      try {
+        if (app?.state?.toast) app.updateScene?.({ appState: { toast: null }, captureUpdate: "NEVER" });
+      } catch {
+      }
+    }, 0);
+  };
+  const beforeAdd = (app) => (added) => {
+    if (env.scripted?.() || !env.host || !env.api) return "pass";
+    const resolved = resolveLibraryTarget(env.settings?.().libraryTarget, names());
+    if (resolved.target === DEVICE) return "pass";
+    clearNativeToast(app);
+    if (resolved.target) {
+      writeAddedToGraph(resolved.target, added).catch((error) => console.warn("[plexus] route native add failed", error));
+      return "handled";
+    }
+    const hook = panelHooks.get(env)?.openLibraryAdd;
+    if (typeof hook !== "function") return "pass";
+    hook(added);
+    return "handled";
+  };
+  const onAdded = (ids) => {
+    if (env.scripted?.() || isPlexusLibrary()) return;
+    env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => {
+      moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error));
+    } } });
+  };
+  const offOpen = env.onEditorOpen((ed) => {
+    stop2();
+    stop2 = watchNativeAdds(ed?.app, onAdded, {
+      shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
+      beforeAdd: beforeAdd(ed?.app)
+    });
+  });
+  const offClose = env.onEditorClose?.(() => {
+    stop2();
+    stop2 = () => {
+    };
+  });
+  return () => {
+    stop2();
+    closeLibraryImportDialog();
+    try {
+      offOpen?.();
+    } catch {
+    }
+    try {
+      offClose?.();
+    } catch {
+    }
+  };
+}
+function commands7(env) {
+  const selectedItems = (ed) => {
+    const els = env.selected(ed.app);
+    if (!els.length) {
+      env.toast("Select something first");
+      return null;
+    }
+    const { items, images } = libraryItems(els, els.map((el) => el.id), { newId: env.newId });
+    if (!items.length) {
+      env.toast(images ? "Images cannot go into a library file" : "Select something first");
+      return null;
+    }
+    return { items, images };
+  };
+  const imageNote = (images) => images ? `; ${plural2(images, "image")} left out` : "";
+  const readLibraryFile = async () => {
+    if (env.scripted?.()) {
+      env.toast("Choose the file in the picker; not available in a scripted run");
+      return null;
+    }
+    const file = await (env.pickFile ?? pickFile)(env.doc, ".excalidrawlib,.json,application/json");
+    if (!file) return null;
+    if (file.size > MAX_FILE_BYTES) {
+      env.toast("The library file is too large (5 MB limit)");
+      return null;
+    }
+    let text;
+    try {
+      text = await readFileText2(file);
+    } catch {
+      env.toast("Could not read the file");
+      return null;
+    }
+    const parsed = parseLibraryFile(text, { newId: env.newId });
+    if (parsed.error) {
+      env.toast(parsed.error);
+      return null;
+    }
+    return parsed.items;
+  };
+  const addAll = async (ed, items) => {
+    try {
+      const res = await addToLibrary(ed.app, items);
+      if (res.missing) {
+        env.toast(NO_LIBRARY);
+        return false;
+      }
+    } catch (error) {
+      console.warn("[plexus] library add failed", error);
+      env.toast("Could not add to the library", { kind: "error" });
+      return false;
+    }
+    return true;
+  };
+  const store = () => env.host && env.api ? libraryPages(env) : null;
+  const libraryNames = () => store()?.list().map((l) => l.name) ?? [];
+  const createNamed = async () => {
+    const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
+    if (!values) return null;
+    const made = await store().create(values.name);
+    if (made.error) {
+      env.toast(made.error, { kind: "error" });
+      return null;
+    }
+    return made.name;
+  };
+  const chooseTarget = async (title, { withNew: wantNew = false, always = false } = {}) => {
+    const withNew = wantNew && !!store();
+    const names = libraryNames();
+    if (!names.length && !withNew && !always) return DEVICE;
+    const picked = await env.pick({
+      title,
+      items: [
+        { id: "dev", label: DEVICE_LABEL, detail: DEVICE_NOTE },
+        ...names.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })),
+        ...withNew ? [{ id: "new", label: "New library…", detail: SYNCED_NOTE }] : []
+      ]
+    });
+    if (!picked) return null;
+    if (picked.id === "new") return createNamed();
+    return picked.id === "dev" ? DEVICE : picked.id.slice(4);
+  };
+  const chooseNamed = async (title) => {
+    const names = libraryNames();
+    if (!names.length) {
+      env.toast("No libraries yet. Use New shape library…");
+      return null;
+    }
+    const picked = await env.pick({ title, items: names.map((n) => ({ id: n, label: n })) });
+    return picked ? picked.id : null;
+  };
+  const targetFor = async (title, ask2 = { withNew: true, always: true }) => {
+    const names = libraryNames();
+    const set = resolveLibraryTarget(env.settings?.().libraryTarget, names);
+    if (set.target && (set.target === DEVICE || store())) return set.target;
+    if (!store()) return DEVICE;
+    return chooseTarget(title, ask2);
+  };
+  const writeToPage = async (target, shapes2) => {
+    if (env.scripted?.()) {
+      env.toast("Writing to a library page is not available in a scripted run");
+      return false;
+    }
+    env.toast("Writing to the library…");
+    const res = await store().add(target, shapes2, { onProgress: ({ message }) => env.toast(message) });
+    if (res.added) {
+      const warnNote = res.warning ? `. ${res.warning}` : "";
+      env.toast(`Added ${plural2(res.added, "shape")} to ${target}${res.skipped ? `; ${plural2(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}${warnNote}`);
+      return true;
+    }
+    env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    return false;
+  };
+  const itemsOf = async (target) => {
+    const pages = store();
+    const list2 = await pages.loadShapes(target);
+    const out = [];
+    for (let i = 0; i < list2.length; i += 1) {
+      const s = list2[i];
+      const elements = await pages.loadElements(s);
+      if (elements.length) {
+        out.push({ id: `s${i}`, status: "unpublished", created: s.editTime || 0, name: s.name, elements });
+      }
+    }
+    return out;
+  };
+  return [
+    {
+      id: "save",
+      label: "Save selection as library…",
+      keywords: ["excalidrawlib", "download", "export", "stencil", "shapes"],
+      when: { min: 1 },
+      hint: "Downloads the selection as a shape library file",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const got = selectedItems(ed);
+        if (!got) return;
+        const values = await env.form({
+          title: "Save as library file",
+          submitLabel: "Download",
+          fields: [{ key: "name", type: "text", label: "File name", value: last.get("save") ?? "plexus-library", hint: "Saved as <name>.excalidrawlib" }]
+        });
+        if (!values) return;
+        const name = fileName(values.name);
+        if (env.scripted()) {
+          env.toast(`Would save ${plural2(got.items.length, "shape")} as ${name}.excalidrawlib`);
+          return;
+        }
+        last.set("save", name);
+        const ok2 = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(got.items, { source: "plexus" }));
+        if (ok2 === false) {
+          env.toast("Could not download the file");
+          return;
+        }
+        env.toast(`Saved ${plural2(got.items.length, "shape")} to ${name}.excalidrawlib${imageNote(got.images)}`);
+      }
+    },
+    {
+      id: "add",
+      label: "Add selection to library",
+      keywords: ["stencil", "shapes", "panel", "save"],
+      when: { min: 1 },
+      hint: "Puts the selection into your default library",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const got = selectedItems(ed);
+        if (!got) return;
+        const target = await targetFor("Add selection to library");
+        if (target == null) return;
+        if (target !== DEVICE) {
+          await writeToPage(target, got.items);
+          return;
+        }
+        if (!await addAll(ed, got.items)) return;
+        env.toast(`Added ${plural2(got.items.length, "shape")} to the library${store() ? ` (${DEVICE_NOTE.toLowerCase()})` : ""}${imageNote(got.images)}`);
+      }
+    },
+    {
+      id: "import",
+      label: "Import library file…",
+      keywords: ["excalidrawlib", "open", "stencil", "shapes", "load", "url", "shared"],
+      when: "any",
+      hint: "Imports shapes from a library file or URL",
+      run: async () => {
+        if (env.doc?.createElement && env.doc?.body && store()) {
+          openLibraryImportFlow(env);
+          return;
+        }
+        const ed = env.need();
+        if (!ed) return;
+        const items = await readLibraryFile();
+        if (!items) return;
+        const target = await targetFor("Import into library", {});
+        if (target == null) return;
+        if (target !== DEVICE) {
+          await writeToPage(target, items);
+          return;
+        }
+        if (!await addAll(ed, items)) return;
+        env.toast(`Added ${plural2(items.length, "shape")} to the library`);
+      }
+    },
+    {
+      id: "saveTo",
+      label: "Save selection to library…",
+      keywords: ["stencil", "shapes", "named", "collection", "add"],
+      when: { min: 1 },
+      hint: "Saves the selection to a library you pick",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const got = selectedItems(ed);
+        if (!got) return;
+        const target = await chooseTarget("Save selection to library", { withNew: true, always: true });
+        if (target == null) return;
+        if (target === DEVICE) {
+          if (!await addAll(ed, got.items)) return;
+          env.toast(`Added ${plural2(got.items.length, "shape")} to the library${imageNote(got.images)}`);
+          return;
+        }
+        await writeToPage(target, got.items);
+      }
+    },
+    {
+      id: "export",
+      label: "Export library to file…",
+      keywords: ["excalidrawlib", "download", "save", "stencil", "shapes"],
+      when: "any",
+      hint: "Downloads a whole library as a shape library file",
+      run: async () => {
+        const target = await chooseTarget("Export library", { always: true });
+        if (target == null) return;
+        let items;
+        if (target === DEVICE) {
+          const dev = store()?.device();
+          if (!dev) {
+            env.toast(NO_LIBRARY);
+            return;
+          }
+          try {
+            items = await dev.read();
+          } catch {
+            env.toast("Could not read the library");
+            return;
+          }
+        } else items = await itemsOf(target);
+        if (!items.length) {
+          env.toast("That library has no shapes");
+          return;
+        }
+        const name = fileName(target === DEVICE ? "plexus-library" : target);
+        if (env.scripted()) {
+          env.toast(`Would save ${plural2(items.length, "shape")} as ${name}.excalidrawlib`);
+          return;
+        }
+        const ok2 = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(items, { source: "plexus" }));
+        if (ok2 === false) {
+          env.toast("Could not download the file");
+          return;
+        }
+        env.toast(`Saved ${plural2(items.length, "shape")} to ${name}.excalidrawlib`);
+      }
+    },
+    {
+      id: "moveDevice",
+      label: "Move device shapes…",
+      keywords: ["stencil", "shapes", "computer", "sync", "graph", "copy"],
+      when: "any",
+      interactive: true,
+      hint: "Moves shapes from this computer into a graph library",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        if (env.scripted?.()) {
+          env.toast("Choose the shapes in the form; not available in a scripted run");
+          return;
+        }
+        const pages = store();
+        if (!pages) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        const dev = pages.device();
+        if (!dev) {
+          env.toast(NO_LIBRARY);
+          return;
+        }
+        let rows;
+        try {
+          rows = libraryRows(await dev.read());
+        } catch {
+          env.toast("Could not read the library");
+          return;
+        }
+        if (!rows.length) {
+          env.toast("No shapes are saved on this computer");
+          return;
+        }
+        const choices = deviceChoices(rows.slice(0, MAX_DEVICE_ROWS));
+        const names = libraryNames();
+        const prev = last.get("moveDevice") ?? {};
+        const hold = names.includes(prev.target) ? prev.target : names[0] ?? "new";
+        const values = await env.form({
+          title: "Move device shapes",
+          submitLabel: "Go",
+          fields: [
+            ...choices.map((c) => ({ key: c.key, type: "checkbox", label: c.label, value: true })),
+            { key: "target", type: "select", label: "Library", value: hold, options: [...names.map((n) => ({ value: n, label: n })), { value: "new", label: "New library…" }] },
+            { key: "mode", type: "radio", label: "Then", value: prev.mode ?? "move", options: [{ value: "move", label: "Move (remove from this computer)" }, { value: "copy", label: "Copy (keep here too)" }] }
+          ]
+        });
+        if (!values) return;
+        const picked = pickedChoices(choices, values);
+        if (!picked.length) {
+          env.toast("Tick at least one shape");
+          return;
+        }
+        let to = values.target;
+        if (to === "new") {
+          to = await createNamed();
+          if (!to) return;
+        }
+        const move2 = values.mode !== "copy";
+        last.set("moveDevice", { target: to, mode: move2 ? "move" : "copy" });
+        env.toast("Writing to the library…");
+        const res = await pages.transfer({ from: DEVICE, to, items: picked, move: move2, onProgress: ({ message }) => env.toast(message) });
+        if (!res.count) {
+          env.toast(res.error ?? "Nothing was copied", { kind: "error" });
+          return;
+        }
+        env.toast(`${transferMessage({ move: move2, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
+      }
+    },
+    {
+      id: "newLibrary",
+      label: "New shape library…",
+      keywords: ["stencil", "shapes", "create", "named", "page"],
+      when: "any",
+      hint: "Creates a library on the page Plexus/Libraries/<name>",
+      run: async () => {
+        if (!store()) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        const name = await createNamed();
+        if (name) env.toast(`Created library ${name}`);
+      }
+    },
+    {
+      id: "renameLibrary",
+      label: "Rename shape library…",
+      keywords: ["stencil", "shapes", "named", "title"],
+      when: "any",
+      hint: "Renames a library and its page",
+      run: async () => {
+        if (!store()) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        const from = await chooseNamed("Rename library");
+        if (!from) return;
+        const values = await env.form({ title: "Rename shape library", submitLabel: "Rename", fields: [{ key: "name", type: "text", label: "Name", value: from }] });
+        if (!values) return;
+        const res = await store().rename(from, values.name);
+        if (res.error) {
+          env.toast(res.error, { kind: "error" });
+          return;
+        }
+        env.toast(`Renamed to ${res.name}`);
+      }
+    },
+    {
+      id: "deleteLibrary",
+      label: "Delete shape library…",
+      keywords: ["stencil", "shapes", "named", "remove"],
+      when: "any",
+      hint: "Deletes a library page; drawings keep their copies",
+      run: async () => {
+        if (!store()) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        const name = await chooseNamed("Delete library");
+        if (!name) return;
+        const sure = await env.pick({ title: `Delete “${name}”?`, items: [{ id: "yes", label: "Delete library and its shapes" }, { id: "no", label: "Keep it" }] });
+        if (sure?.id !== "yes") return;
+        const res = await store().remove(name);
+        if (res.error) {
+          env.toast(res.error, { kind: "error" });
+          return;
+        }
+        env.toast(`Deleted library ${name}`);
+      }
+    },
+    {
+      id: "upgradeLibrary",
+      label: "Upgrade library storage…",
+      keywords: ["stencil", "shapes", "upgrade", "migrate", "storage", "compact"],
+      when: "any",
+      hint: "Converts a library from drawings to compact shape blocks",
+      run: async () => {
+        if (!store()) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        if (env.scripted?.()) {
+          env.toast("Upgrading library storage is not available in a scripted run");
+          return;
+        }
+        const name = await chooseNamed("Upgrade library storage");
+        if (!name) return;
+        env.toast(`Upgrading ${name}…`);
+        const res = await store().upgradeLibrary(name, { onProgress: ({ message }) => env.toast(message) });
+        if (res.alreadyUpgraded) {
+          env.toast(`${name} is already using the new storage format`);
+          return;
+        }
+        if (res.upgraded > 0) {
+          const failNote = res.failed ? ` (${res.failed} kept in old format)` : "";
+          env.toast(`Upgraded ${plural2(res.upgraded, "shape")} in ${name}${failNote}`);
+          return;
+        }
+        env.toast(res.error ?? `Could not upgrade shapes in ${name}`, { kind: "error" });
+      }
+    },
+    {
+      id: "insert",
+      label: "Insert from library file…",
+      keywords: ["excalidrawlib", "stencil", "shape", "place"],
+      when: "any",
+      hint: "Places one shape from a library file",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const items = await readLibraryFile();
+        if (!items) return;
+        const chosen = await env.pick({ title: "Insert shape", items: items.map((item2, i) => ({ id: item2.id, label: itemLabel(item2, i) })) });
+        if (!chosen) return;
+        const item = items.find((it) => it.id === chosen.id);
+        if (!item) return;
+        const elements = instantiateItem(item, env.center(ed.app), { newId: env.newId });
+        if (!elements.length) {
+          env.toast("That shape is empty");
+          return;
+        }
+        env.insert(ed, "Insert library shape", elements);
+      }
+    },
+    {
+      id: "askShape",
+      label: "Ask for a new shape…",
+      keywords: ["request", "agent", "create", "draw", "shape", "ai", "claude", "words"],
+      when: "any",
+      hint: "Writes a shape request block for an agent to draw",
+      run: async () => {
+        const pages = store();
+        if (!pages) {
+          env.toast("Libraries are not available here");
+          return;
+        }
+        const names = libraryNames();
+        const libField = names.length ? {
+          key: "library",
+          type: "select",
+          label: "Target library",
+          value: names[0],
+          options: [...names.map((n) => ({ value: n, label: n })), { value: "__new__", label: "New library…" }]
+        } : { key: "library", type: "text", label: "Target library", value: "My shapes" };
+        const values = await env.form({
+          title: "Ask for a new shape",
+          submitLabel: "Save request",
+          fields: [
+            { key: "description", type: "text", label: "Description", value: "", placeholder: "e.g. Lab flask with bubbles" },
+            {
+              key: "category",
+              type: "select",
+              label: "Category",
+              value: SHAPE_CATEGORIES[0].id,
+              options: SHAPE_CATEGORIES.map((c) => ({ value: c.id, label: c.name }))
+            },
+            libField
+          ]
+        });
+        if (!values) return;
+        let targetLib = values.library;
+        if (targetLib === "__new__") {
+          targetLib = await createNamed();
+          if (!targetLib) return;
+        }
+        const res = await pages.createShapeRequest({
+          description: values.description,
+          category: values.category,
+          library: targetLib
+        });
+        if (!res.ok) {
+          env.toast(res.error ?? "Could not save shape request", { kind: "error" });
+          return;
+        }
+        env.toast(`Saved shape request to ${res.page}`);
+      }
+    }
+  ];
+}
+
 // src/packs/pages.js
 var pages_exports = {};
 __export(pages_exports, {
-  commands: () => commands7,
-  group: () => group7,
-  id: () => id7,
+  commands: () => commands8,
+  group: () => group8,
+  id: () => id8,
   pagesAll: () => pagesAll,
   pagesTab: () => pagesTab,
-  setup: () => setup3
+  setup: () => setup4
 });
 
 // src/model/embed-tools.js
@@ -46424,7 +49021,7 @@ var SCALE_MAX2 = 1e3;
 var ROW_CAP = 200;
 var TREE_DEPTH = 3;
 var num20 = (v, d = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d;
-var round23 = (n) => Math.round(n * 100) / 100;
+var round24 = (n) => Math.round(n * 100) / 100;
 var plexusOf2 = (el) => el?.customData?.plexus && typeof el.customData.plexus === "object" ? el.customData.plexus : {};
 var withPlexus = (el, patch) => ({ ...el.customData && typeof el.customData === "object" ? el.customData : {}, plexus: { ...plexusOf2(el), ...patch } });
 var isWebEmbed = (el) => !!el && !el.isDeleted && WEB_TYPES.has(el.type);
@@ -46435,7 +49032,7 @@ function isRoamCard(el) {
 }
 var isEmbed = (el) => isWebEmbed(el) || !!el && !el.isDeleted && el.type === "rectangle" && typeof plexusOf2(el).embed === "string";
 var embedsOf = (elements) => Array.isArray(elements) ? elements.filter(isEmbed) : [];
-var isHttpUrl2 = (url) => /^https?:\/\/[^\s/]+/i.test(String(url ?? "").trim());
+var isHttpUrl3 = (url) => /^https?:\/\/[^\s/]+/i.test(String(url ?? "").trim());
 var isDataHtml = (url) => /^data:text\/html/i.test(String(url ?? "").trim());
 function zoomOf3(state) {
   const z = typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value;
@@ -46449,11 +49046,11 @@ function natural100(el, zoom) {
   const fresh2 = n && num20(n.forW) === el.width && num20(n.forH) === el.height && num20(n.w) > 0 && num20(n.h) > 0;
   const nw = fresh2 ? Number(n.w) : el.width;
   const nh = fresh2 ? Number(n.h) : el.height;
-  const width = round23(Math.min(SIZE_MAX, Math.max(1, nw / z)));
-  const height = round23(Math.min(SIZE_MAX, Math.max(1, nh / z)));
-  const x = round23(el.x + el.width / 2 - width / 2);
-  const y = round23(el.y + el.height / 2 - height / 2);
-  return { x, y, width, height, customData: withPlexus(el, { natural: { w: nw, h: nh, forW: width, forH: height }, embedScale: round23(1 / z) }) };
+  const width = round24(Math.min(SIZE_MAX, Math.max(1, nw / z)));
+  const height = round24(Math.min(SIZE_MAX, Math.max(1, nh / z)));
+  const x = round24(el.x + el.width / 2 - width / 2);
+  const y = round24(el.y + el.height / 2 - height / 2);
+  return { x, y, width, height, customData: withPlexus(el, { natural: { w: nw, h: nh, forW: width, forH: height }, embedScale: round24(1 / z) }) };
 }
 function fitEmbedView(embeds, state, padding = 48) {
   const bounds3 = boundsOf3(embeds);
@@ -46467,7 +49064,7 @@ function detailsPatch(el, values = {}) {
   const link = typeof values.link === "string" ? values.link.trim() : null;
   if (link !== null && link !== String(el.link ?? plexusOf2(el).embed ?? "")) {
     if (isWebEmbed(el)) {
-      if (!isHttpUrl2(link) && !isDataHtml(link)) return { error: "The link must start with http:// or https://" };
+      if (!isHttpUrl3(link) && !isDataHtml(link)) return { error: "The link must start with http:// or https://" };
       patch.link = link;
       if (!plexusOf2(el).originalLink) plexus.originalLink = el.link ?? "";
     } else {
@@ -46490,20 +49087,20 @@ function detailsPatch(el, values = {}) {
     if (wChanged && !hChanged) nh = w / ratio;
     else if (hChanged && !wChanged) nw = h * ratio;
   }
-  nw = round23(nw);
-  nh = round23(nh);
+  nw = round24(nw);
+  nh = round24(nh);
   if (!(nw >= SIZE_MIN && nw <= SIZE_MAX && nh >= SIZE_MIN && nh <= SIZE_MAX)) return { error: `Size must be between ${SIZE_MIN} and ${SIZE_MAX}` };
   if (nw !== el.width || nh !== el.height) {
     patch.width = nw;
     patch.height = nh;
-    patch.x = round23(el.x + el.width / 2 - nw / 2);
-    patch.y = round23(el.y + el.height / 2 - nh / 2);
+    patch.x = round24(el.x + el.width / 2 - nw / 2);
+    patch.y = round24(el.y + el.height / 2 - nh / 2);
     plexus.natural = void 0;
   }
   if (values.scalePct !== void 0 && values.scalePct !== "" && values.scalePct !== null) {
     const pct = num20(values.scalePct, NaN);
     if (!(pct >= SCALE_MIN2 && pct <= SCALE_MAX2)) return { error: `Content zoom must be between ${SCALE_MIN2} and ${SCALE_MAX2} percent` };
-    if (round23(pct / 100) !== round23(num20(plexusOf2(el).embedScale, 1))) plexus.embedScale = round23(pct / 100);
+    if (round24(pct / 100) !== round24(num20(plexusOf2(el).embedScale, 1))) plexus.embedScale = round24(pct / 100);
   }
   const keys = Object.keys(plexus);
   if (!Object.keys(patch).length && !keys.length) return { patch: null };
@@ -46550,7 +49147,7 @@ function embedSource(el) {
   }
   return { kind: "link", text: link };
 }
-var openableUrl = (el) => isWebEmbed(el) && isHttpUrl2(el.link) ? String(el.link).trim() : null;
+var openableUrl = (el) => isWebEmbed(el) && isHttpUrl3(el.link) ? String(el.link).trim() : null;
 var isHeadingBlock = (b) => num20(b?.heading) > 0 || /^#{1,3}\s/.test(String(b?.string ?? ""));
 function treePattern(depth = TREE_DEPTH) {
   const base3 = ":block/uid :block/string :block/heading :block/order";
@@ -46814,7 +49411,7 @@ var ROW_INFO = Object.freeze({
   block: Object.freeze({ label: "Blocks", icon: "list" })
 });
 var DAILY_UID = /^(\d{2})-(\d{2})-(\d{4})$/;
-var finite18 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite19 = (n) => typeof n === "number" && Number.isFinite(n);
 var str2 = (v) => typeof v === "string" ? v : v == null ? "" : String(v);
 var isDailyUid = (uid) => DAILY_UID.test(str2(uid));
 function dailyUid(date) {
@@ -46933,7 +49530,7 @@ function recentRows(rows, { kinds, today = null, cap = RECENT_CAP2 } = {}) {
     }
   }
   if (!want.has("pages") && !want.has("days")) return out;
-  const list2 = (Array.isArray(rows) ? rows : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite18(b[2]) ? b[2] : 0) - (finite18(a[2]) ? a[2] : 0));
+  const list2 = (Array.isArray(rows) ? rows : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite19(b[2]) ? b[2] : 0) - (finite19(a[2]) ? a[2] : 0));
   for (const [title, uid] of list2) {
     if (out.length >= cap) break;
     const item = pageItem({ uid, title });
@@ -46999,8 +49596,8 @@ function blockLinkText({ uid, center = { x: 0, y: 0 }, measure: measure3, newId,
   }
   const width = Math.max(1, Math.ceil(Number.isFinite(w) ? w : text.length * fontSize * 0.6));
   const height = fontSize * lineHeight;
-  const cx = finite18(center?.x) ? center.x : 0;
-  const cy = finite18(center?.y) ? center.y : 0;
+  const cx = finite19(center?.x) ? center.x : 0;
+  const cy = finite19(center?.y) ? center.y : 0;
   return newElement("text", { x: cx - width / 2, y: cy - height / 2, width, height, text, originalText: text, fontSize, lineHeight }, { newId });
 }
 function createSearcher({ run, onUpdate, delay = DEBOUNCE_MS, ttl = 3e4, cap = 20, now = () => Date.now(), setTimeout: setT = globalThis.setTimeout, clearTimeout: clearT = globalThis.clearTimeout } = {}) {
@@ -47097,10 +49694,10 @@ var LINKED_GAP = 24;
 var LINKED_REACH = 200;
 function linkedSlots(source, count, direction = "out") {
   const n = Math.max(0, Math.floor(Number(count) || 0));
-  const sx = finite18(source?.x) ? source.x : 0;
-  const sy = finite18(source?.y) ? source.y : 0;
-  const sw = finite18(source?.width) && source.width > 0 ? source.width : 0;
-  const sh = finite18(source?.height) && source.height > 0 ? source.height : 0;
+  const sx = finite19(source?.x) ? source.x : 0;
+  const sy = finite19(source?.y) ? source.y : 0;
+  const sw = finite19(source?.width) && source.width > 0 ? source.width : 0;
+  const sh = finite19(source?.height) && source.height > 0 ? source.height : 0;
   const x = direction === "in" ? sx - LINKED_REACH - LINKED_W : sx + sw + LINKED_REACH;
   const total = n * LINKED_H + Math.max(0, n - 1) * LINKED_GAP;
   const top = sy + sh / 2 - total / 2;
@@ -47109,10 +49706,10 @@ function linkedSlots(source, count, direction = "out") {
 function linkedElements({ source, pages, direction = "out", newId, settings } = {}) {
   if (!source?.id || !Array.isArray(pages) || !pages.length || typeof newId !== "function") return { elements: [], cards: [], arrows: [] };
   const slots = linkedSlots(source, pages.length, direction);
-  const sx = finite18(source.x) ? source.x : 0;
-  const sy = finite18(source.y) ? source.y : 0;
-  const sw = finite18(source.width) ? source.width : 0;
-  const sh = finite18(source.height) ? source.height : 0;
+  const sx = finite19(source.x) ? source.x : 0;
+  const sy = finite19(source.y) ? source.y : 0;
+  const sw = finite19(source.width) ? source.width : 0;
+  const sh = finite19(source.height) ? source.height : 0;
   const elements = [];
   const cards = [];
   const arrows = [];
@@ -47140,9 +49737,9 @@ function linkedElements({ source, pages, direction = "out", newId, settings } = 
   });
   return { elements, cards, arrows };
 }
-function withLinked(current15, added, sourceId) {
+function withLinked(current17, added, sourceId) {
   const arrowIds = (added ?? []).filter((el) => el.type === "arrow").map((el) => ({ id: el.id, type: "arrow" }));
-  const next = (current15 ?? []).map((el) => el.id === sourceId && arrowIds.length ? bump(el, { boundElements: [...el.boundElements ?? [], ...arrowIds] }) : el);
+  const next = (current17 ?? []).map((el) => el.id === sourceId && arrowIds.length ? bump(el, { boundElements: [...el.boundElements ?? [], ...arrowIds] }) : el);
   return [...next, ...added ?? []];
 }
 
@@ -47209,14 +49806,14 @@ function pulseRing({ doc, rect, ms = PULSE_MS, zIndex = 100004, setTimeout: setT
 }
 
 // src/packs/pages.js
-var id7 = "pages";
-var group7 = "Embeds";
+var id8 = "pages";
+var group8 = "Embeds";
 var WHEN_ONE_CARD = { min: 1, types: ["rectangle"], match: isRoamCard };
 var BROWSE_ID = "pack.browser.browse";
 var controllers = /* @__PURE__ */ new WeakMap();
 var session = { strata: false };
 var warn3 = (what, error) => console.warn(`[plexus] pages ${what} failed`, error);
-var plural2 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural3 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 function selectedKeys(root) {
   const out = [];
   const walk3 = (node) => {
@@ -47382,7 +49979,7 @@ function controller(env) {
       return;
     }
     if (env.insert(ed, fresh2.length === 1 ? "Embed" : "Embed pages and blocks", elements) === false) return;
-    if (already.length) env.toast(`Skipped ${plural2(already.length, "row")} already on the canvas`);
+    if (already.length) env.toast(`Skipped ${plural3(already.length, "row")} already on the canvas`);
   };
   const insertLinks = (items, at = null) => {
     const ed = env.need();
@@ -47679,16 +50276,16 @@ function linked(env, direction) {
     const made = linkedElements({ source: card, pages: picked, direction, newId: env.newId, settings: env.settings?.() ?? {} });
     if (!made.elements.length) return;
     const label = direction === "in" ? "Add pages that link here" : "Add pages it links to";
-    const ok2 = env.apply(ed, label, (current15) => withLinked(current15, made.elements, card.id), { select: made.cards.map((el) => el.id) });
+    const ok2 = env.apply(ed, label, (current17) => withLinked(current17, made.elements, card.id), { select: made.cards.map((el) => el.id) });
     if (ok2 !== false && total > picked.length) env.toast(`Added ${picked.length} pages, ${total - picked.length} more left out`);
   };
 }
-function setup3(env) {
+function setup4(env) {
   return () => {
     controllers.get(env)?.dispose();
   };
 }
-function commands7(env) {
+function commands8(env) {
   return [
     {
       id: "bring-in",
@@ -47902,18 +50499,18 @@ function mountLibraryEdgeTab({
 }
 
 // src/view/resource-info.js
-var ISOLATED6 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED7 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var WIDTH = 288;
 var GAP7 = 4;
 var EDGE3 = 8;
-var current4 = null;
+var current5 = null;
 function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPage = () => {
 }, onOpen = () => {
 }, onCopy = () => {
 }, onClose = () => {
 } } = {}) {
   if (!doc?.createElement || !doc.body || !info) return null;
-  if (current4) current4.close();
+  if (current5) current5.close();
   const listeners = [];
   let done2 = false;
   let handle = null;
@@ -48003,7 +50600,7 @@ function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPag
       root.remove();
     } catch {
     }
-    if (current4 === handle) current4 = null;
+    if (current5 === handle) current5 = null;
     try {
       onClose();
     } catch (error) {
@@ -48018,7 +50615,7 @@ function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPag
       close2();
     }
   });
-  for (const type of ISOLATED6) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED7) on2(root, type, (e) => e.stopPropagation?.());
   on2(doc, "pointerdown", (e) => {
     let n = e.target;
     while (n) {
@@ -48044,7 +50641,7 @@ function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPag
     return null;
   }
   handle = { el: root, close: close2, isOpen: () => !done2 };
-  current4 = handle;
+  current5 = handle;
   return handle;
 }
 
@@ -48055,8 +50652,8 @@ var DEFAULT_LIST_ROW_HEIGHT = 44;
 var DEFAULT_GRID_GAP = 8;
 var DEFAULT_LIST_GAP = 4;
 var MAX_WINDOW_TILES = 150;
-var finite19 = (n) => typeof n === "number" && Number.isFinite(n);
-var pos = (n, fallback) => finite19(n) && n > 0 ? n : fallback;
+var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
+var pos = (n, fallback) => finite20(n) && n > 0 ? n : fallback;
 function computeGridWindow({
   total = 0,
   scrollTop = 0,
@@ -48069,10 +50666,10 @@ function computeGridWindow({
   bufferScreens = 1,
   maxTiles = MAX_WINDOW_TILES
 } = {}) {
-  const count = Math.max(0, Math.floor(finite19(total) ? total : 0));
+  const count = Math.max(0, Math.floor(finite20(total) ? total : 0));
   const vw = pos(containerWidth, 320);
   const vh = pos(viewportHeight, 600);
-  const g = gap != null && finite19(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
+  const g = gap != null && finite20(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
   const th = pos(tileHeight, listMode ? DEFAULT_LIST_ROW_HEIGHT : DEFAULT_TILE_HEIGHT);
   const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
   const rowHeight = th + g;
@@ -48093,10 +50690,10 @@ function computeGridWindow({
       rendered: 0
     };
   }
-  const clampedScroll = Math.max(0, Math.min(finite19(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
+  const clampedScroll = Math.max(0, Math.min(finite20(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
   const visibleRows = Math.max(1, Math.ceil(vh / rowHeight));
   const maxRows = Math.max(visibleRows, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
-  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite19(bufferScreens) ? bufferScreens : 1) / rowHeight));
+  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite20(bufferScreens) ? bufferScreens : 1) / rowHeight));
   const allowedBufferRows = Math.max(0, Math.min(bufferTotalRows, maxRows - visibleRows));
   const above = Math.floor(allowedBufferRows / 2);
   const below = allowedBufferRows - above;
@@ -48434,6 +51031,7 @@ function createResourceTab(spec, deps) {
     const rec = { item, node, box: box2, star, sig: sig(item), loading: false, done: false };
     node.addEventListener("click", (e) => {
       const t = e.target;
+      if (t?.classList?.contains?.("plexus-rb-usage") || String(t?.className ?? "").split(/\s+/).includes("plexus-rb-usage")) return;
       if (t === star) {
         e.preventDefault?.();
         store.update((s) => toggleFavourite(s, rec.item.key));
@@ -48608,6 +51206,13 @@ function createResourceTab(spec, deps) {
       ui.empty.textContent = state.pending > 0 ? "Searching…" : state.error || (filtered ? "Nothing matches. Clear the search or the filters." : emptyText());
     }
     syncBatch();
+    if (typeof spec.onVisible === "function") {
+      try {
+        spec.onVisible(visible, (key) => nodes.get(key)?.node ?? null);
+      } catch (error) {
+        warn4("onVisible", error);
+      }
+    }
   };
   function syncSelection() {
     for (const rec of nodes.values()) {
@@ -49160,9 +51765,143 @@ function createResourceTab(spec, deps) {
   };
 }
 
+// src/view/shape-usage.js
+var ISOLATED8 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var WIDTH2 = 260;
+var GAP8 = 4;
+var EDGE4 = 8;
+var current6 = null;
+function closeShapeUsagePopover() {
+  current6?.close();
+}
+function openShapeUsagePopover({
+  doc,
+  anchor = null,
+  title = "Used in drawings",
+  drawings = [],
+  dark = false,
+  zIndex = 100005,
+  onOpen = () => {
+  },
+  onClose = () => {
+  }
+} = {}) {
+  if (!doc?.createElement || !doc.body || !Array.isArray(drawings) || !drawings.length) return null;
+  if (current6) current6.close();
+  const listeners = [];
+  let done2 = false;
+  let handle = null;
+  const mk = (tag, className, text) => {
+    const n = doc.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = String(text);
+    return n;
+  };
+  const on2 = (node, type, fn, opts) => {
+    node.addEventListener(type, fn, opts);
+    listeners.push(() => node.removeEventListener?.(type, fn, opts));
+  };
+  const root = mk("div", `plexus-portal plexus-shape-usage${dark ? " plexus-dark" : ""}`);
+  root.style.zIndex = String(zIndex);
+  root.setAttribute?.("role", "dialog");
+  root.setAttribute?.("aria-label", title);
+  root.setAttribute?.("tabindex", "-1");
+  root.append(mk("div", "plexus-shape-usage-title", title));
+  const list2 = mk("div", "plexus-shape-usage-list");
+  list2.setAttribute?.("role", "list");
+  const titleCounts = /* @__PURE__ */ new Map();
+  for (const d of drawings) {
+    const label = d.pageTitle || "Untitled page";
+    titleCounts.set(label, (titleCounts.get(label) ?? 0) + 1);
+  }
+  const seenTitles = /* @__PURE__ */ new Map();
+  const buttons = [];
+  for (const d of drawings) {
+    const base3 = d.pageTitle || "Untitled page";
+    const dup = (titleCounts.get(base3) ?? 0) > 1;
+    const idx = (seenTitles.get(base3) ?? 0) + 1;
+    seenTitles.set(base3, idx);
+    const label = dup ? `${base3} (${idx})` : base3;
+    const btn = mk("button", "plexus-shape-usage-row", label);
+    btn.type = "button";
+    btn.setAttribute?.("role", "listitem");
+    btn.title = "Click to open · Shift+click opens in the sidebar";
+    on2(btn, "click", (e) => {
+      e.stopPropagation?.();
+      e.preventDefault?.();
+      const sidebar = !!e.shiftKey;
+      close2();
+      try {
+        onOpen(d, { sidebar });
+      } catch (error) {
+        console.warn("[plexus] shape usage open failed", error);
+      }
+    });
+    list2.append(btn);
+    buttons.push(btn);
+  }
+  root.append(list2);
+  function close2() {
+    if (done2) return;
+    done2 = true;
+    for (const off of listeners.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    try {
+      root.remove?.();
+    } catch {
+    }
+    if (current6 === handle) current6 = null;
+    try {
+      onClose();
+    } catch (error) {
+      console.warn("[plexus] shape usage close failed", error);
+    }
+  }
+  on2(root, "keydown", (e) => {
+    e.stopPropagation?.();
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Escape") {
+      e.preventDefault?.();
+      close2();
+    }
+  });
+  for (const type of ISOLATED8) on2(root, type, (e) => e.stopPropagation?.());
+  on2(doc, "pointerdown", (e) => {
+    let n = e.target;
+    while (n) {
+      if (n === root || n === anchor) return;
+      n = n.parentNode;
+    }
+    close2();
+  }, true);
+  try {
+    const view2 = doc.defaultView;
+    const rect = anchor?.getBoundingClientRect?.();
+    const vw = Number(view2?.innerWidth) || 1200;
+    const vh = Number(view2?.innerHeight) || 800;
+    const left2 = Number.isFinite(rect?.left) ? Math.max(EDGE4, Math.min(rect.left, vw - WIDTH2 - EDGE4)) : EDGE4;
+    const below = Number.isFinite(rect?.bottom) ? rect.bottom + GAP8 : EDGE4;
+    root.style.left = `${Math.round(left2)}px`;
+    root.style.top = `${Math.round(Math.min(below, Math.max(EDGE4, vh - 180)))}px`;
+    doc.body.append(root);
+    (buttons[0] ?? root).focus?.();
+  } catch (error) {
+    console.warn("[plexus] shape usage popover failed", error);
+    close2();
+    return null;
+  }
+  handle = { el: root, close: close2, isOpen: () => !done2 };
+  current6 = handle;
+  return handle;
+}
+
 // src/packs/browser.js
-var id8 = "browser";
-var group8 = "Browse";
+var id9 = "browser";
+var group9 = "Browse";
 var DEFAULT_COLOR4 = "#1e1e1e";
 var ICON_SIZE = 96;
 var LIBRARY_WAIT_MS = 1500;
@@ -49189,7 +51928,7 @@ var decodeChoice = (raw) => {
   if (s === "dev" || s === DEVICE) return { kind: "device" };
   return null;
 };
-var plural3 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural4 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 var strokeColor = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
   return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR4;
@@ -49215,6 +51954,7 @@ function controller2(env) {
   let drag = null;
   let chooser = null;
   let activeCategory = null;
+  const shapeUsageCache = /* @__PURE__ */ new Map();
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {
@@ -49284,7 +52024,7 @@ function controller2(env) {
       name = made2.name;
     }
     store.update((s) => addToCollection(s, name, keys));
-    env.toast(`Added ${plural3(keys.length, "item")} to ${name}`);
+    env.toast(`Added ${plural4(keys.length, "item")} to ${name}`);
     return true;
   };
   const deleteNamed = async (name) => {
@@ -49295,7 +52035,7 @@ function controller2(env) {
   };
   const removeNamed = (keys, name) => {
     store.update((s) => removeFromCollection(s, name, keys));
-    env.toast(`Removed ${plural3(keys.length, "item")} from ${name}`);
+    env.toast(`Removed ${plural4(keys.length, "item")} from ${name}`);
   };
   const insertDrawings = (list2, at = null) => {
     const ed = env.need();
@@ -49347,7 +52087,15 @@ function controller2(env) {
     if (item.source === "builtin") return builtinElements(item);
     return item.elements ?? [];
   };
-  const buildFromElements = (item, els) => item.framework ? buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } }) : instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId });
+  const buildFromElements = (item, els) => {
+    if (item.framework) return buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } });
+    const placed2 = instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId });
+    if (item.source === "page") {
+      const uid = item.blockUid ?? item.uid;
+      if (uid) return stampShapeElements(placed2, uid);
+    }
+    return placed2;
+  };
   const buildItem = (item) => buildFromElements(item, shapeElements(item));
   const placeBuiltLibrary = (ed, built, at) => {
     if (!built.length) {
@@ -49360,7 +52108,7 @@ function controller2(env) {
       const frame2 = els[els.length - 1];
       const spot = at ? { x: at.x - frame2.width / 2, y: at.y - frame2.height / 2 } : placeFramework(env.live(ed.app), c, { width: frame2.width, height: frame2.height });
       translateElements2(els, spot.x, spot.y);
-      env.apply(ed, `Framework: ${built[0].item.name}`, (current15) => [...current15, ...els], { select: [frame2.id] });
+      env.apply(ed, `Framework: ${built[0].item.name}`, (current17) => [...current17, ...els], { select: [frame2.id] });
       return;
     }
     const elements = placeInRow(built.map((b) => b.els), c);
@@ -49576,7 +52324,7 @@ function controller2(env) {
   const removeShapes = async (group55) => {
     const shapes2 = (group55 ?? []).filter(isShape);
     if (!shapes2.length) return;
-    const picked = await env.pick({ title: "Remove from library?", items: [{ id: "yes", label: `Remove ${plural3(shapes2.length, "shape")}` }, { id: "no", label: "Keep it" }] });
+    const picked = await env.pick({ title: "Remove from library?", items: [{ id: "yes", label: `Remove ${plural4(shapes2.length, "shape")}` }, { id: "no", label: "Keep it" }] });
     if (picked?.id !== "yes") return;
     let removed = 0;
     let error = null;
@@ -49585,7 +52333,7 @@ function controller2(env) {
       removed += res.removed ?? 0;
       error = error ?? res.error ?? null;
     }
-    env.toast(error && !removed ? error : `Removed ${plural3(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
+    env.toast(error && !removed ? error : `Removed ${plural4(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
     refresh();
   };
   const copyBuiltinItems = (group55) => {
@@ -49798,10 +52546,10 @@ function controller2(env) {
     const editing2 = caret?.uid && (!fUid || fUid === caret.uid) ? caret : null;
     try {
       if (editing2 && !asBlock) {
-        const current15 = readString2(editing2.uid);
-        if (current15 != null) {
-          const same3 = current15 === editing2.value;
-          const next = spliceAt(current15, same3 ? editing2.start : current15.length, same3 ? editing2.end : current15.length, text);
+        const current17 = readString2(editing2.uid);
+        if (current17 != null) {
+          const same3 = current17 === editing2.value;
+          const next = spliceAt(current17, same3 ? editing2.start : current17.length, same3 ? editing2.end : current17.length, text);
           await data.block.update({ block: { uid: editing2.uid, string: next.string } });
           caret = { ...editing2, value: next.string, start: next.caret, end: next.caret };
           giveBackFocus();
@@ -49997,18 +52745,75 @@ function controller2(env) {
         frameScan.set(item.id, hit);
         if (i % SCAN_CHUNK === SCAN_CHUNK - 1) await new Promise((r) => setTimeout(r, 0));
       }
-      if (hit.count > 0) out.push({ ...item, note: joinNote(plural3(hit.count, "frame"), item.note) });
+      if (hit.count > 0) out.push({ ...item, note: joinNote(plural4(hit.count, "frame"), item.note) });
     }
     return out;
   };
   const drawingThumb = (item) => blobThumb(item.id, false);
-  const openDrawing2 = (item) => {
+  const openDrawing2 = (item, opts = {}) => {
+    const uid = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
     const api = env.plexus();
-    if (!api?.open) {
+    if (!uid || !api?.open) {
       env.toast("Could not open that drawing");
       return void 0;
     }
-    return Promise.resolve(api.open(item.id)).catch(() => env.toast("Could not open that drawing"));
+    return Promise.resolve(api.open(uid, { sidebar: !!opts.sidebar })).catch(() => env.toast("Could not open that drawing"));
+  };
+  const syncLibraryUsage = (visibleItems, tileNodeOf) => {
+    const graphItems = (Array.isArray(visibleItems) ? visibleItems : []).filter(
+      (it) => it && it.kind === "library" && it.source === "page" && (it.blockUid || it.uid)
+    );
+    if (!graphItems.length) return;
+    const missing = [];
+    for (const it of graphItems) {
+      const uid = it.blockUid ?? it.uid;
+      if (!shapeUsageCache.has(uid)) missing.push(uid);
+    }
+    if (missing.length) {
+      const fetched = pages().usageFor(missing);
+      for (const uid of missing) {
+        shapeUsageCache.set(uid, fetched.get(uid) ?? { count: 0, drawings: [] });
+      }
+    }
+    for (const it of graphItems) {
+      const node = tileNodeOf(it.key);
+      if (!node) continue;
+      const uid = it.blockUid ?? it.uid;
+      const usage = shapeUsageCache.get(uid);
+      const label = shapeUsageLabel(usage?.count ?? 0);
+      const existing = node.querySelector?.(".plexus-rb-usage") ?? (Array.isArray(node.children) ? node.children.find((c) => String(c?.className ?? "").split(/\s+/).includes("plexus-rb-usage")) : null);
+      if (!label) {
+        existing?.remove?.();
+        continue;
+      }
+      if (existing) {
+        existing.textContent = label;
+        existing._plexusDrawings = usage.drawings;
+        continue;
+      }
+      const btn = env.doc.createElement("button");
+      btn.type = "button";
+      btn.className = "plexus-rb-usage";
+      btn.textContent = label;
+      btn.title = "Click to see drawings using this shape";
+      btn._plexusDrawings = usage.drawings;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation?.();
+        e.preventDefault?.();
+        const drawings = btn._plexusDrawings ?? [];
+        if (!drawings.length) return;
+        const dark = env.editor()?.app?.state?.theme === "dark";
+        openShapeUsagePopover({
+          doc: env.doc,
+          anchor: btn,
+          title: it.name,
+          drawings,
+          dark,
+          onOpen: (d, opts) => openDrawing2(d.drawingUid, opts)
+        });
+      });
+      node.append(btn);
+    }
   };
   const regionList = () => {
     let rows = [];
@@ -50176,6 +52981,7 @@ function controller2(env) {
       },
       load() {
         startLibraryWatch();
+        shapeUsageCache.clear();
         const libs = pages().list();
         const builtins2 = builtinLibraries();
         const active = resolveLibraryChoice(libs, builtins2);
@@ -50204,9 +53010,14 @@ function controller2(env) {
         addSelBtn.type = "button";
         addSelBtn.className = "plexus-rb-chip plexus-rb-add-sel";
         addSelBtn.textContent = "Add selection";
+        const importBtn = doc.createElement("button");
+        importBtn.type = "button";
+        importBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-import";
+        importBtn.textContent = "Import…";
+        importBtn.title = "Import a shared .excalidrawlib file or URL";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
-        bar.append(addSelBtn, sync);
+        bar.append(addSelBtn, sync, importBtn);
         const inlineBox = doc.createElement("div");
         inlineBox.className = "plexus-rb-lib-inline";
         inlineBox.hidden = true;
@@ -50315,10 +53126,10 @@ function controller2(env) {
           env.toast("Writing to the library…");
           const res = await pages().add(target, items, { onProgress: ({ message }) => env.toast(message) });
           if (res.added) {
-            const imgNote = images ? `; ${plural3(images, "image")} left out` : "";
-            const skipNote = res.skipped ? `; ${plural3(res.skipped, "shape")} left out` : "";
+            const imgNote = images ? `; ${plural4(images, "image")} left out` : "";
+            const skipNote = res.skipped ? `; ${plural4(res.skipped, "shape")} left out` : "";
             const warnNote = res.warning ? `. ${res.warning}` : "";
-            env.toast(`Added ${plural3(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}${warnNote}`);
+            env.toast(`Added ${plural4(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}${warnNote}`);
             reload();
             return true;
           }
@@ -50342,8 +53153,8 @@ function controller2(env) {
           }
           const res = await pages().add(DEVICE, captured.items);
           if (res.added) {
-            const imgNote = captured.images ? `; ${plural3(captured.images, "image")} left out` : "";
-            env.toast(`Added ${plural3(res.added, "shape")} to ${COMPUTER_LABEL}${imgNote}`);
+            const imgNote = captured.images ? `; ${plural4(captured.images, "image")} left out` : "";
+            env.toast(`Added ${plural4(res.added, "shape")} to ${COMPUTER_LABEL}${imgNote}`);
             reload();
           } else {
             env.toast(res.error ?? "Nothing was added", { kind: "error" });
@@ -50402,7 +53213,7 @@ function controller2(env) {
           setLibraryChoice({ kind: "graph", name: target });
           activeCategory = null;
           if (res.added > 0) {
-            env.toast(`Added ${plural3(res.added, "shape")} to ${target}${res.error ? `. ${res.error}` : ""}`);
+            env.toast(`Added ${plural4(res.added, "shape")} to ${target}${res.error ? `. ${res.error}` : ""}`);
           } else if (res.skipped > 0 && !res.error) {
             env.toast(`All shapes are already in ${target}`);
           } else {
@@ -50489,6 +53300,44 @@ function controller2(env) {
           e.stopPropagation?.();
           handleAddSelection().catch((error) => console.warn("[plexus] add selection failed", error));
         });
+        const afterImport = (targetName) => {
+          setLibraryChoice({ kind: "graph", name: targetName });
+          activeCategory = null;
+          reload();
+        };
+        on2(importBtn, "click", (e) => {
+          e.stopPropagation?.();
+          openLibraryImportFlow(env, { onDone: afterImport });
+        });
+        const pane = slot.parentNode;
+        if (pane?.addEventListener) {
+          const hasFile = (e) => {
+            const types = e?.dataTransfer?.types;
+            return Array.isArray(types) ? types.includes("Files") : typeof types?.includes === "function" ? types.includes("Files") : !!e?.dataTransfer?.files?.length;
+          };
+          on2(pane, "dragover", (e) => {
+            if (!hasFile(e)) return;
+            e.preventDefault?.();
+            try {
+              if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+            } catch {
+            }
+            pane.classList?.add("plexus-rb-drop-target");
+          });
+          on2(pane, "dragleave", (e) => {
+            if (e.target === pane) pane.classList?.remove("plexus-rb-drop-target");
+          });
+          on2(pane, "drop", (e) => {
+            pane.classList?.remove("plexus-rb-drop-target");
+            const file = e?.dataTransfer?.files?.[0];
+            if (!file) return;
+            const name = String(file.name ?? "").toLowerCase();
+            if (name && !name.endsWith(".excalidrawlib") && !name.endsWith(".json")) return;
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            importDroppedLibraryFile(env, file, { onDone: afterImport }).catch((error) => console.warn("[plexus] drop library failed", error));
+          });
+        }
         on2(addToTargetBtn, "click", (e) => {
           e.stopPropagation?.();
           submitExisting().catch((error) => console.warn("[plexus] add to library failed", error));
@@ -50559,6 +53408,7 @@ function controller2(env) {
       },
       peekThumb: peekLibraryThumb,
       thumb: libraryThumb,
+      onVisible: syncLibraryUsage,
       onActivate: (list2) => insertLibrary(list2),
       onInsert: insertLibrary,
       onDrop: insertLibrary,
@@ -50712,6 +53562,7 @@ function controller2(env) {
   const panelClosed = () => {
     origin = null;
     stopTracking();
+    closeShapeUsagePopover();
   };
   const syncPanelTheme = (handle, ed) => {
     if (!handle?.el) return;
@@ -50929,6 +53780,8 @@ function controller2(env) {
     caret = null;
     origin = null;
     frameScan.clear();
+    shapeUsageCache.clear();
+    closeShapeUsagePopover();
     chooser = null;
     stopLibraryWatch();
     const handle = sidePanelHandle();
@@ -50967,7 +53820,7 @@ function controller2(env) {
   controllers2.set(env, made);
   return made;
 }
-function setup4(env) {
+function setup5(env) {
   const c = controller2(env);
   const offOpen = env.onEditorOpen?.((ed2) => c.onEditor(ed2));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
@@ -51002,7 +53855,7 @@ function setup4(env) {
     c.dispose();
   };
 }
-function commands8(env) {
+function commands9(env) {
   const opener = (tab) => () => {
     controller2(env).open(tab);
   };
@@ -51043,11 +53896,11 @@ function commands8(env) {
 // src/packs/canvasprefs.js
 var canvasprefs_exports = {};
 __export(canvasprefs_exports, {
-  commands: () => commands9,
-  group: () => group9,
-  id: () => id9,
+  commands: () => commands10,
+  group: () => group10,
+  id: () => id10,
   resetSessionOverrides: () => resetSessionOverrides,
-  setup: () => setup5
+  setup: () => setup6
 });
 
 // src/model/canvas-prefs-tools.js
@@ -51300,8 +54153,8 @@ async function copyText(text, { clipboard, doc } = {}) {
 }
 
 // src/packs/canvasprefs.js
-var id9 = "canvasprefs";
-var group9 = "Canvas";
+var id10 = "canvasprefs";
+var group10 = "Canvas";
 var CANVAS3 = "canvas.excalidraw__canvas.interactive";
 var CACHE_MS = 250;
 var RESIZE_MS = 150;
@@ -51311,7 +54164,7 @@ var PICK_TOLERANCE_PX2 = 8;
 var ZOOM_CODES = /* @__PURE__ */ new Set(["Equal", "Minus", "Digit0", "Digit1", "Digit2", "Digit3", "NumpadAdd", "NumpadSubtract", "Numpad0"]);
 var SETTING_ID = { zoomMin: "zoom-min", zoomMax: "zoom-max", fitOnResize: "fit-on-resize", dynamicStyle: "dynamic-style" };
 var overrides = {};
-var last = { zoom: { min: 10, max: 3e3 } };
+var last2 = { zoom: { min: 10, max: 3e3 } };
 var invalidate = () => {
 };
 var refreshNow = () => {
@@ -51358,7 +54211,7 @@ function resetSessionOverrides() {
   for (const key of Object.keys(overrides)) delete overrides[key];
 }
 var sessionNote = (saved) => saved ? "" : " until Roam reloads";
-function commands9(env) {
+function commands10(env) {
   return [
     {
       id: "zoom-limits",
@@ -51372,8 +54225,8 @@ function commands9(env) {
           title: "Zoom limits",
           submitLabel: "Apply",
           fields: [
-            { key: "min", label: "Smallest zoom (%)", type: "number", value: Number.isFinite(p.zoomMin) ? p.zoomMin : last.zoom.min, min: 10, max: 100 },
-            { key: "max", label: "Largest zoom (%)", type: "number", value: Number.isFinite(p.zoomMax) ? p.zoomMax : last.zoom.max, min: 100, max: 3e3 }
+            { key: "min", label: "Smallest zoom (%)", type: "number", value: Number.isFinite(p.zoomMin) ? p.zoomMin : last2.zoom.min, min: 10, max: 100 },
+            { key: "max", label: "Largest zoom (%)", type: "number", value: Number.isFinite(p.zoomMax) ? p.zoomMax : last2.zoom.max, min: 100, max: 3e3 }
           ]
         });
         if (!values) return;
@@ -51383,7 +54236,7 @@ function commands9(env) {
           env.toast("Smallest is 10 to 100, largest is 100 to 3000");
           return;
         }
-        last.zoom = { min, max };
+        last2.zoom = { min, max };
         const savedMin = await persist(env, "zoomMin", min);
         const savedMax = await persist(env, "zoomMax", max);
         const ed = env.editor();
@@ -51434,7 +54287,7 @@ function commands9(env) {
     }
   ];
 }
-function setup5(env) {
+function setup6(env) {
   const win = env.win ?? globalThis;
   const clock = () => typeof env.now === "function" ? env.now() : Date.now();
   let cache = null;
@@ -51716,12 +54569,12 @@ function setup5(env) {
 // src/packs/capture.js
 var capture_exports = {};
 __export(capture_exports, {
-  commands: () => commands10,
-  group: () => group10,
-  id: () => id10,
+  commands: () => commands11,
+  group: () => group11,
+  id: () => id11,
   resetSession: () => resetSession,
   sessionState: () => sessionState,
-  setup: () => setup6
+  setup: () => setup7
 });
 
 // src/model/capture-tools.js
@@ -51733,7 +54586,7 @@ var FRAME_H = 320;
 var CAPTURE_GAP = 80;
 var TEXT_MAX = 200;
 var str3 = (v) => typeof v === "string" ? v : v == null ? "" : String(v);
-var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite21 = (n) => typeof n === "number" && Number.isFinite(n);
 var two2 = (n) => String(n).padStart(2, "0");
 function clockText(date) {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
@@ -51833,8 +54686,8 @@ function captureSlot(elements, { width = FRAME_W, height = FRAME_H, gap = CAPTUR
 }
 function captureFrame({ title, time, at = { x: 0, y: 0 }, relation = "", newId, width = FRAME_W, height = FRAME_H } = {}) {
   if (typeof newId !== "function") return null;
-  const x = finite20(at?.x) ? at.x : 0;
-  const y = finite20(at?.y) ? at.y : 0;
+  const x = finite21(at?.x) ? at.x : 0;
+  const y = finite21(at?.y) ? at.y : 0;
   return {
     ...baseElement(String(newId()), "frame", x, y, width, height),
     name: frameName(title, time),
@@ -51882,8 +54735,8 @@ function frameState(elements, frameId2, sig = null) {
 function onlyFrame(elements, frameId2) {
   return (Array.isArray(elements) ? elements : []).every((el) => !el || el.isDeleted || el.id === frameId2);
 }
-function withoutFrame(current15, frameId2) {
-  return (Array.isArray(current15) ? current15 : []).map((el) => el?.id === frameId2 && !el.isDeleted ? bump(el, { isDeleted: true }) : el);
+function withoutFrame(current17, frameId2) {
+  return (Array.isArray(current17) ? current17 : []).map((el) => el?.id === frameId2 && !el.isDeleted ? bump(el, { isDeleted: true }) : el);
 }
 function leftMessage(left2) {
   const parts = (Array.isArray(left2) ? left2 : []).filter(Boolean);
@@ -51972,9 +54825,9 @@ function fitPatches(elements, frames, padding = 24) {
   const changed = /* @__PURE__ */ new Map();
   let skipped2 = 0;
   for (const f of frames) {
-    const current15 = byId.get(f.id);
-    if (!current15 || !isFrame2(current15) || current15.locked) continue;
-    const box2 = boundsOf3([...unitIds(elements, current15)].map((id55) => byId.get(id55)).filter(Boolean));
+    const current17 = byId.get(f.id);
+    if (!current17 || !isFrame2(current17) || current17.locked) continue;
+    const box2 = boundsOf3([...unitIds(elements, current17)].map((id55) => byId.get(id55)).filter(Boolean));
     if (!box2) {
       skipped2 += 1;
       continue;
@@ -51984,7 +54837,7 @@ function fitPatches(elements, frames, padding = 24) {
       skipped2 += 1;
       continue;
     }
-    changed.set(current15.id, bump(current15, rect));
+    changed.set(current17.id, bump(current17, rect));
   }
   return { changed, skipped: skipped2 };
 }
@@ -52295,13 +55148,13 @@ function captureWriter(env, seams = {}) {
 }
 
 // src/view/capture-form.js
-var ISOLATED7 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED9 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var KIND_ROWS = Object.freeze([
   Object.freeze({ id: "visual", label: "Visual", title: "A named frame on the page's drawing (Alt+1)" }),
   Object.freeze({ id: "outline", label: "Outline", title: "A block on the page (Alt+2)" })
 ]);
 var ROW_ICONS = Object.freeze({ day: "calendar", page: "file-text", create: "file-plus" });
-var current5 = null;
+var current7 = null;
 var tagOf2 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function openCaptureForm({
   doc,
@@ -52319,7 +55172,7 @@ function openCaptureForm({
   restoreFocus = () => {
   }
 } = {}) {
-  if (current5) current5.close();
+  if (current7) current7.close();
   const handle = { done: false, busy: false, listeners: [], submitted: false };
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -52459,7 +55312,7 @@ function openCaptureForm({
     } catch (e) {
       console.warn("[plexus] capture form remove failed", e);
     }
-    if (current5 === handle) current5 = null;
+    if (current7 === handle) current7 = null;
     if (!handle.submitted) {
       try {
         restoreFocus();
@@ -52553,7 +55406,7 @@ function openCaptureForm({
   };
   on2(root, "keydown", keydown);
   for (const node of [root, target, rel, titleInput]) {
-    for (const type of ISOLATED7) on2(node, type, (e) => e.stopPropagation?.());
+    for (const type of ISOLATED9) on2(node, type, (e) => e.stopPropagation?.());
   }
   for (const node of [target, rel, titleInput]) on2(node, "keydown", keydown);
   on2(target, "input", () => {
@@ -52605,7 +55458,7 @@ function openCaptureForm({
     close2();
     return null;
   }
-  current5 = handle;
+  current7 = handle;
   return {
     el: root,
     close: close2,
@@ -52619,8 +55472,8 @@ function openCaptureForm({
 }
 
 // src/packs/capture.js
-var id10 = "capture";
-var group10 = "Create";
+var id11 = "capture";
+var group11 = "Create";
 var PAGE_KINDS = /* @__PURE__ */ new Set(["pages", "days"]);
 var session2 = { last: null, kind: "visual", relation: "", relations: [] };
 var controllers3 = /* @__PURE__ */ new WeakMap();
@@ -52793,7 +55646,7 @@ function controller3(env) {
   controllers3.set(env, made);
   return made;
 }
-function commands10(env) {
+function commands11(env) {
   return [
     {
       id: "capture",
@@ -52818,7 +55671,7 @@ function commands10(env) {
     }
   ];
 }
-function setup6(env) {
+function setup7(env) {
   return () => {
     controllers3.get(env)?.close?.();
     controllers3.delete(env);
@@ -52828,14 +55681,14 @@ function setup6(env) {
 // src/packs/cards.js
 var cards_exports = {};
 __export(cards_exports, {
-  commands: () => commands11,
-  group: () => group11,
-  id: () => id11,
-  setup: () => setup7
+  commands: () => commands12,
+  group: () => group12,
+  id: () => id12,
+  setup: () => setup8
 });
 
 // src/model/turninto.js
-var UID_RE7 = /^[A-Za-z0-9_-]{9}$/;
+var UID_RE8 = /^[A-Za-z0-9_-]{9}$/;
 var bump5 = (el, patch) => ({
   ...el,
   ...patch,
@@ -52856,7 +55709,7 @@ function pageRef(title) {
   return `[[${name}]]`;
 }
 function blockRef(uid) {
-  return UID_RE7.test(String(uid ?? "")) ? `((${uid}))` : null;
+  return UID_RE8.test(String(uid ?? "")) ? `((${uid}))` : null;
 }
 function imageMarkdown2(url) {
   const href = String(url ?? "").trim();
@@ -53263,9 +56116,9 @@ function createNestedWriter({ api, host, sleep: sleep2 = (ms) => new Promise((re
 }
 
 // src/packs/cards.js
-var id11 = "cards";
-var group11 = "Cards";
-var last2 = /* @__PURE__ */ new Map();
+var id12 = "cards";
+var group12 = "Cards";
+var last3 = /* @__PURE__ */ new Map();
 var staged = /* @__PURE__ */ new Map();
 var pendingRemoval = /* @__PURE__ */ new Map();
 var shapes = (n) => `${n} ${n === 1 ? "shape" : "shapes"}`;
@@ -53298,7 +56151,7 @@ function whenLoaded(env, ed, fn, onGiveUp) {
   };
   wait(100);
 }
-function commands11(env, deps = {}) {
+function commands12(env, deps = {}) {
   const host = env.host;
   const writer = deps.writer ?? createNestedWriter({ api: env.api, host });
   const where = (ed) => {
@@ -53354,7 +56207,7 @@ function commands11(env, deps = {}) {
   };
   const linkAll = (ed, label, shapes2, uid) => {
     const ids = shapes2.map((el) => el.id);
-    return env.apply(ed, label, (current15) => replaceById(current15, linkPatches(current15, ids, `((${uid}))`)), { select: ids });
+    return env.apply(ed, label, (current17) => replaceById(current17, linkPatches(current17, ids, `((${uid}))`)), { select: ids });
   };
   const openNote = (sidebar) => () => {
     const ed = env.need();
@@ -53441,7 +56294,7 @@ function commands11(env, deps = {}) {
     const title = await moveNote(ed, hit.uid);
     if (!title) return;
     const patched2 = cardToPage(hit.el, title);
-    if (patched2) env.apply(ed, "Card to its own page", (current15) => replaceById(current15, new Map(current15.filter((el) => el.id === patched2.id).map((el) => [el.id, cardToPage(el, title) ?? el]))), { select: [patched2.id] });
+    if (patched2) env.apply(ed, "Card to its own page", (current17) => replaceById(current17, new Map(current17.filter((el) => el.id === patched2.id).map((el) => [el.id, cardToPage(el, title) ?? el]))), { select: [patched2.id] });
     env.toast(`Moved the block to [[${title}]]`);
   });
   const textToBlock = guarded(async () => {
@@ -53450,7 +56303,7 @@ function commands11(env, deps = {}) {
     const texts = freeTexts(env.selected(ed.app));
     if (!texts.length) return env.toast("Select a text element first");
     if (texts.length > TEXT_CAP) return env.toast(`Select at most ${TEXT_CAP} texts`);
-    const prev = last2.get("text") ?? {};
+    const prev = last3.get("text") ?? {};
     const values = await env.form({
       title: "Text to block",
       submitLabel: "Create blocks",
@@ -53461,7 +56314,7 @@ function commands11(env, deps = {}) {
       ]
     });
     if (!values) return;
-    last2.set("text", { dest: values.dest, page: values.page, split: !!values.split });
+    last3.set("text", { dest: values.dest, page: values.page, split: !!values.split });
     let parentUid;
     let place3;
     if (values.dest === "page") {
@@ -53481,7 +56334,7 @@ function commands11(env, deps = {}) {
       jobs.push({ id: el.id, ref: `((${uid}))`, label: embedLabel(plan.string) || noteLabel(plan.string) });
     }
     const made = textsToCards(env.all(ed.app), jobs);
-    const ok2 = env.apply(ed, "Text to block", (current15) => textsToCards(current15, jobs).next, { select: made.cards });
+    const ok2 = env.apply(ed, "Text to block", (current17) => textsToCards(current17, jobs).next, { select: made.cards });
     env.toast(ok2 === false ? `Created ${jobs.length} ${jobs.length === 1 ? "block" : "blocks"} in ${place3}, but the drawing was not changed` : `Created ${jobs.length} ${jobs.length === 1 ? "block" : "blocks"} in ${place3}`);
   });
   const refCountOf = (uid) => {
@@ -53549,7 +56402,7 @@ function commands11(env, deps = {}) {
     const label = first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
     const card = nestCard(made.uid, label, area3);
     const ids = new Set(picked.map((el) => el.id));
-    const ok2 = env.apply(ed, "Replace with nested drawing", (current15) => replaceWithNested(current15, ids, card).next, { select: [card[0].id] });
+    const ok2 = env.apply(ed, "Replace with nested drawing", (current17) => replaceWithNested(current17, ids, card).next, { select: [card[0].id] });
     if (ok2 === false) {
       await discard();
       return env.toast("Could not change this drawing. Nothing was changed", { kind: "error" });
@@ -53567,7 +56420,7 @@ function commands11(env, deps = {}) {
     const selection = env.selected(ed.app);
     if (!selection.length) return env.toast("Select shapes first");
     const picked = withInnerArrows(env.all(ed.app), selection);
-    const prev = last2.get("drawing") ?? {};
+    const prev = last3.get("drawing") ?? {};
     const values = await env.form({
       title: "Selection to new drawing",
       submitLabel: "Create drawing",
@@ -53578,7 +56431,7 @@ function commands11(env, deps = {}) {
       ]
     });
     if (!values) return;
-    last2.set("drawing", { nest: !!values.nest, leave: !!values.leave, keep: !!values.keep });
+    last3.set("drawing", { nest: !!values.nest, leave: !!values.leave, keep: !!values.keep });
     if (values.nest) return nestSelection(ed, selection);
     const info = host.blockInfo?.(ed.drawingUid);
     if (!info?.parentUid) return env.toast("Could not find where to put the drawing", { kind: "error" });
@@ -53599,7 +56452,7 @@ function commands11(env, deps = {}) {
     const first = picked.find((el) => el.type === "text") ?? null;
     const label = first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
     const card = values.leave ? drawingCard(made.uid, label, area3) : null;
-    if (card) env.apply(ed, "Selection to new drawing", (current15) => [...current15, ...card], { select: [card[0].id] });
+    if (card) env.apply(ed, "Selection to new drawing", (current17) => [...current17, ...card], { select: [card[0].id] });
     env.toast(`Created a drawing${where(ed)}. Open it to ${values.keep ? "copy" : "move"} ${shapes(picked.length)} there`);
   });
   const placeStaged = guarded(async () => {
@@ -53626,15 +56479,15 @@ function commands11(env, deps = {}) {
     { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged }
   ];
 }
-function setup7(env) {
+function setup8(env) {
   const off = env.onEditorOpen?.((ed) => {
     const uid = ed?.drawingUid;
     if (!uid || !ed.app) return;
     const entry = staged.get(uid);
     if (entry) {
       whenLoaded(env, ed, () => {
-        const current15 = staged.get(uid);
-        if (current15 !== entry) return;
+        const current17 = staged.get(uid);
+        if (current17 !== entry) return;
         if (placeEntry(env, ed, entry)) {
           finishEntry(uid, entry);
           env.toast(`Placed ${shapes(entry.count)}`);
@@ -53651,7 +56504,7 @@ function setup7(env) {
           return;
         }
         const ids = new Set(gone.map((el) => el.id));
-        const ok2 = env.apply(ed, "Move selection to the other drawing", (current15) => removeSelection(current15, current15.filter((el) => ids.has(el.id) && !el.isDeleted && !el.locked)));
+        const ok2 = env.apply(ed, "Move selection to the other drawing", (current17) => removeSelection(current17, current17.filter((el) => ids.has(el.id) && !el.isDeleted && !el.locked)));
         if (ok2 === false) return;
         pendingRemoval.delete(uid);
         env.toast(`Moved ${shapes(gone.length)} to the other drawing`);
@@ -53673,11 +56526,11 @@ var colourtools_exports = {};
 __export(colourtools_exports, {
   FILL_HOTKEY: () => FILL_HOTKEY,
   PICK_HOTKEY: () => PICK_HOTKEY,
-  commands: () => commands12,
+  commands: () => commands13,
   fillColour: () => fillColour,
-  group: () => group12,
-  id: () => id12,
-  setup: () => setup8
+  group: () => group13,
+  id: () => id13,
+  setup: () => setup9
 });
 
 // src/model/style-tools.js
@@ -54171,7 +57024,7 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
 
 // src/model/sketch-tools.js
 var EPS5 = 1e-9;
-var finite21 = Number.isFinite;
+var finite22 = Number.isFinite;
 var clamp9 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var dist4 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function boundsLoop(pts) {
@@ -54370,7 +57223,7 @@ function fitTriangle(rs) {
     const prev = sides[(j + 2) % 3];
     const next = sides[j];
     const hit = prev && next ? meet(prev, next) : null;
-    return hit && finite21(hit[0]) && finite21(hit[1]) ? hit : verts[j];
+    return hit && finite22(hit[0]) && finite22(hit[1]) ? hit : verts[j];
   });
   const edges = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]];
   const perim = edges.reduce((n, [a, b]) => n + dist4(a, b), 0);
@@ -54496,7 +57349,7 @@ function shapeFromStroke(el, { newId, minConfidence } = {}) {
     element.backgroundColor = "transparent";
   }
   const nums = [element.x, element.y, element.width, element.height, element.angle];
-  if (!nums.every(finite21) || element.points && !finitePoints(element.points)) return null;
+  if (!nums.every(finite22) || element.points && !finitePoints(element.points)) return null;
   return { element, kind: found.kind, confidence: found.confidence };
 }
 function convertStrokes(strokes, { newId, minConfidence } = {}) {
@@ -54608,7 +57461,7 @@ function findFaces(polylines, { tolerance } = {}) {
   if (segs.length > MAX_SEGMENTS) return { faces: [], reason: "too many" };
   const [bx1, by1, bx2, by2] = boundsLoop(all);
   const diag = Math.hypot(bx2 - bx1, by2 - by1);
-  const tol = finite21(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
+  const tol = finite22(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
   const base3 = segs.length;
   for (const e of ends) {
     let bestD = Infinity;
@@ -54797,10 +57650,10 @@ function planFill(selected, { color = "#a5d8ff", fillStyle = "solid", newId } = 
   const changed = new Map(els.map((el) => [el.id, bump(el, { groupIds: [...el.groupIds || [], groupId] })]));
   return { changed, added: [added], anchorId: anchor.id, ids: [...els.map((el) => el.id), added.id] };
 }
-function insertBehind(current15, ids, added, changed = /* @__PURE__ */ new Map()) {
-  const lowest = current15.findIndex((el) => ids.has(el.id));
+function insertBehind(current17, ids, added, changed = /* @__PURE__ */ new Map()) {
+  const lowest = current17.findIndex((el) => ids.has(el.id));
   const out = [];
-  current15.forEach((el, i) => {
+  current17.forEach((el, i) => {
     if (i === lowest) out.push(...added);
     out.push(changed.get(el.id) ?? el);
   });
@@ -54818,7 +57671,7 @@ function tidyHandwriting(strokes) {
   for (const el of strokes || []) {
     if (el?.type !== "freedraw" || el.isDeleted || el.locked || !finitePoints(el.points) || el.points.length < 1) continue;
     const [x1, y1, x2, y2] = boundsLoop(rotatedAbsPoints(el));
-    if (![x1, y1, x2, y2].every(finite21)) continue;
+    if (![x1, y1, x2, y2].every(finite22)) continue;
     items.push({ id: el.id, x1, y1, x2, y2, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 });
   }
   const moves = /* @__PURE__ */ new Map();
@@ -54881,7 +57734,7 @@ function tidyHandwriting(strokes) {
     }
     for (const i of its) {
       const move2 = { dx: dx.get(i.id) ?? 0, dy: dy.get(i.id) ?? 0 };
-      if (finite21(move2.dx) && finite21(move2.dy)) moves.set(i.id, move2);
+      if (finite22(move2.dx) && finite22(move2.dy)) moves.set(i.id, move2);
     }
   }
   let moved = 0;
@@ -54889,14 +57742,14 @@ function tidyHandwriting(strokes) {
   return { moves, lines: lines.length, moved };
 }
 var movePatch = (el, move2) => ({ x: (el.x || 0) + move2.dx, y: (el.y || 0) + move2.dy });
-var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite21(lastPenAt) && finite21(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
+var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite22(lastPenAt) && finite22(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
 
 // src/model/fill-raster.js
 var MAX_SIDE = 1400;
 var MAX_POINTS3 = 200;
 var MIN_RADIUS = 2;
 var FILL_MIN_SHARE = 0.85;
-var finite22 = Number.isFinite;
+var finite23 = Number.isFinite;
 var isFillElement = (el) => !!el && el.customData?.plexus?.fill === true;
 function sceneSignature2(elements) {
   let sum3 = 0;
@@ -54910,7 +57763,7 @@ function viewGrid(appState, { maxSide = MAX_SIDE } = {}) {
   const height = Number(appState?.height);
   if (!(zoom > 0) || !(width > 0) || !(height > 0)) return null;
   const origin = viewportToScene({ x: appState.offsetLeft || 0, y: appState.offsetTop || 0, appState });
-  if (!finite22(origin.x) || !finite22(origin.y)) return null;
+  if (!finite23(origin.x) || !finite23(origin.y)) return null;
   const sceneW = width / zoom;
   const sceneH = height / zoom;
   const cell2 = Math.max(1 / zoom, Math.max(sceneW, sceneH) / maxSide);
@@ -55158,7 +58011,7 @@ function prepareRaster(elements, appState, opts) {
   return { grid, items, ...rasterWalls(items, grid) };
 }
 function regionAt(raster, point, { touching = false } = {}) {
-  if (!raster || !point || !finite22(point.x) || !finite22(point.y)) return { error: "Click inside the drawing" };
+  if (!raster || !point || !finite23(point.x) || !finite23(point.y)) return { error: "Click inside the drawing" };
   const { grid, items, walls, owner } = raster;
   const [cx, cy] = toCell(grid, [point.x, point.y]);
   const seed = openSeed(walls, grid.w, grid.h, cx, cy);
@@ -55208,7 +58061,7 @@ function filledAt(elements, point) {
 }
 function previewRing({ elements, raster, point } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite22(point.x) || !finite22(point.y)) return null;
+  if (!point || !finite23(point.x) || !finite23(point.y)) return null;
   const hit = filledAt(list2, point);
   if (hit && isFillElement(hit.el)) return hit.ring;
   const region = regionAt(raster, point);
@@ -55237,7 +58090,7 @@ function fillElement(points, { color, newId, frameId: frameId2 = null } = {}) {
 }
 function planFillClick({ elements, appState, point, color, newId, raster } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite22(point.x) || !finite22(point.y)) return { error: "Click inside the drawing" };
+  if (!point || !finite23(point.x) || !finite23(point.y)) return { error: "Click inside the drawing" };
   if (!parseColor5(color)) return { error: "Pick a fill colour first" };
   const hit = filledAt(list2, point);
   const recolour = (h) => {
@@ -55262,13 +58115,13 @@ function planFillClick({ elements, appState, point, color, newId, raster } = {})
   if (lowest < 0) frameId2 = null;
   return { added: fillElement(region.points, { color, newId, frameId: frameId2 }), at, area: region.area };
 }
-function insertAt(current15, element, at) {
-  const out = [...current15];
+function insertAt(current17, element, at) {
+  const out = [...current17];
   out.splice(Math.min(Math.max(0, at), out.length), 0, element);
   return out;
 }
-function patchOne(current15, id55, patch) {
-  return current15.map((el) => el.id === id55 ? bump(el, patch) : el);
+function patchOne(current17, id55, patch) {
+  return current17.map((el) => el.id === id55 ? bump(el, patch) : el);
 }
 function sampleHex(ctx, x, y) {
   try {
@@ -55589,8 +58442,8 @@ function createColoursTab(deps) {
 }
 
 // src/packs/colourtools.js
-var id12 = "colourtools";
-var group12 = "Style";
+var id13 = "colourtools";
+var group13 = "Style";
 var FILL_HOTKEY = "G";
 var PICK_HOTKEY = "Shift+Alt+D";
 var CANVAS4 = "canvas.excalidraw__canvas.interactive";
@@ -55776,7 +58629,7 @@ function startTool(env, st, kind) {
       const chosen = env.selected(cur.app).filter((el) => !el.locked && el.type !== "image");
       if (chosen.length) {
         const ids = new Set(chosen.map((el) => el.id));
-        env.apply(cur, "Pick colour", (current15) => current15.map((el) => ids.has(el.id) ? bump(el, { [key]: hex }) : el));
+        env.apply(cur, "Pick colour", (current17) => current17.map((el) => ids.has(el.id) ? bump(el, { [key]: hex }) : el));
       }
       env.toast(`${background ? "Fill" : "Stroke"} colour ${hex}`);
       stopTool(st);
@@ -55792,10 +58645,10 @@ function startTool(env, st, kind) {
     }
     if (plan.recolour) {
       const { recolour, patch } = plan;
-      env.apply(cur, "Fill", (current15) => patchOne(current15, recolour.id, patch));
+      env.apply(cur, "Fill", (current17) => patchOne(current17, recolour.id, patch));
     } else {
       const { added, at } = plan;
-      env.apply(cur, "Fill", (current15) => insertAt(current15, added, at));
+      env.apply(cur, "Fill", (current17) => insertAt(current17, added, at));
     }
     tool.rasterKey = "";
     showRing(null, cur);
@@ -55849,7 +58702,7 @@ function startTool(env, st, kind) {
   st.tool = tool;
   return tool;
 }
-function setup8(env) {
+function setup9(env) {
   const st = stateFor(env);
   const onKey = (e) => {
     const fill = e.key === "g" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
@@ -55915,14 +58768,14 @@ function coloursTab(env, st) {
         env.toast("Could not add the picture files");
         return false;
       }
-      const ok2 = env.apply(ed, "Remap colours", (current15) => current15.map((el) => plan.patches.has(el.id) ? bump(el, plan.patches.get(el.id)) : el));
+      const ok2 = env.apply(ed, "Remap colours", (current17) => current17.map((el) => plan.patches.has(el.id) ? bump(el, plan.patches.get(el.id)) : el));
       return { ok: ok2 !== false, elements: plan.elements, pictures: plan.pictures };
     }
   });
   st.unregister = registerPanelTab(st.tab);
   return st.tab;
 }
-function commands12(env) {
+function commands13(env) {
   const st = stateFor(env);
   const interactive = (run) => () => {
     if (env.scripted?.()) {
@@ -55993,14 +58846,14 @@ function commands12(env) {
 // src/packs/compass.js
 var compass_exports = {};
 __export(compass_exports, {
-  commands: () => commands13,
-  group: () => group13,
-  id: () => id13
+  commands: () => commands14,
+  group: () => group14,
+  id: () => id14
 });
-var id13 = "compass";
-var group13 = "Compass";
+var id14 = "compass";
+var group14 = "Compass";
 var lastValues = /* @__PURE__ */ new Map();
-function commands13(env) {
+function commands14(env) {
   const api = () => {
     const off = env.settings?.().compass === false;
     const found = off ? null : compassApi(env.doc?.defaultView);
@@ -56061,7 +58914,7 @@ function commands13(env) {
     });
     const { cards, existing, arrows } = built.counts;
     if (!built.added.length) return env.toast("No neighbours to add");
-    const ok2 = env.apply(editor, "Add Compass neighbours", (current15) => replaceById(current15, built.changed, built.added), { select: built.select });
+    const ok2 = env.apply(editor, "Add Compass neighbours", (current17) => replaceById(current17, built.changed, built.added), { select: built.select });
     if (ok2 === false) return;
     if (!cards) return env.toast(`Linked ${arrows} card${arrows === 1 ? "" : "s"} already here`);
     let message = `Added ${cards} neighbour${cards === 1 ? "" : "s"}`;
@@ -56185,9 +59038,9 @@ function commands13(env) {
     if (!arrow) return;
     const now = env.editor();
     if (!now || now.app !== editor.app) return;
-    env.apply(now, "Label arrow", (current15) => {
-      const change = arrowLabelChange(current15, arrow, name, { measure: env.measure, newId: env.newId });
-      return change ? replaceById(current15, change.changed, change.added) : current15;
+    env.apply(now, "Label arrow", (current17) => {
+      const change = arrowLabelChange(current17, arrow, name, { measure: env.measure, newId: env.newId });
+      return change ? replaceById(current17, change.changed, change.added) : current17;
     }, { select: [arrow.id] });
   };
   return [
@@ -56327,12 +59180,12 @@ function commands13(env) {
 // src/packs/connectors.js
 var connectors_exports = {};
 __export(connectors_exports, {
-  commands: () => commands14,
-  group: () => group14,
-  id: () => id14
+  commands: () => commands15,
+  group: () => group15,
+  id: () => id15
 });
-var id14 = "connectors";
-var group14 = "Arrows";
+var id15 = "connectors";
+var group15 = "Arrows";
 var remembered = /* @__PURE__ */ new Map();
 var memo3 = (key, fallback) => ({ ...fallback, ...remembered.get(key) ?? {} });
 var KINDS3 = ["straight", "curved", "elbow"];
@@ -56353,12 +59206,12 @@ function labelPatches(live6, changed) {
   return out;
 }
 function writePatches(env, editor, label, patches, select) {
-  return env.apply(editor, label, (current15) => {
-    const live6 = current15.filter((el) => !el.isDeleted);
+  return env.apply(editor, label, (current17) => {
+    const live6 = current17.filter((el) => !el.isDeleted);
     const changed = /* @__PURE__ */ new Map();
     for (const el of live6) if (patches.has(el.id)) changed.set(el.id, bump(el, patches.get(el.id)));
     for (const [tid, t] of labelPatches(live6, changed)) changed.set(tid, t);
-    return replaceById(current15, changed);
+    return replaceById(current17, changed);
   }, select ? { select } : {});
 }
 function connectSelection(env, editor, opts) {
@@ -56377,13 +59230,13 @@ function connectSelection(env, editor, opts) {
     return;
   }
   const label = built.arrows.length === 1 ? "Connect shapes" : `Connect ${built.arrows.length + 1} shapes`;
-  env.apply(editor, label, (current15) => {
+  env.apply(editor, label, (current17) => {
     const changed = /* @__PURE__ */ new Map();
-    for (const el of current15) {
+    for (const el of current17) {
       const bound = built.bound.get(el.id);
       if (bound && !el.isDeleted) changed.set(el.id, bump(el, { boundElements: bound }));
     }
-    return replaceById(current15, changed, built.arrows);
+    return replaceById(current17, changed, built.arrows);
   }, { select: built.arrows.map((a) => a.id) });
   if (built.skipped) env.toast(`${built.skipped} pair${built.skipped === 1 ? "" : "s"} had no room for an arrow`);
 }
@@ -56402,7 +59255,7 @@ function convertCommand(env, label, makePatch, hint) {
   if (!patches.size) return env.toast("Nothing to change");
   writePatches(env, editor, label, patches, [...patches.keys()]);
 }
-function commands14(env) {
+function commands15(env) {
   return [
     {
       id: "connect",
@@ -56466,7 +59319,7 @@ function commands14(env) {
         env.apply(
           editor,
           "Add connection point",
-          (current15) => replaceById(current15, new Map(current15.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))])), made.map((m) => m.made.bullet)),
+          (current17) => replaceById(current17, new Map(current17.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))])), made.map((m) => m.made.bullet)),
           { select: made.flatMap((m) => [m.t.id, m.made.bullet.id]) }
         );
       }
@@ -56553,9 +59406,9 @@ function commands14(env) {
         env.apply(
           editor,
           "Add next step",
-          (current15) => replaceById(
-            current15,
-            new Map(current15.filter((el) => el.id === src.id && !el.isDeleted).map((el) => [el.id, bump(el, { boundElements: step.srcBound })])),
+          (current17) => replaceById(
+            current17,
+            new Map(current17.filter((el) => el.id === src.id && !el.isDeleted).map((el) => [el.id, bump(el, { boundElements: step.srcBound })])),
             [step.box, ...step.textEl ? [step.textEl] : [], step.arrow]
           ),
           { select: [step.box.id] }
@@ -56578,13 +59431,13 @@ function commands14(env) {
         if (reps.length < 2) return env.toast("Select a parent shape, then the shapes to branch to");
         const plan = branchLines(reps[0], reps.slice(1), env.newId);
         if (plan.error) return env.toast(plan.error);
-        env.apply(editor, "Branch lines", (current15) => {
+        env.apply(editor, "Branch lines", (current17) => {
           const changed = /* @__PURE__ */ new Map();
-          for (const el of current15) {
+          for (const el of current17) {
             const bound = plan.bound.get(el.id);
             if (bound && !el.isDeleted) changed.set(el.id, bump(el, { boundElements: bound }));
           }
-          return replaceById(current15, changed, plan.elements);
+          return replaceById(current17, changed, plan.elements);
         }, { select: plan.elements.map((el) => el.id) });
       }
     },
@@ -56600,7 +59453,7 @@ function commands14(env) {
         const arrows = unlocked3(env.selected(editor.app, { groups: true, boundText: false })).filter((el) => el.type === "arrow");
         if (!arrows.length) return env.toast("Select an arrow first");
         const patches = new Map(arrows.map((a) => [a.id, cycleHeads(a)]));
-        env.apply(editor, "Cycle arrowheads", (current15) => replaceById(current15, new Map(current15.filter((el) => patches.has(el.id) && !el.isDeleted).map((el) => [el.id, bump(el, patches.get(el.id))]))));
+        env.apply(editor, "Cycle arrowheads", (current17) => replaceById(current17, new Map(current17.filter((el) => patches.has(el.id) && !el.isDeleted).map((el) => [el.id, bump(el, patches.get(el.id))]))));
       }
     },
     {
@@ -56634,13 +59487,13 @@ function commands14(env) {
 // src/packs/embedtools.js
 var embedtools_exports = {};
 __export(embedtools_exports, {
-  commands: () => commands15,
-  group: () => group15,
-  id: () => id15,
-  setup: () => setup9
+  commands: () => commands16,
+  group: () => group16,
+  id: () => id16,
+  setup: () => setup10
 });
-var id15 = "embedtools";
-var group15 = "Embeds";
+var id16 = "embedtools";
+var group16 = "Embeds";
 var WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"], match: isEmbed };
 var WHEN_WEB = { min: 1, types: ["embeddable", "iframe"] };
 var WHEN_CARD = { min: 1, types: ["rectangle"], match: isEmbed };
@@ -56693,7 +59546,7 @@ function makeRunners(env) {
     const result = detailsPatch(el, { ...values, width: values.width === "" ? void 0 : values.width, height: values.height === "" ? void 0 : values.height });
     if (result.error) return env.toast(result.error);
     if (!result.patch) return;
-    env.apply(ed, "Embed details", (current15) => replaceById(current15, new Map(current15.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, result.patch)]))), { select: [el.id] });
+    env.apply(ed, "Embed details", (current17) => replaceById(current17, new Map(current17.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, result.patch)]))), { select: [el.id] });
   };
   const runAt100 = () => {
     const ed = env.need();
@@ -56702,9 +59555,9 @@ function makeRunners(env) {
     if (!list2) return;
     const zoom = zoomOf3(stateOf3(ed));
     const ids = new Set(list2.map((el) => el.id));
-    const plan = (current15) => new Map(current15.filter((el) => ids.has(el.id)).map((el) => [el.id, natural100(el, zoom) && bump(el, natural100(el, zoom))]).filter(([, next]) => next));
+    const plan = (current17) => new Map(current17.filter((el) => ids.has(el.id)).map((el) => [el.id, natural100(el, zoom) && bump(el, natural100(el, zoom))]).filter(([, next]) => next));
     if (!plan(env.all(ed.app)).size) return env.toast("Those embeds have no size to scale");
-    env.apply(ed, "Embed at 100%", (current15) => replaceById(current15, plan(current15)), { select: [...ids] });
+    env.apply(ed, "Embed at 100%", (current17) => replaceById(current17, plan(current17)), { select: [...ids] });
   };
   const runFit = () => {
     const ed = env.need();
@@ -56756,7 +59609,7 @@ function makeRunners(env) {
       narrowed = narrowPatch(card, { uid: choice.id, string: shaped.label }, text, shaped);
     }
     if (!narrowed) return env.toast("Could not narrow that card");
-    env.apply(ed, headingsOnly ? "Narrow to heading" : "Narrow to block", (current15) => applyNarrow(current15, card, narrowed), { select: [card.id] });
+    env.apply(ed, headingsOnly ? "Narrow to heading" : "Narrow to block", (current17) => applyNarrow(current17, card, narrowed), { select: [card.id] });
     if (truncated) env.toast(`Showing the first ${ROW_CAP} blocks`);
   };
   const runReload = () => {
@@ -56765,9 +59618,9 @@ function makeRunners(env) {
     const list2 = needEmbeds(ed, { test: (el) => isWebEmbed(el) || isRoamCard(el), none: "Select an embed first" });
     if (!list2) return;
     const ids = new Set(list2.map((el) => el.id));
-    env.apply(ed, "Reload embed", (current15) => replaceById(current15, new Map(current15.filter((el) => ids.has(el.id)).map((el) => [el.id, reloadPatch(el)]).filter(([, patch]) => patch).map(([k, patch]) => {
+    env.apply(ed, "Reload embed", (current17) => replaceById(current17, new Map(current17.filter((el) => ids.has(el.id)).map((el) => [el.id, reloadPatch(el)]).filter(([, patch]) => patch).map(([k, patch]) => {
       const { changed: _c, ...rest } = patch;
-      return [k, bump(current15.find((el) => el.id === k), rest)];
+      return [k, bump(current17.find((el) => el.id === k), rest)];
     }))), { select: [...ids] });
   };
   const runOpen = () => {
@@ -56802,7 +59655,7 @@ function makeRunners(env) {
   };
   return { details: runDetails, at100: runAt100, fit: runFit, narrowBlock: runNarrow(false), narrowHeading: runNarrow(true), reload: runReload, open: runOpen, copy: runCopy };
 }
-function commands15(env) {
+function commands16(env) {
   const r = makeRunners(env);
   return [
     { id: "details", label: "Embed details…", keywords: ["embed", "link", "size", "zoom", "properties", "web"], when: WHEN_EMBED, hint: "Edit the link, size and content zoom of an embed", run: r.details },
@@ -56815,7 +59668,7 @@ function commands15(env) {
     { id: "copy-source", label: "Copy embed source", keywords: ["embed", "html", "address", "clipboard"], when: WHEN_WEB, hint: "Copies the page HTML, or the address for a web link", run: r.copy }
   ];
 }
-function setup9(env) {
+function setup10(env) {
   if (typeof env.selectionActions?.add !== "function") return () => {
   };
   const runners = makeRunners(env);
@@ -56843,19 +59696,19 @@ function setup9(env) {
 var extras_exports = {};
 __export(extras_exports, {
   closeDialogs: () => closeDialogs,
-  commands: () => commands16,
-  group: () => group16,
-  id: () => id16,
-  setup: () => setup10
+  commands: () => commands17,
+  group: () => group17,
+  id: () => id17,
+  setup: () => setup11
 });
 
 // src/view/extras-dialogs.js
-var ISOLATED8 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED10 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var PREVIEW_MS2 = 150;
-var current6 = null;
+var current8 = null;
 var tagOf3 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function shell2(doc, className, title, zIndex) {
-  if (current6) current6.close();
+  if (current8) current8.close();
   const listeners = [];
   const timers = /* @__PURE__ */ new Set();
   const state = { done: false };
@@ -56899,7 +59752,7 @@ function shell2(doc, className, title, zIndex) {
     } catch (e) {
       console.warn("[plexus] extras dialog remove failed", e);
     }
-    if (current6 === handle) current6 = null;
+    if (current8 === handle) current8 = null;
     try {
       if (returnTo?.isConnected !== false) returnTo?.focus?.();
     } catch {
@@ -56928,7 +59781,7 @@ function shell2(doc, className, title, zIndex) {
     };
     for (const node of nodes) {
       on2(node, "keydown", keydown);
-      for (const type of ISOLATED8) on2(node, type, (e) => e.stopPropagation?.());
+      for (const type of ISOLATED10) on2(node, type, (e) => e.stopPropagation?.());
     }
   };
   handle.mount = (focus) => {
@@ -56940,7 +59793,7 @@ function shell2(doc, className, title, zIndex) {
       handle.close();
       return false;
     }
-    current6 = handle;
+    current8 = handle;
     return true;
   };
   return handle;
@@ -57210,13 +60063,13 @@ function openTexDialog({
 }
 
 // src/packs/extras.js
-var id16 = "extras";
-var group16 = "Text";
+var id17 = "extras";
+var group17 = "Text";
 var HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
 var HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 var HINT_EDIT = "Opens the formula's TeX again";
 var OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
-var last3 = /* @__PURE__ */ new Map();
+var last4 = /* @__PURE__ */ new Map();
 var dialogs2 = /* @__PURE__ */ new Set();
 var isFormula = (el) => !!texOf(el);
 function track(handle) {
@@ -57240,7 +60093,7 @@ var choiceOf = (env) => {
     return "roam";
   }
 };
-function commands16(env, deps = {}) {
+function commands17(env, deps = {}) {
   const win = () => deps.win ?? env.win;
   const openNeeded = deps.openNeeded ?? openExtrasNeededDialog;
   const openTex = deps.openTex ?? openTexDialog;
@@ -57308,9 +60161,9 @@ function commands16(env, deps = {}) {
   const editFormula = async (editor, engine, target, form) => {
     const file = await prepare3(editor, engine, form);
     let done2 = false;
-    const ok2 = env.apply(editor, "Edit LaTeX formula", (current15) => {
+    const ok2 = env.apply(editor, "Edit LaTeX formula", (current17) => {
       const changed = /* @__PURE__ */ new Map();
-      for (const el of current15) {
+      for (const el of current17) {
         if (el.id !== target.id || el.isDeleted || el.locked) continue;
         const patch = editTexPatch(el, { fileId: file.fileId, size: file.size, form, url: file.url, renderer: file.renderer });
         if (patch) {
@@ -57318,7 +60171,7 @@ function commands16(env, deps = {}) {
           done2 = true;
         }
       }
-      return replaceById(current15, changed);
+      return replaceById(current17, changed);
     }, { select: [target.id] });
     if (!ok2) throw new Error("Could not change the drawing");
     return done2;
@@ -57376,7 +60229,7 @@ function commands16(env, deps = {}) {
       }
     }
     const stored = target ? texOf(target) : null;
-    const remembered3 = last3.get("form") ?? {};
+    const remembered3 = last4.get("form") ?? {};
     const values = stored ? { tex: stored.tex, display: stored.display, fontSize: stored.fontSize, color: stored.color } : { tex: "", display: remembered3.display ?? true, fontSize: remembered3.fontSize ?? TEX_SIZE.value, color: strokeColor3(editor) };
     if (scripted) {
       const answer = await env.form({
@@ -57437,7 +60290,7 @@ function commands16(env, deps = {}) {
         if (env.editor?.()?.app !== editor.app) throw new Error("Open a drawing full-screen first");
         if (mode === "edit") await editFormula(editor, engine, target, form);
         else await insertFormula(editor, engine, form);
-        last3.set("form", { display: form.display, fontSize: form.fontSize });
+        last4.set("form", { display: form.display, fontSize: form.fontSize });
       }
     }));
     return void 0;
@@ -57472,7 +60325,7 @@ function commands16(env, deps = {}) {
     }
   ];
 }
-function setup10(env) {
+function setup11(env) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
   const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {
   });
@@ -57486,13 +60339,13 @@ function setup10(env) {
 // src/packs/files.js
 var files_exports = {};
 __export(files_exports, {
-  commands: () => commands18,
+  commands: () => commands19,
   fetchBlobIn: () => fetchBlobIn,
-  group: () => group18,
-  id: () => id18,
+  group: () => group19,
+  id: () => id19,
   matchImagesToTheme: () => matchImagesToTheme,
   renderMaskIn: () => renderMaskIn,
-  setup: () => setup11
+  setup: () => setup12
 });
 
 // src/host/theme-watch.js
@@ -58801,22 +61654,22 @@ function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, gua
 // src/packs/images.js
 var images_exports = {};
 __export(images_exports, {
-  commands: () => commands17,
-  group: () => group17,
-  id: () => id17,
+  commands: () => commands18,
+  group: () => group18,
+  id: () => id18,
   invertRasterIn: () => invertRasterIn,
   loadSizeIn: () => loadSizeIn,
   pickImageFileIn: () => pickImageFileIn,
   readDataURLIn: () => readDataURLIn,
   withMime: () => withMime
 });
-var id17 = "images";
-var group17 = "Images";
+var id18 = "images";
+var group18 = "Images";
 var HINT = "Select an image first";
 var UNREADABLE = "Could not read that image";
 var NO_FILE = "Could not add the image file";
 var filesOf2 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
-var plural4 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural5 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function loadSizeIn(win) {
   return (dataURL) => new Promise((resolve, reject) => {
     const Img = win?.Image;
@@ -58907,7 +61760,7 @@ function withMime(dataURL, mime) {
   if (dataURL.slice(0, comma).toLowerCase().startsWith(`data:${mime}`)) return dataURL;
   return `data:${mime};base64,${dataURL.slice(comma + 1)}`;
 }
-function commands17(env, deps = {}) {
+function commands18(env, deps = {}) {
   const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
   const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
   const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc));
@@ -58946,13 +61799,13 @@ function commands17(env, deps = {}) {
       const sizes = await naturalSizes(editor, images);
       if (!sizes) return;
       const ids = images.map((el) => el.id);
-      env.apply(editor, label, (current15) => {
+      env.apply(editor, label, (current17) => {
         const changed = /* @__PURE__ */ new Map();
-        for (const el of liveTargets(current15, ids)) {
+        for (const el of liveTargets(current17, ids)) {
           const patch = patchOf(el, sizes.get(el.fileId));
           if (patch) changed.set(el.id, bump(el, patch));
         }
-        return replaceById(current15, changed);
+        return replaceById(current17, changed);
       }, { select: ids });
     }
   });
@@ -58985,7 +61838,7 @@ function commands17(env, deps = {}) {
         if (!copies.length) return env.toast(UNREADABLE);
         if (!env.addFiles(editor, newFiles)) return env.toast(NO_FILE);
         env.insert(editor, "Duplicate image as copy", copies);
-        if (missing) env.toast(`${plural4(missing, "image")} had no file to copy`);
+        if (missing) env.toast(`${plural5(missing, "image")} had no file to copy`);
       }
     },
     resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch, "Sets the image back to its own pixel size"),
@@ -59033,13 +61886,13 @@ function commands17(env, deps = {}) {
         }
         if (!env.addFiles(editor, [...made.values()])) return env.toast(NO_FILE);
         const ids = images.map((el) => el.id);
-        env.apply(editor, "Invert image colours", (current15) => {
+        env.apply(editor, "Invert image colours", (current17) => {
           const changed = /* @__PURE__ */ new Map();
-          for (const el of liveTargets(current15, ids)) {
+          for (const el of liveTargets(current17, ids)) {
             const next = made.get(el.fileId);
             if (next) changed.set(el.id, bump(el, { fileId: next.id }));
           }
-          return replaceById(current15, changed);
+          return replaceById(current17, changed);
         }, { select: ids });
       }
     },
@@ -59073,13 +61926,13 @@ function commands17(env, deps = {}) {
         if (!size) return env.toast(UNREADABLE);
         const fileId = env.newId();
         if (!env.addFiles(editor, [{ id: fileId, dataURL, mimeType: mime, created: Date.now() }])) return env.toast(NO_FILE);
-        env.apply(editor, "Replace image", (current15) => {
+        env.apply(editor, "Replace image", (current17) => {
           const changed = /* @__PURE__ */ new Map();
-          for (const el of liveTargets(current15, [target.id])) {
+          for (const el of liveTargets(current17, [target.id])) {
             const patch = replacePatch(el, { fileId, ...size });
             if (patch) changed.set(el.id, bump(el, patch));
           }
-          return replaceById(current15, changed);
+          return replaceById(current17, changed);
         }, { select: [target.id] });
       }
     },
@@ -59107,29 +61960,29 @@ function commands17(env, deps = {}) {
           return { changed, skipped: skipped2 };
         };
         const now = plan(env.live(editor.app));
-        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural4(now.skipped, "image")} not in a frame`);
-        env.apply(editor, "Fit image to frame", (current15) => replaceById(current15, plan(current15).changed), { select: [...now.changed.keys()] });
-        if (now.skipped) env.toast(`Skipped ${plural4(now.skipped, "image")} outside a frame`);
+        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural5(now.skipped, "image")} not in a frame`);
+        env.apply(editor, "Fit image to frame", (current17) => replaceById(current17, plan(current17).changed), { select: [...now.changed.keys()] });
+        if (now.skipped) env.toast(`Skipped ${plural5(now.skipped, "image")} outside a frame`);
       }
     }
   ];
 }
 
 // src/packs/files.js
-var id18 = "files";
-var group18 = "Images";
-var last4 = /* @__PURE__ */ new Map();
+var id19 = "files";
+var group19 = "Images";
+var last5 = /* @__PURE__ */ new Map();
 var filesOf3 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
-var plural5 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural6 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 var EXT_OF_MIME = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg", "application/pdf": "pdf" };
 function matchImagesToTheme(env, editor) {
   const files = filesOf3(editor);
   const dark = editor.app?.state?.theme === "dark";
   const plan = invertDarkPlan(env.live(editor.app), dark, (fileId) => !!files[fileId]);
   if (!plan.patches.size) return plan;
-  env.apply(editor, "Match images to theme", (current15) => {
-    const again = invertDarkPlan(current15, dark, (fileId) => !!files[fileId]);
-    return replaceById(current15, new Map(current15.filter((el) => again.patches.has(el.id)).map((el) => [el.id, bump(el, again.patches.get(el.id))])));
+  env.apply(editor, "Match images to theme", (current17) => {
+    const again = invertDarkPlan(current17, dark, (fileId) => !!files[fileId]);
+    return replaceById(current17, new Map(current17.filter((el) => again.patches.has(el.id)).map((el) => [el.id, bump(el, again.patches.get(el.id))])));
   }, { select: [...plan.patches.keys()] });
   return plan;
 }
@@ -59144,7 +61997,7 @@ function annotatorFor(env) {
   }
   return made;
 }
-function setup11(env) {
+function setup12(env) {
   const win = env.win ?? env.doc?.defaultView ?? globalThis;
   let stop2 = null;
   let timer = null;
@@ -59256,7 +62109,7 @@ function fetchBlobIn(win) {
     return res.blob();
   };
 }
-function commands18(env, deps = {}) {
+function commands19(env, deps = {}) {
   const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
   const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
   const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc, ""));
@@ -59297,7 +62150,7 @@ function commands18(env, deps = {}) {
     const editor = env.need();
     if (!editor) return;
     const scripted = !!env.scripted?.();
-    const prev = last4.get("insert") ?? {};
+    const prev = last5.get("insert") ?? {};
     let file = null;
     if (!scripted) {
       file = await pickFile2();
@@ -59320,7 +62173,7 @@ function commands18(env, deps = {}) {
     }
     const values = await env.form({ title: file ? `Insert ${shortName(file.name)} (${formatSize(file.size)})` : "Insert file", submitLabel: "Insert", fields });
     if (!values) return;
-    last4.set("insert", { size: values.size === "full" ? "full" : "fit", place: values.place === "frame" ? "frame" : "card" });
+    last5.set("insert", { size: values.size === "full" ? "full" : "fit", place: values.place === "frame" ? "frame" : "card" });
     if (file && file.size > MAX_ASK_BYTES && !values.confirm) return env.toast("Large file not uploaded");
     let name = file?.name ?? "";
     let dataURL = null;
@@ -59439,16 +62292,16 @@ function commands18(env, deps = {}) {
     const adds = [...made.values()].map((m) => ({ id: m.fileId, dataURL: m.dataURL, mimeType: m.mime, created: Date.now() }));
     if (!env.addFiles(editor, adds)) return env.toast("Could not add the image file");
     const ids = webs.map((w) => w.el.id);
-    env.apply(editor, "Keep a copy of web image", (current15) => {
+    env.apply(editor, "Keep a copy of web image", (current17) => {
       const changed = /* @__PURE__ */ new Map();
-      for (const el of liveTargets(current15, ids)) {
+      for (const el of liveTargets(current17, ids)) {
         const source = webSourceOf(el);
         const m = source ? made.get(`${el.fileId}|${source}`) : null;
         if (m) changed.set(el.id, bump(el, repointPatch(el, { url: m.url, fileId: m.fileId, source })));
       }
-      return replaceById(current15, changed);
+      return replaceById(current17, changed);
     }, { select: ids });
-    if (failed) env.toast(`${plural5(failed, "image")} could not be copied`);
+    if (failed) env.toast(`${plural6(failed, "image")} could not be copied`);
   }
   function annotate(ctx) {
     const open6 = typeof env.editor === "function" ? env.editor() : env.need();
@@ -59461,9 +62314,9 @@ function commands18(env, deps = {}) {
     const [image] = images;
     const plan = annotatePlan(image, { newId: env.newId });
     if (!plan) return env.toast("Could not read that image");
-    const ok2 = env.apply(editor, "Annotate image", (current15) => {
-      const el = liveTargets(current15, [image.id])[0];
-      return el ? replaceById(current15, /* @__PURE__ */ new Map([[el.id, bump(el, plan.imagePatch)]]), [plan.frame]) : current15;
+    const ok2 = env.apply(editor, "Annotate image", (current17) => {
+      const el = liveTargets(current17, [image.id])[0];
+      return el ? replaceById(current17, /* @__PURE__ */ new Map([[el.id, bump(el, plan.imagePatch)]]), [plan.frame]) : current17;
     }, { select: [] });
     if (!ok2) return;
     env.setAppState(editor, {
@@ -59501,7 +62354,7 @@ function commands18(env, deps = {}) {
     };
     const plan = finishAnnotatePlan(all, { newId: ids(), onlyIds: scope });
     if (!plan.groups) return env.toast("Nothing to group yet");
-    env.apply(editor, "Finish annotating", (current15) => replaceById(current15, finishAnnotatePlan(current15, { newId: ids(), onlyIds: scope }).changed), { select: plan.select });
+    env.apply(editor, "Finish annotating", (current17) => replaceById(current17, finishAnnotatePlan(current17, { newId: ids(), onlyIds: scope }).changed), { select: plan.select });
   }
   async function cropToShape() {
     const editor = env.need();
@@ -59512,10 +62365,10 @@ function commands18(env, deps = {}) {
     if (images.length !== 1 || shapes2.length !== 1) return env.toast("Select one image and one closed shape over it");
     const [image] = images;
     const [shape] = shapes2;
-    const prev = last4.get("crop") ?? {};
+    const prev = last5.get("crop") ?? {};
     const values = await env.form({ title: "Crop image to shape", submitLabel: "Crop", fields: [{ key: "keep", type: "checkbox", label: "Keep the shape", value: !!prev.keep }] });
     if (!values) return;
-    last4.set("crop", { keep: !!values.keep });
+    last5.set("crop", { keep: !!values.keep });
     const held = filesOf3(editor)[image.fileId];
     if (!held?.dataURL) return env.toast("Could not read that image");
     let natural = naturalSizeOf(image);
@@ -59537,18 +62390,18 @@ function commands18(env, deps = {}) {
     if (!dataURL) return env.toast("Could not cut the image");
     const fileId = env.newId();
     if (!env.addFiles(editor, [{ id: fileId, dataURL, mimeType: "image/png", created: Date.now() }])) return env.toast("Could not add the image file");
-    env.apply(editor, "Crop image to shape", (current15) => {
-      const target = liveTargets(current15, [image.id])[0];
-      if (!target) return current15;
+    env.apply(editor, "Crop image to shape", (current17) => {
+      const target = liveTargets(current17, [image.id])[0];
+      if (!target) return current17;
       const changed = /* @__PURE__ */ new Map([[target.id, bump(target, maskPatch(plan, fileId))]]);
       const removed = /* @__PURE__ */ new Set();
       if (!values.keep) {
-        for (const el of shapeUnit(current15, shape)) {
+        for (const el of shapeUnit(current17, shape)) {
           changed.set(el.id, removeElement(el));
           removed.add(el.id);
         }
       }
-      return detachRemoved(replaceById(current15, changed), removed);
+      return detachRemoved(replaceById(current17, changed), removed);
     }, { select: [image.id] });
   }
   async function invertedCopy(held) {
@@ -59570,13 +62423,13 @@ function commands18(env, deps = {}) {
     const dark = editor.app?.state?.theme === "dark";
     const ids = images.map((el) => el.id);
     if (images.every((el) => invertDarkOf(el))) {
-      env.apply(editor, "Invert in dark mode", (current15) => {
+      env.apply(editor, "Invert in dark mode", (current17) => {
         const changed = /* @__PURE__ */ new Map();
-        for (const el of liveTargets(current15, ids)) {
+        for (const el of liveTargets(current17, ids)) {
           const flag3 = invertDarkOf(el);
           if (flag3) changed.set(el.id, bump(el, { fileId: flag3.base, customData: withInvertDark(el, null) }));
         }
-        return replaceById(current15, changed);
+        return replaceById(current17, changed);
       }, { select: ids });
       return;
     }
@@ -59593,14 +62446,14 @@ function commands18(env, deps = {}) {
     if (twins.size && !env.addFiles(editor, [...twins.values()].map((t) => ({ id: t.id, dataURL: t.dataURL, mimeType: t.mimeType, created: t.created })))) {
       return env.toast("Could not add the image file");
     }
-    env.apply(editor, "Invert in dark mode", (current15) => {
+    env.apply(editor, "Invert in dark mode", (current17) => {
       const changed = /* @__PURE__ */ new Map();
-      for (const el of liveTargets(current15, ids)) {
+      for (const el of liveTargets(current17, ids)) {
         const twin = twins.get(el.fileId);
         if (invertDarkOf(el) || !twin) continue;
         changed.set(el.id, bump(el, { customData: withInvertDark(el, { base: el.fileId, inv: twin.id }), ...dark ? { fileId: twin.id } : {} }));
       }
-      return replaceById(current15, changed);
+      return replaceById(current17, changed);
     }, { select: ids });
     if (!dark) env.toast("These images will invert in dark mode");
   }
@@ -59608,7 +62461,7 @@ function commands18(env, deps = {}) {
     const editor = env.need();
     if (!editor) return;
     const plan = matchImagesToTheme(env, editor);
-    if (plan.missing.length) env.toast(`${plural5(plan.missing.length, "image")} had no file to show`);
+    if (plan.missing.length) env.toast(`${plural6(plan.missing.length, "image")} had no file to show`);
     if (!plan.patches.size && !plan.missing.length) env.toast("Images already match the theme");
   }
   return [
@@ -59674,16 +62527,16 @@ function commands18(env, deps = {}) {
 // src/packs/frames.js
 var frames_exports = {};
 __export(frames_exports, {
-  commands: () => commands19,
-  group: () => group19,
-  id: () => id19
+  commands: () => commands20,
+  group: () => group20,
+  id: () => id20
 });
-var id19 = "frames";
-var group19 = "Frames";
-var last5 = /* @__PURE__ */ new Map();
+var id20 = "frames";
+var group20 = "Frames";
+var last6 = /* @__PURE__ */ new Map();
 var MAX_COLUMNS = 50;
 var MAX_GAP = 5e3;
-function commands19(env) {
+function commands20(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -59762,7 +62615,7 @@ function commands19(env) {
         });
         if (!values) return;
         const name = String(values.name ?? "").trim().slice(0, 200) || null;
-        env.apply(ed, "Rename frame", (current15) => replaceById(current15, renamePatches(current15, /* @__PURE__ */ new Map([[frame2.id, name]]))), { select: [frame2.id] });
+        env.apply(ed, "Rename frame", (current17) => replaceById(current17, renamePatches(current17, /* @__PURE__ */ new Map([[frame2.id, name]]))), { select: [frame2.id] });
       }
     },
     {
@@ -59778,7 +62631,7 @@ function commands19(env) {
         if (!all.length) return noFrames();
         const chosen = selectedFrames(ed);
         const target = chosen.length >= 2 ? chosen : all;
-        const prev = last5.get("number") ?? {};
+        const prev = last6.get("number") ?? {};
         const values = await env.form({
           title: "Number frames",
           submitLabel: "Number",
@@ -59791,9 +62644,9 @@ function commands19(env) {
         const start = ranged(values.start, -1e5, 1e5, "Start");
         if (start === null) return;
         const prefix = String(values.prefix ?? "").slice(0, 100);
-        last5.set("number", { prefix, start });
+        last6.set("number", { prefix, start });
         const names = numberedNames(target, prefix, start);
-        env.apply(ed, "Number frames", (current15) => replaceById(current15, renamePatches(current15, names)), { select: target.map((f) => f.id) });
+        env.apply(ed, "Number frames", (current17) => replaceById(current17, renamePatches(current17, names)), { select: target.map((f) => f.id) });
       }
     },
     {
@@ -59807,7 +62660,7 @@ function commands19(env) {
         if (!ed) return;
         const picked = selectedFrames(ed);
         if (!picked.length) return env.toast("Select a frame first");
-        const prev = last5.get("fit") ?? {};
+        const prev = last6.get("fit") ?? {};
         const values = await env.form({
           title: "Fit frame to contents",
           submitLabel: "Fit",
@@ -59816,10 +62669,10 @@ function commands19(env) {
         if (!values) return;
         const padding = ranged(values.padding, 0, 1e3, "Padding");
         if (padding === null) return;
-        last5.set("fit", { padding });
+        last6.set("fit", { padding });
         const preview = fitPatches(env.all(ed.app), picked, padding);
         if (!preview.changed.size) return env.toast(preview.skipped ? "Those frames have no contents" : "Nothing to fit");
-        env.apply(ed, "Fit frame to contents", (current15) => replaceById(current15, fitPatches(current15, picked, padding).changed), { select: [...preview.changed.keys()] });
+        env.apply(ed, "Fit frame to contents", (current17) => replaceById(current17, fitPatches(current17, picked, padding).changed), { select: [...preview.changed.keys()] });
         if (preview.skipped) env.toast(`${preview.skipped} empty ${preview.skipped === 1 ? "frame" : "frames"} skipped`);
       }
     },
@@ -59836,7 +62689,7 @@ function commands19(env) {
         if (!all.length) return noFrames();
         const chosen = selectedFrames(ed);
         const target = chosen.length >= 2 ? chosen : all;
-        const prev = last5.get("tidy") ?? {};
+        const prev = last6.get("tidy") ?? {};
         const values = await env.form({
           title: "Frames in a grid",
           submitLabel: "Arrange",
@@ -59850,10 +62703,10 @@ function commands19(env) {
         if (columns === null) return;
         const gap = ranged(values.gap, 0, MAX_GAP, "Gap");
         if (gap === null) return;
-        last5.set("tidy", { columns: Math.trunc(columns), gap });
+        last6.set("tidy", { columns: Math.trunc(columns), gap });
         if (!tidyPatches(env.all(ed.app), target, columns, gap).size) return env.toast("The frames are already in place");
         const ids = new Set(target.map((f) => f.id));
-        env.apply(ed, "Frames in a grid", (current15) => replaceById(current15, tidyPatches(current15, readingOrder4(liveFrames(current15).filter((f) => ids.has(f.id))), columns, gap)), { select: [...ids] });
+        env.apply(ed, "Frames in a grid", (current17) => replaceById(current17, tidyPatches(current17, readingOrder4(liveFrames(current17).filter((f) => ids.has(f.id))), columns, gap)), { select: [...ids] });
       }
     },
     {
@@ -59877,13 +62730,13 @@ function commands19(env) {
 // src/packs/frameworks.js
 var frameworks_exports = {};
 __export(frameworks_exports, {
-  commands: () => commands20,
-  group: () => group20,
-  id: () => id20,
-  setup: () => setup12
+  commands: () => commands21,
+  group: () => group21,
+  id: () => id21,
+  setup: () => setup13
 });
-var id20 = "frameworks";
-var group20 = "Frameworks";
+var id21 = "frameworks";
+var group21 = "Frameworks";
 function insertFramework(env, editor, fw2) {
   const ctx = { measure: env.measure, newId: env.newId };
   let built;
@@ -59896,7 +62749,7 @@ function insertFramework(env, editor, fw2) {
   const frame2 = built[built.length - 1];
   const spot = placeFramework(env.live(editor.app), env.center(editor.app), { width: frame2.width, height: frame2.height });
   translateElements2(built, spot.x, spot.y);
-  const done2 = env.apply(editor, `Framework: ${fw2.name}`, (current15) => [...current15, ...built], { select: [frame2.id] });
+  const done2 = env.apply(editor, `Framework: ${fw2.name}`, (current17) => [...current17, ...built], { select: [frame2.id] });
   if (done2) {
     try {
       editor.app?.scrollToContent?.(frame2, { fitToContent: true, animate: false });
@@ -59915,11 +62768,11 @@ async function chooseAndInsert(env, title) {
   if (!editor) return false;
   const fw2 = await pickFramework(env, title);
   if (!fw2) return false;
-  const current15 = env.editor?.() ?? editor;
-  insertFramework(env, current15?.drawingUid === editor.drawingUid ? current15 : editor, fw2);
+  const current17 = env.editor?.() ?? editor;
+  insertFramework(env, current17?.drawingUid === editor.drawingUid ? current17 : editor, fw2);
   return true;
 }
-function commands20(env) {
+function commands21(env) {
   return [
     {
       id: "framework",
@@ -59954,7 +62807,7 @@ function commands20(env) {
   ];
 }
 var CHIP_TEXT = "Start from a framework…";
-function setup12(env) {
+function setup13(env) {
   let dismissed = false;
   let chip = null;
   let undo = [];
@@ -60007,8 +62860,8 @@ function setup12(env) {
     undo.push(env.listen(host, "keydown", (event) => {
       if (event.key === "Escape") dismiss();
     }, true));
-    const recheck = (current15) => {
-      if (chip && env.live(current15.app).length) remove();
+    const recheck = (current17) => {
+      if (chip && env.live(current17.app).length) remove();
     };
     const onChange = () => recheck(ed);
     undo.push(env.listen(host, "pointerup", onChange, true));
@@ -60040,18 +62893,18 @@ function setup12(env) {
 // src/packs/generate.js
 var generate_exports = {};
 __export(generate_exports, {
-  commands: () => commands21,
-  group: () => group21,
-  id: () => id21
+  commands: () => commands22,
+  group: () => group22,
+  id: () => id22
 });
-var id21 = "generate";
-var group21 = "Generate";
-var last6 = /* @__PURE__ */ new Map();
+var id22 = "generate";
+var group22 = "Generate";
+var last7 = /* @__PURE__ */ new Map();
 async function ask(env, key, title, fields, submitLabel) {
-  const mem = last6.get(key) ?? {};
+  const mem = last7.get(key) ?? {};
   const values = await env.form({ title, submitLabel, fields: fields.map((f) => ({ ...f, value: mem[f.key] ?? f.value })) });
   if (!values) return null;
-  last6.set(key, values);
+  last7.set(key, values);
   return values;
 }
 function report(env, error) {
@@ -60085,7 +62938,7 @@ function calendar(env, key, title, build2, defaultCell) {
     }
   };
 }
-function commands21(env) {
+function commands22(env) {
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -60163,13 +63016,13 @@ function commands21(env) {
           });
           const ids = added.map((el) => el.id);
           if (rect && v.adjust !== "fit") {
-            env.apply(editor, "Golden ratio", (current15) => {
-              const cur = current15.find((el) => el.id === rect.id) ?? rect;
+            env.apply(editor, "Golden ratio", (current17) => {
+              const cur = current17.find((el) => el.id === rect.id) ?? rect;
               const next = bump(cur, { x: box2.x, y: box2.y, width: box2.width, height: box2.height });
               const changed = /* @__PURE__ */ new Map([[next.id, next]]);
-              const text = boundTextOf(current15, cur);
+              const text = boundTextOf(current17, cur);
               if (text) changed.set(text.id, bump(text, repositionBoundText(next, text)));
-              return replaceById(current15, changed, added);
+              return replaceById(current17, changed, added);
             }, { select: [rect.id, ...ids] });
           } else env.insert(editor, "Golden ratio", added);
         } catch (error) {
@@ -60267,10 +63120,10 @@ function commands21(env) {
 // src/packs/gestures.js
 var gestures_exports = {};
 __export(gestures_exports, {
-  commands: () => commands23,
-  group: () => group23,
-  id: () => id23,
-  setup: () => setup14
+  commands: () => commands24,
+  group: () => group24,
+  id: () => id24,
+  setup: () => setup15
 });
 
 // src/model/gesture-keys.js
@@ -60684,8 +63537,8 @@ function rangeIds(rows, fromKey, toKey) {
   for (let i = lo; i <= hi; i += 1) for (const id55 of rows[i].node.selectIds) out.add(id55);
   return [...out];
 }
-function toggleIds(current15, node) {
-  const set = new Set(current15);
+function toggleIds(current17, node) {
+  const set = new Set(current17);
   if (rowSelected(node, set)) for (const id55 of node.selectIds) set.delete(id55);
   else for (const id55 of node.selectIds) set.add(id55);
   return [...set];
@@ -60760,7 +63613,7 @@ var mapIds = (elements, ids, fn) => {
   }
   return changed;
 };
-var applyChanged = (current15, changed) => changed.size ? current15.map((el) => changed.get(el.id) ?? el) : current15;
+var applyChanged = (current17, changed) => changed.size ? current17.map((el) => changed.get(el.id) ?? el) : current17;
 function toggleHidden(elements, ids) {
   const want = new Set(ids);
   const list2 = liveElements(elements ?? []).filter((e) => want.has(e.id));
@@ -61098,27 +63951,31 @@ function findMatches(elements, query, { limit = 200 } = {}) {
 // src/packs/tags.js
 var tags_exports = {};
 __export(tags_exports, {
-  commands: () => commands22,
-  group: () => group22,
+  commands: () => commands23,
+  group: () => group23,
   hasAnyTags: () => hasAnyTags,
-  id: () => id22,
+  id: () => id23,
   openTagFindFor: () => openTagFindFor,
   refreshTagCarrier: () => refreshTagCarrier,
   selectByTag: () => selectByTag,
-  setup: () => setup13,
+  setup: () => setup14,
   tagShapes: () => tagShapes
 });
 
 // src/model/ref-carrier.js
 var CARRIER_LABEL = "Refs in drawing:";
 var CARRIER_RE2 = /[ \t]*\{\{-: Refs in drawing:[^{}]*\}\}/g;
-var DRAWING_RE5 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
+var DRAWING_RE6 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 var REF_RE3 = /^(\(\([A-Za-z0-9_-]{9}\)\)|\[\[[^{}\n]+\]\])$/;
-var isDrawingBlock = (string) => DRAWING_RE5.test(String(string ?? ""));
+var isDrawingBlock = (string) => DRAWING_RE6.test(String(string ?? ""));
 function drawingCarrierRefs(elements) {
   const out = hiddenRefs(elements);
   for (const page of tagPages(elements)) {
     const ref = `[[${page}]]`;
+    if (!out.includes(ref)) out.push(ref);
+  }
+  for (const uid of stampedShapeUids(elements)) {
+    const ref = `((${uid}))`;
     if (!out.includes(ref)) out.push(ref);
   }
   return out;
@@ -61186,9 +64043,9 @@ function dotText(tags, max = 4) {
 }
 
 // src/view/tag-find.js
-var ISOLATED9 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED11 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var RESULT_CAP = 60;
-var current7 = null;
+var current9 = null;
 function revealPatch2(state, el) {
   const bounds3 = boundsOf3([el]);
   const zoom = Number(typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
@@ -61198,7 +64055,7 @@ function revealPatch2(state, el) {
 function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose = () => {
 }, query = "" } = {}) {
   if (!doc?.createElement || !doc.body) return null;
-  current7?.close();
+  current9?.close();
   const listeners = [];
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -61270,7 +64127,7 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
     done2 = true;
     for (const [node, type, fn, opts] of listeners.splice(0)) node.removeEventListener?.(type, fn, opts);
     root.remove();
-    if (current7 === handle) current7 = null;
+    if (current9 === handle) current9 = null;
     try {
       onClose();
     } catch (error) {
@@ -61300,7 +64157,7 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
       go(active);
     }
   });
-  for (const type of ISOLATED9) on2(root, type, (e) => {
+  for (const type of ISOLATED11) on2(root, type, (e) => {
     e.stopPropagation?.();
   });
   on2(input, "input", () => {
@@ -61335,7 +64192,7 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
     root,
     hasTagResults: () => tagged
   };
-  current7 = handle;
+  current9 = handle;
   if (query) {
     input.value = query;
     draw2();
@@ -61349,11 +64206,11 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
 }
 
 // src/packs/tags.js
-var id22 = "tags";
-var group22 = "Select and view";
+var id23 = "tags";
+var group23 = "Select and view";
 var CANVAS5 = "canvas.excalidraw__canvas.interactive";
 var ANY = "\0any";
-var plural6 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural7 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 var refocus = (ed) => {
   try {
     const el = ed?.el;
@@ -61402,8 +64259,8 @@ async function tagShapes(env) {
   if (!values) return false;
   const typed = parseTags(values.tags);
   const note = String(values.note ?? "");
-  const plan = (current15) => {
-    const now = taggable(current15, ids);
+  const plan = (current17) => {
+    const now = taggable(current17, ids);
     return values.clear ? planClearTags(now) : planTagging(now, typed, note, shown);
   };
   const probe = plan(env.all(ed.app));
@@ -61411,12 +64268,12 @@ async function tagShapes(env) {
     env.toast("Nothing to change");
     return false;
   }
-  const ok2 = env.apply(ed, values.clear ? "Remove tags" : "Tag shapes", (current15) => {
-    const changed = plan(current15);
-    return changed.size ? applyChangedTo(current15, changed) : current15;
+  const ok2 = env.apply(ed, values.clear ? "Remove tags" : "Tag shapes", (current17) => {
+    const changed = plan(current17);
+    return changed.size ? applyChangedTo(current17, changed) : current17;
   });
   if (!ok2) return false;
-  env.toast(values.clear ? `Removed tags from ${plural6(probe.size, "shape")}` : `Tagged ${plural6(probe.size, "shape")}`);
+  env.toast(values.clear ? `Removed tags from ${plural7(probe.size, "shape")}` : `Tagged ${plural7(probe.size, "shape")}`);
   return true;
 }
 async function selectByTag(env, tag = null) {
@@ -61593,12 +64450,12 @@ function hoverDot(env) {
     dot.dispose();
   };
 }
-function setup13(env) {
+function setup14(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.body) return () => {
   };
   return hoverDot(env);
 }
-function commands22(env) {
+function commands23(env) {
   return [
     {
       id: "tag-shapes",
@@ -61629,7 +64486,7 @@ function commands22(env) {
         if (!ed) return;
         const pages = tagPages(env.all(ed.app));
         const result = await refreshTagCarrier(env, ed);
-        if (result?.action === "updated") env.toast(pages.length ? `Linked ${plural6(pages.length, "page")} to this drawing` : "No tag names a page; links updated");
+        if (result?.action === "updated") env.toast(pages.length ? `Linked ${plural7(pages.length, "page")} to this drawing` : "No tag names a page; links updated");
         else if (result?.action === "same") env.toast(pages.length ? "Tag page links are up to date" : "No tag names a page");
         else if (result?.action === "skipped") env.toast("Could not read this drawing's block");
       }
@@ -61638,8 +64495,8 @@ function commands22(env) {
 }
 
 // src/packs/gestures.js
-var id23 = "gestures";
-var group23 = "Select and view";
+var id24 = "gestures";
+var group24 = "Select and view";
 var CANVAS6 = "canvas.excalidraw__canvas.interactive";
 var CLICK_SLOP_PX2 = 4;
 var PICK_TOLERANCE_PX3 = 8;
@@ -61762,7 +64619,7 @@ function wrapSelection(env, ed) {
     return false;
   }
   const labels = { box: "Wrap in boxes", unbox: "Unwrap boxes", frame: "Wrap in a frame", unframe: "Release frame" };
-  return env.apply(ed, labels[result.kind], (current15) => applyPlan(current15, result.plan), result.plan.select?.length ? { select: result.plan.select } : void 0);
+  return env.apply(ed, labels[result.kind], (current17) => applyPlan(current17, result.plan), result.plan.select?.length ? { select: result.plan.select } : void 0);
 }
 function toggleWrapping(env, ed) {
   const texts = env.selected(ed.app, FREE).filter(isFreeText);
@@ -61775,7 +64632,7 @@ function toggleWrapping(env, ed) {
     env.toast("Nothing to change");
     return false;
   }
-  return env.apply(ed, result.mode === "wrap" ? "Wrap text" : "Auto-size text", (current15) => applyPlan(current15, result.plan));
+  return env.apply(ed, result.mode === "wrap" ? "Wrap text" : "Auto-size text", (current17) => applyPlan(current17, result.plan));
 }
 async function persistSetting(env, key, value) {
   if (typeof env.setSetting !== "function") return false;
@@ -61785,7 +64642,7 @@ async function persistSetting(env, key, value) {
     return false;
   }
 }
-function commands23(env) {
+function commands24(env) {
   return [
     {
       id: "lasso",
@@ -61919,7 +64776,7 @@ function commands23(env) {
     }
   ];
 }
-function setup14(env) {
+function setup15(env) {
   const doc = env.doc;
   let down = null;
   let pending2 = null;
@@ -62134,10 +64991,10 @@ function setup14(env) {
 // src/packs/inspect.js
 var inspect_exports = {};
 __export(inspect_exports, {
-  commands: () => commands24,
-  group: () => group24,
-  id: () => id24,
-  setup: () => setup15
+  commands: () => commands25,
+  group: () => group25,
+  id: () => id25,
+  setup: () => setup16
 });
 
 // src/model/inspect-tools.js
@@ -62293,8 +65150,8 @@ function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
     return { changed: plan.changed, noop: false };
   }
   for (const el of subjects) {
-    const current15 = rawValue(el, key, ctx);
-    const wanted = parsed.mode === "add" ? fin12(current15) + parsed.value : parsed.value;
+    const current17 = rawValue(el, key, ctx);
+    const wanted = parsed.mode === "add" ? fin12(current17) + parsed.value : parsed.value;
     if (key === "angle") {
       const radians = (wanted * RAD % TAU6 + TAU6) % TAU6;
       if (Math.abs(radians - fin12(el.angle)) < 1e-9) continue;
@@ -62305,9 +65162,9 @@ function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
       continue;
     }
     const value = clampTo(field, wanted);
-    if (!Number.isFinite(value) || Math.abs(value - fin12(current15)) < 1e-9) continue;
+    if (!Number.isFinite(value) || Math.abs(value - fin12(current17)) < 1e-9) continue;
     if (key === "x" || key === "y") {
-      const d = value - fin12(current15);
+      const d = value - fin12(current17);
       const next = bump(el, { [key]: value });
       put(next);
       const text = boundTextOf(live6, el);
@@ -62322,7 +65179,7 @@ function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
   }
   return { changed, noop: !changed.size };
 }
-var applyEdit = (current15, plan) => plan.changed.size ? applyPlan(current15, { changed: plan.changed }) : current15;
+var applyEdit = (current17, plan) => plan.changed.size ? applyPlan(current17, { changed: plan.changed }) : current17;
 function tagsOfSelection(elements, ids) {
   const counts = /* @__PURE__ */ new Map();
   const notes = [];
@@ -62909,8 +65766,8 @@ function openRoamLink(env, link, { sidebar = false } = {}) {
 }
 
 // src/packs/inspect.js
-var id24 = "inspect";
-var group24 = "Select and view";
+var id25 = "inspect";
+var group25 = "Select and view";
 var controllers4 = /* @__PURE__ */ new WeakMap();
 function controller4(env) {
   const known = controllers4.get(env);
@@ -62933,9 +65790,9 @@ function controller4(env) {
       return false;
     }
     if (probe.noop) return true;
-    return env.apply(ed, `Set ${fieldOf(key)?.label.toLowerCase() ?? "value"}`, (current15) => {
-      const plan = planEdit(current15, ids, key, text, { measure: measure3 });
-      return plan.error || plan.noop ? current15 : applyEdit(current15, plan);
+    return env.apply(ed, `Set ${fieldOf(key)?.label.toLowerCase() ?? "value"}`, (current17) => {
+      const plan = planEdit(current17, ids, key, text, { measure: measure3 });
+      return plan.error || plan.noop ? current17 : applyEdit(current17, plan);
     });
   };
   const tab = createInspectorTab({
@@ -63037,7 +65894,7 @@ function controller4(env) {
   controllers4.set(env, made);
   return made;
 }
-function setup15(env) {
+function setup16(env) {
   const c = controller4(env);
   c.ensureTab();
   return () => {
@@ -63045,7 +65902,7 @@ function setup15(env) {
     c.dispose();
   };
 }
-function commands24(env) {
+function commands25(env) {
   return [
     {
       id: "inspect",
@@ -63064,10 +65921,10 @@ function commands24(env) {
 // src/packs/layers.js
 var layers_exports = {};
 __export(layers_exports, {
-  commands: () => commands25,
-  group: () => group25,
-  id: () => id25,
-  setup: () => setup16
+  commands: () => commands26,
+  group: () => group26,
+  id: () => id26,
+  setup: () => setup17
 });
 
 // src/model/layer-ops.js
@@ -63229,7 +66086,7 @@ function planMoveToLayer(elements, tree, nodes, targetKey) {
 // src/view/layers-panel.js
 var SVG_NS3 = "http://www.w3.org/2000/svg";
 var DRAG_SLOP = 4;
-var EDGE4 = 24;
+var EDGE5 = 24;
 var FALLBACK_HEIGHT = 400;
 var EYE = ["M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z", "M8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"];
 var EYE_OFF = [...EYE, "M2.5 13.5l11-11"];
@@ -63893,7 +66750,7 @@ function createLayersTab(deps) {
       if (!ed) return false;
       const probe = change(sceneNow(ed));
       if (!probe) return false;
-      const ok2 = deps.write(label, (current15) => change(current15) ?? current15, keepSelection ? { select: keepSelection } : {});
+      const ok2 = deps.write(label, (current17) => change(current17) ?? current17, keepSelection ? { select: keepSelection } : {});
       if (ok2) {
         dirty = false;
         onScene();
@@ -63908,18 +66765,18 @@ function createLayersTab(deps) {
       const hiding = label === "Hide layers";
       const hiddenSet = new Set(ids);
       const keep = hiding ? [...selected].filter((id55) => !hiddenSet.has(id55)) : null;
-      write2(label, (current15) => {
-        const { changed } = toggleHidden(current15, ids);
-        return changed.size ? applyChangedTo(current15, changed) : null;
+      write2(label, (current17) => {
+        const { changed } = toggleHidden(current17, ids);
+        return changed.size ? applyChangedTo(current17, changed) : null;
       }, keep);
     };
     const toggleLock = (key) => {
       const nodes = mine(key);
       if (!nodes.length) return;
       const ids = [...new Set(nodes.flatMap((n) => n.ids))];
-      write2("Lock layers", (current15) => {
-        const { changed } = toggleLocked(current15, ids);
-        return changed.size ? applyChangedTo(current15, changed) : null;
+      write2("Lock layers", (current17) => {
+        const { changed } = toggleLocked(current17, ids);
+        return changed.size ? applyChangedTo(current17, changed) : null;
       }, null);
     };
     const moveKeysFor = (key) => {
@@ -63934,9 +66791,9 @@ function createLayersTab(deps) {
       const plan = planMove(sceneNow(ed), tree, moveKeys, targetKey, place3);
       if (!plan.moved) return;
       const ids = [...new Set(moveKeys.flatMap((k) => tree.byKey.get(k)?.selectIds ?? []))];
-      deps.write("Move layers", (current15) => {
-        const fresh2 = planMove(current15, buildTree(current15), moveKeys, targetKey, place3);
-        return fresh2.moved ? fresh2.elements : current15;
+      deps.write("Move layers", (current17) => {
+        const fresh2 = planMove(current17, buildTree(current17), moveKeys, targetKey, place3);
+        return fresh2.moved ? fresh2.elements : current17;
       }, { select: ids });
     };
     const step = (dir) => {
@@ -63947,9 +66804,9 @@ function createLayersTab(deps) {
       const plan = planStep(sceneNow(ed), tree, keys, dir);
       if (!plan.moved) return;
       const ids = [...new Set(keys.flatMap((k) => tree.byKey.get(k)?.selectIds ?? []))];
-      deps.write(dir < 0 ? "Move layers forward" : "Move layers back", (current15) => {
-        const fresh2 = planStep(current15, buildTree(current15), keys, dir);
-        return fresh2.moved ? fresh2.elements : current15;
+      deps.write(dir < 0 ? "Move layers forward" : "Move layers back", (current17) => {
+        const fresh2 = planStep(current17, buildTree(current17), keys, dir);
+        return fresh2.moved ? fresh2.elements : current17;
       }, { select: ids });
     };
     const zoomTo2 = (key) => {
@@ -64006,9 +66863,9 @@ function createLayersTab(deps) {
       }
       const node = tree?.byKey.get(key);
       if (save2 && node && draft.trim() !== node.name) {
-        write2("Name layer", (current15) => {
-          const changed = renameChanged(current15, node, draft);
-          return changed.size ? applyChangedTo(current15, changed) : null;
+        write2("Name layer", (current17) => {
+          const changed = renameChanged(current17, node, draft);
+          return changed.size ? applyChangedTo(current17, changed) : null;
         }, [...selected]);
       }
       draw2(true);
@@ -64156,8 +67013,8 @@ function createLayersTab(deps) {
         const rect = list2.getBoundingClientRect?.() ?? { top: 0, height: viewHeight() };
         const local = (Number(ev.clientY) || 0) - (rect.top || 0);
         const h = rect.height || viewHeight();
-        if (local < EDGE4) list2.scrollTop = Math.max(0, (list2.scrollTop || 0) - 12);
-        else if (local > h - EDGE4) list2.scrollTop = (list2.scrollTop || 0) + 12;
+        if (local < EDGE5) list2.scrollTop = Math.max(0, (list2.scrollTop || 0) - 12);
+        else if (local > h - EDGE5) list2.scrollTop = (list2.scrollTop || 0) + 12;
         const at = dropAt(rows, local + (list2.scrollTop || 0), { movingKeys: new Set(drag.keys) });
         drag.target = at;
         for (const el of sizer.children) setOn(el, "is-drop-into", !!at && at.place === "inside" && el.getAttribute("data-key") === at.key);
@@ -64389,10 +67246,10 @@ function createLayersTab(deps) {
 }
 
 // src/packs/layers.js
-var id25 = "layers";
-var group25 = "Select and view";
+var id26 = "layers";
+var group26 = "Select and view";
 var controllers5 = /* @__PURE__ */ new WeakMap();
-var plural7 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural8 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 function controller5(env) {
   const known = controllers5.get(env);
   if (known) return known;
@@ -64486,7 +67343,7 @@ function controller5(env) {
   controllers5.set(env, made);
   return made;
 }
-function setup16(env) {
+function setup17(env) {
   const c = controller5(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
@@ -64526,8 +67383,8 @@ async function nameLayer(env) {
   });
   if (!values) return;
   const name = String(values.name ?? "");
-  const current15 = env.all(ed.app);
-  const probe = renameChanged(current15, target, name);
+  const current17 = env.all(ed.app);
+  const probe = renameChanged(current17, target, name);
   if (!probe.size) return;
   env.apply(ed, "Name layer", (cur) => {
     const changed = renameChanged(cur, target, name);
@@ -64565,9 +67422,9 @@ function showAll(env) {
     const el = shown.get(i);
     return !(el.type === "text" && el.containerId);
   }) });
-  if (shown.size > 1) env.toast(`Showed ${plural7(shown.size, "element")}`);
+  if (shown.size > 1) env.toast(`Showed ${plural8(shown.size, "element")}`);
 }
-function commands25(env) {
+function commands26(env) {
   return [
     {
       id: "layers",
@@ -64610,9 +67467,9 @@ function commands25(env) {
 // src/packs/layout.js
 var layout_exports = {};
 __export(layout_exports, {
-  commands: () => commands26,
-  group: () => group26,
-  id: () => id26
+  commands: () => commands27,
+  group: () => group27,
+  id: () => id27
 });
 
 // src/model/layout-tools.js
@@ -64631,7 +67488,7 @@ var DUMMY_CAP = 2e4;
 var SWEEP_BUDGET = 12e4;
 var SWEEP_MAX = 8;
 var EPS6 = 1e-9;
-var finite23 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var finite24 = (v, d = 0) => Number.isFinite(v) ? v : d;
 var num27 = (v) => Number.isFinite(v) ? v : 0;
 function parseGap(value) {
   const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
@@ -65092,10 +67949,10 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   const n = nodes.length;
   if (!n) return [];
   const horizontal = o.direction === "right" || o.direction === "left";
-  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite23(horizontal ? nd.w : nd.h))));
-  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite23(horizontal ? nd.h : nd.w))));
-  const px3 = nodes.map((nd) => finite23(nd.x));
-  const py = nodes.map((nd) => finite23(nd.y));
+  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite24(horizontal ? nd.w : nd.h))));
+  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite24(horizontal ? nd.h : nd.w))));
+  const px3 = nodes.map((nd) => finite24(nd.x));
+  const py = nodes.map((nd) => finite24(nd.y));
   const order = [...Array(n).keys()].sort((a, b) => (horizontal ? py[a] - py[b] || px3[a] - px3[b] : px3[a] - px3[b] || py[a] - py[b]) || a - b);
   const pos0 = new Int32Array(n);
   order.forEach((i, r) => {
@@ -65184,7 +68041,7 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
     else result[i] = { x: C2, y: -(L + ls[i]) };
   }
   if (o.kind === "radial") {
-    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite23(nodes[i].w), h: finite23(nodes[i].h) }));
+    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite24(nodes[i].w), h: finite24(nodes[i].h) }));
     resolveOverlaps(boxes, [], Math.min(o.nodeGap, 16));
     boxes.forEach((b, i) => {
       result[i] = { x: b.x, y: b.y };
@@ -65341,16 +68198,16 @@ function planLayout(elements, ids, raw = {}, { rootId = null } = {}) {
 }
 
 // src/packs/layout.js
-var id26 = "layout";
-var group26 = "Arrange";
+var id27 = "layout";
+var group27 = "Arrange";
 var memory3 = /* @__PURE__ */ new Map();
-var last7 = () => ({ ...LAYOUT_DEFAULTS, ...memory3.get("last") ?? {} });
+var last8 = () => ({ ...LAYOUT_DEFAULTS, ...memory3.get("last") ?? {} });
 var MANY2 = "Select two or more shapes first";
 var NONE2 = "Select the shapes to lay out first";
 var LOCKED = "Those shapes are locked";
 var WHEN = { min: 2 };
 var DIRECTION_LABELS = { right: "Right", down: "Down", left: "Left", up: "Up" };
-function commands26(env) {
+function commands27(env) {
   const run = async ({ label, kind, direction, ask: ask2 }) => {
     const editor = env.need();
     if (!editor) return;
@@ -65358,7 +68215,7 @@ function commands26(env) {
     const ids = env.selectedIds(app);
     const count = buildGraph(env.all(app), ids).nodes.length;
     if (count < 2) return env.toast(count ? MANY2 : NONE2);
-    const prev = last7();
+    const prev = last8();
     let opts = { ...prev, kind: kind ?? prev.kind, direction: direction ?? prev.direction };
     if (ask2) {
       const values = await env.form({
@@ -65382,7 +68239,7 @@ function commands26(env) {
     const plan = planLayout(env.all(app), ids, opts, { rootId: ids.length ? ids[ids.length - 1] : null });
     if (!plan.ok) return env.toast(plan.reason === "locked" ? LOCKED : plan.reason === "one" ? MANY2 : NONE2);
     if (!plan.changes.size) return env.toast("Already laid out");
-    env.apply(editor, label, (current15) => replaceById(current15, plan.changes), { select: ids });
+    env.apply(editor, label, (current17) => replaceById(current17, plan.changes), { select: ids });
   };
   return [
     {
@@ -65428,665 +68285,6 @@ function commands26(env) {
   ];
 }
 
-// src/packs/library.js
-var library_exports = {};
-__export(library_exports, {
-  MAX_FILE_BYTES: () => MAX_FILE_BYTES,
-  addToLibrary: () => addToLibrary,
-  commands: () => commands27,
-  download: () => download,
-  group: () => group27,
-  id: () => id27,
-  pickFile: () => pickFile,
-  setup: () => setup17
-});
-var id27 = "library";
-var group27 = "Shape library";
-var MAX_FILE_BYTES = 5 * 1024 * 1024;
-var last8 = /* @__PURE__ */ new Map();
-function pickFile(doc, accept, win = doc?.defaultView) {
-  return new Promise((resolve) => {
-    if (!doc?.createElement || !doc.body) {
-      resolve(null);
-      return;
-    }
-    const input = doc.createElement("input");
-    input.type = "file";
-    input.accept = accept;
-    input.style.display = "none";
-    let done2 = false;
-    let timer = null;
-    const onFocus = () => {
-      timer = setTimeout(() => finish3(input.files?.[0] ?? null), 1e3);
-    };
-    const finish3 = (file) => {
-      if (done2) return;
-      done2 = true;
-      clearTimeout(timer);
-      try {
-        win?.removeEventListener?.("focus", onFocus);
-      } catch {
-      }
-      input.remove();
-      resolve(file);
-    };
-    input.addEventListener("change", () => finish3(input.files?.[0] ?? null));
-    input.addEventListener("cancel", () => finish3(null));
-    try {
-      win?.addEventListener?.("focus", onFocus, { once: true });
-    } catch {
-    }
-    doc.body.append(input);
-    input.click();
-  });
-}
-function readFileText(file) {
-  if (typeof file?.text === "function") return file.text();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(file);
-  });
-}
-function download(doc, name, text) {
-  const win = doc?.defaultView;
-  const BlobCtor = win?.Blob ?? globalThis.Blob;
-  const urls = win?.URL?.createObjectURL ? win.URL : globalThis.URL;
-  if (!doc?.createElement || !doc.body || !BlobCtor || !urls?.createObjectURL) return false;
-  const url = urls.createObjectURL(new BlobCtor([text], { type: "application/json" }));
-  const a = doc.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.style.display = "none";
-  doc.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => {
-    try {
-      urls.revokeObjectURL(url);
-    } catch {
-    }
-  }, 1e4);
-  return true;
-}
-async function addToLibrary(app, items) {
-  for (const holder of [app, app?.library, app?.api]) {
-    const fn = holder?.updateLibrary;
-    if (typeof fn !== "function") continue;
-    await asOwn(() => fn.call(holder, { libraryItems: items, merge: true }));
-    return { ok: true };
-  }
-  return { missing: true };
-}
-var plural8 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
-var NO_LIBRARY = "The library is not available here";
-var MAX_DEVICE_ROWS = 200;
-function setup17(env) {
-  if (typeof env.onEditorOpen !== "function") return () => {
-  };
-  let stop2 = () => {
-  };
-  const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
-  const names = () => {
-    try {
-      return libraryPages(env).list().map((l) => l.name);
-    } catch {
-      return [];
-    }
-  };
-  const moveTo = async (ids) => {
-    const pages = libraryPages(env);
-    const dev = pages.device();
-    if (!dev) {
-      env.toast(NO_LIBRARY);
-      return;
-    }
-    let rows;
-    try {
-      const have = new Set(ids);
-      rows = libraryRows((await dev.read()).filter((it) => have.has(it?.id)));
-    } catch {
-      env.toast("Could not read the library");
-      return;
-    }
-    if (!rows.length) {
-      env.toast("Those shapes are gone");
-      return;
-    }
-    const list2 = names();
-    let to = resolveLibraryTarget(env.settings?.().libraryTarget, list2).target;
-    if (!to || to === DEVICE) {
-      const picked = await env.pick({ title: "Move to library", items: [...list2.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })), { id: "new", label: "New library…", detail: SYNCED_NOTE }] });
-      if (!picked) return;
-      if (picked.id === "new") {
-        const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
-        if (!values) return;
-        const made = await pages.create(values.name);
-        if (made.error) {
-          env.toast(made.error, { kind: "error" });
-          return;
-        }
-        to = made.name;
-      } else to = picked.id.slice(4);
-    }
-    env.toast("Writing to the library…");
-    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true, onProgress: ({ message }) => env.toast(message) });
-    if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
-    else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
-  };
-  const writeAddedToGraph = async (target, added) => {
-    const pages = libraryPages(env);
-    const shapes2 = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
-    env.toast("Writing to the library…");
-    const res = await pages.add(target, shapes2, { onProgress: ({ message }) => env.toast(message) });
-    if (res.added) {
-      env.toast(`Added ${plural8(res.added, "shape")} to ${target}${res.skipped ? `; ${plural8(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
-    } else {
-      env.toast(res.error ?? "Nothing was added", { kind: "error" });
-    }
-  };
-  const clearNativeToast = (app) => {
-    setTimeout(() => {
-      try {
-        if (app?.state?.toast) app.updateScene?.({ appState: { toast: null }, captureUpdate: "NEVER" });
-      } catch {
-      }
-    }, 0);
-  };
-  const beforeAdd = (app) => (added) => {
-    if (env.scripted?.() || !env.host || !env.api) return "pass";
-    const resolved = resolveLibraryTarget(env.settings?.().libraryTarget, names());
-    if (resolved.target === DEVICE) return "pass";
-    clearNativeToast(app);
-    if (resolved.target) {
-      writeAddedToGraph(resolved.target, added).catch((error) => console.warn("[plexus] route native add failed", error));
-      return "handled";
-    }
-    const hook = panelHooks.get(env)?.openLibraryAdd;
-    if (typeof hook !== "function") return "pass";
-    hook(added);
-    return "handled";
-  };
-  const onAdded = (ids) => {
-    if (env.scripted?.() || isPlexusLibrary()) return;
-    env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => {
-      moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error));
-    } } });
-  };
-  const offOpen = env.onEditorOpen((ed) => {
-    stop2();
-    stop2 = watchNativeAdds(ed?.app, onAdded, {
-      shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
-      beforeAdd: beforeAdd(ed?.app)
-    });
-  });
-  const offClose = env.onEditorClose?.(() => {
-    stop2();
-    stop2 = () => {
-    };
-  });
-  return () => {
-    stop2();
-    try {
-      offOpen?.();
-    } catch {
-    }
-    try {
-      offClose?.();
-    } catch {
-    }
-  };
-}
-function commands27(env) {
-  const selectedItems = (ed) => {
-    const els = env.selected(ed.app);
-    if (!els.length) {
-      env.toast("Select something first");
-      return null;
-    }
-    const { items, images } = libraryItems(els, els.map((el) => el.id), { newId: env.newId });
-    if (!items.length) {
-      env.toast(images ? "Images cannot go into a library file" : "Select something first");
-      return null;
-    }
-    return { items, images };
-  };
-  const imageNote = (images) => images ? `; ${plural8(images, "image")} left out` : "";
-  const readLibraryFile = async () => {
-    if (env.scripted?.()) {
-      env.toast("Choose the file in the picker; not available in a scripted run");
-      return null;
-    }
-    const file = await (env.pickFile ?? pickFile)(env.doc, ".excalidrawlib,.json,application/json");
-    if (!file) return null;
-    if (file.size > MAX_FILE_BYTES) {
-      env.toast("The library file is too large (5 MB limit)");
-      return null;
-    }
-    let text;
-    try {
-      text = await readFileText(file);
-    } catch {
-      env.toast("Could not read the file");
-      return null;
-    }
-    const parsed = parseLibraryFile(text, { newId: env.newId });
-    if (parsed.error) {
-      env.toast(parsed.error);
-      return null;
-    }
-    return parsed.items;
-  };
-  const addAll = async (ed, items) => {
-    try {
-      const res = await addToLibrary(ed.app, items);
-      if (res.missing) {
-        env.toast(NO_LIBRARY);
-        return false;
-      }
-    } catch (error) {
-      console.warn("[plexus] library add failed", error);
-      env.toast("Could not add to the library", { kind: "error" });
-      return false;
-    }
-    return true;
-  };
-  const store = () => env.host && env.api ? libraryPages(env) : null;
-  const libraryNames = () => store()?.list().map((l) => l.name) ?? [];
-  const createNamed = async () => {
-    const values = await env.form({ title: "New shape library", submitLabel: "Create", fields: [{ key: "name", type: "text", label: "Name", value: "" }] });
-    if (!values) return null;
-    const made = await store().create(values.name);
-    if (made.error) {
-      env.toast(made.error, { kind: "error" });
-      return null;
-    }
-    return made.name;
-  };
-  const chooseTarget = async (title, { withNew: wantNew = false, always = false } = {}) => {
-    const withNew = wantNew && !!store();
-    const names = libraryNames();
-    if (!names.length && !withNew && !always) return DEVICE;
-    const picked = await env.pick({
-      title,
-      items: [
-        { id: "dev", label: DEVICE_LABEL, detail: DEVICE_NOTE },
-        ...names.map((n) => ({ id: `lib:${n}`, label: n, detail: SYNCED_NOTE })),
-        ...withNew ? [{ id: "new", label: "New library…", detail: SYNCED_NOTE }] : []
-      ]
-    });
-    if (!picked) return null;
-    if (picked.id === "new") return createNamed();
-    return picked.id === "dev" ? DEVICE : picked.id.slice(4);
-  };
-  const chooseNamed = async (title) => {
-    const names = libraryNames();
-    if (!names.length) {
-      env.toast("No libraries yet. Use New shape library…");
-      return null;
-    }
-    const picked = await env.pick({ title, items: names.map((n) => ({ id: n, label: n })) });
-    return picked ? picked.id : null;
-  };
-  const targetFor = async (title, ask2 = { withNew: true, always: true }) => {
-    const names = libraryNames();
-    const set = resolveLibraryTarget(env.settings?.().libraryTarget, names);
-    if (set.target && (set.target === DEVICE || store())) return set.target;
-    if (!store()) return DEVICE;
-    return chooseTarget(title, ask2);
-  };
-  const writeToPage = async (target, shapes2) => {
-    if (env.scripted?.()) {
-      env.toast("Writing to a library page is not available in a scripted run");
-      return false;
-    }
-    env.toast("Writing to the library…");
-    const res = await store().add(target, shapes2, { onProgress: ({ message }) => env.toast(message) });
-    if (res.added) {
-      const warnNote = res.warning ? `. ${res.warning}` : "";
-      env.toast(`Added ${plural8(res.added, "shape")} to ${target}${res.skipped ? `; ${plural8(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}${warnNote}`);
-      return true;
-    }
-    env.toast(res.error ?? "Nothing was added", { kind: "error" });
-    return false;
-  };
-  const itemsOf = async (target) => {
-    const pages = store();
-    const list2 = await pages.loadShapes(target);
-    const out = [];
-    for (let i = 0; i < list2.length; i += 1) {
-      const s = list2[i];
-      const elements = await pages.loadElements(s);
-      if (elements.length) {
-        out.push({ id: `s${i}`, status: "unpublished", created: s.editTime || 0, name: s.name, elements });
-      }
-    }
-    return out;
-  };
-  return [
-    {
-      id: "save",
-      label: "Save selection as library…",
-      keywords: ["excalidrawlib", "download", "export", "stencil", "shapes"],
-      when: { min: 1 },
-      hint: "Downloads the selection as a shape library file",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        const got = selectedItems(ed);
-        if (!got) return;
-        const values = await env.form({
-          title: "Save as library file",
-          submitLabel: "Download",
-          fields: [{ key: "name", type: "text", label: "File name", value: last8.get("save") ?? "plexus-library", hint: "Saved as <name>.excalidrawlib" }]
-        });
-        if (!values) return;
-        const name = fileName(values.name);
-        if (env.scripted()) {
-          env.toast(`Would save ${plural8(got.items.length, "shape")} as ${name}.excalidrawlib`);
-          return;
-        }
-        last8.set("save", name);
-        const ok2 = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(got.items, { source: "plexus" }));
-        if (ok2 === false) {
-          env.toast("Could not download the file");
-          return;
-        }
-        env.toast(`Saved ${plural8(got.items.length, "shape")} to ${name}.excalidrawlib${imageNote(got.images)}`);
-      }
-    },
-    {
-      id: "add",
-      label: "Add selection to library",
-      keywords: ["stencil", "shapes", "panel", "save"],
-      when: { min: 1 },
-      hint: "Puts the selection into your default library",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        const got = selectedItems(ed);
-        if (!got) return;
-        const target = await targetFor("Add selection to library");
-        if (target == null) return;
-        if (target !== DEVICE) {
-          await writeToPage(target, got.items);
-          return;
-        }
-        if (!await addAll(ed, got.items)) return;
-        env.toast(`Added ${plural8(got.items.length, "shape")} to the library${store() ? ` (${DEVICE_NOTE.toLowerCase()})` : ""}${imageNote(got.images)}`);
-      }
-    },
-    {
-      id: "import",
-      label: "Import library file…",
-      keywords: ["excalidrawlib", "open", "stencil", "shapes", "load"],
-      when: "any",
-      hint: "Adds every shape in a library file to a library",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        const items = await readLibraryFile();
-        if (!items) return;
-        const target = await targetFor("Import into library", {});
-        if (target == null) return;
-        if (target !== DEVICE) {
-          await writeToPage(target, items);
-          return;
-        }
-        if (!await addAll(ed, items)) return;
-        env.toast(`Added ${plural8(items.length, "shape")} to the library`);
-      }
-    },
-    {
-      id: "saveTo",
-      label: "Save selection to library…",
-      keywords: ["stencil", "shapes", "named", "collection", "add"],
-      when: { min: 1 },
-      hint: "Saves the selection to a library you pick",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        const got = selectedItems(ed);
-        if (!got) return;
-        const target = await chooseTarget("Save selection to library", { withNew: true, always: true });
-        if (target == null) return;
-        if (target === DEVICE) {
-          if (!await addAll(ed, got.items)) return;
-          env.toast(`Added ${plural8(got.items.length, "shape")} to the library${imageNote(got.images)}`);
-          return;
-        }
-        await writeToPage(target, got.items);
-      }
-    },
-    {
-      id: "export",
-      label: "Export library to file…",
-      keywords: ["excalidrawlib", "download", "save", "stencil", "shapes"],
-      when: "any",
-      hint: "Downloads a whole library as a shape library file",
-      run: async () => {
-        const target = await chooseTarget("Export library", { always: true });
-        if (target == null) return;
-        let items;
-        if (target === DEVICE) {
-          const dev = store()?.device();
-          if (!dev) {
-            env.toast(NO_LIBRARY);
-            return;
-          }
-          try {
-            items = await dev.read();
-          } catch {
-            env.toast("Could not read the library");
-            return;
-          }
-        } else items = await itemsOf(target);
-        if (!items.length) {
-          env.toast("That library has no shapes");
-          return;
-        }
-        const name = fileName(target === DEVICE ? "plexus-library" : target);
-        if (env.scripted()) {
-          env.toast(`Would save ${plural8(items.length, "shape")} as ${name}.excalidrawlib`);
-          return;
-        }
-        const ok2 = (env.download ?? download)(env.doc, `${name}.excalidrawlib`, libraryFile(items, { source: "plexus" }));
-        if (ok2 === false) {
-          env.toast("Could not download the file");
-          return;
-        }
-        env.toast(`Saved ${plural8(items.length, "shape")} to ${name}.excalidrawlib`);
-      }
-    },
-    {
-      id: "moveDevice",
-      label: "Move device shapes…",
-      keywords: ["stencil", "shapes", "computer", "sync", "graph", "copy"],
-      when: "any",
-      interactive: true,
-      hint: "Moves shapes from this computer into a graph library",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        if (env.scripted?.()) {
-          env.toast("Choose the shapes in the form; not available in a scripted run");
-          return;
-        }
-        const pages = store();
-        if (!pages) {
-          env.toast("Libraries are not available here");
-          return;
-        }
-        const dev = pages.device();
-        if (!dev) {
-          env.toast(NO_LIBRARY);
-          return;
-        }
-        let rows;
-        try {
-          rows = libraryRows(await dev.read());
-        } catch {
-          env.toast("Could not read the library");
-          return;
-        }
-        if (!rows.length) {
-          env.toast("No shapes are saved on this computer");
-          return;
-        }
-        const choices = deviceChoices(rows.slice(0, MAX_DEVICE_ROWS));
-        const names = libraryNames();
-        const prev = last8.get("moveDevice") ?? {};
-        const hold = names.includes(prev.target) ? prev.target : names[0] ?? "new";
-        const values = await env.form({
-          title: "Move device shapes",
-          submitLabel: "Go",
-          fields: [
-            ...choices.map((c) => ({ key: c.key, type: "checkbox", label: c.label, value: true })),
-            { key: "target", type: "select", label: "Library", value: hold, options: [...names.map((n) => ({ value: n, label: n })), { value: "new", label: "New library…" }] },
-            { key: "mode", type: "radio", label: "Then", value: prev.mode ?? "move", options: [{ value: "move", label: "Move (remove from this computer)" }, { value: "copy", label: "Copy (keep here too)" }] }
-          ]
-        });
-        if (!values) return;
-        const picked = pickedChoices(choices, values);
-        if (!picked.length) {
-          env.toast("Tick at least one shape");
-          return;
-        }
-        let to = values.target;
-        if (to === "new") {
-          to = await createNamed();
-          if (!to) return;
-        }
-        const move2 = values.mode !== "copy";
-        last8.set("moveDevice", { target: to, mode: move2 ? "move" : "copy" });
-        env.toast("Writing to the library…");
-        const res = await pages.transfer({ from: DEVICE, to, items: picked, move: move2, onProgress: ({ message }) => env.toast(message) });
-        if (!res.count) {
-          env.toast(res.error ?? "Nothing was copied", { kind: "error" });
-          return;
-        }
-        env.toast(`${transferMessage({ move: move2, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
-      }
-    },
-    {
-      id: "newLibrary",
-      label: "New shape library…",
-      keywords: ["stencil", "shapes", "create", "named", "page"],
-      when: "any",
-      hint: "Creates a library on the page Plexus/Libraries/<name>",
-      run: async () => {
-        if (!store()) {
-          env.toast("Libraries are not available here");
-          return;
-        }
-        const name = await createNamed();
-        if (name) env.toast(`Created library ${name}`);
-      }
-    },
-    {
-      id: "renameLibrary",
-      label: "Rename shape library…",
-      keywords: ["stencil", "shapes", "named", "title"],
-      when: "any",
-      hint: "Renames a library and its page",
-      run: async () => {
-        if (!store()) {
-          env.toast("Libraries are not available here");
-          return;
-        }
-        const from = await chooseNamed("Rename library");
-        if (!from) return;
-        const values = await env.form({ title: "Rename shape library", submitLabel: "Rename", fields: [{ key: "name", type: "text", label: "Name", value: from }] });
-        if (!values) return;
-        const res = await store().rename(from, values.name);
-        if (res.error) {
-          env.toast(res.error, { kind: "error" });
-          return;
-        }
-        env.toast(`Renamed to ${res.name}`);
-      }
-    },
-    {
-      id: "deleteLibrary",
-      label: "Delete shape library…",
-      keywords: ["stencil", "shapes", "named", "remove"],
-      when: "any",
-      hint: "Deletes a library page; drawings keep their copies",
-      run: async () => {
-        if (!store()) {
-          env.toast("Libraries are not available here");
-          return;
-        }
-        const name = await chooseNamed("Delete library");
-        if (!name) return;
-        const sure = await env.pick({ title: `Delete “${name}”?`, items: [{ id: "yes", label: "Delete library and its shapes" }, { id: "no", label: "Keep it" }] });
-        if (sure?.id !== "yes") return;
-        const res = await store().remove(name);
-        if (res.error) {
-          env.toast(res.error, { kind: "error" });
-          return;
-        }
-        env.toast(`Deleted library ${name}`);
-      }
-    },
-    {
-      id: "upgradeLibrary",
-      label: "Upgrade library storage…",
-      keywords: ["stencil", "shapes", "upgrade", "migrate", "storage", "compact"],
-      when: "any",
-      hint: "Converts a library from drawings to compact shape blocks",
-      run: async () => {
-        if (!store()) {
-          env.toast("Libraries are not available here");
-          return;
-        }
-        if (env.scripted?.()) {
-          env.toast("Upgrading library storage is not available in a scripted run");
-          return;
-        }
-        const name = await chooseNamed("Upgrade library storage");
-        if (!name) return;
-        env.toast(`Upgrading ${name}…`);
-        const res = await store().upgradeLibrary(name, { onProgress: ({ message }) => env.toast(message) });
-        if (res.alreadyUpgraded) {
-          env.toast(`${name} is already using the new storage format`);
-          return;
-        }
-        if (res.upgraded > 0) {
-          const failNote = res.failed ? ` (${res.failed} kept in old format)` : "";
-          env.toast(`Upgraded ${plural8(res.upgraded, "shape")} in ${name}${failNote}`);
-          return;
-        }
-        env.toast(res.error ?? `Could not upgrade shapes in ${name}`, { kind: "error" });
-      }
-    },
-    {
-      id: "insert",
-      label: "Insert from library file…",
-      keywords: ["excalidrawlib", "stencil", "shape", "place"],
-      when: "any",
-      hint: "Places one shape from a library file",
-      run: async () => {
-        const ed = env.need();
-        if (!ed) return;
-        const items = await readLibraryFile();
-        if (!items) return;
-        const chosen = await env.pick({ title: "Insert shape", items: items.map((item2, i) => ({ id: item2.id, label: itemLabel(item2, i) })) });
-        if (!chosen) return;
-        const item = items.find((it) => it.id === chosen.id);
-        if (!item) return;
-        const elements = instantiateItem(item, env.center(ed.app), { newId: env.newId });
-        if (!elements.length) {
-          env.toast("That shape is empty");
-          return;
-        }
-        env.insert(ed, "Insert library shape", elements);
-      }
-    }
-  ];
-}
-
 // src/packs/lines.js
 var lines_exports = {};
 __export(lines_exports, {
@@ -66101,14 +68299,14 @@ var selectOpts = { groups: true, boundText: true };
 var live4 = (el) => el && !el.locked && !el.isDeleted;
 var isLine = (el) => (el.type === "line" || el.type === "arrow") && live4(el);
 function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replaced = /* @__PURE__ */ new Map(), expanded = /* @__PURE__ */ new Map(), select, reorder } = {}) {
-  return env.apply(editor, label, (current15) => {
+  return env.apply(editor, label, (current17) => {
     const ids = new Set(replaced.keys());
     const map = /* @__PURE__ */ new Map();
     for (const [key, el] of changed) map.set(key, [el]);
-    for (const [key, el] of detachFrom(current15.map((el2) => changed.get(el2.id) ?? el2), ids)) map.set(key, [el]);
+    for (const [key, el] of detachFrom(current17.map((el2) => changed.get(el2.id) ?? el2), ids)) map.set(key, [el]);
     for (const [key, list2] of replaced) map.set(key, list2);
     for (const [key, list2] of expanded) map.set(key, list2);
-    const next = expandInPlace(current15, map);
+    const next = expandInPlace(current17, map);
     return reorder ? reorder(next) : next;
   }, select ? { select } : {});
 }
@@ -66818,14 +69016,14 @@ function commands29(env) {
     const ids = [el.id];
     if (values.remove) {
       if (el.locked) return env.toast("That shape is locked");
-      env.apply(ed, "Remove link", (current15) => replaceById(current15, linkPatches(current15, ids, null)), { select: ids });
+      env.apply(ed, "Remove link", (current17) => replaceById(current17, linkPatches(current17, ids, null)), { select: ids });
       return env.toast("Link removed");
     }
     const next = parseLinkInput(values.link);
     if (!next) return env.toast("Enter [[page]], ((block)) or a web address");
     if (el.locked) return env.toast("That shape is locked");
     if (next !== info.link) {
-      const ok2 = env.apply(ed, "Edit link", (current15) => replaceById(current15, linkPatches(current15, ids, next)), { select: ids });
+      const ok2 = env.apply(ed, "Edit link", (current17) => replaceById(current17, linkPatches(current17, ids, next)), { select: ids });
       if (ok2 === false) return;
     }
     const name = String(values.relation ?? "").trim();
@@ -67686,9 +69884,9 @@ function syncBrackets(env, ed, { measure: measure3, skip = null, mode = bracketM
   if (!app) return false;
   const patches = bracketPatches(env.all(app), mode, { measure: measure3, skip, words });
   if (!patches.size) return false;
-  return env.apply(ed, BRACKETS_LABEL, (current15) => {
-    const fresh2 = bracketPatches(current15, mode, { measure: measure3, skip, words });
-    return fresh2.size ? current15.map((el) => fresh2.get(el?.id) ?? el) : current15;
+  return env.apply(ed, BRACKETS_LABEL, (current17) => {
+    const fresh2 = bracketPatches(current17, mode, { measure: measure3, skip, words });
+    return fresh2.size ? current17.map((el) => fresh2.get(el?.id) ?? el) : current17;
   }, { undo: false }) !== false;
 }
 function keepRefCarrier(api, uid, refs, { setTimer = setTimeout, clearTimer = clearTimeout, delay = CARRIER_DELAY, watchMs = CARRIER_WATCH_MS } = {}) {
@@ -68172,7 +70370,7 @@ function commands31(env) {
     const ids = found.targets.map((el) => el.id);
     const preview = linkPatches(env.all(ed.app), ids, link);
     if (!preview.size) return env.toast(link == null ? "No links on the selection" : "Those shapes already have that link");
-    const ok2 = env.apply(ed, label, (current15) => replaceById(current15, linkPatches(current15, ids, link)), { select: [...preview.keys()] });
+    const ok2 = env.apply(ed, label, (current17) => replaceById(current17, linkPatches(current17, ids, link)), { select: [...preview.keys()] });
     if (ok2 === false) return;
     env.toast(`${done2(preview.size)}${found.locked ? `, ${found.locked} locked skipped` : ""}`);
   };
@@ -68455,7 +70653,7 @@ function commands32(env) {
     const hide = anyShown(all, scope);
     if (hide && !probe.size) return env.toast(none2);
     if (!hide && !visibilityPatches(all, scope, false).size) return env.toast(scope === "titles" && markersOf(all).length ? "Marker frames are hidden" : none2);
-    env.apply(ed, label, (current15) => replaceById(current15, visibilityPatches(current15, scope, hide)));
+    env.apply(ed, label, (current17) => replaceById(current17, visibilityPatches(current17, scope, hide)));
     remember3(key, hide);
     env.toast(hide ? hidden : shown);
   };
@@ -68468,9 +70666,9 @@ function commands32(env) {
     const made = framesToMarkers(env.all(ed.app), frames, { newId: env.newId, measure: env.measure });
     if (!made) return env.toast("Those frames are locked");
     const ids = [...frames.map((f) => f.id).filter((fid) => made.patches.has(fid))];
-    env.apply(ed, "Frame to marker", (current15) => {
-      const again = framesToMarkers(current15, current15.filter((el) => ids.includes(el.id)), { newId: env.newId, measure: env.measure });
-      return again ? replaceById(current15, again.patches, again.added) : current15;
+    env.apply(ed, "Frame to marker", (current17) => {
+      const again = framesToMarkers(current17, current17.filter((el) => ids.includes(el.id)), { newId: env.newId, measure: env.measure });
+      return again ? replaceById(current17, again.patches, again.added) : current17;
     }, { select: ids });
   };
   const toFrame = () => {
@@ -68481,9 +70679,9 @@ function commands32(env) {
     const made = markersToFrames(env.all(ed.app), markers);
     if (!made) return env.toast("Those markers are locked");
     const ids = markers.map((m) => m.id).filter((mid) => made.patches.has(mid));
-    env.apply(ed, "Marker to frame", (current15) => {
-      const again = markersToFrames(current15, current15.filter((el) => ids.includes(el.id)));
-      return again ? replaceById(current15, again.patches) : current15;
+    env.apply(ed, "Marker to frame", (current17) => {
+      const again = markersToFrames(current17, current17.filter((el) => ids.includes(el.id)));
+      return again ? replaceById(current17, again.patches) : current17;
     }, { select: ids });
   };
   const retitle = async () => {
@@ -68507,7 +70705,7 @@ function commands32(env) {
     if (!title) return env.toast("This marker has no title to change");
     const width = Number(env.measure?.(text, title.fontSize || 16));
     if (!Number.isFinite(width)) return env.toast("Could not measure the title");
-    env.apply(ed, "Marker title", (current15) => replaceById(current15, new Map(current15.filter((el) => el.id === title.id).map((el) => [el.id, {
+    env.apply(ed, "Marker title", (current17) => replaceById(current17, new Map(current17.filter((el) => el.id === title.id).map((el) => [el.id, {
       ...el,
       text,
       originalText: text,
@@ -68544,7 +70742,7 @@ function commands32(env) {
     const all = env.all(ed.app);
     if (!fitPatchesToRatio(all, targets, ratio, mode).size) return env.toast("Already that shape");
     const ids = targets.map((t) => t.id);
-    env.apply(ed, "Fit frame to screen", (current15) => replaceById(current15, fitPatchesToRatio(current15, current15.filter((el) => ids.includes(el.id)), ratio, mode)), { select: ids });
+    env.apply(ed, "Fit frame to screen", (current17) => replaceById(current17, fitPatchesToRatio(current17, current17.filter((el) => ids.includes(el.id)), ratio, mode)), { select: ids });
   };
   return [
     {
@@ -68583,7 +70781,7 @@ __export(mask_exports, {
 
 // src/model/polygon-tools.js
 var TAU7 = Math.PI * 2;
-var finite24 = (n) => Number.isFinite(n);
+var finite25 = (n) => Number.isFinite(n);
 var signedArea = (ring) => {
   let s = 0;
   for (let i = 0, n = ring.length; i < n; i++) {
@@ -68621,7 +70819,7 @@ function ringBounds(ring) {
   return { minX, minY, maxX, maxY };
 }
 function cleanRing(ring, tol = 1e-9) {
-  let cur = ring.filter((p) => finite24(p[0]) && finite24(p[1]));
+  let cur = ring.filter((p) => finite25(p[0]) && finite25(p[1]));
   let changed = true;
   while (changed && cur.length >= 3) {
     changed = false;
@@ -68650,7 +70848,7 @@ function orientRing(ring, tol = 1e-9) {
   const clean3 = cleanRing(ring, tol);
   if (clean3.length < 3) return [];
   const area3 = signedArea(clean3);
-  if (!finite24(area3) || Math.abs(area3) < 1e-12) return [];
+  if (!finite25(area3) || Math.abs(area3) < 1e-12) return [];
   return [area3 < 0 ? clean3.slice().reverse() : clean3];
 }
 function segmentsCrossStrict(a, b, c, d) {
@@ -69044,7 +71242,7 @@ function cornerRadius3(el) {
   if (!r) return 0;
   const side = Math.min(Math.abs(el.width || 0), Math.abs(el.height || 0));
   if (r.type === 3) {
-    const fixed = finite24(r.value) && r.value > 0 ? r.value : 32;
+    const fixed = finite25(r.value) && r.value > 0 ? r.value : 32;
     return side <= fixed / 0.25 ? side * 0.25 : fixed;
   }
   return side * 0.25;
@@ -69084,7 +71282,7 @@ function elementToRing(el) {
     const c = [x + w / 2, y + h / 2];
     ring = ring.map((p) => rotatePoint(p, c, angle));
   }
-  return ring.every((p) => finite24(p[0]) && finite24(p[1])) ? ring : null;
+  return ring.every((p) => finite25(p[0]) && finite25(p[1])) ? ring : null;
 }
 function ringToLine(ring) {
   const [x0, y0] = ring[0];
@@ -69099,7 +71297,7 @@ function ringToLine(ring) {
 var MAX_SIDE2 = 4096;
 var FEATHER_MAX = 8;
 var EPS7 = 1e-9;
-var finite25 = (v) => Number.isFinite(v);
+var finite26 = (v) => Number.isFinite(v);
 var num28 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive5 = (v) => Number.isFinite(v) && v > 0;
 var isMaskImage = (el) => el?.type === "image" && !el.isDeleted && positive5(el.width) && positive5(el.height);
@@ -69282,8 +71480,8 @@ function unmaskedImage(image) {
   if (typeof saved.firebaseUrl === "string" && saved.firebaseUrl) rest.firebaseUrl = saved.firebaseUrl;
   return bump(image, {
     fileId: saved.fileId,
-    x: finite25(saved.x) ? saved.x : image.x,
-    y: finite25(saved.y) ? saved.y : image.y,
+    x: finite26(saved.x) ? saved.x : image.x,
+    y: finite26(saved.y) ? saved.y : image.y,
     width: positive5(saved.width) ? saved.width : image.width,
     height: positive5(saved.height) ? saved.height : image.height,
     crop: saved.crop ?? null,
@@ -69438,17 +71636,17 @@ function commands33(env, deps = {}) {
       const fileId = env.newId();
       if (!env.addFiles(ed, [{ id: fileId, dataURL: masked, mimeType: "image/png", created: Date.now() }])) return env.toast(NO_FILE2);
       const dropIds = new Set(keepShapes ? [] : shapes2.map((s) => s.id));
-      env.apply(ed, "Mask image with shapes", (current15) => {
-        const now = current15.find((el) => el.id === image.id && !el.isDeleted);
-        if (!now) return current15;
+      env.apply(ed, "Mask image with shapes", (current17) => {
+        const now = current17.find((el) => el.id === image.id && !el.isDeleted);
+        if (!now) return current17;
         const changed = /* @__PURE__ */ new Map([[now.id, maskedImage(now, plan, fileId)]]);
-        for (const el of current15) {
+        for (const el of current17) {
           if (el.isDeleted || !dropIds.has(el.id)) continue;
           changed.set(el.id, removeElement(el));
-          const text = boundTextOf(current15, el);
+          const text = boundTextOf(current17, el);
           if (text) changed.set(text.id, removeElement(text));
         }
-        return replaceById(current15, changed);
+        return replaceById(current17, changed);
       }, { select: [image.id] });
       if (plan.out.capped) env.toast(`Image reduced to ${MAX_SIDE2} px on its long side`);
     }
@@ -69485,14 +71683,14 @@ function commands33(env, deps = {}) {
       const ready = masked.filter((el) => !!files[el.customData.plexusMask.fileId]?.dataURL || staged2.has(el.customData.plexusMask.fileId));
       if (!ready.length) return env.toast("The original image is no longer in this drawing");
       const ids = new Set(ready.map((el) => el.id));
-      env.apply(ed, "Remove image mask", (current15) => {
+      env.apply(ed, "Remove image mask", (current17) => {
         const changed = /* @__PURE__ */ new Map();
-        for (const el of current15) {
+        for (const el of current17) {
           if (el.isDeleted || !ids.has(el.id)) continue;
           const next = unmaskedImage(el);
           if (next) changed.set(el.id, next);
         }
-        return replaceById(current15, changed);
+        return replaceById(current17, changed);
       }, { select: [...ids] });
       if (ready.length < masked.length) env.toast(`${masked.length - ready.length} image kept its mask: the original is gone`);
     }
@@ -70050,7 +72248,7 @@ var MD_REF_CAP = 50;
 var MD_MIN_WIDTH = 200;
 var MD_MAX_WIDTH = 2e3;
 var REF_G = /\(\(([A-Za-z0-9_-]{1,64})\)\)/g;
-var UID_RE8 = /^[A-Za-z0-9_-]{1,64}$/;
+var UID_RE9 = /^[A-Za-z0-9_-]{1,64}$/;
 function mdTreePattern(depth = MD_TREE_DEPTH) {
   const base3 = ":block/uid :block/string :block/heading :block/order :node/title";
   if (depth <= 0) return `[${base3}]`;
@@ -70100,7 +72298,7 @@ function treeHash(tree, refs = /* @__PURE__ */ new Map()) {
 }
 function mdMeta(el) {
   const md = el?.customData?.plexusMd;
-  if (!md || typeof md !== "object" || typeof md.uid !== "string" || !UID_RE8.test(md.uid)) return null;
+  if (!md || typeof md !== "object" || typeof md.uid !== "string" || !UID_RE9.test(md.uid)) return null;
   return md;
 }
 var isMdImage = (el) => !!el && !el.isDeleted && el.type === "image" && !!mdMeta(el);
@@ -70252,8 +72450,8 @@ function mathMark(formulas, cache, color, available) {
 var TODAY_REF2 = "plexus:today";
 var ACTIVE_BG = "rgb(213, 218, 223)";
 var MIN_Z = 100003;
-var WIDTH2 = 400;
-var UID_RE9 = /^[A-Za-z0-9_-]{9}$/;
+var WIDTH3 = 400;
+var UID_RE10 = /^[A-Za-z0-9_-]{9}$/;
 var SEMANTIC_TIMEOUT = 1500;
 var warn7 = (what, error) => console.warn(`[plexus] embed picker ${what} failed`, error);
 var open = /* @__PURE__ */ new WeakMap();
@@ -70330,7 +72528,7 @@ function openEmbedPicker({
     const vh = view2?.innerHeight || 0;
     const vw = view2?.innerWidth || 0;
     if (vh && top + h > vh - 8) top = Math.max(8, (a.top ?? top) - h - 4);
-    if (vw) left2 = Math.min(left2, vw - WIDTH2 - 8);
+    if (vw) left2 = Math.min(left2, vw - WIDTH3 - 8);
     root.style.left = `${Math.max(8, left2)}px`;
     root.style.top = `${top}px`;
   }
@@ -70467,7 +72665,7 @@ function openEmbedPicker({
   };
   async function direct(q) {
     const m = /^(?:\(\()?([A-Za-z0-9_-]{9})(?:\)\))?$/.exec(q);
-    if (!m || !UID_RE9.test(m[1])) return null;
+    if (!m || !UID_RE10.test(m[1])) return null;
     try {
       const pulled = await api.data.pull("[:block/uid :block/string :node/title]", [":block/uid", m[1]]);
       if (!pulled) return null;
@@ -71675,7 +73873,7 @@ function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = f
     patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
   }
   if (patches.size) {
-    env.apply(ed, "Refresh markdown images", (current15) => replaceById(current15, new Map(current15.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : void 0);
+    env.apply(ed, "Refresh markdown images", (current17) => replaceById(current17, new Map(current17.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : void 0);
   }
   if (warm.length) {
     Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn2) => {
@@ -71834,7 +74032,7 @@ function controller7(env) {
       return false;
     }
     const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
-    env.apply(ed, "Style markdown image", (current15) => replaceById(current15, new Map(current15.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
+    env.apply(ed, "Style markdown image", (current17) => replaceById(current17, new Map(current17.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
     warmMath(env, source, look).then((drawn2) => {
       if (drawn2 && !dead2) writeStyle({}, false);
     }).catch(() => {
@@ -71989,7 +74187,7 @@ function controller7(env) {
       { ...rect, ...shared2, customData: { ...rect.customData, plexusMdSwap: { width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) } } },
       { ...text, ...shared2 }
     ];
-    const ok2 = env.apply(ed, "Markdown image to live embed", (current15) => replaceById(current15, new Map(current15.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), made2), { select: [made2[0].id] });
+    const ok2 = env.apply(ed, "Markdown image to live embed", (current17) => replaceById(current17, new Map(current17.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), made2), { select: [made2[0].id] });
     if (ok2) {
       watchScene(ed);
       syncPanel();
@@ -72030,7 +74228,7 @@ function controller7(env) {
       customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style: styleOfLook(look), look } }
     };
     const gone = /* @__PURE__ */ new Set([el.id, ...env.all(ed.app).filter((e) => e.containerId === el.id).map((e) => e.id)]);
-    const ok2 = env.apply(ed, "Live embed to markdown image", (current15) => replaceById(current15, new Map(current15.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
+    const ok2 = env.apply(ed, "Live embed to markdown image", (current17) => replaceById(current17, new Map(current17.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
     if (ok2) watchScene(ed);
   }
   const dispose = () => {
@@ -72186,7 +74384,7 @@ function commands35(env) {
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
     const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? void 0 : look, oneToOne: width !== oldWidth });
-    env.apply(ed, "Edit markdown image", (current15) => replaceById(current15, new Map(current15.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
+    env.apply(ed, "Edit markdown image", (current17) => replaceById(current17, new Map(current17.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
   };
   const edit = async () => {
     const ed = env.need();
@@ -72229,7 +74427,7 @@ function commands35(env) {
       groupIds: [...el.groupIds ?? []],
       frameId: el.frameId ?? null
     }, { newId: env.newId });
-    env.apply(ed, "Markdown image to text", (current15) => replaceById(current15, new Map(current15.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), [made]), { select: [made.id] });
+    env.apply(ed, "Markdown image to text", (current17) => replaceById(current17, new Map(current17.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), [made]), { select: [made.id] });
   };
   return [
     { id: "insert", label: "Markdown image from block…", keywords: ["markdown", "render", "picture", "svg", "block", "outline", "snapshot"], when: "any", hint: "Draws a block and its children as an image", run: insert },
@@ -73346,7 +75544,7 @@ function drawGantt(p, k) {
 }
 function drawTimeline(p, k) {
   const FS = 15;
-  const GAP9 = 28;
+  const GAP10 = 28;
   const named = p.sections.some((s) => s.name);
   const periods = [];
   p.sections.forEach((sec, si) => sec.periods.forEach((per) => periods.push({ ...per, si })));
@@ -73362,8 +75560,8 @@ function drawTimeline(p, k) {
   const secH = named ? 32 : 0;
   const periodsY = named ? secH + 20 : 0;
   const els = [];
-  const xs = periods.map((_, i) => i * (colW + GAP9));
-  const totalW = Math.max(colW, periods.length * (colW + GAP9) - GAP9);
+  const xs = periods.map((_, i) => i * (colW + GAP10));
+  const totalW = Math.max(colW, periods.length * (colW + GAP10) - GAP10);
   if (named) {
     let i = 0;
     p.sections.forEach((sec, si) => {
@@ -73958,7 +76156,7 @@ function commands36(env) {
         lastText = text;
         const built = buildDiagram(env, text, centerOf3(env, editor.app));
         if (!built) return;
-        env.apply(editor, "Mermaid diagram", (current15) => [...current15, ...built.elements.map((el) => el.index === void 0 ? { ...el, index: null } : el)], { select: [built.frameId] });
+        env.apply(editor, "Mermaid diagram", (current17) => [...current17, ...built.elements.map((el) => el.index === void 0 ? { ...el, index: null } : el)], { select: [built.frameId] });
       }
     },
     {
@@ -74557,14 +76755,14 @@ function setup22(env) {
   const hideAtOpen = (ed) => {
     const want = markersOverride ?? markersShownBySetting(env.settings?.().markerFrames);
     if (want) return;
-    let current15;
+    let current17;
     try {
-      current15 = ed.app?.state?.frameRendering;
+      current17 = ed.app?.state?.frameRendering;
     } catch {
       return;
     }
-    if (!current15 || typeof current15 !== "object" || current15.enabled === false) return;
-    env.setAppState(ed, { frameRendering: { ...current15, enabled: false } });
+    if (!current17 || typeof current17 !== "object" || current17.enabled === false) return;
+    env.setAppState(ed, { frameRendering: { ...current17, enabled: false } });
   };
   return env.onEditorOpen?.(hideAtOpen) ?? (() => {
   });
@@ -74586,20 +76784,20 @@ function commands38(env) {
   const frameFlag = (key, label) => () => {
     const ed = env.need();
     if (!ed) return;
-    const current15 = stateOf3(ed).frameRendering;
-    if (!current15 || typeof current15 !== "object") return env.toast("Not available here");
-    const next = !current15[key];
-    if (env.setAppState(ed, { frameRendering: { ...current15, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
+    const current17 = stateOf3(ed).frameRendering;
+    if (!current17 || typeof current17 !== "object") return env.toast("Not available here");
+    const next = !current17[key];
+    if (env.setAppState(ed, { frameRendering: { ...current17, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
   };
   const markerFrames = () => {
     const ed = env.need();
     if (!ed) return;
-    const current15 = stateOf3(ed).frameRendering;
-    if (!current15 || typeof current15 !== "object") return env.toast("Not available here");
+    const current17 = stateOf3(ed).frameRendering;
+    if (!current17 || typeof current17 !== "object") return env.toast("Not available here");
     const found = countFrames(env.all?.(ed.app) ?? []);
     if (!found.markers && !found.others) return env.toast("No frames in this drawing");
-    const next = current15.enabled === false;
-    if (!env.setAppState(ed, { frameRendering: { ...current15, enabled: next } })) return;
+    const next = current17.enabled === false;
+    if (!env.setAppState(ed, { frameRendering: { ...current17, enabled: next } })) return;
     markersOverride = next;
     env.toast(next ? "Frames shown" : "Frames hidden");
   };
@@ -74655,7 +76853,7 @@ var CONTAINER_STRING2 = "Flashcards";
 var MODES2 = Object.freeze({ one: "Hide one, show the rest", all: "Hide all, guess one" });
 var fin13 = (n, d = 0) => Number.isFinite(Number(n)) ? Number(n) : d;
 var clamp12 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-var round24 = (n) => Math.round(n * 100) / 100;
+var round25 = (n) => Math.round(n * 100) / 100;
 var isMask = (el) => !!el && !el.isDeleted && (el.type === "rectangle" || el.type === "ellipse") && el.customData?.plexus?.mask === true;
 var masksOf = (elements) => liveElements(elements).filter(isMask);
 var isFrame4 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
@@ -74797,16 +76995,16 @@ function readOptions2(values, { has: has2 = {} } = {}) {
 var COLOUR = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgba?\([\d\s.,%]+\))$/;
 var colour2 = (c, fallback) => typeof c === "string" && COLOUR.test(c.trim()) && c.trim() !== "transparent" ? c.trim() : fallback;
 function maskShape(el, accent, ox, oy) {
-  const x = round24(fin13(el.x) - ox);
-  const y = round24(fin13(el.y) - oy);
-  const w = Math.max(0, round24(fin13(el.width)));
-  const h = Math.max(0, round24(fin13(el.height)));
+  const x = round25(fin13(el.x) - ox);
+  const y = round25(fin13(el.y) - oy);
+  const w = Math.max(0, round25(fin13(el.width)));
+  const h = Math.max(0, round25(fin13(el.height)));
   const fill = accent ? ACCENT_FILL : colour2(el.backgroundColor, MASK_FILL);
   const opacity = accent ? 1 : clamp12(fin13(el.opacity, 100), 0, 100) / 100;
   const angle = fin13(el.angle);
-  const rot = angle ? ` transform="rotate(${round24(angle * 180 / Math.PI)} ${round24(x + w / 2)} ${round24(y + h / 2)})"` : "";
+  const rot = angle ? ` transform="rotate(${round25(angle * 180 / Math.PI)} ${round25(x + w / 2)} ${round25(y + h / 2)})"` : "";
   const common = `fill="${fill}" fill-opacity="${opacity}"${rot}`;
-  return el.type === "ellipse" ? `<ellipse cx="${round24(x + w / 2)}" cy="${round24(y + h / 2)}" rx="${round24(w / 2)}" ry="${round24(h / 2)}" ${common}/>` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
+  return el.type === "ellipse" ? `<ellipse cx="${round25(x + w / 2)}" cy="${round25(y + h / 2)}" rx="${round25(w / 2)}" ry="${round25(h / 2)}" ${common}/>` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
 }
 function maskedSvg(svg, { base: base3, area: area3, draw: draw2 = [] }) {
   const text = String(svg ?? "");
@@ -74814,10 +77012,10 @@ function maskedSvg(svg, { base: base3, area: area3, draw: draw2 = [] }) {
   if (!m || !area3 || !(area3.w > 0) || !(area3.h > 0) || !base3) return null;
   const ox = fin13(base3[0]);
   const oy = fin13(base3[1]);
-  const vx = round24(area3.x - ox);
-  const vy = round24(area3.y - oy);
-  const w = round24(area3.w);
-  const h = round24(area3.h);
+  const vx = round25(area3.x - ox);
+  const vy = round25(area3.y - oy);
+  const w = round25(area3.w);
+  const h = round25(area3.h);
   let tag = m[0].replace(/\s(width|height|viewBox)\s*=\s*("[^"]*"|'[^']*')/g, "");
   tag = tag.replace(/<svg\b/, `<svg width="${w}" height="${h}" viewBox="${vx} ${vy} ${w} ${h}"`);
   const bg = `<rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="${BG_FILL}"/>`;
@@ -74871,9 +77069,9 @@ function commands39(env, deps = {}) {
     const picked = (env.needSelection(ed, { message: "Select a rectangle or ellipse first", groups: false, boundText: false }) ?? []).filter((el) => (el.type === "rectangle" || el.type === "ellipse") && !el.locked);
     if (!picked.length) return env.toast("Select a rectangle or ellipse first");
     const ids = new Set(picked.map((el) => el.id));
-    env.apply(ed, "Mask from selection", (current15) => {
-      const patches = tagMasks(current15.filter((el) => ids.has(el.id)));
-      const next = replaceById(current15, patches);
+    env.apply(ed, "Mask from selection", (current17) => {
+      const patches = tagMasks(current17.filter((el) => ids.has(el.id)));
+      const next = replaceById(current17, patches);
       return [...next.filter((el) => !patches.has(el.id)), ...next.filter((el) => patches.has(el.id))];
     }, { select: [...ids] });
   };
@@ -74881,7 +77079,7 @@ function commands39(env, deps = {}) {
     const ed = env.need();
     if (!ed) return;
     if (!toggleMasks(env.all(ed.app)).patches.size) return env.toast("No masks in this drawing");
-    env.apply(ed, "Show or hide masks", (current15) => replaceById(current15, toggleMasks(current15).patches));
+    env.apply(ed, "Show or hide masks", (current17) => replaceById(current17, toggleMasks(current17).patches));
   };
   const upload = async (blob, name) => {
     const send = env.api?.file?.upload;
@@ -75036,7 +77234,7 @@ function commands39(env, deps = {}) {
     }
     let recorded = true;
     if (!closed && made.size) {
-      recorded = env.apply(ed, "Record flashcards", (current15) => replaceById(current15, recordCards(current15.filter((el) => !el.isDeleted), made)), { select: [...made.keys()] }) !== false;
+      recorded = env.apply(ed, "Record flashcards", (current17) => replaceById(current17, recordCards(current17.filter((el) => !el.isDeleted), made)), { select: [...made.keys()] }) !== false;
     }
     if (closed || !recorded) {
       await rollback();
@@ -75073,7 +77271,7 @@ function commands39(env, deps = {}) {
         console.warn("[plexus] occlusion delete failed", error);
       }
     }
-    env.apply(ed, "Remove flashcards", (current15) => replaceById(current15, removalPlan(current15).patches));
+    env.apply(ed, "Remove flashcards", (current17) => replaceById(current17, removalPlan(current17).patches));
     env.toast(`Removed ${removed} flashcards`);
     return { removed };
   };
@@ -75240,7 +77438,7 @@ function setup23(env) {
     const build2 = (center) => linkedTextElement({ url, center, measure: env.measure, newId: () => textId2 });
     const plan = swapCardForElement(env.all(cur.app), ids, build2);
     if (!plan) return env.toast("That card is gone");
-    env.apply(cur, "Paste URL as text", (current15) => swapCardForElement(current15, ids, build2)?.next ?? current15, { select: plan.select });
+    env.apply(cur, "Paste URL as text", (current17) => swapCardForElement(current17, ids, build2)?.next ?? current17, { select: plan.select });
   };
   const onPaste = (e) => {
     if (e.defaultPrevented) return;
@@ -75800,7 +77998,7 @@ var ALIGN_LABELS = Object.freeze({
 var MAX_TILE_PAGES = 400;
 var MAX_PREVIEW = 12;
 var GRID3 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
-var GAP8 = 4;
+var GAP9 = 4;
 var EPS8 = 0.01;
 var num31 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
 var clamp13 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -75898,24 +78096,24 @@ function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}
   const by = margin;
   const bw = Math.max(10, w - 2 * margin);
   const bh = Math.max(10, h - 2 * margin);
-  const cw = (bw - GAP8 * (cols - 1)) / cols;
-  const ch = (bh - GAP8 * (rows - 1)) / rows;
+  const cw = (bw - GAP9 * (cols - 1)) / cols;
+  const ch = (bh - GAP9 * (rows - 1)) / rows;
   const mode = notes === "none" && n === "3" ? "lines" : notes;
   const out = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const x = bx + c * (cw + GAP8);
-      const y = by + r * (ch + GAP8);
+      const x = bx + c * (cw + GAP9);
+      const y = by + r * (ch + GAP9);
       let slide = { x, y, w: cw, h: ch };
       let note = null;
       if (mode === "beside" || mode === "lines") {
         const sw = cw * 0.55;
-        slide = { x, y, w: sw - GAP8 / 2, h: ch };
-        note = { x: x + sw + GAP8 / 2, y, w: cw - sw - GAP8 / 2, h: ch, mode: mode === "lines" ? "lines" : "text" };
+        slide = { x, y, w: sw - GAP9 / 2, h: ch };
+        note = { x: x + sw + GAP9 / 2, y, w: cw - sw - GAP9 / 2, h: ch, mode: mode === "lines" ? "lines" : "text" };
       } else if (mode === "under") {
         const sh = ch * 0.62;
-        slide = { x, y, w: cw, h: sh - GAP8 / 2 };
-        note = { x, y: y + sh + GAP8 / 2, w: cw, h: ch - sh - GAP8 / 2, mode: "text" };
+        slide = { x, y, w: cw, h: sh - GAP9 / 2 };
+        note = { x, y: y + sh + GAP9 / 2, w: cw, h: ch - sh - GAP9 / 2, mode: "text" };
       }
       out.push({ slide, note });
     }
@@ -76634,7 +78832,7 @@ function downloadPngs({
 }
 
 // src/view/print-dialog.js
-var ISOLATED10 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED12 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var currentDialog = null;
 var tagOf4 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function openPrintDialog({
@@ -76861,7 +79059,7 @@ function openPrintDialog({
   };
   for (const node of [root, ...controls.map((c) => c.input)]) {
     on2(node, "keydown", keydown);
-    for (const type of ISOLATED10) on2(node, type, (e) => {
+    for (const type of ISOLATED12) on2(node, type, (e) => {
       e.stopPropagation?.();
       if (type === "input" && node !== root) refresh();
     });
@@ -76892,8 +79090,8 @@ function openPrintDialog({
 }
 
 // src/view/print-strip.js
-var ISOLATED11 = ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
-var current8 = null;
+var ISOLATED13 = ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var current10 = null;
 var NUMBERING_OPTIONS = [["none", "No page numbers"], ["number", "Number 1, 2, 3"], ["name", "By frame name"]];
 function openPrintStrip({
   doc,
@@ -76913,7 +79111,7 @@ function openPrintStrip({
   zIndex = 100003
 } = {}) {
   if (!doc?.createElement || !doc.body) return null;
-  current8?.close();
+  current10?.close();
   const listeners = [];
   let done2 = false;
   let view2 = { count: "No pages yet", hasPages: false, selected: 0, numbering: "none", printEmpty: false, paper: papers[0]?.value ?? "a4", busy: false, ...state };
@@ -77010,7 +79208,7 @@ function openPrintStrip({
     } catch (error) {
       console.warn("[plexus] page builder remove failed", error);
     }
-    if (current8 === handle) current8 = null;
+    if (current10 === handle) current10 = null;
     call(onClose);
     if (typeof focusCanvas === "function") call(focusCanvas);
   };
@@ -77062,7 +79260,7 @@ function openPrintStrip({
       close2();
     }
   });
-  for (const type of ISOLATED11.slice(1)) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED13.slice(1)) on2(root, type, (e) => e.stopPropagation?.());
   const handle = {
     el: root,
     close: close2,
@@ -77084,7 +79282,7 @@ function openPrintStrip({
     close2();
     return null;
   }
-  current8 = handle;
+  current10 = handle;
   return handle;
 }
 
@@ -77612,7 +79810,7 @@ function planSceneDrop(text, { mode = "add", center, newId } = {}) {
   const made = importElements(text, { newId, center });
   if (!made || !made.elements.length) return null;
   const incoming = made.elements;
-  const next = mode === "replace" ? (current15) => [...current15.map((el) => !el || el.isDeleted ? el : bump(el, { isDeleted: true })), ...incoming] : (current15) => [...current15, ...incoming];
+  const next = mode === "replace" ? (current17) => [...current17.map((el) => !el || el.isDeleted ? el : bump(el, { isDeleted: true })), ...incoming] : (current17) => [...current17, ...incoming];
   return {
     next,
     select: incoming.filter((el) => !el.containerId).map((el) => el.id),
@@ -77716,8 +79914,8 @@ __export(shapes_exports, {
 
 // src/model/callout-tools.js
 var BUBBLE_KINDS = ["rounded", "oval", "cloud", "shout", "thought"];
-var LINE_HEIGHT10 = 1.25;
-var finite26 = (n) => Number.isFinite(n);
+var LINE_HEIGHT11 = 1.25;
+var finite27 = (n) => Number.isFinite(n);
 var clamp14 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
   let a = seed >>> 0 || 1;
@@ -77849,7 +80047,7 @@ function buildBubble(params) {
   const { kind, x, y, w, h, seed = 1 } = params;
   const body = bodyRing(kind, x, y, w, h, seed);
   const c = [x + w / 2, y + h / 2];
-  const tip = params.tip && finite26(params.tip[0]) && finite26(params.tip[1]) ? params.tip : null;
+  const tip = params.tip && finite27(params.tip[0]) && finite27(params.tip[1]) ? params.tip : null;
   let tail = null;
   if (tip) {
     const dx = tip[0] - c[0];
@@ -78071,21 +80269,21 @@ function commands44(env) {
     }, { area: -1, b: null }).b;
     const keptText = keep ? null : boundTextOf(scene, bottom);
     const gone = new Set(keep ? [] : shapes2.map((s) => s.el.id));
-    env.apply(editor, OP_LABEL[op] ?? "Combine shapes", (current15) => {
+    env.apply(editor, OP_LABEL[op] ?? "Combine shapes", (current17) => {
       const changed = /* @__PURE__ */ new Map();
       if (!keep) {
-        for (const el of current15) {
+        for (const el of current17) {
           if (el.isDeleted) continue;
           if (gone.has(el.id)) changed.set(el.id, removeElement(el));
           else if (el.type === "text" && gone.has(el.containerId) && el.id !== keptText?.id) changed.set(el.id, removeElement(el));
         }
-        for (const el of current15) {
+        for (const el of current17) {
           if (el.type !== "arrow" || el.isDeleted) continue;
           const startHit = el.startBinding && gone.has(el.startBinding.elementId);
           const endHit = el.endBinding && gone.has(el.endBinding.elementId);
           if (startHit || endHit) changed.set(el.id, bump(el, { ...startHit ? { startBinding: null } : {}, ...endHit ? { endBinding: null } : {} }));
         }
-        const text = keptText && current15.find((el) => el.id === keptText.id);
+        const text = keptText && current17.find((el) => el.id === keptText.id);
         if (text && biggest) {
           changed.set(text.id, bump(text, {
             containerId: null,
@@ -78096,7 +80294,7 @@ function commands44(env) {
           }));
         }
       }
-      return replaceById(current15, changed, made);
+      return replaceById(current17, changed, made);
     }, { select: [...made.map((el) => el.id), ...keptText ? [keptText.id] : []] });
   };
   const comboRow = (rowId, label, op, keywords, hint) => ({
@@ -78143,7 +80341,7 @@ function commands44(env) {
     memory6.set("bubble", { kind, side, length, text, fontSize: subjectText ? prev.fontSize : fontSize });
     const lines = wrapText(text, 24);
     const textWidth = Math.max(1, ...lines.map((line) => env.measure(line, fontSize)));
-    const textHeight = lines.length * fontSize * LINE_HEIGHT10;
+    const textHeight = lines.length * fontSize * LINE_HEIGHT11;
     const fit3 = bodySize(kind, textWidth, textHeight, fontSize);
     let w = fit3.w;
     let h = fit3.h;
@@ -78181,9 +80379,9 @@ function commands44(env) {
     });
     const gone = new Set([withText?.id, subjectText?.id].filter(Boolean));
     const added = [made.line, ...made.dots, made.text];
-    env.apply(editor, "Speech bubble", (current15) => {
+    env.apply(editor, "Speech bubble", (current17) => {
       const changed = /* @__PURE__ */ new Map();
-      for (const el of current15) {
+      for (const el of current17) {
         if (el.isDeleted) continue;
         if (gone.has(el.id)) changed.set(el.id, removeElement(el));
         else if (el.type === "arrow" && (gone.has(el.startBinding?.elementId) || gone.has(el.endBinding?.elementId))) {
@@ -78193,7 +80391,7 @@ function commands44(env) {
           }));
         }
       }
-      return replaceById(current15, changed, added);
+      return replaceById(current17, changed, added);
     }, { select: added.map((el) => el.id) });
   };
   const aim = () => {
@@ -78209,10 +80407,10 @@ function commands44(env) {
     const tip = params ? tipTowards(params, target) : null;
     const next = tip ? reaimBubble(line, dotsOf(line), tip, { newId: env.newId }) : null;
     if (!next) return env.toast("The tail needs room to reach that element");
-    env.apply(editor, "Aim bubble tail", (current15) => {
+    env.apply(editor, "Aim bubble tail", (current17) => {
       const changed = /* @__PURE__ */ new Map([[line.id, next.line]]);
       for (const d of next.removed) changed.set(d.id, d);
-      return replaceById(current15, changed, next.added);
+      return replaceById(current17, changed, next.added);
     }, { select: [line.id, target.id] });
   };
   return [
@@ -78527,11 +80725,11 @@ __export(slides_exports, {
 });
 
 // src/view/slide-sorter.js
-var ISOLATED12 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED14 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var PAGE = 200;
 var COLUMNS_FALLBACK = 4;
 var DRAG_TYPE = "text/plexus-slide";
-var current9 = null;
+var current11 = null;
 var tagOf5 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function openSlideSorter({
   doc,
@@ -78547,7 +80745,7 @@ function openSlideSorter({
   zIndex = 100003,
   focusId = null
 } = {}) {
-  if (current9) current9.close();
+  if (current11) current11.close();
   const view2 = doc.defaultView;
   const state = { done: false, shown: PAGE, focus: focusId, renaming: null };
   const listeners = [];
@@ -78702,7 +80900,7 @@ function openSlideSorter({
     input.addEventListener("blur", () => {
       if (state.renaming?.input === input) stopRename(true);
     });
-    for (const type of ISOLATED12) input.addEventListener(type, (e) => e.stopPropagation?.());
+    for (const type of ISOLATED14) input.addEventListener(type, (e) => e.stopPropagation?.());
     input.focus?.();
     input.select?.();
   };
@@ -78863,7 +81061,7 @@ function openSlideSorter({
     } catch (error) {
       console.warn("[plexus] sorter remove failed", error);
     }
-    if (current9 === handle) current9 = null;
+    if (current11 === handle) current11 = null;
     try {
       onClose();
     } catch (error) {
@@ -78919,7 +81117,7 @@ function openSlideSorter({
     }
   };
   on2(root, "keydown", keydown);
-  for (const type of ISOLATED12) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED14) on2(root, type, (e) => e.stopPropagation?.());
   on2(closeBtn, "click", (e) => {
     e.stopPropagation?.();
     close2();
@@ -78942,7 +81140,7 @@ function openSlideSorter({
     close2();
     return null;
   }
-  current9 = handle;
+  current11 = handle;
   return handle;
 }
 
@@ -79080,7 +81278,7 @@ function stepCounts(elements) {
 
 // src/view/slides-panel.js
 var DRAG_TYPE2 = "text/plexus-slide-panel";
-var ISOLATED13 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED15 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var PAGE2 = 60;
 var QUIET_MS = 450;
 var COLUMNS = 2;
@@ -79734,7 +81932,7 @@ function createSlidesTab(deps) {
       }
     };
     on2(root, "keydown", keydown);
-    for (const type of ISOLATED13) on2(root, type, (e) => e.stopPropagation?.());
+    for (const type of ISOLATED15) on2(root, type, (e) => e.stopPropagation?.());
     const dispose = () => {
       if (dead2) return;
       dead2 = true;
@@ -79893,7 +82091,7 @@ function createPanelDeps(env, { present }) {
     if (!ed) return false;
     if (!deckName) {
       if (!moveSlide(env.all(ed.app), id55, to).size) return false;
-      return env.apply(ed, "Reorder slides", (current15) => replaceById(current15, moveSlide(current15, id55, to)), { select: [id55] }) !== false;
+      return env.apply(ed, "Reorder slides", (current17) => replaceById(current17, moveSlide(current17, id55, to)), { select: [id55] }) !== false;
     }
     const deck = decks().find((d) => d.name === deckName);
     if (!deck) return false;
@@ -79911,7 +82109,7 @@ function createPanelDeps(env, { present }) {
       env.toast("Already that shape");
       return false;
     }
-    return env.apply(ed, "Fit frame to screen", (current15) => replaceById(current15, fitPatchesToRatio(current15, current15.filter((el) => el.id === id55), aspect, "grow")), { select: [id55] }) !== false;
+    return env.apply(ed, "Fit frame to screen", (current17) => replaceById(current17, fitPatchesToRatio(current17, current17.filter((el) => el.id === id55), aspect, "grow")), { select: [id55] }) !== false;
   };
   const thumb = async (row) => {
     const ed = edOf();
@@ -80164,7 +82362,7 @@ function commands46(env) {
     }
   };
   const noFrames = () => env.toast("No frames in this drawing");
-  const write2 = (ed, label, patches, opts) => env.apply(ed, label, (current15) => replaceById(current15, patches(current15)), opts);
+  const write2 = (ed, label, patches, opts) => env.apply(ed, label, (current17) => replaceById(current17, patches(current17)), opts);
   const openSorter = () => {
     const ed = env.need();
     if (!ed) return;
@@ -80183,7 +82381,7 @@ function commands46(env) {
     const flush = () => {
       if (!ops.length) return;
       const todo = ops.splice(0);
-      const ok2 = env.apply(ed, "Edit slides", (current15) => todo.reduce((els, op) => replaceById(els, op(els)), current15));
+      const ok2 = env.apply(ed, "Edit slides", (current17) => todo.reduce((els, op) => replaceById(els, op(els)), current17));
       if (ok2 === false) env.toast("Slide changes could not be saved", { kind: "error" });
     };
     const rows = () => sorterRows(work);
@@ -80233,7 +82431,7 @@ function commands46(env) {
     const found = pathPatches(env.all(ed.app), lines);
     if (!found) return env.toast("The path must pass through at least two frames");
     if (!found.patches.size) return env.toast("Slides are already in that order");
-    write2(ed, "Slide order from path", (current15) => pathPatches(current15, lines)?.patches ?? /* @__PURE__ */ new Map(), { select: lines.map((l) => l.id) });
+    write2(ed, "Slide order from path", (current17) => pathPatches(current17, lines)?.patches ?? /* @__PURE__ */ new Map(), { select: lines.map((l) => l.id) });
     env.toast(`Slide order set from ${found.count} frames`);
   };
   const showPath = () => {
@@ -80242,7 +82440,7 @@ function commands46(env) {
     const lineId = env.newId();
     const preview = withSlidePath(env.all(ed.app), { newId: () => lineId });
     if (!preview) return env.toast("Needs at least two slides");
-    env.apply(ed, "Show slide path", (current15) => withSlidePath(current15, { newId: () => lineId })?.elements ?? current15, { select: [lineId] });
+    env.apply(ed, "Show slide path", (current17) => withSlidePath(current17, { newId: () => lineId })?.elements ?? current17, { select: [lineId] });
   };
   const withTimer = async () => {
     const ed = env.need();
@@ -80378,14 +82576,14 @@ function commands46(env) {
     if (mode === "clear") {
       const patches = clearStepPatches(env.all(ed.app), ids);
       if (!patches.size) return env.toast("Those shapes have no steps");
-      write2(ed, "Remove steps", (current15) => clearStepPatches(current15, ids), { select: ids });
+      write2(ed, "Remove steps", (current17) => clearStepPatches(current17, ids), { select: ids });
       return env.toast(`Removed steps from ${patches.size} shape${patches.size === 1 ? "" : "s"}`);
     }
     const make = exit ? exitPatches : stepPatches;
     const opts = { start, together: mode === "together", effect: exit ? exitEffect : effect, duration };
     const found = make(env.all(ed.app), ids, opts);
     if (!found.patches.size) return env.toast("Those shapes already have those steps");
-    write2(ed, "Step order", (current15) => make(current15, ids, opts).patches, { select: ids });
+    write2(ed, "Step order", (current17) => make(current17, ids, opts).patches, { select: ids });
     env.toast(`${exit ? "Exit steps" : "Steps"} set on ${found.patches.size} shape${found.patches.size === 1 ? "" : "s"}`);
   };
   return [
@@ -80918,7 +83116,7 @@ function showActionToast({ doc, message, actions = [], ms = SNIP_TOAST_MS, setTi
 }
 function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast = () => {
 }, thumbnail = null, now = () => Date.now(), setTimeout: setT, clearTimeout: clearT } = {}) {
-  let current15 = null;
+  let current17 = null;
   const timers = setT && clearT ? { setTimeout: setT, clearTimeout: clearT } : {};
   const clipboard = () => win?.navigator?.clipboard ?? globalThis.navigator?.clipboard ?? null;
   const refsTo = (uid) => {
@@ -81060,7 +83258,7 @@ function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast 
     return { uid, created, state, actions };
   }
   function offer(state, message, { belowOf = null, inserted = false } = {}) {
-    current15?.close?.();
+    current17?.close?.();
     const actions = [];
     if (!inserted) {
       actions.push({ label: "Insert on today's page", run: async () => {
@@ -81071,15 +83269,15 @@ function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast 
       } });
     }
     if (state.created || state.made.length) actions.push({ label: "Undo", run: () => undo(state) });
-    current15 = showActionToast({ doc, message, actions, ...timers });
+    current17 = showActionToast({ doc, message, actions, ...timers });
     return actions;
   }
   return {
     snip,
     undo,
     dispose() {
-      current15?.close?.();
-      current15 = null;
+      current17?.close?.();
+      current17 = null;
     }
   };
 }
@@ -81311,7 +83509,7 @@ async function refreshPictures(env, ed) {
     changed.set(el.id, refreshedPicture(el, { fileId, hash: hashOf(uid), w: dims.w, h: dims.h }));
   }
   if (!changed.size || env.editor()?.app !== ed.app) return 0;
-  env.apply(ed, "Refresh region pictures", (current15) => replaceById(current15, new Map(current15.filter((e) => changed.has(e.id) && isSnipPicture(e)).map((e) => [e.id, bump(e, changed.get(e.id))]))), { undo: false });
+  env.apply(ed, "Refresh region pictures", (current17) => replaceById(current17, new Map(current17.filter((e) => changed.has(e.id) && isSnipPicture(e)).map((e) => [e.id, bump(e, changed.get(e.id))]))), { undo: false });
   return changed.size;
 }
 function commands47(env) {
@@ -81580,7 +83778,7 @@ function commands48(env) {
     const editor = env.need();
     return editor ? { editor, app: editor.app } : null;
   };
-  const write2 = (editor, app, label, changes, ids) => env.apply(editor, label, (current15) => replaceById(current15, changes), { select: selectionIds(env.all(app), ids) });
+  const write2 = (editor, app, label, changes, ids) => env.apply(editor, label, (current17) => replaceById(current17, changes), { select: selectionIds(env.all(app), ids) });
   const badNumber = (label) => env.toast(`${label} needs a number`);
   return [
     {
@@ -81700,7 +83898,7 @@ function commands48(env) {
         memory7.set("same", { type, anchor: values.anchor });
         const changes = sameSize(env.all(ctx.app), ids, { type, anchor: values.anchor });
         if (!changes) return env.toast("Those shapes are already the same size");
-        env.apply(ctx.editor, "Same size", (current15) => replaceById(current15, changes), { select: ids });
+        env.apply(ctx.editor, "Same size", (current17) => replaceById(current17, changes), { select: ids });
       }
     },
     {
@@ -81778,7 +83976,7 @@ function commands48(env) {
         memory7.set("each", { padding, rounded: !!values.rounded });
         const plan = boxEach(env.all(ctx.app), ids, { padding, rounded: !!values.rounded, newId: env.newId });
         if (!plan) return env.toast("Nothing to box");
-        env.apply(ctx.editor, "Box each group", (current15) => withBoxes(current15, plan), { select: plan.added.map((el) => el.id) });
+        env.apply(ctx.editor, "Box each group", (current17) => withBoxes(current17, plan), { select: plan.added.map((el) => el.id) });
       }
     }
   ];
@@ -81797,7 +83995,7 @@ function commands48(env) {
     memory7.set(key, { padding, rounded: rounded ? !!values.rounded : prev.rounded });
     const plan = boxAround(env.all(ctx.app), ids, { shape, padding, rounded: rounded ? !!values.rounded : false, newId: env.newId });
     if (!plan) return env.toast("Nothing to put it around");
-    env.apply(ctx.editor, undo, (current15) => withBoxes(current15, plan), { select: plan.added.map((el) => el.id) });
+    env.apply(ctx.editor, undo, (current17) => withBoxes(current17, plan), { select: plan.added.map((el) => el.id) });
   }
 }
 
@@ -82041,23 +84239,23 @@ function writeChanges(env, editor, label, targets, patchOf, { reposition = false
     if (p) patches.set(el.id, p);
   }
   if (!patches.size) return 0;
-  env.apply(editor, label, (current15) => {
+  env.apply(editor, label, (current17) => {
     const changed = /* @__PURE__ */ new Map();
-    for (const el of current15) {
+    for (const el of current17) {
       const p = patches.get(el.id);
       if (p) changed.set(el.id, bump(el, p));
     }
     if (reposition) {
       for (const container of [...changed.values()]) {
         if (!isContainer(container)) continue;
-        const text = boundTextOf(current15, container);
+        const text = boundTextOf(current17, container);
         if (!text || changed.has(text.id)) continue;
         const lp = labelPatch2(container, text);
         if (lp) changed.set(text.id, bump(text, lp));
       }
     }
-    const unarrowed = new Set(current15.filter((el) => el.type === "arrow" && changed.get(el.id)?.type === "line").map((el) => el.id));
-    return detachRemoved(current15.map((el) => changed.get(el.id) ?? el), unarrowed);
+    const unarrowed = new Set(current17.filter((el) => el.type === "arrow" && changed.get(el.id)?.type === "line").map((el) => el.id));
+    return detachRemoved(current17.map((el) => changed.get(el.id) ?? el), unarrowed);
   }, select ? { select } : void 0);
   return patches.size;
 }
@@ -82423,7 +84621,7 @@ function commands49(env, deps = {}) {
         const pair = markerFrame(selection, { newId: env.newId, measure: env.measure, center: env.center(editor.app) });
         if (!pair) return env.toast("Could not place the marker frame");
         const made = tagMarker(pair);
-        env.apply(editor, "Marker frame", (current15) => [...made, ...current15], { select: made.map((el) => el.id) });
+        env.apply(editor, "Marker frame", (current17) => [...made, ...current17], { select: made.map((el) => el.id) });
       }
     }
   ];
@@ -82439,7 +84637,7 @@ __export(svg_exports, {
   imageToShapes: () => imageToShapes,
   importSummary: () => importSummary,
   pickSvgFile: () => pickSvgFile,
-  readFileText: () => readFileText2
+  readFileText: () => readFileText3
 });
 var id50 = "svg";
 var group50 = "Import";
@@ -82507,7 +84705,7 @@ function pickSvgFile(doc, win = doc?.defaultView) {
     input.click();
   });
 }
-function readFileText2(file) {
+function readFileText3(file) {
   if (typeof file?.text === "function") return file.text();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -82610,7 +84808,7 @@ function commands50(env) {
         }
         let text;
         try {
-          text = await readFileText2(file);
+          text = await readFileText3(file);
         } catch {
           env.toast("Could not read that file");
           return;
@@ -82665,7 +84863,7 @@ function commands50(env) {
           return;
         }
         const added = [...out.values()].flat();
-        const ok2 = env.apply(ed, "Image to shapes", (current15) => detachRemoved(current15.flatMap((el) => out.has(el.id) && !el.isDeleted ? [bump(el, { isDeleted: true }), ...out.get(el.id)] : [el]), new Set(out.keys())), { select: added.map((el) => el.id) });
+        const ok2 = env.apply(ed, "Image to shapes", (current17) => detachRemoved(current17.flatMap((el) => out.has(el.id) && !el.isDeleted ? [bump(el, { isDeleted: true }), ...out.get(el.id)] : [el]), new Set(out.keys())), { select: added.map((el) => el.id) });
         if (!ok2) return;
         if (skipped2) notes.push(`${skipped2} unsupported ${skipped2 === 1 ? "part" : "parts"} skipped`);
         if (holes) notes.push("holes are drawn filled");
@@ -82751,7 +84949,7 @@ var FONT_WHEN = {
 var FREE2 = { groups: true, boundText: false };
 var ALL2 = { groups: true, boundText: true };
 function commands51(env) {
-  const commit = (editor, label, plan) => env.apply(editor, label, (current15) => applyPlan(current15, plan), plan.select?.length ? { select: plan.select } : void 0);
+  const commit = (editor, label, plan) => env.apply(editor, label, (current17) => applyPlan(current17, plan), plan.select?.length ? { select: plan.select } : void 0);
   const gen = () => ({ newId: env.newId, measure: env.measure });
   const textCommand = (label, hint, build2) => () => {
     const editor = env.need();
@@ -83195,24 +85393,24 @@ function penTitle(pen) {
   const bits = [Number.isFinite(w) ? `width ${w}` : "", Number.isFinite(o) && o < 100 ? `${Math.round(o)}% opacity` : ""].filter(Boolean);
   return `${pen?.label ?? "Pen"}${bits.length ? ` (${bits.join(", ")})` : ""}`;
 }
-var finite27 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var finite28 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function clampPosition(pos3, size, view2) {
-  const vw = finite27(view2?.width) ?? 0;
-  const vh = finite27(view2?.height) ?? 0;
-  const w = finite27(size?.width) ?? 0;
-  const h = finite27(size?.height) ?? 0;
+  const vw = finite28(view2?.width) ?? 0;
+  const vh = finite28(view2?.height) ?? 0;
+  const w = finite28(size?.width) ?? 0;
+  const h = finite28(size?.height) ?? 0;
   const maxX = Math.max(MARGIN2, vw - w - MARGIN2);
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
-  const x = finite27(pos3?.x) ?? MARGIN2;
-  const y = finite27(pos3?.y) ?? MARGIN2;
+  const x = finite28(pos3?.x) ?? MARGIN2;
+  const y = finite28(pos3?.y) ?? MARGIN2;
   return { x: Math.round(Math.min(Math.max(x, MARGIN2), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN2), maxY)) };
 }
 function defaultPosition(size, view2, obstacleLeft = null) {
-  const w = finite27(size?.width) ?? 0;
-  const h = finite27(size?.height) ?? 0;
-  const vw = finite27(view2?.width) ?? 0;
-  const vh = finite27(view2?.height) ?? 0;
-  const edge = finite27(obstacleLeft);
+  const w = finite28(size?.width) ?? 0;
+  const h = finite28(size?.height) ?? 0;
+  const vw = finite28(view2?.width) ?? 0;
+  const vh = finite28(view2?.height) ?? 0;
+  const edge = finite28(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   return clampPosition({ x: right - w - MARGIN2, y: (vh - h) / 2 }, size, view2);
 }
@@ -83224,14 +85422,14 @@ function parseStored2(text) {
     return null;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const x = finite27(data.x);
-  const y = finite27(data.y);
+  const x = finite28(data.x);
+  const y = finite28(data.y);
   const min = data.min === true;
   if (x === null && y === null) return min ? { x: null, y: null, min } : null;
   if (x === null || y === null) return null;
   return { x, y, min };
 }
-var serializeStored = (value) => JSON.stringify({ x: finite27(value?.x), y: finite27(value?.y), min: value?.min === true });
+var serializeStored = (value) => JSON.stringify({ x: finite28(value?.x), y: finite28(value?.y), min: value?.min === true });
 function panelVisible({ mode, pinCount, state, override = null }) {
   if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
   if (override === true) return true;
@@ -83649,11 +85847,11 @@ function commands53(env) {
     env.setAppState(ed, zoomAboutCenter(stateOf3(ed), p / 100));
   };
   const askZoom = async (ed) => {
-    const current15 = clampZoom(stateOf3(ed).zoom?.value);
+    const current17 = clampZoom(stateOf3(ed).zoom?.value);
     const values = await env.form({
       title: "Zoom to",
       submitLabel: "Zoom",
-      fields: [{ key: "percent", label: "Zoom (percent)", type: "number", value: Math.round(current15 * 100), min: 10, max: 3e3, step: 5 }]
+      fields: [{ key: "percent", label: "Zoom (percent)", type: "number", value: Math.round(current17 * 100), min: 10, max: 3e3, step: 5 }]
     });
     if (values) zoomTo2(ed, values.percent);
   };
@@ -84110,13 +86308,13 @@ function commands54(env) {
         });
         if (!answer) return;
         const uid = options.some((o) => o.value === answer.uid) ? answer.uid : options[0].value;
-        let current15 = "";
+        let current17 = "";
         try {
-          current15 = env.host?.pullBlock?.(blockUid)?.string ?? "";
+          current17 = env.host?.pullBlock?.(blockUid)?.string ?? "";
         } catch {
-          current15 = "";
+          current17 = "";
         }
-        const next = current15.trim() ? `${current15.replace(/\s+$/, "")} ((${uid}))` : `((${uid}))`;
+        const next = current17.trim() ? `${current17.replace(/\s+$/, "")} ((${uid}))` : `((${uid}))`;
         try {
           await env.api.data.block.update({ block: { uid: blockUid, string: next } });
         } catch (error) {
@@ -84746,10 +86944,10 @@ function createSnapshotScheduler({
   }
   return { snapshotNow, dispose };
 }
-function planRestore({ current: current15 = [], snapshot = [], files, now = () => Date.now() } = {}) {
+function planRestore({ current: current17 = [], snapshot = [], files, now = () => Date.now() } = {}) {
   const stamp4 = now();
   const byId = /* @__PURE__ */ new Map();
-  for (const el of current15) if (el) byId.set(el.id, el);
+  for (const el of current17) if (el) byId.set(el.id, el);
   const owned = (el) => typeof el?.id === "string" && el.id.startsWith("pmm-");
   const bump6 = (el, from, extra) => ({
     ...el,
@@ -84769,7 +86967,7 @@ function planRestore({ current: current15 = [], snapshot = [], files, now = () =
   }
   const restored = next.length;
   let deleted = 0;
-  for (const el of current15) {
+  for (const el of current17) {
     if (!el || kept.has(el.id)) continue;
     if (owned(el) || el.isDeleted) {
       next.push(el);
@@ -84983,13 +87181,13 @@ function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSave
 }
 
 // src/view/chart-dialog.js
-var ISOLATED14 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
+var ISOLATED16 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
 var LAYOUT_LABELS = { tree: "Tree", fishbone: "Fishbone", pentagon: "Pentagon" };
-var current10 = null;
+var current12 = null;
 function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
 }, onClose = () => {
 }, FileReaderCtor = globalThis.FileReader } = {}) {
-  if (current10) current10.close();
+  if (current12) current12.close();
   const handle = { done: false, root: null, listeners: [] };
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -85039,7 +87237,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
     } catch (e) {
       console.warn("[plexus] chart dialog remove failed", e);
     }
-    if (current10 === handle) current10 = null;
+    if (current12 === handle) current12 = null;
     try {
       onClose();
     } catch (e) {
@@ -85062,7 +87260,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
       if (!handle.done) error.textContent = String(e?.message || e);
     }
   };
-  for (const type of ISOLATED14) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED16) on2(root, type, (e) => e.stopPropagation?.());
   on2(root, "keydown", (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
@@ -85108,7 +87306,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
     close2();
     return null;
   }
-  current10 = handle;
+  current12 = handle;
   return { el: root, close: close2, isOpen: () => !handle.done };
 }
 
@@ -85322,12 +87520,12 @@ function outlineToMarkdown(tree, { multiline = true } = {}) {
 }
 
 // src/view/outline-preview.js
-var ISOLATED15 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
-var current11 = null;
+var ISOLATED17 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
+var current13 = null;
 function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, replacing = 0, onWrite = () => {
 }, onClose = () => {
 } } = {}) {
-  if (current11) current11.close();
+  if (current13) current13.close();
   const el = (tag, className, text) => {
     const n = doc.createElement(tag);
     if (className) n.className = className;
@@ -85345,8 +87543,8 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
   const close2 = () => {
     if (closed) return;
     closed = true;
-    if (current11 === handle) current11 = null;
-    for (const type of ISOLATED15) root.removeEventListener?.(type, stop2);
+    if (current13 === handle) current13 = null;
+    for (const type of ISOLATED17) root.removeEventListener?.(type, stop2);
     root.removeEventListener?.("keydown", onKey);
     root.remove?.();
     try {
@@ -85365,7 +87563,7 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
       close2();
     }
   };
-  for (const type of ISOLATED15) root.addEventListener(type, stop2);
+  for (const type of ISOLATED17) root.addEventListener(type, stop2);
   root.addEventListener("keydown", onKey);
   const button = (label, handler) => {
     const b = el("button", "plexus-toolbar-button", label);
@@ -85403,7 +87601,7 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
   } catch {
   }
   const handle = { el: root, close: close2 };
-  current11 = handle;
+  current13 = handle;
   return handle;
 }
 
@@ -85726,12 +87924,12 @@ function createOutlineActions({
 }
 
 // src/view/name-prompt.js
-var ISOLATED16 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
-var current12 = null;
+var ISOLATED18 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var current14 = null;
 function openNamePrompt({ doc, zIndex = 1e3, title = "Name", initial = "", maxLength = 60, submitLabel = "Save", onSubmit = () => {
 }, onClose = () => {
 } } = {}) {
-  if (current12) current12.close();
+  if (current14) current14.close();
   const handle = { done: false, root: null, listeners: [], busy: false };
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -85768,7 +87966,7 @@ function openNamePrompt({ doc, zIndex = 1e3, title = "Name", initial = "", maxLe
     } catch (e) {
       console.warn("[plexus] name prompt remove failed", e);
     }
-    if (current12 === handle) current12 = null;
+    if (current14 === handle) current14 = null;
     try {
       onClose();
     } catch (e) {
@@ -85802,9 +88000,9 @@ function openNamePrompt({ doc, zIndex = 1e3, title = "Name", initial = "", maxLe
     }
   };
   on2(input, "keydown", keydown);
-  for (const type of ISOLATED16) on2(input, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED18) on2(input, type, (e) => e.stopPropagation?.());
   on2(root, "keydown", keydown);
-  for (const type of ISOLATED16) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED18) on2(root, type, (e) => e.stopPropagation?.());
   on2(save2, "click", (e) => {
     e.stopPropagation?.();
     submit();
@@ -85822,15 +88020,15 @@ function openNamePrompt({ doc, zIndex = 1e3, title = "Name", initial = "", maxLe
     close2();
     return null;
   }
-  current12 = handle;
+  current14 = handle;
   return { el: root, close: close2, isOpen: () => !handle.done };
 }
 
 // src/view/template-picker.js
-var ISOLATED17 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
+var ISOLATED19 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
 var MAX_RENDERS = 6;
 var THUMB_WIDTH3 = 160;
-var current13 = null;
+var current15 = null;
 function openTemplatePicker({
   doc,
   zIndex = 1e3,
@@ -85854,7 +88052,7 @@ function openTemplatePicker({
   },
   maxRenders = MAX_RENDERS
 } = {}) {
-  if (current13) current13.close();
+  if (current15) current15.close();
   const handle = { done: false, root: null, listeners: [], objectUrls: [], timer: null };
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -85895,7 +88093,7 @@ function openTemplatePicker({
     } catch (error) {
       console.warn("[plexus] template picker remove failed", error);
     }
-    if (current13 === handle) current13 = null;
+    if (current15 === handle) current15 = null;
     try {
       onClose();
     } catch (error) {
@@ -85948,7 +88146,7 @@ function openTemplatePicker({
     e.stopPropagation?.();
     close2();
   });
-  for (const type of ISOLATED17) on2(root, type, (e) => e.stopPropagation?.());
+  for (const type of ISOLATED19) on2(root, type, (e) => e.stopPropagation?.());
   on2(root, "keydown", (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
@@ -86004,7 +88202,7 @@ function openTemplatePicker({
     close2();
     return null;
   }
-  current13 = handle;
+  current15 = handle;
   if (users.length) handle.timer = defer(() => {
     loadThumbs().catch((error) => console.warn("[plexus] template thumbnails failed", error));
   });
@@ -86015,7 +88213,7 @@ function openTemplatePicker({
 var TEMPLATES_PAGE3 = "Plexus/Templates";
 var TEMPLATE_CAP = 50;
 var NAME_MAX5 = 60;
-var DRAWING_RE6 = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
+var DRAWING_RE7 = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 var CLOSE_WAIT_MS2 = 3e3;
 var VERIFY_POLL_MS = 40;
 var VERIFY_TIMEOUT_MS = 8e3;
@@ -86103,7 +88301,7 @@ function createTemplateActions({
       if (out.length >= TEMPLATE_CAP) break;
       let drawingUid = null;
       try {
-        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE6.test(k.string))?.uid ?? null;
+        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE7.test(k.string))?.uid ?? null;
       } catch {
         drawingUid = null;
       }
@@ -86175,7 +88373,7 @@ function createTemplateActions({
       drawingUid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => withTemplateFrames(current15, elements),
+      next: (current17) => withTemplateFrames(current17, elements),
       appState: { selectedElementIds: selectedElementIds2, selectedGroupIds: {} }
     });
     if (!ok2) return null;
@@ -87451,12 +89649,12 @@ function installRegionLanding({ doc, win = doc?.defaultView, api, host, getSetti
     else setTimeout(resolve, 16);
   });
   const settled = async (uid) => {
-    const current15 = api?.ui?.mainWindow?.getOpenPageOrBlockUid;
-    if (typeof current15 !== "function") return true;
+    const current17 = api?.ui?.mainWindow?.getOpenPageOrBlockUid;
+    if (typeof current17 !== "function") return true;
     for (let i = 0; i < SETTLE_TRIES; i++) {
       let open6 = null;
       try {
-        open6 = await current15.call(api.ui.mainWindow);
+        open6 = await current17.call(api.ui.mainWindow);
       } catch {
         open6 = null;
       }
@@ -87557,7 +89755,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
 }, onClose = () => {
 }, dark = false } = {}) {
   const statuses = /* @__PURE__ */ new Map();
-  let current15 = Array.isArray(rows) ? rows : [];
+  let current17 = Array.isArray(rows) ? rows : [];
   let closed = false;
   const el = (tag, className, text) => {
     const node = doc.createElement(tag);
@@ -87632,9 +89830,9 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     return node;
   };
   const render = () => {
-    const shown = current15.slice(0, MAX_ROWS);
-    summary.textContent = current15.length ? `${current15.length} problem${current15.length === 1 ? "" : "s"}` : "No problems found";
-    if (current15.truncated) summary.textContent += " (scan stopped at 2000 rows; some regions were not checked)";
+    const shown = current17.slice(0, MAX_ROWS);
+    summary.textContent = current17.length ? `${current17.length} problem${current17.length === 1 ? "" : "s"}` : "No problems found";
+    if (current17.truncated) summary.textContent += " (scan stopped at 2000 rows; some regions were not checked)";
     const nodes = [];
     const pages = /* @__PURE__ */ new Map();
     for (const row of shown) {
@@ -87652,7 +89850,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
         for (const row of group55) nodes.push(rowNode(row));
       }
     }
-    if (current15.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current15.length - MAX_ROWS} more`));
+    if (current17.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current17.length - MAX_ROWS} more`));
     if (typeof list2.replaceChildren === "function") list2.replaceChildren(...nodes);
     else {
       list2.textContent = "";
@@ -87662,7 +89860,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
   const actions = el("div", "plexus-legacy-actions");
   actions.append(
     button("Copy report", () => {
-      const json = JSON.stringify(current15, null, 2);
+      const json = JSON.stringify(current17, null, 2);
       const clipboard = doc.defaultView?.navigator?.clipboard;
       return withClipboard(() => clipboard.writeText(json));
     }),
@@ -87679,7 +89877,7 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     close: close2,
     update(next) {
       if (closed) return;
-      current15 = Array.isArray(next) ? next : [];
+      current17 = Array.isArray(next) ? next : [];
       render();
     }
   };
@@ -88119,7 +90317,7 @@ var encoder2 = new TextEncoder();
 var LEGACY_QUERY = '[:find ?u ?s ?t :where [?b :block/string ?s] [(clojure.string/includes? ?s "((ExcalDATA))")] [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?t]]';
 var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite28 = (v) => typeof v === "number" && Number.isFinite(v);
+var finite29 = (v) => typeof v === "number" && Number.isFinite(v);
 function rowsFromQuery(results) {
   const out = [];
   for (const r of Array.isArray(results) ? results : []) {
@@ -88169,7 +90367,7 @@ function coercePoints(points) {
   if (!Array.isArray(points)) return null;
   const out = [];
   for (const p of points) {
-    if (!Array.isArray(p) || p.length < 2 || !finite28(p[0]) || !finite28(p[1])) return null;
+    if (!Array.isArray(p) || p.length < 2 || !finite29(p[0]) || !finite29(p[1])) return null;
     out.push([p[0], p[1]]);
   }
   return out;
@@ -88180,7 +90378,7 @@ function legacyToElements(ednElements, { migratedFrom } = {}) {
   let invisible2 = 0;
   for (const src of Array.isArray(ednElements) ? ednElements : []) {
     if (isObj(src) && src.isDeleted === true) continue;
-    if (!isObj(src) || typeof src.type !== "string" || !finite28(src.x) || !finite28(src.y) || !finite28(src.width) || !finite28(src.height) || src.angle !== void 0 && src.angle !== null && !finite28(src.angle)) {
+    if (!isObj(src) || typeof src.type !== "string" || !finite29(src.x) || !finite29(src.y) || !finite29(src.width) || !finite29(src.height) || src.angle !== void 0 && src.angle !== null && !finite29(src.angle)) {
       invalid++;
       continue;
     }
@@ -88279,7 +90477,7 @@ function legacySummary(queryRows) {
 
 // src/model/caption.js
 var MAX_CAPTION = 200;
-var UID_RE10 = /^[A-Za-z0-9_-]+$/;
+var UID_RE11 = /^[A-Za-z0-9_-]+$/;
 function cleanText4(text) {
   return String(text ?? "").replace(/[{}`]/g, "").replace(/\s+/g, " ").trim();
 }
@@ -88293,7 +90491,7 @@ function refFromLink(value) {
 function sourceRefOf(el) {
   const plexus = el?.customData?.plexus;
   const uid = plexus?.mm?.uid;
-  if (typeof uid === "string" && UID_RE10.test(uid)) return `((${uid}))`;
+  if (typeof uid === "string" && UID_RE11.test(uid)) return `((${uid}))`;
   return refFromLink(plexus?.embed) || refFromLink(el?.link);
 }
 var SEP2 = " · ";
@@ -89058,14 +91256,14 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
   title.textContent = "Comment";
   const list2 = doc.createElement("div");
   list2.className = "rm-autocomplete__results-scroll";
-  const paint = (current15) => {
+  const paint = (current17) => {
     if (typeof list2.replaceChildren === "function") list2.replaceChildren();
     else list2.children = [];
     const head2 = doc.createElement("div");
     head2.className = "plexus-thread-head";
-    head2.textContent = current15?.text || "";
+    head2.textContent = current17?.text || "";
     list2.append(head2);
-    for (const reply of current15?.replies || []) {
+    for (const reply of current17?.replies || []) {
       const line = doc.createElement("div");
       line.className = "plexus-thread-reply";
       line.textContent = reply.text;
@@ -89763,7 +91961,7 @@ function createActions({
       drawingUid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => [...current15, ...elements],
+      next: (current17) => [...current17, ...elements],
       appState: { selectedElementIds: selectedElementIds2, selectedGroupIds: {} }
     });
   }
@@ -90216,9 +92414,9 @@ function createActions({
       const editor = native.activeEditor(doc);
       if (editor && editor.app === card.app) {
         try {
-          const current15 = editor.app.getSceneElementsIncludingDeleted?.() ?? [];
+          const current17 = editor.app.getSceneElementsIncludingDeleted?.() ?? [];
           const ids = /* @__PURE__ */ new Set([card.anchorId]);
-          for (const el of current15) if (el?.containerId === card.anchorId) ids.add(el.id);
+          for (const el of current17) if (el?.containerId === card.anchorId) ids.add(el.id);
           guard2.guardedWrite(editor.app, {
             drawingUid: card.drawingUid,
             label: "Discard note",
@@ -90252,9 +92450,9 @@ function createActions({
       drawingUid: editor.drawingUid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => current15.map((el) => {
+      next: (current17) => current17.map((el) => {
         if (!el || el.isDeleted || !ids.has(el.id)) return el;
-        const patch = patchFor(el, current15);
+        const patch = patchFor(el, current17);
         if (!patch) return el;
         wrote = true;
         return patchPlexus(el, patch);
@@ -90545,7 +92743,7 @@ function createActions({
       drawingUid: editor.drawingUid,
       label: "Tag elements",
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => current15.map((el) => {
+      next: (current17) => current17.map((el) => {
         if (!el || !ids.has(el.id)) return el;
         const prev = rawText(el);
         const nextText = appendTagText(prev, name);
@@ -90595,9 +92793,9 @@ function createActions({
       drawingUid: editor.drawingUid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => {
-        produced = apply(current15);
-        return Array.isArray(produced) ? produced : current15;
+      next: (current17) => {
+        produced = apply(current17);
+        return Array.isArray(produced) ? produced : current17;
       }
     });
     return ok2 && Array.isArray(produced) ? produced : null;
@@ -90653,7 +92851,7 @@ function createActions({
       toaster2.show("Could not create the page", { kind: "error" });
       return null;
     }
-    const written = applyWrite(editor, "Turn into page", (current15) => embed ? turnIntoEmbed(current15, el.id, { ref, label: title }) : turnIntoLink(current15, el.id, ref));
+    const written = applyWrite(editor, "Turn into page", (current17) => embed ? turnIntoEmbed(current17, el.id, { ref, label: title }) : turnIntoLink(current17, el.id, ref));
     if (!written) {
       await dropCreatedPage(existed, pageUid);
       return null;
@@ -90689,7 +92887,7 @@ function createActions({
       toaster2.show("Could not add the block", { kind: "error" });
       return null;
     }
-    const written = applyWrite(editor, "Turn into block", (current15) => embed ? turnIntoEmbed(current15, el.id, { ref, label: embedLabel(text) }) : turnIntoLink(current15, el.id, ref));
+    const written = applyWrite(editor, "Turn into block", (current17) => embed ? turnIntoEmbed(current17, el.id, { ref, label: embedLabel(text) }) : turnIntoLink(current17, el.id, ref));
     if (!written) {
       await dropCreatedBlock(childUid2);
       return null;
@@ -90715,7 +92913,7 @@ function createActions({
       toaster2.show("Could not add the block", { kind: "error" });
       return null;
     }
-    const written = applyWrite(editor, "Move image to block", (current15) => dropElement(current15, el.id));
+    const written = applyWrite(editor, "Move image to block", (current17) => dropElement(current17, el.id));
     if (!written) {
       await dropCreatedBlock(childUid2);
       return null;
@@ -90725,7 +92923,7 @@ function createActions({
   }
   async function turnBack(editor, el) {
     const value = turnBackValue(editor.app.getSceneElementsIncludingDeleted?.() ?? liveScene(editor.app), el);
-    const written = applyWrite(editor, "Turn back to text", (current15) => turnBackToText(current15, el.id, value));
+    const written = applyWrite(editor, "Turn back to text", (current17) => turnBackToText(current17, el.id, value));
     if (!written) return null;
     toaster2.show("Turned back to text");
     return true;
@@ -90971,8 +93169,8 @@ function createActions({
         return null;
       }
       const { children, metaChildren, metaUid } = safe2(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
-      const current15 = drawingName(children, metaChildren);
-      const value = await askCaption({ initial: current15?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
+      const current17 = drawingName(children, metaChildren);
+      const value = await askCaption({ initial: current17?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
       const plan = namePlan(children, value, metaChildren, metaUid);
       if (plan.action === "refuse") {
@@ -90981,7 +93179,7 @@ function createActions({
       }
       if (plan.action === "none") {
         try {
-          onDrawingName(drawingUid, current15?.value || "");
+          onDrawingName(drawingUid, current17?.value || "");
         } catch (error) {
           console.warn("[plexus] drawing name paint failed", error);
         }
@@ -91129,8 +93327,8 @@ function createActions({
     const plan = attrWrite(name, value);
     if (plan.action === "none") return "locked";
     if (isId(uid)) {
-      const current15 = safe2(() => host.pullBlock(uid));
-      if (parseAttr(current15?.string)?.bt) return "locked";
+      const current17 = safe2(() => host.pullBlock(uid));
+      if (parseAttr(current17?.string)?.bt) return "locked";
       try {
         if (plan.action === "delete") await host.deleteBlock(uid);
         else await api.data.block.update({ block: { uid, string: plan.string } });
@@ -91680,7 +93878,7 @@ function createActions({
       show.start(rememberIndex(liveAt, drawingUid, frames.length));
       return drawingUid;
     },
-    setRevealStep: () => stampSelection("Reveal step", (el, current15) => el.frameId ? { step: nextStep(current15, el.frameId) } : null, "Select elements inside a frame"),
+    setRevealStep: () => stampSelection("Reveal step", (el, current17) => el.frameId ? { step: nextStep(current17, el.frameId) } : null, "Select elements inside a frame"),
     clearRevealStep: () => stampSelection("Clear reveal step", (el) => stepOfEl(el) === null ? null : { step: null }, "Select a stepped element"),
     addOcclusion: () => {
       const editor = native.activeEditor(doc);
@@ -91704,7 +93902,7 @@ function createActions({
         drawingUid: editor.drawingUid,
         label: "Add occlusion",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => current15.map((el) => el && ids.has(el.id) && !el.isDeleted ? patchPlexus(el, { occlude: hit.uid }) : el)
+        next: (current17) => current17.map((el) => el && ids.has(el.id) && !el.isDeleted ? patchPlexus(el, { occlude: hit.uid }) : el)
       });
       if (!ok2) return null;
       Promise.resolve(revealRegion(hit.uid)).catch((error) => console.warn("[plexus] reveal capture failed", error));
@@ -91964,7 +94162,7 @@ function createActions({
         drawingUid: editor.drawingUid,
         label: "Expand",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => appendExpanded(current15, added),
+        next: (current17) => appendExpanded(current17, added),
         appState: { selectedElementIds: selectedElementIds2, selectedGroupIds: {} }
       });
       if (!ok2) {
@@ -92136,8 +94334,8 @@ function createActions({
     refreshTransclusions() {
       const editor = native.activeEditor(doc);
       if (!editor?.app || !editor.drawingUid || editor.app.state?.editingTextElement) return 0;
-      const current15 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
-      const next = refreshTransclusions(current15, (uid) => {
+      const current17 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
+      const next = refreshTransclusions(current17, (uid) => {
         const info = host.blockInfo?.(uid);
         return info ? String(info.string ?? "") : null;
       });
@@ -92177,7 +94375,7 @@ function createActions({
         drawingUid: editor.drawingUid,
         label: "Transclude block",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => current15.map((el) => el.id === patch.id ? patch : el)
+        next: (current17) => current17.map((el) => el.id === patch.id ? patch : el)
       });
       if (!ok2) {
         toaster2.show("Could not update the text", { kind: "error" });
@@ -92684,7 +94882,7 @@ function createActions({
         drawingUid,
         label: "Remove link",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => current15.map((e) => hit.has(e.id) ? { ...e, link: null, version: (e.version || 0) + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } : e)
+        next: (current17) => current17.map((e) => hit.has(e.id) ? { ...e, link: null, version: (e.version || 0) + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } : e)
       });
     } catch (error) {
       console.warn("[plexus] remove link failed", error);
@@ -93493,7 +95691,7 @@ function createActions({
       drawingUid: editor.drawingUid,
       label: "Embed labels",
       captureUpdate: "NEVER",
-      next: (current15) => current15.map((el) => el && patches.has(el.id) ? bumped(el, patches.get(el.id)) : el)
+      next: (current17) => current17.map((el) => el && patches.has(el.id) ? bumped(el, patches.get(el.id)) : el)
     });
     return ok2 ? patches.size : 0;
   }
@@ -93507,9 +95705,9 @@ function createActions({
         void flush();
       }, ms);
     };
-    const current15 = () => !disposed && gen === labelGen;
+    const current17 = () => !disposed && gen === labelGen;
     const flush = async () => {
-      if (!current15()) return;
+      if (!current17()) return;
       const editor = native.activeEditor(doc);
       if (editor?.app !== app || !isId(editor.drawingUid)) return;
       if (editorBusy(app)) {
@@ -93520,7 +95718,7 @@ function createActions({
         await native.waitNotLoading?.(app, 5e3, { doc });
         await frame2();
         await frame2();
-        if (!current15() || native.activeEditor(doc)?.app !== app) return;
+        if (!current17() || native.activeEditor(doc)?.app !== app) return;
         labelReady.add(app);
         if (editorBusy(app)) {
           arm(LABEL_RETRY_MS);
@@ -93571,10 +95769,10 @@ function createActions({
       drawingUid: editor.drawingUid,
       label,
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => {
-        const plan = planOrders(current15, rects.length);
+      next: (current17) => {
+        const plan = planOrders(current17, rects.length);
         created = rects.map((r, i) => ({ ...presetFrame({ id: ids[i], preset, x: r.x, y: r.y, order: plan.orders[i] }), width: r.width, height: r.height }));
-        return [...applyOrderRewrite(current15, plan.rewrite), ...created];
+        return [...applyOrderRewrite(current17, plan.rewrite), ...created];
       },
       appState: { selectedElementIds: selectedElementIds2, selectedGroupIds: {} }
     });
@@ -93635,7 +95833,7 @@ function createActions({
       drawingUid: editor.drawingUid,
       label: "Reformat frame",
       captureUpdate: "IMMEDIATELY",
-      next: (current15) => current15.map((el) => {
+      next: (current17) => current17.map((el) => {
         if (!el) return el;
         if (el.id === id55) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
@@ -93683,12 +95881,12 @@ function createActions({
         drawingUid: editor.drawingUid,
         label: "Make slide",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => {
-          const frameEl = current15.find((el) => el?.id === newFrameId);
-          const rest = current15.filter((el) => el?.id !== newFrameId);
+        next: (current17) => {
+          const frameEl = current17.find((el) => el?.id === newFrameId);
+          const rest = current17.filter((el) => el?.id !== newFrameId);
           const plan = planOrders(rest, 1);
           const named = { ...withOrder(frameEl, plan.orders[0]), name: `Slide ${plan.orders[0]}` };
-          return applyOrderRewrite(current15, plan.rewrite).map((el) => el?.id === newFrameId ? named : el);
+          return applyOrderRewrite(current17, plan.rewrite).map((el) => el?.id === newFrameId ? named : el);
         },
         appState: { selectedElementIds: { [newFrameId]: true }, selectedGroupIds: {} }
       });
@@ -93704,11 +95902,11 @@ function createActions({
         drawingUid: editor.drawingUid,
         label: "Make slide",
         captureUpdate: "IMMEDIATELY",
-        next: (current15) => {
-          const plan = planOrders(current15, 1);
+        next: (current17) => {
+          const plan = planOrders(current17, 1);
           const order = plan.orders[0];
           const frameEl = { ...presetFrame({ id: fallbackId, preset: DEFAULT_PRESET, x: box2[0] - pad3, y: box2[1] - pad3, order }), width: box2[2] - box2[0] + 2 * pad3, height: box2[3] - box2[1] + 2 * pad3, name: `Slide ${order}` };
-          const adopted = applyOrderRewrite(current15, plan.rewrite).map((el) => el && members.has(el.id) && !isFrameEl3(el) ? bumped(el, { frameId: frameEl.id }) : el);
+          const adopted = applyOrderRewrite(current17, plan.rewrite).map((el) => el && members.has(el.id) && !isFrameEl3(el) ? bumped(el, { frameId: frameEl.id }) : el);
           return [...adopted, frameEl];
         },
         appState: { selectedElementIds: { [fallbackId]: true }, selectedGroupIds: {} }
@@ -94314,9 +96512,9 @@ function createActions({
     const editor = native.activeEditor(doc);
     const anchor = editor?.app ? selectedAnchor(editor.app) : null;
     if (!anchor) return false;
-    const current15 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
+    const current17 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
-    for (const el of current15) if (el && el.containerId === anchor.id) ids.add(el.id);
+    for (const el of current17) if (el && el.containerId === anchor.id) ids.add(el.id);
     for (const id55 of ids) leaveSilenced.add(id55);
     let ok2 = false;
     try {
@@ -94854,16 +97052,16 @@ function paintDrawingName(outer, name) {
 }
 
 // src/model/suggest-drill.js
-var UID_RE11 = /^[A-Za-z0-9_-]{9}$/;
-var isId2 = (v) => typeof v === "string" && UID_RE11.test(v);
+var UID_RE12 = /^[A-Za-z0-9_-]{9}$/;
+var isId2 = (v) => typeof v === "string" && UID_RE12.test(v);
 var MAX_DRAWINGS2 = 6;
 var DRILL_LABEL = "Frames and regions";
 var DRAWING_ROWS_QUERY = '[:find ?title ?u ?s :where [?x :node/title "excalidraw"] [?b :block/refs ?x] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/page ?p] [?p :node/title ?title]]';
 var USES_OF_Q = "[:find ?u (count ?r) :in $ [?u ...] :where [?b :block/uid ?u] [?r :block/refs ?b]]";
 var str4 = (v) => v == null ? "" : String(v);
 var fold2 = (s) => str4(s).replace(/\s+/g, " ").trim();
-var DRAWING_RE7 = /^\s*\{\{\[\[excalidraw\]\]\}\}/;
-var isDrawingString2 = (s) => DRAWING_RE7.test(str4(s));
+var DRAWING_RE8 = /^\s*\{\{\[\[excalidraw\]\]\}\}/;
+var isDrawingString2 = (s) => DRAWING_RE8.test(str4(s));
 function drawingIndex(rows) {
   const byTitle = /* @__PURE__ */ new Map();
   const uids = /* @__PURE__ */ new Set();
@@ -96523,7 +98721,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
   };
 }
 function installSuggestAutoAttach({ doc, suggest, setTimeout: setT = (...a) => globalThis.setTimeout(...a), clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a) }) {
-  let current15 = null;
+  let current17 = null;
   let currentEl = null;
   let offBlur = null;
   let pending2 = null;
@@ -96534,8 +98732,8 @@ function installSuggestAutoAttach({ doc, suggest, setTimeout: setT = (...a) => g
     }
     offBlur?.();
     offBlur = null;
-    current15?.();
-    current15 = null;
+    current17?.();
+    current17 = null;
     currentEl = null;
   };
   const onFocusIn = (e) => {
@@ -96549,7 +98747,7 @@ function installSuggestAutoAttach({ doc, suggest, setTimeout: setT = (...a) => g
       }
       release();
       currentEl = t;
-      current15 = isNative ? suggest.attachNative(t) : suggest.attach(t);
+      current17 = isNative ? suggest.attachNative(t) : suggest.attach(t);
       const onOut = () => {
         if (pending2 != null) clearT(pending2);
         pending2 = setT(() => {
@@ -96572,12 +98770,12 @@ function installSuggestAutoAttach({ doc, suggest, setTimeout: setT = (...a) => g
 }
 
 // src/view/caption-prompt.js
-var ISOLATED18 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
+var ISOLATED20 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var BLUR_GRACE_MS = 200;
 var MIN_WIDTH2 = 200;
-var current14 = null;
+var current16 = null;
 function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "empty", zIndex = 100002, raf, now = () => Date.now() } = {}) {
-  if (current14) current14.commit();
+  if (current16) current16.commit();
   let resolveOuter;
   const promise = new Promise((resolve) => {
     resolveOuter = resolve;
@@ -96604,7 +98802,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
         console.warn("[plexus] caption prompt remove failed", error);
       }
     }
-    if (current14 === handle) current14 = null;
+    if (current16 === handle) current16 = null;
     resolveOuter(value);
   };
   handle.commit = () => finish3(handle.el ? String(handle.el.value ?? "") : String(initial ?? ""));
@@ -96649,7 +98847,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
           finish3(escape === "cancel" ? null : "");
         }
       });
-      for (const type of ISOLATED18) on2(type, (e) => e.stopPropagation());
+      for (const type of ISOLATED20) on2(type, (e) => e.stopPropagation());
       on2("blur", (e) => {
         if (handle.done) return;
         if (e?.relatedTarget?.closest?.(".plexus-suggest")) return;
@@ -96676,7 +98874,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
       finish3(null);
     }
   };
-  current14 = handle;
+  current16 = handle;
   handle.frame = schedule(open6);
   return promise;
 }
@@ -96796,7 +98994,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     return norm3(f, v);
   };
   const defaultOf = (f) => norm3(f, void 0);
-  const current15 = (f, input) => {
+  const current17 = (f, input) => {
     if (f.type === "number") return String(clampInt2(input.value, f.fallback, f.min, f.max));
     if (f.type === "select") return selectValue(f, input.value);
     if (f.type === "text") return drawingNameOf(input.value);
@@ -96847,7 +99045,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     input.setAttribute?.("data-setting", f.id);
     return input;
   };
-  const changedCount = (section) => section.fields.reduce((n, [f, input]) => n + (current15(f, input) === defaultOf(f) ? 0 : 1), 0);
+  const changedCount = (section) => section.fields.reduce((n, [f, input]) => n + (current17(f, input) === defaultOf(f) ? 0 : 1), 0);
   for (const name of SECTIONS) {
     const mine = FIELDS2.filter((f) => f.section === name);
     if (!mine.length) continue;
@@ -96887,7 +99085,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
       section.rows.push(entry);
       section.fields.push([f, input]);
       const refreshDot = () => {
-        dot.hidden = current15(f, input) === defaultOf(f);
+        dot.hidden = current17(f, input) === defaultOf(f);
       };
       refreshDot();
       inputs.push([f, input, refreshDot]);
@@ -96948,7 +99146,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     for (const [f, input] of inputs) {
       if (wanted && !wanted.includes(input)) continue;
       try {
-        const value = current15(f, input);
+        const value = current17(f, input);
         if (value === stored(f)) continue;
         writes2.push(Promise.resolve(set(f.id, value)).catch((error) => console.warn("[plexus] settings write failed", f.id, error)));
       } catch (error) {
@@ -96965,7 +99163,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     });
   };
   for (const [f, input] of inputs) if (f.type !== "text" && f.type !== "freetext") input.addEventListener("change", () => {
-    if (f.type === "number") input.value = current15(f, input);
+    if (f.type === "number") input.value = current17(f, input);
     commit(input);
   });
   for (const section of sections2) {
@@ -99193,7 +101391,7 @@ var PARENTS = "roam/block-uid-list-only-parents";
 var BLOCKS = "roam/block-uid-list";
 var URIS = "roam/roam-uri-list";
 var CLAIM = [PARENTS, BLOCKS, PLEXUS_MIME];
-var UID_RE12 = /^[\w-]{9}$/;
+var UID_RE13 = /^[\w-]{9}$/;
 var CAP2 = 500;
 var WATCHDOG_MS = 250;
 var OFFSET = 12;
@@ -99210,7 +101408,7 @@ function claimableTypes(types) {
 function dropMode(e) {
   return e?.shiftKey ? "label" : e?.altKey ? "link" : "embed";
 }
-var uidsOf = (text) => String(text ?? "").split(/[^A-Za-z0-9_-]+/).filter((s) => UID_RE12.test(s));
+var uidsOf = (text) => String(text ?? "").split(/[^A-Za-z0-9_-]+/).filter((s) => UID_RE13.test(s));
 function uriUids(text) {
   const out = [];
   for (const line of String(text ?? "").split(/[\r\n]+/)) {
@@ -99538,361 +101736,6 @@ __export(starter_library_exports, {
   starterLibraryIndex: () => starterLibraryIndex,
   starterLibraryItems: () => starterLibraryItems
 });
-
-// src/model/starter/kit.js
-var STROKE_PAL = palette("stroke");
-var FILL_PAL = palette("fill");
-var C = Object.freeze({
-  ink: STROKE_PAL.shades.black[0],
-  // #1e1e1e
-  muted: STROKE_PAL.shades.gray[3],
-  // #868e96
-  subtle: STROKE_PAL.shades.gray[4],
-  // #343a40
-  teal: STROKE_PAL.shades.teal[4],
-  // #099268
-  blueInk: STROKE_PAL.shades.blue[4],
-  // #1971c2
-  redInk: STROKE_PAL.shades.red[4],
-  // #e03131
-  amberInk: STROKE_PAL.shades.yellow[4],
-  // #f08c00
-  // Soft fills
-  yellow: FILL_PAL.shades.yellow[1],
-  // #ffec99
-  blue: FILL_PAL.shades.blue[1],
-  // #a5d8ff
-  green: FILL_PAL.shades.green[1],
-  // #b2f2bb
-  coral: FILL_PAL.shades.red[1],
-  // #ffc9c9
-  sand: FILL_PAL.shades.bronze[1],
-  // #eaddd7
-  paper: FILL_PAL.shades.gray[0],
-  // #f8f9fa
-  none: "transparent"
-});
-var HAND_FONT = 5;
-var LINE_HEIGHT11 = 1.25;
-var round25 = (n) => Math.round(n * 100) / 100;
-function seedFor(key) {
-  const n = parseInt(fnv1a(key), 16) & 2147483647;
-  return n || 1;
-}
-function slugify(text) {
-  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-function defineCategory(category, specs) {
-  return specs.map(([name, kw, build2, explicitId]) => ({
-    id: explicitId ?? `${category}-${slugify(name)}`,
-    name,
-    category,
-    keywords: Array.isArray(kw) ? kw.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : String(kw).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
-    build: build2
-  }));
-}
-function measureText(str5, fontSize) {
-  const lines = String(str5).split("\n");
-  let maxLen = 1;
-  for (const l of lines) if (l.length > maxLen) maxLen = l.length;
-  return {
-    width: Math.max(12, Math.ceil(maxLen * fontSize * 0.58)),
-    height: Math.ceil(lines.length * fontSize * LINE_HEIGHT11)
-  };
-}
-function arcPts(cx, cy, rx, ry, a0, a1, steps = 12) {
-  const pts = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = a0 + (a1 - a0) * i / steps;
-    pts.push([round25(cx + rx * Math.cos(t)), round25(cy + ry * Math.sin(t))]);
-  }
-  return pts;
-}
-function cubicPts(p0, p1, p2, p3, steps = 12) {
-  const pts = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
-    const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
-    pts.push([round25(x), round25(y)]);
-  }
-  return pts;
-}
-function starPts(cx, cy, outerR, innerR, spikes = 5, startAngle = -Math.PI / 2) {
-  const pts = [];
-  for (let i = 0; i < spikes * 2; i++) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const a = startAngle + i * Math.PI / spikes;
-    pts.push([round25(cx + r * Math.cos(a)), round25(cy + r * Math.sin(a))]);
-  }
-  return pts;
-}
-function gearPts(cx, cy, rOuter, rInner, teeth = 8) {
-  const pts = [];
-  const step = Math.PI * 2 / teeth;
-  for (let i = 0; i < teeth; i++) {
-    const a = i * step;
-    pts.push([round25(cx + rInner * Math.cos(a - step * 0.34)), round25(cy + rInner * Math.sin(a - step * 0.34))]);
-    pts.push([round25(cx + rOuter * Math.cos(a - step * 0.18)), round25(cy + rOuter * Math.sin(a - step * 0.18))]);
-    pts.push([round25(cx + rOuter * Math.cos(a + step * 0.18)), round25(cy + rOuter * Math.sin(a + step * 0.18))]);
-    pts.push([round25(cx + rInner * Math.cos(a + step * 0.34)), round25(cy + rInner * Math.sin(a + step * 0.34))]);
-  }
-  return pts;
-}
-function cloudPts(cx, cy, rx, ry, bumps = 9) {
-  const pts = [];
-  const total = bumps * 4;
-  for (let i = 0; i < total; i++) {
-    const t = i / total * Math.PI * 2;
-    const bump6 = 1 + 0.13 * Math.abs(Math.sin(t * bumps / 2));
-    pts.push([round25(cx + rx * bump6 * Math.cos(t)), round25(cy + ry * bump6 * Math.sin(t))]);
-  }
-  return pts;
-}
-function regPolyPts(cx, cy, r, sides = 6, startAngle = -Math.PI / 2) {
-  const pts = [];
-  for (let i = 0; i < sides; i++) {
-    const a = startAngle + i * Math.PI * 2 / sides;
-    pts.push([round25(cx + r * Math.cos(a)), round25(cy + r * Math.sin(a))]);
-  }
-  return pts;
-}
-function pieSlicePts(cx, cy, r, a0, a1, steps = 10) {
-  return [[round25(cx), round25(cy)], ...arcPts(cx, cy, r, r, a0, a1, steps)];
-}
-var kitBuilds = 0;
-function makeKit2() {
-  kitBuilds += 1;
-  const els = [];
-  let seq2 = 0;
-  const nextId = () => `tmp${++seq2}`;
-  const baseStyle = (o = {}) => ({
-    strokeColor: o.stroke ?? C.ink,
-    backgroundColor: o.fill ?? C.none,
-    fillStyle: o.fillStyle ?? "solid",
-    strokeWidth: o.sw ?? 2,
-    strokeStyle: o.strokeStyle ?? "solid",
-    roughness: o.roughness ?? 1,
-    opacity: o.opacity ?? 100,
-    angle: o.angle ?? 0,
-    updated: 0
-  });
-  const rect = (x, y, w, h, o = {}) => {
-    const el = newElement("rectangle", {
-      x: round25(x),
-      y: round25(y),
-      width: round25(w),
-      height: round25(h),
-      ...baseStyle(o),
-      roundness: o.sharp ? null : { type: 3 }
-    }, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const ellipse = (x, y, w, h, o = {}) => {
-    const el = newElement("ellipse", {
-      x: round25(x),
-      y: round25(y),
-      width: round25(w),
-      height: round25(h),
-      ...baseStyle(o),
-      roundness: { type: 2 }
-    }, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const circle = (cx, cy, r, o = {}) => ellipse(cx - r, cy - r, r * 2, r * 2, o);
-  const diamond = (x, y, w, h, o = {}) => {
-    const el = newElement("diamond", {
-      x: round25(x),
-      y: round25(y),
-      width: round25(w),
-      height: round25(h),
-      ...baseStyle(o),
-      roundness: o.sharp ? null : { type: 2 }
-    }, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const linear = (type, absPts, o = {}) => {
-    const [x0, y0] = absPts[0];
-    const rel = absPts.map(([px3, py]) => [round25(px3 - x0), round25(py - y0)]);
-    const closed = Boolean(o.closed);
-    if (closed) {
-      const last21 = rel[rel.length - 1];
-      if (last21[0] !== 0 || last21[1] !== 0) rel.push([0, 0]);
-    }
-    const xs = rel.map((p) => p[0]);
-    const ys = rel.map((p) => p[1]);
-    const props = {
-      x: round25(x0),
-      y: round25(y0),
-      width: round25(Math.max(...xs) - Math.min(...xs)),
-      height: round25(Math.max(...ys) - Math.min(...ys)),
-      points: rel,
-      ...baseStyle(o),
-      roundness: o.curved ? { type: 2 } : null
-    };
-    if (type === "line" && closed) props.polygon = true;
-    if (type === "arrow") {
-      props.startArrowhead = o.startHead ?? null;
-      props.endArrowhead = o.endHead === void 0 ? "arrow" : o.endHead;
-      props.elbowed = false;
-    }
-    const el = newElement(type, props, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const line = (pts, o = {}) => linear("line", pts, o);
-  const poly = (pts, o = {}) => linear("line", pts, { ...o, closed: true });
-  const arrow = (pts, o = {}) => linear("arrow", pts, o);
-  const freedraw = (absPts, o = {}) => {
-    const [x0, y0] = absPts[0];
-    const rel = absPts.map(([px3, py]) => [round25(px3 - x0), round25(py - y0)]);
-    const xs = rel.map((p) => p[0]);
-    const ys = rel.map((p) => p[1]);
-    const el = newElement("freedraw", {
-      x: round25(x0),
-      y: round25(y0),
-      width: round25(Math.max(...xs) - Math.min(...xs)),
-      height: round25(Math.max(...ys) - Math.min(...ys)),
-      points: rel,
-      pressures: rel.map(() => 0.5),
-      simulatePressure: true,
-      ...baseStyle({ ...o, roughness: 0 })
-    }, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const text = (str5, x, y, o = {}) => {
-    const fontSize = o.size ?? 16;
-    const align = o.align ?? "center";
-    const valign = o.valign ?? "middle";
-    const dim = measureText(str5, fontSize);
-    const w = o.width ?? dim.width;
-    const h = o.height ?? dim.height;
-    const ex = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
-    const ey = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
-    const el = newElement("text", {
-      x: round25(ex),
-      y: round25(ey),
-      width: round25(w),
-      height: round25(h),
-      text: String(str5),
-      originalText: String(str5),
-      fontSize,
-      fontFamily: HAND_FONT,
-      textAlign: align,
-      verticalAlign: valign,
-      lineHeight: LINE_HEIGHT11,
-      containerId: null,
-      autoResize: true,
-      strokeColor: o.color ?? C.ink,
-      backgroundColor: C.none,
-      fillStyle: "solid",
-      strokeWidth: 1,
-      roughness: 0,
-      opacity: o.opacity ?? 100,
-      angle: o.angle ?? 0,
-      updated: 0
-    }, { newId: nextId });
-    els.push(el);
-    return el;
-  };
-  const face = (cx, cy, r, mood = "happy", fill = C.paper) => {
-    circle(cx, cy, r, { fill, sw: 2 });
-    circle(cx - r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
-    circle(cx + r * 0.34, cy - r * 0.16, Math.max(2, r * 0.1), { fill: C.ink, sw: 1 });
-    if (mood === "happy") {
-      line(arcPts(cx, cy + r * 0.05, r * 0.42, r * 0.34, 0.2, Math.PI - 0.2, 6), { curved: true, sw: 2 });
-    } else if (mood === "neutral") {
-      line([[cx - r * 0.36, cy + r * 0.28], [cx + r * 0.36, cy + r * 0.28]], { sw: 2 });
-    } else if (mood === "sad") {
-      line(arcPts(cx, cy + r * 0.5, r * 0.4, r * 0.3, Math.PI + 0.3, Math.PI * 2 - 0.3, 6), { curved: true, sw: 2 });
-    } else if (mood === "surprised") {
-      ellipse(cx - r * 0.16, cy + r * 0.14, r * 0.32, r * 0.38, { fill: C.coral, sw: 1 });
-      line([[cx - r * 0.5, cy - r * 0.42], [cx - r * 0.2, cy - r * 0.5]], { sw: 1 });
-      line([[cx + r * 0.2, cy - r * 0.5], [cx + r * 0.5, cy - r * 0.42]], { sw: 1 });
-    }
-  };
-  const person = (cx, topY, scale = 1, o = {}) => {
-    const s = scale;
-    const fill = o.fill ?? C.blue;
-    circle(cx, topY + 14 * s, 13 * s, { fill: o.headFill ?? C.paper, sw: 2 });
-    if (o.smile !== false) {
-      circle(cx - 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
-      circle(cx + 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
-      if (o.mood === "confused") {
-        line([[cx - 4.5 * s, topY + 19 * s], [cx, topY + 17 * s], [cx + 4.5 * s, topY + 19 * s]], { curved: true, sw: 1 });
-      } else {
-        line(arcPts(cx, topY + 14 * s, 5 * s, 4 * s, 0.25, Math.PI - 0.25, 5), { curved: true, sw: 1 });
-      }
-    }
-    rect(cx - 14 * s, topY + 30 * s, 28 * s, 36 * s, { fill, sw: 2 });
-    if (o.pose === "thinking") {
-      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 54 * s], [cx - 16 * s, topY + 62 * s]], { curved: true, sw: 2 });
-      line([[cx + 14 * s, topY + 38 * s], [cx + 22 * s, topY + 48 * s], [cx + 7 * s, topY + 26 * s]], { curved: true, sw: 2 });
-    } else if (o.pose === "wave") {
-      line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 58 * s]], { curved: true, sw: 2 });
-      line([[cx + 14 * s, topY + 38 * s], [cx + 28 * s, topY + 22 * s]], { curved: true, sw: 2 });
-    } else if (o.pose === "point") {
-      line([[cx - 14 * s, topY + 38 * s], [cx - 22 * s, topY + 58 * s]], { sw: 2 });
-      line([[cx + 14 * s, topY + 38 * s], [cx + 42 * s, topY + 34 * s]], { sw: 2 });
-    } else if (o.pose === "celebrate") {
-      line([[cx - 14 * s, topY + 36 * s], [cx - 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
-      line([[cx + 14 * s, topY + 36 * s], [cx + 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
-    } else if (o.pose === "shrug") {
-      line([[cx - 14 * s, topY + 40 * s], [cx - 26 * s, topY + 48 * s], [cx - 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
-      line([[cx + 14 * s, topY + 40 * s], [cx + 26 * s, topY + 48 * s], [cx + 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
-    } else {
-      line([[cx - 14 * s, topY + 38 * s], [cx - 23 * s, topY + 58 * s]], { sw: 2 });
-      line([[cx + 14 * s, topY + 38 * s], [cx + 23 * s, topY + 58 * s]], { sw: 2 });
-    }
-    if (o.legs === "walk") {
-      line([[cx - 6 * s, topY + 66 * s], [cx - 18 * s, topY + 96 * s]], { sw: 2 });
-      line([[cx + 6 * s, topY + 66 * s], [cx + 20 * s, topY + 94 * s]], { sw: 2 });
-    } else if (o.legs !== "none") {
-      line([[cx - 7 * s, topY + 66 * s], [cx - 10 * s, topY + 96 * s]], { sw: 2 });
-      line([[cx + 7 * s, topY + 66 * s], [cx + 10 * s, topY + 96 * s]], { sw: 2 });
-    }
-  };
-  return { els, rect, ellipse, circle, diamond, line, poly, arrow, freedraw, text, face, person };
-}
-function finalizeItem(spec) {
-  const kit2 = makeKit2();
-  spec.build(kit2);
-  const raw = kit2.els;
-  const bounds3 = commonBounds(raw) ?? [0, 0, 0, 0];
-  const ox = bounds3[0];
-  const oy = bounds3[1];
-  const itemId = spec.id;
-  const groupId = `${itemId}-g`;
-  const elements = raw.map((el, i) => ({
-    ...el,
-    id: `${itemId}-e${i}`,
-    x: round25(el.x - ox),
-    y: round25(el.y - oy),
-    seed: seedFor(`${itemId}:seed:${i}`),
-    version: 1,
-    versionNonce: seedFor(`${itemId}:nonce:${i}`),
-    updated: 0,
-    groupIds: [groupId],
-    isDeleted: false,
-    locked: false,
-    link: null,
-    frameId: null
-  }));
-  return {
-    id: itemId,
-    status: "published",
-    created: 0,
-    name: spec.name,
-    category: spec.category,
-    keywords: [...spec.keywords],
-    elements
-  };
-}
 
 // src/model/starter/book.js
 var BOOK_SHAPES = defineCategory("book", [
@@ -100293,7 +102136,7 @@ var CONNECTOR_SHAPES = defineCategory("connector", [
       const t = i / steps;
       const a = t * Math.PI * 3.6;
       const r = 10 + t * 56;
-      pts.push([round25(72 + r * Math.cos(a)), round25(72 + r * Math.sin(a))]);
+      pts.push([round22(72 + r * Math.cos(a)), round22(72 + r * Math.sin(a))]);
     }
     k.arrow(pts, { curved: true, sw: 2, stroke: C.blueInk });
   }],
@@ -102293,7 +104136,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           drawingUid,
           label,
           captureUpdate: "IMMEDIATELY",
-          next: (current15) => [...Array.isArray(current15) ? current15 : [], ...cards]
+          next: (current17) => [...Array.isArray(current17) ? current17 : [], ...cards]
         });
         if (!ok2) toaster2.show("Could not place the cards", { kind: "error" });
       };
@@ -102474,29 +104317,29 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         later(() => toolbar.place(), DOCK_SETTLE_MS);
       };
       const openDock = () => {
-        const current15 = mounted;
-        if (!current15?.uid || !current15.outer || current15.dock?.isOpen()) return null;
+        const current17 = mounted;
+        if (!current17?.uid || !current17.outer || current17.dock?.isOpen()) return null;
         const dock = createDock({
           doc,
           api,
-          app: current15.app,
-          containerEl: current15.el,
-          outerEl: current15.outer,
-          drawingUid: current15.uid,
-          zIndex: current15.z,
+          app: current17.app,
+          containerEl: current17.el,
+          outerEl: current17.outer,
+          drawingUid: current17.uid,
+          zIndex: current17.z,
           width: getSettings().dockWidth,
           onWidth: (w) => {
             writeSetting(extensionAPI, SETTING_IDS.dockWidth, String(w));
             placeToolbar2();
           },
           onClose: () => {
-            if (current15.dock === dock) current15.dock = null;
+            if (current17.dock === dock) current17.dock = null;
             dockOn = false;
             placeToolbar2();
           },
           parentOf: (uid) => host.parentOf(uid),
           onNavigate: ({ target, sidebar } = {}) => {
-            if (!navigateToTarget({ api, containerEl: current15.el, target, sidebar: !!sidebar })) return;
+            if (!navigateToTarget({ api, containerEl: current17.el, target, sidebar: !!sidebar })) return;
             if (!sidebar) navigatedAt = Date.now();
             hover.hide();
             if (sidebar) toaster2.show("Opened in sidebar");
@@ -102504,7 +104347,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           addBlock: (rootUid) => actions.addOutlineBlock(rootUid),
           toast: (message) => toaster2.show(message, { kind: "error" })
         });
-        current15.dock = dock;
+        current17.dock = dock;
         dockOn = true;
         placeToolbar2();
         return dock;
@@ -102518,9 +104361,9 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         return !!openDock();
       };
       const goBack = async () => {
-        const current15 = mounted;
-        if (!current15?.history) return false;
-        return current15.history.back(current15.app, { animate: motionOk(doc, getSettings().animation), doc });
+        const current17 = mounted;
+        if (!current17?.history) return false;
+        return current17.history.back(current17.app, { animate: motionOk(doc, getSettings().animation), doc });
       };
       let regionref = null;
       const zIndexFor = (el) => {
@@ -103312,10 +105155,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           console.warn("[plexus] frame list close failed", error);
         }
         frameListHandle = null;
-        const current15 = mounted;
+        const current17 = mounted;
         mounted = null;
         closeDialogs2();
-        if (!current15) return Promise.resolve();
+        if (!current17) return Promise.resolve();
         try {
           actions.cancelDrawingTool();
         } catch (error) {
@@ -103323,7 +105166,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
         if (Date.now() - navigatedAt <= 2e3) clearLinkTooltip(doc);
         const pending2 = [];
-        for (const dispose of current15.disposers) {
+        for (const dispose of current17.disposers) {
           try {
             const out = dispose();
             if (out && typeof out.then === "function") pending2.push(out.catch((error) => console.warn("[plexus] editor cleanup failed", error)));
@@ -103332,32 +105175,32 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           }
         }
         const finish3 = () => {
-          if (current15.app && mounted?.app !== current15.app) scenes.release(current15.app);
+          if (current17.app && mounted?.app !== current17.app) scenes.release(current17.app);
           try {
-            emitter.emit("editor-close", { uid: current15.uid ?? null });
+            emitter.emit("editor-close", { uid: current17.uid ?? null });
           } catch (error) {
             console.warn("[plexus] editor-close failed", error);
           }
           try {
-            packEditorEvents.fireClose({ drawingUid: current15.uid ?? null });
+            packEditorEvents.fireClose({ drawingUid: current17.uid ?? null });
           } catch (error) {
             console.warn("[plexus] pack editor-close failed", error);
           }
-          if (current15.uid) {
-            emitter.emit({ uid: current15.uid, kind: "drawing" });
-            warmThumbnails(current15.uid);
+          if (current17.uid) {
+            emitter.emit({ uid: current17.uid, kind: "drawing" });
+            warmThumbnails(current17.uid);
             if (!unloading) {
-              Promise.resolve(actions.refreshAfterClose(current15.uid, current15.hash)).catch((error) => console.warn("[plexus] refresh after close failed", error));
+              Promise.resolve(actions.refreshAfterClose(current17.uid, current17.hash)).catch((error) => console.warn("[plexus] refresh after close failed", error));
             }
           }
           return Promise.all(pending2).then(() => void 0);
         };
-        if (!unloading && current15.app && current15.uid && typeof actions.syncOnClose === "function") {
+        if (!unloading && current17.app && current17.uid && typeof actions.syncOnClose === "function") {
           let timer;
           const cap = new Promise((resolve) => {
             timer = setTimeout(resolve, 8e3);
           });
-          const job2 = current15.closeOnce || actions.syncOnClose(current15.app, current15.uid);
+          const job2 = current17.closeOnce || actions.syncOnClose(current17.app, current17.uid);
           const sync = Promise.resolve(job2).catch((error) => {
             console.warn("[plexus] close sync failed", error);
           });

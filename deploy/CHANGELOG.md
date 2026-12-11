@@ -2,6 +2,12 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Shared library import: "Import library file…" and the new **Import…** button (or dropping a `.excalidrawlib` file) on the Library tab import version 1 and version 2 `.excalidrawlib` files or URLs (including `libraries.excalidraw.com` "Add to Excalidraw" links). The dialog previews the first 24 shapes, guesses a category from the library name, builds search keywords, writes through the bulk writer with progress, skips existing shape names on re-import, and stores `Source::` on the library page.
+- Shape usage tracking: shapes inserted from a graph library stamp their block uid and add `((uid))` to the drawing's "Refs in drawing" carrier (and remove it when every element of that shape is deleted). Graph-library tiles show **Used in N** (counted by distinct drawing pages in one batched pull per visible window); clicking it lists the drawings and opens one (Shift+click for the sidebar).
+- Make a shape from words: "Ask for a new shape…" writes a `{{[[TODO]]}} Shape request:` block on `Plexus/Shape requests` with `Category::` and `Library::` children. New agent tools `px_shape_requests` and `px_library_add` let an external agent list open requests, validate and normalise shapes to the Visual notes house style, save them with the bulk writer, and mark requests `{{[[DONE]]}}` with `Shape:: ((uid))`. `px_guide` topic `shapes` documents the Visual notes palette and style rules.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.

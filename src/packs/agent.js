@@ -18,6 +18,7 @@ export const AGENT_GUIDE = [
   "  px_create_drawing  a new drawing on a page or under a block",
   "  px_check_layout    overlaps, overflow, broken arrows, free space",
   "  px_inspect_library facts about a library file's text",
+  "  px_shape_requests / px_library_add   list open shape requests and add a shape to a graph library",
   "  px_open_drawing / px_find_icons / px_result   open a drawing, search icons, fetch a stored receipt",
   "  px_guide           short how-to by topic (workflow, rules, import, ...)",
   "",

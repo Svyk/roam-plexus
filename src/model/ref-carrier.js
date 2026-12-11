@@ -4,6 +4,7 @@
 // with its brackets hidden) no longer holds the ref in its words, so Plexus adds one more component after Roam's:
 // {{-: Refs in drawing: ((uid)) [[Page]]}}. Roam rewrites only the component right after {{[[excalidraw]]}}, so this
 // one stays. The pages named by hidden tags (#page or [[Page]], never drawn) ride in the same component. Pure.
+import { stampedShapeUids } from "./library-usage.js";
 import { hiddenRefs } from "./raw-text.js";
 import { tagPages } from "./tag-tools.js";
 import { findTokens } from "./tokens.js";
@@ -28,11 +29,15 @@ export function carrierRefs(string) {
   return out;
 }
 
-// The refs a drawing's carrier holds: refs its texts show as words, then the pages its hidden tags name.
+// The refs a drawing's carrier holds: refs its texts show as words, pages its hidden tags name, and graph-library shape blocks placed in it.
 export function drawingCarrierRefs(elements) {
   const out = hiddenRefs(elements);
   for (const page of tagPages(elements)) {
     const ref = `[[${page}]]`;
+    if (!out.includes(ref)) out.push(ref);
+  }
+  for (const uid of stampedShapeUids(elements)) {
+    const ref = `((${uid}))`;
     if (!out.includes(ref)) out.push(ref);
   }
   return out;

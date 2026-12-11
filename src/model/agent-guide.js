@@ -1,3 +1,5 @@
+import { C, HAND_FONT } from "./starter/kit.js";
+
 // px_guide (CLI-01, CLI-04, CLI-38, CLI-44, CLI-45, CLI-46, CLI-48): short how-to text for a model that calls the Plexus
 // tools. Written for these tools. Keep the whole guide under GUIDE_BUDGET characters.
 export const GUIDE_BUDGET = 14000;
@@ -39,12 +41,17 @@ export const TOPICS = Object.freeze({
     "- Run a command that returned NEEDS_PERSON. Tell the person which command and why, and carry on with the rest.",
   ]),
   shapes: T("Shapes", [
-    "Types: rectangle, ellipse, diamond, frame, text, line, arrow, sticky. Give x and y (top-left). width and height are optional when a label is given.",
-    "label puts bound text inside a shape. To change it later, update the text by its labelId.",
-    "sticky is a note: text (or label) is wrapped and the note sizes itself to fit. Leave out width and height.",
-    "Style fields: strokeColor, backgroundColor (a colour or 'transparent'), fillStyle, strokeWidth, strokeStyle, roughness, opacity.",
-    "Example: " + '{"op":"add","element":{"type":"sticky","x":0,"y":0,"text":"Check the seals"}}',
-    "Locked elements refuse changes: update {locked:false} first.",
+    "Canvas ops (px_apply): rectangle, ellipse, diamond, frame, text, line, arrow, sticky. Give x, y; width/height optional with label. Edit a label by its labelId. sticky wraps text and sizes itself. Locked elements refuse edits until {locked:false}.",
+    'Example: {"op":"add","element":{"type":"sticky","x":0,"y":0,"text":"Check the seals"}}',
+    "Library shapes (px_shape_requests -> px_library_add) — Visual notes house style:",
+    `- Strokes: ink ${C.ink} (primary), subtle ${C.subtle}, muted ${C.muted}, teal ${C.teal}, blue ${C.blueInk}, red ${C.redInk}, amber ${C.amberInk}.`,
+    `- Fills: yellow ${C.yellow}, blue ${C.blue}, green ${C.green}, coral ${C.coral}, sand ${C.sand}, paper ${C.paper}, transparent (${C.none}).`,
+    "- Stroke widths: 2 for main outlines, 1 for interior detail, 4 for bold emphasis. Roughness: 1 (hand-drawn).",
+    `- Font: Excalifont (fontFamily ${HAND_FONT}), sizes 14-20, lineHeight 1.25. Use short generic placeholder text (e.g. 'Title', 'Key idea', 'Step 1'), never lorem ipsum or private data.`,
+    "- Size & grouping: longest side 60 to 400 px, origin near (0, 0), every element in the shape shares one groupId.",
+    "- Native types only: rectangle, ellipse, diamond, line, arrow, freedraw, text (points start at [0,0]). No images or frames.",
+    "- Original drawings only: compose every shape from scratch with native primitives; never copy or trace third-party or copyrighted artwork.",
+    "- Workflow: call px_shape_requests to list open requests, build elements, then call px_library_add (pass requestUid to mark the request DONE and link Shape:: ((uid))).",
   ]),
   arrows: T("Arrows", [
     "connect joins two shapes with a bound arrow: {op:'connect', from, to, fromSide?, toSide?, kind?, heads?, label?}.",
@@ -86,7 +93,7 @@ export const TOPICS = Object.freeze({
   ]),
   library: T("Library files", [
     "px_inspect_library takes the text of a library file and reports item count, per-item size, groups, bound text, missing images and a hash.",
-    "It never changes a drawing. Check a file with it before you ask the person to import it.",
+    "px_shape_requests lists open requests on Plexus/Shape requests; px_library_add validates, normalises and writes a shape to Plexus/Libraries/<Name> (see topic 'shapes').",
     "Use px_list_commands with query 'library' for the commands that import or insert library shapes; they need a person.",
   ]),
   import: T("Import", [

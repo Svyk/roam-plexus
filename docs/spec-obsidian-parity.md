@@ -8,7 +8,7 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 59 | 7 | 0 | 61 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 60 | 6 | 0 | 61 |
 | Settings (SET) | 104 | 13 | 26 | 14 | 0 | 51 |
 | View interactions (VIEW) | 47 | 14 | 16 | 9 | 0 | 8 |
 | View interactions, rest (VIEWB) | 67 | 14 | 22 | 13 | 0 | 18 |
@@ -16,7 +16,7 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 89 | 15 | 0 | 44 |
 | New since 2.28 (NEW, REL) | 77 | 8 | 30 | 11 | 0 | 28 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 24 | 15 | 0 | 34 |
-| Total | 833 | 98 | 351 | 104 | 0 | 280 |
+| Total | 833 | 98 | 352 | 103 | 0 | 280 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -39,7 +39,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-013 | Embed the most recently edited drawing | Shipped | Embeds: "Embed latest drawing…" lists the last five drawings |
 | CMD-014 | Template picker (blank, templates, auto-use of a single one) | Had | templates in 0.2x |
 | CMD-015 | Create drawing with a Thinking Framework | Shipped | Frameworks: "Thinking framework…" |
-| CMD-016 | Browse Thinking Framework Libraries | Partial | Frameworks: "Find framework…"; the Library tab of "Browse…"; no download library |
+| CMD-016 | Browse Thinking Framework Libraries | Shipped | Frameworks: "Find framework…"; Library tab of "Browse…" with shared library import (`.excalidrawlib` file, drag-drop, or URL / Add to Excalidraw link) |
 | CMD-017 | Ribbon icon "New drawing" (show/hide setting) | Left out | Not applicable: Obsidian ribbon |
 | CMD-018 | Empty-tab "New Drawing" button | Left out | Not applicable: Obsidian empty tab |
 | CMD-019 | File-menu "New drawing" in the file's folder | Left out | Not applicable: vault folders |
@@ -734,7 +734,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 |---|---|---|---|
 | NEW-01 | Thinking Frameworks picker on new drawing | Shipped | A chip "Start from a framework…" on an empty drawing; Frameworks: "Thinking framework…" |
 | NEW-02 | Thinking Frameworks: 49 framework templates in 8 groups | Shipped | Frameworks: "Thinking framework…", "Find framework…", "Framework list as text" (74 frameworks in 8 groups) |
-| NEW-03 | Framework library browser, update check, install | Partial | Frameworks: "Find framework…"; built in, no download or update check |
+| NEW-03 | Framework library browser, update check, install | Partial | Frameworks: "Find framework…" (built-in, no upstream framework update check); shared `.excalidrawlib` libraries install via "Import library file…" or the Library tab's Import button / drag-drop (file or URL / Add to Excalidraw link), storing `Source::` and skipping existing names on re-import |
 | NEW-04 | Insert a framework into an open drawing (like a stencil) | Shipped | Frameworks: "Thinking framework…" inserts one frame into the open drawing |
 | NEW-05 | Visual Resource Manager (browser for icons, images, drawings, frames, notes) | Shipped | "Browse…" opens on All: one search over pages, drawings, frames, icons, shapes and images; a Pages tab for pages, blocks and daily pages (optional Strata search); "Resource information" in each tile's menu; also on any page (Shift+Alt+B), with a frame drill-down |
 | NEW-06 | VRM discovery rules (regex, folders, property, tag) | Partial | Browse: "Where to look" (whole graph, this page, pages linking here, a `#tag` page); no regex rules |
@@ -911,7 +911,7 @@ Commands and tools with no inventory row. These are Roam-side improvements.
 - Pens: "Previous pen", "Pen preset to selection…", "Pen from current style…", "Remove custom pen…".
 - Command list: sections (recents, "For this selection", then groups), pins (up to 12), a 60-row window, and hotkeys and short hints on rows. "For this selection" leads with the selection bar's default actions for that kind of selection, then ranks rows by how well they fit.
 - Seam: bound arrows follow shapes that a pack command moved or resized; SVG capture keeps the canvas theme, view mode and zen mode; packs get `env.onEditorOpen` and `env.onEditorClose`, and rows carry `when` and `hint`.
-- Agent tools: `px_list_drawings`, `px_read_scene`, `px_revision`, `px_apply`, `px_result`, `px_get_selection`, `px_list_commands`, `px_run_command`, `px_export_image`, `px_status`, `px_create_drawing`, `px_check_layout`, `px_inspect_library`, `px_guide`, `px_open_drawing`, `px_find_icons` (16 in all). `px_apply` adds an arrow from start and end ids alone; `px_list_commands` filters by query, group and limit.
+- Agent tools: `px_list_drawings`, `px_read_scene`, `px_revision`, `px_apply`, `px_result`, `px_get_selection`, `px_list_commands`, `px_run_command`, `px_export_image`, `px_status`, `px_create_drawing`, `px_check_layout`, `px_inspect_library`, `px_guide`, `px_open_drawing`, `px_find_icons`, `px_shape_requests`, `px_library_add` (18 in all). `px_apply` adds an arrow from start and end ids alone; `px_list_commands` filters by query, group and limit.
 - Public API 10: `commands()` lists the command list and `run(id, { answers })` runs one command with scripted answers, so a script or agent can drive a command that asks questions. Commands that need a person are marked `interactive: true` and refuse a scripted run. Also `panel`, `selectionActions` and `whenOpen` with a `mode`.
 - Command packs: a new group of commands is one file in `src/packs/`, with its own optional setup and CSS.
 
