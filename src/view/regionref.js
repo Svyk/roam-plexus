@@ -1,6 +1,7 @@
 import { parseRegion, geometryKey, isContainerString, RESERVED_KINDS } from "../model/region.js";
 import { coverBoxes, occluderIds } from "../model/slides.js";
-import { exportBounds, naturalToScene, regionSceneBBox, sceneToNatural, viewPngCropRect } from "../model/scene.js";
+import { exportBounds, naturalToScene, sceneToNatural, viewPngCropRect } from "../model/scene.js";
+import { pictureSceneRect, regionBBox } from "../model/snip.js";
 import { clipPolyToUnit, imageCropRect, parseImageRefs, polyBBox, polyToLocal } from "../model/image.js";
 import { fnv1a } from "../model/hash.js";
 import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
@@ -114,6 +115,16 @@ export function displayedToNatural(el, picked) {
   return { p };
 }
 
+// The event the hover bar's Snip button sends from an embed: detail { drawingUid, img, sceneRect, blockUid, regionUid }.
+export const SNIP_EVENT = "plexus:snip";
+export const SNIP_ICON = "scissors";
+
+// The scene rectangle [x1, y1, x2, y2] a region's cold picture shows (the region cut to the drawing's view picture).
+export function embedSceneRect(target) {
+  if (!target?.drawing || !target.sceneBox?.bbox) return null;
+  return pictureSceneRect({ elements: target.drawing.elements, appState: target.drawing.appState, bbox: target.sceneBox.bbox });
+}
+
 export const OUTSIDE_CROP_TEXT = "Region is outside the image's crop";
 export const FRAME_GONE_TEXT = "The frame is gone";
 
@@ -127,7 +138,7 @@ export function resolveRegionTarget(host, region) {
   }
   const drawing = host.drawing(region.drawingUid);
   if (!drawing) return { error: "Drawing not found" };
-  const sceneBox = regionSceneBBox(region, drawing.elements, drawing.appState);
+  const sceneBox = regionBBox(region, drawing.elements, drawing.appState);
   if (sceneBox.error === "outside-crop") return { error: OUTSIDE_CROP_TEXT };
   if ((region.kind === "frame" || region.kind === "cframe") && (sceneBox.error === "no-elements" || sceneBox.error === "not-frame")) return { error: FRAME_GONE_TEXT };
   if (sceneBox.error) return { error: `Region unavailable (${sceneBox.error})` };
@@ -875,7 +886,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       let src = null;
       try { src = host.labelSource?.(region.drawingUid); } catch { /* ignore */ }
       const title = drawingTitleOf(src?.string ?? "", src?.pageTitle ?? null);
-      return { url: thumb.url, w: thumb.w, h: thumb.h, rect, title, kind: KIND_WORDS[region.kind] ?? region.kind };
+      return { url: thumb.url, w: thumb.w, h: thumb.h, rect, title, kind: KIND_WORDS[region.kind] ?? (region.kind === "box" ? "snip" : region.kind) };
     } catch (error) {
       if (!peekLogged) { peekLogged = true; console.warn("[plexus] source peek unavailable", error); }
       return null;
@@ -1345,6 +1356,22 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         }
         void openLens(root, info, { t: LENS_STEP * 3, focus: true });
       };
+      // Snip: hands the painted picture and the scene rectangle it shows to the snip tool (the snip pack listens).
+      const snipHere = () => {
+        if (lenses.has(root)) closeLens(root, { forget: true });
+        const img = paintedImg();
+        if (!img) return;
+        const v = pickedView(region, freshOverride(info), pickNow());
+        const tgt = resolveRegionTarget(host, v.shown);
+        if (tgt.error || !tgt.drawing) return;
+        const sceneRect = embedSceneRect(tgt);
+        if (!sceneRect) return;
+        bar?.hide();
+        const View = doc.defaultView;
+        const Ctor = View?.CustomEvent ?? globalThis.CustomEvent;
+        if (typeof Ctor !== "function") return;
+        root.dispatchEvent(new Ctor(SNIP_EVENT, { bubbles: true, detail: { drawingUid: region.drawingUid, img, sceneRect, blockUid: info.blockUid ?? null, regionUid: uid } }));
+      };
       const barCtx = () => {
         const actions = [];
         const lensOn = lenses.has(root);
@@ -1352,6 +1379,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
           actions.push({ id: "view", icon: "layout-list", label: "Show", menu: { label: "Show", items: viewItems, pick: pickView } });
           if (pickNow() && !pickNow().startsWith("ref:") && info.blockUid) actions.push({ id: "keep", icon: "bookmark-plus", label: "Keep this view on this embed", run: () => { void keepPick(); } });
           if (info.lensCtx?.lensable) actions.push({ id: "lens", icon: "zoom-out", label: lensOn ? "Close the lens" : "Lens: zoom out around the region", shortcut: "Alt+scroll", pressed: lensOn, run: toggleLens });
+          actions.push({ id: "snip", icon: SNIP_ICON, label: "Snip part of this picture", run: snipHere });
         }
         actions.push({ id: "look", icon: "scan-eye", label: "Quick look", shortcut: "Space", run: () => { void quickLook(); } });
         actions.push({ id: "sidebar", icon: "panel-right-open", label: "Open in sidebar", shortcut: "Shift+click", run: () => onOpen(uid, { sidebar: true }) });
