@@ -34,14 +34,23 @@ test("exact ranking order across exact name, name prefix, keyword, and category"
   assert.deepEqual(hits.map((h) => h.id), ["exact", "pref", "kw", "cat"]);
 });
 
-test("words are ANDed and matched as case-insensitive prefixes on word starts", () => {
+test("words are ANDed with word-start prefix matches first and substring matches on name and keywords ranked below", () => {
   // "light" finds both "Lightbulb" and "Light bulb"
   assert.deepEqual(searchShapes(FIXTURE, "light").map((h) => h.name), ["Lightbulb", "Light bulb"]);
-  // "bulb" finds "Light bulb" (word start "bulb"), NOT "Lightbulb" (mid-word)
-  assert.deepEqual(searchShapes(FIXTURE, "bulb").map((h) => h.name), ["Light bulb"]);
+  // "bulb" finds "Light bulb" (word-start) BEFORE "Lightbulb" (name substring)
+  assert.deepEqual(searchShapes(FIXTURE, "bulb").map((h) => h.name), ["Light bulb", "Lightbulb"]);
   // ANDed words across name + keyword
   assert.deepEqual(searchShapes(FIXTURE, "LIGHT AHA").map((h) => h.name), ["Lightbulb"]);
   assert.deepEqual(searchShapes(FIXTURE, "light missing"), []);
+
+  // Substring matches on name and keywords always rank below every word-start match (including keyword and category).
+  const ranked = [
+    { id: "kw-sub", name: "Lamp", category: "symbols", keywords: ["flashbulb"] },
+    { id: "name-sub", name: "Lightbulb", category: "symbols", keywords: [] },
+    { id: "kw-start", name: "Socket", category: "symbols", keywords: ["bulb"] },
+    { id: "name-start", name: "Light bulb", category: "symbols", keywords: [] },
+  ];
+  assert.deepEqual(searchShapes(ranked, "bulb").map((h) => h.id), ["name-start", "kw-start", "name-sub", "kw-sub"]);
 });
 
 test("#category and [[Shapes/...]] filters narrow results by taxonomy category", () => {

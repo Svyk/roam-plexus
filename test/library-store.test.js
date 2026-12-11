@@ -37,10 +37,13 @@ test("checkLibraryName: empty, reserved and duplicate names are refused; renamin
   assert.deepEqual(checkLibraryName("Pumps", ["Arrows"]), { name: "Pumps", error: null });
 });
 
-test("the queries take the title as an argument and look only for the library prefix and drawing macro", () => {
+test("the queries take the title as an argument and match any plexus-shape fence and drawing macro without returning payloads", () => {
   assert.match(LIBRARIES_QUERY, /Plexus\/Libraries\//);
   assert.match(SHAPES_QUERY, /:in \$ \?title/);
   assert.match(SHAPES_QUERY, /\{\{\[\[excalidraw\]\]\}\}/);
+  assert.match(SHAPES_QUERY, /\[\(clojure\.string\/starts-with\? \?cs "```"\)\]/);
+  assert.match(SHAPES_QUERY, /\[\(clojure\.string\/includes\? \?cs "plexus-shape\/"\)\]/);
+  assert.ok(!SHAPES_QUERY.includes('starts-with? ?cs "```plexus-shape"'), "accepts plain text and unlabelled fences too");
   assert.ok(!SHAPES_QUERY.includes("Plexus"));
 });
 

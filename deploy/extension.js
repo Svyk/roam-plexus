@@ -43147,7 +43147,6 @@ var cleanBlockShapeName = (raw, fallback = "") => {
   return clean3 || fallback;
 };
 var SHAPE_FENCE_LANG = "plexus-shape";
-var SHAPE_FENCE_START = "```plexus-shape";
 var PAYLOAD_VERSION = 1;
 var PAYLOAD_PREFIX = `plexus-shape/${PAYLOAD_VERSION} `;
 var SAFE_LINK3 = /* @__PURE__ */ new Set(["page", "block", "url"]);
@@ -43353,11 +43352,16 @@ function extractShapePayload(input) {
   if (typeof input !== "string") return null;
   const trimmed = input.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith(SHAPE_FENCE_START)) {
-    const m = /^```plexus-shape[ \t]*\r?\n([\s\S]*?)\r?\n```$/.exec(trimmed);
-    if (m) return m[1].trim();
-    const body = trimmed.slice(SHAPE_FENCE_START.length).replace(/```$/, "").trim();
-    return body || null;
+  if (trimmed.startsWith("```")) {
+    const m = /^```([^\r\n]*)\r?\n([\s\S]*?)\r?\n?```$/.exec(trimmed);
+    if (!m) return null;
+    const lang = m[1].trim();
+    const body = m[2].trim();
+    if (!body) return null;
+    const firstLine = body.split(/\r?\n/, 1)[0].trim();
+    if (firstLine.startsWith("plexus-shape/")) return body;
+    if (lang === SHAPE_FENCE_LANG && firstLine.startsWith("{")) return body;
+    return null;
   }
   if (trimmed.startsWith("plexus-shape/") || trimmed.startsWith("{")) return trimmed;
   return null;
@@ -43461,6 +43465,22 @@ function planShapeBlocks({ name, fallbackName = "Shape 1", category = null, keyw
     dataUid
   };
 }
+function formatShapeMarkdown({ name, fallbackName = "Shape 1", category = null, keywords = [], payload } = {}) {
+  const shapeName = String(name ?? "").replace(/[\r\n]+/g, " ").trim() || fallbackName;
+  const lines = [`- ${shapeName}`];
+  const catLine = formatCategoryLine(category);
+  if (catLine) lines.push(`  - ${catLine}`);
+  const kwLine = formatKeywordsLine(keywords);
+  if (kwLine) lines.push(`  - ${kwLine}`);
+  const cleanPayload = String(payload ?? "").trim();
+  lines.push(`  - \`\`\`${SHAPE_FENCE_LANG}`);
+  lines.push(`    ${cleanPayload}`);
+  lines.push("    ```");
+  return lines.join("\n");
+}
+function formatShapesMarkdown(shapes2) {
+  return (Array.isArray(shapes2) ? shapes2 : []).map((s, i) => formatShapeMarkdown({ ...s, fallbackName: s?.fallbackName ?? `Shape ${i + 1}` })).join("\n");
+}
 
 // src/model/library-store.js
 var LIBRARIES_PREFIX = "Plexus/Libraries/";
@@ -43507,7 +43527,7 @@ function mapLibraryRows(rows) {
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
 }
-var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`plexus-shape")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
+var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
 function mapShapeRows(rows) {
   const byBlock = /* @__PURE__ */ new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -43593,6 +43613,41 @@ function missingShapesToInstall(existingNames, incoming) {
     out.push(shape);
   }
   return out;
+}
+function builtinChipState(builtin2, graphLibs = [], existingNamesOf = () => []) {
+  const target = targetNameForBuiltin(builtin2);
+  const rawName = String(builtin2?.name ?? "").trim() || target;
+  const match = (Array.isArray(graphLibs) ? graphLibs : []).find(
+    (l) => l && (sameName2(l.name, target) || sameName2(l.name, rawName))
+  );
+  if (!match) {
+    return {
+      hidden: false,
+      label: rawName,
+      buttonLabel: "Add to my graph",
+      missingCount: null,
+      target
+    };
+  }
+  const index = typeof builtin2.getIndex === "function" ? builtin2.getIndex() : builtin2.items ?? [];
+  const existing = existingNamesOf(match.name) ?? [];
+  const missing = missingShapesToInstall(existing, index);
+  if (missing.length === 0) {
+    return {
+      hidden: true,
+      label: `${target} (built-in)`,
+      buttonLabel: "",
+      missingCount: 0,
+      target
+    };
+  }
+  return {
+    hidden: false,
+    label: `${target} (built-in)`,
+    buttonLabel: `Add ${missing.length} missing to my graph`,
+    missingCount: missing.length,
+    target
+  };
 }
 function planTransfer({ from, to, count, move: move2 }) {
   if (!count) return { error: "Select a shape first" };
@@ -43828,11 +43883,108 @@ function watchNativeAdds(app, onAdded, { shouldIntercept = null, beforeAdd = nul
   };
 }
 
+// src/host/write-limiter.js
+var WRITE_LIMIT_CAPACITY = 1200;
+var WRITE_LIMIT_WINDOW_MS = 6e4;
+var RATE_LIMIT_WAIT_MESSAGE = "Waiting for Roam's write limit…";
+var DEFAULT_RETRY_DELAYS = Object.freeze([5e3, 1e4, 15e3, 3e4, 6e4, 6e4, 6e4]);
+var sharedLimiters = /* @__PURE__ */ new WeakMap();
+function isRateLimitError(error) {
+  const msg = String(error?.message ?? error ?? "");
+  return /rate\s*limit\s*exceeded|maximum\s+mutation\s+rate\s+limit/i.test(msg);
+}
+function createWriteLimiter({
+  capacity = WRITE_LIMIT_CAPACITY,
+  windowMs = WRITE_LIMIT_WINDOW_MS,
+  now = () => Date.now(),
+  sleep: sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  retryDelays = DEFAULT_RETRY_DELAYS
+} = {}) {
+  const cap = Math.max(1, Number(capacity) || WRITE_LIMIT_CAPACITY);
+  const win = Math.max(1, Number(windowMs) || WRITE_LIMIT_WINDOW_MS);
+  const delays = Array.isArray(retryDelays) && retryDelays.length ? retryDelays : DEFAULT_RETRY_DELAYS;
+  const timestamps = [];
+  let tail = Promise.resolve();
+  function prune2(t) {
+    while (timestamps.length > 0 && t - timestamps[0] >= win) {
+      timestamps.shift();
+    }
+  }
+  async function waitForSlot(onWait) {
+    for (; ; ) {
+      const t = now();
+      prune2(t);
+      if (timestamps.length < cap) return;
+      const waitMs = Math.max(1, timestamps[0] + win - t);
+      try {
+        onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
+      } catch {
+      }
+      await sleep2(waitMs);
+    }
+  }
+  function run(fn, { alreadyLanded = null, onWait = null } = {}) {
+    const job2 = tail.then(async () => {
+      let attempt = 0;
+      for (; ; ) {
+        if (attempt > 0 && typeof alreadyLanded === "function") {
+          const check = alreadyLanded();
+          if (check?.landed) return check.value;
+        }
+        await waitForSlot(onWait);
+        timestamps.push(now());
+        try {
+          return await fn();
+        } catch (error) {
+          if (!isRateLimitError(error) || attempt >= delays.length) throw error;
+          if (typeof alreadyLanded === "function") {
+            const check = alreadyLanded();
+            if (check?.landed) return check.value;
+          }
+          const t = now();
+          prune2(t);
+          const windowFree = timestamps.length > 0 ? timestamps[0] + win - t : 0;
+          const backoff = delays[attempt] ?? win;
+          const waitMs = Math.max(
+            1,
+            timestamps.length >= Math.floor(cap / 2) && windowFree > 0 ? Math.min(win, Math.max(backoff, windowFree)) : Math.min(win, backoff)
+          );
+          attempt += 1;
+          try {
+            onWait?.(RATE_LIMIT_WAIT_MESSAGE, waitMs);
+          } catch {
+          }
+          await sleep2(waitMs);
+        }
+      }
+    });
+    tail = job2.catch(() => {
+    });
+    return job2;
+  }
+  function stats() {
+    prune2(now());
+    return { used: timestamps.length, capacity: cap, windowMs: win };
+  }
+  return { run, stats };
+}
+function sharedWriteLimiter(key, opts = {}) {
+  if (!key || typeof key !== "object") return createWriteLimiter(opts);
+  let lim = sharedLimiters.get(key);
+  if (!lim) {
+    lim = createWriteLimiter(opts);
+    sharedLimiters.set(key, lim);
+  }
+  return lim;
+}
+
 // src/host/library-pages.js
 var WRITE_CHUNK = 25;
+var MARKDOWN_CHUNK = 20;
 var WATCH_DEBOUNCE_MS = 150;
 var WATCH_PATTERN2 = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
 var DATA_PULL_PATTERN = "[:block/string :edit/time]";
+var TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
 var instances = /* @__PURE__ */ new WeakMap();
 var panelHooks = /* @__PURE__ */ new WeakMap();
 var liveCount2 = (els) => Array.isArray(els) ? els.reduce((n, e) => n + (e && !e.isDeleted ? 1 : 0), 0) : 0;
@@ -43843,6 +43995,7 @@ function libraryPages(env, seams = {}) {
   const sleep2 = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const now = seams.now ?? (() => Date.now());
   const withLockFn = seams.withLockFn ?? withLock;
+  const limiter = seams.limiter ?? (seams.fresh ? createWriteLimiter({ now, sleep: sleep2, ...seams.limiterOpts ?? {} }) : sharedWriteLimiter(env.api ?? env, { now, sleep: sleep2 }));
   let busy2 = false;
   const written = /* @__PURE__ */ new Set();
   const indexCache2 = /* @__PURE__ */ new Map();
@@ -43894,29 +44047,129 @@ function libraryPages(env, seams = {}) {
     }
     return null;
   }
-  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open6 }) {
+  function pullBlockTree(uid) {
+    if (!uid) return null;
+    try {
+      const b = host()?.pullBlock?.(uid);
+      if (b) {
+        return {
+          uid: b.uid ?? uid,
+          string: String(b.string ?? ""),
+          open: b.open !== false,
+          editTime: Number(b.editTime) || 0,
+          children: Array.isArray(b.children) ? b.children.map((c) => ({
+            uid: c.uid,
+            string: String(c.string ?? ""),
+            order: Number(c.order) || 0,
+            editTime: Number(c.editTime) || 0
+          })) : []
+        };
+      }
+    } catch {
+    }
+    try {
+      if (typeof api()?.data?.pull === "function") {
+        const raw = api().data.pull(TREE_PULL_PATTERN, [":block/uid", uid]);
+        if (raw && raw[":block/uid"]) {
+          const children = (raw[":block/children"] || []).map((c) => ({
+            uid: c[":block/uid"],
+            string: String(c[":block/string"] ?? ""),
+            order: Number(c[":block/order"]) || 0,
+            editTime: Number(c[":edit/time"]) || 0
+          })).sort((a, b) => a.order - b.order);
+          return {
+            uid: raw[":block/uid"],
+            string: String(raw[":block/string"] ?? ""),
+            open: raw[":block/open"] !== false,
+            editTime: Number(raw[":edit/time"]) || 0,
+            children
+          };
+        }
+      }
+    } catch {
+    }
+    return null;
+  }
+  const makeWaitNotifier = (onProgress = null, progress = null) => (message) => {
+    if (typeof onProgress === "function") {
+      try {
+        onProgress({ done: progress?.done ?? 0, total: progress?.total ?? 0, waiting: true, message });
+      } catch {
+      }
+    } else if (typeof env.toast === "function") {
+      try {
+        env.toast(message);
+      } catch {
+      }
+    }
+  };
+  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open6 }, { onWait = null } = {}) {
     const id55 = uid || makeUid();
     const block = { uid: id55, string, ...open6 === void 0 ? {} : { open: open6 } };
-    if (typeof api()?.data?.block?.create === "function") {
-      await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
-      return id55;
-    }
-    return await host().createBlock({ parentUid, order, string, uid: id55, open: open6 });
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.create === "function") {
+          await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
+          return id55;
+        }
+        return await host().createBlock({ parentUid, order, string, uid: id55, open: open6 });
+      },
+      {
+        onWait,
+        alreadyLanded: () => pullBlockTree(id55) ? { landed: true, value: id55 } : { landed: false }
+      }
+    );
+    return id55;
   }
-  async function deleteBlockDirect(uid) {
-    if (typeof api()?.data?.block?.delete === "function") {
-      await api().data.block.delete({ block: { uid } });
-      return true;
-    }
-    return await host().deleteBlock(uid);
+  async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
+    if (typeof api()?.data?.block?.update !== "function") return false;
+    await limiter.run(
+      () => api().data.block.update({ block: blockPatch }),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const cur = pullBlockTree(blockPatch.uid);
+          if (!cur) return { landed: false };
+          const strOk = blockPatch.string === void 0 || cur.string === blockPatch.string;
+          const openOk = blockPatch.open === void 0 || cur.open === blockPatch.open;
+          return strOk && openOk ? { landed: true, value: true } : { landed: false };
+        }
+      }
+    );
+    return true;
   }
-  async function ensurePageDirect(title) {
+  async function deleteBlockDirect(uid, { onWait = null } = {}) {
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.delete === "function") {
+          await api().data.block.delete({ block: { uid } });
+          return true;
+        }
+        return await host().deleteBlock(uid);
+      },
+      {
+        onWait,
+        alreadyLanded: () => !pullBlockTree(uid) ? { landed: true, value: true } : { landed: false }
+      }
+    );
+    return true;
+  }
+  async function ensurePageDirect(title, { onWait = null } = {}) {
     const existing = host().pageUidByTitle(title);
     if (existing) return existing;
     if (typeof api()?.data?.page?.create === "function") {
       const uid = makeUid();
       try {
-        await api().data.page.create({ page: { title, uid } });
+        await limiter.run(
+          () => api().data.page.create({ page: { title, uid } }),
+          {
+            onWait,
+            alreadyLanded: () => {
+              const found = host().pageUidByTitle(title);
+              return found ? { landed: true, value: found } : { landed: false };
+            }
+          }
+        );
       } catch (error) {
         const found = host().pageUidByTitle(title);
         if (found) return found;
@@ -43924,7 +44177,16 @@ function libraryPages(env, seams = {}) {
       }
       return host().pageUidByTitle(title) || uid;
     }
-    return await host().ensurePage(title);
+    return await limiter.run(
+      () => host().ensurePage(title),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const found = host().pageUidByTitle(title);
+          return found ? { landed: true, value: found } : { landed: false };
+        }
+      }
+    );
   }
   function invalidate2(name = null) {
     if (name == null) {
@@ -44170,7 +44432,7 @@ function libraryPages(env, seams = {}) {
     const check = checkLibraryName(rawName, list2().map((l) => l.name));
     if (check.error) return { error: check.error };
     return withWriteLock(async () => {
-      await ensurePageDirect(libraryTitle(check.name));
+      await ensurePageDirect(libraryTitle(check.name), { onWait: makeWaitNotifier() });
       invalidate2(check.name);
       return pageUid(check.name) ? { name: check.name } : { error: "Could not create the library" };
     });
@@ -44182,7 +44444,14 @@ function libraryPages(env, seams = {}) {
       const uid = pageUid(oldName);
       if (!uid) return { error: "That library is gone" };
       if (oldName === check.name) return { name: check.name };
-      await api().data.page.update({ page: { uid, title: libraryTitle(check.name) } });
+      const nextTitle = libraryTitle(check.name);
+      await limiter.run(
+        () => api().data.page.update({ page: { uid, title: nextTitle } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }
+        }
+      );
       indexCache2.delete(oldName);
       invalidate2(check.name);
       return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
@@ -44192,7 +44461,13 @@ function libraryPages(env, seams = {}) {
     return withWriteLock(async () => {
       const uid = pageUid(name);
       if (!uid) return { name };
-      await api().data.page.delete({ page: { uid } });
+      await limiter.run(
+        () => api().data.page.delete({ page: { uid } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => !pageUid(name) ? { landed: true, value: true } : { landed: false }
+        }
+      );
       indexCache2.delete(name);
       return pageUid(name) ? { error: "Could not delete the library" } : { name };
     });
@@ -44201,17 +44476,18 @@ function libraryPages(env, seams = {}) {
     const name = cleanShapeName(rawName);
     if (!name) return { error: "Type a name for the shape" };
     return withWriteLock(async () => {
-      await api().data.block.update({ block: { uid: blockUid, string: name } });
+      await updateBlockDirect({ uid: blockUid, string: name }, { onWait: makeWaitNotifier() });
       invalidate2();
       return host().pullBlock(blockUid)?.string === name ? { name } : { error: "Could not rename the shape" };
     });
   }
   async function removeShapes(blockUids) {
     return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
       let removed = 0;
       for (const uid of blockUids ?? []) {
         try {
-          await deleteBlockDirect(uid);
+          await deleteBlockDirect(uid, { onWait });
           removed += 1;
         } catch (error) {
           console.warn("[plexus] library shape delete failed", error);
@@ -44221,39 +44497,192 @@ function libraryPages(env, seams = {}) {
       return { removed };
     });
   }
-  async function writeOneShape(pUid, shape, fallbackName) {
+  async function prepareShapeForWrite(shape, fallbackName) {
     const cloned = cloneElements2(shape.elements, { newId: env.newId, now: now() });
     const payload = await encodeShapePayload(cloned);
-    const plan = planShapeBlocks({
-      name: shape.name,
-      fallbackName,
+    const name = cleanShapeName(shape.name, fallbackName);
+    const catLine = formatCategoryLine(shape.category ?? null);
+    const kwLine = formatKeywordsLine(shape.keywords ?? []);
+    const expectedChildren = [];
+    if (catLine) expectedChildren.push({ role: "category", string: catLine });
+    if (kwLine) expectedChildren.push({ role: "keywords", string: kwLine });
+    expectedChildren.push({ role: "data", string: formatShapeCodeBlock(payload) });
+    return {
+      name,
       category: shape.category ?? null,
       keywords: shape.keywords ?? [],
+      cloned,
       payload,
+      expectedChildren
+    };
+  }
+  async function writePreparedShapeDirect(pUid, prepared, { onWait = null } = {}) {
+    const plan = planShapeBlocks({
+      name: prepared.name,
+      fallbackName: prepared.name,
+      category: prepared.category,
+      keywords: prepared.keywords,
+      payload: prepared.payload,
       newUid: makeUid
     });
     let parentCreated = false;
     try {
-      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false });
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false }, { onWait });
       parentCreated = true;
       for (let c = 0; c < plan.children.length; c += 1) {
         const child = plan.children[c];
-        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string });
+        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string }, { onWait });
       }
       const pulled = pullDataBlock(plan.dataUid);
-      cacheElements(plan.dataUid, pulled?.editTime ?? 0, cloned);
+      cacheElements(plan.dataUid, pulled?.editTime ?? 0, prepared.cloned);
       return { ok: true, blockUid: plan.block.uid, dataUid: plan.dataUid };
     } catch (error) {
       console.warn("[plexus] library shape write failed", error);
       if (parentCreated) {
         try {
-          await deleteBlockDirect(plan.block.uid);
+          await deleteBlockDirect(plan.block.uid, { onWait });
         } catch (e) {
           console.warn("[plexus] library cleanup failed", e);
         }
       }
       return { ok: false, blockUid: null, dataUid: null };
     }
+  }
+  async function writeChunkViaMarkdown(pUid, preparedChunk, { onWait = null } = {}) {
+    const markdown = formatShapesMarkdown(preparedChunk);
+    const beforeChildren = pullBlockTree(pUid)?.children ?? [];
+    const beforeUids = new Set(beforeChildren.map((c) => c.uid));
+    const insertOrder = beforeChildren.length;
+    let createdUids = [];
+    try {
+      const res = await limiter.run(
+        () => api().data.block.fromMarkdown({
+          location: { "parent-uid": pUid, order: insertOrder },
+          "markdown-string": markdown
+        }),
+        {
+          onWait,
+          alreadyLanded: () => {
+            const after = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid));
+            if (after.length > 0) {
+              return { landed: true, value: { uids: after.slice(0, preparedChunk.length).map((c) => c.uid) } };
+            }
+            return { landed: false };
+          }
+        }
+      );
+      if (Array.isArray(res?.uids) && res.uids.length > 0) {
+        createdUids = res.uids.map(String);
+      } else {
+        createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
+      }
+    } catch (error) {
+      console.warn("[plexus] library markdown chunk write failed; checking landed blocks", error);
+      createdUids = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid)).map((c) => c.uid);
+    }
+    const results = new Array(preparedChunk.length).fill(false);
+    for (let i = 0; i < preparedChunk.length; i += 1) {
+      const expected = preparedChunk[i];
+      const uid = createdUids[i] ?? null;
+      if (!uid) {
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        continue;
+      }
+      const block = pullBlockTree(uid);
+      const expectedKids = expected.expectedChildren;
+      let payloadOk = false;
+      let dataChild = null;
+      let decodedElements = null;
+      if (block && block.children.length === expectedKids.length) {
+        dataChild = block.children[block.children.length - 1];
+        if (dataChild?.string) {
+          try {
+            const decoded = await decodeShapePayload(dataChild.string);
+            if (decoded && liveCount2(decoded.elements) === expected.cloned.length) {
+              payloadOk = true;
+              decodedElements = decoded.elements;
+            }
+          } catch {
+            payloadOk = false;
+          }
+        }
+      }
+      if (!payloadOk) {
+        try {
+          await deleteBlockDirect(uid, { onWait });
+        } catch (e) {
+          console.warn("[plexus] library markdown cleanup failed", e);
+        }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        continue;
+      }
+      try {
+        for (let c = 0; c < expectedKids.length - 1; c += 1) {
+          const actualChild = block.children[c];
+          const wantChild = expectedKids[c];
+          if (actualChild.string !== wantChild.string) {
+            await updateBlockDirect({ uid: actualChild.uid, string: wantChild.string }, { onWait });
+          }
+        }
+        const patch = block.string !== expected.name ? { uid, string: expected.name, open: false } : { uid, open: false };
+        await updateBlockDirect(patch, { onWait });
+        cacheElements(dataChild.uid, dataChild.editTime ?? 0, decodedElements ?? expected.cloned);
+        results[i] = true;
+      } catch (error) {
+        console.warn("[plexus] library verify/collapse failed", error);
+        try {
+          await deleteBlockDirect(uid, { onWait });
+        } catch {
+        }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+      }
+    }
+    return results;
+  }
+  async function writeShapesBatch(pUid, shapes3, fallbackFor, { onProgress = null } = {}) {
+    const total = shapes3.length;
+    const ok2 = new Array(total).fill(false);
+    const progress = { done: 0, total };
+    const onWait = makeWaitNotifier(onProgress, progress);
+    const hasFromMarkdown = typeof api()?.data?.block?.fromMarkdown === "function";
+    if (hasFromMarkdown) {
+      for (let start = 0; start < total; start += MARKDOWN_CHUNK) {
+        const end = Math.min(total, start + MARKDOWN_CHUNK);
+        const preparedChunk = [];
+        for (let i = start; i < end; i += 1) {
+          preparedChunk.push(await prepareShapeForWrite(shapes3[i], fallbackFor(i)));
+        }
+        const chunkOk = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
+        for (let j = 0; j < chunkOk.length; j += 1) ok2[start + j] = chunkOk[j];
+        progress.done = end;
+        if (end < total) {
+          try {
+            onProgress?.({ done: end, total, message: `Adding ${end} of ${total}…` });
+          } catch {
+          }
+          await sleep2(0);
+        }
+      }
+      return ok2;
+    }
+    for (let i = 0; i < total; i += 1) {
+      const prepared = await prepareShapeForWrite(shapes3[i], fallbackFor(i));
+      const res = await writePreparedShapeDirect(pUid, prepared, { onWait });
+      ok2[i] = res.ok;
+      const done2 = i + 1;
+      progress.done = done2;
+      if (done2 % WRITE_CHUNK === 0 && done2 < total) {
+        try {
+          onProgress?.({ done: done2, total, message: `Adding ${done2} of ${total}…` });
+        } catch {
+        }
+        await sleep2(0);
+      }
+    }
+    return ok2;
   }
   async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount2(s?.elements) > 0);
@@ -44266,19 +44695,8 @@ function libraryPages(env, seams = {}) {
       const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${name}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
       if (warning) console.warn(`[plexus] ${warning}`);
       const names = shapeNames(found, have);
-      const ok2 = new Array(found.length).fill(false);
-      for (let i = 0; i < found.length; i += 1) {
-        const res = await writeOneShape(pUid, { ...found[i], name: names[i] }, names[i]);
-        ok2[i] = res.ok;
-        const done2 = i + 1;
-        if (done2 % WRITE_CHUNK === 0 && done2 < found.length) {
-          try {
-            onProgress?.({ done: done2, total: found.length, message: `Adding ${done2} of ${found.length}…` });
-          } catch {
-          }
-          await sleep2(0);
-        }
-      }
+      const named = found.map((s, i) => ({ ...s, name: names[i] }));
+      const ok2 = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
       invalidate2(name);
       const added = ok2.filter(Boolean).length;
       const failed = found.length - added;
@@ -44296,7 +44714,7 @@ function libraryPages(env, seams = {}) {
     if (!valid.length) return { added: 0, skipped: 0, failed: 0, error: "Nothing to add", target: targetName };
     return withWriteLock(async () => {
       const title = libraryTitle(targetName);
-      const pUid = await ensurePageDirect(title);
+      const pUid = await ensurePageDirect(title, { onWait: makeWaitNotifier(onProgress) });
       if (!pUid) return { added: 0, skipped: 0, failed: valid.length, error: "Could not create the library", target: targetName };
       const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
       const existingNames = existing.map((s) => s.name);
@@ -44309,22 +44727,9 @@ function libraryPages(env, seams = {}) {
       const totalAfter = existing.length + toAdd.length;
       const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${targetName}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
       if (warning) console.warn(`[plexus] ${warning}`);
-      let added = 0;
-      let failed = 0;
-      for (let i = 0; i < toAdd.length; i += 1) {
-        const fallback = `Shape ${existing.length + i + 1}`;
-        const res = await writeOneShape(pUid, toAdd[i], fallback);
-        if (res.ok) added += 1;
-        else failed += 1;
-        const done2 = i + 1;
-        if (done2 % WRITE_CHUNK === 0 && done2 < toAdd.length) {
-          try {
-            onProgress?.({ done: done2, total: toAdd.length, message: `Adding ${done2} of ${toAdd.length}…` });
-          } catch {
-          }
-          await sleep2(0);
-        }
-      }
+      const ok2 = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const added = ok2.filter(Boolean).length;
+      const failed = toAdd.length - added;
       invalidate2(targetName);
       return {
         added,
@@ -44346,6 +44751,8 @@ function libraryPages(env, seams = {}) {
       if (!legacy.length) {
         return { upgraded: 0, failed: 0, skipped: skipped2, total: all.length, alreadyUpgraded: true, error: null };
       }
+      const progress = { done: 0, total: legacy.length };
+      const onWait = makeWaitNotifier(onProgress, progress);
       let upgraded = 0;
       let failed = 0;
       for (let i = 0; i < legacy.length; i += 1) {
@@ -44364,16 +44771,16 @@ function libraryPages(env, seams = {}) {
             order: "last",
             uid: newChildUid,
             string: formatShapeCodeBlock(payload)
-          });
+          }, { onWait });
           const readBack = pullDataBlock(newChildUid);
           if (!readBack?.string) throw new Error("Read-back block missing");
           const decoded = await decodeShapePayload(readBack.string);
           if (!decoded || liveCount2(decoded.elements) !== elements.length) {
             throw new Error(`Element count mismatch: expected ${elements.length}, got ${liveCount2(decoded?.elements)}`);
           }
-          await deleteBlockDirect(shape.dataUid);
+          await deleteBlockDirect(shape.dataUid, { onWait });
           try {
-            await api()?.data?.block?.update?.({ block: { uid: shape.uid, open: false } });
+            await updateBlockDirect({ uid: shape.uid, open: false }, { onWait });
           } catch {
           }
           cacheElements(newChildUid, readBack.editTime, decoded.elements);
@@ -44383,12 +44790,13 @@ function libraryPages(env, seams = {}) {
           failed += 1;
           if (newChildUid) {
             try {
-              await deleteBlockDirect(newChildUid);
+              await deleteBlockDirect(newChildUid, { onWait });
             } catch {
             }
           }
         }
         const done2 = i + 1;
+        progress.done = done2;
         if (done2 % WRITE_CHUNK === 0 && done2 < legacy.length) {
           try {
             onProgress?.({ done: done2, total: legacy.length, message: `Upgrading ${done2} of ${legacy.length}…` });
@@ -44862,6 +45270,7 @@ function prepareShape(item) {
     nameLower,
     nameNorm: nameWords.join(" "),
     nameWords,
+    kwNorm: kwWords.join(" "),
     kwWords,
     catId,
     catNameLower,
@@ -44889,6 +45298,10 @@ function scorePrepared(rec, words, phrase) {
       if (worstRank < 4) worstRank = 4;
     } else if (anyStartsWith(rec.libWords, w)) {
       if (worstRank < 5) worstRank = 5;
+    } else if (rec.nameNorm.includes(w)) {
+      if (worstRank < 6) worstRank = 6;
+    } else if (rec.kwNorm.includes(w)) {
+      if (worstRank < 7) worstRank = 7;
     } else {
       return 0;
     }
@@ -44928,6 +45341,8 @@ function createShapeSearchIndex(items) {
     const b3 = [];
     const b4 = [];
     const b5 = [];
+    const b6 = [];
+    const b7 = [];
     for (let i = 0; i < prepared.length; i += 1) {
       const rec = prepared[i];
       if (wantCat && rec.catId !== wantCat) continue;
@@ -44938,9 +45353,11 @@ function createShapeSearchIndex(items) {
       else if (rank === 2.5) b25.push(rec.item);
       else if (rank === 3) b3.push(rec.item);
       else if (rank === 4) b4.push(rec.item);
-      else b5.push(rec.item);
+      else if (rank === 5) b5.push(rec.item);
+      else if (rank === 6) b6.push(rec.item);
+      else b7.push(rec.item);
     }
-    return b1.concat(b2, b25, b3, b4, b5);
+    return b1.concat(b2, b25, b3, b4, b5, b6, b7);
   }
   return {
     size: list2.length,
@@ -48091,13 +48508,18 @@ function controller2(env) {
     } catch {
     }
   };
+  const builtinChipEntries = (libs, builtins2) => builtins2.map((b) => ({
+    builtin: b,
+    chip: builtinChipState(b, libs, (name) => pages().shapes(name).map((s) => s.name))
+  }));
   const resolveLibraryChoice = (libs, builtins2) => {
+    const shownBuiltins = builtinChipEntries(libs, builtins2).filter((e) => !e.chip.hidden).map((e) => e.builtin);
     if (libraryChoice?.kind === "all") return libraryChoice;
     if (libraryChoice?.kind === "graph" && libs.some((l) => l.name === libraryChoice.name)) return libraryChoice;
-    if (libraryChoice?.kind === "builtin" && builtins2.some((b) => b.id === libraryChoice.id)) return libraryChoice;
+    if (libraryChoice?.kind === "builtin" && shownBuiltins.some((b) => b.id === libraryChoice.id)) return libraryChoice;
     if (libraryChoice?.kind === "device") return libraryChoice;
     if (libs.length) return { kind: "graph", name: libs[0].name };
-    if (builtins2.length) return { kind: "builtin", id: builtins2[0].id };
+    if (shownBuiltins.length) return { kind: "builtin", id: shownBuiltins[0].id };
     return { kind: "device" };
   };
   const isPlexusLibraryMode = () => env.settings?.().libraryButton !== "Excalidraw library";
@@ -49275,10 +49697,11 @@ function controller2(env) {
           }
         };
         const rebuild = (libs, builtins2 = builtinLibraries()) => {
+          const entries2 = builtinChipEntries(libs, builtins2).filter((e) => !e.chip.hidden);
           const active = resolveLibraryChoice(libs, builtins2);
           libraryChoice = active;
           chipRow.replaceChildren();
-          if (libs.length + builtins2.length > 0) {
+          if (libs.length + entries2.length > 0) {
             const allChip = doc.createElement("button");
             allChip.type = "button";
             allChip.className = "plexus-rb-chip plexus-rb-lib-all";
@@ -49299,13 +49722,13 @@ function controller2(env) {
             setChipPressed(chip, active.kind === "graph" && active.name === l.name);
             chipRow.append(chip);
           }
-          for (const b of builtins2) {
+          for (const { builtin: b, chip: state } of entries2) {
             const group55 = doc.createElement("span");
             group55.className = "plexus-rb-lib-chip-wrap";
             const chip = doc.createElement("button");
             chip.type = "button";
             chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
-            chip.textContent = b.name;
+            chip.textContent = state.label;
             chip.title = "Built-in (read-only)";
             chip.setAttribute?.("data-lib-kind", "builtin");
             chip.setAttribute?.("data-lib-id", b.id);
@@ -49313,7 +49736,7 @@ function controller2(env) {
             const installBtn = doc.createElement("button");
             installBtn.type = "button";
             installBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
-            installBtn.textContent = "Add to my graph";
+            installBtn.textContent = state.buttonLabel;
             installBtn.setAttribute?.("data-install-builtin", b.id);
             group55.append(chip, installBtn);
             chipRow.append(group55);
@@ -64341,7 +64764,7 @@ function setup17(env) {
       } else to = picked.id.slice(4);
     }
     env.toast("Writing to the library…");
-    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true });
+    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true, onProgress: ({ message }) => env.toast(message) });
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
@@ -64349,7 +64772,7 @@ function setup17(env) {
     const pages = libraryPages(env);
     const shapes2 = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
     env.toast("Writing to the library…");
-    const res = await pages.add(target, shapes2);
+    const res = await pages.add(target, shapes2, { onProgress: ({ message }) => env.toast(message) });
     if (res.added) {
       env.toast(`Added ${plural8(res.added, "shape")} to ${target}${res.skipped ? `; ${plural8(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
     } else {
@@ -64731,7 +65154,7 @@ function commands27(env) {
         const move2 = values.mode !== "copy";
         last8.set("moveDevice", { target: to, mode: move2 ? "move" : "copy" });
         env.toast("Writing to the library…");
-        const res = await pages.transfer({ from: DEVICE, to, items: picked, move: move2 });
+        const res = await pages.transfer({ from: DEVICE, to, items: picked, move: move2, onProgress: ({ message }) => env.toast(message) });
         if (!res.count) {
           env.toast(res.error ?? "Nothing was copied", { kind: "error" });
           return;

@@ -74,8 +74,9 @@ export function mapLibraryRows(rows) {
 }
 
 // Light index query for one library page. Selective clause (`:node/title`) first; never returns payload strings.
-// Matches both the new ```plexus-shape format and the legacy {{[[excalidraw]]}} format, plus Category:: and Keywords::.
-export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`plexus-shape")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
+// Matches any code fence containing `plexus-shape/` (including ```plain text from fromMarkdown and ```plexus-shape),
+// plus the legacy {{[[excalidraw]]}} format, Category:: and Keywords::.
+export const SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
 
 // Maps query rows (both new 7-column rows and legacy 5-column drawing rows) into a light shape index:
 // [{ uid, blockUid, name, order, category, keywords, dataUid, drawingUid, editTime, format }].
@@ -178,6 +179,46 @@ export function missingShapesToInstall(existingNames, incoming) {
     out.push(shape);
   }
   return out;
+}
+
+// Computes how a built-in library chip should render given the graph libraries currently in the graph:
+// - No matching graph library -> visible as `builtin.name` with button "Add to my graph".
+// - Matching graph library holds every built-in shape name -> hidden.
+// - Matching graph library is missing N names -> visible as "<target> (built-in)" with "Add N missing to my graph".
+export function builtinChipState(builtin, graphLibs = [], existingNamesOf = () => []) {
+  const target = targetNameForBuiltin(builtin);
+  const rawName = String(builtin?.name ?? "").trim() || target;
+  const match = (Array.isArray(graphLibs) ? graphLibs : []).find(
+    (l) => l && (sameName(l.name, target) || sameName(l.name, rawName)),
+  );
+  if (!match) {
+    return {
+      hidden: false,
+      label: rawName,
+      buttonLabel: "Add to my graph",
+      missingCount: null,
+      target,
+    };
+  }
+  const index = typeof builtin.getIndex === "function" ? builtin.getIndex() : (builtin.items ?? []);
+  const existing = existingNamesOf(match.name) ?? [];
+  const missing = missingShapesToInstall(existing, index);
+  if (missing.length === 0) {
+    return {
+      hidden: true,
+      label: `${target} (built-in)`,
+      buttonLabel: "",
+      missingCount: 0,
+      target,
+    };
+  }
+  return {
+    hidden: false,
+    label: `${target} (built-in)`,
+    buttonLabel: `Add ${missing.length} missing to my graph`,
+    missingCount: missing.length,
+    target,
+  };
 }
 
 // What a move or copy does. `from` and `to` are DEVICE or a library name; ids are the item keys. Returns

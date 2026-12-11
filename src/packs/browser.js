@@ -20,8 +20,9 @@ import { asOwn } from "../host/library-watch.js";
 import { builtinThumbKey, createShapeThumbCache, pageThumbKey } from "../host/thumb-cache.js";
 import { instantiateItem, libraryItems } from "../model/library-tools.js";
 import {
-  COMPUTER_LABEL, DEVICE, DEVICE_LABEL, DEVICE_NOTE, LIBRARY_EMPTY_GRAPH, SYNCED_NOTE, builtinLibraries, checkLibraryName,
-  libraryTitle, planTransfer, registerBuiltinLibrary, targetNameForBuiltin, transferMessage,
+  COMPUTER_LABEL, DEVICE, DEVICE_LABEL, DEVICE_NOTE, LIBRARY_EMPTY_GRAPH, SYNCED_NOTE, builtinChipState,
+  builtinLibraries, checkLibraryName, libraryTitle, planTransfer, registerBuiltinLibrary, targetNameForBuiltin,
+  transferMessage,
 } from "../model/library-store.js";
 import { countShapeCategories, searchShapes } from "../model/shape-search.js";
 import { renderShapeSvg } from "../model/shape-svg.js";
@@ -107,13 +108,18 @@ function controller(env) {
     libraryChoice = choice;
     try { storage?.setItem?.(LAST_LIBRARY_KEY, encodeChoice(choice)); } catch { /* ignore */ }
   };
+  const builtinChipEntries = (libs, builtins) => builtins.map((b) => ({
+    builtin: b,
+    chip: builtinChipState(b, libs, (name) => pages().shapes(name).map((s) => s.name)),
+  }));
   const resolveLibraryChoice = (libs, builtins) => {
+    const shownBuiltins = builtinChipEntries(libs, builtins).filter((e) => !e.chip.hidden).map((e) => e.builtin);
     if (libraryChoice?.kind === "all") return libraryChoice;
     if (libraryChoice?.kind === "graph" && libs.some((l) => l.name === libraryChoice.name)) return libraryChoice;
-    if (libraryChoice?.kind === "builtin" && builtins.some((b) => b.id === libraryChoice.id)) return libraryChoice;
+    if (libraryChoice?.kind === "builtin" && shownBuiltins.some((b) => b.id === libraryChoice.id)) return libraryChoice;
     if (libraryChoice?.kind === "device") return libraryChoice;
     if (libs.length) return { kind: "graph", name: libs[0].name };
-    if (builtins.length) return { kind: "builtin", id: builtins[0].id };
+    if (shownBuiltins.length) return { kind: "builtin", id: shownBuiltins[0].id };
     return { kind: "device" };
   };
   const isPlexusLibraryMode = () => env.settings?.().libraryButton !== "Excalidraw library";
@@ -1161,10 +1167,11 @@ function controller(env) {
         };
 
         const rebuild = (libs, builtins = builtinLibraries()) => {
+          const entries = builtinChipEntries(libs, builtins).filter((e) => !e.chip.hidden);
           const active = resolveLibraryChoice(libs, builtins);
           libraryChoice = active;
           chipRow.replaceChildren();
-          if (libs.length + builtins.length > 0) {
+          if (libs.length + entries.length > 0) {
             const allChip = doc.createElement("button");
             allChip.type = "button";
             allChip.className = "plexus-rb-chip plexus-rb-lib-all";
@@ -1185,13 +1192,13 @@ function controller(env) {
             setChipPressed(chip, active.kind === "graph" && active.name === l.name);
             chipRow.append(chip);
           }
-          for (const b of builtins) {
+          for (const { builtin: b, chip: state } of entries) {
             const group = doc.createElement("span");
             group.className = "plexus-rb-lib-chip-wrap";
             const chip = doc.createElement("button");
             chip.type = "button";
             chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
-            chip.textContent = b.name;
+            chip.textContent = state.label;
             chip.title = "Built-in (read-only)";
             chip.setAttribute?.("data-lib-kind", "builtin");
             chip.setAttribute?.("data-lib-id", b.id);
@@ -1199,7 +1206,7 @@ function controller(env) {
             const installBtn = doc.createElement("button");
             installBtn.type = "button";
             installBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
-            installBtn.textContent = "Add to my graph";
+            installBtn.textContent = state.buttonLabel;
             installBtn.setAttribute?.("data-install-builtin", b.id);
             group.append(chip, installBtn);
             chipRow.append(group);

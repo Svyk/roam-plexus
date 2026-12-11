@@ -6,19 +6,23 @@ import {
 import { createLru } from "../model/resource-tools.js";
 import { liveElements } from "../model/scene.js";
 import {
-  decodePlainShapePayload, decodeShapePayload, encodeShapePayload, formatShapeCodeBlock, planShapeBlocks,
+  decodePlainShapePayload, decodeShapePayload, encodeShapePayload, formatCategoryLine, formatKeywordsLine,
+  formatShapeCodeBlock, formatShapesMarkdown, planShapeBlocks,
 } from "../model/shape-payload.js";
 import { asOwn } from "./library-watch.js";
 import { lockName, withLock } from "./locks.js";
+import { createWriteLimiter, sharedWriteLimiter } from "./write-limiter.js";
 
 // Named shape libraries on Roam pages (Plexus/Libraries/<Name>), and the editor's own library ("This device") behind
-// the same calls. Writes go straight through roamAlphaAPI.data.block.create / data.page.create with explicit uids
-// (never opening Excalidraw or the sidebar). Reads support both the compact ```plexus-shape format and legacy
-// {{[[excalidraw]]}} drawings. Library indices are cached in memory and invalidated via debounced pull watches.
+// the same calls. Bulk writes go through roamAlphaAPI.data.block.fromMarkdown (20 shapes/call) with post-write
+// verification and fallback to data.block.create; every graph mutation passes through one shared rate limiter.
+// Reads support any ```<lang> code fence containing `plexus-shape/` and legacy {{[[excalidraw]]}} drawings.
 export const WRITE_CHUNK = 25;
+export const MARKDOWN_CHUNK = 20;
 const WATCH_DEBOUNCE_MS = 150;
 const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
 const DATA_PULL_PATTERN = "[:block/string :edit/time]";
+const TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
 
 const instances = new WeakMap();
 // env -> { openLibraryAdd(items), snapshot?(), restore?(snap) }: the Browse pack registers hooks for library adds.
@@ -33,6 +37,10 @@ export function libraryPages(env, seams = {}) {
   const sleep = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const now = seams.now ?? (() => Date.now());
   const withLockFn = seams.withLockFn ?? withLock;
+  const limiter = seams.limiter
+    ?? (seams.fresh
+      ? createWriteLimiter({ now, sleep, ...(seams.limiterOpts ?? {}) })
+      : sharedWriteLimiter(env.api ?? env, { now, sleep }));
   let busy = false;
   const written = new Set();
 
@@ -85,31 +93,130 @@ export function libraryPages(env, seams = {}) {
     return null;
   }
 
-  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open }) {
+  function pullBlockTree(uid) {
+    if (!uid) return null;
+    try {
+      const b = host()?.pullBlock?.(uid);
+      if (b) {
+        return {
+          uid: b.uid ?? uid,
+          string: String(b.string ?? ""),
+          open: b.open !== false,
+          editTime: Number(b.editTime) || 0,
+          children: Array.isArray(b.children)
+            ? b.children.map((c) => ({
+              uid: c.uid,
+              string: String(c.string ?? ""),
+              order: Number(c.order) || 0,
+              editTime: Number(c.editTime) || 0,
+            }))
+            : [],
+        };
+      }
+    } catch { /* fall through */ }
+    try {
+      if (typeof api()?.data?.pull === "function") {
+        const raw = api().data.pull(TREE_PULL_PATTERN, [":block/uid", uid]);
+        if (raw && raw[":block/uid"]) {
+          const children = (raw[":block/children"] || [])
+            .map((c) => ({
+              uid: c[":block/uid"],
+              string: String(c[":block/string"] ?? ""),
+              order: Number(c[":block/order"]) || 0,
+              editTime: Number(c[":edit/time"]) || 0,
+            }))
+            .sort((a, b) => a.order - b.order);
+          return {
+            uid: raw[":block/uid"],
+            string: String(raw[":block/string"] ?? ""),
+            open: raw[":block/open"] !== false,
+            editTime: Number(raw[":edit/time"]) || 0,
+            children,
+          };
+        }
+      }
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  const makeWaitNotifier = (onProgress = null, progress = null) => (message) => {
+    if (typeof onProgress === "function") {
+      try { onProgress({ done: progress?.done ?? 0, total: progress?.total ?? 0, waiting: true, message }); } catch { /* ignore */ }
+    } else if (typeof env.toast === "function") {
+      try { env.toast(message); } catch { /* ignore */ }
+    }
+  };
+
+  async function createBlockDirect({ parentUid, order = "last", uid, string = "", open }, { onWait = null } = {}) {
     const id = uid || makeUid();
     const block = { uid: id, string, ...(open === undefined ? {} : { open }) };
-    if (typeof api()?.data?.block?.create === "function") {
-      await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
-      return id;
-    }
-    return await host().createBlock({ parentUid, order, string, uid: id, open });
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.create === "function") {
+          await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
+          return id;
+        }
+        return await host().createBlock({ parentUid, order, string, uid: id, open });
+      },
+      {
+        onWait,
+        alreadyLanded: () => (pullBlockTree(id) ? { landed: true, value: id } : { landed: false }),
+      },
+    );
+    return id;
   }
 
-  async function deleteBlockDirect(uid) {
-    if (typeof api()?.data?.block?.delete === "function") {
-      await api().data.block.delete({ block: { uid } });
-      return true;
-    }
-    return await host().deleteBlock(uid);
+  async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
+    if (typeof api()?.data?.block?.update !== "function") return false;
+    await limiter.run(
+      () => api().data.block.update({ block: blockPatch }),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const cur = pullBlockTree(blockPatch.uid);
+          if (!cur) return { landed: false };
+          const strOk = blockPatch.string === undefined || cur.string === blockPatch.string;
+          const openOk = blockPatch.open === undefined || cur.open === blockPatch.open;
+          return strOk && openOk ? { landed: true, value: true } : { landed: false };
+        },
+      },
+    );
+    return true;
   }
 
-  async function ensurePageDirect(title) {
+  async function deleteBlockDirect(uid, { onWait = null } = {}) {
+    await limiter.run(
+      async () => {
+        if (typeof api()?.data?.block?.delete === "function") {
+          await api().data.block.delete({ block: { uid } });
+          return true;
+        }
+        return await host().deleteBlock(uid);
+      },
+      {
+        onWait,
+        alreadyLanded: () => (!pullBlockTree(uid) ? { landed: true, value: true } : { landed: false }),
+      },
+    );
+    return true;
+  }
+
+  async function ensurePageDirect(title, { onWait = null } = {}) {
     const existing = host().pageUidByTitle(title);
     if (existing) return existing;
     if (typeof api()?.data?.page?.create === "function") {
       const uid = makeUid();
       try {
-        await api().data.page.create({ page: { title, uid } });
+        await limiter.run(
+          () => api().data.page.create({ page: { title, uid } }),
+          {
+            onWait,
+            alreadyLanded: () => {
+              const found = host().pageUidByTitle(title);
+              return found ? { landed: true, value: found } : { landed: false };
+            },
+          },
+        );
       } catch (error) {
         const found = host().pageUidByTitle(title);
         if (found) return found;
@@ -117,7 +224,16 @@ export function libraryPages(env, seams = {}) {
       }
       return host().pageUidByTitle(title) || uid;
     }
-    return await host().ensurePage(title);
+    return await limiter.run(
+      () => host().ensurePage(title),
+      {
+        onWait,
+        alreadyLanded: () => {
+          const found = host().pageUidByTitle(title);
+          return found ? { landed: true, value: found } : { landed: false };
+        },
+      },
+    );
   }
 
   // ---- index caching
@@ -333,7 +449,7 @@ export function libraryPages(env, seams = {}) {
     const check = checkLibraryName(rawName, list().map((l) => l.name));
     if (check.error) return { error: check.error };
     return withWriteLock(async () => {
-      await ensurePageDirect(libraryTitle(check.name));
+      await ensurePageDirect(libraryTitle(check.name), { onWait: makeWaitNotifier() });
       invalidate(check.name);
       return pageUid(check.name) ? { name: check.name } : { error: "Could not create the library" };
     });
@@ -346,7 +462,14 @@ export function libraryPages(env, seams = {}) {
       const uid = pageUid(oldName);
       if (!uid) return { error: "That library is gone" };
       if (oldName === check.name) return { name: check.name };
-      await api().data.page.update({ page: { uid, title: libraryTitle(check.name) } });
+      const nextTitle = libraryTitle(check.name);
+      await limiter.run(
+        () => api().data.page.update({ page: { uid, title: nextTitle } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => (pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }),
+        },
+      );
       indexCache.delete(oldName);
       invalidate(check.name);
       return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
@@ -358,7 +481,13 @@ export function libraryPages(env, seams = {}) {
     return withWriteLock(async () => {
       const uid = pageUid(name);
       if (!uid) return { name };
-      await api().data.page.delete({ page: { uid } });
+      await limiter.run(
+        () => api().data.page.delete({ page: { uid } }),
+        {
+          onWait: makeWaitNotifier(),
+          alreadyLanded: () => (!pageUid(name) ? { landed: true, value: true } : { landed: false }),
+        },
+      );
       indexCache.delete(name);
       return pageUid(name) ? { error: "Could not delete the library" } : { name };
     });
@@ -368,7 +497,7 @@ export function libraryPages(env, seams = {}) {
     const name = cleanShapeName(rawName);
     if (!name) return { error: "Type a name for the shape" };
     return withWriteLock(async () => {
-      await api().data.block.update({ block: { uid: blockUid, string: name } });
+      await updateBlockDirect({ uid: blockUid, string: name }, { onWait: makeWaitNotifier() });
       invalidate();
       return host().pullBlock(blockUid)?.string === name ? { name } : { error: "Could not rename the shape" };
     });
@@ -376,50 +505,215 @@ export function libraryPages(env, seams = {}) {
 
   async function removeShapes(blockUids) {
     return withWriteLock(async () => {
+      const onWait = makeWaitNotifier();
       let removed = 0;
       for (const uid of blockUids ?? []) {
-        try { await deleteBlockDirect(uid); removed += 1; } catch (error) { console.warn("[plexus] library shape delete failed", error); }
+        try { await deleteBlockDirect(uid, { onWait }); removed += 1; } catch (error) { console.warn("[plexus] library shape delete failed", error); }
       }
       invalidate();
       return { removed };
     });
   }
 
-  // Writes one complete shape (block + Category::/Keywords::/code block) directly via data.block.create.
-  async function writeOneShape(pUid, shape, fallbackName) {
+  // Prepares one shape for writing (cloned elements, encoded payload, cleaned name, expected children).
+  async function prepareShapeForWrite(shape, fallbackName) {
     const cloned = cloneElements(shape.elements, { newId: env.newId, now: now() });
     const payload = await encodeShapePayload(cloned);
-    const plan = planShapeBlocks({
-      name: shape.name,
-      fallbackName,
+    const name = cleanShapeName(shape.name, fallbackName);
+    const catLine = formatCategoryLine(shape.category ?? null);
+    const kwLine = formatKeywordsLine(shape.keywords ?? []);
+    const expectedChildren = [];
+    if (catLine) expectedChildren.push({ role: "category", string: catLine });
+    if (kwLine) expectedChildren.push({ role: "keywords", string: kwLine });
+    expectedChildren.push({ role: "data", string: formatShapeCodeBlock(payload) });
+    return {
+      name,
       category: shape.category ?? null,
       keywords: shape.keywords ?? [],
+      cloned,
       payload,
+      expectedChildren,
+    };
+  }
+
+  // Fallback path: writes one complete shape (block + Category::/Keywords::/code block) via data.block.create.
+  async function writePreparedShapeDirect(pUid, prepared, { onWait = null } = {}) {
+    const plan = planShapeBlocks({
+      name: prepared.name,
+      fallbackName: prepared.name,
+      category: prepared.category,
+      keywords: prepared.keywords,
+      payload: prepared.payload,
       newUid: makeUid,
     });
     let parentCreated = false;
     try {
-      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false });
+      await createBlockDirect({ parentUid: pUid, order: "last", uid: plan.block.uid, string: plan.block.string, open: false }, { onWait });
       parentCreated = true;
       for (let c = 0; c < plan.children.length; c += 1) {
         const child = plan.children[c];
-        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string });
+        await createBlockDirect({ parentUid: plan.block.uid, order: c, uid: child.uid, string: child.string }, { onWait });
       }
       const pulled = pullDataBlock(plan.dataUid);
-      cacheElements(plan.dataUid, pulled?.editTime ?? 0, cloned);
+      cacheElements(plan.dataUid, pulled?.editTime ?? 0, prepared.cloned);
       return { ok: true, blockUid: plan.block.uid, dataUid: plan.dataUid };
     } catch (error) {
       console.warn("[plexus] library shape write failed", error);
       if (parentCreated) {
-        try { await deleteBlockDirect(plan.block.uid); } catch (e) { console.warn("[plexus] library cleanup failed", e); }
+        try { await deleteBlockDirect(plan.block.uid, { onWait }); } catch (e) { console.warn("[plexus] library cleanup failed", e); }
       }
       return { ok: false, blockUid: null, dataUid: null };
     }
   }
 
+  // Bulk path: writes up to MARKDOWN_CHUNK (20) shapes in one fromMarkdown call, verifies every created block & child
+  // (fixing markdown-altered names/lines via block.update and rewriting undecodable payloads via block.create), then
+  // collapses each shape block (open: false).
+  async function writeChunkViaMarkdown(pUid, preparedChunk, { onWait = null } = {}) {
+    const markdown = formatShapesMarkdown(preparedChunk);
+    const beforeChildren = pullBlockTree(pUid)?.children ?? [];
+    const beforeUids = new Set(beforeChildren.map((c) => c.uid));
+    const insertOrder = beforeChildren.length;
+
+    let createdUids = [];
+    try {
+      const res = await limiter.run(
+        () => api().data.block.fromMarkdown({
+          location: { "parent-uid": pUid, order: insertOrder },
+          "markdown-string": markdown,
+        }),
+        {
+          onWait,
+          alreadyLanded: () => {
+            const after = (pullBlockTree(pUid)?.children ?? []).filter((c) => !beforeUids.has(c.uid));
+            if (after.length > 0) {
+              return { landed: true, value: { uids: after.slice(0, preparedChunk.length).map((c) => c.uid) } };
+            }
+            return { landed: false };
+          },
+        },
+      );
+      if (Array.isArray(res?.uids) && res.uids.length > 0) {
+        createdUids = res.uids.map(String);
+      } else {
+        createdUids = (pullBlockTree(pUid)?.children ?? [])
+          .filter((c) => !beforeUids.has(c.uid))
+          .map((c) => c.uid);
+      }
+    } catch (error) {
+      console.warn("[plexus] library markdown chunk write failed; checking landed blocks", error);
+      createdUids = (pullBlockTree(pUid)?.children ?? [])
+        .filter((c) => !beforeUids.has(c.uid))
+        .map((c) => c.uid);
+    }
+
+    const results = new Array(preparedChunk.length).fill(false);
+
+    for (let i = 0; i < preparedChunk.length; i += 1) {
+      const expected = preparedChunk[i];
+      const uid = createdUids[i] ?? null;
+      if (!uid) {
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        continue;
+      }
+
+      const block = pullBlockTree(uid);
+      const expectedKids = expected.expectedChildren;
+      let payloadOk = false;
+      let dataChild = null;
+      let decodedElements = null;
+
+      if (block && block.children.length === expectedKids.length) {
+        dataChild = block.children[block.children.length - 1];
+        if (dataChild?.string) {
+          try {
+            const decoded = await decodeShapePayload(dataChild.string);
+            if (decoded && liveCount(decoded.elements) === expected.cloned.length) {
+              payloadOk = true;
+              decodedElements = decoded.elements;
+            }
+          } catch {
+            payloadOk = false;
+          }
+        }
+      }
+
+      if (!payloadOk) {
+        try { await deleteBlockDirect(uid, { onWait }); } catch (e) { console.warn("[plexus] library markdown cleanup failed", e); }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+        continue;
+      }
+
+      try {
+        for (let c = 0; c < expectedKids.length - 1; c += 1) {
+          const actualChild = block.children[c];
+          const wantChild = expectedKids[c];
+          if (actualChild.string !== wantChild.string) {
+            await updateBlockDirect({ uid: actualChild.uid, string: wantChild.string }, { onWait });
+          }
+        }
+        const patch = block.string !== expected.name
+          ? { uid, string: expected.name, open: false }
+          : { uid, open: false };
+        await updateBlockDirect(patch, { onWait });
+        cacheElements(dataChild.uid, dataChild.editTime ?? 0, decodedElements ?? expected.cloned);
+        results[i] = true;
+      } catch (error) {
+        console.warn("[plexus] library verify/collapse failed", error);
+        try { await deleteBlockDirect(uid, { onWait }); } catch { /* ignore */ }
+        const fb = await writePreparedShapeDirect(pUid, expected, { onWait });
+        results[i] = fb.ok;
+      }
+    }
+
+    return results;
+  }
+
+  // Writes a batch of shapes to `pUid`: uses bulk fromMarkdown (20/call) when available, else falls back to block.create.
+  async function writeShapesBatch(pUid, shapes, fallbackFor, { onProgress = null } = {}) {
+    const total = shapes.length;
+    const ok = new Array(total).fill(false);
+    const progress = { done: 0, total };
+    const onWait = makeWaitNotifier(onProgress, progress);
+    const hasFromMarkdown = typeof api()?.data?.block?.fromMarkdown === "function";
+
+    if (hasFromMarkdown) {
+      for (let start = 0; start < total; start += MARKDOWN_CHUNK) {
+        const end = Math.min(total, start + MARKDOWN_CHUNK);
+        const preparedChunk = [];
+        for (let i = start; i < end; i += 1) {
+          preparedChunk.push(await prepareShapeForWrite(shapes[i], fallbackFor(i)));
+        }
+        const chunkOk = await writeChunkViaMarkdown(pUid, preparedChunk, { onWait });
+        for (let j = 0; j < chunkOk.length; j += 1) ok[start + j] = chunkOk[j];
+        progress.done = end;
+        if (end < total) {
+          try { onProgress?.({ done: end, total, message: `Adding ${end} of ${total}…` }); } catch { /* ignore */ }
+          await sleep(0);
+        }
+      }
+      return ok;
+    }
+
+    for (let i = 0; i < total; i += 1) {
+      const prepared = await prepareShapeForWrite(shapes[i], fallbackFor(i));
+      const res = await writePreparedShapeDirect(pUid, prepared, { onWait });
+      ok[i] = res.ok;
+      const done = i + 1;
+      progress.done = done;
+      if (done % WRITE_CHUNK === 0 && done < total) {
+        try { onProgress?.({ done, total, message: `Adding ${done} of ${total}…` }); } catch { /* ignore */ }
+        await sleep(0);
+      }
+    }
+    return ok;
+  }
+
   // shapes: [{ name, elements, category?, keywords? }] (images already removed).
-  // Writes in chunks of 25 shapes, yielding between chunks and reporting progress. Soft limit 10,000 (warns above).
-  // Returns { added, failed, error, warning, ok: [boolean per shape] }.
+  // Writes via bulk fromMarkdown (20/call) when available or block.create fallback, through the shared rate limiter.
+  // Soft limit 10,000 (warns above). Returns { added, failed, error, warning, ok: [boolean per shape] }.
   async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount(s?.elements) > 0);
     if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], warning: null };
@@ -434,16 +728,8 @@ export function libraryPages(env, seams = {}) {
       if (warning) console.warn(`[plexus] ${warning}`);
 
       const names = shapeNames(found, have);
-      const ok = new Array(found.length).fill(false);
-      for (let i = 0; i < found.length; i += 1) {
-        const res = await writeOneShape(pUid, { ...found[i], name: names[i] }, names[i]);
-        ok[i] = res.ok;
-        const done = i + 1;
-        if (done % WRITE_CHUNK === 0 && done < found.length) {
-          try { onProgress?.({ done, total: found.length, message: `Adding ${done} of ${found.length}…` }); } catch { /* ignore */ }
-          await sleep(0);
-        }
-      }
+      const named = found.map((s, i) => ({ ...s, name: names[i] }));
+      const ok = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
       invalidate(name);
       const added = ok.filter(Boolean).length;
       const failed = found.length - added;
@@ -464,7 +750,7 @@ export function libraryPages(env, seams = {}) {
     if (!valid.length) return { added: 0, skipped: 0, failed: 0, error: "Nothing to add", target: targetName };
     return withWriteLock(async () => {
       const title = libraryTitle(targetName);
-      const pUid = await ensurePageDirect(title);
+      const pUid = await ensurePageDirect(title, { onWait: makeWaitNotifier(onProgress) });
       if (!pUid) return { added: 0, skipped: 0, failed: valid.length, error: "Could not create the library", target: targetName };
 
       const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
@@ -482,18 +768,9 @@ export function libraryPages(env, seams = {}) {
         : null;
       if (warning) console.warn(`[plexus] ${warning}`);
 
-      let added = 0;
-      let failed = 0;
-      for (let i = 0; i < toAdd.length; i += 1) {
-        const fallback = `Shape ${existing.length + i + 1}`;
-        const res = await writeOneShape(pUid, toAdd[i], fallback);
-        if (res.ok) added += 1; else failed += 1;
-        const done = i + 1;
-        if (done % WRITE_CHUNK === 0 && done < toAdd.length) {
-          try { onProgress?.({ done, total: toAdd.length, message: `Adding ${done} of ${toAdd.length}…` }); } catch { /* ignore */ }
-          await sleep(0);
-        }
-      }
+      const ok = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const added = ok.filter(Boolean).length;
+      const failed = toAdd.length - added;
       invalidate(targetName);
       return {
         added,
@@ -521,6 +798,8 @@ export function libraryPages(env, seams = {}) {
         return { upgraded: 0, failed: 0, skipped, total: all.length, alreadyUpgraded: true, error: null };
       }
 
+      const progress = { done: 0, total: legacy.length };
+      const onWait = makeWaitNotifier(onProgress, progress);
       let upgraded = 0;
       let failed = 0;
       for (let i = 0; i < legacy.length; i += 1) {
@@ -540,7 +819,7 @@ export function libraryPages(env, seams = {}) {
             order: "last",
             uid: newChildUid,
             string: formatShapeCodeBlock(payload),
-          });
+          }, { onWait });
           // 2. Read back and confirm that element counts match.
           const readBack = pullDataBlock(newChildUid);
           if (!readBack?.string) throw new Error("Read-back block missing");
@@ -549,9 +828,9 @@ export function libraryPages(env, seams = {}) {
             throw new Error(`Element count mismatch: expected ${elements.length}, got ${liveCount(decoded?.elements)}`);
           }
           // 3. Only now delete the old drawing child.
-          await deleteBlockDirect(shape.dataUid);
+          await deleteBlockDirect(shape.dataUid, { onWait });
           // Collapse the shape block (best effort, keeping its uid and name).
-          try { await api()?.data?.block?.update?.({ block: { uid: shape.uid, open: false } }); } catch { /* optional */ }
+          try { await updateBlockDirect({ uid: shape.uid, open: false }, { onWait }); } catch { /* optional */ }
           cacheElements(newChildUid, readBack.editTime, decoded.elements);
           upgraded += 1;
         } catch (error) {
@@ -559,10 +838,11 @@ export function libraryPages(env, seams = {}) {
           failed += 1;
           // Clean up the bad new child if it was created, leaving the old drawing child untouched.
           if (newChildUid) {
-            try { await deleteBlockDirect(newChildUid); } catch { /* ignore */ }
+            try { await deleteBlockDirect(newChildUid, { onWait }); } catch { /* ignore */ }
           }
         }
         const done = i + 1;
+        progress.done = done;
         if (done % WRITE_CHUNK === 0 && done < legacy.length) {
           try { onProgress?.({ done, total: legacy.length, message: `Upgrading ${done} of ${legacy.length}…` }); } catch { /* ignore */ }
           await sleep(0);

@@ -249,20 +249,28 @@ export function formatShapeCodeBlock(payload) {
 }
 
 export function isShapeCodeBlock(text) {
-  return typeof text === "string" && text.startsWith(SHAPE_FENCE_START);
+  if (typeof text !== "string") return false;
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("```")) return false;
+  return extractShapePayload(trimmed) !== null;
 }
 
-// Extracts the payload text from a ```plexus-shape fenced block, or returns a raw payload string if already bare.
+// Extracts the payload text from any fenced code block (```<lang>\n...\n```) whose first content line starts with
+// `plexus-shape/` (or plain JSON inside a ```plexus-shape fence), or returns a bare payload string as-is.
 export function extractShapePayload(input) {
   if (typeof input !== "string") return null;
   const trimmed = input.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith(SHAPE_FENCE_START)) {
-    const m = /^```plexus-shape[ \t]*\r?\n([\s\S]*?)\r?\n```$/.exec(trimmed);
-    if (m) return m[1].trim();
-    // Handle single-line or missing trailing newline fence gracefully.
-    const body = trimmed.slice(SHAPE_FENCE_START.length).replace(/```$/, "").trim();
-    return body || null;
+  if (trimmed.startsWith("```")) {
+    const m = /^```([^\r\n]*)\r?\n([\s\S]*?)\r?\n?```$/.exec(trimmed);
+    if (!m) return null;
+    const lang = m[1].trim();
+    const body = m[2].trim();
+    if (!body) return null;
+    const firstLine = body.split(/\r?\n/, 1)[0].trim();
+    if (firstLine.startsWith("plexus-shape/")) return body;
+    if (lang === SHAPE_FENCE_LANG && firstLine.startsWith("{")) return body;
+    return null;
   }
   if (trimmed.startsWith("plexus-shape/") || trimmed.startsWith("{")) return trimmed;
   return null;
@@ -378,4 +386,26 @@ export function planShapeBlocks({ name, fallbackName = "Shape 1", category = nul
     children,
     dataUid,
   };
+}
+
+// Outliner-shaped markdown for one shape, suitable for roamAlphaAPI.data.block.fromMarkdown.
+export function formatShapeMarkdown({ name, fallbackName = "Shape 1", category = null, keywords = [], payload } = {}) {
+  const shapeName = String(name ?? "").replace(/[\r\n]+/g, " ").trim() || fallbackName;
+  const lines = [`- ${shapeName}`];
+  const catLine = formatCategoryLine(category);
+  if (catLine) lines.push(`  - ${catLine}`);
+  const kwLine = formatKeywordsLine(keywords);
+  if (kwLine) lines.push(`  - ${kwLine}`);
+  const cleanPayload = String(payload ?? "").trim();
+  lines.push(`  - \`\`\`${SHAPE_FENCE_LANG}`);
+  lines.push(`    ${cleanPayload}`);
+  lines.push("    ```");
+  return lines.join("\n");
+}
+
+// Outliner-shaped markdown for a chunk of shapes, joined with newlines.
+export function formatShapesMarkdown(shapes) {
+  return (Array.isArray(shapes) ? shapes : [])
+    .map((s, i) => formatShapeMarkdown({ ...s, fallbackName: s?.fallbackName ?? `Shape ${i + 1}` }))
+    .join("\n");
 }

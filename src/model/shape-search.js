@@ -2,9 +2,11 @@ import { SHAPE_CATEGORIES, categoryById, categoryOf } from "./shape-taxonomy.js"
 
 // Fast pure shape search across name, keywords, and category name.
 // - Pre-tokenises each shape once when the index loads.
-// - Words are ANDed, case-insensitive prefix match on word starts ("light" -> "Lightbulb", "bulb" -> "Light bulb").
+// - Words are ANDed, case-insensitive prefix match on word starts ("light" -> "Lightbulb", "bulb" -> "Light bulb"),
+//   with a substring fallback on name and keywords ("bulb" -> "Lightbulb") ranked below every word-start match.
 // - `#arrows`, `#Arrows`, or `[[Shapes/Arrows]]` filters by category.
-// - Ranks: exact name match (1) > name prefix (2) > keyword match (3) > category match (4).
+// - Ranks: exact name (1) > name prefix (2) > name words (2.5) > keyword prefix (3) > category prefix (4)
+//   > library prefix (5) > name substring (6) > keyword substring (7).
 
 const TOKEN_SPLIT = /[^a-z0-9]+/;
 
@@ -106,6 +108,7 @@ export function prepareShape(item) {
     nameLower,
     nameNorm: nameWords.join(" "),
     nameWords,
+    kwNorm: kwWords.join(" "),
     kwWords,
     catId,
     catNameLower,
@@ -123,10 +126,13 @@ function anyStartsWith(words, prefix) {
 
 // Match rank (lower is better, 0 = no match):
 //   1: exact name match
-//   2: name prefix (full name starts with query phrase, or every word matches a name word prefix)
-//   3: keyword match (all words match across name/keywords, with at least one in keywords)
-//   4: category match (all words match across name/keywords/category, with at least one in category)
-//   5: library name match (all words match when including library name, e.g. All tab)
+//   2: name prefix (full name starts with query phrase)
+//   2.5: every word matches a name word prefix
+//   3: keyword word-start match (all words match across name/keywords, with at least one in keywords)
+//   4: category word-start match (all words match across name/keywords/category, with at least one in category)
+//   5: library name word-start match (all words match when including library name, e.g. All tab)
+//   6: name substring match (at least one word matched mid-word in name, ranked below every word-start match)
+//   7: keyword substring match (at least one word matched mid-word in keywords, ranked below name substring)
 function scorePrepared(rec, words, phrase) {
   const wLen = words.length;
   if (wLen === 0) return 1;
@@ -142,6 +148,10 @@ function scorePrepared(rec, words, phrase) {
       if (worstRank < 4) worstRank = 4;
     } else if (anyStartsWith(rec.libWords, w)) {
       if (worstRank < 5) worstRank = 5;
+    } else if (rec.nameNorm.includes(w)) {
+      if (worstRank < 6) worstRank = 6;
+    } else if (rec.kwNorm.includes(w)) {
+      if (worstRank < 7) worstRank = 7;
     } else {
       return 0;
     }
@@ -192,6 +202,8 @@ export function createShapeSearchIndex(items) {
     const b3 = [];
     const b4 = [];
     const b5 = [];
+    const b6 = [];
+    const b7 = [];
     for (let i = 0; i < prepared.length; i += 1) {
       const rec = prepared[i];
       if (wantCat && rec.catId !== wantCat) continue;
@@ -202,9 +214,11 @@ export function createShapeSearchIndex(items) {
       else if (rank === 2.5) b25.push(rec.item);
       else if (rank === 3) b3.push(rec.item);
       else if (rank === 4) b4.push(rec.item);
-      else b5.push(rec.item);
+      else if (rank === 5) b5.push(rec.item);
+      else if (rank === 6) b6.push(rec.item);
+      else b7.push(rec.item);
     }
-    return b1.concat(b2, b25, b3, b4, b5);
+    return b1.concat(b2, b25, b3, b4, b5, b6, b7);
   }
 
   return {

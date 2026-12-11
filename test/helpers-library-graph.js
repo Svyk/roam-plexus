@@ -2,14 +2,14 @@
 // the datalog queries the library code runs, pull/create/update/delete, and whenOpen. Not a test file.
 import { LIBRARIES_PREFIX, LIBRARIES_QUERY, SHAPES_QUERY } from "../src/model/library-store.js";
 
-export function fakeGraph({ original = "orig00001", device = null, openFails = false, createFails = false, outer: outerNode = null } = {}) {
+export function fakeGraph({ original = "orig00001", device = null, openFails = false, createFails = false, outer: outerNode = null, withFromMarkdown = false, mutateMarkdownBlock = null } = {}) {
   let n = 0;
   let clock = 1000;
   const nextUid = () => `u${String(++n).padStart(8, "0")}`;
   const blocks = new Map();
   const titles = new Map();
   const drawings = new Map();
-  const log = { sidebarRemoved: [], opens: [], updates: [], deleted: [], created: [] };
+  const log = { sidebarRemoved: [], opens: [], updates: [], deleted: [], created: [], fromMarkdown: [], writeCalls: 0 };
   const state = { editor: original ? { drawingUid: original, app: null, outer: null } : null, minimized: 0 };
 
   const make = (uid, string, parent, { open = true, order = "last" } = {}) => {
@@ -92,7 +92,7 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
           const cb = blocks.get(d);
           if (!cb) continue;
           const s = String(cb.string ?? "");
-          if (s.startsWith("```plexus-shape")) rows.push([c, nb.string, order, d, cb.editTime, "shape", ""]);
+          if (s.startsWith("```") && s.includes("plexus-shape/")) rows.push([c, nb.string, order, d, cb.editTime, "shape", ""]);
           else if (s.startsWith("{{[[excalidraw]]}}")) rows.push([c, nb.string, order, d, cb.editTime, "drawing", ""]);
           else if (s.startsWith("Category::")) rows.push([c, nb.string, order, d, cb.editTime, "category", s]);
           else if (s.startsWith("Keywords::")) rows.push([c, nb.string, order, d, cb.editTime, "keywords", s]);
@@ -115,26 +115,31 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
       },
       page: {
         create: async ({ page }) => {
+          log.writeCalls += 1;
           const uid = page.uid || nextUid();
           blocks.set(uid, { uid, string: "", title: page.title, parent: null, open: true, children: [], editTime: ++clock });
           titles.set(page.title, uid);
         },
         update: async ({ page }) => {
+          log.writeCalls += 1;
           const old = [...titles].find(([, u]) => u === page.uid);
           if (old) { titles.delete(old[0]); titles.set(page.title, page.uid); blocks.get(page.uid).title = page.title; }
         },
         delete: async ({ page }) => {
+          log.writeCalls += 1;
           const old = [...titles].find(([, u]) => u === page.uid);
           if (old) { titles.delete(old[0]); dropBlock(page.uid); }
         },
       },
       block: {
         create: async ({ location, block }) => {
+          log.writeCalls += 1;
           if (createFails) throw new Error("block.create failed");
           const id = make(block.uid || nextUid(), block.string ?? "", location["parent-uid"], { open: block.open ?? true, order: location.order ?? "last" });
           log.created.push({ parentUid: location["parent-uid"], uid: id, string: block.string ?? "", open: block.open, order: location.order });
         },
         update: async ({ block }) => {
+          log.writeCalls += 1;
           log.updates.push(block);
           const b = blocks.get(block.uid);
           if (b) {
@@ -143,7 +148,58 @@ export function fakeGraph({ original = "orig00001", device = null, openFails = f
             b.editTime = ++clock;
           }
         },
-        delete: async ({ block }) => { dropBlock(block.uid); },
+        delete: async ({ block }) => {
+          log.writeCalls += 1;
+          dropBlock(block.uid);
+        },
+        ...(withFromMarkdown ? {
+          fromMarkdown: async ({ location, "markdown-string": md }) => {
+            log.writeCalls += 1;
+            log.fromMarkdown.push({ location, markdown: md });
+            const parentUid = location["parent-uid"];
+            const lines = String(md ?? "").split("\n");
+            const items = [];
+            let cur = null;
+            for (let i = 0; i < lines.length; i += 1) {
+              const line = lines[i];
+              if (line.startsWith("- ")) {
+                cur = { name: line.slice(2), children: [] };
+                items.push(cur);
+              } else if (cur && line.startsWith("  - ```")) {
+                // Match Roam's measured behaviour: rewrite ```<lang> to ```plain text.
+                const codeLines = ["```plain text"];
+                i += 1;
+                while (i < lines.length) {
+                  const cl = lines[i].startsWith("    ") ? lines[i].slice(4) : lines[i];
+                  codeLines.push(cl);
+                  if (cl.trim() === "```") break;
+                  i += 1;
+                }
+                cur.children.push(codeLines.join("\n"));
+              } else if (cur && line.startsWith("  - ")) {
+                cur.children.push(line.slice(4));
+              }
+            }
+            const uids = [];
+            const baseOrder = typeof location.order === "number" ? location.order : (blocks.get(parentUid)?.children.length ?? 0);
+            for (let idx = 0; idx < items.length; idx += 1) {
+              const item = items[idx];
+              const nameText = typeof mutateMarkdownBlock === "function"
+                ? mutateMarkdownBlock({ kind: "name", text: item.name, index: idx })
+                : item.name;
+              const topUid = make(nextUid(), nameText, parentUid, { open: true, order: baseOrder + idx });
+              uids.push(topUid);
+              for (let c = 0; c < item.children.length; c += 1) {
+                const rawChild = item.children[c];
+                const childText = typeof mutateMarkdownBlock === "function"
+                  ? mutateMarkdownBlock({ kind: "child", text: rawChild, index: idx, childIndex: c, parentName: item.name })
+                  : rawChild;
+                make(nextUid(), childText, topUid, { open: true, order: c });
+              }
+            }
+            return { uids };
+          },
+        } : {}),
       },
     },
     ui: { rightSidebar: { removeWindow: ({ window }) => log.sidebarRemoved.push(window["block-uid"]) } },

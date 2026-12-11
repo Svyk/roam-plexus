@@ -115,7 +115,7 @@ export function setup(env) {
       } else to = picked.id.slice(4);
     }
     env.toast("Writing to the library…");
-    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true });
+    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true, onProgress: ({ message }) => env.toast(message) });
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
@@ -123,7 +123,7 @@ export function setup(env) {
     const pages = libraryPages(env);
     const shapes = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
     env.toast("Writing to the library…");
-    const res = await pages.add(target, shapes);
+    const res = await pages.add(target, shapes, { onProgress: ({ message }) => env.toast(message) });
     if (res.added) {
       env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.skipped ? `; ${plural(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
     } else {
@@ -425,7 +425,7 @@ export function commands(env) {
         const move = values.mode !== "copy";
         last.set("moveDevice", { target: to, mode: move ? "move" : "copy" });
         env.toast("Writing to the library…");
-        const res = await pages.transfer({ from: DEVICE, to, items: picked, move });
+        const res = await pages.transfer({ from: DEVICE, to, items: picked, move, onProgress: ({ message }) => env.toast(message) });
         if (!res.count) { env.toast(res.error ?? "Nothing was copied", { kind: "error" }); return; }
         env.toast(`${transferMessage({ move, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
       },

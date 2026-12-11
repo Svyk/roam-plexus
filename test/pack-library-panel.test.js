@@ -554,7 +554,7 @@ test("built-in library registry: register, list, insert, Copy to…, and Copy al
       await settle();
       assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Copied one").map((r) => r[1]), ["Process step"]);
 
-      // Chip "Add to my graph" copies the built-in library directly to Plexus/Libraries/<name> and never duplicates on repeat.
+      // Chip "Add to my graph" copies the built-in library directly to Plexus/Libraries/<name> and hides the built-in chip once fully installed.
       const installBtn = activePane(s.doc).findAll("plexus-rb-lib-copyall")[0];
       assert.equal(installBtn.textContent, "Add to my graph");
       fire(installBtn, "click", {});
@@ -564,12 +564,8 @@ test("built-in library registry: register, list, insert, Copy to…, and Copy al
       assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Starter").map((r) => r[1]), ["Process step", "Decision"]);
       assert.equal(activeChip(s.doc).textContent, "Starter");
       assert.equal(activeChip(s.doc).getAttribute("data-lib-kind"), "graph");
-
-      // Running "Add to my graph" a second time skips existing names and creates no duplicates.
-      fire(activePane(s.doc).findAll("plexus-rb-lib-copyall")[0], "click", {});
-      await until(() => /All shapes are already in Starter/.test(s.toasts.at(-1) ?? ""));
-      await settle();
-      assert.deepEqual(s.g.api.data.q(SHAPES_QUERY, "Plexus/Libraries/Starter").map((r) => r[1]), ["Process step", "Decision"]);
+      assert.equal(activePane(s.doc).findAll("plexus-rb-lib-copyall").length, 0, "built-in chip hidden when all shapes are installed");
+      assert.equal(chips(s.doc).filter((c) => c.getAttribute("data-lib-kind") === "builtin").length, 0);
     } finally {
       offBrowser();
       closeSidePanel();
