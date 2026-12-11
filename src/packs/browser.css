@@ -600,3 +600,85 @@ body.bt-theme-dark .plexus-portal.plexus-ri {
 @media (prefers-reduced-motion: no-preference) {
   .plexus-ri .plexus-ri-act { transition: background-color 120ms; }
 }
+
+/* Search inside drawings: search options menu and highlighted match snippets */
+.plexus-rb-bar { position: relative; }
+.plexus-rb-search-menu {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.plexus-rb-search-menu:hover { background: var(--plexus-muted); }
+.plexus-rb-search-menu:focus-visible { outline: 2px solid var(--plexus-accent); outline-offset: 1px; }
+.plexus-rb-search-menu svg { width: 15px; height: 15px; }
+.plexus-rb-smenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 32px;
+  z-index: 10;
+  min-width: 184px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: var(--plexus-bg);
+  color: var(--plexus-fg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+.plexus-rb-smenu[hidden] { display: none; }
+.plexus-rb-smenu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-rb-smenu-item:hover,
+.plexus-rb-smenu-item:focus-visible {
+  background: var(--plexus-muted);
+  outline: none;
+}
+.plexus-rb-smenu-check {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+  color: var(--plexus-accent);
+  font-weight: 600;
+}
+.plexus-rb-snippet {
+  display: block;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.85;
+}
+.plexus-rb-snippet[hidden] { display: none; }
+.plexus-rb--list .plexus-rb-snippet { padding: 0; }
+.plexus-rb-match-where { opacity: 0.72; }
+.plexus-rb-mark {
+  background: color-mix(in srgb, var(--plexus-accent) 22%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 600;
+}

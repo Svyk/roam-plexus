@@ -9,6 +9,10 @@ import {
   ANYWHERE_TABS, BROWSE_CHORD, MAIN_ANCHORS, REGION_ROWS_QUERY, USES_QUERY, drillItems, imageMarkdown, isBrowseChord,
   joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
 } from "../model/browse-anywhere.js";
+import {
+  DRAWING_BATCH_QUERY, DRAWING_INDEX_PULL, INDEX_BATCH_SIZE, createDrawingSearchIndex, extractPulledDrawing,
+  indexDrawingsInBatches, resolveMatchElements,
+} from "../model/drawing-search.js";
 import { makeEmbedAnchor } from "../model/embeds.js";
 import { parseUploadResult } from "../model/file-tools.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
@@ -35,7 +39,9 @@ import {
   mergeResults, miniShapes, pageShapeRows, placeInRow, removeFromCollection, renameLibraryItem, searchIconItems, unionBBox, viewPatch,
   withLibraryLabel,
 } from "../model/resource-tools.js";
-import { liveElements } from "../model/scene.js";
+import { commonBounds, liveElements } from "../model/scene.js";
+import { zoomIntoRegion } from "../host/region-zoom.js";
+import { motionOk } from "../host/theme.js";
 import { svgToElements } from "../model/svg-to-elements.js";
 import { pagesAll, pagesTab } from "./pages.js";
 import { mindMapDoor } from "../view/mindmap.js";
@@ -539,6 +545,12 @@ function controller(env) {
   let caret = null;
   let tracking = null;
   const frameScan = new Map();
+  const drawingIndex = createDrawingSearchIndex();
+  let searchInside = true;
+  let indexRunId = 0;
+  let drawingsTab = null;
+  let lastDrawingsList = [];
+  let disposed = false;
 
   const outline = () => {
     const h = sidePanelHandle();
@@ -790,10 +802,168 @@ function controller(env) {
   };
 
   const drawingThumb = (item) => blobThumb(item.id, false);
-  const openDrawing = (item) => {
+
+  // Lazy background indexing of drawings in yielding batches of 50 (uid + :edit/time cached in memory).
+  const pullBatchRaw = async (uids) => {
+    const data = env.api?.data;
+    const idents = uids.map((u) => [":block/uid", u]);
+    const mapFrom = (list) => {
+      const byUid = new Map();
+      for (const item of Array.isArray(list) ? list : []) {
+        const obj = Array.isArray(item) ? item[0] : item;
+        if (obj && typeof obj === "object" && !Array.isArray(obj) && typeof obj[":block/uid"] === "string") {
+          byUid.set(obj[":block/uid"], obj);
+        }
+      }
+      return byUid;
+    };
+    if (typeof data?.async?.pull_many === "function") {
+      try { return mapFrom(await data.async.pull_many(DRAWING_INDEX_PULL, idents)); } catch { /* fallback */ }
+    }
+    if (typeof data?.async?.q === "function") {
+      try { return mapFrom(await data.async.q(DRAWING_BATCH_QUERY, uids)); } catch { /* fallback */ }
+    }
+    if (typeof data?.pull_many === "function") {
+      try { return mapFrom(data.pull_many(DRAWING_INDEX_PULL, idents)); } catch { /* fallback */ }
+    }
+    const byUid = new Map();
+    if (typeof env.host?.pullBlock === "function") {
+      for (const uid of uids) {
+        try {
+          const b = env.host.pullBlock(uid);
+          if (b && b.uid) {
+            byUid.set(uid, {
+              ":block/uid": b.uid,
+              ":block/string": b.string ?? "",
+              ":edit/time": b.editTime ?? 0,
+              ":block/children": (b.children ?? []).map((c) => ({ ":block/uid": c.uid, ":block/string": c.string ?? "", ":block/order": c.order ?? 0 })),
+            });
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    return byUid;
+  };
+
+  const fetchIndexBatch = async (chunk) => {
+    const uids = chunk.map((r) => r.id);
+    const pulled = await pullBatchRaw(uids);
+    const ed = env.editor();
+    const out = [];
+    for (let i = 0; i < chunk.length; i += 1) {
+      const item = chunk[i];
+      const rawPulled = pulled.get(item.id) ?? null;
+      let elements = null;
+      if (ed && ed.drawingUid === item.id) {
+        try { elements = env.all(ed.app); } catch { elements = null; }
+      } else if (typeof env.host?.drawing === "function") {
+        try { elements = env.host.drawing(item.id)?.elements ?? null; } catch { elements = null; }
+      }
+      let regions = [];
+      if (!rawPulled && typeof env.host?.regionsOf === "function") {
+        try { regions = env.host.regionsOf(item.id) ?? []; } catch { regions = []; }
+      }
+      out.push(extractPulledDrawing(rawPulled, {
+        uid: item.id,
+        editTime: item.editTime,
+        pageTitle: item.meta,
+        label: item.name,
+        elements,
+        regions,
+      }));
+    }
+    return out;
+  };
+
+  const scheduleDrawingIndex = (list) => {
+    const rows = Array.isArray(list) ? list : [];
+    drawingIndex.seed(rows);
+    if (!rows.length) return;
+    const ed = env.editor();
+    const forceUids = ed?.drawingUid ? [ed.drawingUid] : null;
+    if (!drawingIndex.stale(rows, { forceUids }).length) return;
+    const myRun = ++indexRunId;
+    const run = async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      if (disposed || myRun !== indexRunId) return;
+      await indexDrawingsInBatches(drawingIndex, rows, {
+        batchSize: INDEX_BATCH_SIZE,
+        prune: where.rule === "graph",
+        forceUids,
+        fetchBatch: fetchIndexBatch,
+        isCancelled: () => disposed || myRun !== indexRunId,
+        onBatch: () => {
+          if (disposed || myRun !== indexRunId) return;
+          if (String(drawingsTab?.peek?.()?.state?.query ?? "").trim()) drawingsTab.repaint?.();
+        },
+      });
+    };
+    run().catch((error) => console.warn("[plexus] drawing search index failed", error));
+  };
+
+  const searchDrawings = (list, query) => {
+    const trimmed = String(query ?? "").trim();
+    if (!trimmed) return list;
+    if (!searchInside) {
+      const words = trimmed.toLowerCase().split(/[\s,]+/).filter(Boolean);
+      return list.filter((item) => {
+        const hay = `${item.name ?? ""} ${item.meta ?? ""}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      });
+    }
+    drawingIndex.seed(list);
+    const byId = new Map(list.map((i) => [i.id, i]));
+    const hits = drawingIndex.search(trimmed, { uids: byId.keys() });
+    const out = [];
+    for (const hit of hits) {
+      const base = byId.get(hit.uid);
+      if (!base) continue;
+      out.push({ ...base, match: hit.match });
+    }
+    return out;
+  };
+
+  const glideToTarget = async (app, target, { fromWhole = true } = {}) => {
+    if (!app || !target) return false;
+    const resolved = resolveMatchElements(env.all(app), target);
+    const bbox = commonBounds(resolved);
+    if (!bbox) return false;
+    const settings = env.settings?.() ?? {};
+    const maxZoom = Number.isFinite(Number(settings.zoomCap)) && Number(settings.zoomCap) > 0 ? Number(settings.zoomCap) : 1;
+    const animate = motionOk(env.doc, settings.animation);
+    await zoomIntoRegion(app, bbox, { doc: env.doc, animate, pulse: true, maxZoom, fromWhole });
+    return true;
+  };
+
+  const openDrawing = (item, opts = {}) => {
     const api = env.plexus();
     if (!api?.open) { env.toast("Could not open that drawing"); return undefined; }
-    return Promise.resolve(api.open(item.id)).catch(() => env.toast("Could not open that drawing"));
+    const sidebar = !!opts?.sidebar;
+    const target = item?.match?.target ?? null;
+    if (target?.regionUid) {
+      return Promise.resolve(api.open(target.regionUid, { region: true, ...(sidebar ? { sidebar: true } : {}) }))
+        .catch(() => env.toast("Could not open that drawing"));
+    }
+    if (target) {
+      const cur = env.editor();
+      if (cur && cur.drawingUid === item.id && !sidebar) {
+        return glideToTarget(cur.app, target, { fromWhole: false }).catch(() => {});
+      }
+      // whenOpen refuses while another drawing is open, so then the drawing opens the plain way and glides only if it is ready.
+      const ready = !cur && typeof api.whenOpen === "function"
+        ? api.whenOpen(item.id, { sidebar })
+        : api.open(item.id, sidebar ? { sidebar: true } : undefined);
+      return Promise.resolve(ready)
+        .then(async () => {
+          const opened = env.editor();
+          if (opened?.app && opened.drawingUid === item.id) {
+            await glideToTarget(opened.app, target, { fromWhole: true });
+          }
+        })
+        .catch(() => env.toast("Could not open that drawing"));
+    }
+    return Promise.resolve(api.open(item.id, sidebar ? { sidebar: true } : undefined))
+      .catch(() => env.toast("Could not open that drawing"));
   };
 
   const regionList = () => {
@@ -805,12 +975,30 @@ function controller(env) {
   // ---- the tabs
   const specs = () => [
     {
-      id: "drawings", title: "Drawings", placeholder: "Search drawings or pages", insertLabel: "Insert on this canvas", drillable: true,
+      id: "drawings", title: "Drawings",
+      placeholder: () => (searchInside ? "Search inside drawings, frames, text, #tags…" : "Search drawings or pages"),
+      insertLabel: "Insert on this canvas", drillable: true, keepSearchOrder: true,
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
       empty: "No drawings found here. Try a wider place to look.",
-      load: (state) => listDrawings(state, where.rule, where.tag),
+      load: (state) => {
+        const list = listDrawings(state, where.rule, where.tag);
+        lastDrawingsList = list;
+        if (searchInside) scheduleDrawingIndex(list);
+        return list;
+      },
+      search: searchDrawings,
+      searchMenu: [{
+        id: "search-inside",
+        label: "Search inside drawings",
+        checked: () => searchInside,
+        toggle: () => {
+          searchInside = !searchInside;
+          if (searchInside) scheduleDrawingIndex(lastDrawingsList);
+        },
+      }],
+      shiftActivates: (item, state) => !!String(state?.query ?? "").trim() && !!item?.match,
       thumb: drawingThumb,
-      onActivate: ([item]) => openDrawing(item),
+      onActivate: ([item], opts) => openDrawing(item, opts),
       onInsert: insertDrawings,
       onDrop: insertDrawings,
       controls(slot, { reload }) {
@@ -1400,6 +1588,7 @@ function controller(env) {
     const list = [pagesTab(env, deps), ...specs()];
     for (const spec of [allSpec(list), ...list]) {
       const tab = createResourceTab(placed(spec), deps);
+      if (spec.id === "drawings") drawingsTab = tab;
       if (spec.mainOnly) tab.mainOnly = true;
       unregister.push(registerPanelTab(tab));
     }
@@ -1469,6 +1658,16 @@ function controller(env) {
     ensureTabs();
     const handle = env.editor() ? openInDrawing(tab) : openAnywhere(tab);
     if (!handle) env.toast("Could not open the panel", { kind: "error" });
+    return handle;
+  };
+
+  const openSearch = () => {
+    searchInside = true;
+    const handle = open("drawings");
+    if (!handle) return null;
+    if (handle.isCollapsed?.()) handle.collapse(false);
+    drawingsTab?.syncSearch?.();
+    drawingsTab?.focusSearch?.();
     return handle;
   };
 
@@ -1602,6 +1801,11 @@ function controller(env) {
   };
 
   const dispose = () => {
+    disposed = true;
+    indexRunId += 1;
+    drawingIndex.clear();
+    drawingsTab = null;
+    lastDrawingsList = [];
     detachTrigger();
     detachTrigger = () => {};
     activeEditor = null;
@@ -1644,7 +1848,7 @@ function controller(env) {
     edgeTab?.syncHeight();
   };
 
-  const made = { open, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
+  const made = { open, openSearch, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline, drawingIndex };
   controllers.set(env, made);
   return made;
 }
@@ -1678,6 +1882,7 @@ export function commands(env) {
       hint: "Search drawings, frames, icons and shapes on any page", hotkey: mac ? BROWSE_CHORD.macLabel : BROWSE_CHORD.label, run: opener(null),
     },
     { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites", "block", "regions"], when: "any", interactive: true, hint: "Lists drawings to put on the canvas or in a block", run: opener("drawings") },
+    { id: "search-drawings", label: "Search inside drawings…", icon: "search", keywords: ["find", "search", "text", "frame", "caption", "tag", "drawing", "browse", "panel"], when: "any", interactive: true, hint: "Search text, frames, regions and tags across drawings", run: () => { controller(env).openSearch(); } },
     { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
     { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists frames here, or the drawings that have frames", run: opener("frames") },
     {

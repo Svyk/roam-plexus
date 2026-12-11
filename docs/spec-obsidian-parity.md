@@ -903,6 +903,7 @@ Commands and tools with no inventory row. These are Roam-side improvements.
 - Compass: "Add Compass neighbours", "Add Compass neighbours…", "Find page with Compass…", "Compass trail to canvas", "Show selection in Compass", "Typed relation…", "Compass commands…". Neighbours attach to the selected card, reuse cards already on the canvas, and reuse the page card as the centre.
 - Boards: "Send selection to board…", "Send frame to board…", "Show on board…", "Embed card from board…", "Board to drawing…", "Open board…". Send skips cards already on the board.
 - Frameworks: "Framework list as text".
+- Browse: "Search inside drawings…" opens Browse on Drawings and searches every drawing's text, frame names, region captions, hidden tags and notes, and linked pages. Quoted phrases match exactly; `#tag` and `[[Page]]` filter to drawings that link that page. Each result shows where it matched with the words highlighted; a click opens the drawing and glides to the match, Shift+click opens it in the sidebar. A toggle in the search box menu switches back to titles only.
 - Frames: "Rename frame…", "Number frames…", "Fit frame to contents…", "Frames in a grid…", "Select empty frames".
 - Images: "Replace image…", "Fit image to frame".
 - Shape library: "Add selection to library", "Import library file…", "Insert from library file…".
