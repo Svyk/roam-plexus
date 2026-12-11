@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { commonBounds } from "../src/model/scene.js";
 import { instantiateItem, libraryFile, parseLibraryFile } from "../src/model/library-tools.js";
+import { commonBounds } from "../src/model/scene.js";
+import { SHAPE_CATEGORIES, categoryById } from "../src/model/shape-taxonomy.js";
+import { kitBuildCount } from "../src/model/starter/kit.js";
 import {
   STARTER_LIBRARY_ID,
   STARTER_LIBRARY_NAME,
+  starterLibraryIndex,
   starterLibraryItems,
 } from "../src/model/starter-library.js";
 
@@ -25,33 +28,110 @@ const ALLOWED_TYPES = new Set([
   "rectangle", "ellipse", "diamond", "line", "arrow", "freedraw", "text",
 ]);
 
-test("exports constants and returns 50 to 70 uniquely named and id'd items", () => {
+// Snapshot of the original 70 starter item ids from 0.42 so they remain stable across releases.
+const PREVIOUS_70_IDS = [
+  "vn-1a80228c", "vn-db8cc6a8", "vn-9a88e4bc", "vn-8987a706", "vn-303ba623",
+  "vn-14fd167a", "vn-78f8b67c", "vn-3df15669", "vn-5f2cb825", "vn-d63eb2af",
+  "vn-dc049a16", "vn-a2d635a4", "vn-e1f50002", "vn-56f20f8b", "vn-bfa98a2c",
+  "vn-631cc046", "vn-2416b410", "vn-2dbd9140", "vn-065f00df", "vn-7a53cc0c",
+  "vn-8a94f902", "vn-b683ef2d", "vn-d9b6982a", "vn-75a6433d", "vn-625030cd",
+  "vn-3ca78ada", "vn-b199f79f", "vn-497074a7", "vn-7203f073", "vn-1b7207c4",
+  "vn-f3e9830b", "vn-5528ceaf", "vn-46e97610", "vn-0b570208", "vn-fc85059a",
+  "vn-587ce4d2", "vn-7475e855", "vn-32bb6612", "vn-759a8a43", "vn-1cb7a2d7",
+  "vn-da3a7758", "vn-9606d231", "vn-2e4dd3d1", "vn-bf9e91b1", "vn-d1ff4375",
+  "vn-6e7134f0", "vn-56c29b58", "vn-05e63f67", "vn-56313a7f", "vn-85450c86",
+  "vn-52c01da0", "vn-0ee2f5bc", "vn-3dc9aa7b", "vn-2fa0f639", "vn-78619cf2",
+  "vn-752f6aab", "vn-06bc28bb", "vn-8ae2711b", "vn-9b73580f", "vn-a64e3626",
+  "vn-79b33e5d", "vn-9193ea8e", "vn-3d6ca44a", "vn-2fea36bc", "vn-e5799b73",
+  "vn-c46743f1", "vn-585b71a8", "vn-fcca580b", "vn-80c94a26", "vn-bb6bb9cc",
+];
+
+// Must run before any call to starterLibraryItems() so we verify lazy construction.
+test("starterLibraryIndex() does not call any element builder and starterLibraryItems() builds lazily once", () => {
+  assert.equal(kitBuildCount(), 0, "no elements should be built at module import time");
+
+  const index = starterLibraryIndex();
+  assert.equal(kitBuildCount(), 0, "starterLibraryIndex() must not build any elements");
+  assert.equal(index.length, 200);
+  for (const entry of index) {
+    assert.equal("elements" in entry, false, `index entry ${entry.id} must not include elements`);
+  }
+
+  const items = starterLibraryItems();
+  assert.equal(kitBuildCount(), 200, "first starterLibraryItems() call should build all 200 shapes");
+
+  const second = starterLibraryItems();
+  assert.equal(kitBuildCount(), 200, "subsequent starterLibraryItems() calls must use the cache");
+  assert.equal(second, items);
+
+  // Index metadata matches full items in exact order and content
+  assert.deepEqual(
+    index,
+    items.map(({ id, name, category, keywords }) => ({ id, name, category, keywords })),
+  );
+});
+
+test("exports constants and returns exactly 200 uniquely named and id'd items with valid taxonomy and keywords", () => {
   assert.equal(STARTER_LIBRARY_ID, "starter-visual-notes");
-  assert.equal(STARTER_LIBRARY_NAME, "Visual notes (starter)");
+  assert.equal(STARTER_LIBRARY_NAME, "Visual notes");
 
   const items = starterLibraryItems();
   assert.ok(Array.isArray(items));
-  assert.ok(items.length >= 50 && items.length <= 70, `expected 50..70 items, got ${items.length}`);
+  assert.equal(items.length, 200, `expected 200 items, got ${items.length}`);
 
   const ids = new Set();
   const names = new Set();
+  const countsByCategory = new Map(SHAPE_CATEGORIES.map((c) => [c.id, 0]));
+
   for (const item of items) {
     assert.equal(item.status, "published");
     assert.equal(item.created, 0);
     assert.equal(typeof item.id, "string");
     assert.ok(item.id.length > 0);
     assert.equal(typeof item.name, "string");
-    assert.ok(item.name.includes(" · "), `name should have group prefix: ${item.name}`);
+    assert.ok(item.name.length > 0);
+    assert.ok(!item.name.includes(" · "), `name should not have a group prefix: ${item.name}`);
     assert.ok(!ids.has(item.id), `duplicate item id: ${item.id}`);
     assert.ok(!names.has(item.name), `duplicate item name: ${item.name}`);
     ids.add(item.id);
     names.add(item.name);
+
+    assert.ok(categoryById(item.category), `invalid taxonomy category "${item.category}" on ${item.name}`);
+    countsByCategory.set(item.category, (countsByCategory.get(item.category) ?? 0) + 1);
+
+    assert.ok(Array.isArray(item.keywords), `keywords must be an array on ${item.name}`);
+    assert.ok(
+      item.keywords.length >= 3 && item.keywords.length <= 8,
+      `${item.name} must have 3..8 keywords, got ${item.keywords.length}`,
+    );
+    const seenKw = new Set();
+    for (const kw of item.keywords) {
+      assert.equal(typeof kw, "string", `non-string keyword on ${item.name}`);
+      assert.ok(kw.length > 0, `empty keyword on ${item.name}`);
+      assert.equal(kw, kw.toLowerCase(), `keyword "${kw}" must be lowercase on ${item.name}`);
+      assert.equal(kw, kw.trim(), `keyword "${kw}" has surrounding whitespace on ${item.name}`);
+      assert.ok(!seenKw.has(kw), `duplicate keyword "${kw}" on ${item.name}`);
+      seenKw.add(kw);
+    }
+  }
+
+  for (const cat of SHAPE_CATEGORIES) {
+    const count = countsByCategory.get(cat.id) ?? 0;
+    assert.ok(count >= 8, `category "${cat.id}" has only ${count} items (need at least 8)`);
   }
 });
 
-test("output is strictly deterministic across calls", () => {
+test("all previous 70 starter ids are preserved", () => {
+  const currentIds = new Set(starterLibraryIndex().map((entry) => entry.id));
+  for (const oldId of PREVIOUS_70_IDS) {
+    assert.ok(currentIds.has(oldId), `missing preserved starter id: ${oldId}`);
+  }
+});
+
+test("output is strictly deterministic across fresh builds", async () => {
   const first = JSON.stringify(starterLibraryItems());
-  const second = JSON.stringify(starterLibraryItems());
+  const freshMod = await import("../src/model/starter-library.js?determinism=1");
+  const second = JSON.stringify(freshMod.starterLibraryItems());
   assert.equal(first, second);
 });
 

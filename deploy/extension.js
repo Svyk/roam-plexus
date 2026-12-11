@@ -96429,9 +96429,7 @@ function healStaleTextEdit(app, root, { setTimer = setTimeout, clearTimer = clea
   };
 }
 
-// src/model/starter-library.js
-var STARTER_LIBRARY_ID = "starter-visual-notes";
-var STARTER_LIBRARY_NAME = "Visual notes (starter)";
+// src/model/starter/kit.js
 var STROKE_PAL = palette("stroke");
 var FILL_PAL = palette("fill");
 var C = Object.freeze({
@@ -96470,6 +96468,18 @@ var round25 = (n) => Math.round(n * 100) / 100;
 function seedFor(key) {
   const n = parseInt(fnv1a(key), 16) & 2147483647;
   return n || 1;
+}
+function slugify(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function defineCategory(category, specs) {
+  return specs.map(([name, kw, build2, explicitId]) => ({
+    id: explicitId ?? `${category}-${slugify(name)}`,
+    name,
+    category,
+    keywords: Array.isArray(kw) ? kw.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : String(kw).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    build: build2
+  }));
 }
 function measureText(str5, fontSize) {
   const lines = String(str5).split("\n");
@@ -96530,7 +96540,20 @@ function cloudPts(cx, cy, rx, ry, bumps = 9) {
   }
   return pts;
 }
+function regPolyPts(cx, cy, r, sides = 6, startAngle = -Math.PI / 2) {
+  const pts = [];
+  for (let i = 0; i < sides; i++) {
+    const a = startAngle + i * Math.PI * 2 / sides;
+    pts.push([round25(cx + r * Math.cos(a)), round25(cy + r * Math.sin(a))]);
+  }
+  return pts;
+}
+function pieSlicePts(cx, cy, r, a0, a1, steps = 10) {
+  return [[round25(cx), round25(cy)], ...arcPts(cx, cy, r, r, a0, a1, steps)];
+}
+var kitBuilds = 0;
 function makeKit2() {
+  kitBuilds += 1;
   const els = [];
   let seq2 = 0;
   const nextId = () => `tmp${++seq2}`;
@@ -96690,7 +96713,11 @@ function makeKit2() {
     if (o.smile !== false) {
       circle(cx - 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
       circle(cx + 4.5 * s, topY + 12 * s, 1.5 * s, { fill: C.ink, sw: 1 });
-      line(arcPts(cx, topY + 14 * s, 5 * s, 4 * s, 0.25, Math.PI - 0.25, 5), { curved: true, sw: 1 });
+      if (o.mood === "confused") {
+        line([[cx - 4.5 * s, topY + 19 * s], [cx, topY + 17 * s], [cx + 4.5 * s, topY + 19 * s]], { curved: true, sw: 1 });
+      } else {
+        line(arcPts(cx, topY + 14 * s, 5 * s, 4 * s, 0.25, Math.PI - 0.25, 5), { curved: true, sw: 1 });
+      }
     }
     rect(cx - 14 * s, topY + 30 * s, 28 * s, 36 * s, { fill, sw: 2 });
     if (o.pose === "thinking") {
@@ -96699,33 +96726,46 @@ function makeKit2() {
     } else if (o.pose === "wave") {
       line([[cx - 14 * s, topY + 38 * s], [cx - 24 * s, topY + 58 * s]], { curved: true, sw: 2 });
       line([[cx + 14 * s, topY + 38 * s], [cx + 28 * s, topY + 22 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "point") {
+      line([[cx - 14 * s, topY + 38 * s], [cx - 22 * s, topY + 58 * s]], { sw: 2 });
+      line([[cx + 14 * s, topY + 38 * s], [cx + 42 * s, topY + 34 * s]], { sw: 2 });
+    } else if (o.pose === "celebrate") {
+      line([[cx - 14 * s, topY + 36 * s], [cx - 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 36 * s], [cx + 26 * s, topY + 12 * s]], { curved: true, sw: 2 });
+    } else if (o.pose === "shrug") {
+      line([[cx - 14 * s, topY + 40 * s], [cx - 26 * s, topY + 48 * s], [cx - 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
+      line([[cx + 14 * s, topY + 40 * s], [cx + 26 * s, topY + 48 * s], [cx + 32 * s, topY + 34 * s]], { curved: true, sw: 2 });
     } else {
       line([[cx - 14 * s, topY + 38 * s], [cx - 23 * s, topY + 58 * s]], { sw: 2 });
       line([[cx + 14 * s, topY + 38 * s], [cx + 23 * s, topY + 58 * s]], { sw: 2 });
     }
-    line([[cx - 7 * s, topY + 66 * s], [cx - 10 * s, topY + 96 * s]], { sw: 2 });
-    line([[cx + 7 * s, topY + 66 * s], [cx + 10 * s, topY + 96 * s]], { sw: 2 });
+    if (o.legs === "walk") {
+      line([[cx - 6 * s, topY + 66 * s], [cx - 18 * s, topY + 96 * s]], { sw: 2 });
+      line([[cx + 6 * s, topY + 66 * s], [cx + 20 * s, topY + 94 * s]], { sw: 2 });
+    } else if (o.legs !== "none") {
+      line([[cx - 7 * s, topY + 66 * s], [cx - 10 * s, topY + 96 * s]], { sw: 2 });
+      line([[cx + 7 * s, topY + 66 * s], [cx + 10 * s, topY + 96 * s]], { sw: 2 });
+    }
   };
   return { els, rect, ellipse, circle, diamond, line, poly, arrow, freedraw, text, face, person };
 }
-function finalizeItem(name, buildFn) {
+function finalizeItem(spec) {
   const kit2 = makeKit2();
-  buildFn(kit2);
+  spec.build(kit2);
   const raw = kit2.els;
   const bounds3 = commonBounds(raw) ?? [0, 0, 0, 0];
   const ox = bounds3[0];
   const oy = bounds3[1];
-  const hash = fnv1a(name);
-  const itemId = `vn-${hash}`;
-  const groupId = `vn-${hash}-g`;
+  const itemId = spec.id;
+  const groupId = `${itemId}-g`;
   const elements = raw.map((el, i) => ({
     ...el,
-    id: `vn-${hash}-e${i}`,
+    id: `${itemId}-e${i}`,
     x: round25(el.x - ox),
     y: round25(el.y - oy),
-    seed: seedFor(`${name}:seed:${i}`),
+    seed: seedFor(`${itemId}:seed:${i}`),
     version: 1,
-    versionNonce: seedFor(`${name}:nonce:${i}`),
+    versionNonce: seedFor(`${itemId}:nonce:${i}`),
     updated: 0,
     groupIds: [groupId],
     isDeleted: false,
@@ -96737,12 +96777,16 @@ function finalizeItem(name, buildFn) {
     id: itemId,
     status: "published",
     created: 0,
-    name,
+    name: spec.name,
+    category: spec.category,
+    keywords: [...spec.keywords],
     elements
   };
 }
-var BOOK_ITEMS = [
-  ["Book · Cover", (k) => {
+
+// src/model/starter/book.js
+var BOOK_SHAPES = defineCategory("book", [
+  ["Book cover", "book, cover, title, author, reading, summary", (k) => {
     k.rect(8, 6, 174, 240, { fill: C.sand, sw: 2 });
     k.rect(0, 0, 174, 240, { fill: C.paper, sw: 2 });
     k.rect(0, 0, 22, 240, { fill: C.blue, sw: 2, sharp: true });
@@ -96751,8 +96795,8 @@ var BOOK_ITEMS = [
     k.text("Book Title", 98, 68, { size: 22, color: C.ink });
     k.text("Subtitle", 98, 102, { size: 13, color: C.muted });
     k.text("Author", 98, 188, { size: 16, color: C.teal });
-  }],
-  ["Book · Chapter card", (k) => {
+  }, "vn-1a80228c"],
+  ["Chapter card", "chapter, card, notes, outline, summary, bullets", (k) => {
     k.rect(0, 0, 260, 170, { fill: C.paper, sw: 2 });
     k.rect(0, 0, 260, 42, { fill: C.blue, sw: 2 });
     k.text("Chapter 1", 16, 21, { size: 18, align: "left", color: C.ink });
@@ -96763,24 +96807,24 @@ var BOOK_ITEMS = [
     k.text("Supporting detail", 38, 122, { size: 14, align: "left", color: C.subtle });
     k.circle(24, 150, 4, { fill: C.teal, sw: 1 });
     k.text("Example", 38, 150, { size: 14, align: "left", color: C.muted });
-  }],
-  ["Book · Key-idea ribbon", (k) => {
+  }, "vn-db8cc6a8"],
+  ["Key-idea ribbon", "ribbon, banner, headline, key, theme, title", (k) => {
     k.poly([[0, 18], [46, 18], [46, 64], [0, 64], [18, 41]], { fill: C.sand, sw: 2 });
     k.poly([[274, 18], [320, 18], [302, 41], [320, 64], [274, 64]], { fill: C.sand, sw: 2 });
     k.poly([[30, 52], [46, 52], [46, 64]], { fill: C.muted, sw: 1 });
     k.poly([[274, 52], [290, 52], [274, 64]], { fill: C.muted, sw: 1 });
     k.rect(30, 4, 260, 48, { fill: C.yellow, sw: 2, sharp: true });
     k.text("Key idea", 160, 28, { size: 20, color: C.ink });
-  }],
-  ["Book · Big-idea box", (k) => {
+  }, "vn-9a88e4bc"],
+  ["Big-idea box", "thesis, insight, core, takeaway, highlight, box", (k) => {
     k.rect(6, 6, 270, 148, { fill: C.yellow, sw: 2, fillStyle: "hachure" });
     k.rect(0, 0, 270, 148, { fill: C.paper, sw: 2 });
     k.poly(starPts(26, 26, 12, 5, 5), { fill: C.yellow, sw: 1 });
     k.text("Big idea", 48, 26, { size: 20, align: "left", color: C.teal });
     k.line([[16, 48], [254, 48]], { sw: 1, stroke: C.teal });
     k.text("Write the core thesis\nin one clear sentence.", 135, 96, { size: 15, color: C.ink });
-  }],
-  ["Book · Quote card", (k) => {
+  }, "vn-8987a706"],
+  ["Quote card", "quote, citation, excerpt, author, passage, book", (k) => {
     k.rect(0, 0, 280, 144, { fill: C.sand, sw: 2 });
     k.rect(12, 16, 5, 112, { fill: C.teal, stroke: C.teal, sw: 1, sharp: true });
     k.text("“", 38, 34, { size: 46, color: C.teal });
@@ -96788,8 +96832,8 @@ var BOOK_ITEMS = [
     k.text("”", 252, 88, { size: 46, color: C.teal });
     k.line([[132, 110], [256, 110]], { sw: 1, stroke: C.muted });
     k.text("— Author, p. 12", 194, 125, { size: 13, color: C.subtle });
-  }],
-  ["Book · Author figure", (k) => {
+  }, "vn-303ba623"],
+  ["Author figure", "author, writer, portrait, avatar, bio, creator", (k) => {
     k.circle(64, 52, 46, { fill: C.sand, sw: 2 });
     k.circle(64, 38, 17, { fill: C.paper, sw: 2 });
     k.rect(52, 33, 10, 8, { fill: C.none, sw: 1 });
@@ -96799,8 +96843,8 @@ var BOOK_ITEMS = [
     k.poly([[34, 88], [44, 64], [84, 64], [94, 88]], { fill: C.blue, sw: 2, curved: true });
     k.rect(10, 102, 108, 34, { fill: C.paper, sw: 2 });
     k.text("Author", 64, 119, { size: 16, color: C.ink });
-  }],
-  ["Book · 3 takeaways", (k) => {
+  }, "vn-14fd167a"],
+  ["3 takeaways", "takeaways, lessons, summary, list, points, top", (k) => {
     k.rect(0, 0, 270, 186, { fill: C.paper, sw: 2 });
     k.text("Top 3 Takeaways", 135, 22, { size: 18, color: C.teal });
     k.line([[16, 40], [254, 40]], { sw: 1, stroke: C.teal });
@@ -96812,8 +96856,8 @@ var BOOK_ITEMS = [
       k.text(`Takeaway ${i + 1}`, 58, y, { size: 15, align: "left", color: C.ink });
       if (i < 2) k.line([[56, y + 22], [250, y + 22]], { sw: 1, stroke: C.muted, strokeStyle: "dotted" });
     }
-  }],
-  ["Book · Summary strip", (k) => {
+  }, "vn-78f8b67c"],
+  ["Summary strip", "summary, premise, model, verdict, overview, band", (k) => {
     k.rect(0, 0, 360, 112, { fill: C.paper, sw: 2 });
     k.rect(0, 0, 360, 34, { fill: C.sand, sw: 2 });
     k.line([[120, 0], [120, 112]], { sw: 1, stroke: C.subtle });
@@ -96824,20 +96868,20 @@ var BOOK_ITEMS = [
     k.text("Why it matters", 60, 72, { size: 13, color: C.subtle });
     k.text("Main idea", 180, 72, { size: 13, color: C.subtle });
     k.text("Key shift", 300, 72, { size: 13, color: C.subtle });
-  }],
-  ["Book · Section header", (k) => {
+  }, "vn-3df15669"],
+  ["Section header", "header, heading, divider, section, title, chapter", (k) => {
     k.diamond(4, 14, 16, 16, { fill: C.teal, sw: 1 });
     k.text("Section Title", 30, 22, { size: 22, align: "left", color: C.teal });
     k.line([[0, 42], [250, 42]], { sw: 2, stroke: C.teal });
     k.line([[0, 47], [170, 47]], { sw: 1, stroke: C.muted });
-  }],
-  ["Book · Page title band", (k) => {
+  }, "vn-5f2cb825"],
+  ["Page title band", "title, banner, header, page, thesis, book", (k) => {
     k.rect(0, 0, 360, 84, { fill: C.paper, sw: 2, sharp: true });
     k.rect(6, 6, 348, 72, { fill: C.none, sw: 1, stroke: C.subtle, sharp: true });
     k.text("Book on a Page", 180, 32, { size: 26, color: C.ink });
     k.text("Author · One-line thesis", 180, 62, { size: 14, color: C.muted });
-  }],
-  ["Book · Action box", (k) => {
+  }, "vn-d63eb2af"],
+  ["Action box", "action, habit, apply, next, practice, takeaway", (k) => {
     k.rect(0, 0, 260, 128, { fill: C.green, sw: 2 });
     k.rect(12, 12, 108, 28, { fill: C.paper, sw: 1 });
     k.text("So what?", 66, 26, { size: 15, color: C.teal });
@@ -96845,8 +96889,8 @@ var BOOK_ITEMS = [
     k.text("Next action", 52, 66, { size: 15, align: "left", color: C.ink });
     k.arrow([[18, 98], [42, 98]], { sw: 2, stroke: C.ink });
     k.text("Habit to try", 52, 98, { size: 15, align: "left", color: C.ink });
-  }],
-  ["Book · Instead of / Do this", (k) => {
+  }, "vn-dc049a16"],
+  ["Instead of / Do this", "replace, contrast, shift, habit, before, better", (k) => {
     k.rect(0, 0, 240, 46, { fill: C.coral, sw: 2 });
     k.text("Old approach", 120, 23, { size: 16, color: C.ink });
     k.line([[16, 36], [224, 10]], { sw: 2, stroke: C.redInk });
@@ -96855,14 +96899,340 @@ var BOOK_ITEMS = [
     k.rect(0, 94, 240, 50, { fill: C.green, sw: 2 });
     k.line([[18, 120], [26, 128], [40, 110]], { sw: 2, stroke: C.teal });
     k.text("Better way", 132, 119, { size: 16, color: C.ink });
+  }, "vn-a2d635a4"],
+  // --- New book page shapes (8) ---
+  ["Chapter strip", "chapters, outline, sequence, progress, parts, roadmap", (k) => {
+    const fills = [C.blue, C.green, C.yellow, C.sand];
+    for (let i = 0; i < 4; i++) {
+      const x = i * 92;
+      k.rect(x, 0, 74, 56, { fill: fills[i], sw: 2 });
+      k.text(`Ch ${i + 1}`, x + 37, 20, { size: 15, color: C.ink });
+      k.text("Theme", x + 37, 41, { size: 11, color: C.subtle });
+      if (i < 3) k.arrow([[x + 76, 28], [x + 90, 28]], { sw: 2, stroke: C.ink });
+    }
+  }],
+  ["About the author", "author, bio, profile, writer, background, portrait", (k) => {
+    k.rect(0, 0, 290, 116, { fill: C.paper, sw: 2 });
+    k.circle(52, 58, 34, { fill: C.sand, sw: 2 });
+    k.circle(52, 46, 12, { fill: C.paper, sw: 2 });
+    k.poly([[30, 82], [38, 64], [66, 64], [74, 82]], { fill: C.blue, sw: 2, curved: true });
+    k.text("About the author", 100, 26, { size: 16, align: "left", color: C.teal });
+    k.line([[100, 42], [272, 42]], { sw: 1, stroke: C.teal });
+    k.text("Role & background", 100, 64, { size: 14, align: "left", color: C.ink });
+    k.text("Notable work / lens", 100, 90, { size: 13, align: "left", color: C.muted });
+  }],
+  ["Rating stars", "rating, review, score, stars, verdict, recommend", (k) => {
+    k.rect(0, 0, 250, 76, { fill: C.paper, sw: 2 });
+    k.text("Rating", 125, 18, { size: 14, color: C.muted });
+    for (let i = 0; i < 5; i++) {
+      const cx = 34 + i * 45;
+      k.poly(starPts(cx, 48, 17, 7.5, 5), {
+        fill: i < 4 ? C.yellow : C.none,
+        stroke: i < 4 ? C.amberInk : C.muted,
+        sw: 2
+      });
+    }
+  }],
+  ["Who should read it", "audience, reader, target, recommend, fit, book", (k) => {
+    k.rect(0, 0, 270, 146, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 270, 38, { fill: C.green, sw: 2 });
+    k.circle(22, 19, 8, { fill: C.paper, sw: 1 });
+    k.text("Who should read it", 40, 19, { size: 16, align: "left", color: C.ink });
+    k.line([[18, 64], [24, 70], [34, 58]], { sw: 2, stroke: C.teal });
+    k.text("Best for readers who...", 44, 64, { size: 14, align: "left", color: C.ink });
+    k.line([[18, 96], [24, 102], [34, 90]], { sw: 2, stroke: C.teal });
+    k.text("Useful when...", 44, 96, { size: 14, align: "left", color: C.subtle });
+    k.line([[18, 126], [30, 134]], { sw: 2, stroke: C.redInk });
+    k.line([[30, 126], [18, 134]], { sw: 2, stroke: C.redInk });
+    k.text("Skip if...", 44, 130, { size: 13, align: "left", color: C.muted });
+  }],
+  ["Glossary card", "glossary, term, definition, vocabulary, concept, reference", (k) => {
+    k.rect(0, 0, 250, 120, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 12, 120, { fill: C.blue, sw: 2, sharp: true });
+    k.text("Term", 28, 26, { size: 19, align: "left", color: C.blueInk });
+    k.line([[28, 46], [234, 46]], { sw: 1, stroke: C.muted });
+    k.text("Short plain-language\ndefinition & example.", 28, 82, { size: 14, align: "left", color: C.ink });
+  }],
+  ["Quote banner", "quote, pullquote, excerpt, banner, highlight, citation", (k) => {
+    k.line([[0, 0], [360, 0]], { sw: 2, stroke: C.teal });
+    k.line([[0, 96], [360, 96]], { sw: 2, stroke: C.teal });
+    k.rect(0, 4, 360, 88, { fill: C.sand, opacity: 60, stroke: C.none, sw: 1, sharp: true });
+    k.text("“", 24, 34, { size: 44, color: C.teal });
+    k.text("Memorable line from the book", 180, 38, { size: 18, color: C.ink });
+    k.text("”", 336, 54, { size: 44, color: C.teal });
+    k.text("— Chapter / Page", 180, 74, { size: 13, color: C.subtle });
+  }],
+  ["Page-number tag", "page, reference, citation, marker, number, source", (k) => {
+    k.poly([[0, 0], [82, 0], [104, 24], [82, 48], [0, 48]], { fill: C.yellow, sw: 2 });
+    k.circle(16, 24, 5, { fill: C.paper, sw: 1 });
+    k.text("p. 42", 56, 24, { size: 17, color: C.ink });
+  }],
+  ["Bookmark ribbon", "bookmark, ribbon, save, favorite, marker, highlight", (k) => {
+    k.poly([[0, 0], [64, 0], [64, 136], [32, 110], [0, 136]], { fill: C.coral, sw: 2 });
+    k.poly([[8, 8], [56, 8], [56, 120], [32, 100], [8, 120]], { fill: C.none, stroke: C.redInk, sw: 1, strokeStyle: "dashed" });
+    k.poly(starPts(32, 40, 14, 6, 5), { fill: C.yellow, sw: 1 });
+    k.text("Key", 32, 78, { size: 15, color: C.ink });
   }]
-];
-var CONTAINER_ITEMS = [
-  ["Container · Cloud", (k) => {
+]);
+
+// src/model/starter/chart.js
+var CHART_SHAPES = defineCategory("chart", [
+  ["Bar chart", "bar, column, chart, graph, comparison, data", (k) => {
+    k.line([[16, 10], [16, 146], [210, 146]], { sw: 2, stroke: C.ink });
+    const bars = [
+      { h: 52, fill: C.blue },
+      { h: 96, fill: C.green },
+      { h: 72, fill: C.yellow },
+      { h: 122, fill: C.coral }
+    ];
+    bars.forEach((b, i) => {
+      k.rect(34 + i * 42, 146 - b.h, 28, b.h, { fill: b.fill, sw: 2, sharp: true });
+    });
+  }],
+  ["Line chart", "line, trend, graph, growth, series, chart", (k) => {
+    k.line([[14, 10], [14, 144], [216, 144]], { sw: 2, stroke: C.ink });
+    for (const y of [44, 78, 112]) {
+      k.line([[14, y], [210, y]], { sw: 1, stroke: C.muted, strokeStyle: "dotted" });
+    }
+    const pts = [[30, 122], [74, 92], [116, 104], [160, 56], [202, 28]];
+    k.line(pts, { sw: 2, stroke: C.teal });
+    for (const [x, y] of pts) {
+      k.circle(x, y, 5, { fill: C.yellow, stroke: C.teal, sw: 2 });
+    }
+  }],
+  ["Pie chart", "pie, share, proportion, slices, breakdown, chart", (k) => {
+    const cx = 74;
+    const cy = 74;
+    const r = 68;
+    const slices = [
+      { a0: -Math.PI / 2, a1: Math.PI * 0.2, fill: C.blue },
+      { a0: Math.PI * 0.2, a1: Math.PI * 0.85, fill: C.green },
+      { a0: Math.PI * 0.85, a1: Math.PI * 1.25, fill: C.yellow },
+      { a0: Math.PI * 1.25, a1: Math.PI * 1.5, fill: C.coral }
+    ];
+    for (const s of slices) {
+      k.poly(pieSlicePts(cx, cy, r, s.a0, s.a1, 10), { fill: s.fill, sw: 2 });
+    }
+  }],
+  ["Donut chart", "donut, ring, kpi, ratio, percentage, chart", (k) => {
+    const cx = 76;
+    const cy = 76;
+    const r = 70;
+    k.poly(pieSlicePts(cx, cy, r, -Math.PI / 2, Math.PI * 0.55, 12), { fill: C.teal, opacity: 60, sw: 2 });
+    k.poly(pieSlicePts(cx, cy, r, Math.PI * 0.55, Math.PI * 1.15, 10), { fill: C.yellow, sw: 2 });
+    k.poly(pieSlicePts(cx, cy, r, Math.PI * 1.15, Math.PI * 1.5, 8), { fill: C.blue, sw: 2 });
+    k.circle(cx, cy, 38, { fill: C.paper, sw: 2 });
+    k.text("68%", cx, cy, { size: 19, color: C.ink });
+  }],
+  ["Gauge", "gauge, meter, dial, speedometer, score, level", (k) => {
+    const cx = 92;
+    const cy = 96;
+    const r = 78;
+    k.poly(pieSlicePts(cx, cy, r, Math.PI, Math.PI * 1.33, 8), { fill: C.coral, sw: 2 });
+    k.poly(pieSlicePts(cx, cy, r, Math.PI * 1.33, Math.PI * 1.67, 8), { fill: C.yellow, sw: 2 });
+    k.poly(pieSlicePts(cx, cy, r, Math.PI * 1.67, Math.PI * 2, 8), { fill: C.green, sw: 2 });
+    k.poly(pieSlicePts(cx, cy, 42, Math.PI, Math.PI * 2, 12), { fill: C.paper, sw: 2 });
+    k.arrow([[cx, cy], [cx + 46, cy - 48]], { sw: 2, stroke: C.ink });
+    k.circle(cx, cy, 8, { fill: C.ink, sw: 1 });
+  }],
+  ["Histogram", "histogram, distribution, bell, frequency, stats, bars", (k) => {
+    k.line([[10, 130], [218, 130]], { sw: 2, stroke: C.ink });
+    const heights = [20, 48, 86, 114, 94, 56, 26];
+    heights.forEach((h, i) => {
+      k.rect(20 + i * 26, 130 - h, 26, h, {
+        fill: i === 3 ? C.teal : C.blue,
+        opacity: i === 3 ? 65 : 75,
+        sw: 2,
+        sharp: true
+      });
+    });
+  }],
+  ["Scatter plot", "scatter, dots, correlation, cluster, xy, plot", (k) => {
+    k.line([[14, 10], [14, 146], [210, 146]], { sw: 2, stroke: C.ink });
+    k.line([[26, 132], [198, 28]], { sw: 1, stroke: C.teal, strokeStyle: "dashed" });
+    const dots = [
+      [34, 124],
+      [52, 108],
+      [66, 118],
+      [84, 92],
+      [98, 98],
+      [114, 74],
+      [128, 84],
+      [146, 56],
+      [164, 62],
+      [180, 38],
+      [194, 34]
+    ];
+    for (const [x, y] of dots) {
+      k.circle(x, y, 5, { fill: C.blue, stroke: C.blueInk, sw: 2 });
+    }
+  }],
+  ["Table 3x3", "table, grid, matrix, rows, columns, data", (k) => {
+    k.rect(0, 0, 270, 148, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(0, 0, 270, 38, { fill: C.sand, sw: 2, sharp: true });
+    k.line([[90, 0], [90, 148]], { sw: 1, stroke: C.subtle });
+    k.line([[180, 0], [180, 148]], { sw: 1, stroke: C.subtle });
+    k.line([[0, 76], [270, 76]], { sw: 1, stroke: C.subtle });
+    k.line([[0, 112], [270, 112]], { sw: 1, stroke: C.subtle });
+    k.text("Col A", 45, 19, { size: 14, color: C.ink });
+    k.text("Col B", 135, 19, { size: 14, color: C.ink });
+    k.text("Col C", 225, 19, { size: 14, color: C.ink });
+  }],
+  ["Progress bar", "progress, bar, completion, percent, loading, meter", (k) => {
+    k.rect(0, 22, 240, 34, { fill: C.paper, sw: 2 });
+    k.rect(2, 24, 168, 30, { fill: C.green, fillStyle: "hachure", stroke: C.teal, sw: 2 });
+    k.text("70%", 120, 8, { size: 15, color: C.teal });
+  }],
+  ["Goal thermometer", "thermometer, goal, target, meter, fundraising, level", (k) => {
+    k.rect(22, 0, 28, 122, { fill: C.paper, sw: 2 });
+    k.circle(36, 134, 24, { fill: C.coral, sw: 2 });
+    k.rect(27, 46, 18, 76, { fill: C.coral, stroke: C.coral, sw: 1, sharp: true });
+    for (let i = 0; i < 4; i++) {
+      const y = 20 + i * 24;
+      k.line([[54, y], [68, y]], { sw: 1, stroke: C.subtle });
+    }
+    k.text("Goal", 86, 20, { size: 13, align: "left", color: C.redInk });
+  }],
+  ["Rating scale", "scale, likert, slider, spectrum, score, rating", (k) => {
+    k.line([[16, 36], [256, 36]], { sw: 2, stroke: C.ink });
+    for (let i = 0; i < 5; i++) {
+      const x = 16 + i * 60;
+      k.line([[x, 26], [x, 46]], { sw: 2, stroke: C.ink });
+      k.text(String(i + 1), x, 64, { size: 14, color: C.subtle });
+    }
+    k.circle(196, 36, 11, { fill: C.yellow, stroke: C.teal, sw: 2 });
+    k.text("Low", 16, 8, { size: 12, color: C.muted });
+    k.text("High", 256, 8, { size: 12, color: C.teal });
+  }]
+]);
+
+// src/model/starter/connector.js
+var CONNECTOR_SHAPES = defineCategory("connector", [
+  ["Curved arrow", "arrow, curve, arc, flow, pointer, link", (k) => {
+    k.arrow(cubicPts([0, 62], [44, 2], [136, 2], [180, 54], 8), { curved: true, sw: 2, stroke: C.ink });
+  }, "vn-b683ef2d"],
+  ["Branching arrow (1 to 3)", "branch, fan, split, three, diverge, options", (k) => {
+    k.arrow([[0, 75], [64, 75], [160, 12]], { curved: true, sw: 2, stroke: C.teal });
+    k.arrow([[0, 75], [160, 75]], { sw: 2, stroke: C.blueInk });
+    k.arrow([[0, 75], [64, 75], [160, 138]], { curved: true, sw: 2, stroke: C.amberInk });
+  }, "vn-d9b6982a"],
+  ["3-step cycle", "cycle, loop, three, feedback, repeat, arrows", (k) => {
+    const cx = 80;
+    const cy = 80;
+    const r = 64;
+    const colors = [C.teal, C.blueInk, C.amberInk];
+    for (let i = 0; i < 3; i++) {
+      const a0 = -Math.PI / 2 + i * (Math.PI * 2 / 3) + 0.22;
+      const a1 = a0 + Math.PI * 2 / 3 - 0.44;
+      k.arrow(arcPts(cx, cy, r, r, a0, a1, 8), { curved: true, sw: 2, stroke: colors[i] });
+    }
+    k.text("Cycle", cx, cy, { size: 16, color: C.ink });
+  }, "vn-75a6433d"],
+  ["Double arrow", "bidirectional, tradeoff, both, exchange, relation, arrow", (k) => {
+    k.arrow([[0, 32], [200, 32]], { startHead: "arrow", endHead: "arrow", sw: 2, stroke: C.ink });
+    k.text("Trade-off", 100, 10, { size: 14, color: C.muted });
+  }, "vn-625030cd"],
+  ["Numbered steps", "steps, sequence, process, workflow, order, 123", (k) => {
+    const fills = [C.yellow, C.blue, C.green];
+    for (let i = 0; i < 3; i++) {
+      const cx = 24 + i * 116;
+      k.circle(cx, 24, 22, { fill: fills[i], sw: 2 });
+      k.text(String(i + 1), cx, 24, { size: 18, color: C.ink });
+      k.text(`Step ${i + 1}`, cx, 62, { size: 14, color: C.ink });
+      if (i < 2) k.arrow([[cx + 28, 24], [cx + 88, 24]], { sw: 2, stroke: C.ink });
+    }
+  }, "vn-3ca78ada"],
+  ["Swoosh pointer", "swoosh, loop, callout, pointer, handdrawn, arrow", (k) => {
+    const pts = [
+      ...cubicPts([0, 92], [22, 32], [86, 12], [104, 46], 6),
+      ...cubicPts([104, 46], [116, 70], [74, 76], [78, 48], 6).slice(1),
+      ...cubicPts([78, 48], [82, 18], [132, 14], [178, 14], 6).slice(1)
+    ];
+    k.arrow(pts, { curved: true, sw: 2, stroke: C.teal });
+  }, "vn-b199f79f"],
+  ["Wide flow arrow", "block, wide, flow, direction, transition, arrow", (k) => {
+    k.poly([
+      [0, 22],
+      [106, 22],
+      [106, 0],
+      [160, 42],
+      [106, 84],
+      [106, 62],
+      [0, 62]
+    ], { fill: C.blue, fillStyle: "hachure", sw: 2 });
+  }, "vn-497074a7"],
+  // --- New connector shapes (10) ---
+  ["Elbow arrow", "elbow, orthogonal, corner, stepped, connector, arrow", (k) => {
+    k.arrow([[0, 0], [0, 74], [150, 74]], { sw: 2, stroke: C.ink });
+  }],
+  ["Zigzag arrow", "zigzag, jagged, step, redirect, abrupt, arrow", (k) => {
+    k.arrow([[0, 70], [48, 20], [88, 66], [138, 16], [184, 52]], { sw: 2, stroke: C.amberInk });
+  }],
+  ["U-turn arrow", "uturn, reverse, pivot, backtrack, return, arrow", (k) => {
+    const pts = [
+      [0, 12],
+      ...arcPts(96, 48, 36, 36, -Math.PI / 2, Math.PI / 2, 10),
+      [0, 84]
+    ];
+    k.arrow(pts, { curved: true, sw: 2, stroke: C.redInk });
+  }],
+  ["Spiral arrow", "spiral, swirl, drill, iterate, vortex, arrow", (k) => {
+    const pts = [];
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const a = t * Math.PI * 3.6;
+      const r = 10 + t * 56;
+      pts.push([round25(72 + r * Math.cos(a)), round25(72 + r * Math.sin(a))]);
+    }
+    k.arrow(pts, { curved: true, sw: 2, stroke: C.blueInk });
+  }],
+  ["Merge arrow (2 to 1)", "merge, converge, combine, join, unify, arrow", (k) => {
+    k.line([[0, 10], [64, 10], [104, 54]], { curved: true, sw: 2, stroke: C.blueInk });
+    k.line([[0, 98], [64, 98], [104, 54]], { curved: true, sw: 2, stroke: C.teal });
+    k.arrow([[104, 54], [180, 54]], { sw: 2, stroke: C.ink });
+  }],
+  ["Split arrow (1 to 2)", "split, fork, diverge, branch, divide, arrow", (k) => {
+    k.line([[0, 54], [76, 54]], { sw: 2, stroke: C.ink });
+    k.arrow([[76, 54], [116, 10], [180, 10]], { curved: true, sw: 2, stroke: C.teal });
+    k.arrow([[76, 54], [116, 98], [180, 98]], { curved: true, sw: 2, stroke: C.amberInk });
+  }],
+  ["Underline arrow", "underline, emphasis, annotate, swash, pointer, arrow", (k) => {
+    const pts = [
+      ...cubicPts([0, 48], [60, 56], [128, 52], [166, 36], 8),
+      ...cubicPts([166, 36], [186, 26], [192, 12], [188, 0], 5).slice(1)
+    ];
+    k.arrow(pts, { curved: true, sw: 2, stroke: C.teal });
+  }],
+  ["Circular refresh", "refresh, reload, sync, repeat, loop, cycle", (k) => {
+    k.arrow(arcPts(56, 56, 46, 46, -Math.PI * 0.85, -Math.PI * 0.12, 10), { curved: true, sw: 2, stroke: C.teal });
+    k.arrow(arcPts(56, 56, 46, 46, Math.PI * 0.15, Math.PI * 0.88, 10), { curved: true, sw: 2, stroke: C.blueInk });
+  }],
+  ["Bidirectional loop", "feedback, loop, mutual, exchange, cycle, bidirectional", (k) => {
+    k.rect(0, 32, 62, 40, { fill: C.blue, sw: 2 });
+    k.text("A", 31, 52, { size: 16, color: C.ink });
+    k.rect(158, 32, 62, 40, { fill: C.green, sw: 2 });
+    k.text("B", 189, 52, { size: 16, color: C.ink });
+    k.arrow(cubicPts([48, 28], [84, 0], [136, 0], [172, 28], 8), { curved: true, sw: 2, stroke: C.teal });
+    k.arrow(cubicPts([172, 76], [136, 104], [84, 104], [48, 76], 8), { curved: true, sw: 2, stroke: C.amberInk });
+  }],
+  ["Dotted path", "dotted, dashed, trail, route, journey, path", (k) => {
+    const pts = [
+      ...cubicPts([0, 74], [52, 10], [108, 12], [132, 54], 8),
+      ...cubicPts([132, 54], [154, 92], [204, 88], [238, 30], 8).slice(1)
+    ];
+    k.arrow(pts, { curved: true, sw: 2, strokeStyle: "dashed", stroke: C.subtle });
+    k.circle(0, 74, 6, { fill: C.yellow, sw: 2 });
+  }]
+]);
+
+// src/model/starter/container.js
+var CONTAINER_SHAPES = defineCategory("container", [
+  ["Cloud frame", "cloud, bubble, frame, container, fluffy, callout", (k) => {
     k.poly(cloudPts(115, 68, 96, 52, 10), { fill: C.blue, sw: 2, curved: true });
     k.text("Idea", 115, 68, { size: 18, color: C.ink });
-  }],
-  ["Container · Speech bubble", (k) => {
+  }, "vn-e1f50002"],
+  ["Speech bubble", "speech, bubble, dialogue, talk, voice, say", (k) => {
     const r = 16;
     const pts = [
       ...arcPts(220 - r, r, r, r, -Math.PI / 2, 0, 4),
@@ -96875,34 +97245,34 @@ var CONTAINER_ITEMS = [
     ];
     k.poly(pts, { fill: C.paper, sw: 2 });
     k.text("Say it clearly", 110, 55, { size: 16, color: C.ink });
-  }],
-  ["Container · Thought bubble", (k) => {
+  }, "vn-56f20f8b"],
+  ["Thought bubble", "thought, bubble, dream, think, cloud, reflect", (k) => {
     k.poly(cloudPts(115, 60, 92, 48, 9), { fill: C.paper, sw: 2, curved: true });
     k.circle(68, 126, 10, { fill: C.paper, sw: 2 });
     k.circle(48, 146, 6, { fill: C.paper, sw: 2 });
     k.circle(34, 160, 3.5, { fill: C.paper, sw: 1 });
     k.text("Thought", 115, 60, { size: 16, color: C.ink });
-  }],
-  ["Container · Sticky note", (k) => {
+  }, "vn-bfa98a2c"],
+  ["Sticky note", "sticky, postit, note, memo, yellow, reminder", (k) => {
     k.poly([[0, 0], [150, 0], [150, 124], [124, 150], [0, 150]], { fill: C.yellow, sw: 2 });
     k.poly([[124, 150], [124, 124], [150, 124]], { fill: C.sand, sw: 2 });
     k.text("Note", 72, 68, { size: 18, color: C.ink });
-  }],
-  ["Container · Rounded card", (k) => {
+  }, "vn-631cc046"],
+  ["Rounded card", "card, box, panel, container, note, block", (k) => {
     k.rect(0, 0, 220, 140, { fill: C.paper, sw: 2 });
     k.line([[16, 40], [204, 40]], { sw: 1, stroke: C.muted });
     k.text("Card Title", 110, 22, { size: 17, color: C.teal });
     k.text("Key point", 110, 88, { size: 15, color: C.subtle });
-  }],
-  ["Container · Scroll", (k) => {
+  }, "vn-2416b410"],
+  ["Scroll", "scroll, parchment, manuscript, history, banner, note", (k) => {
     k.rect(14, 18, 172, 164, { fill: C.sand, sw: 2, sharp: true });
     k.rect(0, 4, 200, 26, { fill: C.paper, sw: 2 });
     k.ellipse(186, 4, 14, 26, { fill: C.sand, sw: 2 });
     k.rect(0, 170, 200, 26, { fill: C.paper, sw: 2 });
     k.ellipse(0, 170, 14, 26, { fill: C.sand, sw: 2 });
     k.text("Notes", 100, 100, { size: 18, color: C.ink });
-  }],
-  ["Container · Folder tab frame", (k) => {
+  }, "vn-2dbd9140"],
+  ["Folder tab frame", "folder, tab, category, archive, file, group", (k) => {
     k.poly([
       [0, 26],
       [0, 0],
@@ -96915,8 +97285,8 @@ var CONTAINER_ITEMS = [
     k.rect(10, 38, 230, 122, { fill: C.paper, sw: 1 });
     k.text("Topic", 48, 14, { size: 14, color: C.ink });
     k.text("Group related notes", 125, 98, { size: 15, color: C.muted });
-  }],
-  ["Container · Bracket group", (k) => {
+  }, "vn-065f00df"],
+  ["Bracket group", "bracket, brace, curly, group, cluster, annotate", (k) => {
     const brace = [
       ...cubicPts([38, 0], [18, 0], [18, 24], [18, 56], 8),
       ...cubicPts([18, 56], [18, 72], [8, 80], [0, 80], 6).slice(1),
@@ -96925,8 +97295,8 @@ var CONTAINER_ITEMS = [
     ];
     k.line(brace, { curved: true, sw: 2, stroke: C.ink });
     k.text("Group label", 52, 80, { size: 16, align: "left", color: C.teal });
-  }],
-  ["Container · Highlighter swash", (k) => {
+  }, "vn-7a53cc0c"],
+  ["Highlighter swash", "highlight, marker, swash, yellow, emphasis, accent", (k) => {
     k.poly([[8, 6], [228, 0], [220, 40], [0, 44]], {
       fill: C.yellow,
       fillStyle: "hachure",
@@ -96934,88 +97304,154 @@ var CONTAINER_ITEMS = [
       sw: 1
     });
     k.text("Key phrase", 114, 22, { size: 20, color: C.ink });
-  }]
-];
-var CONNECTOR_ITEMS = [
-  ["Connector · Curved arrow", (k) => {
-    k.arrow(cubicPts([0, 62], [44, 2], [136, 2], [180, 54], 8), { curved: true, sw: 2, stroke: C.ink });
+  }, "vn-8a94f902"],
+  // --- New container shapes (10) ---
+  ["Tag label", "tag, label, price, badge, category, marker", (k) => {
+    k.poly([[26, 0], [176, 0], [176, 66], [26, 66], [0, 33]], { fill: C.sand, sw: 2 });
+    k.circle(24, 33, 6, { fill: C.paper, sw: 2 });
+    k.text("Label", 104, 33, { size: 18, color: C.ink });
   }],
-  ["Connector · Branching arrow (1 to 3)", (k) => {
-    k.arrow([[0, 75], [64, 75], [160, 12]], { curved: true, sw: 2, stroke: C.teal });
-    k.arrow([[0, 75], [160, 75]], { sw: 2, stroke: C.blueInk });
-    k.arrow([[0, 75], [64, 75], [160, 138]], { curved: true, sw: 2, stroke: C.amberInk });
-  }],
-  ["Connector · 3-step cycle", (k) => {
-    const cx = 80;
-    const cy = 80;
-    const r = 64;
-    const colors = [C.teal, C.blueInk, C.amberInk];
-    for (let i = 0; i < 3; i++) {
-      const a0 = -Math.PI / 2 + i * (Math.PI * 2 / 3) + 0.22;
-      const a1 = a0 + Math.PI * 2 / 3 - 0.44;
-      k.arrow(arcPts(cx, cy, r, r, a0, a1, 8), { curved: true, sw: 2, stroke: colors[i] });
-    }
-    k.text("Cycle", cx, cy, { size: 16, color: C.ink });
-  }],
-  ["Connector · Double arrow", (k) => {
-    k.arrow([[0, 32], [200, 32]], { startHead: "arrow", endHead: "arrow", sw: 2, stroke: C.ink });
-    k.text("Trade-off", 100, 10, { size: 14, color: C.muted });
-  }],
-  ["Connector · Numbered steps", (k) => {
-    const fills = [C.yellow, C.blue, C.green];
-    for (let i = 0; i < 3; i++) {
-      const cx = 24 + i * 116;
-      k.circle(cx, 24, 22, { fill: fills[i], sw: 2 });
-      k.text(String(i + 1), cx, 24, { size: 18, color: C.ink });
-      k.text(`Step ${i + 1}`, cx, 62, { size: 14, color: C.ink });
-      if (i < 2) k.arrow([[cx + 28, 24], [cx + 88, 24]], { sw: 2, stroke: C.ink });
-    }
-  }],
-  ["Connector · Swoosh pointer", (k) => {
+  ["Ticket", "ticket, stub, pass, coupon, admit, card", (k) => {
     const pts = [
-      ...cubicPts([0, 92], [22, 32], [86, 12], [104, 46], 6),
-      ...cubicPts([104, 46], [116, 70], [74, 76], [78, 48], 6).slice(1),
-      ...cubicPts([78, 48], [82, 18], [132, 14], [178, 14], 6).slice(1)
+      [0, 0],
+      [220, 0],
+      [220, 32],
+      ...arcPts(220, 46, 14, 14, -Math.PI / 2, -Math.PI * 1.5, 6).slice(1),
+      [220, 92],
+      [0, 92],
+      [0, 60],
+      ...arcPts(0, 46, 14, 14, Math.PI / 2, -Math.PI / 2, 6).slice(1)
     ];
-    k.arrow(pts, { curved: true, sw: 2, stroke: C.teal });
+    k.poly(pts, { fill: C.yellow, sw: 2 });
+    k.line([[156, 8], [156, 84]], { sw: 1, stroke: C.subtle, strokeStyle: "dashed" });
+    k.text("Admit One", 82, 46, { size: 17, color: C.ink });
+    k.text("#01", 184, 46, { size: 14, color: C.subtle });
   }],
-  ["Connector · Wide flow arrow", (k) => {
+  ["Shield frame", "shield, crest, emblem, protect, badge, frame", (k) => {
     k.poly([
-      [0, 22],
-      [106, 22],
-      [106, 0],
-      [160, 42],
-      [106, 84],
-      [106, 62],
-      [0, 62]
-    ], { fill: C.blue, fillStyle: "hachure", sw: 2 });
+      [0, 14],
+      [76, 0],
+      [152, 14],
+      [146, 94],
+      [116, 140],
+      [76, 168],
+      [36, 140],
+      [6, 94]
+    ], { fill: C.blue, sw: 2 });
+    k.poly([
+      [14, 24],
+      [76, 12],
+      [138, 24],
+      [132, 90],
+      [108, 128],
+      [76, 152],
+      [44, 128],
+      [20, 90]
+    ], { fill: C.paper, sw: 1 });
+    k.text("Principle", 76, 78, { size: 16, color: C.blueInk });
+  }],
+  ["Badge", "badge, seal, rosette, award, stamp, ribbon", (k) => {
+    k.poly([[42, 102], [28, 164], [52, 148], [68, 168], [76, 110]], { fill: C.coral, sw: 2 });
+    k.poly([[110, 102], [124, 164], [100, 148], [84, 168], [76, 110]], { fill: C.coral, sw: 2 });
+    k.poly(starPts(76, 62, 58, 48, 14), { fill: C.yellow, sw: 2 });
+    k.circle(76, 62, 38, { fill: C.paper, sw: 1 });
+    k.text("Top", 76, 62, { size: 17, color: C.ink });
+  }],
+  ["Torn paper", "paper, torn, scrap, note, memo, sheet", (k) => {
+    k.poly([
+      [0, 0],
+      [200, 0],
+      [200, 134],
+      [182, 146],
+      [164, 132],
+      [146, 148],
+      [126, 134],
+      [106, 146],
+      [86, 132],
+      [66, 148],
+      [44, 134],
+      [22, 146],
+      [0, 134]
+    ], { fill: C.paper, sw: 2 });
+    k.line([[18, 40], [182, 40]], { sw: 1, stroke: C.muted });
+    k.line([[18, 72], [172, 72]], { sw: 1, stroke: C.muted });
+    k.line([[18, 104], [148, 104]], { sw: 1, stroke: C.muted });
+    k.text("Quick note", 100, 22, { size: 15, color: C.ink });
+  }],
+  ["Index card", "index, card, zettelkasten, ruled, flashcard, note", (k) => {
+    k.rect(0, 0, 240, 144, { fill: C.paper, sw: 2, sharp: true });
+    k.line([[0, 34], [240, 34]], { sw: 2, stroke: C.redInk });
+    for (const y of [62, 88, 114]) {
+      k.line([[10, y], [230, y]], { sw: 1, stroke: C.blue });
+    }
+    k.text("Card heading", 16, 17, { size: 15, align: "left", color: C.ink });
+    k.text("Atomic idea", 16, 50, { size: 13, align: "left", color: C.subtle });
+  }],
+  ["Clipboard", "clipboard, checklist, board, form, sheet, task", (k) => {
+    k.rect(0, 16, 166, 206, { fill: C.sand, sw: 2 });
+    k.rect(14, 34, 138, 174, { fill: C.paper, sw: 1 });
+    k.rect(48, 4, 70, 26, { fill: C.blue, sw: 2 });
+    k.circle(83, 14, 5, { fill: C.paper, sw: 1 });
+    for (let i = 0; i < 4; i++) {
+      const y = 66 + i * 34;
+      k.rect(26, y - 6, 14, 14, { fill: i < 2 ? C.green : C.none, sw: 1, sharp: true });
+      k.line([[50, y + 1], [136, y + 1]], { sw: 1, stroke: C.muted });
+    }
+  }],
+  ["Window frame", "window, browser, screen, mockup, dialog, app", (k) => {
+    k.rect(0, 0, 260, 176, { fill: C.paper, sw: 2 });
+    k.rect(0, 0, 260, 32, { fill: C.sand, sw: 2 });
+    k.circle(18, 16, 4.5, { fill: C.coral, sw: 1 });
+    k.circle(34, 16, 4.5, { fill: C.yellow, sw: 1 });
+    k.circle(50, 16, 4.5, { fill: C.green, sw: 1 });
+    k.text("Window", 140, 16, { size: 13, color: C.subtle });
+    k.text("Content area", 130, 104, { size: 15, color: C.muted });
+  }],
+  ["Callout box", "callout, tip, info, aside, highlight, notice", (k) => {
+    k.rect(0, 0, 260, 96, { fill: C.blue, opacity: 50, sw: 2, stroke: C.blueInk });
+    k.rect(0, 0, 8, 96, { fill: C.blueInk, stroke: C.blueInk, sw: 1, sharp: true });
+    k.circle(32, 30, 11, { fill: C.paper, stroke: C.blueInk, sw: 2 });
+    k.text("i", 32, 30, { size: 14, color: C.blueInk });
+    k.text("Callout title", 54, 30, { size: 16, align: "left", color: C.blueInk });
+    k.text("Important note or tip", 54, 64, { size: 14, align: "left", color: C.ink });
+  }],
+  ["Double frame", "frame, border, double, plaque, principle, highlight", (k) => {
+    k.rect(0, 0, 260, 136, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(8, 8, 244, 120, { fill: C.none, sw: 1, stroke: C.teal, sharp: true });
+    k.circle(16, 16, 3, { fill: C.teal, sw: 1 });
+    k.circle(244, 16, 3, { fill: C.teal, sw: 1 });
+    k.circle(16, 120, 3, { fill: C.teal, sw: 1 });
+    k.circle(244, 120, 3, { fill: C.teal, sw: 1 });
+    k.text("Key Principle", 130, 68, { size: 19, color: C.ink });
   }]
-];
-var DIAGRAM_ITEMS = [
-  ["Diagram · 2-circle Venn", (k) => {
+]);
+
+// src/model/starter/diagram.js
+var DIAGRAM_SHAPES = defineCategory("diagram", [
+  ["2-circle Venn", "venn, overlap, intersection, compare, two, circles", (k) => {
     k.circle(78, 80, 74, { fill: C.blue, opacity: 65, sw: 2 });
     k.circle(162, 80, 74, { fill: C.yellow, opacity: 65, sw: 2 });
     k.text("A", 54, 80, { size: 18, color: C.ink });
     k.text("B", 186, 80, { size: 18, color: C.ink });
     k.text("Both", 120, 80, { size: 14, color: C.ink });
-  }],
-  ["Diagram · 3-circle Venn", (k) => {
+  }, "vn-7203f073"],
+  ["3-circle Venn", "venn, ikigai, overlap, three, sweetspot, circles", (k) => {
     k.circle(110, 72, 64, { fill: C.yellow, opacity: 60, sw: 2 });
     k.circle(74, 132, 64, { fill: C.blue, opacity: 60, sw: 2 });
     k.circle(146, 132, 64, { fill: C.coral, opacity: 60, sw: 2 });
     k.text("A", 110, 48, { size: 16, color: C.ink });
     k.text("B", 54, 146, { size: 16, color: C.ink });
     k.text("C", 166, 146, { size: 16, color: C.ink });
-  }],
-  ["Diagram · 3-level pyramid", (k) => {
+  }, "vn-1b7207c4"],
+  ["3-level pyramid", "pyramid, hierarchy, tiers, maslow, levels, triangle", (k) => {
     k.poly([[0, 210], [260, 210], [218, 140], [42, 140]], { fill: C.green, fillStyle: "hachure", sw: 2 });
     k.poly([[42, 140], [218, 140], [174, 70], [86, 70]], { fill: C.yellow, fillStyle: "hachure", sw: 2 });
     k.poly([[86, 70], [174, 70], [130, 0]], { fill: C.coral, fillStyle: "hachure", sw: 2 });
     k.text("Top", 130, 48, { size: 14, color: C.ink });
     k.text("Middle", 130, 108, { size: 15, color: C.ink });
     k.text("Foundation", 130, 178, { size: 16, color: C.ink });
-  }],
-  ["Diagram · Funnel", (k) => {
+  }, "vn-f3e9830b"],
+  ["Funnel", "funnel, filter, pipeline, distill, conversion, stages", (k) => {
     k.arrow([[40, 0], [40, 26]], { sw: 1, stroke: C.muted });
     k.arrow([[105, 0], [105, 26]], { sw: 1, stroke: C.muted });
     k.arrow([[170, 0], [170, 26]], { sw: 1, stroke: C.muted });
@@ -97026,15 +97462,15 @@ var DIAGRAM_ITEMS = [
     k.text("Filter", 105, 106, { size: 15, color: C.ink });
     k.text("Core", 105, 154, { size: 14, color: C.ink });
     k.arrow([[105, 184], [105, 214]], { sw: 2, stroke: C.teal });
-  }],
-  ["Diagram · Iceberg", (k) => {
+  }, "vn-5528ceaf"],
+  ["Iceberg", "iceberg, hidden, surface, depth, subconscious, systems", (k) => {
     k.poly([[130, 0], [178, 72], [82, 72]], { fill: C.paper, sw: 2 });
     k.poly([[82, 72], [178, 72], [220, 144], [164, 224], [84, 210], [42, 136]], { fill: C.blue, fillStyle: "hachure", sw: 2 });
     k.line([[0, 72], [38, 66], [76, 78], [116, 66], [156, 78], [196, 66], [260, 72]], { curved: true, sw: 2, stroke: C.blueInk });
     k.text("Visible", 218, 36, { size: 15, color: C.ink });
     k.text("Hidden", 130, 148, { size: 18, color: C.ink });
-  }],
-  ["Diagram · Timeline (5 ticks)", (k) => {
+  }, "vn-46e97610"],
+  ["Timeline (5 ticks)", "timeline, chronology, milestones, history, sequence, ticks", (k) => {
     k.arrow([[0, 52], [350, 52]], { sw: 2, stroke: C.ink });
     const fills = [C.sand, C.yellow, C.blue, C.green, C.coral];
     for (let i = 0; i < 5; i++) {
@@ -97043,8 +97479,8 @@ var DIAGRAM_ITEMS = [
       k.circle(x, 52, 7, { fill: fills[i], sw: 2 });
       k.text(`T${i + 1}`, x, i % 2 === 0 ? 18 : 86, { size: 14, color: C.ink });
     }
-  }],
-  ["Diagram · 2x2 matrix", (k) => {
+  }, "vn-0b570208"],
+  ["2x2 matrix", "matrix, quadrant, eisenhower, grid, framework, axes", (k) => {
     k.rect(24, 0, 140, 120, { fill: C.blue, opacity: 75, sw: 1, sharp: true });
     k.rect(164, 0, 140, 120, { fill: C.green, opacity: 75, sw: 1, sharp: true });
     k.rect(24, 120, 140, 120, { fill: C.sand, opacity: 75, sw: 1, sharp: true });
@@ -97058,8 +97494,8 @@ var DIAGRAM_ITEMS = [
     k.text("Q4", 234, 180, { size: 16, color: C.ink });
     k.text("Y", 8, 120, { size: 15, color: C.muted });
     k.text("X axis", 164, 256, { size: 15, color: C.muted });
-  }],
-  ["Diagram · T-chart (pros & cons)", (k) => {
+  }, "vn-fc85059a"],
+  ["T-chart (pros & cons)", "tchart, pros, cons, compare, contrast, table", (k) => {
     k.rect(0, 0, 140, 38, { fill: C.green, sw: 2 });
     k.rect(140, 0, 140, 38, { fill: C.coral, sw: 2 });
     k.text("Pros", 70, 19, { size: 17, color: C.ink });
@@ -97073,8 +97509,8 @@ var DIAGRAM_ITEMS = [
       k.text("−", 158, y, { size: 16, color: C.redInk });
       k.line([[172, y + 4], [264, y + 4]], { sw: 1, stroke: C.muted });
     }
-  }],
-  ["Diagram · Stairs", (k) => {
+  }, "vn-587ce4d2"],
+  ["Stairs", "stairs, steps, progress, growth, ascent, climb", (k) => {
     k.poly([
       [0, 160],
       [0, 124],
@@ -97089,16 +97525,16 @@ var DIAGRAM_ITEMS = [
     ], { fill: C.sand, sw: 2 });
     k.arrow([[16, 100], [144, 14]], { sw: 2, stroke: C.teal });
     k.text("Progress", 64, 34, { size: 16, color: C.teal });
-  }],
-  ["Diagram · Mountain with flag", (k) => {
+  }, "vn-7475e855"],
+  ["Mountain with flag", "mountain, summit, goal, achievement, peak, milestone", (k) => {
     k.poly([[120, 168], [186, 68], [248, 168]], { fill: C.blue, sw: 2 });
     k.poly([[0, 168], [102, 26], [198, 168]], { fill: C.sand, sw: 2 });
     k.poly([[74, 65], [102, 26], [128, 65], [112, 58], [100, 68], [88, 58]], { fill: C.paper, sw: 1 });
     k.line([[102, 26], [102, 0]], { sw: 2, stroke: C.ink });
     k.poly([[102, 0], [142, 10], [102, 20]], { fill: C.coral, sw: 2 });
     k.text("Goal", 172, 12, { size: 15, color: C.redInk });
-  }],
-  ["Diagram · Path with signpost", (k) => {
+  }, "vn-32bb6612"],
+  ["Path with signpost", "signpost, choice, path, decision, direction, fork", (k) => {
     k.line([[96, 190], [116, 152], [86, 118], [102, 88]], { curved: true, sw: 2, stroke: C.muted });
     k.line([[116, 190], [136, 152], [106, 118], [112, 88]], { curved: true, sw: 2, stroke: C.muted });
     k.rect(100, 10, 14, 126, { fill: C.sand, sw: 2, sharp: true });
@@ -97106,8 +97542,8 @@ var DIAGRAM_ITEMS = [
     k.text("Path A", 156, 38, { size: 15, color: C.ink });
     k.poly([[114, 64], [16, 64], [0, 80], [16, 96], [114, 96]], { fill: C.yellow, sw: 2 });
     k.text("Path B", 60, 80, { size: 15, color: C.ink });
-  }],
-  ["Diagram · Balance scale", (k) => {
+  }, "vn-759a8a43"],
+  ["Balance scale", "scale, balance, tradeoff, weigh, justice, compare", (k) => {
     k.poly([[68, 160], [152, 160], [138, 144], [82, 144]], { fill: C.sand, sw: 2 });
     k.line([[110, 144], [110, 22]], { sw: 2 });
     k.circle(110, 20, 8, { fill: C.yellow, sw: 2 });
@@ -97118,8 +97554,8 @@ var DIAGRAM_ITEMS = [
     k.line([[188, 36], [168, 98]], { sw: 1 });
     k.line([[188, 36], [208, 98]], { sw: 1 });
     k.poly([[160, 98], [216, 98], [206, 116], [170, 116]], { fill: C.green, sw: 2 });
-  }],
-  ["Diagram · Tree with roots", (k) => {
+  }, "vn-1cb7a2d7"],
+  ["Tree with roots", "roots, cause, results, tree, origin, outcomes", (k) => {
     k.poly(cloudPts(110, 58, 72, 46, 9), { fill: C.green, sw: 2, curved: true });
     k.poly([[96, 96], [124, 96], [130, 152], [90, 152]], { fill: C.sand, sw: 2 });
     k.line([[10, 152], [210, 152]], { sw: 2, strokeStyle: "dashed", stroke: C.subtle });
@@ -97128,20 +97564,584 @@ var DIAGRAM_ITEMS = [
     k.line([[118, 152], [138, 182], [164, 204]], { curved: true, sw: 2, stroke: C.subtle });
     k.text("Results", 110, 58, { size: 16, color: C.ink });
     k.text("Roots", 174, 178, { size: 14, color: C.muted });
-  }]
-];
-var PEOPLE_ITEMS = [
-  ["People · Standing figure", (k) => {
-    k.person(40, 0, 1.15, { fill: C.blue });
+  }, "vn-da3a7758"],
+  // --- New diagram shapes (9) ---
+  ["4-step cycle", "cycle, loop, four, habit, pdca, stages", (k) => {
+    const cx = 120;
+    const cy = 110;
+    const nodes = [
+      { x: cx, y: 26, label: "1. Cue", fill: C.blue },
+      { x: 214, y: cy, label: "2. Act", fill: C.yellow },
+      { x: cx, y: 194, label: "3. Gain", fill: C.green },
+      { x: 26, y: cy, label: "4. Loop", fill: C.coral }
+    ];
+    for (let i = 0; i < 4; i++) {
+      const a0 = -Math.PI / 2 + i * (Math.PI / 2) + 0.36;
+      const a1 = a0 + Math.PI / 2 - 0.72;
+      k.arrow(arcPts(cx, cy, 86, 78, a0, a1, 8), { curved: true, sw: 2, stroke: C.subtle });
+    }
+    for (const n of nodes) {
+      k.rect(n.x - 36, n.y - 18, 72, 36, { fill: n.fill, sw: 2 });
+      k.text(n.label, n.x, n.y, { size: 13, color: C.ink });
+    }
   }],
-  ["People · Thinking figure", (k) => {
+  ["Fishbone diagram", "fishbone, ishikawa, cause, effect, root, rca", (k) => {
+    k.arrow([[16, 96], [244, 96]], { sw: 2, stroke: C.ink });
+    k.rect(248, 66, 92, 60, { fill: C.coral, sw: 2 });
+    k.text("Effect", 294, 96, { size: 15, color: C.ink });
+    const ribs = [
+      { x: 76, labelTop: "People", labelBot: "Method" },
+      { x: 146, labelTop: "Tools", labelBot: "Data" },
+      { x: 216, labelTop: "Context", labelBot: "Time" }
+    ];
+    for (const r of ribs) {
+      k.line([[r.x - 36, 28], [r.x, 96]], { sw: 2, stroke: C.teal });
+      k.text(r.labelTop, r.x - 36, 12, { size: 13, color: C.teal });
+      k.line([[r.x - 36, 164], [r.x, 96]], { sw: 2, stroke: C.blueInk });
+      k.text(r.labelBot, r.x - 36, 180, { size: 13, color: C.blueInk });
+    }
+  }],
+  ["Mind-map hub", "mindmap, brainstorm, branches, radial, topic, map", (k) => {
+    const cx = 160;
+    const cy = 96;
+    const branches = [
+      { x: 38, y: 26, c1: [96, 86], c2: [86, 26], color: C.blueInk, label: "Branch 1" },
+      { x: 282, y: 26, c1: [224, 86], c2: [234, 26], color: C.teal, label: "Branch 2" },
+      { x: 38, y: 166, c1: [96, 106], c2: [86, 166], color: C.amberInk, label: "Branch 3" },
+      { x: 282, y: 166, c1: [224, 106], c2: [234, 166], color: C.redInk, label: "Branch 4" }
+    ];
+    for (const b of branches) {
+      k.line(cubicPts([cx, cy], b.c1, b.c2, [b.x, b.y], 8), { curved: true, sw: 2, stroke: b.color });
+      k.text(b.label, b.x, b.y - 14, { size: 13, color: b.color });
+    }
+    k.ellipse(cx - 52, cy - 28, 104, 56, { fill: C.yellow, sw: 2 });
+    k.text("Central Idea", cx, cy, { size: 14, color: C.ink });
+  }],
+  ["Concentric circles", "concentric, rings, layers, core, golden, onion", (k) => {
+    k.circle(110, 110, 102, { fill: C.sand, sw: 2 });
+    k.circle(110, 110, 68, { fill: C.blue, sw: 2 });
+    k.circle(110, 110, 34, { fill: C.yellow, sw: 2 });
+    k.text("Core", 110, 110, { size: 14, color: C.ink });
+    k.text("Process", 110, 56, { size: 13, color: C.ink });
+    k.text("Outer", 110, 22, { size: 13, color: C.ink });
+  }],
+  ["See-saw", "seesaw, lever, tradeoff, balance, fulcrum, tilt", (k) => {
+    k.poly([[110, 96], [142, 146], [78, 146]], { fill: C.sand, sw: 2 });
+    k.line([[22, 112], [198, 72]], { sw: 2, stroke: C.ink });
+    k.rect(24, 70, 44, 34, { fill: C.blue, sw: 2, angle: -0.22 });
+    k.text("Heavy", 46, 54, { size: 13, color: C.blueInk });
+    k.rect(158, 38, 36, 28, { fill: C.yellow, sw: 2, angle: -0.22 });
+    k.text("Light", 176, 22, { size: 13, color: C.amberInk });
+  }],
+  ["Bridge (gap to goal)", "bridge, gap, goal, chasm, span, strategy", (k) => {
+    k.poly([[0, 96], [88, 96], [102, 166], [0, 166]], { fill: C.sand, sw: 2 });
+    k.poly([[232, 96], [320, 96], [320, 166], [218, 166]], { fill: C.green, sw: 2 });
+    k.line([[82, 96], [238, 96]], { sw: 2, stroke: C.ink });
+    k.line(arcPts(160, 120, 78, 60, Math.PI * 1.13, Math.PI * 1.87, 12), { curved: true, sw: 2, stroke: C.teal });
+    k.line([[118, 96], [118, 70]], { sw: 1, stroke: C.teal });
+    k.line([[160, 96], [160, 60]], { sw: 1, stroke: C.teal });
+    k.line([[202, 96], [202, 70]], { sw: 1, stroke: C.teal });
+    k.text("Now", 44, 130, { size: 16, color: C.ink });
+    k.text("Goal", 276, 130, { size: 16, color: C.ink });
+    k.text("Strategy", 160, 46, { size: 14, color: C.teal });
+  }],
+  ["Process chevrons", "chevrons, process, pipeline, workflow, stages, steps", (k) => {
+    const fills = [C.blue, C.green, C.yellow, C.coral];
+    const labels = ["Plan", "Build", "Test", "Ship"];
+    for (let i = 0; i < 4; i++) {
+      const x = i * 84;
+      const pts = i === 0 ? [[x, 0], [x + 70, 0], [x + 88, 32], [x + 70, 64], [x, 64]] : [[x, 0], [x + 70, 0], [x + 88, 32], [x + 70, 64], [x, 64], [x + 18, 32]];
+      k.poly(pts, { fill: fills[i], sw: 2 });
+      k.text(labels[i], x + 44, 32, { size: 14, color: C.ink });
+    }
+  }],
+  ["Decision diamond flow", "decision, flowchart, branch, yes, no, logic", (k) => {
+    k.arrow([[0, 74], [48, 74]], { sw: 2, stroke: C.ink });
+    k.diamond(52, 24, 108, 100, { fill: C.yellow, sw: 2 });
+    k.text("Check?", 106, 74, { size: 15, color: C.ink });
+    k.arrow([[164, 74], [220, 74]], { sw: 2, stroke: C.teal });
+    k.text("Yes", 190, 58, { size: 13, color: C.teal });
+    k.rect(224, 52, 86, 44, { fill: C.green, sw: 2 });
+    k.text("Action A", 267, 74, { size: 14, color: C.ink });
+    k.arrow([[106, 128], [106, 174]], { sw: 2, stroke: C.redInk });
+    k.text("No", 124, 150, { size: 13, color: C.redInk });
+    k.rect(63, 178, 86, 44, { fill: C.coral, sw: 2 });
+    k.text("Action B", 106, 200, { size: 14, color: C.ink });
+  }],
+  ["Kanban board", "kanban, board, columns, agile, workflow, tasks", (k) => {
+    const cols = [
+      { title: "To Do", fill: C.sand, cards: 2 },
+      { title: "Doing", fill: C.blue, cards: 2 },
+      { title: "Done", fill: C.green, cards: 1 }
+    ];
+    cols.forEach((col, i) => {
+      const x = i * 114;
+      k.rect(x, 0, 104, 194, { fill: C.paper, sw: 2 });
+      k.rect(x, 0, 104, 34, { fill: col.fill, sw: 2 });
+      k.text(col.title, x + 52, 17, { size: 14, color: C.ink });
+      for (let c = 0; c < col.cards; c++) {
+        k.rect(x + 10, 46 + c * 52, 84, 42, { fill: C.yellow, opacity: 75, sw: 1 });
+        k.line([[x + 20, 62 + c * 52], [x + 80, 62 + c * 52]], { sw: 1, stroke: C.subtle });
+        k.line([[x + 20, 74 + c * 52], [x + 64, 74 + c * 52]], { sw: 1, stroke: C.muted });
+      }
+    });
+  }]
+]);
+
+// src/model/starter/layout.js
+var LAYOUT_SHAPES = defineCategory("layout", [
+  ["2-column book page", "columns, two, book, skeleton, page, summary", (k) => {
+    k.rect(0, 0, 360, 260, { fill: C.paper, sw: 2 });
+    k.rect(12, 12, 336, 40, { fill: C.sand, sw: 2 });
+    k.text("Book Title", 180, 32, { size: 17, color: C.ink });
+    k.rect(12, 64, 162, 88, { fill: C.blue, opacity: 50, sw: 1 });
+    k.text("Core Idea", 93, 108, { size: 13, color: C.ink });
+    k.rect(12, 162, 162, 86, { fill: C.yellow, opacity: 50, sw: 1 });
+    k.text("Key Quotes", 93, 205, { size: 13, color: C.ink });
+    k.rect(186, 64, 162, 114, { fill: C.green, opacity: 50, sw: 1 });
+    k.text("Visual Model", 267, 121, { size: 13, color: C.ink });
+    k.rect(186, 188, 162, 60, { fill: C.coral, opacity: 50, sw: 1 });
+    k.text("Actions", 267, 218, { size: 13, color: C.ink });
+  }],
+  ["3-column book page", "columns, three, book, canvas, skeleton, summary", (k) => {
+    k.rect(0, 0, 380, 240, { fill: C.paper, sw: 2 });
+    k.rect(12, 14, 86, 112, { fill: C.sand, sw: 2 });
+    k.text("Cover", 55, 70, { size: 13, color: C.ink });
+    k.rect(12, 136, 86, 90, { fill: C.none, sw: 1, strokeStyle: "dashed" });
+    k.text("Premise", 55, 181, { size: 12, color: C.muted });
+    k.rect(110, 14, 160, 212, { fill: C.blue, opacity: 40, sw: 2, stroke: C.teal });
+    k.line([[190, 14], [190, 226]], { sw: 1, stroke: C.muted, strokeStyle: "dashed" });
+    k.line([[110, 120], [270, 120]], { sw: 1, stroke: C.muted, strokeStyle: "dashed" });
+    k.text("Core Map", 190, 120, { size: 15, color: C.teal });
+    k.rect(282, 14, 86, 62, { fill: C.green, opacity: 55, sw: 1 });
+    k.text("Step 1", 325, 45, { size: 12, color: C.ink });
+    k.rect(282, 88, 86, 62, { fill: C.yellow, opacity: 55, sw: 1 });
+    k.text("Step 2", 325, 119, { size: 12, color: C.ink });
+    k.rect(282, 162, 86, 64, { fill: C.coral, opacity: 55, sw: 1 });
+    k.text("Step 3", 325, 194, { size: 12, color: C.ink });
+  }],
+  ["4-column book page", "columns, four, bento, book, skeleton, summary", (k) => {
+    k.rect(0, 0, 384, 240, { fill: C.paper, sw: 2 });
+    const cols = [
+      { label: "I", fill: C.blue, splits: [98, 108] },
+      { label: "II", fill: C.green, splits: [68, 68, 62] },
+      { label: "III", fill: C.yellow, splits: [122, 84] },
+      { label: "IV", fill: C.sand, splits: [80, 126] }
+    ];
+    cols.forEach((col, i) => {
+      const x = 12 + i * 92;
+      k.rect(x, 12, 16, 216, { fill: col.fill, sw: 1, sharp: true });
+      k.text(col.label, x + 8, 120, { size: 11, color: C.ink });
+      let y = 12;
+      for (const h of col.splits) {
+        k.rect(x + 20, y, 64, h, { fill: C.none, sw: 1, stroke: C.subtle });
+        y += h + 8;
+      }
+    });
+  }],
+  ["Title + 6-card grid", "grid, cards, six, gallery, overview, skeleton", (k) => {
+    k.rect(0, 0, 360, 250, { fill: C.paper, sw: 2 });
+    k.rect(14, 14, 332, 38, { fill: C.yellow, sw: 2 });
+    k.text("Topic Overview", 180, 33, { size: 17, color: C.ink });
+    const fills = [C.blue, C.green, C.sand, C.coral, C.blue, C.green];
+    for (let i = 0; i < 6; i++) {
+      const c = i % 3;
+      const r = Math.floor(i / 3);
+      const x = 14 + c * 114;
+      const y = 66 + r * 88;
+      k.rect(x, y, 104, 78, { fill: fills[i], opacity: 55, sw: 1 });
+      k.text(`Card ${i + 1}`, x + 52, y + 39, { size: 13, color: C.ink });
+    }
+  }],
+  ["Hub and spokes", "hub, spokes, radial, center, map, layout", (k) => {
+    const cx = 180;
+    const cy = 130;
+    const angles = [-Math.PI * 0.75, -Math.PI * 0.5, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75];
+    const fills = [C.blue, C.green, C.yellow, C.coral, C.sand, C.blue];
+    angles.forEach((a, i) => {
+      const nx = cx + Math.cos(a) * 134;
+      const ny = cy + Math.sin(a) * 96;
+      k.line([[cx + Math.cos(a) * 44, cy + Math.sin(a) * 32], [nx, ny]], { sw: 2, stroke: C.subtle });
+      k.rect(nx - 38, ny - 22, 76, 44, { fill: fills[i], sw: 2 });
+      k.text(`Node ${i + 1}`, nx, ny, { size: 12, color: C.ink });
+    });
+    k.ellipse(cx - 52, cy - 34, 104, 68, { fill: C.paper, sw: 2, stroke: C.teal });
+    k.text("Hub", cx, cy, { size: 17, color: C.teal });
+  }],
+  ["Z-path page", "z-path, serpentine, flow, sequence, story, layout", (k) => {
+    const fills = [C.blue, C.green, C.yellow, C.sand, C.coral, C.green];
+    for (let i = 0; i < 3; i++) {
+      const x = i * 124;
+      k.rect(x, 0, 96, 72, { fill: fills[i], opacity: 75, sw: 2 });
+      k.text(`1.${i + 1}`, x + 48, 36, { size: 16, color: C.ink });
+      if (i < 2) k.arrow([[x + 98, 36], [x + 122, 36]], { sw: 2, stroke: C.ink });
+    }
+    k.arrow([[296, 76], [296, 102], [48, 102], [48, 128]], { sw: 2, stroke: C.teal });
+    for (let i = 0; i < 3; i++) {
+      const x = i * 124;
+      k.rect(x, 132, 96, 72, { fill: fills[i + 3], opacity: 75, sw: 2 });
+      k.text(`2.${i + 1}`, x + 48, 168, { size: 16, color: C.ink });
+      if (i < 2) k.arrow([[x + 98, 168], [x + 122, 168]], { sw: 2, stroke: C.ink });
+    }
+  }],
+  ["Journey road", "journey, road, path, milestones, story, roadmap", (k) => {
+    const roadTop = [
+      ...cubicPts([10, 190], [90, 190], [110, 60], [190, 60], 10),
+      ...cubicPts([190, 60], [260, 60], [280, 150], [360, 140], 10).slice(1)
+    ];
+    const roadBot = roadTop.map(([x, y]) => [x, y + 26]);
+    k.line(roadTop, { curved: true, sw: 2, stroke: C.ink });
+    k.line(roadBot, { curved: true, sw: 2, stroke: C.ink });
+    k.line(roadTop.map(([x, y]) => [x, y + 13]), { curved: true, sw: 1, stroke: C.muted, strokeStyle: "dashed" });
+    const stops = [
+      { x: 42, y: 170, label: "Start", fill: C.blue },
+      { x: 146, y: 80, label: "Climb", fill: C.yellow },
+      { x: 244, y: 66, label: "Shift", fill: C.coral },
+      { x: 334, y: 120, label: "Goal", fill: C.green }
+    ];
+    for (const s of stops) {
+      k.circle(s.x, s.y, 14, { fill: s.fill, sw: 2 });
+      k.text(s.label, s.x, s.y - 26, { size: 13, color: C.ink });
+    }
+  }],
+  ["Slide frame", "slide, presentation, deck, frame, talk, layout", (k) => {
+    k.rect(0, 0, 360, 210, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(0, 0, 360, 42, { fill: C.blue, sw: 2, sharp: true });
+    k.text("Slide Headline", 18, 21, { size: 17, align: "left", color: C.ink });
+    k.rect(18, 58, 162, 130, { fill: C.sand, opacity: 60, sw: 1, strokeStyle: "dashed" });
+    k.text("Visual", 99, 123, { size: 15, color: C.subtle });
+    for (let i = 0; i < 3; i++) {
+      const y = 78 + i * 38;
+      k.circle(204, y, 4, { fill: C.teal, sw: 1 });
+      k.text(`Point ${i + 1}`, 218, y, { size: 14, align: "left", color: C.ink });
+    }
+  }],
+  ["Cornell notes page", "cornell, notes, study, cue, summary, template", (k) => {
+    k.rect(0, 0, 300, 340, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(0, 0, 300, 48, { fill: C.sand, sw: 2, sharp: true });
+    k.text("Topic · Date", 150, 24, { size: 16, color: C.ink });
+    k.line([[92, 48], [92, 266]], { sw: 2, stroke: C.teal });
+    k.line([[0, 266], [300, 266]], { sw: 2, stroke: C.teal });
+    k.text("Cues", 46, 72, { size: 14, color: C.teal });
+    k.text("Notes", 196, 72, { size: 14, color: C.teal });
+    for (let i = 0; i < 4; i++) {
+      const y = 108 + i * 36;
+      k.line([[14, y], [78, y]], { sw: 1, stroke: C.muted, strokeStyle: "dotted" });
+      k.line([[108, y], [282, y]], { sw: 1, stroke: C.muted });
+    }
+    k.text("Summary", 150, 302, { size: 15, color: C.subtle });
+  }],
+  ["Timeline page", "timeline, chronology, history, milestones, page, layout", (k) => {
+    k.rect(0, 0, 380, 240, { fill: C.paper, sw: 2 });
+    k.text("Timeline", 190, 24, { size: 18, color: C.teal });
+    k.arrow([[18, 134], [362, 134]], { sw: 2, stroke: C.ink });
+    const events = [
+      { x: 64, top: true, fill: C.blue, label: "Phase 1" },
+      { x: 148, top: false, fill: C.yellow, label: "Phase 2" },
+      { x: 232, top: true, fill: C.green, label: "Phase 3" },
+      { x: 316, top: false, fill: C.coral, label: "Phase 4" }
+    ];
+    for (const e of events) {
+      k.circle(e.x, 134, 6, { fill: e.fill, sw: 2 });
+      const boxY = e.top ? 52 : 164;
+      k.line([[e.x, e.top ? 104 : 140], [e.x, e.top ? 128 : 164]], { sw: 1, stroke: C.subtle });
+      k.rect(e.x - 42, boxY, 84, 52, { fill: e.fill, opacity: 75, sw: 1 });
+      k.text(e.label, e.x, boxY + 26, { size: 13, color: C.ink });
+    }
+  }]
+]);
+
+// src/model/starter/nature.js
+var NATURE_SHAPES = defineCategory("nature", [
+  ["Seedling", "plant, sprout, growth, start, seed, nature", (k) => {
+    k.poly(arcPts(50, 96, 42, 16, Math.PI, Math.PI * 2, 10), { fill: C.sand, sw: 2, curved: true });
+    k.line([[50, 82], [50, 44]], { curved: true, sw: 2, stroke: C.teal });
+    k.poly([
+      ...cubicPts([50, 52], [32, 22], [4, 24], [8, 48], 6),
+      ...cubicPts([8, 48], [18, 62], [38, 60], [50, 52], 6).slice(1)
+    ], { fill: C.green, sw: 2, curved: true });
+    k.poly([
+      ...cubicPts([50, 44], [64, 14], [94, 14], [90, 38], 6),
+      ...cubicPts([90, 38], [82, 54], [62, 52], [50, 44], 6).slice(1)
+    ], { fill: C.green, sw: 2, curved: true });
+  }, "vn-bb6bb9cc"],
+  // --- New nature & places shapes (10) ---
+  ["Sun", "sun, daylight, energy, bright, warm, weather", (k) => {
+    k.circle(54, 54, 26, { fill: C.yellow, stroke: C.amberInk, sw: 2 });
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const r14 = i % 2 === 0 ? 50 : 44;
+      k.line([
+        [54 + 34 * Math.cos(a), 54 + 34 * Math.sin(a)],
+        [54 + r14 * Math.cos(a), 54 + r14 * Math.sin(a)]
+      ], { sw: 2, stroke: C.amberInk });
+    }
+  }],
+  ["Moon", "moon, night, sleep, crescent, lunar, calm", (k) => {
+    const crescent = [
+      ...arcPts(52, 52, 42, 42, -Math.PI * 0.35, -Math.PI * 1.65, 14),
+      ...arcPts(72, 52, 37, 37, Math.PI * 0.5, Math.PI * 1.5, 10)
+    ];
+    k.poly(crescent, { fill: C.yellow, sw: 2, curved: true });
+    k.circle(78, 26, 4, { fill: C.blue, sw: 1 });
+    k.circle(92, 48, 3, { fill: C.blue, sw: 1 });
+  }],
+  ["Cloud", "cloud, sky, weather, overcast, air, soft", (k) => {
+    const pts = [
+      [24, 72],
+      ...arcPts(28, 52, 22, 20, Math.PI * 0.5, Math.PI * 1.45, 7),
+      ...arcPts(60, 34, 28, 24, Math.PI * 1.05, Math.PI * 1.95, 8),
+      ...arcPts(94, 50, 22, 22, -Math.PI * 0.55, Math.PI * 0.5, 7)
+    ];
+    k.poly(pts, { fill: C.blue, opacity: 70, sw: 2, curved: true });
+  }],
+  ["Rain cloud", "rain, storm, shower, weather, drops, cloud", (k) => {
+    const pts = [
+      [24, 60],
+      ...arcPts(28, 42, 20, 18, Math.PI * 0.5, Math.PI * 1.45, 7),
+      ...arcPts(58, 26, 26, 22, Math.PI * 1.05, Math.PI * 1.95, 8),
+      ...arcPts(90, 40, 20, 20, -Math.PI * 0.55, Math.PI * 0.5, 7)
+    ];
+    k.poly(pts, { fill: C.sand, sw: 2, curved: true });
+    for (const x of [34, 58, 82]) {
+      k.line([[x, 72], [x - 8, 94]], { sw: 2, stroke: C.blueInk });
+    }
+  }],
+  ["Lightning bolt", "lightning, bolt, power, energy, zap, storm", (k) => {
+    k.poly([
+      [48, 0],
+      [10, 56],
+      [40, 56],
+      [24, 108],
+      [80, 44],
+      [48, 44]
+    ], { fill: C.yellow, stroke: C.amberInk, sw: 2 });
+  }],
+  ["Mountain range", "mountains, peaks, range, landscape, nature, hills", (k) => {
+    k.poly([[68, 100], [116, 22], [164, 100]], { fill: C.blue, sw: 2 });
+    k.poly([[0, 100], [50, 12], [102, 100]], { fill: C.sand, sw: 2 });
+    k.poly([[112, 100], [150, 44], [190, 100]], { fill: C.green, sw: 2 });
+    k.poly([[36, 36], [50, 12], [64, 36], [54, 32], [44, 36]], { fill: C.paper, sw: 1 });
+  }],
+  ["Tree", "tree, forest, nature, canopy, growth, wood", (k) => {
+    k.poly([[44, 72], [60, 72], [64, 118], [40, 118]], { fill: C.sand, sw: 2 });
+    k.poly(cloudPts(52, 42, 42, 34, 8), { fill: C.green, sw: 2, curved: true });
+    k.line([[52, 74], [38, 56]], { sw: 1, stroke: C.subtle });
+    k.line([[52, 70], [66, 54]], { sw: 1, stroke: C.subtle });
+  }],
+  ["Leaf", "leaf, eco, botanical, plant, organic, green", (k) => {
+    const blade = [
+      ...cubicPts([14, 94], [10, 42], [48, 10], [96, 8], 10),
+      ...cubicPts([96, 8], [94, 58], [62, 92], [14, 94], 10).slice(1)
+    ];
+    k.poly(blade, { fill: C.green, sw: 2, curved: true });
+    k.line([[6, 102], [82, 22]], { curved: true, sw: 2, stroke: C.teal });
+    k.line([[38, 68], [32, 46]], { sw: 1, stroke: C.teal });
+    k.line([[56, 50], [72, 54]], { sw: 1, stroke: C.teal });
+  }],
+  ["House", "house, home, building, shelter, roof, place", (k) => {
+    k.rect(80, 14, 14, 30, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(18, 48, 84, 64, { fill: C.paper, sw: 2, sharp: true });
+    k.poly([[6, 52], [60, 8], [114, 52]], { fill: C.coral, sw: 2 });
+    k.rect(48, 76, 24, 36, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(26, 62, 16, 16, { fill: C.blue, sw: 1, sharp: true });
+    k.rect(78, 62, 16, 16, { fill: C.blue, sw: 1, sharp: true });
+  }],
+  ["Globe", "globe, earth, world, global, planet, travel", (k) => {
+    k.circle(52, 52, 48, { fill: C.blue, opacity: 75, sw: 2 });
+    k.ellipse(28, 4, 48, 96, { fill: C.none, sw: 1, stroke: C.blueInk });
+    k.line([[52, 4], [52, 100]], { sw: 1, stroke: C.blueInk });
+    k.line([[4, 52], [100, 52]], { sw: 1, stroke: C.blueInk });
+    k.line(arcPts(52, 20, 42, 14, 0.1, Math.PI - 0.1, 8), { curved: true, sw: 1, stroke: C.blueInk });
+    k.line(arcPts(52, 84, 42, 14, Math.PI + 0.1, Math.PI * 2 - 0.1, 8), { curved: true, sw: 1, stroke: C.blueInk });
+  }]
+]);
+
+// src/model/starter/objects.js
+var OBJECTS_SHAPES = defineCategory("objects", [
+  ["Key", "key, unlock, access, solution, secret, opener", (k) => {
+    k.circle(28, 32, 24, { fill: C.yellow, sw: 2 });
+    k.circle(24, 32, 8, { fill: C.paper, sw: 2 });
+    k.line([[52, 32], [116, 32]], { sw: 2 });
+    k.line([[86, 32], [86, 48]], { sw: 2 });
+    k.line([[104, 32], [104, 52]], { sw: 2 });
+  }, "vn-52c01da0"],
+  ["Compass", "compass, direction, navigation, guide, north, wayfinding", (k) => {
+    k.circle(52, 52, 48, { fill: C.paper, sw: 2 });
+    k.circle(52, 52, 40, { fill: C.none, sw: 1, stroke: C.muted });
+    k.line([[52, 6], [52, 14]], { sw: 2 });
+    k.line([[52, 90], [52, 98]], { sw: 1 });
+    k.line([[6, 52], [14, 52]], { sw: 1 });
+    k.line([[90, 52], [98, 52]], { sw: 1 });
+    k.poly([[52, 18], [62, 52], [42, 52]], { fill: C.coral, sw: 2 });
+    k.poly([[42, 52], [62, 52], [52, 86]], { fill: C.blue, sw: 2 });
+    k.circle(52, 52, 4, { fill: C.ink, sw: 1 });
+  }, "vn-3dc9aa7b"],
+  ["Hourglass", "hourglass, time, timer, sand, deadline, patience", (k) => {
+    k.rect(8, 0, 68, 10, { fill: C.sand, sw: 2 });
+    k.rect(8, 102, 68, 10, { fill: C.sand, sw: 2 });
+    k.poly([[16, 10], [68, 10], [42, 56], [68, 102], [16, 102], [42, 56]], { fill: C.paper, sw: 2 });
+    k.poly([[26, 26], [58, 26], [42, 52]], { fill: C.yellow, sw: 1 });
+    k.poly([[42, 74], [62, 100], [22, 100]], { fill: C.yellow, sw: 1 });
+    k.line([[42, 56], [42, 74]], { sw: 1, stroke: C.amberInk, strokeStyle: "dotted" });
+  }, "vn-2fa0f639"],
+  ["Gear", "gear, cog, system, settings, process, mechanics", (k) => {
+    k.poly(gearPts(52, 52, 48, 35, 8), { fill: C.sand, sw: 2 });
+    k.circle(52, 52, 18, { fill: C.paper, sw: 2 });
+  }, "vn-78619cf2"],
+  ["Stack of books", "books, stack, reading, library, study, knowledge", (k) => {
+    k.rect(0, 68, 106, 26, { fill: C.blue, sw: 2 });
+    k.line([[14, 68], [14, 94]], { sw: 1 });
+    k.line([[90, 77], [104, 77]], { sw: 1 });
+    k.line([[90, 85], [104, 85]], { sw: 1 });
+    k.rect(10, 40, 102, 26, { fill: C.green, sw: 2 });
+    k.line([[24, 40], [24, 66]], { sw: 1 });
+    k.line([[96, 49], [110, 49]], { sw: 1 });
+    k.line([[96, 57], [110, 57]], { sw: 1 });
+    k.rect(4, 12, 98, 26, { fill: C.coral, sw: 2 });
+    k.line([[18, 12], [18, 38]], { sw: 1 });
+    k.line([[86, 21], [100, 21]], { sw: 1 });
+    k.line([[86, 29], [100, 29]], { sw: 1 });
+  }, "vn-9193ea8e"],
+  ["Open book", "book, open, read, pages, study, journal", (k) => {
+    k.poly([[4, 14], [32, 6], [62, 16], [62, 84], [32, 74], [4, 82]], { fill: C.paper, sw: 2, curved: true });
+    k.poly([[62, 16], [92, 6], [120, 14], [120, 82], [92, 74], [62, 84]], { fill: C.paper, sw: 2, curved: true });
+    for (const dy of [28, 42, 56]) {
+      k.line([[16, dy], [50, dy + 2]], { sw: 1, stroke: C.muted });
+      k.line([[74, dy + 2], [108, dy]], { sw: 1, stroke: C.muted });
+    }
+    k.line([[62, 16], [62, 86]], { sw: 2, stroke: C.ink });
+  }, "vn-3d6ca44a"],
+  ["Pen", "pen, pencil, write, draw, edit, note", (k) => {
+    k.poly([[26, 74], [86, 14], [102, 30], [42, 90]], { fill: C.yellow, sw: 2 });
+    k.poly([[86, 14], [98, 2], [114, 18], [102, 30]], { fill: C.coral, sw: 2 });
+    k.poly([[26, 74], [42, 90], [10, 106]], { fill: C.sand, sw: 2 });
+    k.poly([[16, 94], [22, 100], [10, 106]], { fill: C.ink, sw: 1 });
+  }, "vn-2fea36bc"],
+  ["Flag", "flag, milestone, marker, finish, goal, banner", (k) => {
+    k.line([[12, 0], [12, 108]], { sw: 2, stroke: C.ink });
+    k.circle(12, 4, 4, { fill: C.yellow, sw: 1 });
+    k.poly([[12, 10], [48, 4], [88, 16], [88, 56], [48, 44], [12, 52]], { fill: C.coral, sw: 2, curved: true });
+  }, "vn-e5799b73"],
+  ["Anchor", "anchor, stability, ground, stay, harbor, core", (k) => {
+    k.circle(48, 14, 10, { fill: C.yellow, sw: 2 });
+    k.line([[24, 38], [72, 38]], { sw: 2 });
+    k.line([[48, 24], [48, 96]], { sw: 2 });
+    k.line(arcPts(48, 60, 38, 36, 0.25, Math.PI - 0.25, 12), { curved: true, sw: 2 });
+    k.poly([[12, 66], [4, 78], [20, 76]], { fill: C.blue, sw: 2 });
+    k.poly([[84, 66], [92, 78], [76, 76]], { fill: C.blue, sw: 2 });
+  }, "vn-585b71a8"],
+  // --- New object shapes (9) ---
+  ["Clock", "clock, time, schedule, watch, deadline, hour", (k) => {
+    k.circle(52, 52, 48, { fill: C.paper, sw: 2 });
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      const r0 = i % 3 === 0 ? 36 : 40;
+      k.line([
+        [52 + r0 * Math.cos(a), 52 + r0 * Math.sin(a)],
+        [52 + 44 * Math.cos(a), 52 + 44 * Math.sin(a)]
+      ], { sw: i % 3 === 0 ? 2 : 1 });
+    }
+    k.line([[52, 52], [32, 36]], { sw: 2, stroke: C.ink });
+    k.line([[52, 52], [74, 32]], { sw: 2, stroke: C.teal });
+    k.circle(52, 52, 4, { fill: C.ink, sw: 1 });
+  }],
+  ["Calendar", "calendar, date, schedule, plan, month, event", (k) => {
+    k.rect(0, 12, 104, 96, { fill: C.paper, sw: 2 });
+    k.rect(0, 12, 104, 28, { fill: C.coral, sw: 2 });
+    k.rect(22, 0, 10, 20, { fill: C.sand, sw: 2 });
+    k.rect(72, 0, 10, 20, { fill: C.sand, sw: 2 });
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        k.rect(14 + c * 21, 50 + r * 17, 12, 10, {
+          fill: r === 1 && c === 2 ? C.yellow : C.none,
+          stroke: C.subtle,
+          sw: 1,
+          sharp: true
+        });
+      }
+    }
+  }],
+  ["Envelope", "envelope, mail, letter, email, message, send", (k) => {
+    k.rect(0, 0, 124, 82, { fill: C.paper, sw: 2, sharp: true });
+    k.poly([[0, 0], [62, 48], [124, 0]], { fill: C.sand, sw: 2 });
+    k.line([[0, 82], [44, 36]], { sw: 1, stroke: C.muted });
+    k.line([[124, 82], [80, 36]], { sw: 1, stroke: C.muted });
+  }],
+  ["Smartphone", "phone, mobile, smartphone, call, device, handheld", (k) => {
+    k.rect(0, 0, 64, 114, { fill: C.sand, sw: 2 });
+    k.rect(7, 14, 50, 80, { fill: C.blue, opacity: 60, sw: 1, sharp: true });
+    k.line([[24, 7], [40, 7]], { sw: 1, stroke: C.subtle });
+    k.circle(32, 104, 4, { fill: C.paper, sw: 1 });
+  }],
+  ["Camera", "camera, photo, snapshot, capture, lens, picture", (k) => {
+    k.rect(78, 4, 20, 12, { fill: C.sand, sw: 2 });
+    k.poly([[28, 16], [38, 0], [72, 0], [82, 16]], { fill: C.sand, sw: 2 });
+    k.rect(0, 16, 120, 76, { fill: C.paper, sw: 2 });
+    k.circle(60, 54, 24, { fill: C.blue, sw: 2 });
+    k.circle(60, 54, 12, { fill: C.paper, sw: 1 });
+    k.circle(18, 32, 5, { fill: C.yellow, sw: 1 });
+  }],
+  ["Coffee cup", "coffee, tea, mug, break, drink, warm", (k) => {
+    k.line([[32, 24], [28, 12], [36, 0]], { curved: true, sw: 1, stroke: C.muted });
+    k.line([[52, 22], [48, 10], [56, 0]], { curved: true, sw: 1, stroke: C.muted });
+    k.line(arcPts(80, 60, 18, 16, -Math.PI * 0.45, Math.PI * 0.45, 8), { curved: true, sw: 2 });
+    k.poly([[12, 34], [82, 34], [76, 92], [18, 92]], { fill: C.yellow, sw: 2 });
+    k.ellipse(4, 90, 86, 14, { fill: C.sand, sw: 2 });
+  }],
+  ["Wrench", "wrench, tool, fix, repair, build, spanner", (k) => {
+    const pts = [
+      [18, 6],
+      [32, 20],
+      [22, 30],
+      [8, 16],
+      [4, 26],
+      [14, 42],
+      [32, 44],
+      [86, 98],
+      [98, 98],
+      [104, 92],
+      [104, 80],
+      [50, 26],
+      [48, 8],
+      [32, 0]
+    ];
+    k.poly(pts, { fill: C.sand, sw: 2 });
+    k.circle(92, 86, 5, { fill: C.paper, sw: 1 });
+  }],
+  ["Padlock", "lock, security, private, safe, protect, closed", (k) => {
+    const shackle = [
+      [24, 46],
+      ...arcPts(48, 28, 24, 24, Math.PI, Math.PI * 2, 10),
+      [72, 46]
+    ];
+    k.line(shackle, { curved: true, sw: 2, stroke: C.subtle });
+    k.rect(8, 46, 80, 62, { fill: C.yellow, sw: 2 });
+    k.circle(48, 70, 7, { fill: C.ink, sw: 1 });
+    k.line([[48, 77], [48, 92]], { sw: 2, stroke: C.ink });
+  }],
+  ["Trophy", "trophy, award, win, prize, champion, achievement", (k) => {
+    k.line(arcPts(22, 34, 16, 18, Math.PI * 0.55, Math.PI * 1.45, 8), { curved: true, sw: 2 });
+    k.line(arcPts(86, 34, 16, 18, -Math.PI * 0.45, Math.PI * 0.45, 8), { curved: true, sw: 2 });
+    k.poly([[22, 10], [86, 10], [78, 56], [54, 72], [30, 56]], { fill: C.yellow, sw: 2 });
+    k.rect(48, 72, 12, 22, { fill: C.yellow, sw: 2, sharp: true });
+    k.rect(28, 94, 52, 16, { fill: C.sand, sw: 2 });
+  }]
+]);
+
+// src/model/starter/people.js
+var PEOPLE_SHAPES = defineCategory("people", [
+  ["Standing figure", "person, standing, figure, human, stick, avatar", (k) => {
+    k.person(40, 0, 1.15, { fill: C.blue });
+  }, "vn-9606d231"],
+  ["Thinking figure", "thinking, ponder, wonder, question, person, reflect", (k) => {
     k.person(42, 54, 1.05, { fill: C.sand, pose: "thinking" });
     k.circle(92, 56, 4, { fill: C.paper, sw: 1 });
     k.circle(104, 44, 6.5, { fill: C.paper, sw: 2 });
     k.poly(cloudPts(134, 24, 30, 20, 7), { fill: C.yellow, sw: 2, curved: true });
     k.text("?", 134, 24, { size: 18, color: C.ink });
-  }],
-  ["People · Two talking", (k) => {
+  }, "vn-2e4dd3d1"],
+  ["Two talking", "conversation, dialogue, meeting, chat, pair, people", (k) => {
     k.person(36, 46, 0.95, { fill: C.blue });
     k.person(144, 46, 0.95, { fill: C.green });
     k.poly([[42, 0], [104, 0], [104, 30], [72, 30], [58, 42], [62, 30], [42, 30]], { fill: C.paper, sw: 2 });
@@ -97150,21 +98150,462 @@ var PEOPLE_ITEMS = [
     k.poly([[112, 12], [174, 12], [174, 42], [156, 42], [160, 52], [144, 42], [112, 42]], { fill: C.yellow, sw: 2 });
     k.line([[124, 24], [160, 24]], { sw: 1, stroke: C.subtle });
     k.line([[124, 32], [152, 32]], { sw: 1, stroke: C.subtle });
-  }],
-  ["People · Small group", (k) => {
+  }, "vn-bf9e91b1"],
+  ["Small group", "group, team, crowd, trio, community, people", (k) => {
     k.person(34, 16, 0.85, { fill: C.sand });
     k.person(136, 16, 0.85, { fill: C.green });
     k.person(85, 0, 1, { fill: C.blue });
-  }],
-  ["People · Four emotion faces", (k) => {
+  }, "vn-d1ff4375"],
+  ["Four emotion faces", "emotions, faces, mood, attitude, feelings, expressions", (k) => {
     k.face(36, 36, 28, "happy", C.green);
     k.face(114, 36, 28, "neutral", C.sand);
     k.face(36, 114, 28, "sad", C.blue);
     k.face(114, 114, 28, "surprised", C.yellow);
+  }, "vn-6e7134f0"],
+  // --- New people shapes (10) ---
+  ["Pointing figure", "pointing, person, gesture, direction, explain, show", (k) => {
+    k.person(44, 0, 1.1, { fill: C.green, pose: "point" });
+    k.arrow([[92, 37], [116, 37]], { sw: 2, stroke: C.teal });
+  }],
+  ["Walking figure", "walking, stride, move, journey, step, person", (k) => {
+    k.circle(54, 16, 14, { fill: C.paper, sw: 2 });
+    k.circle(58, 14, 1.8, { fill: C.ink, sw: 1 });
+    k.line(arcPts(56, 18, 5, 3, 0.1, Math.PI * 0.7, 4), { curved: true, sw: 1 });
+    k.poly([[42, 34], [64, 34], [60, 74], [38, 74]], { fill: C.blue, sw: 2 });
+    k.line([[46, 42], [24, 62]], { sw: 2 });
+    k.line([[60, 42], [82, 56]], { sw: 2 });
+    k.line([[44, 74], [28, 106]], { sw: 2 });
+    k.line([[56, 74], [76, 106]], { sw: 2 });
+    k.line([[16, 110], [92, 110]], { sw: 1, stroke: C.muted, strokeStyle: "dashed" });
+  }],
+  ["Running figure", "running, sprint, fast, action, hurry, energy", (k) => {
+    k.line([[0, 32], [22, 32]], { sw: 1, stroke: C.muted });
+    k.line([[4, 48], [26, 48]], { sw: 1, stroke: C.muted });
+    k.circle(72, 16, 13, { fill: C.paper, sw: 2 });
+    k.poly([[54, 34], [76, 38], [66, 72], [44, 68]], { fill: C.coral, sw: 2 });
+    k.line([[54, 42], [32, 48], [38, 62]], { sw: 2 });
+    k.line([[72, 46], [96, 38], [102, 26]], { sw: 2 });
+    k.line([[48, 70], [28, 86], [16, 76]], { sw: 2 });
+    k.line([[62, 72], [84, 88], [98, 106]], { sw: 2 });
+  }],
+  ["Sitting at desk", "desk, working, laptop, office, study, sitting", (k) => {
+    k.line([[16, 54], [16, 118]], { sw: 2, stroke: C.subtle });
+    k.line([[16, 86], [48, 86]], { sw: 2, stroke: C.subtle });
+    k.line([[44, 86], [44, 118]], { sw: 2, stroke: C.subtle });
+    k.circle(46, 20, 13, { fill: C.paper, sw: 2 });
+    k.rect(32, 36, 26, 44, { fill: C.blue, sw: 2 });
+    k.line([[56, 48], [86, 68]], { sw: 2 });
+    k.line([[52, 80], [74, 86], [74, 118]], { sw: 2 });
+    k.line([[68, 74], [164, 74]], { sw: 2, stroke: C.ink });
+    k.line([[154, 74], [154, 118]], { sw: 2, stroke: C.ink });
+    k.line([[92, 72], [126, 72], [136, 42]], { sw: 2, stroke: C.teal });
+  }],
+  ["Presenting at board", "presenting, teacher, speaker, whiteboard, talk, pitch", (k) => {
+    k.person(34, 24, 0.9, { fill: C.blue, pose: "point" });
+    k.rect(84, 0, 120, 82, { fill: C.paper, sw: 2 });
+    k.line([[110, 82], [96, 118]], { sw: 2, stroke: C.subtle });
+    k.line([[178, 82], [192, 118]], { sw: 2, stroke: C.subtle });
+    k.line([[102, 58], [126, 40], [150, 48], [182, 20]], { sw: 2, stroke: C.teal });
+    k.line([[98, 66], [186, 66]], { sw: 1, stroke: C.muted });
+  }],
+  ["Celebrating figure", "celebrate, victory, win, happy, cheer, success", (k) => {
+    k.person(54, 22, 1.05, { fill: C.yellow, pose: "celebrate" });
+    k.line([[18, 12], [28, 22]], { sw: 2, stroke: C.teal });
+    k.line([[54, 0], [54, 14]], { sw: 2, stroke: C.amberInk });
+    k.line([[90, 12], [80, 22]], { sw: 2, stroke: C.redInk });
+  }],
+  ["Confused figure", "confused, shrug, puzzled, unsure, doubt, question", (k) => {
+    k.person(54, 34, 1, { fill: C.sand, pose: "shrug", mood: "confused" });
+    k.text("?", 30, 16, { size: 18, color: C.redInk });
+    k.text("?", 56, 8, { size: 22, color: C.amberInk });
+    k.text("?", 82, 18, { size: 18, color: C.blueInk });
+  }],
+  ["Team of 4", "team, squad, collaboration, coworkers, four, group", (k) => {
+    const fills = [C.blue, C.green, C.yellow, C.coral];
+    fills.forEach((fill, i) => {
+      k.person(28 + i * 54, i % 2 === 0 ? 10 : 0, 0.78, { fill });
+    });
+  }],
+  ["Thumbs up hand", "thumbs, approve, like, agree, good, hand", (k) => {
+    k.rect(0, 46, 26, 54, { fill: C.blue, sw: 2 });
+    const hand = [
+      [26, 48],
+      [44, 44],
+      [52, 14],
+      [62, 6],
+      [70, 14],
+      [66, 42],
+      [96, 42],
+      [102, 50],
+      [96, 58],
+      [100, 66],
+      [94, 74],
+      [96, 82],
+      [90, 92],
+      [84, 98],
+      [26, 98]
+    ];
+    k.poly(hand, { fill: C.sand, sw: 2, curved: true });
+    k.line([[72, 58], [94, 58]], { sw: 1, stroke: C.subtle });
+    k.line([[72, 72], [92, 72]], { sw: 1, stroke: C.subtle });
+    k.line([[72, 86], [88, 86]], { sw: 1, stroke: C.subtle });
+  }],
+  ["Head with gears", "mindset, thinking, cognition, brain, gears, head", (k) => {
+    const head2 = [
+      ...arcPts(58, 52, 46, 46, Math.PI * 0.65, Math.PI * 2.08, 14),
+      [112, 68],
+      [102, 74],
+      [106, 82],
+      [98, 92],
+      [84, 94],
+      [80, 114],
+      [38, 114],
+      [40, 94]
+    ];
+    k.poly(head2, { fill: C.paper, sw: 2, curved: true });
+    k.poly(gearPts(48, 48, 22, 15, 7), { fill: C.yellow, sw: 1 });
+    k.circle(48, 48, 7, { fill: C.paper, sw: 1 });
+    k.poly(gearPts(76, 62, 15, 10, 6), { fill: C.blue, sw: 1 });
+    k.circle(76, 62, 5, { fill: C.paper, sw: 1 });
   }]
-];
-var ICON_ITEMS = [
-  ["Icon · Lightbulb", (k) => {
+]);
+
+// src/model/starter/science.js
+var SCIENCE_SHAPES = defineCategory("science", [
+  ["Heart", "heart, health, love, core, emotion, pulse", (k) => {
+    const pts = [
+      ...cubicPts([50, 26], [38, 0], [0, 4], [0, 36], 8),
+      ...cubicPts([0, 36], [0, 64], [28, 80], [50, 98], 8).slice(1),
+      ...cubicPts([50, 98], [72, 80], [100, 64], [100, 36], 8).slice(1),
+      ...cubicPts([100, 36], [100, 4], [62, 0], [50, 26], 8).slice(1)
+    ];
+    k.poly(pts, { fill: C.coral, sw: 2, curved: true });
+  }, "vn-56313a7f"],
+  // --- New science & health shapes (9) ---
+  ["Flask", "flask, beaker, chemistry, experiment, lab, potion", (k) => {
+    k.rect(34, 0, 32, 10, { fill: C.paper, sw: 2 });
+    k.poly([[38, 10], [62, 10], [62, 42], [94, 106], [6, 106], [38, 42]], { fill: C.paper, sw: 2 });
+    k.poly([[24, 72], [76, 72], [90, 102], [10, 102]], { fill: C.green, sw: 1 });
+    k.circle(44, 86, 4, { fill: C.paper, sw: 1 });
+    k.circle(58, 92, 3, { fill: C.paper, sw: 1 });
+  }],
+  ["Test tube", "tube, sample, lab, test, experiment, chemistry", (k) => {
+    k.line([[26, 12], [58, 12]], { sw: 2, stroke: C.ink });
+    const tube = [
+      [30, 12],
+      [54, 12],
+      ...arcPts(42, 90, 12, 12, 0, Math.PI, 8)
+    ];
+    k.poly(tube, { fill: C.paper, sw: 2 });
+    const liquid = [
+      [32, 54],
+      [52, 54],
+      ...arcPts(42, 88, 10, 10, 0, Math.PI, 8)
+    ];
+    k.poly(liquid, { fill: C.blue, sw: 1 });
+    for (const y of [32, 46, 60, 74]) {
+      k.line([[44, y], [52, y]], { sw: 1, stroke: C.subtle });
+    }
+  }],
+  ["Microscope", "microscope, lab, biology, inspect, science, zoom", (k) => {
+    k.rect(10, 104, 88, 14, { fill: C.sand, sw: 2 });
+    k.line([[24, 82], [68, 82]], { sw: 2, stroke: C.ink });
+    k.line(arcPts(52, 66, 36, 36, -Math.PI * 0.45, Math.PI * 0.45, 10), { curved: true, sw: 2, stroke: C.subtle });
+    k.rect(34, 10, 20, 56, { fill: C.blue, sw: 2, angle: 0.3 });
+    k.rect(46, 2, 16, 10, { fill: C.yellow, sw: 2, angle: 0.3 });
+  }],
+  ["Atom", "atom, physics, quantum, nuclear, science, orbit", (k) => {
+    k.ellipse(4, 34, 104, 42, { fill: C.none, sw: 2, stroke: C.blueInk, angle: 0 });
+    k.ellipse(4, 34, 104, 42, { fill: C.none, sw: 2, stroke: C.teal, angle: Math.PI / 3 });
+    k.ellipse(4, 34, 104, 42, { fill: C.none, sw: 2, stroke: C.amberInk, angle: -Math.PI / 3 });
+    k.circle(56, 55, 11, { fill: C.coral, sw: 2 });
+  }],
+  ["Molecule", "molecule, bond, chemistry, compound, structure, benzene", (k) => {
+    const hex = regPolyPts(56, 56, 36, 6);
+    k.poly(hex, { fill: C.paper, sw: 2 });
+    k.circle(56, 56, 20, { fill: C.none, sw: 1, stroke: C.teal, strokeStyle: "dashed" });
+    const fills = [C.blue, C.yellow, C.green, C.coral, C.blue, C.yellow];
+    hex.forEach(([x, y], i) => {
+      k.circle(x, y, 9, { fill: fills[i], sw: 2 });
+    });
+  }],
+  ["DNA helix", "dna, genetics, helix, biology, genome, code", (k) => {
+    const s1 = [];
+    const s2 = [];
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const y = t * 124;
+      const dx = Math.sin(t * Math.PI * 2) * 26;
+      s1.push([42 + dx, y]);
+      s2.push([42 - dx, y]);
+    }
+    for (let i = 2; i < steps; i += 2) {
+      k.line([s1[i], s2[i]], { sw: 1, stroke: C.subtle });
+    }
+    k.line(s1, { curved: true, sw: 2, stroke: C.blueInk });
+    k.line(s2, { curved: true, sw: 2, stroke: C.teal });
+  }],
+  ["Cell", "cell, biology, nucleus, organism, life, membrane", (k) => {
+    k.ellipse(0, 8, 114, 86, { fill: C.green, opacity: 65, sw: 2 });
+    k.circle(52, 50, 20, { fill: C.blue, sw: 2 });
+    k.circle(52, 50, 7, { fill: C.blueInk, sw: 1 });
+    k.ellipse(78, 30, 18, 10, { fill: C.yellow, sw: 1, angle: 0.4 });
+    k.ellipse(20, 62, 16, 9, { fill: C.coral, sw: 1, angle: -0.3 });
+    k.circle(84, 66, 5, { fill: C.paper, sw: 1 });
+  }],
+  ["Pill", "pill, capsule, medicine, health, pharmacy, dose", (k) => {
+    const topHalf = [
+      ...arcPts(68, 32, 20, 20, -Math.PI * 0.75, Math.PI * 0.25, 10),
+      [64.1, 64.1],
+      [35.9, 35.9]
+    ];
+    const botHalf = [
+      [64.1, 64.1],
+      ...arcPts(32, 68, 20, 20, Math.PI * 0.25, Math.PI * 1.25, 10),
+      [35.9, 35.9]
+    ];
+    k.poly(topHalf, { fill: C.coral, sw: 2 });
+    k.poly(botHalf, { fill: C.paper, sw: 2 });
+  }],
+  ["Heartbeat line", "heartbeat, ecg, pulse, vital, health, monitor", (k) => {
+    k.line([
+      [0, 52],
+      [30, 52],
+      [42, 36],
+      [52, 52],
+      [62, 66],
+      [74, 6],
+      [88, 86],
+      [98, 52],
+      [114, 52],
+      [126, 40],
+      [138, 52],
+      [164, 52]
+    ], { sw: 2, stroke: C.redInk });
+    k.circle(164, 52, 4, { fill: C.redInk, sw: 1 });
+  }]
+]);
+
+// src/model/starter/symbols.js
+var SYMBOLS_SHAPES = defineCategory("symbols", [
+  ["Warning", "warning, alert, caution, danger, triangle, attention", (k) => {
+    k.poly([[52, 4], [102, 92], [2, 92]], { fill: C.yellow, sw: 2 });
+    k.line([[52, 32], [52, 64]], { sw: 3, stroke: C.ink });
+    k.circle(52, 78, 4, { fill: C.ink, sw: 1 });
+  }, "vn-06bc28bb"],
+  ["Check", "check, done, yes, approve, correct, tick", (k) => {
+    k.circle(44, 44, 40, { fill: C.green, sw: 2 });
+    k.line([[24, 46], [38, 60], [66, 28]], { sw: 3, stroke: C.teal });
+  }, "vn-8ae2711b"],
+  ["Cross", "cross, no, cancel, wrong, reject, close", (k) => {
+    k.circle(44, 44, 40, { fill: C.coral, sw: 2 });
+    k.line([[28, 28], [60, 60]], { sw: 3, stroke: C.redInk });
+    k.line([[60, 28], [28, 60]], { sw: 3, stroke: C.redInk });
+  }, "vn-9b73580f"],
+  ["Question mark", "question, help, unknown, ask, query, doubt", (k) => {
+    k.circle(44, 44, 40, { fill: C.blue, sw: 2 });
+    const hook = [
+      ...arcPts(44, 34, 14, 13, Math.PI * 1.05, Math.PI * 2.25, 10),
+      [44, 50],
+      [44, 56]
+    ];
+    k.line(hook, { curved: true, sw: 3, stroke: C.ink });
+    k.circle(44, 67, 3.5, { fill: C.ink, sw: 1 });
+  }, "vn-a64e3626"],
+  ["Star", "star, favorite, rating, highlight, best, award", (k) => {
+    k.poly(starPts(48, 50, 46, 20, 5), { fill: C.yellow, sw: 2 });
+  }, "vn-79b33e5d"],
+  // --- New symbol shapes (16) ---
+  ["Number 1 badge", "one, first, number, step, badge, circle", (k) => {
+    k.circle(34, 34, 32, { fill: C.blue, sw: 2 });
+    k.text("1", 34, 34, { size: 30, color: C.ink });
+  }],
+  ["Number 2 badge", "two, second, number, step, badge, circle", (k) => {
+    k.circle(34, 34, 32, { fill: C.green, sw: 2 });
+    k.text("2", 34, 34, { size: 30, color: C.ink });
+  }],
+  ["Number 3 badge", "three, third, number, step, badge, circle", (k) => {
+    k.circle(34, 34, 32, { fill: C.yellow, sw: 2 });
+    k.text("3", 34, 34, { size: 30, color: C.ink });
+  }],
+  ["Number 4 badge", "four, fourth, number, step, badge, circle", (k) => {
+    k.circle(34, 34, 32, { fill: C.coral, sw: 2 });
+    k.text("4", 34, 34, { size: 30, color: C.ink });
+  }],
+  ["Number 5 badge", "five, fifth, number, step, badge, circle", (k) => {
+    k.circle(34, 34, 32, { fill: C.sand, sw: 2 });
+    k.text("5", 34, 34, { size: 30, color: C.ink });
+  }],
+  ["Plus / Minus", "plus, minus, math, tradeoff, positive, negative", (k) => {
+    k.circle(34, 34, 30, { fill: C.green, sw: 2 });
+    k.line([[20, 34], [48, 34]], { sw: 2, stroke: C.teal });
+    k.line([[34, 20], [34, 48]], { sw: 2, stroke: C.teal });
+    k.circle(106, 34, 30, { fill: C.coral, sw: 2 });
+    k.line([[92, 34], [120, 34]], { sw: 2, stroke: C.redInk });
+  }],
+  ["Infinity", "infinity, endless, loop, forever, unlimited, math", (k) => {
+    const pts = [
+      ...cubicPts([64, 34], [44, 0], [0, 4], [0, 34], 8),
+      ...cubicPts([0, 34], [0, 64], [44, 68], [64, 34], 8).slice(1),
+      ...cubicPts([64, 34], [84, 0], [128, 4], [128, 34], 8).slice(1),
+      ...cubicPts([128, 34], [128, 64], [84, 68], [64, 34], 8).slice(1)
+    ];
+    k.line(pts, { curved: true, sw: 2, stroke: C.teal });
+  }],
+  ["Hashtag", "hashtag, tag, number, topic, pound, label", (k) => {
+    k.line([[28, 0], [18, 84]], { sw: 2, stroke: C.blueInk });
+    k.line([[64, 0], [54, 84]], { sw: 2, stroke: C.blueInk });
+    k.line([[6, 28], [80, 28]], { sw: 2, stroke: C.blueInk });
+    k.line([[0, 58], [74, 58]], { sw: 2, stroke: C.blueInk });
+  }],
+  ["Exclamation", "exclamation, alert, important, bang, emphasis, notice", (k) => {
+    k.circle(40, 40, 38, { fill: C.yellow, sw: 2 });
+    k.line([[40, 16], [40, 50]], { sw: 2, stroke: C.redInk });
+    k.circle(40, 62, 4, { fill: C.redInk, sw: 1 });
+  }],
+  ["Emphasis lines", "emphasis, rays, accent, highlight, burst, attention", (k) => {
+    k.line([[14, 72], [0, 40]], { sw: 2, stroke: C.amberInk });
+    k.line([[38, 60], [42, 16]], { sw: 2, stroke: C.amberInk });
+    k.line([[64, 70], [88, 42]], { sw: 2, stroke: C.amberInk });
+  }],
+  ["Star burst", "starburst, pow, callout, highlight, badge, flash", (k) => {
+    k.poly(starPts(68, 56, 64, 38, 10), { fill: C.yellow, stroke: C.amberInk, sw: 2 });
+    k.text("New!", 68, 56, { size: 19, color: C.redInk });
+  }],
+  ["Underline swash", "underline, swash, accent, highlight, stroke, emphasis", (k) => {
+    k.line(cubicPts([0, 16], [64, 6], [136, 4], [204, 12], 10), { curved: true, sw: 2, stroke: C.teal });
+    k.line(cubicPts([24, 28], [84, 20], [132, 20], [180, 24], 8), { curved: true, sw: 1, stroke: C.amberInk });
+  }],
+  ["Circle-around mark", "circle, handdrawn, encircle, emphasis, focus, loop", (k) => {
+    const pts = [];
+    const steps = 26;
+    for (let i = 0; i <= steps; i++) {
+      const a = -0.25 + i / steps * (Math.PI * 2 + 0.55);
+      const rx = 74 + i / steps * 6;
+      const ry = 36 + Math.sin(a * 2) * 3;
+      pts.push([80 + rx * Math.cos(a), 42 + ry * Math.sin(a)]);
+    }
+    k.line(pts, { curved: true, sw: 2, stroke: C.redInk });
+  }],
+  ["Checkbox (empty)", "checkbox, todo, task, unchecked, box, empty", (k) => {
+    k.rect(0, 0, 68, 68, { fill: C.paper, sw: 2 });
+  }],
+  ["Checkbox (checked)", "checkbox, done, complete, checked, task, todo", (k) => {
+    k.rect(0, 0, 68, 68, { fill: C.green, sw: 2 });
+    k.line([[16, 36], [30, 50], [54, 18]], { sw: 2, stroke: C.teal });
+  }],
+  ["Trend up arrow", "trend, growth, rise, up, increase, chart", (k) => {
+    k.arrow([[0, 74], [38, 44], [62, 58], [110, 6]], { sw: 2, stroke: C.teal });
+  }]
+]);
+
+// src/model/starter/tech.js
+var TECH_SHAPES = defineCategory("tech", [
+  ["Rocket", "rocket, launch, startup, speed, space, ship", (k) => {
+    k.poly([[36, 94], [52, 94], [44, 118]], { fill: C.yellow, sw: 2 });
+    k.poly([[24, 68], [6, 96], [28, 92]], { fill: C.coral, sw: 2 });
+    k.poly([[64, 68], [82, 96], [60, 92]], { fill: C.coral, sw: 2 });
+    k.poly([
+      [44, 0],
+      [64, 28],
+      [66, 74],
+      [58, 94],
+      [30, 94],
+      [22, 74],
+      [24, 28]
+    ], { fill: C.paper, sw: 2, curved: true });
+    k.circle(44, 46, 11, { fill: C.blue, sw: 2 });
+  }, "vn-c46743f1"],
+  ["Chain link", "link, url, chain, connection, web, bond", (k) => {
+    k.rect(8, 28, 64, 34, { fill: C.none, sw: 3, stroke: C.ink, angle: -0.55 });
+    k.rect(42, 16, 64, 34, { fill: C.none, sw: 3, stroke: C.teal, angle: -0.55 });
+  }, "vn-80c94a26"],
+  // --- New tech shapes (10) ---
+  ["Laptop", "laptop, computer, notebook, work, device, screen", (k) => {
+    k.rect(14, 0, 104, 68, { fill: C.paper, sw: 2 });
+    k.rect(22, 8, 88, 52, { fill: C.blue, opacity: 60, sw: 1, sharp: true });
+    k.poly([[10, 70], [122, 70], [132, 86], [0, 86]], { fill: C.sand, sw: 2 });
+    k.line([[54, 78], [78, 78]], { sw: 1, stroke: C.subtle });
+  }],
+  ["Monitor", "monitor, desktop, display, screen, computer, workspace", (k) => {
+    k.rect(0, 0, 128, 84, { fill: C.paper, sw: 2 });
+    k.rect(8, 8, 112, 62, { fill: C.blue, opacity: 55, sw: 1, sharp: true });
+    k.rect(54, 84, 20, 18, { fill: C.sand, sw: 2, sharp: true });
+    k.line([[34, 102], [94, 102]], { sw: 2, stroke: C.ink });
+  }],
+  ["Server", "server, rack, host, backend, compute, infrastructure", (k) => {
+    for (let i = 0; i < 3; i++) {
+      const y = i * 36;
+      k.rect(0, y, 104, 30, { fill: i === 0 ? C.blue : C.sand, sw: 2 });
+      k.circle(16, y + 15, 4, { fill: i === 0 ? C.green : C.yellow, sw: 1 });
+      k.circle(30, y + 15, 4, { fill: C.paper, sw: 1 });
+      k.line([[54, y + 11], [90, y + 11]], { sw: 1, stroke: C.subtle });
+      k.line([[54, y + 19], [90, y + 19]], { sw: 1, stroke: C.subtle });
+    }
+  }],
+  ["Database cylinder", "database, storage, sql, data, cylinder, store", (k) => {
+    k.rect(0, 16, 92, 84, { fill: C.blue, sw: 2, sharp: true });
+    k.ellipse(0, 84, 92, 26, { fill: C.blue, sw: 2 });
+    k.ellipse(0, 0, 92, 26, { fill: C.paper, sw: 2 });
+    k.line(arcPts(46, 44, 46, 12, 0.05, Math.PI - 0.05, 10), { curved: true, sw: 1, stroke: C.blueInk });
+    k.line(arcPts(46, 70, 46, 12, 0.05, Math.PI - 0.05, 10), { curved: true, sw: 1, stroke: C.blueInk });
+  }],
+  ["Cloud upload", "cloud, upload, sync, backup, deploy, transfer", (k) => {
+    const pts = [
+      [24, 70],
+      ...arcPts(28, 52, 20, 18, Math.PI * 0.5, Math.PI * 1.45, 7),
+      ...arcPts(62, 34, 28, 24, Math.PI * 1.05, Math.PI * 1.95, 8),
+      ...arcPts(96, 50, 20, 20, -Math.PI * 0.55, Math.PI * 0.5, 7)
+    ];
+    k.poly(pts, { fill: C.paper, sw: 2, curved: true });
+    k.arrow([[62, 92], [62, 44]], { sw: 2, stroke: C.teal });
+  }],
+  ["Wi-Fi", "wifi, wireless, signal, network, internet, radio", (k) => {
+    k.circle(54, 78, 7, { fill: C.teal, sw: 2 });
+    k.line(arcPts(54, 78, 22, 22, Math.PI * 1.25, Math.PI * 1.75, 8), { curved: true, sw: 2, stroke: C.teal });
+    k.line(arcPts(54, 78, 40, 40, Math.PI * 1.25, Math.PI * 1.75, 10), { curved: true, sw: 2, stroke: C.blueInk });
+    k.line(arcPts(54, 78, 58, 58, Math.PI * 1.25, Math.PI * 1.75, 12), { curved: true, sw: 2, stroke: C.ink });
+  }],
+  ["Battery", "battery, power, charge, energy, level, fuel", (k) => {
+    k.rect(0, 12, 104, 52, { fill: C.paper, sw: 2 });
+    k.rect(104, 26, 10, 24, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(8, 20, 24, 36, { fill: C.green, sw: 1, sharp: true });
+    k.rect(38, 20, 24, 36, { fill: C.green, sw: 1, sharp: true });
+    k.rect(68, 20, 24, 36, { fill: C.yellow, sw: 1, sharp: true });
+  }],
+  ["Code brackets", "code, brackets, programming, dev, html, syntax", (k) => {
+    k.line([[36, 14], [4, 46], [36, 78]], { sw: 2, stroke: C.blueInk });
+    k.line([[72, 6], [48, 86]], { sw: 2, stroke: C.teal });
+    k.line([[84, 14], [116, 46], [84, 78]], { sw: 2, stroke: C.blueInk });
+  }],
+  ["Robot", "robot, ai, bot, automation, agent, machine", (k) => {
+    k.line([[52, 0], [52, 22]], { sw: 2, stroke: C.ink });
+    k.circle(52, 4, 6, { fill: C.coral, sw: 2 });
+    k.rect(10, 22, 84, 72, { fill: C.blue, sw: 2 });
+    k.rect(0, 46, 10, 24, { fill: C.sand, sw: 2 });
+    k.rect(94, 46, 10, 24, { fill: C.sand, sw: 2 });
+    k.circle(34, 52, 9, { fill: C.yellow, sw: 2 });
+    k.circle(70, 52, 9, { fill: C.yellow, sw: 2 });
+    k.rect(30, 74, 44, 10, { fill: C.paper, sw: 1 });
+    k.line([[44, 74], [44, 84]], { sw: 1 });
+    k.line([[60, 74], [60, 84]], { sw: 1 });
+  }],
+  ["Microchip", "chip, cpu, processor, silicon, hardware, circuit", (k) => {
+    k.rect(20, 20, 68, 68, { fill: C.sand, sw: 2 });
+    k.rect(34, 34, 40, 40, { fill: C.blue, sw: 1 });
+    for (const p of [34, 54, 74]) {
+      k.line([[p, 2], [p, 20]], { sw: 2, stroke: C.ink });
+      k.line([[p, 88], [p, 106]], { sw: 2, stroke: C.ink });
+      k.line([[2, p], [20, p]], { sw: 2, stroke: C.ink });
+      k.line([[88, p], [106, p]], { sw: 2, stroke: C.ink });
+    }
+  }]
+]);
+
+// src/model/starter/thinking.js
+var THINKING_SHAPES = defineCategory("thinking", [
+  ["Lightbulb", "idea, insight, aha, eureka, bright, thought", (k) => {
     const rays = [
       [[56, 0], [56, 12]],
       [[16, 16], [24, 24]],
@@ -97183,8 +98624,8 @@ var ICON_ITEMS = [
     k.rect(42, 96, 28, 16, { fill: C.sand, sw: 2 });
     k.line([[44, 104], [68, 104]], { sw: 1 });
     k.line([[48, 116], [64, 116]], { sw: 2 });
-  }],
-  ["Icon · Brain", (k) => {
+  }, "vn-56c29b58"],
+  ["Brain", "brain, mind, thinking, memory, cognition, mental", (k) => {
     const left2 = [
       [56, 16],
       [42, 8],
@@ -97204,17 +98645,8 @@ var ICON_ITEMS = [
     k.line([[20, 66], [38, 62], [46, 74]], { curved: true, sw: 1 });
     k.line([[88, 38], [70, 34], [64, 48]], { curved: true, sw: 1 });
     k.line([[92, 66], [74, 62], [66, 74]], { curved: true, sw: 1 });
-  }],
-  ["Icon · Heart", (k) => {
-    const pts = [
-      ...cubicPts([50, 26], [38, 0], [0, 4], [0, 36], 8),
-      ...cubicPts([0, 36], [0, 64], [28, 80], [50, 98], 8).slice(1),
-      ...cubicPts([50, 98], [72, 80], [100, 64], [100, 36], 8).slice(1),
-      ...cubicPts([100, 36], [100, 4], [62, 0], [50, 26], 8).slice(1)
-    ];
-    k.poly(pts, { fill: C.coral, sw: 2, curved: true });
-  }],
-  ["Icon · Eye", (k) => {
+  }, "vn-05e63f67"],
+  ["Eye", "eye, vision, focus, perspective, see, observe", (k) => {
     const lid = [
       ...cubicPts([0, 36], [28, 0], [84, 0], [112, 36], 8),
       ...cubicPts([112, 36], [84, 72], [28, 72], [0, 36], 8).slice(1)
@@ -97223,15 +98655,8 @@ var ICON_ITEMS = [
     k.circle(56, 36, 20, { fill: C.blue, sw: 2 });
     k.circle(56, 36, 8, { fill: C.ink, sw: 1 });
     k.circle(50, 30, 3, { fill: C.paper, stroke: C.paper, sw: 1 });
-  }],
-  ["Icon · Key", (k) => {
-    k.circle(28, 32, 24, { fill: C.yellow, sw: 2 });
-    k.circle(24, 32, 8, { fill: C.paper, sw: 2 });
-    k.line([[52, 32], [116, 32]], { sw: 2 });
-    k.line([[86, 32], [86, 48]], { sw: 2 });
-    k.line([[104, 32], [104, 52]], { sw: 2 });
-  }],
-  ["Icon · Target", (k) => {
+  }, "vn-85450c86"],
+  ["Target", "target, goal, bullseye, aim, focus, objective", (k) => {
     k.circle(50, 58, 46, { fill: C.coral, sw: 2 });
     k.circle(50, 58, 30, { fill: C.paper, sw: 2 });
     k.circle(50, 58, 14, { fill: C.coral, sw: 2 });
@@ -97239,120 +98664,13 @@ var ICON_ITEMS = [
     k.arrow([[106, 4], [55, 53]], { sw: 2, stroke: C.ink });
     k.poly([[94, 2], [106, 4], [98, 12], [88, 10]], { fill: C.teal, sw: 1 });
     k.poly([[108, 16], [106, 4], [98, 12], [100, 22]], { fill: C.teal, sw: 1 });
-  }],
-  ["Icon · Compass", (k) => {
-    k.circle(52, 52, 48, { fill: C.paper, sw: 2 });
-    k.circle(52, 52, 40, { fill: C.none, sw: 1, stroke: C.muted });
-    k.line([[52, 6], [52, 14]], { sw: 2 });
-    k.line([[52, 90], [52, 98]], { sw: 1 });
-    k.line([[6, 52], [14, 52]], { sw: 1 });
-    k.line([[90, 52], [98, 52]], { sw: 1 });
-    k.poly([[52, 18], [62, 52], [42, 52]], { fill: C.coral, sw: 2 });
-    k.poly([[42, 52], [62, 52], [52, 86]], { fill: C.blue, sw: 2 });
-    k.circle(52, 52, 4, { fill: C.ink, sw: 1 });
-  }],
-  ["Icon · Hourglass", (k) => {
-    k.rect(8, 0, 68, 10, { fill: C.sand, sw: 2 });
-    k.rect(8, 102, 68, 10, { fill: C.sand, sw: 2 });
-    k.poly([[16, 10], [68, 10], [42, 56], [68, 102], [16, 102], [42, 56]], { fill: C.paper, sw: 2 });
-    k.poly([[26, 26], [58, 26], [42, 52]], { fill: C.yellow, sw: 1 });
-    k.poly([[42, 74], [62, 100], [22, 100]], { fill: C.yellow, sw: 1 });
-    k.line([[42, 56], [42, 74]], { sw: 1, stroke: C.amberInk, strokeStyle: "dotted" });
-  }],
-  ["Icon · Gear", (k) => {
-    k.poly(gearPts(52, 52, 48, 35, 8), { fill: C.sand, sw: 2 });
-    k.circle(52, 52, 18, { fill: C.paper, sw: 2 });
-  }],
-  ["Icon · Magnifier", (k) => {
+  }, "vn-0ee2f5bc"],
+  ["Magnifier", "search, inspect, zoom, research, clue, discover", (k) => {
     k.circle(40, 40, 34, { fill: C.blue, opacity: 70, sw: 2 });
     k.line(arcPts(40, 40, 22, 22, -Math.PI * 0.8, -Math.PI * 0.35, 6), { curved: true, sw: 2, stroke: C.paper });
     k.line([[64, 64], [100, 100]], { sw: 4, stroke: C.ink });
-  }],
-  ["Icon · Warning", (k) => {
-    k.poly([[52, 4], [102, 92], [2, 92]], { fill: C.yellow, sw: 2 });
-    k.line([[52, 32], [52, 64]], { sw: 3, stroke: C.ink });
-    k.circle(52, 78, 4, { fill: C.ink, sw: 1 });
-  }],
-  ["Icon · Check", (k) => {
-    k.circle(44, 44, 40, { fill: C.green, sw: 2 });
-    k.line([[24, 46], [38, 60], [66, 28]], { sw: 3, stroke: C.teal });
-  }],
-  ["Icon · Cross", (k) => {
-    k.circle(44, 44, 40, { fill: C.coral, sw: 2 });
-    k.line([[28, 28], [60, 60]], { sw: 3, stroke: C.redInk });
-    k.line([[60, 28], [28, 60]], { sw: 3, stroke: C.redInk });
-  }],
-  ["Icon · Question mark", (k) => {
-    k.circle(44, 44, 40, { fill: C.blue, sw: 2 });
-    const hook = [
-      ...arcPts(44, 34, 14, 13, Math.PI * 1.05, Math.PI * 2.25, 10),
-      [44, 50],
-      [44, 56]
-    ];
-    k.line(hook, { curved: true, sw: 3, stroke: C.ink });
-    k.circle(44, 67, 3.5, { fill: C.ink, sw: 1 });
-  }],
-  ["Icon · Star", (k) => {
-    k.poly(starPts(48, 50, 46, 20, 5), { fill: C.yellow, sw: 2 });
-  }],
-  ["Icon · Stack of books", (k) => {
-    k.rect(0, 68, 106, 26, { fill: C.blue, sw: 2 });
-    k.line([[14, 68], [14, 94]], { sw: 1 });
-    k.line([[90, 77], [104, 77]], { sw: 1 });
-    k.line([[90, 85], [104, 85]], { sw: 1 });
-    k.rect(10, 40, 102, 26, { fill: C.green, sw: 2 });
-    k.line([[24, 40], [24, 66]], { sw: 1 });
-    k.line([[96, 49], [110, 49]], { sw: 1 });
-    k.line([[96, 57], [110, 57]], { sw: 1 });
-    k.rect(4, 12, 98, 26, { fill: C.coral, sw: 2 });
-    k.line([[18, 12], [18, 38]], { sw: 1 });
-    k.line([[86, 21], [100, 21]], { sw: 1 });
-    k.line([[86, 29], [100, 29]], { sw: 1 });
-  }],
-  ["Icon · Open book", (k) => {
-    k.poly([[4, 14], [32, 6], [62, 16], [62, 84], [32, 74], [4, 82]], { fill: C.paper, sw: 2, curved: true });
-    k.poly([[62, 16], [92, 6], [120, 14], [120, 82], [92, 74], [62, 84]], { fill: C.paper, sw: 2, curved: true });
-    for (const dy of [28, 42, 56]) {
-      k.line([[16, dy], [50, dy + 2]], { sw: 1, stroke: C.muted });
-      k.line([[74, dy + 2], [108, dy]], { sw: 1, stroke: C.muted });
-    }
-    k.line([[62, 16], [62, 86]], { sw: 2, stroke: C.ink });
-  }],
-  ["Icon · Pen", (k) => {
-    k.poly([[26, 74], [86, 14], [102, 30], [42, 90]], { fill: C.yellow, sw: 2 });
-    k.poly([[86, 14], [98, 2], [114, 18], [102, 30]], { fill: C.coral, sw: 2 });
-    k.poly([[26, 74], [42, 90], [10, 106]], { fill: C.sand, sw: 2 });
-    k.poly([[16, 94], [22, 100], [10, 106]], { fill: C.ink, sw: 1 });
-  }],
-  ["Icon · Flag", (k) => {
-    k.line([[12, 0], [12, 108]], { sw: 2, stroke: C.ink });
-    k.circle(12, 4, 4, { fill: C.yellow, sw: 1 });
-    k.poly([[12, 10], [48, 4], [88, 16], [88, 56], [48, 44], [12, 52]], { fill: C.coral, sw: 2, curved: true });
-  }],
-  ["Icon · Rocket", (k) => {
-    k.poly([[36, 94], [52, 94], [44, 118]], { fill: C.yellow, sw: 2 });
-    k.poly([[24, 68], [6, 96], [28, 92]], { fill: C.coral, sw: 2 });
-    k.poly([[64, 68], [82, 96], [60, 92]], { fill: C.coral, sw: 2 });
-    k.poly([
-      [44, 0],
-      [64, 28],
-      [66, 74],
-      [58, 94],
-      [30, 94],
-      [22, 74],
-      [24, 28]
-    ], { fill: C.paper, sw: 2, curved: true });
-    k.circle(44, 46, 11, { fill: C.blue, sw: 2 });
-  }],
-  ["Icon · Anchor", (k) => {
-    k.circle(48, 14, 10, { fill: C.yellow, sw: 2 });
-    k.line([[24, 38], [72, 38]], { sw: 2 });
-    k.line([[48, 24], [48, 96]], { sw: 2 });
-    k.line(arcPts(48, 60, 38, 36, 0.25, Math.PI - 0.25, 12), { curved: true, sw: 2 });
-    k.poly([[12, 66], [4, 78], [20, 76]], { fill: C.blue, sw: 2 });
-    k.poly([[84, 66], [92, 78], [76, 76]], { fill: C.blue, sw: 2 });
-  }],
-  ["Icon · Puzzle piece", (k) => {
+  }, "vn-752f6aab"],
+  ["Puzzle piece", "puzzle, fit, problem, piece, system, solution", (k) => {
     const pts = [
       [0, 24],
       [32, 24],
@@ -97369,34 +98687,114 @@ var ICON_ITEMS = [
       [0, 108]
     ];
     k.poly(pts, { fill: C.blue, sw: 2 });
+  }, "vn-fcca580b"],
+  // --- New thinking shapes (8) ---
+  ["Maze", "maze, labyrinth, problem, stuck, path, complexity", (k) => {
+    k.rect(0, 0, 120, 120, { fill: C.paper, sw: 2, sharp: true });
+    k.line([[0, 30], [60, 30], [60, 60]], { sw: 2 });
+    k.line([[90, 0], [90, 60], [30, 60], [30, 90]], { sw: 2 });
+    k.line([[60, 90], [120, 90]], { sw: 2 });
+    k.line([[60, 90], [60, 120]], { sw: 2 });
+    k.arrow([[14, 14], [74, 14], [74, 44], [14, 44], [14, 104], [46, 104]], { sw: 1, stroke: C.teal, strokeStyle: "dashed" });
   }],
-  ["Icon · Chain link", (k) => {
-    k.rect(8, 28, 64, 34, { fill: C.none, sw: 3, stroke: C.ink, angle: -0.55 });
-    k.rect(42, 16, 64, 34, { fill: C.none, sw: 3, stroke: C.teal, angle: -0.55 });
+  ["Crossroads", "crossroads, choice, decision, fork, options, path", (k) => {
+    k.rect(48, 0, 32, 128, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(0, 48, 128, 32, { fill: C.sand, sw: 2, sharp: true });
+    k.rect(50, 50, 28, 28, { fill: C.sand, stroke: C.sand, sw: 1, sharp: true });
+    k.arrow([[64, 58], [64, 12]], { sw: 2, stroke: C.teal });
+    k.arrow([[70, 64], [116, 64]], { sw: 2, stroke: C.blueInk });
+    k.arrow([[58, 64], [12, 64]], { sw: 2, stroke: C.amberInk });
   }],
-  ["Icon · Seedling", (k) => {
-    k.poly(arcPts(50, 96, 42, 16, Math.PI, Math.PI * 2, 10), { fill: C.sand, sw: 2, curved: true });
-    k.line([[50, 82], [50, 44]], { curved: true, sw: 2, stroke: C.teal });
-    k.poly([
-      ...cubicPts([50, 52], [32, 22], [4, 24], [8, 48], 6),
-      ...cubicPts([8, 48], [18, 62], [38, 60], [50, 52], 6).slice(1)
-    ], { fill: C.green, sw: 2, curved: true });
-    k.poly([
-      ...cubicPts([50, 44], [64, 14], [94, 14], [90, 38], 6),
-      ...cubicPts([90, 38], [82, 54], [62, 52], [50, 44], 6).slice(1)
-    ], { fill: C.green, sw: 2, curved: true });
+  ["Magnet", "magnet, attract, pull, focus, gravity, draw", (k) => {
+    const outer = [
+      [14, 0],
+      [14, 56],
+      ...arcPts(52, 56, 38, 38, Math.PI, 0, 12),
+      [90, 0],
+      [66, 0],
+      [66, 56],
+      ...arcPts(52, 56, 14, 14, 0, Math.PI, 10),
+      [38, 0]
+    ];
+    k.poly(outer, { fill: C.coral, sw: 2 });
+    k.rect(14, 0, 24, 18, { fill: C.paper, sw: 2, sharp: true });
+    k.rect(66, 0, 24, 18, { fill: C.paper, sw: 2, sharp: true });
+    k.line(arcPts(52, 4, 24, 14, Math.PI * 1.15, Math.PI * 1.85, 6), { curved: true, sw: 1, stroke: C.blueInk, strokeStyle: "dashed" });
+    k.line(arcPts(52, -4, 36, 18, Math.PI * 1.15, Math.PI * 1.85, 6), { curved: true, sw: 1, stroke: C.blueInk, strokeStyle: "dashed" });
+  }],
+  ["Lens and focus", "lens, focus, converge, clarity, optics, beam", (k) => {
+    for (const y of [22, 50, 78]) {
+      k.line([[0, y], [52, y]], { sw: 2, stroke: C.muted });
+    }
+    const lens = [
+      ...cubicPts([58, 6], [76, 32], [76, 68], [58, 94], 8),
+      ...cubicPts([58, 94], [40, 68], [40, 32], [58, 6], 8).slice(1)
+    ];
+    k.poly(lens, { fill: C.blue, opacity: 75, sw: 2, curved: true });
+    k.line([[66, 22], [134, 50]], { sw: 2, stroke: C.amberInk });
+    k.line([[68, 50], [134, 50]], { sw: 2, stroke: C.amberInk });
+    k.line([[66, 78], [134, 50]], { sw: 2, stroke: C.amberInk });
+    k.poly(starPts(142, 50, 14, 5, 6), { fill: C.yellow, stroke: C.amberInk, sw: 1 });
+  }],
+  ["Spark", "spark, flash, inspiration, burst, glint, idea", (k) => {
+    k.poly(starPts(52, 54, 46, 12, 4), { fill: C.yellow, stroke: C.amberInk, sw: 2 });
+    k.poly(starPts(94, 20, 16, 5, 4), { fill: C.yellow, stroke: C.amberInk, sw: 1 });
+    k.poly(starPts(16, 86, 12, 4, 4), { fill: C.blue, stroke: C.blueInk, sw: 1 });
+  }],
+  ["Idea cloud", "brainstorm, idea, cloud, imagination, creativity, thought", (k) => {
+    k.poly(cloudPts(78, 56, 66, 42, 9), { fill: C.paper, sw: 2, curved: true });
+    k.circle(78, 46, 16, { fill: C.yellow, sw: 2 });
+    k.rect(71, 62, 14, 9, { fill: C.sand, sw: 1 });
+    k.line([[78, 22], [78, 27]], { sw: 1, stroke: C.amberInk });
+    k.line([[56, 36], [60, 39]], { sw: 1, stroke: C.amberInk });
+    k.line([[100, 36], [96, 39]], { sw: 1, stroke: C.amberInk });
+  }],
+  ["Compass rose", "compass, north, orientation, direction, guiding, star", (k) => {
+    k.poly(starPts(64, 64, 46, 14, 4), { fill: C.blue, sw: 2 });
+    k.poly(starPts(64, 64, 30, 10, 4, -Math.PI / 4), { fill: C.yellow, sw: 1 });
+    k.circle(64, 64, 6, { fill: C.paper, sw: 1 });
+    k.text("N", 64, 6, { size: 14, color: C.redInk });
+    k.text("S", 64, 122, { size: 13, color: C.subtle });
+    k.text("E", 122, 64, { size: 13, color: C.subtle });
+    k.text("W", 6, 64, { size: 13, color: C.subtle });
+  }],
+  ["Connection dots", "network, nodes, graph, links, synthesis, dots", (k) => {
+    const pts = [[18, 52], [58, 14], [114, 28], [76, 86], [126, 82]];
+    const edges = [[0, 1], [1, 2], [0, 3], [1, 3], [2, 3], [2, 4], [3, 4]];
+    for (const [a, b] of edges) {
+      k.line([pts[a], pts[b]], { sw: 2, stroke: C.subtle });
+    }
+    const fills = [C.blue, C.yellow, C.green, C.coral, C.sand];
+    pts.forEach(([x, y], i) => {
+      k.circle(x, y, 10, { fill: fills[i], sw: 2 });
+    });
   }]
+]);
+
+// src/model/starter-library.js
+var STARTER_LIBRARY_ID = "starter-visual-notes";
+var STARTER_LIBRARY_NAME = "Visual notes";
+var SPECS = [
+  ...BOOK_SHAPES,
+  ...LAYOUT_SHAPES,
+  ...CONTAINER_SHAPES,
+  ...CONNECTOR_SHAPES,
+  ...DIAGRAM_SHAPES,
+  ...CHART_SHAPES,
+  ...PEOPLE_SHAPES,
+  ...THINKING_SHAPES,
+  ...OBJECTS_SHAPES,
+  ...NATURE_SHAPES,
+  ...TECH_SHAPES,
+  ...SCIENCE_SHAPES,
+  ...SYMBOLS_SHAPES
 ];
-var DEFINITIONS = [
-  ...BOOK_ITEMS,
-  ...CONTAINER_ITEMS,
-  ...CONNECTOR_ITEMS,
-  ...DIAGRAM_ITEMS,
-  ...PEOPLE_ITEMS,
-  ...ICON_ITEMS
-];
+var cachedItems = null;
 function starterLibraryItems() {
-  return DEFINITIONS.map(([name, buildFn]) => finalizeItem(name, buildFn));
+  if (!cachedItems) {
+    cachedItems = SPECS.map((spec) => finalizeItem(spec));
+  }
+  return cachedItems;
 }
 
 // src/extension.js
