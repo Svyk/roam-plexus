@@ -13,7 +13,7 @@ const TYPE_WORDS = {
 
 export const typeWord = (el) => TYPE_WORDS[el?.type] ?? "Shape";
 
-const plexusOf = (el) => (el?.customData && typeof el.customData === "object" ? el.customData.plexus : null) ?? null;
+export const plexusOf = (el) => (el?.customData && typeof el.customData === "object" ? el.customData.plexus : null) ?? null;
 export const storedName = (el) => {
   const n = plexusOf(el)?.name;
   return typeof n === "string" && n.trim() ? n.trim() : "";
@@ -297,7 +297,7 @@ const withPlexus = (el, patch) => {
   return Object.keys(customData).length ? customData : undefined;
 };
 
-const setCustom = (el, plexusPatch, extra = {}) => {
+export const setCustom = (el, plexusPatch, extra = {}) => {
   const customData = withPlexus(el, plexusPatch);
   const next = bump(el, extra);
   if (customData) next.customData = customData;
