@@ -304,28 +304,29 @@ export function libraryPages(env, seams = {}) {
   // Browse items -> { name, elements } (page shapes read their drawing).
   const resolve = (item) => ({ name: item.name, elements: item.source === "page" ? elementsOf(item) : item.elements ?? [] });
 
-  // Copies or moves browse items between libraries. Returns { count, skipped, failed, error }.
+  // Copies or moves browse items between libraries. Built-in items are read-only (copied, never removed).
   async function transfer({ from, to, items, move }) {
-    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library"));
+    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
     const wanted = picked.map(resolve);
     const res = await add(to, wanted);
     const okItems = picked.filter((_, i) => res.ok[i]);
     const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
     const moved = okItems.map((i) => i.name);
     let error = res.error ?? null;
-    if (move && okItems.length) {
+    const removable = okItems.filter((i) => i.source !== "builtin");
+    if (move && removable.length) {
       if (from === DEVICE) {
         const dev = device();
         if (!dev) error = "Copied, but could not remove from This device";
         else {
           try {
-            const drop = new Set(okItems.map((i) => i.libId));
+            const drop = new Set(removable.map((i) => i.libId));
             await dev.replace((await dev.read()).filter((it) => !drop.has(it?.id)));
           } catch (e) { console.warn("[plexus] library device remove failed", e); error = "Copied, but could not remove from This device"; }
         }
       } else {
-        const gone = await removeShapes(okItems.map((i) => i.blockUid));
-        if (gone.error || gone.removed < okItems.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
+        const gone = await removeShapes(removable.map((i) => i.blockUid));
+        if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
       }
     }
     return { count: res.added, skipped: res.skipped, failed: res.failed, error, moved, kept };

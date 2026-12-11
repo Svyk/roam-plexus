@@ -139,6 +139,9 @@ export function resourceInfo(item, deps = {}) {
       if (edited) rows.push({ label: "Last edit", value: edited });
       reference = item.blockUid ? `((${item.blockUid}))` : null;
       open = true;
+    } else if (item.source === "builtin") {
+      rows.push({ label: "Library", value: item.library || "Built-in" });
+      rows.push({ label: "Stored", value: "Built-in (read-only)" });
     } else {
       rows.push({ label: "Library", value: item.library || "This device" });
       rows.push({ label: "Stored", value: DEVICE_NOTE });

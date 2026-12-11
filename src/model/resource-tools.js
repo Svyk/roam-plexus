@@ -300,6 +300,29 @@ export function pageShapeRows(library, shapes) {
   });
 }
 
+// Tiles for a registered read-only built-in library ({ id, name, items }).
+export function builtinShapeRows(lib) {
+  const id = String(lib?.id ?? "");
+  const name = String(lib?.name ?? "");
+  return (Array.isArray(lib?.items) ? lib.items : [])
+    .filter((it) => Array.isArray(it?.elements) && it.elements.length)
+    .map((item, i) => {
+      const label = String(item.name ?? "").trim() || `Shape ${i + 1}`;
+      const n = item.elements.length;
+      const rowId = `bi-${id}-${item.id ?? i}`;
+      return {
+        kind: "library", id: rowId, key: itemKey("library", rowId), name: label,
+        meta: `${n} ${n === 1 ? "element" : "elements"}`,
+        search: `${label} ${name}`.toLowerCase(),
+        rev: `${num(item.created, i)}|${label}`,
+        elements: item.elements,
+        source: "builtin",
+        builtinId: id,
+        library: name,
+      };
+    });
+}
+
 // A library tile as the All tab shows it: the library name sits on the tile and is searchable.
 export function withLibraryLabel(row) {
   if (!row?.library) return row;

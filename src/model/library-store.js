@@ -7,6 +7,8 @@ export const LIBRARY_NAME_MAX = 40;
 export const SHAPE_NAME_MAX = 60;
 export const DEVICE = "device";
 export const DEVICE_LABEL = "This device";
+export const COMPUTER_LABEL = "This computer";
+export const LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 
@@ -46,7 +48,7 @@ const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 export function checkLibraryName(raw, names = [], { except = null } = {}) {
   const name = cleanLibraryName(raw);
   if (!name) return { name: "", error: "Give the library a name" };
-  if (sameName(name, DEVICE_LABEL) || sameName(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
+  if (sameName(name, DEVICE_LABEL) || sameName(name, COMPUTER_LABEL) || sameName(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
   if ((names ?? []).some((n) => sameName(n, name) && !(except != null && sameName(n, except)))) return { name, error: "A library with that name exists" };
   return { name, error: null };
 }
@@ -129,7 +131,7 @@ export function resolveLibraryTarget(setting, names = []) {
   const lower = text.toLowerCase();
   if (!text || lower === "auto") return list.length === 1 ? { target: list[0] } : { ask: true };
   if (lower === "ask") return { ask: true };
-  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase()) return { target: DEVICE };
+  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase() || lower === COMPUTER_LABEL.toLowerCase()) return { target: DEVICE };
   const hit = list.find((n) => n.toLowerCase() === lower);
   return hit ? { target: hit } : { ask: true };
 }
@@ -162,4 +164,27 @@ export function deviceChoices(rows) {
 // The rows whose checkbox is ticked in `values`.
 export function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
+}
+
+// ---- built-in read-only shape libraries (registered at startup, e.g. starter library)
+const builtins = new Map();
+
+// Registers a read-only built-in library ({ id, name, items }). Re-registering the same id replaces it.
+// Returns an unregister function.
+export function registerBuiltinLibrary({ id, name, items } = {}) {
+  const key = String(id ?? "").trim();
+  const label = String(name ?? "").trim();
+  if (!key || !label) throw new Error("A built-in library needs an id and a name");
+  const raw = typeof items === "function" ? items() : items;
+  const list = (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length);
+  const entry = Object.freeze({ id: key, name: label, items: Object.freeze(list) });
+  builtins.set(key, entry);
+  return () => {
+    if (builtins.get(key) === entry) builtins.delete(key);
+  };
+}
+
+// Returns all registered built-in libraries in registration order.
+export function builtinLibraries() {
+  return [...builtins.values()];
 }

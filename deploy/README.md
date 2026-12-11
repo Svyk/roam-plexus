@@ -135,7 +135,7 @@ Macros for every formula go on the page `Plexus/LaTeX preamble` ("Edit LaTeX pre
 
 - "Browse…" opens a side panel docked to the open drawing. The All tab searches drawings, frames, icons, shapes and images at once, with chips to narrow it to one type; the Drawings, Frames, Images, Icons and Library tabs show one type each. Switch between grid and list, star items, group them in collections, insert several at once, or drag a tile onto the canvas. Layers (command "Layers") is a tab of the same panel.
 - The Pages tab searches pages, blocks and daily pages ("yesterday" finds the daily page), with chips for each kind and, when Roam Strata is loaded, a Strata toggle. Click or drag a row to add a page or block card. Select a card and run "Add pages it links to" or "Add pages that link here" to add its neighbours. The Pages button on the toolbar opens this tab.
-- The Library tab has a chooser: "This device" or a named library on a page `Plexus/Libraries/<Name>`. A shape's menu moves, copies, removes or renames it. Saving to a page library closes and reopens the drawing, because Roam writes drawings only through its editor.
+- The Library tab shows chips for your graph libraries (`Plexus/Libraries/<Name>`), built-in read-only libraries, and "This computer", with **Add selection** at the top. A shape's menu moves, copies, removes or renames it (and copies built-in items). Saving to a page library closes and reopens the drawing, because Roam writes drawings only through its editor.
 - "Resource information", the last row of each tile's menu (or `i` on a focused tile), shows where an item lives, when it was last edited and its size.
 - A drawing embed shows a quick look button; Space on a focused embed opens it, Enter or Shift+Space opens the editor. "Quick look at drawing…" zooms from 25% to 800%.
 - "Slide sorter…" reorders, skips and times slides. Skipped slides are left out of every presenter. "Present…" asks where to start; E leaves the slide show to edit, F goes full screen.
@@ -193,7 +193,9 @@ The Slides tab of the side panel shows live thumbnails with step counts and spea
 
 ## Shape libraries
 
-Named libraries are pages `Plexus/Libraries/<Name>` and sync to every computer signed in to the graph. "This device" is Excalidraw's own library and stays on one computer. Setting "Save shapes to" picks the default target. Excalidraw's own Add to library shows "Saved on this computer only" with a Move action, and "Move device shapes…" moves shapes into a named library. The Library tab groups "In this graph" and "On this computer", and follows changes made on another computer.
+Click **Library** in a drawing to open the Plexus Library tab. Select shapes on the canvas and press **Add selection** to save them — if you do not have a library yet, type a name inline (prefilled "My shapes") and press Create and add. Libraries live on `Plexus/Libraries/<Name>` pages and sync through your graph to every computer.
+
+Chips along the top switch between your graph libraries, any built-in read-only libraries (with "Copy all to my library…"), and **This computer**, which holds Excalidraw's old device-only shapes. Excalidraw's canvas menu "Add to library" also saves to your graph library (or opens the inline name field when no single target is set). To restore Excalidraw's own sidebar, change setting **Library button opens** to `Excalidraw library`.
 
 ## Compass and Plexus Diagram
 
