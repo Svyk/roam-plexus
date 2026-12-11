@@ -104,7 +104,14 @@ test("env.win is the document window and listen returns an off function", () => 
   const h = () => {};
   const off = env.listen(target, "keydown", h, true);
   off(); off();
-  assert.deepEqual(calls, [["add", "keydown", h, true], ["rm", "keydown", h, true]]);
+  assert.equal(calls.length, 2);
+  assert.deepEqual([calls[0][0], calls[0][1], calls[0][3]], ["add", "keydown", true]);
+  assert.deepEqual([calls[1][0], calls[1][1], calls[1][3]], ["rm", "keydown", true]);
+  assert.equal(calls[1][2], calls[0][2], "removes the function it added");
+  const plain = [];
+  const t2 = { addEventListener: (...a) => plain.push(a), removeEventListener() {} };
+  env.listen(t2, "pointerdown", h, true);
+  assert.equal(plain[0][1], h, "non-key events pass the handler through");
 });
 
 test("packSetups runs setups, survives a throwing one, and cleans up in reverse order", () => {

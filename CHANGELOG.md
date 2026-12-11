@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts.
+
 ## [0.46.0]
 
 - Presenting a closed drawing whose slides reveal in steps now opens the drawing behind the presenter and closes it afterwards, so hidden shapes no longer leave white stripes through visible ones.

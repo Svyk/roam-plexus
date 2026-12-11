@@ -158,7 +158,7 @@ test("an out-of-range number is rewritten on screen to the stored clamped value"
 
 test("show backlinks checkbox defaults on and saves a boolean; every setting has one control", async () => {
   const { dlg, writes } = setup();
-  assert.equal(inputs(dlg).length, 59);
+  assert.equal(inputs(dlg).length, 60);
   const box = field(dlg, "show-backlinks");
   assert.equal(box.checked, true);
   box.checked = false; box.fire("change");
@@ -366,6 +366,6 @@ test("the filter also finds shortcuts and help lines", () => {
 test("every setting row has one help line of at most 80 characters", () => {
   const { dlg } = setup();
   const helps = flat(dlg).filter((n) => n.className === "plexus-settings-help").map((n) => n.textContent);
-  assert.equal(helps.length, 58);
+  assert.equal(helps.length, 59);
   assert.ok(helps.every((t) => t && t.length <= 80), helps.filter((t) => !t || t.length > 80).join("|"));
 });

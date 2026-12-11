@@ -28,6 +28,7 @@ const FIELDS = [
   { section: "Canvas", id: SETTING_IDS.zoomStep, label: "Wheel zoom step (%)", type: "freetext", fallback: "", placeholder: "Native", help: "How much one wheel notch zooms, 1 to 50. Blank keeps the native step." },
   { section: "Canvas", id: SETTING_IDS.fitOnOpen, label: "Fit drawing when it opens", type: "checkbox", fallback: false, help: "Shows every element when a drawing opens." },
   { section: "Canvas", id: SETTING_IDS.fitOnResize, label: "Fit drawing when the window resizes", type: "checkbox", fallback: false, help: "Stops once you pan or zoom." },
+  { section: "Canvas", id: SETTING_IDS.fsSidebarRoom, label: "Full screen leaves room for the right sidebar", type: "checkbox", fallback: true, help: "Keeps the AI chat in the right sidebar visible beside a full-screen drawing." },
   { section: "Canvas", id: SETTING_IDS.fitZoomMax, label: "Fit zoom limit (%)", type: "number", fallback: 100, min: 10, max: 3000, help: "Highest zoom when fitting to the drawing, 10 to 3000." },
   { section: "Canvas", id: SETTING_IDS.zoomMin, label: "Smallest zoom (%)", type: "number", fallback: 10, min: 10, max: 100, help: "Lowest zoom allowed, 10 to 100." },
   { section: "Canvas", id: SETTING_IDS.zoomMax, label: "Largest zoom (%)", type: "number", fallback: 3000, min: 100, max: 3000, help: "Highest zoom allowed, 100 to 3000." },

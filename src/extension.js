@@ -51,6 +51,8 @@ import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
 import { mountMinimap } from "./view/minimap.js";
+import { startFsSidebar } from "./host/fs-sidebar.js";
+import { inRightSidebar } from "./model/fs-sidebar.js";
 import { installRegionLanding } from "./view/landing.js";
 import { auditOpenTarget, openAuditDialog } from "./view/audit-dialog.js";
 import { createMeasurer } from "./host/measure.js";
@@ -240,6 +242,7 @@ export function attachLazyPalette({ doc, palette, lifecycle, commands, onMindMap
   const first = enable();
   if (typeof doc?.addEventListener === "function") {
     lifecycle.event(doc, "keydown", (event) => {
+      if (inRightSidebar(event.target)) return;
       if (isPaletteChord(event)) enable();
       else if ((matchMindMap ? matchMindMap(event) : isMindMapChord(event)) && onMindMap?.(event) !== false) {
         event.preventDefault?.();
@@ -1518,6 +1521,12 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                 if (minimapRefresh === mini.refresh) minimapRefresh = () => {};
               });
             } catch (error) { console.warn("[plexus] minimap mount failed", error); }
+          }
+          if (outer?.classList?.contains("full-screen")) {
+            try {
+              const room = startFsSidebar({ doc, win: doc.defaultView ?? globalThis, outer, getEnabled: () => getSettings().fsSidebarRoom !== false });
+              mounted.disposers.push(() => room.stop());
+            } catch (error) { console.warn("[plexus] sidebar room failed", error); }
           }
           mounted.disposers.push(installBackKey({ containerEl: el, app, canBack: () => history.size() > 0, onBack: () => goBack(), getOverrides: getCustomKeys }));
           mounted.disposers.push(installHotkeyGuard({ containerEl: el, run: runHotkey, doc, getOverrides: getCustomKeys }));

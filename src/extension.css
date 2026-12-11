@@ -2513,3 +2513,9 @@ body.bt-theme-dark .plexus-portal.plexus-review-popover {
 .plexus-review-popover [hidden] {
   display: none;
 }
+
+/* A full-screen drawing stops at the right sidebar (Roam's AI chat lives there) while data-plexus-fs-room and --plexus-fs-right are set. */
+.excalidraw-outer-container.full-screen[data-plexus-fs-room] {
+  right: var(--plexus-fs-right) !important;
+  width: auto !important;
+}

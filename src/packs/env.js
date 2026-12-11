@@ -1,3 +1,4 @@
+import { inRightSidebar } from "../model/fs-sidebar.js";
 import { openFormPrompt } from "../view/form-prompt.js";
 import { expandSelection } from "../model/elements.js";
 import { healRefs } from "../model/ref-heal.js";
@@ -176,7 +177,8 @@ export function createPackEnv({
       return true;
     } catch (error) { console.warn("[plexus] pack addFiles failed", error); return false; }
   };
-  const listen = (target, type, handler, options) => {
+  const listen = (target, type, rawHandler, options) => {
+    const handler = type === "keydown" || type === "keyup" ? (event) => { if (!inRightSidebar(event?.target)) return rawHandler(event); } : rawHandler;
     try { target.addEventListener(type, handler, options); } catch (error) { console.warn("[plexus] pack listen failed", error); return () => {}; }
     let done = false;
     return () => {
