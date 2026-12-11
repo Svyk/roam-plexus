@@ -44,7 +44,7 @@ test("shapes lists the name blocks in order with their drawing blocks; elementsO
   assert.equal(pages.shapeCount("Pumps"), 2);
 });
 
-test("addShapes writes one name block with a drawing under it per shape and returns the editor it closed", async () => {
+test("addShapes writes collapsed plain-text shape blocks with plexus-shape payloads directly without touching the editor", async () => {
   const { g, pages } = setup();
   await pages.create("Arrows");
   const res = await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }, { name: "", elements: [rect("b"), rect("c", 200)] }]);
@@ -53,64 +53,67 @@ test("addShapes writes one name block with a drawing under it per shape and retu
   assert.equal(res.error, null);
   const shapes = pages.shapes("Arrows");
   assert.deepEqual(shapes.map((s) => s.name), ["Up", "Shape 2"]);
-  assert.deepEqual(pages.elementsOf(shapes[1]).length, 2);
-  assert.notEqual(pages.elementsOf(shapes[0])[0].id, "a");
-  assert.equal(g.state.minimized >= 3, true);
-  assert.deepEqual(g.log.opens.map((o) => [o.uid === "orig00001" ? "original" : "new", o.sidebar]), [["new", true], ["new", true], ["original", false]]);
-  assert.deepEqual(g.log.sidebarRemoved.sort(), shapes.map((s) => s.drawingUid).sort());
+  assert.deepEqual(shapes.map((s) => s.format), ["shape", "shape"]);
+  assert.equal(g.host.pullBlock(shapes[0].uid).open, false, "shape block is collapsed");
+  assert.equal((await pages.loadElements(shapes[1])).length, 2);
+  assert.notEqual((await pages.loadElements(shapes[0]))[0].id, "a");
+  assert.equal(g.state.minimized, 0, "editor is never closed");
+  assert.equal(g.log.opens.length, 0, "no drawings or sidebar windows opened");
+  assert.equal(g.log.sidebarRemoved.length, 0);
   assert.equal(g.editor().drawingUid, "orig00001");
 });
 
-test("the open Browse panel is snapshotted before the drawing closes and restored after the original reopens", async () => {
+test("panelHooks are left untouched because direct block writes never close the editor", async () => {
   const { g, env, pages } = setup();
   await pages.create("Arrows");
   const calls = [];
-  const snap = { tab: "library", library: "Arrows" };
-  panelHooks.set(env, { snapshot: () => { calls.push(["snapshot", g.state.minimized]); return snap; }, restore: (s) => { calls.push(["restore", g.log.opens.length, s]); } });
+  panelHooks.set(env, { snapshot: () => { calls.push("snapshot"); return {}; }, restore: () => { calls.push("restore"); } });
   await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]);
-  assert.deepEqual(calls, [["snapshot", 0], ["restore", 2, snap]]);
-  assert.equal(g.log.opens.at(-1).uid, "orig00001");
+  assert.deepEqual(calls, []);
+  assert.equal(g.log.opens.length, 0);
 });
 
-test("no panel snapshot, nothing to restore", async () => {
-  const { env, pages } = setup();
-  await pages.create("Arrows");
-  let restored = 0;
-  panelHooks.set(env, { snapshot: () => null, restore: () => { restored += 1; } });
-  await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]);
-  assert.equal(restored, 0);
-});
-
-test("without an open drawing nothing is closed and the original is not reopened", async () => {
+test("without an open drawing addShapes still writes directly via block.create", async () => {
   const { g, pages } = setup({ original: null });
   await pages.create("Arrows");
   const res = await pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]);
   assert.equal(res.added, 1);
-  assert.deepEqual(g.log.opens.map((o) => o.sidebar), [true]);
-});
-
-test("a library holds at most 500 shapes: more are refused before anything is written", async () => {
-  const { g, pages } = setup();
-  g.seedPage("Plexus/Libraries/Full", Array.from({ length: LIBRARY_CAP - 1 }, (_, i) => ({ name: `s${i}`, elements: [rect(`e${i}`)] })));
-  const blocksBefore = g.blocks.size;
-  const refused = await pages.addShapes("Full", [{ name: "a", elements: [rect("a")] }, { name: "b", elements: [rect("b")] }]);
-  assert.match(refused.error, /at most 500/);
-  assert.equal(refused.added, 0);
-  assert.equal(g.blocks.size, blocksBefore);
   assert.equal(g.log.opens.length, 0);
-  const ok = await pages.addShapes("Full", [{ name: "a", elements: [rect("a")] }]);
-  assert.equal(ok.added, 1);
-  assert.equal(pages.shapeCount("Full"), LIBRARY_CAP);
 });
 
-test("a shape that could not be filled is removed again, the rest stays, and the original drawing reopens", async () => {
-  const { g, pages } = setup({ openFails: true });
+test("a library has a soft limit of 10,000 shapes: writing above it succeeds and returns a warning", async () => {
+  const { g, pages } = setup();
+  const pageUid = g.seedPage("Plexus/Libraries/Full");
+  const pageBlock = g.blocks.get(pageUid);
+  for (let i = 0; i < LIBRARY_CAP; i += 1) {
+    const id = `stub${i}`;
+    pageBlock.children.push(id);
+    g.blocks.set(id, { uid: id, string: `S${i}`, parent: pageUid, open: false, children: [], editTime: 1 });
+  }
+  const res = await quiet(() => pages.addShapes("Full", [{ name: "Extra", elements: [rect("a")] }]));
+  assert.equal(res.added, 1);
+  assert.equal(res.error, null);
+  assert.match(res.warning, /over 10,000 shapes/);
+  assert.equal(g.log.opens.length, 0);
+});
+
+test("a shape that fails during block creation is cleaned up and reported as failed", async () => {
+  const { g, pages } = setup();
   await pages.create("Arrows");
+  // Fail on the child block creation after the parent shape block is created.
+  const origCreate = g.api.data.block.create;
+  let count = 0;
+  g.api.data.block.create = async (arg) => {
+    count += 1;
+    if (count === 2) throw new Error("child write failed");
+    return origCreate(arg);
+  };
   const res = await quiet(() => pages.addShapes("Arrows", [{ name: "Up", elements: [rect("a")] }]));
   assert.equal(res.added, 0);
   assert.equal(res.failed, 1);
   assert.ok(res.error);
   assert.deepEqual(pages.shapes("Arrows"), []);
+  assert.equal(g.host.pullBlock(g.titles.get("Plexus/Libraries/Arrows")).children.length, 0, "partially written shape block cleaned up");
   assert.equal(g.editor().drawingUid, "orig00001");
 });
 
@@ -189,10 +192,10 @@ test("move between two libraries removes the source shapes only after the copy v
 });
 
 test("a failed copy never removes the source on a move", async () => {
-  const { g, pages } = setup({ openFails: true });
+  const { g, pages } = setup({ createFails: true });
   g.seedPage("Plexus/Libraries/A", [{ name: "One", elements: [rect("a")] }]);
   await pages.create("B");
-  const items = pages.shapes("A").map((s) => ({ source: "page", library: "A", name: s.name, blockUid: s.blockUid, drawingUid: s.drawingUid }));
+  const items = pages.shapes("A").map((s) => ({ source: "page", library: "A", name: s.name, blockUid: s.blockUid, drawingUid: s.drawingUid, dataUid: s.dataUid, format: s.format }));
   const res = await quiet(() => pages.transfer({ from: "A", to: "B", items, move: true }));
   assert.equal(res.count, 0);
   assert.equal(pages.shapes("A").length, 1);

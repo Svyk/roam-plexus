@@ -117,26 +117,13 @@ test("a failed shape is reported by name and its source copy is kept", async () 
   assert.deepEqual(device.items.map((i) => i.id), ["d2"]);
 });
 
-test("a batch of ten shapes closes and reopens the drawing once", async () => {
+test("a batch of ten shapes writes directly via block.create without closing or reopening the drawing", async () => {
   const device = { items: [], calls: [] };
   const s = setup({ device });
   s.g.seedPage("Plexus/Libraries/Plant");
   const shapes = Array.from({ length: 10 }, (_, i) => ({ name: `S${i}`, elements: [rect(`r${i}`, i * 10)] }));
   const res = await s.pages.add("Plant", shapes);
   assert.equal(res.added, 10);
-  assert.equal(s.g.log.opens.filter((o) => o.uid === "orig00001").length, 1, "the original drawing is reopened once");
-  assert.equal(s.g.state.minimized, 11, "one minimize for the original drawing, one for each new shape");
-});
-
-test("closing the drawing wakes on the editor's close event instead of waiting for a poll", async () => {
-  const s = setup();
-  let polls = 0;
-  const pages = libraryPages({ ...s.env, plexus: () => s.g.plexus }, { fresh: true, sleep: (ms) => { polls += 1; return new Promise((r) => setTimeout(r, ms)); } });
-  const outer = s.g.state.editor.outer;
-  const click = outer.querySelector("minimize").click;
-  outer.querySelector = () => ({ click: () => { setTimeout(() => { click(); for (const fn of s.closeHandlers) fn(); }, 5); } });
-  s.g.seedPage("Plexus/Libraries/Plant");
-  const res = await pages.add("Plant", [{ name: "One", elements: [rect("a")] }]);
-  assert.equal(res.added, 1);
-  assert.ok(polls < 40, `${polls} polls`);
+  assert.equal(s.g.log.opens.length, 0, "no drawings or sidebar windows opened");
+  assert.equal(s.g.state.minimized, 0, "the open drawing is never minimized");
 });

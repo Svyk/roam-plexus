@@ -85,7 +85,8 @@ import { commandsWithCompass, compassApi, compassTarget } from "./model/compass.
 import { selectionSummary } from "./model/command-rank.js";
 import { healStaleTextEdit } from "./host/stale-edit.js";
 import { registerBuiltinLibrary } from "./model/library-store.js";
-import { STARTER_LIBRARY_ID, STARTER_LIBRARY_NAME, starterLibraryItems } from "./model/starter-library.js";
+import { adaptStarterModule } from "./model/starter-adapter.js";
+import * as starterLibraryModule from "./model/starter-library.js";
 
 let activeLifecycle = null;
 
@@ -262,7 +263,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let installReady = null;
     flagTarget.__ROAM_PLEXUS_VERSION = extension?.version || "development";
     lifecycle.add(() => { delete flagTarget.__ROAM_PLEXUS_VERSION; });
-    lifecycle.add(registerBuiltinLibrary({ id: STARTER_LIBRARY_ID, name: STARTER_LIBRARY_NAME, items: starterLibraryItems }));
+    lifecycle.add(registerBuiltinLibrary({
+      ...adaptStarterModule(starterLibraryModule),
+      version: extension?.version || "development",
+    }));
 
     await initializeSettings(extensionAPI);
     let refreshTimer = null;
@@ -2030,6 +2034,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         { label: "Plexus: Mind map", callback: () => runHotkey("mindmap"), "default-hotkey": specOf("mindmap") },
         { label: "Plexus: Capture note\u2026", callback: () => { void runPackCommand("pack.capture.capture"); }, "default-hotkey": specOf("capture") },
         { label: PALETTE_LABEL, callback: () => { void runPackCommand("pack.browser.drawings"); } },
+        { label: "Plexus: Upgrade library storage", callback: () => { void runPackCommand("pack.library.upgradeLibrary"); } },
       ],
     });
     try {

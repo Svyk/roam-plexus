@@ -284,43 +284,64 @@ export function libraryRows(libraryItems) {
       kind: "library", id: `lib-${item.id ?? i}`, key: itemKey("library", `lib-${item.id ?? i}`), name,
       meta: `${n} ${n === 1 ? "element" : "elements"}`, search: name.toLowerCase(), rev: `${num(item.created, i)}|${name}`, elements: item.elements, source: "library",
       libId: item.id ?? null,
+      category: item.category ?? null,
+      keywords: Array.isArray(item.keywords) ? item.keywords : [],
     };
   });
 }
 
-// Tiles for the shapes of a named library page. `shapes` come from mapShapeRows (name block, drawing block).
+// Tiles for the shapes of a named library page. `shapes` come from mapShapeRows (new or legacy format).
 export function pageShapeRows(library, shapes) {
   return (Array.isArray(shapes) ? shapes : []).map((s, i) => {
     const name = String(s.name ?? "").trim() || `Shape ${i + 1}`;
+    const uid = s.uid ?? s.blockUid;
+    const dataUid = s.dataUid ?? s.drawingUid ?? null;
+    const format = s.format ?? (s.drawingUid ? "drawing" : "shape");
+    const keywords = Array.isArray(s.keywords) ? s.keywords : [];
+    const category = s.category ?? null;
+    const kwText = keywords.length ? ` ${keywords.join(" ")}` : "";
     return {
-      kind: "library", id: `pg-${s.blockUid}`, key: itemKey("library", `pg-${s.blockUid}`), name, meta: "",
-      search: `${name} ${library}`.toLowerCase(), rev: `${num(s.editTime)}|${name}`, source: "page", library,
-      blockUid: s.blockUid, drawingUid: s.drawingUid, editTime: num(s.editTime),
+      kind: "library", id: `pg-${uid}`, key: itemKey("library", `pg-${uid}`), name, meta: "",
+      search: `${name} ${library}${kwText}`.toLowerCase(), rev: `${num(s.editTime)}|${name}`, source: "page", library,
+      uid, blockUid: uid, dataUid, drawingUid: format === "drawing" ? dataUid : null, format,
+      category, keywords, editTime: num(s.editTime),
     };
   });
 }
 
-// Tiles for a registered read-only built-in library ({ id, name, items }).
+// Tiles for a registered read-only built-in library ({ id, name, getIndex?, items?, version? }).
+// Uses getIndex() when available so elements are never built just to list the library.
 export function builtinShapeRows(lib) {
   const id = String(lib?.id ?? "");
   const name = String(lib?.name ?? "");
-  return (Array.isArray(lib?.items) ? lib.items : [])
-    .filter((it) => Array.isArray(it?.elements) && it.elements.length)
-    .map((item, i) => {
-      const label = String(item.name ?? "").trim() || `Shape ${i + 1}`;
-      const n = item.elements.length;
-      const rowId = `bi-${id}-${item.id ?? i}`;
-      return {
-        kind: "library", id: rowId, key: itemKey("library", rowId), name: label,
-        meta: `${n} ${n === 1 ? "element" : "elements"}`,
-        search: `${label} ${name}`.toLowerCase(),
-        rev: `${num(item.created, i)}|${label}`,
-        elements: item.elements,
-        source: "builtin",
-        builtinId: id,
-        library: name,
-      };
-    });
+  const version = String(lib?.version ?? "1");
+  const useIndex = typeof lib?.getIndex === "function";
+  const source = useIndex ? lib.getIndex() : (Array.isArray(lib?.items) ? lib.items : []);
+  const list = useIndex ? source : source.filter((it) => Array.isArray(it?.elements) && it.elements.length);
+  return list.map((item, i) => {
+    const label = String(item.name ?? "").trim() || `Shape ${i + 1}`;
+    const shapeId = item.id != null ? String(item.id) : String(i);
+    const hasElements = Array.isArray(item.elements) && item.elements.length > 0;
+    const n = hasElements ? item.elements.length : 0;
+    const rowId = `bi-${id}-${shapeId}`;
+    const keywords = Array.isArray(item.keywords) ? item.keywords : [];
+    const category = item.category ?? null;
+    const kwText = keywords.length ? ` ${keywords.join(" ")}` : "";
+    return {
+      kind: "library", id: rowId, key: itemKey("library", rowId), name: label,
+      meta: hasElements ? `${n} ${n === 1 ? "element" : "elements"}` : "",
+      search: `${label} ${name}${kwText}`.toLowerCase(),
+      rev: `${version}|${num(item.created, i)}|${label}`,
+      elements: hasElements ? item.elements : null,
+      source: "builtin",
+      builtinId: id,
+      builtinVersion: version,
+      shapeId,
+      category,
+      keywords,
+      library: name,
+    };
+  });
 }
 
 // A library tile as the All tab shows it: the library name sits on the tile and is searchable.

@@ -117,7 +117,7 @@ test("Move device shapes: one form lists every shape ticked, a library and Move 
   assert.deepEqual(spec.fields.find((f) => f.key === "mode").options.map((o) => o.value), ["move", "copy"]);
   assert.deepEqual(shapesOf(s.g, "Plexus/Libraries/Plant").map((c) => c.string), ["Shape 0", "Shape 2"]);
   assert.deepEqual(device.items.map((i) => i.id), ["d1"]);
-  assert.equal(s.g.log.opens.filter((o) => o.uid === "orig00001").length, 1, "the drawing is reopened once for the whole batch");
+  assert.equal(s.g.log.opens.length, 0, "direct writes never close or reopen the drawing");
   assert.equal(s.toasts.at(-1), "Moved 2 shapes to Plant");
 });
 

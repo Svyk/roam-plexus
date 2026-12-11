@@ -58,12 +58,12 @@ test("mapShapeRows orders by block order, keeps one drawing per name block and c
   assert.deepEqual(mapShapeRows(null), []);
 });
 
-test("roomLeft counts down to the cap of 500", () => {
-  assert.equal(LIBRARY_CAP, 500);
-  assert.equal(roomLeft(0), 500);
-  assert.equal(roomLeft(499), 1);
-  assert.equal(roomLeft(900), 0);
-  assert.equal(roomLeft(NaN), 500);
+test("roomLeft counts down to the soft limit of 10,000", () => {
+  assert.equal(LIBRARY_CAP, 10000);
+  assert.equal(roomLeft(0), 10000);
+  assert.equal(roomLeft(9999), 1);
+  assert.equal(roomLeft(12000), 0);
+  assert.equal(roomLeft(NaN), 10000);
 });
 
 test("planTransfer refuses an empty pick and the same library", () => {

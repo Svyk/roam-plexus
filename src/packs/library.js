@@ -254,20 +254,30 @@ export function commands(env) {
 
   // shapes: [{ name, elements }]. Writes them to a library page and says how it went. Returns true when any went in.
   const writeToPage = async (target, shapes) => {
-    if (env.scripted?.()) { env.toast("Writing to a library page opens the editor; not available in a scripted run"); return false; }
+    if (env.scripted?.()) { env.toast("Writing to a library page is not available in a scripted run"); return false; }
     env.toast("Writing to the library…");
-    const res = await store().add(target, shapes);
+    const res = await store().add(target, shapes, { onProgress: ({ message }) => env.toast(message) });
     if (res.added) {
-      env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.skipped ? `; ${plural(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+      const warnNote = res.warning ? `. ${res.warning}` : "";
+      env.toast(`Added ${plural(res.added, "shape")} to ${target}${res.skipped ? `; ${plural(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}${warnNote}`);
       return true;
     }
     env.toast(res.error ?? "Nothing was added", { kind: "error" });
     return false;
   };
 
-  const itemsOf = (target) => {
+  const itemsOf = async (target) => {
     const pages = store();
-    return pages.shapes(target).map((s, i) => ({ id: `s${i}`, status: "unpublished", created: s.editTime || 0, name: s.name, elements: pages.elementsOf(s) })).filter((it) => it.elements.length);
+    const list = await pages.loadShapes(target);
+    const out = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const s = list[i];
+      const elements = await pages.loadElements(s);
+      if (elements.length) {
+        out.push({ id: `s${i}`, status: "unpublished", created: s.editTime || 0, name: s.name, elements });
+      }
+    }
+    return out;
   };
 
   return [
@@ -367,7 +377,7 @@ export function commands(env) {
           const dev = store()?.device();
           if (!dev) { env.toast(NO_LIBRARY); return; }
           try { items = await dev.read(); } catch { env.toast("Could not read the library"); return; }
-        } else items = itemsOf(target);
+        } else items = await itemsOf(target);
         if (!items.length) { env.toast("That library has no shapes"); return; }
         const name = fileName(target === DEVICE ? "plexus-library" : target);
         if (env.scripted()) { env.toast(`Would save ${plural(items.length, "shape")} as ${name}.excalidrawlib`); return; }
@@ -464,6 +474,31 @@ export function commands(env) {
         const res = await store().remove(name);
         if (res.error) { env.toast(res.error, { kind: "error" }); return; }
         env.toast(`Deleted library ${name}`);
+      },
+    },
+    {
+      id: "upgradeLibrary",
+      label: "Upgrade library storage…",
+      keywords: ["stencil", "shapes", "upgrade", "migrate", "storage", "compact"],
+      when: "any",
+      hint: "Converts a library from drawings to compact shape blocks",
+      run: async () => {
+        if (!store()) { env.toast("Libraries are not available here"); return; }
+        if (env.scripted?.()) { env.toast("Upgrading library storage is not available in a scripted run"); return; }
+        const name = await chooseNamed("Upgrade library storage");
+        if (!name) return;
+        env.toast(`Upgrading ${name}…`);
+        const res = await store().upgradeLibrary(name, { onProgress: ({ message }) => env.toast(message) });
+        if (res.alreadyUpgraded) {
+          env.toast(`${name} is already using the new storage format`);
+          return;
+        }
+        if (res.upgraded > 0) {
+          const failNote = res.failed ? ` (${res.failed} kept in old format)` : "";
+          env.toast(`Upgraded ${plural(res.upgraded, "shape")} in ${name}${failNote}`);
+          return;
+        }
+        env.toast(res.error ?? `Could not upgrade shapes in ${name}`, { kind: "error" });
       },
     },
     {

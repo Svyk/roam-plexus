@@ -1,6 +1,7 @@
 import { openResourceInfo } from "./resource-info.js";
 import { KINDS, LIST_CAP, MORE_STEP, collectionKeys, filterItems, kindInfo, sortItems, toggleFavourite, windowSlice } from "../model/resource-tools.js";
 import { uiIconSvg } from "../model/ui-icons.js";
+import { computeGridWindow } from "../model/virtual-grid.js";
 
 // One browsable list for the side panel: search, a Favourites chip, a collection filter, tiles with lazy
 // thumbnails, multi-select and a batch bar. The spec says where items come from and what a click does;
@@ -43,6 +44,10 @@ export function createResourceTab(spec, deps) {
   let observer = null;
   let alive = false;
   let visible = [];
+  let matched = [];
+  let lastWindow = null;
+  let scrollFrame = null;
+  let resizeObs = null;
   let lastReload = 0;
   let loadToken = 0;
   let unsubscribe = null;
@@ -94,6 +99,12 @@ export function createResourceTab(spec, deps) {
     } else if (thumb.shapes) {
       if (thumb.shapes.empty) { rec.box.setAttribute?.("data-state", "none"); return; }
       drawShapes(rec.box, thumb);
+    } else if (typeof thumb.svg === "string") {
+      if (!thumb.svg) { rec.box.setAttribute?.("data-state", "none"); return; }
+      const wrap = mk("span", "plexus-rb-svg");
+      wrap.setAttribute?.("aria-hidden", "true");
+      wrap.innerHTML = thumb.svg;
+      rec.box.append(wrap);
     } else if (typeof thumb.markup === "string") {
       const span = mk("span", "plexus-rb-markup");
       span.innerHTML = thumb.markup;
@@ -106,13 +117,25 @@ export function createResourceTab(spec, deps) {
     const cacheKey = `${rec.item.key}|${rec.item.rev ?? ""}`;
     const hit = thumbCache.get(cacheKey);
     if (hit !== undefined) { rec.done = true; showThumb(rec, hit); return; }
+    if (typeof spec.peekThumb === "function") {
+      try {
+        const fast = spec.peekThumb(rec.item);
+        if (fast) {
+          rec.done = true;
+          thumbCache.set(cacheKey, fast);
+          showThumb(rec, fast);
+          return;
+        }
+      } catch { /* fall through to async load */ }
+    }
     rec.loading = true;
     rec.box.setAttribute?.("data-state", "loading");
     queue.add(async () => {
+      if (!alive || !nodes.has(rec.item.key)) return null;
       try { return await spec.thumb(rec.item); } catch (error) { warn("thumbnail", error); return null; }
     }).then((thumb) => {
       rec.loading = false;
-      if (!alive) return;
+      if (!alive || nodes.get(rec.item.key) !== rec) return;
       rec.done = true;
       if (thumb) thumbCache.set(cacheKey, thumb);
       showThumb(rec, thumb);
@@ -169,17 +192,21 @@ export function createResourceTab(spec, deps) {
   function showInfo(rec) {
     if (!deps.resourceInfo || !alive) return;
     const main = rec.node.querySelector?.(".plexus-rb-main") ?? rec.node;
+    const present = (info) => {
+      if (!info || !alive) return;
+      const handle = openResourceInfo({
+        doc, anchor: rec.node, info,
+        onOpenPage: (link, opts) => deps.openPage?.(link, opts),
+        onOpen: (opts) => deps.openResource?.(rec.item, opts),
+        onCopy: (text) => deps.copyText?.(text),
+        onClose: () => { if (infoHandle === handle) infoHandle = null; if (alive) main.focus?.(); },
+      });
+      infoHandle = handle;
+    };
     let info = null;
-    try { info = deps.resourceInfo(rec.item); } catch (error) { warn("info", error); }
-    if (!info) return;
-    const handle = openResourceInfo({
-      doc, anchor: rec.node, info,
-      onOpenPage: (link, opts) => deps.openPage?.(link, opts),
-      onOpen: (opts) => deps.openResource?.(rec.item, opts),
-      onCopy: (text) => deps.copyText?.(text),
-      onClose: () => { if (infoHandle === handle) infoHandle = null; if (alive) main.focus?.(); },
-    });
-    infoHandle = handle;
+    try { info = deps.resourceInfo(rec.item); } catch (error) { warn("info", error); return; }
+    if (info && typeof info.then === "function") info.then(present, (error) => warn("info", error));
+    else present(info);
   }
 
   const buildTile = (item) => {
@@ -311,11 +338,54 @@ export function createResourceTab(spec, deps) {
     });
   };
 
+  const scrollHost = () => {
+    if (!ui) return null;
+    return ui.container;
+  };
+
+  const virtualMetrics = () => {
+    const host = scrollHost();
+    const listTop = Number.isFinite(ui?.list?.offsetTop) ? ui.list.offsetTop : 0;
+    const rawScroll = Number.isFinite(host?.scrollTop) ? host.scrollTop : 0;
+    const scrollTop = Math.max(0, rawScroll - listTop);
+    const viewportHeight = Number.isFinite(host?.clientHeight) && host.clientHeight > 0 ? host.clientHeight : 800;
+    const widthFromList = Number.isFinite(ui?.list?.clientWidth) && ui.list.clientWidth > 0 ? ui.list.clientWidth : 0;
+    const widthFromHost = Number.isFinite(host?.clientWidth) && host.clientWidth > 0 ? host.clientWidth - 16 : 0;
+    const containerWidth = widthFromList || widthFromHost || 320;
+    return { scrollTop, viewportHeight, containerWidth, listMode: sessionView === "list" };
+  };
+
   const paint = () => {
     if (!ui) return;
     const all = matches();
-    const slice = windowSlice(all, state.shown);
-    visible = slice.rows;
+    matched = all;
+    let moreCount = 0;
+    if (spec.virtual && !drill && !spec.compose) {
+      const m = virtualMetrics();
+      const win = computeGridWindow({
+        total: all.length,
+        scrollTop: m.scrollTop,
+        viewportHeight: m.viewportHeight,
+        containerWidth: m.containerWidth,
+        listMode: m.listMode,
+      });
+      lastWindow = win;
+      visible = all.slice(win.startIndex, win.endIndex);
+      if (ui.list.style) {
+        ui.list.style.paddingTop = win.topSpacer > 0 ? `${win.topSpacer}px` : "";
+        ui.list.style.paddingBottom = win.bottomSpacer > 0 ? `${win.bottomSpacer}px` : "";
+      }
+      moreCount = 0;
+    } else {
+      lastWindow = null;
+      if (ui.list.style) {
+        ui.list.style.paddingTop = "";
+        ui.list.style.paddingBottom = "";
+      }
+      const slice = windowSlice(all, state.shown);
+      visible = slice.rows;
+      moreCount = slice.more;
+    }
     const frag = doc.createDocumentFragment ? doc.createDocumentFragment() : ui.list;
     const keep = new Set();
     for (const item of visible) {
@@ -347,16 +417,17 @@ export function createResourceTab(spec, deps) {
       if (!keep.has(key)) { observer?.unobserve?.(rec.node); nodes.delete(key); }
     }
     if (frag !== ui.list) ui.list.replaceChildren(frag);
-    ui.more.hidden = slice.more === 0;
-    if (slice.more) ui.more.textContent = `Show more (${slice.more})`;
+    ui.more.hidden = moreCount === 0;
+    if (moreCount) ui.more.textContent = `Show more (${moreCount})`;
     const none = visible.length === 0;
     ui.empty.hidden = !none;
+    const filtered = !!(state.favouritesOnly || state.query || state.collection || spec.hasFilter?.(state));
     if (none && drill) {
       ui.empty.textContent = drill.loading ? "Loading…" : drill.error
-        || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : spec.drill.empty ?? "Nothing in here.");
+        || (filtered ? "Nothing matches. Clear the search or the filters." : spec.drill.empty ?? "Nothing in here.");
     } else if (none) {
       ui.empty.textContent = state.pending > 0 ? "Searching…" : state.error
-        || (state.favouritesOnly || state.query || state.collection ? "Nothing matches. Clear the search or the filters." : emptyText());
+        || (filtered ? "Nothing matches. Clear the search or the filters." : emptyText());
     }
     syncBatch();
   };
@@ -609,7 +680,26 @@ export function createResourceTab(spec, deps) {
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
     on(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
-    ui = { search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName };
+    ui = { container, search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName };
+    if (spec.virtual) {
+      const scheduleVirtualPaint = () => {
+        if (!alive || scrollFrame != null) return;
+        const raf = doc.defaultView?.requestAnimationFrame;
+        if (typeof raf === "function") {
+          scrollFrame = raf(() => { scrollFrame = null; if (alive) paint(); });
+        } else {
+          paint();
+        }
+      };
+      on(container, "scroll", scheduleVirtualPaint, { passive: true });
+      const RO = doc.defaultView?.ResizeObserver;
+      if (typeof RO === "function") {
+        try {
+          resizeObs = new RO(() => scheduleVirtualPaint());
+          resizeObs.observe(container);
+        } catch { resizeObs = null; }
+      }
+    }
 
     const IO = doc.defaultView?.IntersectionObserver;
     if (typeof IO === "function") {
@@ -625,7 +715,12 @@ export function createResourceTab(spec, deps) {
       } catch (error) { warn("observer", error); observer = null; }
     }
 
-    on(search, "input", () => { state.query = search.value; state.shown = LIST_CAP; paint(); });
+    on(search, "input", () => {
+      state.query = search.value;
+      state.shown = LIST_CAP;
+      if (spec.onQueryChange?.(state.query) === "reload") { reload({ force: true }); return; }
+      paint();
+    });
     on(favChip, "click", () => { state.favouritesOnly = !state.favouritesOnly; setPressed(favChip, state.favouritesOnly); state.shown = LIST_CAP; paint(); });
     on(coll, "change", () => { state.collection = coll.value; delColl.hidden = !state.collection; state.shown = LIST_CAP; paint(); });
     on(delColl, "click", () => { if (state.collection) deps.deleteCollection(state.collection); });
@@ -633,6 +728,7 @@ export function createResourceTab(spec, deps) {
     // Tiles in the first grid row: arrows up and down move by one row. Without layout (or in a list) a row is one tile.
     const columns = () => {
       if (sessionView === "list") return 1;
+      if (lastWindow?.columns) return lastWindow.columns;
       const recs = visible.map((it) => nodes.get(it.key)).filter(Boolean);
       const top = recs[0]?.node?.offsetTop;
       if (!Number.isFinite(top)) return 1;
@@ -670,10 +766,33 @@ export function createResourceTab(spec, deps) {
       }
       if (drill && ((drillKey && e.key === "ArrowLeft") || e.key === "Backspace")) { e.preventDefault?.(); leaveDrill({ focus: true }); return; }
       if (!ARROWS.has(e.key)) return;
+      const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : (e.key === "ArrowDown" ? 1 : -1) * columns();
+      if (spec.virtual && lastWindow && matched.length) {
+        const hit = visible.find((it) => {
+          const rec = nodes.get(it.key);
+          return rec && (rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main")) === e.target;
+        });
+        if (!hit) return;
+        const absAt = matched.indexOf(hit);
+        if (absAt < 0) return;
+        e.preventDefault?.();
+        if (absAt + step < 0 && e.key === "ArrowUp") { ui.search.focus?.(); return; }
+        const nextIdx = Math.max(0, Math.min(matched.length - 1, absAt + step));
+        const nextItem = matched[nextIdx];
+        if (!nodes.has(nextItem.key) && lastWindow.rowHeight > 0) {
+          const nextRow = Math.floor(nextIdx / lastWindow.columns);
+          const listTop = Number.isFinite(ui.list.offsetTop) ? ui.list.offsetTop : 0;
+          try { container.scrollTop = listTop + nextRow * lastWindow.rowHeight; } catch { /* ignore */ }
+          paint();
+        }
+        const targetRec = nodes.get(nextItem.key);
+        const focusEl = targetRec ? (targetRec.more ? targetRec.node : targetRec.node.querySelector?.(".plexus-rb-main")) : null;
+        focusEl?.focus?.();
+        return;
+      }
       const tiles = focusables();
       const at = tiles.indexOf(e.target);
       if (at < 0) return;
-      const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : (e.key === "ArrowDown" ? 1 : -1) * columns();
       e.preventDefault?.();
       if (at + step < 0 && e.key === "ArrowUp") { ui.search.focus?.(); return; }
       tiles[Math.max(0, Math.min(tiles.length - 1, at + step))]?.focus?.();
@@ -683,11 +802,11 @@ export function createResourceTab(spec, deps) {
     syncCollections();
     unsubscribe = store.subscribe(() => { syncCollections(); paint(); });
     try {
-      const offTop = spec.topControls?.(topSlot, { reload: () => reload({ force: true }), state, on });
+      const offTop = spec.topControls?.(topSlot, { reload: () => reload({ force: true }), repaint: () => paint(), state, on });
       if (typeof offTop === "function") removers.push(offTop);
     } catch (error) { warn("topControls", error); }
     try {
-      const offCtrl = spec.controls?.(slot, { reload: () => reload({ force: true }), state, on });
+      const offCtrl = spec.controls?.(slot, { reload: () => reload({ force: true }), repaint: () => paint(), state, on });
       if (typeof offCtrl === "function") removers.push(offCtrl);
     } catch (error) { warn("controls", error); }
     reload({ force: true });
@@ -701,6 +820,14 @@ export function createResourceTab(spec, deps) {
     for (const off of removers.splice(0)) off();
     try { observer?.disconnect?.(); } catch { /* already gone */ }
     observer = null;
+    try { resizeObs?.disconnect?.(); } catch { /* already gone */ }
+    resizeObs = null;
+    if (scrollFrame != null) {
+      try { doc.defaultView?.cancelAnimationFrame?.(scrollFrame); } catch { /* ignore */ }
+      scrollFrame = null;
+    }
+    lastWindow = null;
+    matched = [];
     try { unsubscribe?.(); } catch { /* already gone */ }
     unsubscribe = null;
     nodes = new Map();
