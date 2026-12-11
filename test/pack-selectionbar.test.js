@@ -400,3 +400,15 @@ test("measureObstacles reads the properties panel, the top-right island, the min
   const got = measureObstacles({ doc, root });
   assert.deepEqual(got.map((r) => [r.left, r.top]), [[14, 66], [829, 14], [923, 58], [8, 48]]);
 });
+
+test("in a full-screen drawing that leaves room for the right sidebar, the bar stays left of the drawing's right edge", () => {
+  const spots = [];
+  for (const room of [false, true]) {
+    const w = makeWorld({ elements: [el("a", { x: 880, y: 400 })], selected: ["a"], commands: [LINK] });
+    w.container.closest = (sel) => (room && sel.includes("[data-plexus-fs-room]") ? { getBoundingClientRect: () => ({ left: 0, top: 0, right: 700, bottom: 900, width: 700, height: 900 }) } : null);
+    pack.setup(w.env);
+    spots.push(parseFloat(showBar(w).style.left));
+  }
+  assert.ok(spots[0] > 700, `window clamp ${spots[0]}`);
+  assert.ok(spots[1] < 700, `room clamp ${spots[1]}`);
+});

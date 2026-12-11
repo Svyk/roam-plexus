@@ -314,3 +314,13 @@ test("passKeys needs a text box inside a marked node below the panel root", () =
   assert.equal(passKeys(null, text), false);
   s.cleanup();
 });
+
+test("by a drawing the panel records its right offset as --plexus-sp-offset, so the sidebar room can shift it", () => {
+  const s = setup();
+  const handle = openSidePanel({ doc: s.doc, host: s.host });
+  const root = s.doc.body.children.find((c) => c.className.split(" ").includes("plexus-sp"));
+  assert.equal(root.style.right, "0px");
+  assert.equal(root.style["--plexus-sp-offset"], "0px");
+  handle.close?.();
+  s.cleanup();
+});

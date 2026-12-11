@@ -29728,6 +29728,10 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
       addClass(root, "plexus-sp--main");
     } else {
       root.style.right = `${offset}px`;
+      try {
+        root.style.setProperty?.("--plexus-sp-offset", `${offset}px`);
+      } catch {
+      }
       root.style.top = "";
       root.style.bottom = "";
       removeClass(root, "plexus-sp--main");
@@ -39866,9 +39870,85 @@ var nodeOp = (n, x, y, size) => {
   const w = size ? Math.max(MIN_WIDTH2, n.width ?? 0, size.width) : n.width;
   return { op: "add", element: { id: id58, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
 };
+var LOOP_GAP = 36;
+function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
+  const byId = new Map(els.map((el) => [el.id, el]));
+  const centre = (el) => ({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
+  const vertical = layout2.direction === "down" || layout2.direction === "up";
+  const forward = { down: (a, b) => b.y - a.y, up: (a, b) => a.y - b.y, right: (a, b) => b.x - a.x, left: (a, b) => a.x - b.x }[layout2.direction] ?? ((a, b) => b.y - a.y);
+  const seen = /* @__PURE__ */ new Map();
+  const moved = /* @__PURE__ */ new Map();
+  edges.forEach((e, i) => {
+    if (!e || !edgeIds[i]) return;
+    const back = seen.get(`${e.to}>${e.from}`);
+    seen.set(`${e.from}>${e.to}`, i);
+    if (back === void 0) return;
+    const a = byId.get(ids[e.from]);
+    const b = byId.get(ids[e.to]);
+    if (!a || !b) return;
+    const against = forward(centre(a), centre(b)) < 0 ? i : forward(centre(b), centre(a)) < 0 ? back : i;
+    const edge = edges[against];
+    const arrow = byId.get(edgeIds[against]);
+    const from = byId.get(ids[edge.from]);
+    const to = byId.get(ids[edge.to]);
+    if (!arrow || !from || !to || moved.has(arrow.id)) return;
+    moved.set(arrow.id, routeAround(arrow, from, to, vertical));
+  });
+  if (!moved.size) return els;
+  const labels = /* @__PURE__ */ new Map();
+  const out = els.map((el) => {
+    const m = moved.get(el.id);
+    if (!m) return el;
+    labels.set(el.id, m.mid);
+    return m.arrow;
+  });
+  return out.map((el) => {
+    const mid = el.type === "text" && el.containerId ? labels.get(el.containerId) : null;
+    return mid ? { ...el, x: mid.x - el.width / 2, y: mid.y - el.height / 2 } : el;
+  });
+}
+function routeAround(arrow, from, to, vertical) {
+  const cf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const ct = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  if (arrow.elbowed) {
+    const low = vertical ? cf.x <= ct.x : cf.y <= ct.y;
+    const fp = vertical ? [low ? 0 : 1, 0.5] : [0.5, low ? 0 : 1];
+    const side = (el) => vertical ? { x: low ? el.x : el.x + el.width, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y : el.y + el.height };
+    const s = side(from);
+    const t = side(to);
+    const pts = vertical ? (() => {
+      const X = low ? Math.min(s.x, t.x) - LOOP_GAP : Math.max(s.x, t.x) + LOOP_GAP;
+      return [s, { x: X, y: s.y }, { x: X, y: t.y }, t];
+    })() : (() => {
+      const Y = low ? Math.min(s.y, t.y) - LOOP_GAP : Math.max(s.y, t.y) + LOOP_GAP;
+      return [s, { x: s.x, y: Y }, { x: t.x, y: Y }, t];
+    })();
+    return {
+      arrow: shaped(arrow, pts, { startBinding: arrow.startBinding ? { ...arrow.startBinding, fixedPoint: fp } : arrow.startBinding, endBinding: arrow.endBinding ? { ...arrow.endBinding, fixedPoint: fp } : arrow.endBinding }),
+      mid: { x: (pts[1].x + pts[2].x) / 2, y: (pts[1].y + pts[2].y) / 2 }
+    };
+  }
+  const p0 = { x: arrow.x, y: arrow.y };
+  const last22 = arrow.points[arrow.points.length - 1];
+  const p1 = { x: arrow.x + last22[0], y: arrow.y + last22[1] };
+  const dx = p1.x - p0.x;
+  const dy = p1.y - p0.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(48, Math.max(24, len * 0.25));
+  const mid = { x: p0.x + dx / 2 + -dy / len * bow, y: p0.y + dy / 2 + dx / len * bow };
+  return { arrow: shaped(arrow, [p0, mid, p1], { roundness: { type: 2 } }), mid };
+}
+function shaped(arrow, pts, extra) {
+  const x0 = pts[0].x;
+  const y0 = pts[0].y;
+  const points = pts.map((p) => [p.x - x0, p.y - y0]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { ...arrow, ...extra, x: x0, y: y0, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
 function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null, newId, measure: measure3 } = {}) {
   const { nodes, edges, layout: layout2, warnings } = input;
-  const provisional = (i) => ({ x: i % 10 * 320, y: Math.floor(i / 10) * 200 });
+  const provisional = (i) => ({ x: i % 10 * 1200, y: Math.floor(i / 10) * 800 });
   const toOps = (sizes2) => nodes.map((n, i) => {
     const p = provisional(i);
     return nodeOp(n, p.x, p.y, sizes2?.get(n.id));
@@ -39911,6 +39991,7 @@ function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null,
     const done2 = planLayout(els, nodes.map((n) => ids[n.id]), layout2);
     if (done2.ok) els = els.map((el) => done2.changes.get(el.id) ?? el);
   }
+  els = splitMutualEdges(els, edges, edgeIds, ids, layout2);
   const b0 = checkLayout(els).bounds;
   const home = at ?? (sceneBounds ? { x: sceneBounds.x + sceneBounds.width + GRAPH_GAP, y: sceneBounds.y } : { x: 0, y: 0 });
   if (b0) {
@@ -40141,7 +40222,7 @@ var TOPICS = Object.freeze({
   ]),
   workflow: T2("Workflow", [
     "Read: px_status, then px_list_drawings. px_read_scene (limit, cursor) and keep its revision.",
-    "Open: px_open_drawing { uid }, or ask the person to open the drawing full-screen.",
+    "Open: px_open_drawing { uid }, or ask the person to open the drawing full-screen. Creating, opening or mapping while another drawing is open closes it first (result closed: uid); tell the person.",
     "Write: px_apply { uid, expectedRevision, requestId, ops }. Try dryRun: true first when unsure.",
     "Lost the reply? px_result { requestId } returns the stored receipt without writing again.",
     "Check: px_look (picture plus layout problems; px_check_layout the problems only; px_export_image for a file). Fix what it shows, with a new revision and requestId.",
@@ -43116,6 +43197,7 @@ function createAgentTools({
   loadImageSize = null,
   isScripted = null,
   mindMap = null,
+  closeEditor = null,
   session: session3 = `ses${Math.floor(rnd8() * 36 ** 8).toString(36).padStart(8, "0")}`
 } = {}) {
   const receipts = /* @__PURE__ */ new Map();
@@ -43132,6 +43214,20 @@ function createAgentTools({
     } catch {
       return null;
     }
+  };
+  const freeScreen = async (exceptUid = "") => {
+    const open6 = openEditor();
+    if (!open6 || open6.uid === exceptUid) return null;
+    if (locks.has(open6.uid)) return coded3("BUSY", "busy", { message: "A write to the open drawing is still running; retry after the first call returns." });
+    if (typeof closeEditor !== "function") return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen and cannot be closed from here." });
+    let closed = false;
+    try {
+      closed = !!await closeEditor();
+    } catch {
+      closed = false;
+    }
+    if (!closed) return coded3("BUSY", "another-drawing-open", { message: "The open drawing could not be closed." });
+    return { closed: open6.uid };
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const selectedOf = (app) => {
@@ -43940,7 +44036,6 @@ function createAgentTools({
       if (ops !== void 0 && !Array.isArray(ops)) return coded3("BAD_INPUT", "ops must be a list");
       if (ops !== void 0 && ops.length > MAX_OPS) return coded3("BAD_INPUT", `At most ${MAX_OPS} ops per call`);
       const wantsContent = Array.isArray(ops) && ops.length > 0 || !!clean(template);
-      if (wantsContent && openEditor()) return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, or create without ops or template." });
       let args;
       if (clean(page)) {
         let pageUid = null;
@@ -43986,6 +44081,12 @@ function createAgentTools({
       if (locks.has("create")) return coded3("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        let closed = null;
+        if (wantsContent) {
+          const freed = await freeScreen();
+          if (freed?.ok === false) return freed;
+          closed = freed?.closed ?? null;
+        }
         let made;
         try {
           made = await publicApi?.create?.(args);
@@ -43995,6 +44096,7 @@ function createAgentTools({
         if (!made?.uid) return coded3("UNAVAILABLE", "The drawing could not be created");
         const where = { uid: made.uid, pageUid: made.pageUid ?? null };
         if (!wantsContent) return { ok: true, ...where, opened: false, created: [], revision: sceneRevision([]) };
+        if (closed) where.closed = closed;
         try {
           await publicApi.whenOpen(made.uid);
         } catch (error) {
@@ -44126,7 +44228,6 @@ function createAgentTools({
       if (dryRun) return finish3(made, null, { uid: null, created: false, dryRun: true, applied: false });
       const prior = replay();
       if (prior) return prior;
-      if (openEditor()) return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, or draw into it with uid." });
       let makeArgs;
       if (createArgs.page !== void 0) {
         let pageUid = null;
@@ -44162,6 +44263,8 @@ function createAgentTools({
       if (locks.has("create")) return coded3("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        const freed = await freeScreen();
+        if (freed?.ok === false) return freed;
         let row;
         try {
           row = await publicApi?.create?.(makeArgs);
@@ -44169,7 +44272,7 @@ function createAgentTools({
           return coded3("WRITE_FAILED", "create-failed", { message: String(error?.message || error) });
         }
         if (!row?.uid) return coded3("UNAVAILABLE", "The drawing could not be created");
-        const where = { uid: row.uid, pageUid: row.pageUid ?? null };
+        const where = { uid: row.uid, pageUid: row.pageUid ?? null, ...freed?.closed ? { closed: freed.closed } : {} };
         try {
           await publicApi.whenOpen(row.uid);
         } catch (error) {
@@ -44249,10 +44352,11 @@ function createAgentTools({
         rootUid = clean(pageUid);
       }
       if (typeof mindMap !== "function") return coded3("UNAVAILABLE", "The mind map is not ready", { recover: "Wait a moment and retry, or ask the person." });
-      if (openEditor()) return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, then call again." });
       if (locks.has("create")) return coded3("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
       locks.add("create");
       try {
+        const freed = await freeScreen();
+        if (freed?.ok === false) return freed;
         let out;
         try {
           out = await mindMap({ rootUid, ...target ? { parentUid: target } : {}, ...layout2 ? { layout: layout2 } : {} });
@@ -44260,7 +44364,7 @@ function createAgentTools({
           return coded3("WRITE_FAILED", "create-failed", { message: String(error?.message || error) });
         }
         if (!out?.ok) return coded3(out?.code ?? "UNAVAILABLE", out?.error ?? "The mind map could not be built", { ...out?.message ? { message: out.message } : {}, ...out?.recover ? { recover: out.recover } : {} });
-        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout };
+        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout, ...freed?.closed ? { closed: freed.closed } : {} };
       } finally {
         locks.delete("create");
       }
@@ -44357,7 +44461,7 @@ function createAgentTools({
   const openDrawing2 = {
     name: "px_open_drawing",
     readOnly: false,
-    description: "Open a drawing full-screen and return when its scene is ready, with its revision. Refused when another drawing is open. Needs a person where opening a screen is not allowed.",
+    description: "Open a drawing full-screen and return when its scene is ready, with its revision. Closes the open drawing first (result closed: its uid). Needs a person where opening a screen is not allowed.",
     parameters: {
       type: "object",
       required: ["uid"],
@@ -44383,17 +44487,19 @@ function createAgentTools({
       if (already && already.uid === want) {
         return { ok: true, uid: want, opened: false, mode: mode ?? "edit", revision: sceneRevision(all(already.app)) };
       }
+      const freed = await freeScreen(want);
+      if (freed?.ok === false) return freed;
       try {
         await publicApi.whenOpen(want, mode ? { mode } : {});
       } catch (error) {
         const text = String(error?.message || error);
         if (/not a drawing/i.test(text)) return coded3("NOT_FOUND", "That block is not a drawing");
-        if (/another drawing is open|busy opening/i.test(text)) return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open or opening.", recover: "Close the open drawing, or ask the person to, then call again." });
+        if (/another drawing is open|busy opening/i.test(text)) return coded3("BUSY", "another-drawing-open", { message: "Another drawing is open or opening.", recover: "Wait a moment and call again, or ask the person." });
         return coded3("UNAVAILABLE", "The drawing could not be opened in time");
       }
       const ed = openEditor();
       if (!ed || ed.uid !== want) return coded3("NOT_OPEN", "open-failed", { message: "The drawing did not finish opening." });
-      return { ok: true, uid: want, opened: true, mode: mode ?? "edit", revision: sceneRevision(all(ed.app)) };
+      return { ok: true, uid: want, opened: true, mode: mode ?? "edit", revision: sceneRevision(all(ed.app)), ...freed?.closed ? { closed: freed.closed } : {} };
     }
   };
   const findIcons = {
@@ -44688,9 +44794,9 @@ function clampLimit(raw, fallback = 50, max = 200) {
   if (!Number.isInteger(raw)) return fallback;
   return Math.max(1, Math.min(max, raw));
 }
-function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native, isScripted = null, mindMap = null, version = "0.36.0" } = {}) {
+function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native, isScripted = null, mindMap = null, closeEditor = null, version = "0.36.0" } = {}) {
   const session3 = `ses${Math.floor(Math.random() * 36 ** 8).toString(36).padStart(8, "0")}`;
-  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard: guard2, native, isScripted, mindMap, version, extraToolCount: 2, session: session3 });
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard: guard2, native, isScripted, mindMap, closeEditor, version, extraToolCount: 2, session: session3 });
   return {
     name: "Plexus",
     version,
@@ -45234,8 +45340,17 @@ function createPackEnv({
   openCommands,
   selectionActions = defaultSelectionActions
 } = {}) {
+  if (toaster2 && typeof toaster2.show === "function" && !toaster2.show.plexusScriptCapture) {
+    const show = toaster2.show.bind(toaster2);
+    const capture = (message, opts) => {
+      if (script && opts?.kind === "error") script.errors.push(String(message));
+      return show(message, opts);
+    };
+    capture.plexusScriptCapture = true;
+    toaster2.show = capture;
+  }
   const toast = (message, opts) => {
-    if (script && opts?.kind === "error") script.errors.push(String(message));
+    if (script && opts?.kind === "error" && !toaster2?.show?.plexusScriptCapture) script.errors.push(String(message));
     try {
       if (toaster2?.show) toaster2.show(message, opts);
       else console.warn("[plexus]", message);
@@ -69629,12 +69744,12 @@ function makeRunners(env) {
     if (choice.id === WHOLE) {
       const back = parseEmbedRef(from);
       const title = back?.kind === "page" ? back.title : back?.ref ?? "";
-      const shaped = embedCardLabel(title, env.settings?.(), { isPage: back?.kind === "page" });
-      narrowed = widenPatch(card, shaped.label, text, shaped);
+      const shaped2 = embedCardLabel(title, env.settings?.(), { isPage: back?.kind === "page" });
+      narrowed = widenPatch(card, shaped2.label, text, shaped2);
     } else {
       const row = rows.find((r) => r.uid === choice.id);
-      const shaped = embedCardLabel(row?.string ?? "", env.settings?.());
-      narrowed = narrowPatch(card, { uid: choice.id, string: shaped.label }, text, shaped);
+      const shaped2 = embedCardLabel(row?.string ?? "", env.settings?.());
+      narrowed = narrowPatch(card, { uid: choice.id, string: shaped2.label }, text, shaped2);
     }
     if (!narrowed) return env.toast("Could not narrow that card");
     env.apply(ed, headingsOnly ? "Narrow to heading" : "Narrow to block", (current19) => applyNarrow(current19, card, narrowed), { select: [card.id] });
@@ -82946,7 +83061,13 @@ function setup24(env) {
   const place3 = () => {
     if (!view2 || !shown || !snap?.editor) return;
     const state = snap.editor.app?.state ?? {};
-    const size = { width: win?.innerWidth, height: win?.innerHeight };
+    let right = null;
+    try {
+      const r = snap.editor.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
+      if (r && r.width > 0) right = r.right;
+    } catch {
+    }
+    const size = { width: right !== null && win?.innerWidth ? Math.min(win.innerWidth, right) : win?.innerWidth, height: win?.innerHeight };
     const spot = chooseSpot({ spot: barPlace(shown.bounds, state, size), bounds: shown.bounds, state, size: { width: view2.width(), height: view2.height() }, win: size, obstacles });
     view2.place(spot);
   };
@@ -94857,7 +94978,16 @@ function setup34(env) {
     } catch {
     }
   };
-  const viewport = () => ({ width: win?.innerWidth ?? 0, height: win?.innerHeight ?? 0 });
+  const viewport = () => {
+    const width = win?.innerWidth ?? 0;
+    let right = null;
+    try {
+      const r = snap?.editor?.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
+      if (r && r.width > 0) right = r.right;
+    } catch {
+    }
+    return { width: right !== null ? Math.min(width, right) : width, height: win?.innerHeight ?? 0 };
+  };
   const readPins = () => parsePins(env.settings?.()?.toolbarPins);
   const now = () => {
     try {
@@ -98866,9 +98996,15 @@ function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true 
   let sidebar = null;
   let ro = null;
   let mo = null;
+  const body = doc?.body ?? null;
   const clear = () => {
     outer.style.removeProperty(FS_RIGHT_VAR);
     outer.removeAttribute?.(FS_ATTR);
+    try {
+      body?.style?.removeProperty?.(FS_RIGHT_VAR);
+      body?.removeAttribute?.(FS_ATTR);
+    } catch {
+    }
   };
   const watch = (el) => {
     if (el === sidebar) return;
@@ -98903,6 +99039,11 @@ function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true 
     if (inset > 0) {
       outer.style.setProperty(FS_RIGHT_VAR, `${inset}px`);
       outer.setAttribute?.(FS_ATTR, "");
+      try {
+        body?.style?.setProperty?.(FS_RIGHT_VAR, `${inset}px`);
+        body?.setAttribute?.(FS_ATTR, "");
+      } catch {
+      }
     } else clear();
     try {
       win.dispatchEvent?.(new win.Event("resize"));
@@ -103445,19 +103586,19 @@ function createActions({
       }
       const text = mermaidChildText(focusedUid);
       if (text == null) {
-        toaster2.show("Focus a mermaid block");
+        toaster2.show("Focus a mermaid block", { kind: "error" });
         return null;
       }
       const parsed = parseFlowchart(text);
       if (!parsed) {
-        toaster2.show("Only a flowchart");
+        toaster2.show("Only a flowchart", { kind: "error" });
         return null;
       }
       let n = 0;
       const centre = viewCentre2(editor.app);
       const elements = flowchartElements(parsed, { measure: measure3, newId: () => `plxmd${n++}`, origin: centre });
       if (!elements.length) {
-        toaster2.show("Only a flowchart");
+        toaster2.show("Only a flowchart", { kind: "error" });
         return null;
       }
       if (!insertGuarded(editor.app, editor.drawingUid, elements, "Import mermaid")) {
@@ -114205,7 +114346,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(
         installPlexusExtensionTools(
           flagTarget,
-          createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native: native_exports, isScripted: () => packEnv.scripted(), mindMap: (args) => actions.buildMindMap(args), version: extension?.version || "development" })
+          createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard2, native: native_exports, isScripted: () => packEnv.scripted(), mindMap: (args) => actions.buildMindMap(args), closeEditor: () => closeFullScreenEditor(), version: extension?.version || "development" })
         )
       );
       lifecycle.add(installRegionLanding({
@@ -115502,7 +115643,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       { id: "drawingGallery", group: "Drawing", when: "any", hint: "Browse every drawing in the graph", keywords: ["list", "open", "find"], interactive: true, label: "Drawing gallery", run: () => openGallery() },
       { id: "frameList", group: "Present", when: "any", hint: "Lists the frames of the open drawing and jumps to one", keywords: ["slides", "jump", "navigate"], interactive: true, label: "Frame list", run: () => openFrames() },
       { id: "exportMermaid", group: "Drawing", when: "any", hint: "Copies the drawing as Mermaid text", keywords: ["diagram", "flowchart", "clipboard"], label: "Export mermaid", run: (ctx) => actions ? Promise.resolve(actions.exportMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export mermaid failed", error)) : unavailable("exportMermaid") },
-      { id: "importMermaid", group: "Drawing", when: "any", hint: "Draws a diagram from Mermaid text", keywords: ["diagram", "flowchart", "paste"], label: "Import mermaid", run: (ctx) => actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid") },
+      { id: "importMermaid", group: "Drawing", when: "any", hint: "Draws the focused Mermaid code block (scripts and agents: pack.mermaid.diagram with the text)", keywords: ["diagram", "flowchart", "paste"], label: "Import mermaid", run: (ctx) => actions ? Promise.resolve(actions.importMermaid(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import mermaid failed", error)) : unavailable("importMermaid") },
       { id: "nestDrawing", group: "Drawing", when: "any", hint: "Puts another drawing inside this one", keywords: ["embed", "child"], interactive: true, label: "Nest drawing", run: () => actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing") },
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox") },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude") },

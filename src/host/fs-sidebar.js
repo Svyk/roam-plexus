@@ -12,9 +12,12 @@ export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () =
   let ro = null;
   let mo = null;
 
+  // The Plexus side panel lives on <body>, so the room is mirrored there for it.
+  const body = doc?.body ?? null;
   const clear = () => {
     outer.style.removeProperty(FS_RIGHT_VAR);
     outer.removeAttribute?.(FS_ATTR);
+    try { body?.style?.removeProperty?.(FS_RIGHT_VAR); body?.removeAttribute?.(FS_ATTR); } catch { /* detached */ }
   };
 
   const watch = (el) => {
@@ -41,6 +44,7 @@ export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () =
     if (inset > 0) {
       outer.style.setProperty(FS_RIGHT_VAR, `${inset}px`);
       outer.setAttribute?.(FS_ATTR, "");
+      try { body?.style?.setProperty?.(FS_RIGHT_VAR, `${inset}px`); body?.setAttribute?.(FS_ATTR, ""); } catch { /* detached */ }
     } else clear();
     try { win.dispatchEvent?.(new win.Event("resize")); } catch { /* no Event constructor */ }
   }

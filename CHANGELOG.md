@@ -4,14 +4,13 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-- Roam's AI chat can now start a new drawing, open another one or build a mind map while a drawing is open full-screen: Plexus closes the open one first (saving it) and tells the chat which it closed.
-
 ## [0.47.0]
 
-- A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts.
+- A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts. The tools panel, the selection bar, the Plexus side panel and its Library tab stay inside the drawing too.
+- Roam's AI chat can now start a new drawing, open another one or build a mind map while a drawing is open full-screen: Plexus closes the open one first (saving it) and tells the chat which it closed.
 - Roam's AI chat can now look at its drawing (new px_look), a new chat-made drawing opens zoomed to fit instead of under the toolbar, a chat edit scrolls into view when it lands off screen, and a fresh write reports "pending" instead of "unsaved" while Roam stores it. The chat guide covers graphs, mind maps, charts, tables and Mermaid.
-- Roam's AI chat can now draw a flowchart, tree or concept map from nodes and links without working out any coordinates (px_draw_graph), and build the live mind map from any block or whole page (px_mindmap).
-- Mermaid flowcharts now draw loops, merges, chains, "A & B" groups, the usual node shapes and link styles, and subgraphs as frames; lines Plexus cannot read are skipped and listed instead of cancelling the whole diagram, and a command that could not draw reports a failure to scripts and agents instead of "ok".
+- Roam's AI chat can now draw a flowchart, tree or concept map from nodes and links without working out any coordinates (px_draw_graph), and build the live mind map from any block or whole page (px_mindmap). When two nodes point at each other, the return arrow goes round the outside instead of lying on top of the first.
+- Mermaid flowcharts now draw loops, merges, chains, "A & B" groups, the usual node shapes and link styles, and subgraphs as frames; lines Plexus cannot read are skipped and listed instead of cancelling the whole diagram, and a command that could not draw reports a failure to scripts and agents instead of "ok", including Import mermaid when no Mermaid block is focused.
 - A mind map built on a whole page keeps the page title as its root: editing that node shows a note to rename the page in Roam instead of trying to write to the page.
 - Agents can set smooth curves (roundness), arrowheads, fonts and text alignment, and draw freehand strokes; the layout check no longer calls short arrow labels too big.
 

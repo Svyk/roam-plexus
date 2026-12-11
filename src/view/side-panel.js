@@ -187,6 +187,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       addClass(root, "plexus-sp--main");
     } else {
       root.style.right = `${offset}px`;
+      try { root.style.setProperty?.("--plexus-sp-offset", `${offset}px`); } catch { /* fake style */ }
       root.style.top = "";
       root.style.bottom = "";
       removeClass(root, "plexus-sp--main");

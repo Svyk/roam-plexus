@@ -2522,3 +2522,9 @@ body.bt-theme-dark .plexus-portal.plexus-review-popover {
 .excalidraw-outer-container.full-screen[data-plexus-fs-room] > .plexus-portal.plexus-lib-tab {
   right: calc(var(--plexus-fs-right) + var(--plexus-lib-tab-right, 0px)) !important;
 }
+.excalidraw-outer-container.full-screen[data-plexus-fs-room].plexus-sp-narrowed {
+  right: calc(var(--plexus-fs-right) + var(--plexus-sp-w)) !important;
+}
+body[data-plexus-fs-room] > .plexus-portal.plexus-sp:not(.plexus-sp--main) {
+  right: calc(var(--plexus-fs-right) + var(--plexus-sp-offset, 0px)) !important;
+}

@@ -130,3 +130,23 @@ test("css: in sidebar room the Library edge tab sits at the drawing's right edge
   const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8").replace(/\s+/g, " ");
   assert.match(css, /\.excalidraw-outer-container\.full-screen\[data-plexus-fs-room\] > \.plexus-portal\.plexus-lib-tab \{ right: calc\(var\(--plexus-fs-right\) \+ var\(--plexus-lib-tab-right, 0px\)\) !important; \}/);
 });
+
+test("the room is mirrored on <body> for the Plexus side panel, and cleared with it", () => {
+  const f = fake();
+  const bodyProps = new Map();
+  const bodyAttrs = new Set();
+  f.doc.body = { style: { setProperty: (k, v) => bodyProps.set(k, v), removeProperty: (k) => bodyProps.delete(k) }, setAttribute: (k) => bodyAttrs.add(k), removeAttribute: (k) => bodyAttrs.delete(k) };
+  const h = startFsSidebar({ doc: f.doc, win: f.win, outer: f.outer });
+  assert.equal(bodyProps.get(FS_RIGHT_VAR), "700px");
+  assert.ok(bodyAttrs.has(FS_ATTR));
+  h.stop();
+  assert.equal(bodyProps.has(FS_RIGHT_VAR), false);
+  assert.equal(bodyAttrs.has(FS_ATTR), false);
+});
+
+test("css: in sidebar room the side panel sits at the drawing's edge and the narrowed drawing makes room for both", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8").replace(/\s+/g, " ");
+  assert.match(css, /\.excalidraw-outer-container\.full-screen\[data-plexus-fs-room\]\.plexus-sp-narrowed \{ right: calc\(var\(--plexus-fs-right\) \+ var\(--plexus-sp-w\)\) !important; \}/);
+  assert.match(css, /body\[data-plexus-fs-room\] > \.plexus-portal\.plexus-sp:not\(\.plexus-sp--main\) \{ right: calc\(var\(--plexus-fs-right\) \+ var\(--plexus-sp-offset, 0px\)\) !important; \}/);
+});

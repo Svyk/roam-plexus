@@ -193,7 +193,13 @@ export function setup(env) {
   const place = () => {
     if (!view || !shown || !snap?.editor) return;
     const state = snap.editor.app?.state ?? {};
-    const size = { width: win?.innerWidth, height: win?.innerHeight };
+    // A full-screen drawing that leaves room for Roam's right sidebar ends at its own right edge, not the window's.
+    let right = null;
+    try {
+      const r = snap.editor.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
+      if (r && r.width > 0) right = r.right;
+    } catch { /* detached */ }
+    const size = { width: right !== null && win?.innerWidth ? Math.min(win.innerWidth, right) : win?.innerWidth, height: win?.innerHeight };
     const spot = chooseSpot({ spot: barPlace(shown.bounds, state, size), bounds: shown.bounds, state, size: { width: view.width(), height: view.height() }, win: size, obstacles });
     view.place(spot);
   };
