@@ -4,8 +4,8 @@ import test from "node:test";
 import { baseElement } from "../src/model/embeds.js";
 import { setCustom } from "../src/model/layer-tools.js";
 import {
-  allTags, findMatches, formatTags, hasAnyTags, hasTagData, idsWithTag, isTagLinkString, noteOf, pageOfTag, parseTags, planClearTags,
-  planTagging, sharedTagData, tagLinkString, tagPages, tagsOf, taggable,
+  allTags, findMatches, formatTags, hasAnyTags, hasTagData, idsWithTag, noteOf, pageOfTag, parseTags, planClearTags,
+  planTagging, sharedTagData, tagPages, tagsOf, taggable,
 } from "../src/model/tag-tools.js";
 import { budget } from "./helpers-bench.js";
 
@@ -142,9 +142,3 @@ test("findMatches skips deleted shapes and is fast on 5,000 shapes", () => {
   assert.ok(best < budget(50), `best of 3 was ${best.toFixed(1)} ms`);
 });
 
-test("tagLinkString writes an attribute block with one ref per page", () => {
-  assert.equal(tagLinkString([]), null);
-  assert.equal(tagLinkString(["A", "B C"]), "Plexus tags:: [[A]] [[B C]]");
-  assert.equal(isTagLinkString("Plexus tags:: [[A]]"), true);
-  assert.equal(isTagLinkString("Something else"), false);
-});

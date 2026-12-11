@@ -100,6 +100,20 @@ test("canvas items keep today's nine in order (P9 adds the picker and note items
   assert.deepEqual(ids.slice(at, at + 6), ["export", "export-scene", "tag-elements", "show-tag", "keep-export", "keep-links"]);
 });
 
+test("snip item sits after New note card, enabled only with a snip function, and runs it", () => {
+  const base = canvas().items;
+  const ids = base.map((i) => i.id);
+  assert.equal(ids[ids.indexOf("note") + 1], "snip");
+  assert.equal(base.find((i) => i.id === "snip").enabled, false);
+  let ran = 0;
+  const app = { state: {}, getSceneElementsIncludingDeleted: () => [] };
+  const items = plexusCanvasItems({ app, native: { selectedElementIds: () => [] }, actions: {}, openSettings() {}, drawingUid: "abc123XYZ", snip: () => { ran += 1; } });
+  const item = items.find((i) => i.id === "snip");
+  assert.equal(item.enabled, true);
+  item.run();
+  assert.equal(ran, 1);
+});
+
 test("nothing selected: copy items always, frames and restore by condition", () => {
   assert.deepEqual(canvas().enabled(), ["embed", "export", "export-scene", "show-tag", "keep-export", "keep-links", "insert-image", "drawing-name", "task-card", "page-card", "live-query", "mindmap", "settings", "copy-drawing", "copy-embed"]);
   const c = canvas({ frames: true, snapshot: true });

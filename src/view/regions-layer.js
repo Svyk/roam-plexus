@@ -106,7 +106,7 @@ export function createRegionsLayer({
   function chipTextOf(region, index) {
     let text = "";
     try { text = plainCaption(region.caption, resolveBlock); } catch { text = ""; }
-    if (!text) text = `${KIND_WORDS[region.kind] ?? (region.kind === "box" ? "snip" : "region")} ${index + 1}`;
+    if (!text) text = `${KIND_WORDS[region.kind] ?? "region"} ${index + 1}`;
     return cutChip(text);
   }
 

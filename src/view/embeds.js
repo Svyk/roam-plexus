@@ -52,6 +52,38 @@ export function installEmbedF2({ containerEl, app, canEdit, onEdit }) {
   return () => containerEl.removeEventListener("keydown", handler, true);
 }
 
+// Enter, or a double-click, on a selected card that shows a nested drawing opens that drawing. nestedUid() returns the
+// drawing's uid when the one selected card is such a card, else null; the key and click go on untouched otherwise.
+export function installNestedOpen({ containerEl, app, nestedUid, open }) {
+  if (!containerEl?.addEventListener) return () => {};
+  const idle = () => {
+    const st = app?.state || {};
+    return !(st.editingTextElement || st.openDialog || st.openMenu || st.openPopup || st.contextMenu);
+  };
+  const target = () => { try { return idle() ? nestedUid() : null; } catch { return null; } };
+  const go = (e, uid) => {
+    swallow(e);
+    Promise.resolve().then(() => open(uid)).catch((error) => console.warn("[plexus] open nested drawing failed", error));
+  };
+  const onKey = (e) => {
+    if (e.key !== "Enter" || e.repeat || e.isComposing || e.keyCode === 229) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target !== containerEl) return;
+    const uid = target();
+    if (uid) go(e, uid);
+  };
+  const onDouble = (e) => {
+    if (String(e.target?.tagName ?? "").toUpperCase() !== "CANVAS") return;
+    const uid = target();
+    if (uid) go(e, uid);
+  };
+  containerEl.addEventListener("keydown", onKey, true);
+  containerEl.addEventListener("dblclick", onDouble, true);
+  return () => {
+    containerEl.removeEventListener("keydown", onKey, true);
+    containerEl.removeEventListener("dblclick", onDouble, true);
+  };
+}
+
 // Screen placement of an anchor: top-left corner after rotation about the element center, zoom, and a clip inset
 // (local px, pre-transform) against the container rect. Rotated anchors skip the clip.
 export function embedPlacement(el, appState, containerRect) {

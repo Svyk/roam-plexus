@@ -361,7 +361,7 @@ export function setup(env) {
     const uid = detail?.uid;
     if (!uid || detail.cancelled || !regionAt(env, uid)) return undefined;
     detail.preventDefault?.();
-    Promise.resolve(env.plexus()?.open?.(uid, { region: true })).catch((error) => console.warn("[plexus] open region failed", error));
+    Promise.resolve(env.plexus()?.open?.(uid, { region: true, sidebar: !!detail.sidebar })).catch((error) => console.warn("[plexus] open region failed", error));
     return false;
   };
   const hookLinks = () => {

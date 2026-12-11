@@ -1,4 +1,4 @@
-import { normalizeFrac } from "./region.js";
+import { normalizeBox, normalizeFrac } from "./region.js";
 import { clipPolyToUnit, polyBBox } from "./image.js";
 import { isMarker } from "./marker-tools.js";
 
@@ -254,12 +254,20 @@ export function sceneToNatural(el, [sx, sy]) {
   ];
 }
 
+// { bbox, missing } of a box region (a snip): its rectangle, whatever the drawing holds.
+export function boxSceneBBox(region) {
+  const b = normalizeBox(region?.b);
+  if (!b) return { error: "bad-box" };
+  return { bbox: [b[0], b[1], b[0] + b[2], b[1] + b[3]], missing: [] };
+}
+
 // area: union of the listed live elements plus region.pad on each side (matches the hot SVG export).
 // rect/poly: the fraction (poly: its bbox) of the image's own box, then turned with the element's angle.
-// group: union of live members + pad. frame: frame bbox + pad. cframe: frame bbox exactly.
+// group: union of live members + pad. frame: frame bbox + pad. cframe: frame bbox exactly. box: its rectangle.
 // imgrect/imgpoly have no scene geometry (unsupported-kind).
 // index ({ live, byId }) lets a caller resolving many regions share one live list and id map; byGroup is built lazily on it.
 export function regionSceneBBox(region, elements, appState, index) {
+  if (region?.kind === "box") return boxSceneBBox(region);
   const live = index?.live ?? liveElements(elements);
   const lookup = (id) => (index?.byId ? index.byId.get(id) : live.find((e) => e.id === id));
   if (!region || !live.length) return { error: "no-elements" };

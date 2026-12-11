@@ -14,7 +14,6 @@ const ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", 
 const PAGE = 60;
 const QUIET_MS = 450;
 const COLUMNS = 2;
-const FALLBACK_MARKS = Object.freeze({ play: "▶", plus: "+", trash: "Delete", maximize: "Fit", x: "×" });
 
 const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -75,9 +74,7 @@ export function createSlidesTab(deps) {
     });
     const icon = (name, size = 14) => {
       const span = mk("span", "plexus-slp-icon");
-      const svg = uiIconSvg(name, { size, strokeWidth: 1.75 });
-      // An icon the set does not draw yet shows a short text mark instead, so the button is never blank.
-      if (svg) span.innerHTML = svg; else span.textContent = FALLBACK_MARKS[name] ?? "";
+      span.innerHTML = uiIconSvg(name, { size, strokeWidth: 1.75 });
       span.setAttribute?.("aria-hidden", "true");
       return span;
     };

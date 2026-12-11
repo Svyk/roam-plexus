@@ -41,7 +41,7 @@ export function usesNote(n) {
 // The subtitle under the page: "3 frames · Used in 2 blocks". Parts that are empty drop out.
 export const joinNote = (...parts) => parts.filter((p) => typeof p === "string" && p).join(" · ");
 
-const KIND_NAME = { frame: "Frame", cframe: "Frame", area: "Area", group: "Group", rect: "Image crop", poly: "Shape", imgrect: "Image crop", imgpoly: "Image crop" };
+const KIND_NAME = { frame: "Frame", cframe: "Frame", area: "Area", group: "Group", rect: "Image crop", poly: "Shape", imgrect: "Image crop", imgpoly: "Image crop", box: "Snip" };
 
 export const REGION_INFO = Object.freeze({ label: "Regions", icon: "scan" });
 export const DFRAME_INFO = Object.freeze({ label: "Frames", icon: "square-dashed" });

@@ -40,7 +40,29 @@ export function classifyAddedNode(node) {
   return out;
 }
 
-export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEditorUnmount, onScan, MutationObserverImpl = globalThis.MutationObserver }) {
+const OUTER_CLASS = "excalidraw-outer-container";
+const PREVIEW_IMG_CLASS = "rm-inline-img--excalidraw";
+
+// Drawing blocks shown inline (not full-screen, not in the dock) that an added node brings or repaints: the outer
+// containers themselves, and the outer container of a preview picture Roam swapped in. Class checks only.
+export function classifyPreviews(node) {
+  const out = [];
+  if (!node || node.nodeType !== 1 || skipped(node)) return out;
+  const add = (el) => {
+    const outer = el?.classList?.contains(OUTER_CLASS) ? el : el?.closest?.(`.${OUTER_CLASS}`);
+    if (!outer || outer.classList?.contains("full-screen") || outer.closest?.(DOCK_SELECTOR) || out.includes(outer)) return;
+    out.push(outer);
+  };
+  if (node.classList?.contains(OUTER_CLASS) || node.classList?.contains(PREVIEW_IMG_CLASS)) add(node);
+  for (const cls of [OUTER_CLASS, PREVIEW_IMG_CLASS]) {
+    const list = node.getElementsByClassName?.(cls);
+    if (list) for (let i = 0; i < list.length; i++) add(list[i]);
+  }
+  return out;
+}
+
+// onPreview(outer), when given, runs for each inline drawing block classifyPreviews finds.
+export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEditorUnmount, onScan, onPreview, MutationObserverImpl = globalThis.MutationObserver }) {
   let trackedEditor = null;
   let disposed = false;
 
@@ -68,7 +90,10 @@ export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, 
     if (disposed) return;
     try {
       for (const record of records) {
-        for (const node of record.addedNodes) handle(classifyAddedNode(node));
+        for (const node of record.addedNodes) {
+          handle(classifyAddedNode(node));
+          if (onPreview) for (const outer of classifyPreviews(node)) safe(onPreview, outer);
+        }
         if (trackedEditor && record.removedNodes.length && !trackedEditor.isConnected) {
           const gone = trackedEditor;
           trackedEditor = null;
@@ -89,6 +114,11 @@ export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, 
         const editors = Array.from(root.querySelectorAll(`${EDITOR_OUTER} .excalidraw`)).filter((el) => !skipped(el) && !el.closest?.(DOCK_SELECTOR));
         const aliases = Array.from(root.querySelectorAll(`a.${ALIAS_CLASS}`)).filter((el) => !skipped(el));
         handle({ regionButtons, editors, aliases });
+        if (onPreview) {
+          for (const outer of Array.from(root.querySelectorAll(`.${OUTER_CLASS}:not(.full-screen)`))) {
+            if (!skipped(outer) && !outer.closest?.(DOCK_SELECTOR)) safe(onPreview, outer);
+          }
+        }
         safe(onScan);
       } catch (error) {
         console.warn("[plexus] scanExisting failed", error);

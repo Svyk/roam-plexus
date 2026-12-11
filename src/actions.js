@@ -1,4 +1,5 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
+import { boxExportFraction, boxMemberIds } from "./model/snip.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
@@ -14,6 +15,7 @@ import { isExcludedString } from "./model/mindmap.js";
 import { drawingTitleOf, imageAltAt, isPlaceholderCaption, plainCaption, regionLabel } from "./model/label.js";
 import { fnv1a } from "./model/hash.js";
 import { cropKey } from "./host/cache.js";
+import { zoomIntoRegion } from "./host/region-zoom.js";
 import { directGuard } from "./host/guard.js";
 import { isHostDark } from "./host/theme.js";
 import { lockName, withLock } from "./host/locks.js";
@@ -36,7 +38,7 @@ import { openInsertPicker } from "./view/insert-picker.js";
 import { nextStampNumber, stackCopies, stampElements, stickyElements } from "./model/stamps.js";
 import { MERMAID_BLOCK, flowchartElements, flowchartFromCards, parseFlowchart } from "./model/flowchart.js";
 import { EXPAND_ROLES, appendExpanded, chooseNeighbours, expandElements, neighbourRows, presentUids, selectedCard } from "./model/neighbours.js";
-import { breadcrumbRows, inboxList, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
+import { breadcrumbRows, inboxList, isDrawingString, refreshTransclusions, threadRows, transcludePatch, transcludeUid } from "./model/nesting.js";
 import { createBuilder } from "./model/build.js";
 import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
@@ -58,7 +60,8 @@ const PRINT_CAP = 50;
 const PRINT_SIZES = ["letter", "a4", "16:9"];
 const LABEL_DEBOUNCE_MS = 1500;
 const LABEL_RETRY_MS = 1000;
-const WARM_KINDS = new Set(["area", "group", "frame", "cframe"]);
+const WARM_KINDS = new Set(["area", "group", "frame", "cframe", "box"]);
+const SNIP_REDRAW = "Snips are redrawn by snipping again";
 const AUDIT_ROW_CAP = 2000;
 const AUDIT_YIELD_EVERY = 20;
 const REPAIR_OF = { partial: "auto", "no-elements": "reselect", "outside-crop": "reselect", "not-image": "reselect", rotated: "reselect", "not-frame": "reselect" };
@@ -280,7 +283,7 @@ export function createActions({
   verifyPollMs = 100,
   verifyTimeoutMs = 3000,
   guard = directGuard,
-  camera = null,
+  zoomRegion = zoomIntoRegion,
   motionOk = () => false,
   viewHistory = () => null,
   measure = null,
@@ -322,12 +325,6 @@ export function createActions({
   // Anchor ids Remove embed just deleted. The leave watch must not toast those again.
   const leaveSilenced = new Set();
   const leaveWatches = new Set();
-  const cameraTo = camera ?? {
-    animateTo: async (app, bbox, { maxZoom } = {}) => {
-      native.zoomTo(app, bbox, { maxZoom });
-      return { moved: true };
-    },
-  };
 
   async function once(name, fn) {
     if (busy.has(name)) return null;
@@ -416,6 +413,7 @@ export function createActions({
   const hotIds = (region, elements) => {
     if (region.kind === "area") return region.ids;
     if (region.kind === "rect" || region.kind === "poly") return [region.el];
+    if (region.kind === "box") return boxMemberIds(region, elements);
     return membersOf(region, elements);
   };
 
@@ -427,9 +425,18 @@ export function createActions({
     const f = region.kind === "rect" ? displayedRect(imageEl, region.f) : null;
     const p = region.kind === "poly" ? displayedPoly(imageEl, region.p) : null;
     if ((region.kind === "rect" && !f) || (region.kind === "poly" && !p)) return null;
-    const svg = await captureSafe(app, hotIds(region, elements));
+    const ids = hotIds(region, elements);
+    // A snip draws what meets its box, cut to the box.
+    let boxFrac = null;
+    if (region.kind === "box") {
+      const keep = new Set(ids);
+      boxFrac = ids.length ? boxExportFraction(region, elements.filter((el) => el && keep.has(el.id)), app.state) : null;
+      if (!boxFrac) return null;
+    }
+    const svg = await captureSafe(app, ids);
     if (!svg) return null;
     try {
+      if (boxFrac) return cropSvgToFraction(svg, boxFrac);
       if (region.kind === "rect") return cropSvgToFraction(svg, f);
       if (region.kind === "poly") {
         const box = polyBBox(p);
@@ -3019,6 +3026,16 @@ export function createActions({
 
     editEmbed: () => once("edit-embed", editEmbedOnce),
 
+    // The uid of the drawing block the one selected embed card shows (a nested drawing), else null.
+    selectedNestedDrawing() {
+      const editor = native.activeEditor(doc);
+      const anchor = editor?.app ? selectedAnchor(editor.app) : null;
+      const ref = anchor ? parseEmbedRef(anchor.customData?.plexus?.embed) : null;
+      if (ref?.kind !== "block" || ref.uid === editor.drawingUid) return null;
+      const block = safe(() => host.pullBlock(ref.uid));
+      return block && isDrawingString(block.string) ? ref.uid : null;
+    },
+
     // Same anchor selection as canEditEmbed. The embed editor does not have to be idle.
     canRemoveEmbed() {
       const editor = native.activeEditor(doc);
@@ -3359,6 +3376,8 @@ export function createActions({
       const ph = view.getUint32(20);
       const want = svgSize(svg);
       if (Math.abs(pw - want.w * 2) > 4 || Math.abs(ph - want.h * 2) > 4) {
+        // A snip that cuts through shapes: the 2x picture shows them whole, so only the cut svg is kept.
+        if (region.kind === "box") return;
         console.warn("[plexus] png2x size differs from the svg, dropped", regionUid, `${pw}x${ph}`, `${want.w * 2}x${want.h * 2}`);
         return;
       }
@@ -3401,6 +3420,7 @@ export function createActions({
   // The one token a selection changes for this region kind, as { next } or { error }. Kind never changes.
   function geometryFromSelection(region, before, app) {
     if (isImageKind(region.kind)) return { error: "Image regions cannot be updated from a selection" };
+    if (region.kind === "box") return { error: SNIP_REDRAW };
     const elements = sceneElements(app);
     const ids = native.selectedElementIds(app);
     if (!ids.length) return { error: "Select the new elements first" };
@@ -3500,6 +3520,10 @@ export function createActions({
       toaster.show("Image regions cannot be updated from a selection", { kind: "error" });
       return false;
     }
+    if (region.kind === "box") {
+      toaster.show(SNIP_REDRAW, { kind: "error" });
+      return false;
+    }
     const editor = native.activeEditor(doc);
     if (editor && editor.drawingUid === region.drawingUid && native.selectedElementIds(editor.app).length) {
       pendingUpdate = null;
@@ -3550,6 +3574,7 @@ export function createActions({
       if (ids.length) groups = { [region.groupId]: true };
     } else if (region.kind === "frame" || region.kind === "cframe") ids = has(region.frameId) ? [region.frameId] : [];
     else if (region.kind === "rect" || region.kind === "poly") ids = has(region.el) ? [region.el] : [];
+    else if (region.kind === "box") ids = boxMemberIds(region, live);
     if (!ids.length) return null;
     const selectedElementIds = {};
     for (const id of ids) selectedElementIds[id] = true;
@@ -3570,7 +3595,7 @@ export function createActions({
     }
     const picked = selectionFor(region, sceneElements(editor.app));
     if (!picked) {
-      if (!quiet) toaster.show("Region elements are gone; use Repair region", { kind: "error" });
+      if (!quiet) toaster.show(region.kind === "box" ? "Nothing is inside this snip" : "Region elements are gone; use Repair region", { kind: "error" });
       return false;
     }
     editor.app.updateScene({ appState: picked });
@@ -5831,22 +5856,16 @@ export function createActions({
     safe(() => hist?.push(app));
     let moved = null;
     try {
-      if (region.zoom === 100) {
-        // z=100: centre the region at 100% instead of fitting it.
-        native.zoomTo(app, box.bbox, { minZoom: 1, maxZoom: 1 });
-        moved = { moved: true, aborted: false };
-      } else {
-        moved = await cameraTo.animateTo(app, box.bbox, { maxZoom, animate, doc });
-      }
+      // The whole drawing first, then a glide down to the region and one pulse around it (none when only selecting).
+      // z=100: centre the region at 100% instead of fitting it.
+      const z100 = region.zoom === 100;
+      moved = await zoomRegion(app, box.bbox, { doc, animate, pulse: !select, maxZoom: z100 ? 1 : maxZoom, ...(z100 ? { minZoom: 1 } : {}) });
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
     }
     // Already framed: the pushed entry equals the current view, so drop it rather than leave a no-op Back.
     if (!moved?.moved && hist && (safe(() => hist.size()) ?? 0) > sizeBefore) safe(() => hist.discard?.());
     if (disposed) return null;
-    if (select || moved?.aborted) return uid;
-    stopSpotlight?.();
-    stopSpotlight = spotlight({ rect: native.viewportRectOf(app, box.bbox), doc, motion: animate }) || null;
     return uid;
   }
 }

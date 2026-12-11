@@ -23,6 +23,7 @@ export const KIND_WORDS = Object.freeze({
   poly: "lasso",
   imgrect: "image area",
   imgpoly: "image lasso",
+  box: "snip",
 });
 
 export const IMAGE_KINDS = new Set(["imgrect", "imgpoly"]);

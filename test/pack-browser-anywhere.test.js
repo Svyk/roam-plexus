@@ -5,6 +5,7 @@ import { PALETTE_LABEL, REGION_ROWS_QUERY, USES_QUERY } from "../src/model/brows
 import { baseElement } from "../src/model/embeds.js";
 import { uiIconSvg } from "../src/model/ui-icons.js";
 import * as browser from "../src/packs/browser.js";
+import { registerMindMapDoor } from "../src/view/mindmap.js";
 import { closeAllSidePanels, closeSidePanel, sidePanelHandle } from "../src/view/side-panel.js";
 import { budget } from "./helpers-bench.js";
 import { FakeDoc, countListeners, fire } from "./helpers-fake-dom.js";
@@ -417,6 +418,19 @@ test("Shift+Alt+B opens the panel on any page, and closes it again from inside",
   assert.equal(h.isOpen(), false);
   fire(s.main, "keydown", { code: "KeyB", key: "b", altKey: false, shiftKey: true });
   assert.equal(sidePanelHandle(), null);
+  finish(cleanup);
+});
+
+test("Shift+Alt+B is left to the mind map while a mind map node is selected", async () => {
+  const s = fakeEnv({ editor: true, drawingRows: [["drawUid01", 5, "Plants"]] });
+  const cleanup = browser.setup(s.env);
+  const app = s.env.editor().app;
+  const off = registerMindMapDoor(app, { selectedNode: () => ({ root: "r", uid: "n" }) });
+  const e = fire(s.main, "keydown", { code: "KeyB", key: "ı", altKey: true, shiftKey: true });
+  await settle();
+  assert.equal(e.defaultPrevented, false);
+  assert.equal(sidePanelHandle()?.isOpen?.() ?? false, false);
+  off();
   finish(cleanup);
 });
 

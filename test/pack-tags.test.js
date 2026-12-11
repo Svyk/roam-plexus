@@ -10,7 +10,7 @@ import { FakeDoc, countListeners } from "./helpers-fake-dom.js";
 const rect = (id, extra = {}) => ({ ...baseElement(id, "rectangle", 10, 10, 100, 50), ...extra });
 
 function rig({ elements, selection = [], answers = null, picked = null, blocks = { uid000001: "{{[[excalidraw]]}}" } } = {}) {
-  const s = { toasts: [], writes: [], selects: [], created: [], opened: [] };
+  const s = { toasts: [], writes: [], selects: [], created: [], updated: [], opened: [] };
   const app = { id: "app", state: { zoom: { value: 1 }, scrollX: 0, scrollY: 0, width: 800, height: 600 }, onChangeEmitter: { on: () => () => {} } };
   const ed = { app, drawingUid: "uid000001", el: { focus() {} } };
   s.elements = elements;
@@ -20,7 +20,7 @@ function rig({ elements, selection = [], answers = null, picked = null, blocks =
       pull: (_sel, [, uid]) => (blocks[uid] ? { ":block/uid": uid, ":block/string": blocks[uid] } : null),
       block: {
         create: async ({ block }) => { s.created.push(block); blocks[block.uid] = block.string; },
-        update: async ({ block }) => { blocks[block.uid] = block.string; },
+        update: async ({ block }) => { s.updated.push(block); blocks[block.uid] = block.string; },
         delete: async ({ block }) => { delete blocks[block.uid]; },
       },
     },
@@ -58,19 +58,15 @@ test("the pack exposes three commands with when, hint and keywords", () => {
   assert.equal(tags.id, "tags");
 });
 
-test("Tag shapes stores tags and a note in one undo step and links the named pages", async () => {
+test("Tag shapes stores tags and a note in one undo step and writes no block (the refs component follows on close)", async () => {
   const r = rig({ elements: [rect("a"), rect("b")], selection: ["a", "b"], answers: { tags: "#Pump, seal", note: "check it", clear: false } });
   assert.equal(await tags.tagShapes(r.env), true);
   assert.deepEqual(r.s.writes, ["Tag shapes"]);
   for (const e of r.s.elements) { assert.deepEqual(tagsOf(e), ["#Pump", "seal"]); assert.equal(noteOf(e), "check it"); }
-  assert.equal(r.s.created.length, 1);
-  assert.equal(r.s.created[0].string, "Plexus tags:: [[Pump]]");
+  assert.equal(r.s.created.length + r.s.updated.length, 0);
 });
 
-test("Tag shapes with no page tag writes no graph block; cancel and no selection change nothing", async () => {
-  const plain = rig({ elements: [rect("a")], selection: ["a"], answers: { tags: "seal", note: "", clear: false } });
-  await tags.tagShapes(plain.env);
-  assert.equal(plain.s.created.length, 0);
+test("Tag shapes: cancel and no selection change nothing", async () => {
   const cancelled = rig({ elements: [rect("a")], selection: ["a"], answers: null });
   assert.equal(await tags.tagShapes(cancelled.env), false);
   assert.deepEqual(cancelled.s.writes, []);
@@ -79,14 +75,16 @@ test("Tag shapes with no page tag writes no graph block; cancel and no selection
   assert.deepEqual(none.s.writes, []);
 });
 
-test("Remove every tag clears the shapes and removes the link block", async () => {
+test("Remove every tag clears the shapes; Refresh then takes the page out of the refs component", async () => {
   const a = setCustom(rect("a"), { tags: ["#Pump"], note: "n" });
   const r = rig({ elements: [a], selection: ["a"], answers: { tags: "", note: "", clear: true } });
   await tags.commands(r.env)[2].run();
-  assert.equal(r.s.created.length, 1);
+  assert.equal(r.blocks.uid000001, "{{[[excalidraw]]}} {{-: Refs in drawing: [[Pump]]}}");
   assert.equal(await tags.tagShapes(r.env), true);
   assert.deepEqual(tagsOf(r.s.elements[0]), []);
-  assert.equal(r.blocks[r.s.created[0].uid], undefined);
+  await tags.commands(r.env)[2].run();
+  assert.equal(r.blocks.uid000001, "{{[[excalidraw]]}}");
+  assert.equal(r.s.created.length, 0);
 });
 
 test("Select by tag picks every tagged shape or one tag, and toasts when none exist", async () => {
@@ -104,17 +102,21 @@ test("Select by tag picks every tagged shape or one tag, and toasts when none ex
   assert.equal(empty.s.toasts.at(-1), "No shape has a tag yet");
 });
 
-test("Refresh tag page links toasts the outcome and leaves a hand-edited block alone", async () => {
-  const a = setCustom(rect("a"), { tags: ["[[Pump]]"] });
-  const r = rig({ elements: [a] });
+test("Refresh tag page links writes the drawing's refs component now, keeps Roam's text, and toasts the outcome", async () => {
+  const a = setCustom(rect("a"), { tags: ["[[Pump]]", "#Seal", "plain"] });
+  const r = rig({ elements: [a], blocks: { uid000001: "{{[[excalidraw]]}} {{-: Text elements in drawing: hi}}" } });
   const row = tags.commands(r.env)[2];
   await row.run();
-  assert.equal(r.s.created.length, 1);
+  assert.equal(r.blocks.uid000001, "{{[[excalidraw]]}} {{-: Text elements in drawing: hi}} {{-: Refs in drawing: [[Pump]] [[Seal]]}}");
+  assert.equal(r.s.toasts.at(-1), "Linked 2 pages to this drawing");
+  assert.equal(r.s.created.length, 0);
   await row.run();
   assert.equal(r.s.toasts.at(-1), "Tag page links are up to date");
-  r.blocks[r.s.created[0].uid] = "rewritten by hand";
+  assert.equal(r.s.updated.length, 1);
+  r.blocks.uid000001 = "not a drawing";
   await row.run();
-  assert.equal(r.s.toasts.at(-1), "The tag link block was changed by hand and is left alone");
+  assert.equal(r.s.toasts.at(-1), "Could not read this drawing's block");
+  assert.equal(r.s.updated.length, 1);
 });
 
 test("openTagFindFor opens the box in a real run and refuses a scripted one", () => {

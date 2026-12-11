@@ -1,11 +1,12 @@
 // Tags pack: hidden tags and notes on shapes. "Tag shapes…" stores them in customData (never drawn), "Select by tag…"
 // selects every shape with a tag, Find on canvas (Cmd/Ctrl+F, src/packs/gestures.js) searches them with the text, and a
 // small dot with the tags shows while the pointer is over a tagged shape. A tag written #page or [[Page]] names a real
-// Roam page: the command also keeps one attribute block under the drawing block, `Plexus tags:: [[Page]] ...`
-// (src/host/tag-links.js), so the page links back to the drawing. That is the only graph write, and it happens only when
-// a tagging command runs. The listeners of the hover dot exist only while the open drawing has tagged shapes.
-import { createTagLinks } from "../host/tag-links.js";
+// Roam page: it rides in the drawing block's "Refs in drawing" component (src/model/ref-carrier.js), which the link
+// brackets pass (src/view/link-brackets.js) brings in line when the drawing closes, so the page links back to the
+// drawing. "Refresh tag page links" writes that component now. The listeners of the hover dot exist only while the open
+// drawing has tagged shapes.
 import { applyChangedTo } from "../model/layer-tools.js";
+import { drawingCarrierRefs, withRefCarrier } from "../model/ref-carrier.js";
 import { elementBounds, sceneToViewport, viewportToScene } from "../model/scene.js";
 import { elementsAtPoint } from "../model/hit-tools.js";
 import {
@@ -25,19 +26,23 @@ const refocus = (ed) => {
   try { const el = ed?.el; if (el?.focus) el.focus({ preventScroll: true }); } catch { /* canvas gone */ }
 };
 
-// ---------------------------------------------------------------- the link block
+// ---------------------------------------------------------------- the refs component
 
-// Brings the "Plexus tags" block under the drawing block in line with the page tags of the drawing. Errors toast.
-export async function syncTagLinks(env, ed) {
-  if (!env.api?.data || !ed?.drawingUid) return null;
+// Rewrites the drawing block's "Refs in drawing" component from the open drawing now: refs shown as words plus the pages
+// the tags name. -> { action: "updated" | "same" | "skipped" }, null on error (toasted).
+export async function refreshTagCarrier(env, ed) {
+  const data = env.api?.data;
+  if (typeof data?.pull !== "function" || typeof data?.block?.update !== "function" || !ed?.drawingUid) return null;
   try {
-    const pages = tagPages(env.all(ed.app));
-    const result = await createTagLinks({ api: env.api }).sync(ed.drawingUid, pages);
-    if (result.action === "created" || result.action === "updated") env.toast(`Linked ${plural(pages.length, "page")} to this drawing`);
-    else if (result.action === "removed") env.toast("Removed the page links of this drawing's tags");
-    return result;
+    const raw = data.pull("[:block/string]", [":block/uid", ed.drawingUid]);
+    const string = raw?.[":block/string"];
+    const next = typeof string === "string" ? withRefCarrier(string, drawingCarrierRefs(env.all(ed.app))) : null;
+    if (next == null) return { action: "skipped" };
+    if (next === string) return { action: "same" };
+    await data.block.update({ block: { uid: ed.drawingUid, string: next } });
+    return { action: "updated" };
   } catch (error) {
-    console.warn("[plexus] tag links failed", error);
+    console.warn("[plexus] tag page links failed", error);
     env.toast("Could not link the tag pages", { kind: "error" });
     return null;
   }
@@ -78,7 +83,6 @@ export async function tagShapes(env) {
   });
   if (!ok) return false;
   env.toast(values.clear ? `Removed tags from ${plural(probe.size, "shape")}` : `Tagged ${plural(probe.size, "shape")}`);
-  await syncTagLinks(env, ed);
   return true;
 }
 
@@ -232,14 +236,15 @@ export function commands(env) {
     },
     {
       id: "refresh-tag-links", label: "Refresh tag page links", keywords: ["tag", "backlink", "page", "link", "reference"], when: "any",
-      hint: "Updates the pages the tags link this drawing to",
+      hint: "Links the tag pages now; closing the drawing also does",
       run: async () => {
         const ed = env.need();
         if (!ed) return;
         const pages = tagPages(env.all(ed.app));
-        const result = await syncTagLinks(env, ed);
-        if (result?.action === "same") env.toast(pages.length ? "Tag page links are up to date" : "No tag names a page");
-        else if (result?.action === "skipped") env.toast("The tag link block was changed by hand and is left alone");
+        const result = await refreshTagCarrier(env, ed);
+        if (result?.action === "updated") env.toast(pages.length ? `Linked ${plural(pages.length, "page")} to this drawing` : "No tag names a page; links updated");
+        else if (result?.action === "same") env.toast(pages.length ? "Tag page links are up to date" : "No tag names a page");
+        else if (result?.action === "skipped") env.toast("Could not read this drawing's block");
       },
     },
   ];

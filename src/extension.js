@@ -8,7 +8,7 @@ import { createCropCache, cropKey, png2xKey } from "./host/cache.js";
 import { createColdRenderer } from "./host/cold-render.js";
 import { createToaster } from "./view/toast.js";
 import { baseZIndex, createEditorToolbar, installBackKey } from "./view/toolbar.js";
-import { createEmbedOverlay, installEmbedF2 } from "./view/embeds.js";
+import { createEmbedOverlay, installEmbedF2, installNestedOpen } from "./view/embeds.js";
 import { installRefLines } from "./view/ref-lines.js";
 import { installRegionSync } from "./view/region-sync.js";
 import { cardTexts } from "./model/ref-lines.js";
@@ -73,6 +73,8 @@ import { geometryKey, parseRegion } from "./model/region.js";
 import { createDock } from "./view/dock.js";
 import { installRoamDrop } from "./view/drop.js";
 import { installTextLinks } from "./view/text-links.js";
+import { decorateEmptyDrawing, removeEmptyDrawingCards } from "./view/empty-drawing.js";
+import { isDrawingBlock } from "./model/ref-carrier.js";
 import { parseEmbedRef } from "./model/embeds.js";
 import { taggedElementIds } from "./model/carry.js";
 import { elementBounds, viewportToScene } from "./model/scene.js";
@@ -536,7 +538,6 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         ensureFonts: measurer.ensureFonts,
         refreshRegion: (uid, opts) => regionref?.refreshRegion(uid, opts),
         guard,
-        camera,
         motionOk,
         viewHistory: (app) => (mounted?.app === app ? mounted.history : null),
         onDrawingName: (uid, value) => {
@@ -1307,6 +1308,16 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         onRegionButton: (btn) => regionref.claim(btn),
         onAlias: (a) => regionref.claimAlias(a),
         onScan: paintGalleries,
+        // A drawing block with nothing in it shows "Empty drawing. Click to draw." instead of a blank area.
+        onPreview: (outer) => {
+          const uid = host.blockUidFromNode(outer);
+          if (!uid) return;
+          const drawing = host.drawing(uid);
+          // A drawing block Roam has not saved a scene for yet is empty too.
+          const elements = drawing ? drawing.elements : (isDrawingBlock(host.pullBlock(uid)?.string) ? [] : null);
+          const card = decorateEmptyDrawing(outer, { doc, uid, elements, open: (u) => actions?.openDrawing(u) });
+          outer.classList?.toggle?.("plexus-has-empty-card", !!card);
+        },
         onEditorMount: (el) => {
           const outer = el.closest(".excalidraw-outer-container");
           // show() replaces any previous bar. The unmount below clears the previous editor and must leave this bar up.
@@ -1334,13 +1345,6 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               mounted.disposers.push(() => bar.close());
             }
           } catch (error) { console.warn("[plexus] breadcrumb failed", error); }
-          const refreshRefs = () => {
-            try { actions?.refreshTransclusions?.(); }
-            catch (error) { console.warn("[plexus] transclude refresh failed", error); }
-          };
-          refreshRefs();
-          const refreshTimer = setTimeout(refreshRefs, 400);
-          mounted.disposers.push(() => clearTimeout(refreshTimer));
           try {
             const prefs = getSettings();
             const before = captureView(app);
@@ -1449,6 +1453,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed() }));
+          mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid) }));
           mounted.disposers.push(mindmap.mount({ app, containerEl: el, outerEl: outer, zIndex: outer ? baseZIndex(doc, outer) : 1000, drawingUid: mountUid }));
           if (outer?.classList?.contains("full-screen")) {
             try {
@@ -1633,14 +1638,35 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                 .catch((error) => console.warn("[plexus] drop failed", error));
             },
           }));
+          // "link-click" listeners may take a link over (the Snip pack opens a region zoomed to it).
+          const linkClickHook = (target, sidebar) => {
+            const detail = {
+              uid: target?.uid ?? null,
+              title: target?.title ?? null,
+              sidebar: !!sidebar,
+              cancelled: false,
+              preventDefault() { this.cancelled = true; },
+            };
+            let results = [];
+            try { results = emitter.emit("link-click", detail) || []; }
+            catch (error) { console.warn("[plexus] link-click failed", error); return undefined; }
+            return linkClickDecision(results, detail);
+          };
           mounted.disposers.push(installTextLinks({
             doc, api, app, containerEl: el, zIndex: mountZ,
             toast: (message) => toaster.show(message, { kind: "error" }),
             navigate: ({ target, sidebar } = {}) => {
-              if (!navigateToTarget({ api, containerEl: el, target, sidebar: !!sidebar })) return;
-              if (!sidebar) navigatedAt = Date.now();
-              hover.hide();
-              if (sidebar) toaster.show("Opened in sidebar");
+              const go = () => {
+                if (!navigateToTarget({ api, containerEl: el, target, sidebar: !!sidebar })) return;
+                if (!sidebar) navigatedAt = Date.now();
+                hover.hide();
+                if (sidebar) toaster.show("Opened in sidebar");
+              };
+              // Same hook as a link click on the canvas: a ref to a region opens its drawing zoomed to it.
+              const decision = linkClickHook(target, !!sidebar);
+              if (decision === false) return;
+              if (decision && typeof decision.then === "function") { decision.then((v) => { if (v !== false) go(); }, go); return; }
+              go();
             },
             compassOn: () => !!compassReady(),
             openCompass: ({ uid } = {}) => openUidInCompass(uid),
@@ -1664,6 +1690,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               noteAt: (p) => actions.newNoteCard(sceneAt(app, p)),
               toScene: (p) => sceneAt(app, p),
               showTag: () => runShowTag(),
+              snip: commandList.some((c) => c.id === "pack.snip.snip") ? () => commandList.find((c) => c.id === "pack.snip.snip")?.run({}) : undefined,
             }),
           }));
           if (mountUid) {
@@ -1694,18 +1721,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           mounted.disposers.push(installLinkInterception({
             app, containerEl: el, api, getSettings,
-            beforeNavigate: (target) => {
-              const detail = {
-                uid: target?.uid ?? null,
-                title: target?.title ?? null,
-                cancelled: false,
-                preventDefault() { this.cancelled = true; },
-              };
-              let results = [];
-              try { results = emitter.emit("link-click", detail) || []; }
-              catch (error) { console.warn("[plexus] link-click failed", error); return undefined; }
-              return linkClickDecision(results, detail);
-            },
+            beforeNavigate: (target, { sidebar } = {}) => linkClickHook(target, sidebar),
             onNavigate: ({ sidebar } = {}) => {
               if (!sidebar) navigatedAt = Date.now();
               hover.hide();
@@ -1719,6 +1735,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       });
       lifecycle.add(() => discovery.dispose());
+      lifecycle.add(() => {
+        removeEmptyDrawingCards(doc);
+        for (const outer of Array.from(doc.querySelectorAll?.(".plexus-has-empty-card") ?? [])) outer.classList?.remove?.("plexus-has-empty-card");
+      });
       discovery.scanExisting();
       openGallery = () => {
         if (!actions) return console.warn("[plexus] unavailable outside Roam: drawingGallery");

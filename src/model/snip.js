@@ -1,7 +1,7 @@
 // Snips: a free rectangle of a drawing kept as a region block `{{[[plexus-region]]: k=box d=<uid> b=x,y,w,h}} caption`.
 // Pure geometry and text for the snip tool, the picture mapping and the clipboard. No DOM, no graph.
 import { MIN_BOX, normalizeBox, serializeRegion } from "./region.js";
-import { VIEW_EXPORT_PADDING, commonBounds, elementBounds, exportBounds, liveElements, regionSceneBBox } from "./scene.js";
+import { VIEW_EXPORT_PADDING, boxSceneBBox, commonBounds, elementBounds, exportBounds, liveElements, regionSceneBBox } from "./scene.js";
 
 export const SNAP_PX = 6;
 export const SNAP_MARGIN = 4;
@@ -10,18 +10,10 @@ export const SNIP_WORD = "Snip";
 
 const finite = (n) => Number.isFinite(n);
 
-// { bbox, missing } of a box region: its rectangle, whatever the drawing holds.
-export function boxSceneBBox(region) {
-  const b = normalizeBox(region?.b);
-  if (!b) return { error: "bad-box" };
-  return { bbox: [b[0], b[1], b[0] + b[2], b[1] + b[3]], missing: [] };
-}
+export { boxSceneBBox };
 
-// regionSceneBBox that also knows boxes (scene.js does not, until it learns the kind).
-export function regionBBox(region, elements, appState, index) {
-  if (region?.kind === "box") return boxSceneBBox(region);
-  return regionSceneBBox(region, elements, appState, index);
-}
+// regionSceneBBox knows boxes now; kept so callers that import it from here keep working.
+export const regionBBox = regionSceneBBox;
 
 // Two corners (any order) -> [x, y, w, h] in whole scene units, or null when smaller than MIN_BOX either way.
 export function boxFromCorners(a, b) {

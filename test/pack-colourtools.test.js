@@ -191,10 +191,12 @@ test("G is ignored while typing, with a modifier, in a text edit or with no draw
   closeSidePanel();
 });
 
-test("Alt+I starts Pick colour; a click sets the stroke colour and the selection, Alt-click the fill colour", () => {
+test("Shift+Alt+D starts Pick colour; plain Alt+I does not; a click sets the stroke colour and the selection, Alt-click the fill colour", () => {
   const f = fakeEnv({ scene: [rect("a", 0, 0, 10, 10), rect("b", 50, 50, 10, 10)], selected: ["a"], pixel: [30, 144, 255, 255] });
   const cleanup = tools.setup(f.env);
   key(f.doc, f.canvas, { altKey: true, code: "KeyI", key: "ˆ" });
+  assert.notEqual(f.canvas.style.cursor, "copy");
+  key(f.doc, f.canvas, { altKey: true, shiftKey: true, code: "KeyD", key: "Î" });
   assert.equal(f.canvas.style.cursor, "copy");
   send(f.doc, "pointermove", mouse(f.canvas, 100, 100));
   const swatch = f.doc.body.children.find((c) => c.className === "plexus-pick-overlay");
@@ -206,7 +208,7 @@ test("Alt+I starts Pick colour; a click sets the stroke colour and the selection
   assert.equal(f.s.elements.find((e) => e.id === "b").strokeColor, "#1e1e1e");
   assert.equal(f.canvas.style.cursor, "");
   assert.ok(!f.doc.body.children.some((c) => c.className === "plexus-pick-overlay"));
-  key(f.doc, f.canvas, { altKey: true, code: "KeyI", key: "ˆ" });
+  key(f.doc, f.canvas, { altKey: true, shiftKey: true, code: "KeyD", key: "Î" });
   send(f.doc, "pointerdown", mouse(f.canvas, 100, 100, { altKey: true }));
   assert.deepEqual(f.s.views.at(-1), { currentItemBackgroundColor: "#1e90ff" });
   assert.equal(f.s.elements.find((e) => e.id === "a").backgroundColor, "#1e90ff");
@@ -217,7 +219,7 @@ test("Alt+I starts Pick colour; a click sets the stroke colour and the selection
 test("Pick colour reads the canvas colour when the pixel is blank", () => {
   const f = fakeEnv({ pixel: [0, 0, 0, 0], state: { viewBackgroundColor: "#121212" } });
   const cleanup = tools.setup(f.env);
-  key(f.doc, f.canvas, { altKey: true, code: "KeyI", key: "ˆ" });
+  key(f.doc, f.canvas, { altKey: true, shiftKey: true, code: "KeyD", key: "Î" });
   send(f.doc, "pointerdown", mouse(f.canvas, 5, 5));
   assert.deepEqual(f.s.views, [{ currentItemStrokeColor: "#121212" }]);
   cleanup();

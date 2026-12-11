@@ -179,13 +179,3 @@ export function findMatches(elements, query, { limit = 200 } = {}) {
   }
   return [...rows.values()].slice(0, Math.max(1, limit));
 }
-
-// ---------------------------------------------------------------- the block that makes tag pages link here
-
-export const TAG_LINK_PREFIX = "Plexus tags::";
-
-// The attribute block under the drawing block: `Plexus tags:: [[Page A]] [[Page B]]`. Roam indexes the refs in its
-// tail as links from the drawing block to those pages and, as an attribute whose tail is only refs, as the values of
-// "Plexus tags" on the drawing. null when no tag names a page.
-export const tagLinkString = (pages) => (pages?.length ? `${TAG_LINK_PREFIX} ${pages.map((p) => `[[${p}]]`).join(" ")}` : null);
-export const isTagLinkString = (s) => String(s ?? "").startsWith(TAG_LINK_PREFIX);

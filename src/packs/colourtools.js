@@ -1,7 +1,7 @@
 // Colour tools pack: a Fill tool (paint bucket), a Pick colour tool (eyedropper) and the Colours tab of the side panel
 // (per-colour remap of a selection or drawing, SVG pictures included). Same contract as arrows.js. The geometry is in
 // model/fill-raster.js, the colour maths in model/colour-remap.js, the tab in view/colour-panel.js.
-// setup(env) installs one capture keydown listener on the document; it returns at once unless the key is G or Alt+I.
+// setup(env) installs one capture keydown listener on the document; it returns at once unless the key is G or Shift+Alt+D.
 // A tool adds its pointer listeners only while it is active and removes them (and its overlay and cursor) when it ends.
 import { bump } from "../model/elements.js";
 import { remapPlan } from "../model/colour-remap.js";
@@ -15,6 +15,10 @@ import { closeAllSidePanels, openSidePanel, registerPanelTab, sidePanelHandle } 
 
 export const id = "colourtools";
 export const group = "Style";
+
+export const FILL_HOTKEY = "G";
+// Shift+Alt+D (dropper): Alt+I belongs to the mind map and Shift+Alt+I to Create image region.
+export const PICK_HOTKEY = "Shift+Alt+D";
 
 const CANVAS = "canvas.excalidraw__canvas.interactive";
 const STATIC = "canvas.excalidraw__canvas.static";
@@ -212,7 +216,7 @@ export function setup(env) {
   const st = stateFor(env);
   const onKey = (e) => {
     const fill = e.key === "g" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
-    const pick = e.altKey && e.code === "KeyI" && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+    const pick = e.altKey && e.shiftKey && e.code === "KeyD" && !e.ctrlKey && !e.metaKey;
     if (!fill && !pick) return;
     if (e.isComposing || isTyping(e.target)) return;
     const ed = env.editor();
@@ -288,16 +292,16 @@ export function commands(env) {
       id: "fill-tool",
       label: "Fill tool",
       keywords: ["bucket", "paint", "flood", "fill", "colour", "color", "area", "enclosed", "g"],
-      when: "any", interactive: true,
-      hint: "Click inside an area to fill it (G)",
+      when: "any", interactive: true, hotkey: FILL_HOTKEY,
+      hint: `Click inside an area to fill it (${FILL_HOTKEY})`,
       run: toggle("fill", "Fill: click an area. Esc or V to stop"),
     },
     {
       id: "pick-colour",
       label: "Pick colour",
       keywords: ["eyedropper", "sample", "pipette", "colour", "color", "picker", "copy colour"],
-      when: "any", interactive: true,
-      hint: "Click the canvas to take its colour (Alt+I)",
+      when: "any", interactive: true, hotkey: PICK_HOTKEY,
+      hint: `Click the canvas to take its colour (${PICK_HOTKEY})`,
       run: toggle("pick", "Pick colour: click the canvas. Alt-click for the fill colour"),
     },
     {

@@ -85,7 +85,7 @@ function build(over = {}) {
     fetchBlob: over.fetchBlob,
     frame: async () => {},
     ...(guard ? { guard } : {}),
-    ...(over.camera ? { camera: over.camera(moves) } : {}),
+    zoomRegion: over.zoomRegion ? over.zoomRegion(moves) : async (a, bbox, o) => { moves.push(["zoomRegion", bbox, o]); return { moved: true }; },
     motionOk: over.motionOk,
     viewHistory: () => ({ push: (a) => pushes.push(a), size: () => pushes.length, discard: () => { pushes.pop(); } }),
   });
@@ -250,26 +250,37 @@ test("selectRegionOnDrawing toasts when nothing survives", async () => {
   assert.equal(w.toasts.at(-1)[0], "Region elements are gone; use Repair region");
 });
 
-test("openRegion pushes view history, then moves the camera with zoom cap and motion, then spotlights", async () => {
+test("openRegion pushes view history, then zooms into the region with zoom cap, motion and one pulse", async () => {
   const order = [];
   const w = build({
     blocks: { reg000001: AREA },
     settings: { zoomCap: 1.5, animation: "on" },
     motionOk: (doc, setting) => { order.push(`motion:${setting}`); return true; },
-    camera: (moves) => ({ animateTo: async (app, bbox, o) => { order.push("camera"); moves.push(["animateTo", bbox, o.maxZoom, o.animate]); return { moved: true }; } }),
+    zoomRegion: (moves) => async (app, bbox, o) => { order.push("zoom"); moves.push(["zoomRegion", bbox, o.maxZoom, o.minZoom, o.animate, o.pulse]); return { moved: true }; },
   });
   assert.equal(await w.actions.openRegion("reg000001"), D);
-  assert.deepEqual(w.moves, [["animateTo", [-10, -10, 60, 60], 1.5, true]]);
+  assert.deepEqual(w.moves, [["zoomRegion", [-10, -10, 60, 60], 1.5, undefined, true, true]]);
   assert.equal(w.pushes.length, 1);
-  assert.deepEqual(w.spots[0].rect, { left: 1, top: 2, width: 3, height: 4 });
-  assert.equal(w.spots[0].motion, true);
-  assert.ok(order.indexOf("camera") > order.indexOf("motion:on"));
+  assert.equal(w.spots.length, 0);
+  assert.ok(order.indexOf("zoom") > order.indexOf("motion:on"));
 });
 
 test("openRegion leaves no Back entry when the region is already framed", async () => {
-  const w = build({ blocks: { reg000001: AREA }, camera: () => ({ animateTo: async () => ({ moved: false }) }) });
+  const w = build({ blocks: { reg000001: AREA }, zoomRegion: () => async () => ({ moved: false }) });
   assert.equal(await w.actions.openRegion("reg000001"), D);
   assert.equal(w.pushes.length, 0);
+});
+
+test("openRegion of a snip zooms into its box; z=100 keeps min and max zoom at 1; no motion when motion is off", async () => {
+  const w = build({ blocks: { reg000001: `{{[[plexus-region]]: k=box d=${D} b=0,0,100,50 z=100}} Snip 1` } });
+  assert.equal(await w.actions.openRegion("reg000001"), D);
+  const [kind, bbox, o] = w.moves[0];
+  assert.equal(kind, "zoomRegion");
+  assert.deepEqual(bbox, [0, 0, 100, 50]);
+  assert.equal(o.minZoom, 1);
+  assert.equal(o.maxZoom, 1);
+  assert.equal(o.animate, false);
+  assert.equal(o.pulse, true);
 });
 
 test("auditRegions accepts an async openPageUid", async () => {
@@ -278,14 +289,12 @@ test("auditRegions accepts an async openPageUid", async () => {
   assert.deepEqual([...rows], []);
 });
 
-test("openRegion skips the spotlight when the camera move was aborted, and defaults to the instant zoom at 100%", async () => {
-  const aborted = build({ blocks: { reg000001: AREA }, camera: () => ({ animateTo: async () => ({ aborted: true }) }) });
-  await aborted.actions.openRegion("reg000001");
-  assert.equal(aborted.spots.length, 0);
+test("openRegion to select asks for no pulse", async () => {
   const plain = build({ blocks: { reg000001: AREA } });
-  await plain.actions.openRegion("reg000001");
-  assert.deepEqual(plain.moves, [["zoomTo", [-10, -10, 60, 60], { maxZoom: 1 }]]);
-  assert.equal(plain.spots[0].motion, false);
+  await plain.actions.openRegion("reg000001", { select: true });
+  assert.equal(plain.moves[0][0], "zoomRegion");
+  assert.equal(plain.moves[0][2].pulse, false);
+  assert.equal(plain.spots.length, 0);
 });
 
 // ---- audit ----

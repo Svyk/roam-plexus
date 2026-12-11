@@ -174,7 +174,7 @@ test("setup: a region ref pasted on the canvas places its picture; link setting 
   }
 });
 
-test("setup: a link click on a region opens it zoomed; the hover bar's Snip opens the tool", async () => {
+test("setup: a link click on a region opens it zoomed (Shift: in the sidebar); the hover bar's Snip opens the tool", async () => {
   const { env, doc, log, linkHandlers } = fakeEnv();
   const off = snip.setup(env);
   assert.equal(linkHandlers.size, 1);
@@ -183,7 +183,10 @@ test("setup: a link click on a region opens it zoomed; the hover bar's Snip open
   fn({ uid: REGION_UID, preventDefault() { prevented = true; } });
   await settle();
   assert.equal(prevented, true);
-  assert.deepEqual(log.opened, [[REGION_UID, { region: true }]]);
+  assert.deepEqual(log.opened, [[REGION_UID, { region: true, sidebar: false }]]);
+  fn({ uid: REGION_UID, sidebar: true, preventDefault() {} });
+  await settle();
+  assert.deepEqual(log.opened.at(-1), [REGION_UID, { region: true, sidebar: true }], "Shift opens it in the sidebar");
   fn({ uid: "plainBlk1", preventDefault() { throw new Error("no"); } });
   const img = doc.createElement("img");
   img.getBoundingClientRect = () => ({ left: 10, top: 10, width: 300, height: 200 });

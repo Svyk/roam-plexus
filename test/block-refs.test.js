@@ -6,7 +6,7 @@ import { NESTED_MARK, WORDS_MAX, apiPull, blockWords, createWordCache, dropCompo
 import {
   RAW_KEY, REFS_KEY, bracketPatches, hiddenRefs, hideLinks, isHidden, rawLines, rawText, toDisplay, wrappedToRaw,
 } from "../src/model/raw-text.js";
-import { carrierRefs, carrierText, isDrawingBlock, withRefCarrier } from "../src/model/ref-carrier.js";
+import { carrierRefs, carrierText, drawingCarrierRefs, isDrawingBlock, withRefCarrier } from "../src/model/ref-carrier.js";
 import { linkRef, markedElements } from "../src/model/link-marks.js";
 import { hitToken } from "../src/view/text-links.js";
 import {
@@ -184,6 +184,15 @@ test("hiddenRefs lists the refs the canvas shows as words, and only those", () =
   assert.deepEqual(hiddenRefs(showMode), [`((${UID}))`], "a page shown with brackets is in Roam's own text");
   assert.deepEqual(hiddenRefs(els), []);
   assert.deepEqual(hiddenRefs(null), []);
+});
+
+test("drawingCarrierRefs adds the pages named by hidden tags after the refs shown as words, once each", () => {
+  const words = lookup({ [UID]: "B" });
+  const shown = [...bracketPatches([text("a", `test ((${UID})) [[P]]`)], "hide", { measure, words }).values()];
+  const tagged = { ...text("t", "x"), customData: { plexus: { tags: ["#P", "[[Pump room]]", "plain"] } } };
+  assert.deepEqual(drawingCarrierRefs([...shown, tagged]), [`((${UID}))`, "[[P]]", "[[Pump room]]"]);
+  assert.deepEqual(drawingCarrierRefs([]), []);
+  assert.deepEqual(drawingCarrierRefs(null), []);
 });
 
 test("the drawing block string Plexus writes carries the refs, survives Roam's save, and goes when empty", () => {

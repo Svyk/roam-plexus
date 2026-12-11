@@ -8,10 +8,11 @@
 // Every scene write is outside undo history. Idle cost: one scene-change check per editor change; a scan only when the
 // scene changed, and no write when nothing needs to change.
 // Backlinks: Roam builds the drawing block's refs from the text it sees, which is the display text, so after the editor
-// closes the drawing block gets a "Refs in drawing" component holding the refs shown as words (src/model/ref-carrier.js).
-import { bracketPatches, hiddenRefs, rawText, shownText } from "../model/raw-text.js";
+// closes the drawing block gets a "Refs in drawing" component holding the refs shown as words and the pages named by
+// hidden tags (src/model/ref-carrier.js).
+import { bracketPatches, rawText, shownText } from "../model/raw-text.js";
 import { NESTED_MARK, apiPull, createWordCache } from "../model/block-words.js";
-import { withRefCarrier } from "../model/ref-carrier.js";
+import { drawingCarrierRefs, withRefCarrier } from "../model/ref-carrier.js";
 import { findTokens } from "../model/tokens.js";
 import { createFontMeasurer, fontFor } from "./text-links.js";
 
@@ -224,7 +225,7 @@ export function installLinkBrackets(env, { measure, carrier = {} } = {}) {
     syncBrackets(env, ed, { measure: measureFn, mode, words: wordsFor(cache, mode) });
     const elements = env.all(app);
     rewatch(elements);
-    refs = hiddenRefs(elements);
+    refs = drawingCarrierRefs(elements);
     sig = sceneSignature(app);
   };
 

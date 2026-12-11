@@ -29,6 +29,7 @@ import {
 import { liveElements } from "../model/scene.js";
 import { svgToElements } from "../model/svg-to-elements.js";
 import { pagesAll, pagesTab } from "./pages.js";
+import { mindMapDoor } from "../view/mindmap.js";
 import { createResourceTab } from "../view/resource-browser.js";
 import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 
@@ -1019,6 +1020,8 @@ function controller(env) {
     if (!isBrowseChord(e) || e.isComposing || e.repeat) return;
     const ed = env.editor();
     if (ed?.app?.state?.editingTextElement) return;
+    // With a mind map node selected, Shift+Alt+B is the mind map's branch outline.
+    try { if (ed?.app && mindMapDoor(ed.app)?.selectedNode?.()) return; } catch { /* no map */ }
     e.preventDefault?.();
     e.stopPropagation?.();
     const h = sidePanelHandle();

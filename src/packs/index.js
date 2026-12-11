@@ -8,6 +8,7 @@ import * as browser from "./browser.js";
 import * as canvasprefs from "./canvasprefs.js";
 import * as capture from "./capture.js";
 import * as cards from "./cards.js";
+import * as colourtools from "./colourtools.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
 import * as embedtools from "./embedtools.js";
@@ -18,6 +19,7 @@ import * as frameworks from "./frameworks.js";
 import * as generate from "./generate.js";
 import * as gestures from "./gestures.js";
 import * as images from "./images.js";
+import * as inspect from "./inspect.js";
 import * as layers from "./layers.js";
 import * as layout from "./layout.js";
 import * as library from "./library.js";
@@ -42,9 +44,11 @@ import * as selectionbar from "./selectionbar.js";
 import * as shapes from "./shapes.js";
 import * as sketch from "./sketch.js";
 import * as slides from "./slides.js";
+import * as snip from "./snip.js";
 import * as spacing from "./spacing.js";
 import * as style from "./style.js";
 import * as svg from "./svg.js";
+import * as tags from "./tags.js";
 import * as text from "./text.js";
 import * as toolsdock from "./toolsdock.js";
 import * as view from "./view.js";
@@ -59,6 +63,7 @@ export const PACKS = [
   canvasprefs,
   capture,
   cards,
+  colourtools,
   compass,
   connectors,
   embedtools,
@@ -69,6 +74,7 @@ export const PACKS = [
   generate,
   gestures,
   images,
+  inspect,
   layers,
   layout,
   library,
@@ -93,9 +99,11 @@ export const PACKS = [
   shapes,
   sketch,
   slides,
+  snip,
   spacing,
   style,
   svg,
+  tags,
   text,
   toolsdock,
   view,

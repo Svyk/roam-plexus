@@ -54,8 +54,8 @@ export function openPrintStrip({
   const group = (...nodes) => { const g = mk("div", "plexus-pstrip-group"); g.append(...nodes); return g; };
   const right = button("plexus-pstrip-right", "Add page right", "Add a page to the right of the last or selected page", "panel-right");
   const below = button("plexus-pstrip-below", "Add page below", "Add a page below the last or selected page", "panel-bottom");
-  const rotate = button("plexus-pstrip-rotate", "Rotate page", "Turn the selected pages between portrait and landscape");
-  const remove = button("plexus-pstrip-remove", "Remove page", "Remove the selected pages. What is on them stays in the drawing");
+  const rotate = button("plexus-pstrip-rotate", "Rotate page", "Turn the selected pages between portrait and landscape", "rotate-cw");
+  const remove = button("plexus-pstrip-remove", "Remove page", "Remove the selected pages. What is on them stays in the drawing", "trash");
   const cover = button("plexus-pstrip-cover", "Cover content…", "Add pages over the selection or the whole drawing", "scan");
   const paper = mk("select", "plexus-pstrip-paper");
   paper.setAttribute("aria-label", "Paper for new pages");
@@ -73,7 +73,7 @@ export function openPrintStrip({
   emptyLabel.append(emptyBox, mk("span", null, "Print empty pages"));
   const count = mk("div", "plexus-pstrip-count");
   count.setAttribute("role", "status");
-  const print = button("plexus-pstrip-print", "Print", "Print the pages as one PDF, each at its own size");
+  const print = button("plexus-pstrip-print", "Print", "Print the pages as one PDF, each at its own size", "printer");
   const finish = button("plexus-pstrip-done", "Done", "Close the page builder (Esc)");
   root.append(group(right, below), group(rotate, remove, cover), group(paper, numbering, emptyLabel), count, group(print, finish));
 

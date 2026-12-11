@@ -6,10 +6,12 @@ import { makeToolbarWorld, tick } from "./helpers-toolbar.js";
 
 const BASE = (extra = {}) => ({ onAreaRegion() {}, onImageRegion() {}, ...extra });
 const FULL_KEYS = ["region", "image", "frames", "embed", "pages", "note", "mindmap", "present", "regions", "outline", "back", "browse", "tools", "commands"];
+// The 0.41 tool buttons (Snip, Fill, Pick colour) come from packs; the layout tests below run without them.
+const TOOL_COMMANDS = new Set(["pack.snip.snip", "pack.colourtools.fill-tool", "pack.colourtools.pick-colour"]);
 const fullOptions = (w, extra = {}) => BASE({
   doc: w.doc, onAddFrame() {}, onEmbedPicker() {}, onNote() {}, onMindMap() {}, onPresent() {}, canPresent: () => true,
   onToggleRegions() {}, regionsVisible: () => false, onToggleDock() {}, dockOpen: () => false, onBack() {}, canBack: () => true,
-  runCommand() {}, hasCommand: () => true, onCommands() {}, ...extra,
+  runCommand() {}, hasCommand: (id) => !TOOL_COMMANDS.has(id), onCommands() {}, ...extra,
 });
 
 test("toolbar sits bottom-centered, 16px above the outer rect's bottom edge", () => {
@@ -250,6 +252,26 @@ test("Tools follows the panel when it opens with the drawing or closes by its ow
   assert.equal(w.button("tools").attrs["aria-pressed"], "false");
   tb.hide();
   assert.equal(w.docListeners["plexus-tools-dock"].length, 0);
+});
+
+test("Snip, Fill and Pick colour sit in the create group when their commands exist, with icon and key, and run by id", async () => {
+  const w = makeToolbarWorld();
+  const ran = [];
+  createEditorToolbar(fullOptions(w, { hasCommand: () => true, runCommand: (id) => ran.push(id) })).show(w.outer);
+  assert.deepEqual(w.groups()[0].children.map((b) => b.attrs["data-key"]), ["region", "image", "frames", "embed", "pages", "note", "mindmap", "snip", "fill", "pick"]);
+  assert.equal(w.button("snip").title, "Snip part of drawing (Shift+Alt+S)");
+  assert.equal(w.button("fill").title, "Fill (G)");
+  assert.equal(w.button("pick").title, "Pick colour (Shift+Alt+D)");
+  for (const key of ["snip", "fill", "pick"]) assert.match(w.button(key).innerHTML, /^<svg /, key);
+  w.button("snip").fire("click");
+  w.button("fill").fire("click");
+  w.button("pick").fire("click");
+  await tick();
+  assert.deepEqual(ran, ["pack.snip.snip", "pack.colourtools.fill-tool", "pack.colourtools.pick-colour"]);
+  const w2 = makeToolbarWorld();
+  createEditorToolbar(fullOptions(w2, { hasCommand: (id) => id !== "pack.snip.snip" })).show(w2.outer);
+  assert.equal(w2.button("snip"), null);
+  assert.ok(w2.button("fill"));
 });
 
 test("Browse, Tools and All commands run the registry command by id and the command list", async () => {

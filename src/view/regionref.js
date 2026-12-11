@@ -886,7 +886,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       let src = null;
       try { src = host.labelSource?.(region.drawingUid); } catch { /* ignore */ }
       const title = drawingTitleOf(src?.string ?? "", src?.pageTitle ?? null);
-      return { url: thumb.url, w: thumb.w, h: thumb.h, rect, title, kind: KIND_WORDS[region.kind] ?? (region.kind === "box" ? "snip" : region.kind) };
+      return { url: thumb.url, w: thumb.w, h: thumb.h, rect, title, kind: KIND_WORDS[region.kind] ?? region.kind };
     } catch (error) {
       if (!peekLogged) { peekLogged = true; console.warn("[plexus] source peek unavailable", error); }
       return null;
