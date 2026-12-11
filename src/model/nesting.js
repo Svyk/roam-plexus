@@ -2,7 +2,8 @@
 import { embedLabel, parseEmbedRef } from "./embeds.js";
 import { drawingName } from "./drawing-name.js";
 import { liveElements } from "./scene.js";
-import { rawText } from "./raw-text.js";
+import { RAW_KEY, REFS_KEY, rawText } from "./raw-text.js";
+import { NESTED_MARK, blockWords } from "./block-words.js";
 
 export const INBOX_CAP = 24;
 export const THREAD_CAP = 20;
@@ -156,12 +157,15 @@ export function transcludeUid(el) {
   return ref?.kind === "block" ? ref.uid : null;
 }
 
-// A new text element, or null when the words and the uid are already current. Does not write the block.
-export function transcludePatch(el, blockString) {
+// A new text element, or null when the words and the uid are already current. Does not write the block. The element
+// keeps "((uid))" as its words as written (customData.plexusRawText) and shows the block's words, the same shape the
+// block-ref pass in src/view/link-brackets.js writes, so both agree on what the element holds.
+export function transcludePatch(el, blockString, { brackets = "show" } = {}) {
   const uid = transcludeUid(el);
   if (!uid) return null;
-  const text = embedLabel(blockString, 240) || "(empty)";
-  if (el.customData?.plexus?.transclude === uid && el.text === text && el.originalText === text) return null;
+  const text = blockWords(blockString, { brackets }) || NESTED_MARK;
+  const current = el.text === text && el.originalText === text;
+  if (current && el.customData?.[RAW_KEY] === `((${uid}))` && el.customData?.[REFS_KEY]?.[uid] === text) return null;
   return {
     ...el,
     text,
@@ -169,6 +173,8 @@ export function transcludePatch(el, blockString) {
     version: (Number(el.version) || 1) + 1,
     customData: {
       ...(el.customData && typeof el.customData === "object" ? el.customData : {}),
+      [RAW_KEY]: `((${uid}))`,
+      [REFS_KEY]: { [uid]: text },
       plexus: { ...(el.customData?.plexus || {}), transclude: uid },
     },
   };
