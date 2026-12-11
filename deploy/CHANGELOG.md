@@ -4,6 +4,11 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Library button opens Plexus's docked Library tab instead of Excalidraw's local-only sidebar, and closes the native library sidebar if opened by shortcut or restored state. Clicking it again closes the panel. New setting "Library button opens" (`Plexus library` default, or `Excalidraw library`).
+- Library tab now shows source chips along the top for each graph library, built-in read-only libraries (with "Copy all to my library…" and per-item "Copy to…"), and "This computer", remembering the last library used. **Add selection** saves directly to the selected library, or turns into an inline name field ("My shapes") when no graph library exists or a read-only library is selected.
+- Excalidraw's canvas menu "Add to library" routes shapes to the graph library from "Add to library puts shapes in", or opens the Library tab with the inline name field focused when that resolves to ask, keeping existing device items intact. "Saved on this computer only" now appears only when "Library button opens" is set to `Excalidraw library`.
+- Added `registerBuiltinLibrary` and `builtinLibraries` registry for read-only built-in shape libraries.
+
 ## [0.41.1]
 
 - Fixed: clicking a reference in a drawing's reference list (the number on a shape or frame) did nothing when the reference was a picture of the drawing; the whole row now opens it, Shift+click in the sidebar.

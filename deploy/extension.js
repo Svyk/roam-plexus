@@ -867,6 +867,7 @@ var SETTING_IDS = Object.freeze({
   linkGlyphs: "link-glyphs",
   linkBrackets: "link-brackets",
   libraryTarget: "library-target",
+  libraryButton: "library-button",
   mdImageDefaults: "md-image-defaults",
   embedHoverBar: "embed-hover-bar",
   texRenderer: "tex-renderer"
@@ -945,6 +946,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.linkGlyphs]: true,
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
+  [SETTING_IDS.libraryButton]: "Plexus library",
   [SETTING_IDS.mdImageDefaults]: "{}",
   [SETTING_IDS.embedHoverBar]: true,
   [SETTING_IDS.texRenderer]: "roam"
@@ -970,6 +972,7 @@ var PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 var TOOLBAR_LABELS = Object.freeze(["icons", "names"]);
 var LINK_BRACKETS = Object.freeze(["show", "hide"]);
 var TEX_RENDERERS = Object.freeze(["roam", "extras"]);
+var LIBRARY_BUTTONS = Object.freeze(["Plexus library", "Excalidraw library"]);
 var libraryTargetOf = (value) => {
   const text = String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   return text || "auto";
@@ -1056,6 +1059,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
+      { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
@@ -1218,6 +1222,7 @@ function readSettings(extensionAPI) {
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
+    libraryButton: oneOf(get(SETTING_IDS.libraryButton), LIBRARY_BUTTONS, "Plexus library"),
     mdImageDefaults: gestureKeysOf(get(SETTING_IDS.mdImageDefaults)),
     embedHoverBar: on(get(SETTING_IDS.embedHoverBar)),
     texRenderer: oneOf(get(SETTING_IDS.texRenderer), TEX_RENDERERS, "roam")
@@ -23621,6 +23626,28 @@ function pageShapeRows(library, shapes2) {
     };
   });
 }
+function builtinShapeRows(lib) {
+  const id55 = String(lib?.id ?? "");
+  const name = String(lib?.name ?? "");
+  return (Array.isArray(lib?.items) ? lib.items : []).filter((it) => Array.isArray(it?.elements) && it.elements.length).map((item, i) => {
+    const label = String(item.name ?? "").trim() || `Shape ${i + 1}`;
+    const n = item.elements.length;
+    const rowId = `bi-${id55}-${item.id ?? i}`;
+    return {
+      kind: "library",
+      id: rowId,
+      key: itemKey("library", rowId),
+      name: label,
+      meta: `${n} ${n === 1 ? "element" : "elements"}`,
+      search: `${label} ${name}`.toLowerCase(),
+      rev: `${num12(item.created, i)}|${label}`,
+      elements: item.elements,
+      source: "builtin",
+      builtinId: id55,
+      library: name
+    };
+  });
+}
 function withLibraryLabel(row) {
   if (!row?.library) return row;
   return { ...row, meta: row.meta ? `${row.library} · ${row.meta}` : row.library, search: `${row.search ?? ""} ${String(row.library).toLowerCase()}`.trim() };
@@ -41384,9 +41411,11 @@ function commands6(env) {
 // src/packs/browser.js
 var browser_exports = {};
 __export(browser_exports, {
+  builtinLibraries: () => builtinLibraries,
   commands: () => commands8,
   group: () => group8,
   id: () => id8,
+  registerBuiltinLibrary: () => registerBuiltinLibrary,
   setup: () => setup4
 });
 
@@ -43063,6 +43092,8 @@ var LIBRARY_NAME_MAX = 40;
 var SHAPE_NAME_MAX = 60;
 var DEVICE = "device";
 var DEVICE_LABEL = "This device";
+var COMPUTER_LABEL = "This computer";
+var LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
 var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
 function cleanLibraryName(raw) {
   return String(raw ?? "").replace(/\[\[|\]\]|#|[\\/]|::/g, " ").replace(/\s+/g, " ").trim().slice(0, LIBRARY_NAME_MAX).trim();
@@ -43082,7 +43113,7 @@ var sameName2 = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 function checkLibraryName(raw, names = [], { except = null } = {}) {
   const name = cleanLibraryName(raw);
   if (!name) return { name: "", error: "Give the library a name" };
-  if (sameName2(name, DEVICE_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
+  if (sameName2(name, DEVICE_LABEL) || sameName2(name, COMPUTER_LABEL) || sameName2(name, DEVICE)) return { name, error: "That name is taken by the editor library" };
   if ((names ?? []).some((n) => sameName2(n, name) && !(except != null && sameName2(n, except)))) return { name, error: "A library with that name exists" };
   return { name, error: null };
 }
@@ -43132,8 +43163,6 @@ function transferMessage({ move: move2, count, to, skipped: skipped2 = 0, failed
   const tail = [skipped2 ? `${skipped2} left out` : "", failure].filter(Boolean).join(", ");
   return `${verb} ${n} to ${label}${tail ? ` (${tail})` : ""}`;
 }
-var GRAPH_GROUP = "In this graph";
-var DEVICE_GROUP = "On this computer";
 var SYNCED_NOTE = "Synced with the graph";
 var DEVICE_NOTE = "Only on this computer";
 var NATIVE_ADD_NOTE = "Saved on this computer only";
@@ -43143,7 +43172,7 @@ function resolveLibraryTarget(setting, names = []) {
   const lower = text.toLowerCase();
   if (!text || lower === "auto") return list2.length === 1 ? { target: list2[0] } : { ask: true };
   if (lower === "ask") return { ask: true };
-  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase()) return { target: DEVICE };
+  if (lower === DEVICE || lower === DEVICE_LABEL.toLowerCase() || lower === COMPUTER_LABEL.toLowerCase()) return { target: DEVICE };
   const hit = list2.find((n) => n.toLowerCase() === lower);
   return hit ? { target: hit } : { ask: true };
 }
@@ -43169,6 +43198,22 @@ function deviceChoices(rows) {
 function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }
+var builtins = /* @__PURE__ */ new Map();
+function registerBuiltinLibrary({ id: id55, name, items } = {}) {
+  const key = String(id55 ?? "").trim();
+  const label = String(name ?? "").trim();
+  if (!key || !label) throw new Error("A built-in library needs an id and a name");
+  const raw = typeof items === "function" ? items() : items;
+  const list2 = (Array.isArray(raw) ? raw : []).filter((it) => it && Array.isArray(it.elements) && it.elements.length);
+  const entry = Object.freeze({ id: key, name: label, items: Object.freeze(list2) });
+  builtins.set(key, entry);
+  return () => {
+    if (builtins.get(key) === entry) builtins.delete(key);
+  };
+}
+function builtinLibraries() {
+  return [...builtins.values()];
+}
 
 // src/host/library-watch.js
 var METHODS2 = ["updateLibrary", "setLibrary"];
@@ -43191,7 +43236,28 @@ var holdersOf = (app) => {
   }
   return out;
 };
-function watchNativeAdds(app, onAdded) {
+var extractIncoming = (name, args) => {
+  const first = args[0];
+  if (name === "updateLibrary") {
+    if (first && typeof first === "object" && "libraryItems" in first) return first.libraryItems;
+    return null;
+  }
+  if (name === "setLibrary") return first;
+  return null;
+};
+var addedItems = (pre, items) => {
+  const ids = new Set(newItemIds(pre, items));
+  if (!ids.size) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const it of Array.isArray(items) ? items : []) {
+    if (it?.id == null || !ids.has(it.id) || seen.has(it.id)) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+};
+function watchNativeAdds(app, onAdded, { shouldIntercept = null, beforeAdd = null } = {}) {
   const get = app?.library?.getLatestLibrary;
   if (typeof get !== "function" || typeof onAdded !== "function") return () => {
   };
@@ -43211,6 +43277,25 @@ function watchNativeAdds(app, onAdded) {
     if (typeof orig !== "function") return;
     const wrapper = function plexusLibraryWatch(...args) {
       if (stopped || own2 > 0 || depth > 0) return orig.apply(this, args);
+      if (typeof beforeAdd === "function" && (!shouldIntercept || shouldIntercept())) {
+        const raw = extractIncoming(name, args);
+        if (Array.isArray(raw) || raw && typeof raw.then === "function") {
+          depth += 1;
+          return (async () => {
+            try {
+              const [pre, list2] = await Promise.all([read(), Promise.resolve(raw)]);
+              if (stopped || !pre || !Array.isArray(list2)) return await orig.apply(this, args);
+              const added = addedItems(pre, list2);
+              if (!added.length) return await orig.apply(this, args);
+              const decision = beforeAdd(added);
+              if (decision === "handled") return pre;
+              return await orig.apply(this, args);
+            } finally {
+              depth -= 1;
+            }
+          })();
+        }
+      }
       depth += 1;
       const before = read();
       let result;
@@ -43616,20 +43701,21 @@ function libraryPages(env, seams = {}) {
   }
   const resolve = (item) => ({ name: item.name, elements: item.source === "page" ? elementsOf2(item) : item.elements ?? [] });
   async function transfer({ from, to, items, move: move2 }) {
-    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library"));
+    const picked = (items ?? []).filter((i) => i && (i.source === "page" || i.source === "library" || i.source === "builtin"));
     const wanted = picked.map(resolve);
     const res = await add(to, wanted);
     const okItems = picked.filter((_, i) => res.ok[i]);
     const kept = picked.filter((_, i) => !res.ok[i]).map((i) => i.name);
     const moved = okItems.map((i) => i.name);
     let error = res.error ?? null;
-    if (move2 && okItems.length) {
+    const removable = okItems.filter((i) => i.source !== "builtin");
+    if (move2 && removable.length) {
       if (from === DEVICE) {
         const dev = device();
         if (!dev) error = "Copied, but could not remove from This device";
         else {
           try {
-            const drop = new Set(okItems.map((i) => i.libId));
+            const drop = new Set(removable.map((i) => i.libId));
             await dev.replace((await dev.read()).filter((it) => !drop.has(it?.id)));
           } catch (e) {
             console.warn("[plexus] library device remove failed", e);
@@ -43637,8 +43723,8 @@ function libraryPages(env, seams = {}) {
           }
         }
       } else {
-        const gone = await removeShapes(okItems.map((i) => i.blockUid));
-        if (gone.error || gone.removed < okItems.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
+        const gone = await removeShapes(removable.map((i) => i.blockUid));
+        if (gone.error || gone.removed < removable.length) error = gone.error ?? "Copied, but some shapes stayed in the old library";
       }
     }
     return { count: res.added, skipped: res.skipped, failed: res.failed, error, moved, kept };
@@ -43682,6 +43768,122 @@ function libraryPages(env, seams = {}) {
   };
   if (!seams.fresh) instances.set(env, made);
   return made;
+}
+
+// src/host/library-trigger.js
+var hasClass = (node, cls) => {
+  if (!node) return false;
+  if (typeof node.classList?.contains === "function") return node.classList.contains(cls);
+  return String(node.className ?? "").split(/\s+/).includes(cls);
+};
+function findLibraryTrigger(target, container) {
+  for (let n = target; n && n !== container; n = n.parentNode) {
+    if (String(n.tagName ?? "").toLowerCase() !== "label") continue;
+    if (!hasClass(n, "sidebar-trigger__label-element")) continue;
+    const title = String(n.getAttribute?.("title") ?? n.title ?? "").trim().toLowerCase();
+    if (title === "library") return n;
+    if (!title && n.querySelector?.(".default-sidebar-trigger")) return n;
+  }
+  return null;
+}
+function isNativeLibrarySidebar(openSidebar) {
+  if (!openSidebar || typeof openSidebar !== "object") return false;
+  if (openSidebar.name !== "default") return false;
+  return !openSidebar.tab || openSidebar.tab === "library";
+}
+function closeNativeSidebar(app) {
+  if (!app) return false;
+  try {
+    if (typeof app.toggleSidebar === "function") {
+      app.toggleSidebar({ name: "default", force: false });
+      return true;
+    }
+    if (typeof app.api?.toggleSidebar === "function") {
+      app.api.toggleSidebar({ name: "default", force: false });
+      return true;
+    }
+    if (typeof app.setState === "function") {
+      app.setState({ openSidebar: null });
+      return true;
+    }
+  } catch (error) {
+    console.warn("[plexus] closing native library sidebar failed", error);
+  }
+  return false;
+}
+function installLibraryTrigger({ container, app, enabled: enabled2 = () => true, onToggle, onNativeOpened } = {}) {
+  let stopped = false;
+  let suppressing = false;
+  const offs = [];
+  const isOn = () => {
+    try {
+      return !stopped && !!enabled2();
+    } catch {
+      return false;
+    }
+  };
+  const onPointerDown = (e) => {
+    if (!isOn() || !findLibraryTrigger(e?.target, container)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+  };
+  const onClick = (e) => {
+    if (!isOn() || !findLibraryTrigger(e?.target, container)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    try {
+      onToggle?.();
+    } catch (error) {
+      console.warn("[plexus] library trigger toggle failed", error);
+    }
+  };
+  if (typeof container?.addEventListener === "function") {
+    container.addEventListener("pointerdown", onPointerDown, true);
+    container.addEventListener("click", onClick, true);
+    offs.push(() => {
+      try {
+        container.removeEventListener("pointerdown", onPointerDown, true);
+      } catch {
+      }
+      try {
+        container.removeEventListener("click", onClick, true);
+      } catch {
+      }
+    });
+  }
+  const checkSidebar = (openSidebar) => {
+    if (suppressing || !isOn() || !isNativeLibrarySidebar(openSidebar)) return;
+    suppressing = true;
+    try {
+      closeNativeSidebar(app);
+      onNativeOpened?.();
+    } catch (error) {
+      console.warn("[plexus] native library sidebar suppression failed", error);
+    } finally {
+      suppressing = false;
+    }
+  };
+  if (typeof app?.onChangeEmitter?.on === "function") {
+    try {
+      const off = app.onChangeEmitter.on((_els, appState) => {
+        checkSidebar(appState?.openSidebar ?? app?.state?.openSidebar);
+      });
+      if (typeof off === "function") offs.push(() => {
+        try {
+          off();
+        } catch {
+        }
+      });
+    } catch (error) {
+      console.warn("[plexus] library sidebar watch failed", error);
+    }
+  }
+  checkSidebar(app?.state?.openSidebar);
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    for (const off of offs.splice(0)) off();
+  };
 }
 
 // src/model/resource-info.js
@@ -43818,6 +44020,9 @@ function resourceInfo(item, deps = {}) {
       if (edited) rows.push({ label: "Last edit", value: edited });
       reference = item.blockUid ? `((${item.blockUid}))` : null;
       open6 = true;
+    } else if (item.source === "builtin") {
+      rows.push({ label: "Library", value: item.library || "Built-in" });
+      rows.push({ label: "Stored", value: "Built-in (read-only)" });
     } else {
       rows.push({ label: "Library", value: item.library || "This device" });
       rows.push({ label: "Stored", value: DEVICE_NOTE });
@@ -45869,6 +46074,7 @@ function createResourceTab(spec, deps) {
   const render = (container) => {
     alive = true;
     container.className = `${container.className} plexus-rb`.trim();
+    const topSlot = mk("div", "plexus-rb-top");
     const bar = mk("div", "plexus-rb-bar");
     const search2 = mk("input", "plexus-rb-search");
     search2.type = "search";
@@ -45996,7 +46202,7 @@ function createResourceTab(spec, deps) {
       e.stopPropagation?.();
       leaveDrill({ focus: true });
     });
-    container.append(bar, crumb, kindRow, chips, slot, batch, list2, empty, more);
+    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list2, empty, more);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
@@ -46120,7 +46326,14 @@ function createResourceTab(spec, deps) {
       paint();
     });
     try {
-      spec.controls?.(slot, { reload: () => reload({ force: true }), state });
+      const offTop = spec.topControls?.(topSlot, { reload: () => reload({ force: true }), state, on: on2 });
+      if (typeof offTop === "function") removers.push(offTop);
+    } catch (error) {
+      warn4("topControls", error);
+    }
+    try {
+      const offCtrl = spec.controls?.(slot, { reload: () => reload({ force: true }), state, on: on2 });
+      if (typeof offCtrl === "function") removers.push(offCtrl);
     } catch (error) {
       warn4("controls", error);
     }
@@ -46178,11 +46391,24 @@ var LIBRARY_WAIT_MS = 1500;
 var MAIN_Z = 30;
 var THUMB_WIDTH = 160;
 var SCAN_CHUNK = 8;
+var LAST_LIBRARY_KEY = "plexus.library.last.v1";
 var DRILLED = /* @__PURE__ */ new Set(["dframe", "region"]);
 var controllers2 = /* @__PURE__ */ new WeakMap();
 var lastTab = "all";
 var lastMainTab = "drawings";
-var libraryChoice = DEVICE;
+var encodeChoice = (c) => {
+  if (!c || c.kind === "device") return "dev";
+  if (c.kind === "builtin") return `bi:${c.id}`;
+  return `lib:${c.name}`;
+};
+var decodeChoice = (raw) => {
+  if (raw && typeof raw === "object") return raw;
+  const s = String(raw ?? "");
+  if (s.startsWith("lib:") && s.length > 4) return { kind: "graph", name: s.slice(4) };
+  if (s.startsWith("bi:") && s.length > 3) return { kind: "builtin", id: s.slice(3) };
+  if (s === "dev" || s === DEVICE) return { kind: "device" };
+  return null;
+};
 var plural3 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
 var strokeColor = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
@@ -46209,6 +46435,31 @@ function controller2(env) {
   let chooser = null;
   let libWatch = null;
   let offWritten = null;
+  let detachTrigger = () => {
+  };
+  let libraryChoice = (() => {
+    try {
+      return decodeChoice(storage?.getItem?.(LAST_LIBRARY_KEY));
+    } catch {
+      return null;
+    }
+  })();
+  const setLibraryChoice = (choice) => {
+    libraryChoice = choice;
+    try {
+      storage?.setItem?.(LAST_LIBRARY_KEY, encodeChoice(choice));
+    } catch {
+    }
+  };
+  const resolveLibraryChoice = (libs, builtins2) => {
+    if (libraryChoice?.kind === "graph" && libs.some((l) => l.name === libraryChoice.name)) return libraryChoice;
+    if (libraryChoice?.kind === "builtin" && builtins2.some((b) => b.id === libraryChoice.id)) return libraryChoice;
+    if (libraryChoice?.kind === "device") return libraryChoice;
+    if (libs.length) return { kind: "graph", name: libs[0].name };
+    if (builtins2.length) return { kind: "builtin", id: builtins2[0].id };
+    return { kind: "device" };
+  };
+  const isPlexusLibraryMode = () => env.settings?.().libraryButton !== "Excalidraw library";
   const groupName2 = (gid) => GROUPS3.find((g) => g.id === gid)?.name ?? "";
   const objectUrl = (blob) => {
     const U = env.win?.URL ?? globalThis.URL;
@@ -46477,7 +46728,15 @@ function controller2(env) {
     env.toast(error && !removed ? error : `Removed ${plural3(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
     refresh();
   };
+  const copyBuiltinItems = (group55) => {
+    const items = (group55 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin" && Array.isArray(i.elements) && i.elements.length).map((i) => ({ name: i.name, elements: i.elements }));
+    if (!items.length) return;
+    openLibraryAdd(items);
+  };
   const libraryMenu = (item) => {
+    if (item?.kind === "library" && item.source === "builtin") {
+      return [{ id: "copy", label: "Copy to…", run: (it, group55) => copyBuiltinItems(group55) }];
+    }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
     return [
@@ -47036,75 +47295,318 @@ function controller2(env) {
       title: "Library",
       placeholder: "Search shapes and frameworks",
       insertLabel: "Insert on this canvas",
-      empty: () => libraryChoice === DEVICE ? "No shapes saved on this computer yet. Add some to the Excalidraw library." : "No shapes in this library yet. Save a selection to it.",
+      empty: () => {
+        const libs = pages().list();
+        const active = resolveLibraryChoice(libs, builtinLibraries());
+        if (active.kind === "graph") return LIBRARY_EMPTY_GRAPH;
+        if (active.kind === "builtin") return "No shapes in this library.";
+        return "No shapes saved on this computer yet. Select shapes and press Add selection.";
+      },
       load() {
         startLibraryWatch();
         const libs = pages().list();
-        if (libraryChoice !== DEVICE && !libs.some((l) => l.name === libraryChoice)) libraryChoice = DEVICE;
-        chooser?.rebuild(libs);
-        if (libraryChoice !== DEVICE) return pageShapeRows(libraryChoice, pages().shapes(libraryChoice));
+        const builtins2 = builtinLibraries();
+        const active = resolveLibraryChoice(libs, builtins2);
+        libraryChoice = active;
+        chooser?.rebuild(libs, builtins2);
+        if (active.kind === "graph") return pageShapeRows(active.name, pages().shapes(active.name));
+        if (active.kind === "builtin") {
+          const hit = builtins2.find((b) => b.id === active.id);
+          return hit ? builtinShapeRows(hit) : [];
+        }
         const frameworks = frameworkRows(FRAMEWORKS, groupName2);
         return thenRows(deviceRows(), (device) => [...device, ...frameworks]);
       },
-      controls(slot, { reload }) {
+      topControls(slot, { reload, on: on2 }) {
         const doc = env.doc;
         const wrap = doc.createElement("div");
-        wrap.className = "plexus-rb-where";
-        const label = doc.createElement("label");
-        label.className = "plexus-rb-where-label";
-        label.textContent = "Library";
-        const select = doc.createElement("select");
-        select.className = "plexus-rb-select";
-        select.setAttribute?.("aria-label", "Library");
+        wrap.className = "plexus-rb-lib-top";
+        const bar = doc.createElement("div");
+        bar.className = "plexus-rb-lib-bar";
+        const addSelBtn = doc.createElement("button");
+        addSelBtn.type = "button";
+        addSelBtn.className = "plexus-rb-chip plexus-rb-add-sel";
+        addSelBtn.textContent = "Add selection";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
+        bar.append(addSelBtn, sync);
+        const inlineBox = doc.createElement("div");
+        inlineBox.className = "plexus-rb-lib-inline";
+        inlineBox.hidden = true;
+        const targetRow = doc.createElement("div");
+        targetRow.className = "plexus-rb-lib-inline-row plexus-rb-lib-target-row";
+        const targetSelect = doc.createElement("select");
+        targetSelect.className = "plexus-rb-select plexus-rb-lib-target";
+        targetSelect.setAttribute?.("aria-label", "Target library");
+        const addToTargetBtn = doc.createElement("button");
+        addToTargetBtn.type = "button";
+        addToTargetBtn.className = "plexus-rb-chip plexus-rb-lib-add";
+        addToTargetBtn.textContent = "Add";
+        targetRow.append(targetSelect, addToTargetBtn);
+        const createRow = doc.createElement("div");
+        createRow.className = "plexus-rb-lib-inline-row plexus-rb-lib-create-row";
+        const nameInput = doc.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "plexus-rb-lib-name";
+        nameInput.placeholder = "Name your library";
+        nameInput.setAttribute?.("aria-label", "Name your library");
+        nameInput.value = "My shapes";
+        const createBtn = doc.createElement("button");
+        createBtn.type = "button";
+        createBtn.className = "plexus-rb-chip plexus-rb-lib-create";
+        createBtn.textContent = "Create and add";
+        const cancelBtn = doc.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-cancel";
+        cancelBtn.textContent = "Cancel";
+        createRow.append(nameInput, createBtn, cancelBtn);
+        inlineBox.append(targetRow, createRow);
+        const chipRow = doc.createElement("div");
+        chipRow.className = "plexus-rb-lib-chips";
+        chipRow.setAttribute?.("aria-label", "Shape libraries");
+        wrap.append(bar, inlineBox, chipRow);
+        slot.append(wrap);
+        let pending2 = null;
+        const setChipPressed = (btn, value) => {
+          btn.setAttribute?.("aria-pressed", value ? "true" : "false");
+          try {
+            value ? btn.classList?.add("is-on") : btn.classList?.remove("is-on");
+          } catch {
+          }
+        };
         const showSync = () => {
-          const graph = select.value.startsWith("lib:");
-          const device = select.value === "dev";
+          const active = resolveLibraryChoice(pages().list(), builtinLibraries());
+          const graph = active.kind === "graph";
+          const device = active.kind === "device";
           sync.innerHTML = graph ? uiIconSvg("cloud", { size: 14 }) : device ? uiIconSvg("laptop", { size: 14 }) : "";
           sync.title = graph ? SYNCED_NOTE : device ? DEVICE_NOTE : "";
           sync.hidden = !graph && !device;
         };
-        const rebuild = (libs) => {
-          select.replaceChildren();
-          const add = (parent, value, text) => {
+        const fillTargetSelect = (libs) => {
+          targetSelect.replaceChildren();
+          for (const l of libs) {
             const o = doc.createElement("option");
-            o.value = value;
-            o.textContent = text;
-            parent.append(o);
-          };
-          const group55 = (name) => {
-            const g = doc.createElement("optgroup");
-            g.label = name;
-            select.append(g);
-            return g;
-          };
-          if (libs.length) {
-            const graph = group55(GRAPH_GROUP);
-            for (const l of libs) add(graph, `lib:${l.name}`, l.name);
+            o.value = l.name;
+            o.textContent = l.name;
+            targetSelect.append(o);
           }
-          add(group55(DEVICE_GROUP), "dev", DEVICE_LABEL);
-          add(select, "new", "New library…");
-          select.value = libraryChoice === DEVICE ? "dev" : `lib:${libraryChoice}`;
-          showSync();
+          if (libs.length) targetSelect.value = libs[0].name;
+          targetRow.hidden = libs.length === 0;
+          createBtn.textContent = libs.length > 0 ? "Create" : "Create and add";
         };
-        chooser = { rebuild };
-        rebuild(pages().list());
-        select.addEventListener("change", async () => {
-          if (select.value === "new") {
-            const name = await createNamed();
-            if (name) libraryChoice = name;
-            rebuild(pages().list());
+        const closeInline = () => {
+          pending2 = null;
+          inlineBox.hidden = true;
+          addSelBtn.hidden = false;
+        };
+        const openInline = (payload = null) => {
+          pending2 = payload;
+          const libs = pages().list();
+          fillTargetSelect(libs);
+          nameInput.value = "My shapes";
+          addSelBtn.hidden = true;
+          inlineBox.hidden = false;
+          try {
+            nameInput.focus?.();
+            nameInput.select?.();
+          } catch {
+          }
+        };
+        const captureSelection = () => {
+          const ed = env.need();
+          if (!ed) return null;
+          const els = env.selected?.(ed.app) ?? [];
+          if (!els.length) {
+            env.toast("Select something first");
+            return null;
+          }
+          const { items, images } = libraryItems(els, els.map((el) => el.id), { newId: env.newId });
+          if (!items.length) {
+            env.toast(images ? "Images cannot go into a library" : "Select something first");
+            return null;
+          }
+          return { items, images };
+        };
+        const writeToGraph = async (target, items, images = 0) => {
+          if (env.scripted?.()) {
+            env.toast("Writing to a library page opens the editor; not available in a scripted run");
+            return false;
+          }
+          env.toast("Writing to the library…");
+          const res = await pages().add(target, items);
+          if (res.added) {
+            const imgNote = images ? `; ${plural3(images, "image")} left out` : "";
+            const skipNote = res.skipped ? `; ${plural3(res.skipped, "shape")} left out` : "";
+            env.toast(`Added ${plural3(res.added, "shape")} to ${target}${skipNote}${imgNote}${res.error ? `. ${res.error}` : ""}`);
             reload();
+            return true;
+          }
+          env.toast(res.error ?? "Nothing was added", { kind: "error" });
+          reload();
+          return false;
+        };
+        const handleAddSelection = async () => {
+          const captured = captureSelection();
+          if (!captured) return;
+          const libs = pages().list();
+          const active = resolveLibraryChoice(libs, builtinLibraries());
+          if (!libs.length || active.kind === "builtin") {
+            openInline(captured);
             return;
           }
-          libraryChoice = select.value === "dev" ? DEVICE : select.value.slice(4);
+          if (active.kind === "graph") {
+            setLibraryChoice(active);
+            await writeToGraph(active.name, captured.items, captured.images);
+            return;
+          }
+          const res = await pages().add(DEVICE, captured.items);
+          if (res.added) {
+            const imgNote = captured.images ? `; ${plural3(captured.images, "image")} left out` : "";
+            env.toast(`Added ${plural3(res.added, "shape")} to ${COMPUTER_LABEL}${imgNote}`);
+            reload();
+          } else {
+            env.toast(res.error ?? "Nothing was added", { kind: "error" });
+          }
+        };
+        const submitCreate = async () => {
+          const libs = pages().list();
+          const check = checkLibraryName(nameInput.value, libs.map((l) => l.name));
+          if (check.error) {
+            env.toast(check.error, { kind: "error" });
+            nameInput.focus?.();
+            return;
+          }
+          const payload = pending2 ?? captureSelection();
+          if (!payload?.items?.length) return;
+          const made2 = await pages().create(check.name);
+          if (made2.error) {
+            env.toast(made2.error, { kind: "error" });
+            nameInput.focus?.();
+            return;
+          }
+          closeInline();
+          setLibraryChoice({ kind: "graph", name: made2.name });
+          await writeToGraph(made2.name, payload.items, payload.images ?? 0);
+        };
+        const submitExisting = async () => {
+          const target = targetSelect.value;
+          if (!target) return;
+          const payload = pending2 ?? captureSelection();
+          if (!payload?.items?.length) return;
+          closeInline();
+          setLibraryChoice({ kind: "graph", name: target });
+          await writeToGraph(target, payload.items, payload.images ?? 0);
+        };
+        const startCopyAll = (builtinId) => {
+          const lib = builtinLibraries().find((b) => b.id === builtinId);
+          if (!lib) return;
+          const items = builtinShapeRows(lib).map((r) => ({ name: r.name, elements: r.elements }));
+          if (!items.length) {
+            env.toast("That library has no shapes");
+            return;
+          }
+          openInline({ items, images: 0 });
+        };
+        const rebuild = (libs, builtins2 = builtinLibraries()) => {
+          const active = resolveLibraryChoice(libs, builtins2);
+          libraryChoice = active;
+          chipRow.replaceChildren();
+          for (const l of libs) {
+            const chip = doc.createElement("button");
+            chip.type = "button";
+            chip.className = "plexus-rb-chip plexus-rb-lib-chip";
+            chip.textContent = l.name;
+            chip.title = SYNCED_NOTE;
+            chip.setAttribute?.("data-lib-kind", "graph");
+            chip.setAttribute?.("data-lib-name", l.name);
+            setChipPressed(chip, active.kind === "graph" && active.name === l.name);
+            chipRow.append(chip);
+          }
+          for (const b of builtins2) {
+            const group55 = doc.createElement("span");
+            group55.className = "plexus-rb-lib-chip-wrap";
+            const chip = doc.createElement("button");
+            chip.type = "button";
+            chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
+            chip.textContent = b.name;
+            chip.title = "Built-in (read-only)";
+            chip.setAttribute?.("data-lib-kind", "builtin");
+            chip.setAttribute?.("data-lib-id", b.id);
+            setChipPressed(chip, active.kind === "builtin" && active.id === b.id);
+            const copyAll = doc.createElement("button");
+            copyAll.type = "button";
+            copyAll.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
+            copyAll.textContent = "Copy all to my library…";
+            copyAll.setAttribute?.("data-copy-all", b.id);
+            group55.append(chip, copyAll);
+            chipRow.append(group55);
+          }
+          const devChip = doc.createElement("button");
+          devChip.type = "button";
+          devChip.className = "plexus-rb-chip plexus-rb-lib-chip";
+          devChip.textContent = COMPUTER_LABEL;
+          devChip.title = DEVICE_NOTE;
+          devChip.setAttribute?.("data-lib-kind", "device");
+          setChipPressed(devChip, active.kind === "device");
+          chipRow.append(devChip);
+          if (!inlineBox.hidden) fillTargetSelect(libs);
           showSync();
-          reload();
+        };
+        chooser = { rebuild, openInline, closeInline };
+        rebuild(pages().list(), builtinLibraries());
+        on2(addSelBtn, "click", (e) => {
+          e.stopPropagation?.();
+          handleAddSelection().catch((error) => console.warn("[plexus] add selection failed", error));
         });
-        label.append(select);
-        wrap.append(label, sync);
-        slot.append(wrap);
+        on2(addToTargetBtn, "click", (e) => {
+          e.stopPropagation?.();
+          submitExisting().catch((error) => console.warn("[plexus] add to library failed", error));
+        });
+        on2(createBtn, "click", (e) => {
+          e.stopPropagation?.();
+          submitCreate().catch((error) => console.warn("[plexus] create library failed", error));
+        });
+        on2(cancelBtn, "click", (e) => {
+          e.stopPropagation?.();
+          closeInline();
+        });
+        on2(nameInput, "keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            submitCreate().catch((error) => console.warn("[plexus] create library failed", error));
+          } else if (e.key === "Escape") {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            closeInline();
+          }
+        });
+        on2(chipRow, "click", (e) => {
+          let node = e.target;
+          while (node && node !== chipRow) {
+            const copyAllId = node.getAttribute?.("data-copy-all");
+            if (copyAllId) {
+              e.stopPropagation?.();
+              startCopyAll(copyAllId);
+              return;
+            }
+            const kind = node.getAttribute?.("data-lib-kind");
+            if (kind) {
+              e.stopPropagation?.();
+              if (kind === "graph") setLibraryChoice({ kind: "graph", name: node.getAttribute("data-lib-name") });
+              else if (kind === "builtin") setLibraryChoice({ kind: "builtin", id: node.getAttribute("data-lib-id") });
+              else setLibraryChoice({ kind: "device" });
+              closeInline();
+              showSync();
+              reload();
+              return;
+            }
+            node = node.parentNode;
+          }
+        });
+        return () => {
+          if (chooser?.rebuild === rebuild) chooser = null;
+        };
       },
       thumb: (item) => ({ shapes: miniShapes(item.framework ? buildItem(item) : shapeElements(item)) }),
       onActivate: (list2) => insertLibrary(list2),
@@ -47117,7 +47619,8 @@ function controller2(env) {
     startLibraryWatch();
     const frameworks = frameworkRows(FRAMEWORKS, groupName2);
     const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
-    return thenRows(deviceRows(), (device) => [...device, ...named, ...frameworks].map(withLibraryLabel));
+    const builtins2 = builtinLibraries().flatMap(builtinShapeRows);
+    return thenRows(deviceRows(), (device) => [...device, ...named, ...builtins2, ...frameworks].map(withLibraryLabel));
   };
   const allSpec = (list2) => {
     const by = Object.fromEntries(list2.map((t) => [t.id, t]));
@@ -47259,6 +47762,14 @@ function controller2(env) {
     origin = null;
     stopTracking();
   };
+  const syncPanelTheme = (handle, ed) => {
+    if (!handle?.el) return;
+    const dark = ed?.app?.state?.theme === "dark";
+    try {
+      dark ? handle.el.classList?.add("plexus-dark") : handle.el.classList?.remove("plexus-dark");
+    } catch {
+    }
+  };
   const openInDrawing = (tab) => {
     const ed = env.editor();
     const want = TAB_IDS.includes(tab) ? tab : lastTab;
@@ -47266,6 +47777,7 @@ function controller2(env) {
     if (existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main") existing.close();
     if (!(sidePanelHandle()?.isOpen() && sidePanelHandle().doc === env.doc)) openToken += 1;
     const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas, onTab: rememberTab, onClose: panelClosed });
+    syncPanelTheme(handle, ed);
     if (handle && origin !== "main") origin = "drawing";
     return handle;
   };
@@ -47305,7 +47817,42 @@ function controller2(env) {
     if (!handle) env.toast("Could not open the panel", { kind: "error" });
     return handle;
   };
+  const toggleLibraryPanel = () => {
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === "library") {
+      if (h.isCollapsed?.()) {
+        h.collapse(false);
+        return h;
+      }
+      h.close();
+      return null;
+    }
+    return open6("library");
+  };
+  const openLibraryAdd = (items = null) => {
+    const handle = open6("library");
+    if (!handle) return null;
+    if (handle.isCollapsed?.()) handle.collapse(false);
+    chooser?.openInline(Array.isArray(items) && items.length ? { items, images: 0 } : null);
+    return handle;
+  };
+  const attachTrigger = (ed) => {
+    detachTrigger();
+    detachTrigger = () => {
+    };
+    if (!ed) return;
+    detachTrigger = installLibraryTrigger({
+      container: ed.outer ?? ed.el,
+      app: ed.app,
+      enabled: isPlexusLibraryMode,
+      onToggle: toggleLibraryPanel,
+      onNativeOpened: () => {
+        open6("library");
+      }
+    });
+  };
   const onEditor = (ed) => {
+    attachTrigger(ed);
     const handle = sidePanelHandle();
     if (!handle?.isOpen() || handle.doc !== env.doc) return;
     if (ed && handle.place?.() === "main") {
@@ -47321,6 +47868,7 @@ function controller2(env) {
       handle.refresh();
       return;
     }
+    syncPanelTheme(handle, ed);
     handle.setHost(hostOf(ed), dockOffset());
     handle.refresh();
   };
@@ -47361,6 +47909,9 @@ function controller2(env) {
     };
   };
   const dispose = () => {
+    detachTrigger();
+    detachTrigger = () => {
+    };
     endDrag();
     stopTracking();
     caret = null;
@@ -47391,19 +47942,22 @@ function controller2(env) {
     },
     restore: (snap) => {
       if (!snap) return;
-      libraryChoice = snap.library;
+      if (snap.library) setLibraryChoice(decodeChoice(snap.library));
       open6(snap.tab);
-    }
+    },
+    openLibraryAdd
   });
-  const made = { open: open6, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
+  const made = { open: open6, openLibraryAdd, toggleLibraryPanel, attachTrigger, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline };
   controllers2.set(env, made);
   return made;
 }
 function setup4(env) {
   const c = controller2(env);
-  const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
+  const offOpen = env.onEditorOpen?.((ed2) => c.onEditor(ed2));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
   const offKeys = c.listenKeys();
+  const ed = env.editor?.();
+  if (ed) c.attachTrigger(ed);
   return () => {
     try {
       offOpen?.();
@@ -58786,7 +59340,7 @@ function linksOfSelection(elements, ids, { limit = 30 } = {}) {
 }
 
 // src/view/inspector-panel.js
-var hasClass = (node, c) => {
+var hasClass2 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -58907,7 +59461,7 @@ function createInspectorTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass2(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const pending2 = /* @__PURE__ */ new Map();
     const shownText3 = (r) => r.mixed ? "" : r.value == null ? "" : String(r.value);
@@ -59195,13 +59749,13 @@ function createInspectorTab(deps) {
     });
     on2(chips, "click", (e) => {
       const chip = (() => {
-        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass(n, "plexus-ins-chip")) return n;
+        for (let n = e.target; n && n !== chips; n = n.parentNode) if (hasClass2(n, "plexus-ins-chip")) return n;
         return null;
       })();
       if (!chip) return;
       const tag = chip.getAttribute("data-tag");
       if (!tag) return;
-      if (hasClass(chip, "is-page") && !e.altKey) {
+      if (hasClass2(chip, "is-page") && !e.altKey) {
         deps.open?.({ kind: "page", title: pageOf(tag) }, { sidebar: !!e.shiftKey });
         return;
       }
@@ -59209,7 +59763,7 @@ function createInspectorTab(deps) {
     });
     on2(linkList, "click", (e) => {
       for (let n = e.target; n && n !== linkList; n = n.parentNode) {
-        if (!hasClass(n, "plexus-ins-link")) continue;
+        if (!hasClass2(n, "plexus-ins-link")) continue;
         const kind = n.getAttribute("data-kind");
         const link = kind === "page" ? { kind, title: n.getAttribute("data-title") } : kind === "block" ? { kind, uid: n.getAttribute("data-uid") } : { kind, url: n.getAttribute("data-url") };
         deps.open?.(link, { sidebar: !!e.shiftKey });
@@ -59665,7 +60219,7 @@ var ACTIONS = [
 ];
 var KEY_ACTIONS = { g: "group", u: "ungroup", f: "forward", b: "backward", F: "front", B: "back", l: "lock", Delete: "delete", Backspace: "delete" };
 var MORE = ["M3.5 8h.01", "M8 8h.01", "M12.5 8h.01"];
-var hasClass2 = (node, c) => {
+var hasClass3 = (node, c) => {
   try {
     return !!node?.classList?.contains(c);
   } catch {
@@ -59842,7 +60396,7 @@ function createLayersTab(deps) {
         if (typeof ctx?.isActive === "function" && !ctx.isActive()) return false;
       } catch {
       }
-      return !hasClass2(root, "plexus-sp-pane--off") && !root.hidden;
+      return !hasClass3(root, "plexus-sp-pane--off") && !root.hidden;
     };
     const viewHeight = () => Number(list2.clientHeight) || FALLBACK_HEIGHT;
     const computeRows = () => {
@@ -60454,11 +61008,11 @@ function createLayersTab(deps) {
     };
     const actionOf = (target) => {
       for (let n = target; n && n !== list2; n = n.parentNode) {
-        if (hasClass2(n, "plexus-lp-eye")) return "eye";
-        if (hasClass2(n, "plexus-lp-lock")) return "lock";
-        if (hasClass2(n, "plexus-lp-more")) return "more";
-        if (hasClass2(n, "plexus-lp-twist")) return "twist";
-        if (hasClass2(n, "plexus-lp-name") || hasClass2(n, "plexus-lp-rename")) return hasClass2(n, "plexus-lp-rename") ? "rename" : "name";
+        if (hasClass3(n, "plexus-lp-eye")) return "eye";
+        if (hasClass3(n, "plexus-lp-lock")) return "lock";
+        if (hasClass3(n, "plexus-lp-more")) return "more";
+        if (hasClass3(n, "plexus-lp-twist")) return "twist";
+        if (hasClass3(n, "plexus-lp-name") || hasClass3(n, "plexus-lp-rename")) return hasClass3(n, "plexus-lp-rename") ? "rename" : "name";
       }
       return null;
     };
@@ -61945,6 +62499,7 @@ function setup17(env) {
   };
   let stop2 = () => {
   };
+  const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
   const names = () => {
     try {
       return libraryPages(env).list().map((l) => l.name);
@@ -61992,15 +62547,50 @@ function setup17(env) {
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
+  const writeAddedToGraph = async (target, added) => {
+    const pages = libraryPages(env);
+    const shapes2 = added.map((it) => ({ name: it.name ?? "", elements: it.elements ?? [] }));
+    env.toast("Writing to the library…");
+    const res = await pages.add(target, shapes2);
+    if (res.added) {
+      env.toast(`Added ${plural8(res.added, "shape")} to ${target}${res.skipped ? `; ${plural8(res.skipped, "shape")} left out` : ""}${res.error ? `. ${res.error}` : ""}`);
+    } else {
+      env.toast(res.error ?? "Nothing was added", { kind: "error" });
+    }
+  };
+  const clearNativeToast = (app) => {
+    setTimeout(() => {
+      try {
+        if (app?.state?.toast) app.updateScene?.({ appState: { toast: null }, captureUpdate: "NEVER" });
+      } catch {
+      }
+    }, 0);
+  };
+  const beforeAdd = (app) => (added) => {
+    if (env.scripted?.() || !env.host || !env.api) return "pass";
+    const resolved = resolveLibraryTarget(env.settings?.().libraryTarget, names());
+    if (resolved.target === DEVICE) return "pass";
+    clearNativeToast(app);
+    if (resolved.target) {
+      writeAddedToGraph(resolved.target, added).catch((error) => console.warn("[plexus] route native add failed", error));
+      return "handled";
+    }
+    const hook = panelHooks.get(env)?.openLibraryAdd;
+    if (typeof hook === "function") hook(added);
+    return "handled";
+  };
   const onAdded = (ids) => {
-    if (env.scripted?.()) return;
+    if (env.scripted?.() || isPlexusLibrary()) return;
     env.toast(NATIVE_ADD_NOTE, { action: { label: moveActionLabel(names()), run: () => {
       moveTo(ids).catch((error) => console.warn("[plexus] move native shapes failed", error));
     } } });
   };
   const offOpen = env.onEditorOpen((ed) => {
     stop2();
-    stop2 = watchNativeAdds(ed?.app, onAdded);
+    stop2 = watchNativeAdds(ed?.app, onAdded, {
+      shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
+      beforeAdd: beforeAdd(ed?.app)
+    });
   });
   const offClose = env.onEditorClose?.(() => {
     stop2();
@@ -94679,10 +95269,10 @@ var swallow3 = (e) => {
   e.stopImmediatePropagation?.();
 };
 var isTextarea = (n) => n?.tagName === "TEXTAREA";
-var hasClass3 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
+var hasClass4 = (n, name) => n?.classList ? n.classList.contains(name) : String(n?.className ?? "").split(/\s+/).includes(name);
 var addClass2 = (n, name) => {
   if (n?.classList) n.classList.add(name);
-  else if (n && !hasClass3(n, name)) n.className = `${n.className} ${name}`.trim();
+  else if (n && !hasClass4(n, name)) n.className = `${n.className} ${name}`.trim();
 };
 var removeClass2 = (n, name) => {
   if (n?.classList) n.classList.remove(name);
@@ -95436,7 +96026,7 @@ function createDock({
   function installObservers() {
     if (typeof MutationObs !== "function") return;
     const outerMo = new MutationObs(safe2("outer observer", () => {
-      if (open6 && !hasClass3(outerEl, "full-screen")) void shutdown(false);
+      if (open6 && !hasClass4(outerEl, "full-screen")) void shutdown(false);
     }));
     outerMo.observe(outerEl, { attributes: true, attributeFilter: ["class"] });
     offs.push(() => outerMo.disconnect());

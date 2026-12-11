@@ -9,7 +9,7 @@ const rect = (id, x = 0) => ({ id, type: "rectangle", x, y: 0, width: 100, heigh
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async () => { for (let i = 0; i < 10; i++) await tick(); };
 
-function setup({ device = null, setting, live = [rect("a"), rect("b", 300)], forms = [], picks = [], scripted = false } = {}) {
+function setup({ device = null, setting, libraryButton, live = [rect("a"), rect("b", 300)], forms = [], picks = [], scripted = false } = {}) {
   const g = fakeGraph({ device });
   const toasts = [];
   const actions = [];
@@ -23,7 +23,7 @@ function setup({ device = null, setting, live = [rect("a"), rect("b", 300)], for
     host: g.host, api: g.api, plexus: () => g.plexus, editor: g.editor,
     need: () => (g.editor() ? { app: g.state.app, drawingUid: "orig00001" } : (toasts.push("need"), null)),
     selected: () => live,
-    settings: () => (setting === undefined ? {} : { libraryTarget: setting }),
+    settings: () => ({ ...(setting === undefined ? {} : { libraryTarget: setting }), ...(libraryButton === undefined ? {} : { libraryButton }) }),
     toast: (m, o) => { toasts.push(m); if (o?.action) actions.push(o.action); },
     insert: () => true,
     form: async (spec) => { formSpecs.push(spec); return forms.shift() ?? null; },
@@ -188,9 +188,9 @@ test("Move device shapes is interactive and sits in the list with a short label"
   assert.ok(r.hint.length <= 60);
 });
 
-test("setup: a native Add to library offers to move what it saved; the action moves it to the graph library", async () => {
+test("setup: with Excalidraw library setting, a native Add to library offers to move what it saved; the action moves it to the graph library", async () => {
   const device = dev(0);
-  const s = setup({ device });
+  const s = setup({ device, libraryButton: "Excalidraw library" });
   s.g.seedPage("Plexus/Libraries/Plant");
   const off = library.setup(s.env);
   for (const fn of s.openHandlers) fn({ app: s.g.state.app });
@@ -224,8 +224,8 @@ test("setup: Plexus's own library writes do not raise the toast; closing the dra
   assert.equal(s.closeHandlers.size, 0);
 });
 
-test("setup: with several graph libraries the toast action opens a chooser", async () => {
-  const s = setup({ device: dev(0), picks: ["lib:Pumps"] });
+test("setup: with Excalidraw library setting and several graph libraries the toast action opens a chooser", async () => {
+  const s = setup({ device: dev(0), libraryButton: "Excalidraw library", picks: ["lib:Pumps"] });
   s.g.seedPage("Plexus/Libraries/Arrows");
   s.g.seedPage("Plexus/Libraries/Pumps");
   library.setup(s.env);
