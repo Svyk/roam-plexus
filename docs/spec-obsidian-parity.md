@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-10. Statuses were re-read after the 0.39.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-10. Statuses were re-read after the 0.41.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -8,15 +8,15 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 58 | 8 | 0 | 61 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 59 | 7 | 0 | 61 |
 | Settings (SET) | 104 | 13 | 26 | 14 | 0 | 51 |
-| View interactions (VIEW) | 47 | 14 | 15 | 10 | 0 | 8 |
-| View interactions, rest (VIEWB) | 67 | 14 | 19 | 16 | 0 | 18 |
-| Script library (SCR) | 151 | 10 | 74 | 31 | 0 | 36 |
+| View interactions (VIEW) | 47 | 14 | 16 | 9 | 0 | 8 |
+| View interactions, rest (VIEWB) | 67 | 14 | 22 | 13 | 0 | 18 |
+| Script library (SCR) | 151 | 10 | 85 | 20 | 0 | 36 |
 | API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 89 | 15 | 0 | 44 |
-| New since 2.28 (NEW, REL) | 77 | 8 | 29 | 12 | 0 | 28 |
-| Excalidraw fork canvas features (FORK) | 78 | 5 | 23 | 16 | 0 | 34 |
-| Total | 833 | 98 | 333 | 122 | 0 | 280 |
+| New since 2.28 (NEW, REL) | 77 | 8 | 30 | 11 | 0 | 28 |
+| Excalidraw fork canvas features (FORK) | 78 | 5 | 24 | 15 | 0 | 34 |
+| Total | 833 | 98 | 351 | 104 | 0 | 280 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -133,7 +133,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-107 | Invert image(s) in dark mode | Shipped | Images: "Invert in dark mode", "Match images to theme"; the images follow a theme flip |
 | CMD-108 | Crop and mask image | Left out | Native in Roam: native cropEditor; region crops shipped |
 | CMD-109 | PDF crop, save page position, capture page | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
-| CMD-110 | Annotate image in Excalidraw | Partial | Images: "Annotate image", "Finish annotating"; annotations stay in the same drawing |
+| CMD-110 | Annotate image in Excalidraw | Shipped | Images: "Annotate image" on an image in a block makes a child drawing with the image locked behind; "Annotated" badge with hover preview and an original-or-annotated switch |
 | CMD-111 | Refresh scene images | Left out | Not applicable: image cache of Obsidian |
 | CMD-112 | Export image dialog | Shipped | Drawing: "Export drawing…" (background, theme, padding, scale, selection only, embed scene, remember) |
 | CMD-113 | Export PNG to file | Had | PNG download |
@@ -307,7 +307,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-23 | PDF page embed with crop, bookmark and capture | Left out | Needs a PDF renderer; Roam has its own PDF annotator |
 | VIEW-24 | Markdown-as-image (note rendered to SVG on canvas) | Shipped | Markdown images render a block tree as SVG text and refresh when the drawing opens; editing is a form, not a side panel |
 | VIEW-25 | Raw vs parsed text mode toggle for a text element | Shipped | Canvas: "Toggle link text" |
-| VIEW-26 | Text element with link syntax shows resolved label | Partial | 0.32.0 block-ref words; page ref display is labels (refdisplay.js), no on-canvas live resolve for arbitrary text |
+| VIEW-26 | Text element with link syntax shows resolved label | Shipped | Every block ref in canvas text, free or bound, shows the block's words and refreshes when the block changes; the "Refs in drawing" carrier keeps the backlinks |
 | VIEW-27 | Image-reference link: `#^group`, `#^area`, `#^frame`, `#^clippedframe` | Shipped | Links: "Copy link to group", "Copy link to frame", "Copy link to frame, clipped", "Copy link to area" |
 | VIEW-28 | Image width and size suffixes, padding on embedded drawing | Partial | padding exists in region embeds (override.pad); no `/WxH` grammar |
 | VIEW-29 | PDF rect and rotation reference grammar | Left out | Needs a PDF renderer |
@@ -365,8 +365,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-29 | Paste Excalidraw clipboard into editor as link or text | Partial | text paste ships (one bullet per line); link form missing |
 | VIEWB-30 | `[[` suggester: file, alias, new-page modes | Had | `link-suggest.js` page search with create row |
 | VIEWB-31 | Heading and block modes, auto block id | Had | block search; Roam uids need no id |
-| VIEWB-32 | Frame, clippedframe and tag modes | Partial | tag (`#`) mode ships; frame and region picking in the suggester does not |
-| VIEWB-33 | Recent-first, alias kept, `[` wraps selection, Enter/Tab/click | Partial | recent items ship; selection wrap unsure |
+| VIEWB-32 | Frame, clippedframe and tag modes | Shipped | tag (`#`) mode; in the `((` list Right arrow (Alt+Right) drills into a drawing's "Frames and regions" and inserts the region ref |
+| VIEWB-33 | Recent-first, alias kept, `[` wraps selection, Enter/Tab/click | Shipped | recent items; `[` and `((` wrap the selected text |
 | VIEWB-34 | Ontology completion (K-Plex) | Left out | Not applicable: another Obsidian plugin |
 | VIEWB-35 | Prompt library: input, suggester, multi-option with remember toggle | Partial | caption prompt and command list; no "remember my choice" |
 | VIEWB-36 | LaTeX prompt and render | Shipped | "LaTeX formula…" asks for TeX and shows a preview (needs Plexus Extras) |
@@ -383,7 +383,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-47 | Crop and mask image (mask shapes, alpha result) | Shipped | Images: "Crop image to shape…" |
 | VIEWB-48 | Crop and mask a PDF page | Left out | Needs a PDF renderer |
 | VIEWB-49 | Crop/annotate file naming settings | Left out | Not applicable: files |
-| VIEWB-50 | Raster and SVG load, SVG color map | Partial | colorMap missing |
+| VIEWB-50 | Raster and SVG load, SVG color map | Shipped | Colours tab of the side panel remaps strokes, fills, text and the colours inside SVG pictures |
 | VIEWB-51 | Nested drawings as images | Had | region refs across drawings |
 | VIEWB-52 | Notes rendered as images | Had | block embeds |
 | VIEWB-53 | PDF page as image with `rect=` crop and rotation, cache | Left out | Needs a PDF renderer |
@@ -432,19 +432,19 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-24 | Mindmap Builder: multicolor branches and custom palette | Shipped | Mind map: "Mind map palette colours…", "Shuffle branch colours" |
 | SCR-25 | Mindmap Builder: subtree boundaries (Alt+Shift+B) | Partial | Mind map: "Mind map subtree outline" (smoothed outline); Alt+B boundary is unchanged |
 | SCR-26 | Mindmap Builder: submaps (additional roots, Alt+J) | Shipped | Command list: "Submap from link" |
-| SCR-27 | Mindmap Builder: cross-links between nodes + ontology arrow label | Partial | Block-ref dashed lines (cap 12) exist; free cross-links and labels not |
+| SCR-27 | Mindmap Builder: cross-links between nodes + ontology arrow label | Shipped | "Link two mind map nodes…" (Alt-drag) draws a curved dashed cross-link with an editable label; block-ref dashed lines (cap 12) remain |
 | SCR-28 | Mindmap Builder: box/unbox node, group/ungroup branch | Partial | Mind map: "Box or unbox mind map node", "Group or ungroup mind map branch"; commands only, no keys |
-| SCR-29 | Mindmap Builder: task checkbox, calendar/priority dialog | Partial | Checkbox shipped (Alt+Enter); no date/priority dialog |
+| SCR-29 | Mindmap Builder: task checkbox, calendar/priority dialog | Shipped | Checkbox (Alt+Enter); "Task date and priority…" (Alt+D) with a date chip and priority dot |
 | SCR-30 | Mindmap Builder: Mermaid mindmap paste and copy | Shipped | Generate: "Mermaid diagram…" reads a mindmap; "Copy as Mermaid mindmap" |
 | SCR-31 | Mindmap Builder: import outline from headings of a linked file | Had | Outline is the source of truth (MM-*); Paste outline as child blocks |
-| SCR-32 | Mindmap Builder: copy / cut / paste subtree (Alt+C/X/V) | Partial | Paste outline cap 40 exists; no subtree cut/copy as map |
+| SCR-32 | Mindmap Builder: copy / cut / paste subtree (Alt+C/X/V) | Shipped | "Copy mind map branch" (Alt+C), "Cut mind map branch" (Alt+X) and "Paste mind map branch" (Alt+V) with a node selected; outline text for Roam, JSON for another map |
 | SCR-33 | Mindmap Builder: keyboard navigation (Alt+arrows, +zoom, +focus) | Partial | Shift+Tab parent and Ctrl/Cmd+Alt+Arrow centre exist |
 | SCR-34 | Mindmap Builder: fold (Alt+1/2/3), fold badge | Partial | Mind map: "Mind map: fold to level 1", "2", "3", "Mind map: unfold all"; a fold closes the whole subtree |
 | SCR-35 | Mindmap Builder: pin/unpin node | Had | Cmd/Ctrl-drag pin |
 | SCR-36 | Mindmap Builder: reorder and promote/demote (Mod+arrows) | Had | Alt+Shift+Up/Down reorder, drag reparent |
-| SCR-37 | Mindmap Builder: auto-layout toggle (manual mode), rearrange (Alt+R) | Partial | Pins give manual placement; global toggle missing |
+| SCR-37 | Mindmap Builder: auto-layout toggle (manual mode), rearrange (Alt+R) | Shipped | "Mind map: toggle auto layout" per map; "Rearrange mind map" (Alt+R); pins still place single nodes |
 | SCR-38 | Mindmap Builder: cycle zoom (Alt+Z), focus node (Alt+F), preferred zoom level | Shipped | Mind map: "Mind map: cycle zoom" |
-| SCR-39 | Mindmap Builder: docked/floating input box, hide-and-dock | Partial | Inline edit and "+" exist; no persistent input panel |
+| SCR-39 | Mindmap Builder: docked/floating input box, hide-and-dock | Shipped | "Mind map input" (Alt+I) docks an input at the bottom of the canvas; "Mind map input near node" floats it |
 | SCR-40 | Mindmap Builder: hotkey scopes and customization | Partial | Shortcuts list; no user rebinding |
 | SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Partial | Embed page/block exists; LaTeX rejected (EMB-10) |
 | SCR-42 | Mindmap Builder: undo/redo | Left out | Native in Roam: Excalidraw history |
@@ -452,7 +452,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-44 | Mindmap connector (right/down stub lines) | Shipped | Mind map: "Connect as tree: right", "Connect as tree: down" |
 | SCR-45 | Mindmap format (pandoralink, left-to-right curved) | Had | Right layout with curved connectors |
 | SCR-46 | Slideshow: frame deck, sorter, include/exclude, reorder | Shipped | Present: "Slide sorter…", "Present…"; skipped slides are left out of both presenters |
-| SCR-47 | Slideshow: line/arrow path presentations (named, multiple) | Partial | Present: "Slide order from path", "Show slide path"; one order only |
+| SCR-47 | Slideshow: line/arrow path presentations (named, multiple) | Shipped | Present: "Slide order from path", "Show slide path"; the Slides panel keeps several named decks on one canvas |
 | SCR-48 | Slideshow: build effects (Appear, Fade, Slide in, Zoom in; timing; triggers) | Partial | Present: "Step order…" (appear, fade, slide in, zoom in, 120 to 480 ms); no timed triggers |
 | SCR-49 | Slideshow: presenter notes (N) | Had | Notes pane |
 | SCR-50 | Slideshow: presenter view in popout window with next-state preview | Left out | Popup windows are blocked in the browser |
@@ -462,15 +462,15 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-54 | Slideshow: presentation keys (E, F, Home, End, Space, Backspace, Escape) | Shipped | Presenter keys now include E (edit) and F (full screen) |
 | SCR-55 | Slideshow: settings (transition timing, edit zoom, fade level, print/presentation dimensions, max zoom) | Partial | Present: "Presenting options…" (transition, time, dim, max zoom); no edit zoom or fade level |
 | SCR-56 | Slideshow: slide picker "Title (current/total)" | Had | Frame list |
-| SCR-57 | Slideshow: auto-advance and slide timers | Partial | Present: "Present with timer…"; no Space-hold to pause |
+| SCR-57 | Slideshow: auto-advance and slide timers | Shipped | Present: "Present with timer…"; holding Space pauses the timer and a ring shows the time left |
 | SCR-58 | Image Occlusion: reveal-on-click masks over image | Had | REF-16 |
 | SCR-59 | Image Occlusion: card generation (Hide One/Hide All Guess One, masked exports, templated card files, delete cards) | Partial | Study: "Add mask", "Mask from selection", "Show or hide masks", "Make flashcards from masks…", "Remove flashcards…"; no file settings |
-| SCR-60 | Printable Layout Wizard | Partial | Print: "Printable layout…" adds page frames with paper, orientation and overlap; no add-page-beside, rotate or numbering by frame name |
-| SCR-61 | Deconstruct selection into new drawing | Partial | Cards: "Selection to new drawing…", "Place staged selection"; the shapes wait in memory and place themselves when the new drawing opens, and moved originals leave the source when it next opens |
+| SCR-60 | Printable Layout Wizard | Shipped | Print: "Printable layout…" opens a page builder strip (add page right or below, rotate, remove, number by frame name or 1..n, print empty pages); "Cover with pages…" is the old grid |
+| SCR-61 | Deconstruct selection into new drawing | Shipped | Cards: "Selection to new drawing…" with "Replace with nested drawing" writes the child at once and leaves a live nested card in one undo step; "Place staged selection" stays for the off case |
 | SCR-62 | Auto Layout (ELK) | Partial | Arrange: "Auto layout…", "Layout: layered right", "Layout: layered down", "Layout: tree", "Layout: radial"; no ELK options |
 | SCR-63 | Boolean Operations (union, intersect, difference, xor) | Partial | Shapes: "Combine…", "Combine: union", "Combine: intersect", "Combine: subtract", "Combine: exclude overlap"; curved lines use their control polygon |
 | SCR-64 | Palette Loader | Left out | Custom picker palette exists only in the fork |
-| SCR-65 | Color Scheme Manager | Partial | Style: "Colour scheme…", "Save colours as scheme…", "Remove colour scheme…"; eight built-ins; no accent cycling or canvas repaint |
+| SCR-65 | Color Scheme Manager | Shipped | Style: "Colour scheme…", "Save colours as scheme…", "Remove colour scheme…", "Next accent"; eight built-ins; the Colours tab remaps colours |
 | SCR-66 | Shade Master | Shipped | Style: "Adjust colours…" (hue, saturation, lightness, opacity) |
 | SCR-67 | Text Aura | Shipped | Text: "Text outline…" |
 | SCR-68 | Text Arch | Shipped | Text: "Text on arc…" |
@@ -541,7 +541,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-133 | ExcaliMath (formula tab) | Shipped | "LaTeX formula…" (needs Plexus Extras) |
 | SCR-134 | ExcaliMath (graph plotter tab) | Shipped | Generate: "Plot function…" |
 | SCR-135 | Icon Library | Shipped | Browse: "Browse icons" |
-| SCR-136 | LayerManager | Partial | Select and view: "Layers", "Name layer…", "Hide selection", "Show all hidden"; no group, delete or quick-move controls |
+| SCR-136 | LayerManager | Shipped | Select and view: "Layers" with group, ungroup, delete, order, lock and quick move per row and for the selection; "Name layer…", "Hide selection", "Show all hidden" |
 | SCR-137 | Capture Note | Shipped | "Capture note…" (Visual or Outline, relation, daily line, "Undo last capture") |
 | SCR-138 | Excalidraw Collaboration Frame | Left out | Roam's Excalidraw has no embeddable renderer |
 | SCR-139 | Hardware Eraser Support / Auto Draw for Pen | Left out | Behaviour unconfirmed; nothing to port |
@@ -776,7 +776,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-42 | Slideshow: export frame slides to Markdown | Shipped | Drawing: "Drawing to outline…" writes each slide's notes under its slide heading |
 | NEW-43 | Slideshow: slide sorter with exclusions and titles | Shipped | Present: "Slide sorter…" (drag reorder, skip, rename, seconds per slide) |
 | NEW-44 | Slideshow: animation steps with entrance/exit | Partial | Present: "Step order…" with effect and speed; no exit steps or motion paths |
-| NEW-45 | Printable Layout Wizard (marker frames, page ranges, previews) | Partial | Print: "Printable layout…" and the live page count; no add-page-beside or print-empty-pages options |
+| NEW-45 | Printable Layout Wizard (marker frames, page ranges, previews) | Shipped | Print: "Printable layout…" page builder strip with the live page count and a print-empty-pages switch |
 | NEW-46 | Script Store (Community Script Store) | Left out | Not applicable: Plexus forbids dynamically loaded scripts |
 | NEW-47 | `.js` scripts with optional load | Left out | Not applicable: same rule |
 | NEW-48 | Searchable multi-page settings | Had | "Region settings" and Roam Depot settings; unsure of depth |
@@ -836,7 +836,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-20 | Element creation timestamps (`created`) | Partial | Canvas: "Select newest", "Select by age…"; no creation stamp is stored |
 | FORK-21 | Draw to shape (freehand stroke recognized as rectangle, ellipse, diamond, line, arrow) | Partial | Sketch: "Stroke to shape", "Auto shape: on/off"; setting "Turn rough shapes into clean ones"; no arrow end binding or preview |
 | FORK-22 | Switch shape: Tab opens a panel to change rectangle/diamond/ellipse and linear types | Shipped | Style: "Change shape…"; no Tab panel |
-| FORK-23 | Bucket fill tool (fill the enclosed region under the click) | Partial | Sketch: "Fill region…"; no click-to-flood tool |
+| FORK-23 | Bucket fill tool (fill the enclosed region under the click) | Shipped | Colour tools: "Fill tool" (G) fills the enclosed area under the click, with a hover preview; "Pick colour" (Shift+Alt+D) |
 | FORK-24 | Polygon toggle for closed lines | Shipped | Lines: "Close line", "Open line" |
 | FORK-25 | Ellipse arcs: pie wedges, Sweep/Start, drag the sides | Partial | Lines: "Pie wedge…", "Split ellipse…"; no drag handles |
 | FORK-26 | Extra fill styles (dots, dashed, zigzag-line) | Shipped | Style: "Fill pattern…" |
@@ -951,19 +951,12 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No row is `Not yet` after 0.39.0. 0.39.0 closed the markdown image panel (VIEWB-43, CMD-084), Browse on any page (CMD-080, NEW-05), the embed hover bar and lens (VIEW-31, VIEWB-16, NEW-17), capture notes (SCR-137) and marker frames (CMD-050, CMD-051). Next candidates:
+No row is `Not yet` after 0.41.0. 0.41.0 closed flood fill and the colour remapper (FORK-23, VIEWB-50, SCR-65), the frame and region suggester (VIEWB-32, VIEWB-33), annotating an image from a block (CMD-110), the nested drawing replacement (SCR-61), block-ref words in canvas text (VIEW-26), mind map cross-links, task dates, branch clipboard, auto layout and docked input (SCR-27, SCR-29, SCR-32, SCR-37, SCR-39), layer controls (SCR-136), decks, the Space-hold timer and the print page builder (SCR-47, SCR-57, SCR-60, NEW-45). Next candidates:
 
-- Formulas that stay readable when the theme flips (LaTeX images keep the ink they were drawn with).
-- A docked slides panel.
-- A frame suggester.
-- Annotating an image from a block.
-- Deconstructing a selection into a nested drawing.
-- A palette remapper.
-- Mind map decorations.
-- A print wizard.
-- An inspector panel.
-- Hidden tags.
-- Flood fill.
+- Slide motion paths and timed triggers (SCR-48, NEW-44).
+- LaTeX and local-image nodes in a mind map (SCR-41).
+- Markdown URL aliases and a `/WxH` size grammar in canvas text (VIEWB-37, VIEW-28).
+- Exposing the suggester on a script input (API-80).
 
 ## Deferred, with reasons
 

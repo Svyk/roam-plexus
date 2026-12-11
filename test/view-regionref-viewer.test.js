@@ -89,7 +89,7 @@ test("a painted embed gets the shared hover bar after the hover delay and a resi
   assert.equal(toolsOf(root), undefined);
   await wait();
   const ids = toolsOf(root).children.map((c) => [...c.classes].find((k) => k.startsWith("plexus-embedbar-btn--")).slice(21));
-  assert.deepEqual(ids, ["view", "lens", "look", "sidebar", "open", "copy", "options"]);
+  assert.deepEqual(ids, ["view", "lens", "snip", "look", "sidebar", "open", "copy", "options"]);
   assert.equal(barButton(root, "lens").innerHTML, uiIconSvg("zoom-out", { size: 16 }));
   engage(dom, root);
   assert.equal(toolNodes(root).length, 2);

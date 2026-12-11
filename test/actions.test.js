@@ -100,6 +100,7 @@ function make(over = {}) {
     startTool: over.startTool,
     loadBitmap: over.loadBitmap,
     chooseKind: over.chooseKind,
+    zoomRegion: async (a, box, opts) => { zooms.push(box); zoomOpts.push(opts); return { moved: true }; },
   });
   return { actions, created, puts, copied, toasts, zooms, zoomOpts, spots, state, app };
 }
@@ -231,19 +232,21 @@ test("openRegion toasts for a missing or unsupported region", async () => {
   assert.equal(unsupported.toasts.at(-1)[0], "Region cannot be opened");
 });
 
-test("openRegion on the open drawing zooms and spotlights", async () => {
+test("openRegion on the open drawing zooms into the region with one pulse, not the spotlight", async () => {
   const string = serializeRegion({ kind: "area", drawingUid: "drw000001", ids: ["rect-a"], pad: 10, caption: "x" });
-  const { actions, zooms, spots } = make({ pullBlock: () => ({ string }) });
+  const { actions, zooms, zoomOpts, spots } = make({ pullBlock: () => ({ string }) });
   assert.equal(await actions.openRegion("reg000001"), "drw000001");
   assert.equal(zooms.length, 1);
-  assert.deepEqual(spots[0].rect, { x: 1 });
+  assert.equal(zoomOpts[0].pulse, true);
+  assert.equal(spots.length, 0);
 });
 
 test("openRegion caps the zoom at 100%", async () => {
   const string = serializeRegion({ kind: "area", drawingUid: "drw000001", ids: ["rect-a"], pad: 10, caption: "x" });
   const { actions, zoomOpts } = make({ pullBlock: () => ({ string }) });
   await actions.openRegion("reg000001");
-  assert.deepEqual(zoomOpts, [{ maxZoom: 1 }]);
+  assert.equal(zoomOpts[0].maxZoom, 1);
+  assert.equal(zoomOpts[0].minZoom, undefined);
 });
 
 test("refreshCropsForDrawing on the open drawing re-renders hot without purging", async () => {
@@ -362,12 +365,7 @@ test("clearCache clears and toasts", async () => {
   assert.equal(toasts.at(-1)[0], "Crop cache cleared");
 });
 
-test("dispose stops the spotlight and halts a refresh loop", async () => {
-  const string = serializeRegion({ kind: "area", drawingUid: "drw000001", ids: ["rect-a"], pad: 10, caption: "x" });
-  const a = make({ pullBlock: () => ({ string }) });
-  await a.actions.openRegion("reg000001");
-  a.actions.dispose();
-  assert.equal(a.spots.at(-1), "stopped");
+test("dispose halts a refresh loop", async () => {
   const area = { supported: true, kind: "area", drawingUid: "drw000001", ids: ["rect-a"], pad: 10, caption: "x" };
   const b = make({ regionsOf: () => [{ uid: "reg000001", region: area }] });
   b.actions.dispose();

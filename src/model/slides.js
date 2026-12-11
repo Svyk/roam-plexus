@@ -66,6 +66,22 @@ export function fxOf(el) {
   return { effect: p.stepFx, ms: Number.isFinite(ms) && ms >= 0 && ms <= MAX_FX_MS ? ms : STEP_DURATIONS.normal };
 }
 
+// Exit steps: the build at which a shape leaves (hidden from that build on), beside its entrance step.
+export const EXIT_EFFECTS = Object.freeze(["disappear", "fade-out", "slide-out-left", "slide-out-right", "slide-out-up", "slide-out-down"]);
+
+export function exitStepOf(el) {
+  const n = el?.customData?.plexus?.exitStep;
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+// The exit effect of a shape: { effect, ms }, or null when none was chosen (the shape then just disappears).
+export function exitFxOf(el) {
+  const p = el?.customData?.plexus;
+  if (!EXIT_EFFECTS.includes(p?.exitFx)) return null;
+  const ms = Number(p.exitMs);
+  return { effect: p.exitFx, ms: Number.isFinite(ms) && ms >= 0 && ms <= MAX_FX_MS ? ms : STEP_DURATIONS.normal };
+}
+
 export function occludeOf(el) {
   const v = el?.customData?.plexus?.occlude;
   return typeof v === "string" && v.length > 0 ? v : null;
@@ -78,6 +94,21 @@ function effectiveStep(el, byId) {
   if (own !== null) return own;
   const parent = el?.containerId ? byId.get(el.containerId) : null;
   return parent ? stepOf(parent) : null;
+}
+
+function effectiveExit(el, byId) {
+  const own = exitStepOf(el);
+  if (own !== null) return own;
+  const parent = el?.containerId ? byId.get(el.containerId) : null;
+  return parent ? exitStepOf(parent) : null;
+}
+
+// Whether a shape is drawn at a build: its entrance step has come and its exit step has not.
+export function visibleAt(el, byId, build) {
+  const s = effectiveStep(el, byId);
+  if (s !== null && s > build) return false;
+  const x = effectiveExit(el, byId);
+  return x === null || build < x;
 }
 
 // What a slide holds: a frame's children, or the elements inside a marker (markerMembers).
@@ -95,6 +126,8 @@ export function maxBuild(elements, frame) {
   for (const el of frameMembers(elements, frame?.id)) {
     const s = effectiveStep(el, byId);
     if (s !== null && s > max) max = s;
+    const x = effectiveExit(el, byId);
+    if (x !== null && x > max) max = x;
   }
   return max;
 }
@@ -104,6 +137,8 @@ export function nextStep(elements, frameId) {
   for (const el of frameMembers(elements, frameId)) {
     const s = stepOf(el);
     if (s !== null && s > max) max = s;
+    const x = exitStepOf(el);
+    if (x !== null && x > max) max = x;
   }
   return max + 1;
 }
@@ -120,20 +155,14 @@ export function idsForBuild(elements, frame, build) {
   });
   const ids = [];
   if (!later && live.some((el) => el.id === frame.id)) ids.push(frame.id);
-  for (const el of members) {
-    const s = effectiveStep(el, byId);
-    if (s === null || s <= b) ids.push(el.id);
-  }
+  for (const el of members) if (visibleAt(el, byId, b)) ids.push(el.id);
   return ids;
 }
 
 export function hiddenIds(elements, frame, build) {
   const byId = idMap(elements);
   const b = Number.isInteger(build) && build >= 0 ? build : 0;
-  return frameMembers(elements, frame?.id).filter((el) => {
-    const s = effectiveStep(el, byId);
-    return s !== null && s > b;
-  }).map((el) => el.id);
+  return frameMembers(elements, frame?.id).filter((el) => !visibleAt(el, byId, b)).map((el) => el.id);
 }
 
 export function buildTier(build, stepped, kind = "svg") {

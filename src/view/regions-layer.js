@@ -1,9 +1,11 @@
 import * as defaultNative from "../host/native.js";
 import { KIND_WORDS, isImageKind, plainCaption } from "../model/label.js";
-import { liveElements, regionSceneBBox } from "../model/scene.js";
+import { liveElements } from "../model/scene.js";
+import { regionBBox } from "../model/snip.js";
 import { regionMatchesTag } from "./regionref.js";
 
 export const REGION_LAYER_CAP = 150;
+export const EMPTY_HINT = "No regions yet. Snip part of the drawing (Shift+Alt+S), or select shapes and create a region.";
 const REGION_REFETCH_MS = 3000;
 const CHIP_HEIGHT = 20;
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -11,7 +13,7 @@ const CHIP_ABOVE = "scale(var(--plexus-inv-zoom)) translateY(-100%)";
 const CHIP_INSIDE = "scale(var(--plexus-inv-zoom)) translateY(2px)";
 const CHIP_MAX_TEXT = 32;
 const P95_EVERY = 120;
-const DRAWN_KINDS = new Set(["area", "group", "frame", "cframe", "rect", "poly"]);
+const DRAWN_KINDS = new Set(["area", "group", "frame", "cframe", "rect", "poly", "box"]);
 const GESTURE_KEYS = ["newElement", "resizingElement", "isResizing", "isRotating", "editingTextElement", "selectedElementsAreBeingDragged"];
 const OVERLAY_KEYS = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 
@@ -43,6 +45,7 @@ export function createRegionsLayer({
   let root = null;
   let stage = null;
   let svg = null;
+  let emptyHint = null;
   let rootKey = "";
   let stageKey = "";
   let svgKey = "";
@@ -171,7 +174,7 @@ export function createRegionsLayer({
     const keep = new Set();
     for (const { entry, index } of drawn) {
       let out;
-      try { out = regionSceneBBox(entry.region, live, appState, sceneIndex); } catch (error) { warn("regions layer bbox failed", error); continue; }
+      try { out = regionBBox(entry.region, live, appState, sceneIndex); } catch (error) { warn("regions layer bbox failed", error); continue; }
       if (!out?.bbox) continue;
       keep.add(entry.uid);
       let item = items.get(entry.uid);
@@ -191,9 +194,25 @@ export function createRegionsLayer({
       items.delete(uid);
       item.detach();
     }
+    syncEmpty(keep.size === 0);
     syncOutlines();
     chipsDirty = true;
     applyFilter();
+  }
+
+  // The layer is on but the drawing has no region it can outline: say how to make one.
+  function syncEmpty(on) {
+    if (!root) return;
+    if (!on) {
+      emptyHint?.remove();
+      emptyHint = null;
+      return;
+    }
+    if (emptyHint) return;
+    emptyHint = doc.createElement("div");
+    emptyHint.className = "plexus-regions-empty";
+    emptyHint.textContent = EMPTY_HINT;
+    root.append(emptyHint);
   }
 
   function classOf(outline) {
@@ -431,6 +450,7 @@ export function createRegionsLayer({
     for (const item of items.values()) item.detach();
     items = new Map();
     if (root) { root.remove(); root = null; }
+    emptyHint = null;
     stage = null;
     svg = null;
     sceneSig = null;

@@ -195,3 +195,77 @@ export function drawingCard(uid, label, area, { width = 200, height = 80 } = {})
   const y = num(area?.y);
   return makeEmbedAnchor({ ref: `((${uid}))`, label: label || "Drawing", x, y, width, height });
 }
+
+// ---- replace a selection with a live nested drawing ---------------------------------------------------------------------
+
+export const NEST_MIN = 40;
+
+// The elements that can move into a nested drawing: the selection without locked and deleted ones, plus inner arrows and
+// bound text. Locked shapes stay where they are.
+export function nestable(elements, selection) {
+  const free = live(selection).filter((el) => !el.locked);
+  return withInnerArrows(elements, free).filter((el) => !el.locked);
+}
+
+// Images the nested drawing could not show again: no uploaded copy (no firebase url) to reload them from.
+export function imagesWithoutUpload(picked) {
+  return live(picked).filter((el) => el.type === "image" && !el.customData?.firebaseUrl);
+}
+
+// The card that stands for the nested drawing: a block-embed card the size of the area the shapes covered, so the child
+// shows live where they were. Returns [rect, text].
+export function nestCard(uid, label, area, { minSize = NEST_MIN } = {}) {
+  const width = Math.max(minSize, num(area?.width, minSize));
+  const height = Math.max(minSize, num(area?.height, minSize));
+  return makeEmbedAnchor({ ref: `((${uid}))`, label: label || "Drawing", x: num(area?.x), y: num(area?.y), width, height });
+}
+
+// The scene after the shapes are replaced by the card: the picked elements go (bound text with them), arrows from outside
+// that were tied to a picked shape are tied to the card instead (start and end), and the card is added on top.
+// Returns { next, rebound } and never changes its inputs.
+export function replaceWithNested(elements, pickedIds, card) {
+  const list = Array.isArray(elements) ? elements : [];
+  const ids = new Set(pickedIds);
+  const rect = card?.[0];
+  if (!rect) return { next: list, rebound: 0 };
+  const shapeIds = new Set(list.filter((el) => el && ids.has(el.id) && !el.isDeleted && el.type !== "text" && el.type !== "arrow" && el.type !== "line").map((el) => el.id));
+  let rebound = 0;
+  const tied = [];
+  const retarget = (binding, arrowId) => {
+    if (!binding || !shapeIds.has(binding.elementId)) return binding && ids.has(binding.elementId) ? null : binding;
+    rebound += 1;
+    tied.push({ id: arrowId, type: "arrow" });
+    return { ...binding, elementId: rect.id };
+  };
+  const next = list.map((el) => {
+    if (!el) return el;
+    if (ids.has(el.id) && !el.isDeleted) return bump(el, { isDeleted: true, boundElements: null });
+    if (el.type === "arrow" && !el.isDeleted && (ids.has(el.startBinding?.elementId) || ids.has(el.endBinding?.elementId))) {
+      const patch = {};
+      if (ids.has(el.startBinding?.elementId)) patch.startBinding = retarget(el.startBinding, el.id);
+      if (ids.has(el.endBinding?.elementId)) patch.endBinding = retarget(el.endBinding, el.id);
+      return bump(el, patch);
+    }
+    if (Array.isArray(el.boundElements) && el.boundElements.some((b) => ids.has(b.id))) {
+      return bump(el, { boundElements: el.boundElements.filter((b) => !ids.has(b.id)) });
+    }
+    return el;
+  });
+  const placed = { ...rect, boundElements: [...(rect.boundElements ?? []), ...tied] };
+  return { next: [...next, placed, ...card.slice(1)], rebound };
+}
+
+// May the new drawing be deleted now? Only while nothing points at it: no live card or link on a canvas that names it
+// (elements is the parent's current scene) and no block reference in the graph (refCount is the number of blocks that
+// reference it). Returns { ok } or { ok: false, reason }.
+export function nestedDeletable(uid, elements, refCount) {
+  if (!uid) return { ok: false, reason: "No drawing" };
+  const needle = `((${uid}))`;
+  for (const el of live(elements)) {
+    const plexus = el.customData?.plexus;
+    if (plexus && (plexus.embed === needle || plexus.transclude === uid || plexus.comment === uid)) return { ok: false, reason: "A card still shows it" };
+    if (el.link === needle) return { ok: false, reason: "A shape still links to it" };
+  }
+  if (Number(refCount) > 0) return { ok: false, reason: "Another block refers to it" };
+  return { ok: true };
+}

@@ -1,5 +1,7 @@
 import { parseNaturalDate } from "../model/dates.js";
 import { applyPick, blockSnippet, buildPageRows, findTrigger, matchSegments, normalizeCreateTitle, stripTrigger } from "../model/suggest.js";
+import { createNativeDrill, NATIVE_SELECTOR } from "./native-drill.js";
+import { createDrillData, createDrillSession, hintLabel } from "./suggest-drill.js";
 
 export const SUGGEST_SELECTOR = "textarea.excalidraw-wysiwyg, input.excalidraw-hyperlinkContainer-input, input.plexus-mm-input";
 
@@ -79,11 +81,57 @@ function measureCaret(doc, el, caret) {
   }
 }
 
-export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () => new Date(), zIndexFor = () => 1000, debounce = { page: 60, block: 150 }, setTimeout: setT = (...a) => globalThis.setTimeout(...a), clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a) } = {}) {
+// Puts `target` (a fixed popup) under the caret of a text field, or above it when there is no room below.
+export function placeAtCaret({ doc, view, el, target }) {
+  const rect = el.getBoundingClientRect();
+  const sx = rect.width / el.offsetWidth;
+  const sy = rect.height / el.offsetHeight;
+  const scale = Number.isFinite(sx) && sx > 0 ? sx : 1;
+  const isInput = String(el.tagName).toUpperCase() === "INPUT";
+  let left = rect.left;
+  let top = rect.bottom + 4;
+  let lineTop = rect.top;
+  const rotated = Number.isFinite(sx) && Number.isFinite(sy) && Math.abs(sx - sy) > 0.02;
+  if (!rotated) {
+    const caret = measureCaret(doc, el, el.selectionStart ?? (el.value ?? "").length);
+    left = rect.left + (caret.x - (el.scrollLeft || 0)) * scale;
+    if (!isInput) {
+      lineTop = rect.top + (caret.y - (el.scrollTop || 0)) * scale;
+      top = lineTop + caret.lineHeight * scale + 4;
+    }
+  }
+  const h = target.getBoundingClientRect?.().height || target.offsetHeight || 300;
+  const vh = view.innerHeight || 0;
+  const vw = view.innerWidth || 0;
+  if (vh && top + h > vh - 8) top = Math.max(8, lineTop - h - 4);
+  if (vw) left = Math.min(left, vw - 400 - 8);
+  left = Math.max(8, left);
+  target.style.left = `${left}px`;
+  target.style.top = `${top}px`;
+}
+
+// A selection in drawing text wraps in brackets as the opener is typed twice: [sel] then [[sel]], with the caret after sel.
+const WRAP_MAX = 200;
+export function wrapSelection(text, lo, hi, key) {
+  const closer = key === "[" ? "]" : key === "(" ? ")" : "";
+  if (!closer || !Number.isInteger(lo) || !Number.isInteger(hi) || hi <= lo) return null;
+  const sel = text.slice(lo, hi);
+  if (sel.length > WRAP_MAX || /[\n[\]()]/.test(sel)) return null;
+  if (text[lo - 1] === key && text[lo - 2] === key) return null;
+  if (text[lo - 1] === key && text[hi] === closer) {
+    const next = `${text.slice(0, lo - 1)}${key}${key}${sel}${closer}${closer}${text.slice(hi + 1)}`;
+    return { text: next, start: lo + 1 + sel.length, end: lo + 1 + sel.length, selection: sel, pair: true };
+  }
+  return { text: `${text.slice(0, lo)}${key}${sel}${closer}${text.slice(hi)}`, start: lo + 1, end: hi + 1, selection: sel, pair: false };
+}
+
+export function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData = null, host = null, thumbnail = null, now = () => new Date(), zIndexFor = () => 1000, debounce = { page: 60, block: 150 }, setTimeout: setT = (...a) => globalThis.setTimeout(...a), clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a) } = {}) {
   const view = doc.defaultView;
   const attached = new Set();
   let pageCache = null;
   let hashCache = null;
+  let ownData = null;
+  const data = () => drillData ?? (ownData ??= createDrillData({ api, host, thumbnail: thumbnail ?? ((...a) => view?.RoamPlexus?.thumbnail?.(...a)), win: view, now: () => now().getTime() }));
 
   function refCount(title) {
     if (typeof api.data?.q !== "function" || typeof title !== "string" || !title) return 0;
@@ -124,10 +172,12 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
     let stash = "";
     let stashArmed = false;
     let semanticOn = null;
+    let drill = null;
     let dead = false;
 
     const safe = (what, fn) => (e) => { try { return fn(e); } catch (error) { warn(what, error); } };
     const connected = () => el.isConnected !== false;
+    const aliasFor = (picked) => (picked.kind === "page" && stash.trim().toLowerCase() === String(picked.title ?? "").trim().toLowerCase() ? "" : stash);
 
     const clearTimers = () => {
       if (timer != null) { clearT(timer); timer = null; }
@@ -150,9 +200,17 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
       rows = [];
     }
 
+    function endDrill() {
+      if (!drill) return;
+      const d = drill;
+      drill = null;
+      d.destroy();
+    }
+
     function close() {
       seq++;
       clearTimers();
+      endDrill();
       trigger = null;
       items = [];
       related = [];
@@ -161,32 +219,12 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
     }
 
     function place() {
-      if (!root || !connected()) return;
-      const rect = el.getBoundingClientRect();
-      const sx = rect.width / el.offsetWidth;
-      const sy = rect.height / el.offsetHeight;
-      const scale = Number.isFinite(sx) && sx > 0 ? sx : 1;
-      const isInput = String(el.tagName).toUpperCase() === "INPUT";
-      let left = rect.left;
-      let top = rect.bottom + 4;
-      let lineTop = rect.top;
-      const rotated = Number.isFinite(sx) && Number.isFinite(sy) && Math.abs(sx - sy) > 0.02;
-      if (!rotated) {
-        const caret = measureCaret(doc, el, el.selectionStart ?? (el.value ?? "").length);
-        left = rect.left + (caret.x - (el.scrollLeft || 0)) * scale;
-        if (!isInput) {
-          lineTop = rect.top + (caret.y - (el.scrollTop || 0)) * scale;
-          top = lineTop + caret.lineHeight * scale + 4;
-        }
-      }
-      const h = root.getBoundingClientRect?.().height || root.offsetHeight || 300;
-      const vh = view.innerHeight || 0;
-      const vw = view.innerWidth || 0;
-      if (vh && top + h > vh - 8) top = Math.max(8, lineTop - h - 4);
-      if (vw) left = Math.min(left, vw - 400 - 8);
-      left = Math.max(8, left);
-      root.style.left = `${left}px`;
-      root.style.top = `${top}px`;
+      if (root) placeRoot(root);
+    }
+
+    function placeRoot(target) {
+      if (!target || !connected()) return;
+      placeAtCaret({ doc, view, el, target });
     }
 
     function setActive(i, scrollTo) {
@@ -205,7 +243,7 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
     }
 
     function render() {
-      if (dead || !trigger) return;
+      if (dead || !trigger || drill) return;
       const kind = trigger.kind;
       const created = !root;
       if (created) {
@@ -292,6 +330,10 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
               sup.textContent = String(n);
               inner.append(sup);
             }
+          }
+          if ((item.kind === "page" || item.kind === "block") && kind !== "hash" && data().canDrill(item)) {
+            inner.append(hintLabel(doc));
+            row.setAttribute("aria-label", `${item.kind === "block" ? item.str : item.title}. Right arrow lists its frames and regions.`);
           }
           row.append(inner);
           if (item.kind === "date") {
@@ -481,9 +523,62 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
       }
     }
 
+    // Right arrow (or / after an exact page name) on a drawing row lists that drawing's frames and saved regions.
+    function enterDrill(item) {
+      if (drill || !trigger || !item) return false;
+      const targets = data().targets(item);
+      if (!targets.length) return false;
+      const base = trigger.query;
+      const start = trigger.start;
+      let session;
+      try {
+        session = createDrillSession({
+          doc, view, data: data(), targets, base, zIndex: Math.max((zIndexFor(el) || 0) + 10, 1010),
+          place: (target) => placeRoot(target),
+          toast: (message) => console.warn(`[plexus] ${message}`),
+          onPick: (ref) => pickDrilled(ref),
+          onBack: () => backFromDrill(),
+          onClose: () => { stashArmed = false; close(); },
+          onGone: () => { endDrill(); recheck(true); },
+        });
+      } catch (error) { warn("drill", error); return false; }
+      seq++;
+      clearTimers();
+      destroyRoot();
+      drill = session;
+      drill.start = start;
+      return true;
+    }
+
+    function backFromDrill() {
+      endDrill();
+      trigger = null;
+      recheck(true);
+    }
+
+    function pickDrilled(ref) {
+      const text = el.value ?? "";
+      const caret = el.selectionStart ?? text.length;
+      const trig = findTrigger(text, caret);
+      const uid = /^\(\(([^()]+)\)\)$/.exec(ref)?.[1];
+      if (!trig || !uid) { close(); return; }
+      const out = applyPick(text, caret, trig, { kind: "block", uid }, "");
+      stashArmed = false;
+      setValue(el, out.text);
+      el.setSelectionRange?.(out.caret, out.caret);
+      close();
+      dispatchInput();
+      if (el.value === out.text) el.setSelectionRange?.(out.caret, out.caret);
+    }
+
     function recheck(canOpen) {
       if (dead) return;
       const trig = findTrigger(el.value ?? "", el.selectionStart);
+      if (drill) {
+        if (!trig || trig.kind === "hash" || trig.start !== drill.start) { close(); return; }
+        drill.setQuery(trig.query);
+        return;
+      }
       if (!trig) { close(); return; }
       if (same(trig, trigger)) return;
       if (!canOpen && !trigger) return;
@@ -504,7 +599,7 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
       const trig = findTrigger(text, caret);
       if (!trig) { close(); return; }
       const picked = item.kind === "block" ? { kind: "block", uid: item.uid } : { kind: "page", title: item.title };
-      const out = applyPick(text, caret, trig, picked, stash);
+      const out = applyPick(text, caret, trig, picked, aliasFor(picked));
       stashArmed = false;
       setValue(el, out.text);
       el.setSelectionRange?.(out.caret, out.caret);
@@ -531,7 +626,7 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
       if (!trig) { close(); return; }
       const isBlock = item.kind === "block";
       const picked = isBlock ? { kind: "block", uid: item.uid } : { kind: "page", title: item.title };
-      const applied = applyPick(text, caret, trig, picked, stash);
+      const applied = applyPick(text, caret, trig, picked, aliasFor(picked));
       const ref = applied.text.slice(trig.start, applied.caret);
       try {
         onEmbedPick({ kind: isBlock ? "block" : "page", ref, title: isBlock ? item.str : item.title, uid: item.uid, create: item.kind === "create", el });
@@ -559,10 +654,26 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
     // A second [ or ( closes the pair. A selection stashes an alias until close().
     const onKeydown = safe("keydown", (e) => {
       if (e.isComposing || e.keyCode === 229) return;
+      if (drill) {
+        if (drill.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
       const text = el.value ?? "";
       const caret = Number.isInteger(el.selectionStart) ? el.selectionStart : text.length;
       const end = Number.isInteger(el.selectionEnd) ? el.selectionEnd : caret;
       const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+      const wrapped = plain && (e.key === "[" || e.key === "(") && caret !== end ? wrapSelection(text, Math.min(caret, end), Math.max(caret, end), e.key) : null;
+      if (wrapped) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        stash = wrapped.selection;
+        stashArmed = true;
+        setValue(el, wrapped.text);
+        el.setSelectionRange?.(wrapped.start, wrapped.end);
+        dispatchInput();
+        if (el.value === wrapped.text) el.setSelectionRange?.(wrapped.start, wrapped.end);
+        return;
+      }
       if (plain && (e.key === "[" || e.key === "(") && caret !== end) { stash = text.slice(Math.min(caret, end), Math.max(caret, end)); stashArmed = true; }
       else if (plain && caret === end && completesPair(text, caret, e.key)) {
         e.preventDefault();
@@ -580,6 +691,12 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
       else if (e.key === "Backspace" || e.key === "Delete") { stash = ""; stashArmed = false; }
       if (!root) return;
       const bare = plain && !e.shiftKey;
+      if (status === "results" && caret === end && ((bare && e.key === "ArrowRight") || (bare && e.key === "/"))) {
+        const choice = [...items, ...related][active];
+        const exact = e.key !== "/" || (choice?.kind === "page" && trigger?.kind === "page" && choice.title.toLowerCase() === trigger.query.trim().toLowerCase()
+          && !items.some((it) => it.kind === "page" && it.title.toLowerCase().startsWith(`${trigger.query.trim().toLowerCase()}/`)));
+        if (choice && exact && enterDrill(choice)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      }
       if (e.key === "Enter" && e.shiftKey && plain && typeof onEmbedPick === "function" && isWysiwyg()) { embedPick(e); return; }
       const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
       let move = 0;
@@ -627,9 +744,22 @@ export function createLinkSuggest({ doc, api, createPage, onEmbedPick, now = () 
     return detach;
   }
 
+  let native = null;
   return {
     attach,
-    dispose() { for (const d of [...attached]) d(); },
+    // Roam's own block editor: adds the frames and regions row to its (( list.
+    attachNative(el) {
+      native ??= createNativeDrill({ doc, api, data: data(), place: placeAtCaret, setTimeout: setT, clearTimeout: clearT, zIndex: Math.max((zIndexFor(el) || 0) + 10, 1010) });
+      return native.attach(el);
+    },
+    drill: data,
+    dispose() {
+      for (const d of [...attached]) d();
+      native?.dispose();
+      native = null;
+      ownData?.dispose();
+      ownData = null;
+    },
   };
 }
 
@@ -651,11 +781,15 @@ export function installSuggestAutoAttach({ doc, suggest, setTimeout: setT = (...
   const onFocusIn = (e) => {
     try {
       const t = e.target;
-      if (!t || t === currentEl || !t.matches?.(SUGGEST_SELECTOR)) return;
-      if (!t.closest?.(".excalidraw-outer-container") && !t.classList?.contains("plexus-portal")) return;
+      if (!t || t === currentEl) return;
+      const isNative = typeof suggest.attachNative === "function" && !!t.matches?.(NATIVE_SELECTOR);
+      if (!isNative) {
+        if (!t.matches?.(SUGGEST_SELECTOR)) return;
+        if (!t.closest?.(".excalidraw-outer-container") && !t.classList?.contains("plexus-portal")) return;
+      }
       release();
       currentEl = t;
-      current = suggest.attach(t);
+      current = isNative ? suggest.attachNative(t) : suggest.attach(t);
       const onOut = () => {
         if (pending != null) clearT(pending);
         pending = setT(() => {

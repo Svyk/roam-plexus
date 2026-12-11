@@ -436,6 +436,40 @@ export function installRoamMenus({ api, host, actions, regionref, getSettings = 
   };
 }
 
+export const ANNOTATE_LABEL = "Plexus: Annotate image";
+
+// "Annotate image" on a block that holds a picture. Roam shows a plugin's block-menu commands on the block and on its
+// image, so one command covers both menus. run({ blockUid, index }) opens or creates the annotation drawing; index is
+// the picture last right-clicked (contextImage() gives { blockUid, index }), else the first one.
+export function installAnnotateMenu({ api, run, contextImage = () => null } = {}) {
+  const menu = api?.ui?.blockContextMenu;
+  if (!menu?.addCommand || typeof run !== "function") return () => {};
+  const hasImage = (string) => parseImageRefs(String(string ?? "")).length > 0;
+  try {
+    const out = menu.addCommand({
+      label: ANNOTATE_LABEL,
+      "display-conditional": cond((e) => hasImage(e?.["block-string"])),
+      callback: guard(ANNOTATE_LABEL, (e) => {
+        const blockUid = e?.["block-uid"];
+        const seen = contextImage();
+        return run({ blockUid, index: seen && seen.blockUid === blockUid ? seen.index : undefined });
+      }),
+    });
+    if (out && typeof out.catch === "function") out.catch((error) => console.warn("[plexus] menu add failed", ANNOTATE_LABEL, error));
+  } catch (error) {
+    console.warn("[plexus] menu add failed", ANNOTATE_LABEL, error);
+    return () => {};
+  }
+  return () => {
+    try {
+      const out = menu.removeCommand?.({ label: ANNOTATE_LABEL });
+      if (out && typeof out.catch === "function") out.catch(() => {});
+    } catch (error) {
+      console.warn("[plexus] menu remove failed", ANNOTATE_LABEL, error);
+    }
+  };
+}
+
 export function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
@@ -589,7 +623,7 @@ export function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } 
 }
 
 // The canvas-menu items, built fresh on every right-click so each `enabled` reads the current selection.
-export function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard, point, tools, mindmap, arrange, openPicker, noteAt, toScene, showTag, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
+export function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard, point, tools, mindmap, arrange, openPicker, noteAt, toScene, showTag, snip, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
   const kbd = (id) => hotkeyFor(id, { mac });
   const can = (fn) => { try { return !!fn(); } catch { return false; } };
   const call = (name, fn) => () => {
@@ -647,6 +681,7 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     { id: "embed", label: "Plexus: Embed block from clipboard", enabled: true, run: call("embed", () => actions.insertEmbedFromClipboard()) },
     { id: "embed-picker", label: "Plexus: Embed page or block\u2026", enabled: !!openPicker, kbd: kbd("embed"), run: call("embed-picker", () => openPicker(point)) },
     { id: "note", label: "Plexus: New note card", enabled: !!noteAt, kbd: kbd("note"), run: call("note", () => noteAt(point)) },
+    { id: "snip", label: "Plexus: Snip part of drawing", enabled: typeof snip === "function", kbd: mac ? "Shift+Option+S" : "Shift+Alt+S", run: call("snip", () => snip()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },
     { id: "present", label: "Plexus: Present", enabled: can(() => actions.hasFrames()), kbd: kbd("present"), run: call("present", () => actions.presentDrawing()) },

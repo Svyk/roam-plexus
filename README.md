@@ -152,6 +152,35 @@ Hovering a region embed in the outline shows a bar with Show (which region, fram
 
 The lens zooms out around the region inside the embed, by a slider or Alt+scroll. A mini-map jumps to another part, and shapes with a link carry a mark. Keep saves the view as a region block in the graph, next to the region it came from, and points the embed block at it: the kept view syncs to every computer, shows in Browse's Regions tab and can be referenced elsewhere. A notice offers Undo. Keeping the same padding again reuses that block. Sliding all the way out keeps the whole drawing for that embed.
 
+## Snip parts of a drawing
+
+Shift+Alt+S, the toolbar's Snip button, "Snip part of drawing" on the canvas menu, or the scissors on the hover bar of a drawing or region picture in the outline starts Snip. Drag a box; Shift keeps it square, Space moves it, Escape cancels, and its edges snap to nearby shapes unless Alt is held. Release writes a region block (`k=box`), puts `((uid))` on the clipboard (with a picture for other apps) and shows a toast: "Insert on today's page", "Insert below" (from the outline) and "Undo". Snipping the same box twice reuses the block.
+
+Click a snip in any block to open the drawing and glide from the whole drawing into that part; Shift+click opens it in the sidebar. A snip pasted onto another drawing redraws when its source changes. Every region kind glides the same way.
+
+## Block refs, colours and fill
+
+- A `((block))` in canvas text, free or in a shape, arrow, sticky note or mind map node, shows the block's words and follows edits to the block. Editing the text shows the `((uid))` again. The "Refs in drawing" carrier block keeps the backlinks; Cmd/Ctrl-click opens the block.
+- "Fill tool" (G) fills the enclosed area under the click and tints the area while you hover; click a fill to recolour it. "Pick colour" (Shift+Alt+D) samples the canvas, and Alt+click sets the background.
+- The Colours tab of the side panel (command "Remap colours") lists every colour in the selection or drawing, SVG pictures included, and changes one everywhere in one undo step. "Next accent" rotates a colour scheme's accents across the selection.
+- In the `((` list, Right arrow (Alt+Right) on a drawing block opens "Frames and regions" with thumbnails; Enter inserts the region ref. Left arrow or Backspace on an empty filter goes back.
+
+## Annotate, nest and inspect
+
+- "Annotate image" (right-click an image in a block, or the command palette) makes a child drawing with the picture locked behind a pen. The image shows an "Annotated" badge; hover it to preview the drawing, click it to switch between original and annotated.
+- "Selection to new drawing…" with "Replace with nested drawing" moves the shapes into a new drawing and leaves a live nested card; Enter or double-click on the card opens it.
+- The Inspect tab follows the selection (position, size, angle, stroke width, opacity, roundness, font size). Start a field with + or - to change several shapes by that much. Layer rows have group, ungroup, delete, order, lock and quick move.
+- "Tag shapes…" adds hidden tags and a note; Find on canvas and "Select by tag…" use them. A tag written `#page` or `[[Page]]` links the drawing to that page.
+- An empty drawing in a block shows an "Empty drawing. Click to draw." card.
+
+## Mind map extras
+
+"Link two mind map nodes…" (Alt-drag) draws a labelled cross-link. "Task date and priority…" (Alt+D), "Decorate mind map node…", "Flip mind map node to embed" (Alt+E), "Mind map: toggle auto layout", "Rearrange mind map" (Alt+R) and "Mind map input" (Alt+I, a docked input: Enter adds a child, Tab a child and stays, Shift+Enter a sibling). Alt+C, Alt+X and Alt+V copy, cut and paste a branch. These keys act only while a mind map node is selected.
+
+## Slides panel and page builder
+
+The Slides tab of the side panel shows live thumbnails with step counts and speaker notes, named decks, drag or Alt+Up/Down reordering, "Fit frame to screen", and Present (click from the start, Alt+click from that slide). "Step order…" has exit steps; holding Space pauses "Present with timer…". "Printable layout…" opens a strip with Add page right or below, Rotate page, Remove page, Number pages, "Print empty pages" and a page count; the old grid is "Cover with pages…".
+
 ## Capture notes
 
 "Capture note…" (Alt+Shift+C outside a drawing, the command list inside one) opens one form: a target page (search, today, recent pages, a date word such as "tomorrow", or a new title), Visual or Outline, an optional relation and a title.

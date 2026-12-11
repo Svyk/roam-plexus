@@ -127,7 +127,7 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
         return;
       }
       let decision;
-      try { decision = beforeNavigate(target); }
+      try { decision = beforeNavigate(target, { sidebar }); }
       catch (error) {
         console.warn("[plexus] link click hook failed", error);
         go();

@@ -468,6 +468,17 @@ test("Find on canvas runs the native search action, or says it is not available"
   assert.deepEqual(none.calls, []);
 });
 
+test("Find on canvas opens the tag and note search when the drawing has tags, and the native search when it has none", () => {
+  const tagged = { ...baseElement("t", "rectangle", 0, 0, 10, 10), customData: { plexus: { tags: ["pump"] } } };
+  const s = keys({ elements: [tagged] });
+  s.env.doc.createElement = (t) => new El(t);
+  gestures.commands(s.env).find((r) => r.id === "find").run();
+  assert.deepEqual(s.calls, []);
+  const plain = keys({ elements: [rect("p", 0, 0, 10, 10)] });
+  gestures.commands(plain.env).find((r) => r.id === "find").run();
+  assert.deepEqual(plain.calls, [["searchMenu", "api"]]);
+});
+
 const present = (...classes) => (sel) => (sel.split(",").map((x) => x.trim()).some((x) => classes.includes(x)) ? {} : null);
 
 test("a scripted lasso mounts no overlay and says it needs the pointer", async () => {

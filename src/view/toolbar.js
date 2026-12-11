@@ -317,6 +317,10 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     if (exists(PAGES_COMMAND)) add("pages", { run: () => runCommand(PAGES_COMMAND) });
     if (onNote) add("note", { run: onNote });
     if (onMindMap) add("mindmap", { run: onMindMap });
+    for (const key of ["snip", "fill", "pick"]) {
+      const id = ITEM_BY_KEY.get(key).command;
+      if (exists(id)) add(key, { run: () => runCommand(id) });
+    }
     add("present", { run: onPresent, can: canPresent ?? (() => false) });
     if (onToggleRegions) add("regions", { run: async () => { await onToggleRegions(); refresh(); }, pressed: regionsVisible });
     if (onToggleDock) add("outline", { run: async () => { await onToggleDock(); refresh(); }, pressed: dockOpen });

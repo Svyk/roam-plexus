@@ -623,3 +623,12 @@ test("a claimed area records roam-plexus and release clears it", () => {
   assert.equal(btn.attrs["data-plexus-owner"], undefined);
   assert.equal(btn.attrs["data-plexus-claimed"], undefined);
 });
+
+test("embedSceneRect: the scene rectangle a region's picture shows", async () => {
+  const { embedSceneRect } = await import("../src/view/regionref.js");
+  assert.equal(embedSceneRect(null), null);
+  assert.equal(embedSceneRect({ drawing: { elements: [] } }), null);
+  const r = embedSceneRect({ drawing: { elements: [], appState: {} }, sceneBox: { bbox: [10, 20, 110, 70] } });
+  assert.ok(Array.isArray(r) && r.length === 4);
+  assert.ok(r[0] <= 10 && r[1] <= 20 && r[2] >= 110 && r[3] >= 70);
+});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createEmbedOverlay, embedPlacement, installEmbedF2, ROAM_MENU_SELECTOR } from "../src/view/embeds.js";
+import { createEmbedOverlay, embedPlacement, installEmbedF2, installNestedOpen, ROAM_MENU_SELECTOR } from "../src/view/embeds.js";
 
 function fakeEl() {
   const el = {
@@ -895,4 +895,31 @@ test("onLoaded fires after each load with the anchor id, ref and content, and ne
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(calls, [{ anchorId: "e1", ref: "((abcdefghi))", content }]);
   overlay.dispose();
+});
+
+test("installNestedOpen opens the nested drawing of the selected card on Enter or a double-click, and nothing else", async () => {
+  const on = {};
+  const containerEl = { addEventListener: (t, f) => { on[t] = f; }, removeEventListener: (t) => { delete on[t]; } };
+  const app = { state: {} };
+  let uid = null;
+  const opened = [];
+  const off = installNestedOpen({ containerEl, app, nestedUid: () => uid, open: (u) => opened.push(u) });
+  const key = (extra) => { const ev = { key: "Enter", target: containerEl, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra }; on.keydown(ev); return ev; };
+  const dbl = (tagName = "CANVAS") => { const ev = { target: { tagName }, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; } }; on.dblclick(ev); return ev; };
+  assert.equal(key({}).stopped, undefined);
+  uid = "child0001";
+  assert.equal(key({ shiftKey: true }).stopped, undefined);
+  assert.equal(key({ altKey: true }).stopped, undefined);
+  assert.equal(key({ target: {} }).stopped, undefined);
+  assert.equal(dbl("DIV").stopped, undefined);
+  app.state = { editingTextElement: { id: "t" } };
+  assert.equal(key({}).stopped, undefined);
+  app.state = {};
+  assert.equal(key({}).stopped, true);
+  assert.equal(dbl().stopped, true);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(opened, ["child0001", "child0001"]);
+  off();
+  assert.deepEqual(Object.keys(on), []);
 });

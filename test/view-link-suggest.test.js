@@ -62,7 +62,7 @@ function makeInput(value = "", caret = value.length) {
   el.isConnected = true;
   el.scrollLeft = 0;
   el.scrollTop = 0;
-  el.setSelectionRange = (a) => { el.selectionStart = a; el.selRanges = [...(el.selRanges || []), a]; };
+  el.setSelectionRange = (a, b = a) => { el.selectionStart = a; el.selectionEnd = b; el.selRanges = [...(el.selRanges || []), a]; };
   el.dispatchEvent = (ev) => { el.dispatched = [...(el.dispatched || []), ev]; el.fire("input", { isComposing: false }); return true; };
   return el;
 }
@@ -113,6 +113,7 @@ test("empty query shows a hint row and makes no search call", async () => {
     q: (query) => {
       const text = String(query);
       if (text.includes("(count")) return [];
+      if (text.includes('"excalidraw"')) return [];
       recent.push(text);
       return rows;
     },
@@ -819,8 +820,15 @@ test("a second [ inserts the closer and leaves the caret between the pairs", () 
   sel.selectionEnd = 5;
   s.suggest.attach(sel);
   const held = key(sel, "[");
-  assert.equal(held.defaultPrevented, false);
-  assert.equal(sel.value, "words");
+  assert.equal(held.defaultPrevented, true);
+  assert.equal(sel.value, "[words]");
+  assert.equal(sel.selectionStart, 1);
+  const awkward = makeInput("a [b] c");
+  awkward.selectionStart = 2;
+  awkward.selectionEnd = 5;
+  s.suggest.attach(awkward);
+  assert.equal(key(awkward, "[").defaultPrevented, false);
+  assert.equal(awkward.value, "a [b] c");
 });
 
 test("a stashed selection is the page alias, and close or a plain key drops it", async () => {
@@ -956,21 +964,52 @@ test("the input after the first bracket keeps the alias", async () => {
   el.selectionEnd = 5;
   s.suggest.attach(el);
   const first = key(el, "[");
-  assert.equal(first.defaultPrevented, false);
-  el._v = "[";
-  el.selectionStart = 1;
-  el.selectionEnd = 1;
-  el.fire("input", { isComposing: false });
+  assert.equal(first.defaultPrevented, true);
+  assert.equal(el.value, "[words]");
+  assert.deepEqual([el.selectionStart, el.selectionEnd], [1, 6]);
   assert.equal(s.roots().length, 0);
+  el.selectionEnd = 6;
   const second = key(el, "[");
   assert.equal(second.defaultPrevented, true);
-  assert.equal(el.value, "[[]]");
-  assert.equal(el.selectionStart, 2);
+  assert.equal(el.value, "[[words]]");
+  assert.equal(el.selectionStart, 7);
+  s.tick();
+  await flush();
+  assert.equal(s.calls.at(-1)["search-str"], "words");
   const rows = rowsOf(s.roots()[0]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].attrs.title, "Title");
   rows[0].fire("click");
   assert.equal(el.value, "[words]([[Title]])");
+});
+
+test("a selection wrapped in [[ ]] whose page has the same name stays a plain link; Escape keeps the wrap", async () => {
+  const s = setup({ search: async () => [page("Words")] });
+  const el = makeInput("see words now");
+  el.selectionStart = 4;
+  el.selectionEnd = 9;
+  s.suggest.attach(el);
+  key(el, "[");
+  key(el, "[");
+  assert.equal(el.value, "see [[words]] now");
+  s.tick();
+  await flush();
+  key(el, "Enter");
+  assert.equal(el.value, "see [[Words]] now");
+  const kept = makeInput("pick me");
+  kept.selectionStart = 0;
+  kept.selectionEnd = 4;
+  s.suggest.attach(kept);
+  key(kept, "(");
+  key(kept, "(");
+  assert.equal(kept.value, "((pick)) me");
+  s.tick();
+  await flush();
+  assert.equal(s.calls.at(-1)["search-blocks"], true);
+  assert.equal(s.calls.at(-1)["search-str"], "pick");
+  key(kept, "Escape");
+  assert.equal(kept.value, "((pick)) me");
+  assert.equal(s.roots().length, 0);
 });
 
 test("empty hash lists referenced pages and a hash query searches tags", async () => {
@@ -986,6 +1025,7 @@ test("empty hash lists referenced pages and a hash query searches tags", async (
         if (title === "Ref") return [[5]];
         return [[0]];
       }
+      if (text.includes('"excalidraw"')) return [];
       recent.push(text);
       return [["Nope", 9], ["Ref", 4], ["Ref", 2]];
     },

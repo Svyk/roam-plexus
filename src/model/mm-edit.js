@@ -1,5 +1,6 @@
 // Mind-map editing helpers: fold levels, the zoom cycle, node colours and borders, box and group, tree stubs. Pure.
 import { bump, edgeId, labelId, mmOf, nodeId, patchMarker, textId } from "./mmsync.js";
+import { BORDERS } from "./mm-deco.js";
 
 // ---- fold levels (SCR-34) ----
 
@@ -49,12 +50,7 @@ export function nodeView(rect, width, height) {
 
 // ---- text colour and border (SCR-23) ----
 
-export const BORDERS = Object.freeze({
-  default: Object.freeze({ strokeWidth: 2, strokeColor: "#1e1e1e" }),
-  none: Object.freeze({ strokeColor: "transparent" }),
-  thin: Object.freeze({ strokeWidth: 1, strokeColor: "#1e1e1e" }),
-  thick: Object.freeze({ strokeWidth: 4, strokeColor: "#1e1e1e" }),
-});
+export { BORDERS };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

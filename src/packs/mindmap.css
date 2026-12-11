@@ -1,0 +1,76 @@
+/* Mind map extras: the input box (src/view/mm-dock.js) and the guide line of an Alt+drag link (src/view/mindmap.js). */
+.plexus-portal.plexus-mm-dock {
+  position: fixed;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.2);
+  animation: plexus-mm-dock-in 120ms ease-out;
+}
+
+.plexus-portal.plexus-mm-dock.plexus-mm-dock--floating { border-color: var(--plexus-accent, #2d72d2); }
+
+.plexus-mm-dock .plexus-mm-dock-input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.plexus-mm-dock .plexus-mm-dock-input:focus-visible,
+.plexus-mm-dock button:focus-visible {
+  outline: 2px solid var(--plexus-accent, #2d72d2);
+  outline-offset: 1px;
+}
+
+.plexus-mm-dock button {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-mm-dock button:hover { background: rgba(128, 128, 128, 0.15); }
+
+:root.bp3-dark .plexus-portal.plexus-mm-dock {
+  border-color: #495057;
+  background: #252a31;
+  color: #e9ecef;
+}
+
+:root.bp3-dark .plexus-mm-dock .plexus-mm-dock-input,
+:root.bp3-dark .plexus-mm-dock button { border-color: #495057; }
+
+svg.plexus-mm-cross.plexus-mm-linkguide line {
+  stroke: var(--plexus-accent, #2d72d2);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+@keyframes plexus-mm-dock-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-mm-dock { animation: none; }
+}

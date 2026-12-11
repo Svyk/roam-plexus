@@ -11,6 +11,10 @@ import { fnv1a } from "./hash.js";
 import { inkFor, paletteFill } from "./mmextra.js";
 import { curvePoints, sanitizeSpacing } from "./mm-look.js";
 import { hullOutline } from "./mm-hull.js";
+import { buildLinkArrow, buildLinkLabel, linkGeometry, labelOrigin, linkLabelSize, sanitizeLinks, wrapLabel, xlabelId, xlinkId, LINK_FONT, LABEL_WRAP } from "./mm-cross.js";
+import { BORDERS, DECO_EXTRA, DECO_SIZE, decoFileId, decoRect, sanitizeDeco } from "./mm-deco.js";
+import { taskBadge } from "./mm-task.js";
+import { linkTarget } from "./mmextra.js";
 
 export const FONT_FAMILY = 5;
 export const BOUNDARY_PAD = 12;
@@ -36,6 +40,11 @@ export const chipId = (root, uid, n) => `pmm-${root}-${uid}-c-${n}`;
 export const chipTextId = (root, uid, n) => `${chipId(root, uid, n)}-t`;
 export const mergeId = (root, tailUid) => `pmm-${root}-${tailUid}-m`;
 export const loopId = (root, refUid) => `pmm-${root}-${refUid}-l`;
+export const decoId = (root, uid, kind) => `pmm-${root}-${uid}-${kind === "icon" ? "di" : "de"}`;
+export const badgeId = (root, uid) => `pmm-${root}-${uid}-k`;
+export const EMBED_W = 300;
+export const EMBED_H = 140;
+export const BADGE_FONT = 12;
 export const CHIP_FILLS = Object.freeze({ ccp: "#ffc9c9", hazard: "#ffd8a8" });
 
 const rnd = () => Math.floor(Math.random() * 2147483646) + 1;
@@ -54,6 +63,22 @@ function withoutMM(customData) {
   delete plexus.mm;
   if (Object.keys(plexus).length) cd.plexus = plexus; else delete cd.plexus;
   return Object.keys(cd).length ? cd : null;
+}
+
+/** customData with plexus.embed set to `ref`, or removed when `ref` is null. Other keys stay. */
+export function withEmbed(customData, ref) {
+  const cd = customData && typeof customData === "object" ? { ...customData } : {};
+  const plexus = cd.plexus && typeof cd.plexus === "object" ? { ...cd.plexus } : {};
+  if (ref) plexus.embed = ref; else delete plexus.embed;
+  cd.plexus = plexus;
+  return cd;
+}
+
+/** The embed reference a node string points at: `((uid))` or `[[Title]]`, or null. */
+export function embedRefOf(string) {
+  const t = linkTarget(String(string ?? "").replace(/^\{\{\[\[(?:TODO|DONE)\]\]\}\}\s*/, ""));
+  if (!t) return null;
+  return t.kind === "block" ? `((${t.uid}))` : `[[${t.title}]]`;
 }
 
 export function bump(el, patch) {
@@ -237,6 +262,33 @@ export function buildBoundary({ map, uid, x, y, width, height }) {
   });
 }
 
+/** Decoration at the left of a node: an emoji text, or an icon image (its file is added by the view). */
+export function buildDeco({ map, uid, deco, rect }) {
+  const r = decoRect(rect);
+  if (deco.k === "icon") {
+    return base(decoId(map, uid, "icon"), "image", r.x, r.y, r.width, r.height, {
+      strokeColor: "transparent", fileId: decoFileId(deco.v), status: "saved", scale: [1, 1], crop: null,
+      customData: withMM(null, { decoOf: uid, map, ico: deco.v }),
+    });
+  }
+  return base(decoId(map, uid, "emoji"), "text", r.x, r.y, r.width, r.height, {
+    strokeStyle: "solid", roughness: 0,
+    text: deco.v, originalText: deco.v, fontSize: 16, fontFamily: FONT_FAMILY, textAlign: "center", verticalAlign: "middle",
+    containerId: null, autoResize: false, lineHeight: LINE_HEIGHT,
+    customData: withMM(null, { decoOf: uid, map }),
+  });
+}
+
+/** Date and priority badge above a task node. */
+export function buildBadge({ map, uid, x, y, width, height, text, color }) {
+  return base(badgeId(map, uid), "text", x, y, width, height, {
+    strokeStyle: "solid", roughness: 0, strokeColor: color,
+    text, originalText: text, fontSize: BADGE_FONT, fontFamily: FONT_FAMILY, textAlign: "left", verticalAlign: "top",
+    containerId: null, autoResize: true, lineHeight: LINE_HEIGHT,
+    customData: withMM(null, { badgeOf: uid, map }),
+  });
+}
+
 /** Edge start point and 2-point polyline from parent and child rects {x,y,width,height}. */
 export function edgeGeometry(p, c, layout, start, curve) {
   let sx; let sy; let ex; let ey;
@@ -335,7 +387,7 @@ function fullSize(s, text, fs) {
  * The drawn tree (`vtree`) applies the attribute-carrier transform; `tree` stays the raw block tree.
  * tagColors: Map<lowercase tag, colour>; rootDefaults: marker fields for a root that does not exist yet.
  */
-export function planMap({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults }) {
+export function planMap({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false }) {
   const root = tree.uid;
   const pre = idPrefix(root);
   const byId = new Map();
@@ -358,6 +410,7 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
   const oldScheme = rootMM.scheme === "cause" ? "cause" : rootMM.scheme === "flow" ? "flow" : "branch";
   const attrEdges = rootEl ? rootMM.attrEdges === true : !!(rootDefaults && rootDefaults.attrEdges === true);
   const spacing = sanitizeSpacing(rootMM.spacing);
+  const autoLayout = flow || rearrange === true || rootMM.auto !== false;
   const vtree = drawnTree(tree, { layout: dir, attrEdges });
   const fstruct = flow ? flowStructure(tree) : null;
   const nodes = visibleNodes(vtree);
@@ -383,17 +436,24 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
     const wrap = flow && st.type === "decision" ? FLOW_DECISION_WRAP : undefined;
     const raw = typeof sizes === "function" ? { ...(wrap || spacing.pad !== undefined ? sizes(text, fs, n.uid, wrap, spacing.pad) : sizes(text, fs, n.uid)) } : { ...(sizes && sizes[n.uid]) };
     const s = fullSize(raw, text, fs);
+    const el = byId.get(nodeId(root, n.uid));
+    const mm = mmOf(el);
+    const carried = !flow && !el && carry && carry[n.uid] ? carry[n.uid] : null;
+    const look = mm || carried || undefined;
+    const deco = flow ? null : sanitizeDeco(look?.deco);
     const shape = flow ? (st.type === "decision" ? "diamond" : st.type === "root" || st.type === "end" ? "ellipse" : "rectangle") : mapShape;
     if (shape !== "rectangle") {
       s.width = containerDimension(s.textWidth + 4, shape);
       s.height = containerDimension(s.textHeight + 4, shape);
     }
+    if (!flow && look?.embed === true && linkTarget(n.string)) { s.width = EMBED_W; s.height = EMBED_H; }
+    else if (deco) s.width += DECO_EXTRA;
     sizeMap[n.uid] = s;
-    const el = byId.get(nodeId(root, n.uid));
-    const mm = mmOf(el);
     if (v.depth > 0 && el && mm && mm.pinned === true) pinned[n.uid] = { x: el.x, y: el.y };
+    else if (v.depth > 0 && el && !autoLayout && Number.isFinite(el.x) && Number.isFinite(el.y)) pinned[n.uid] = { x: el.x, y: el.y };
     info.set(n.uid, {
-      fs, text, size: s, el, mm, shape,
+      fs, text, size: s, el, mm, carried, deco, shape,
+      badge: flow ? null : taskBadge(n.string),
       tag: tagColor(n.string, tags),
       done: taskState(n.string) === "DONE",
       dash: family === "cause" && EVIDENCE_RE.test(n.string),
@@ -456,14 +516,17 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
     contrast: rootMM.contrast === true,
     curve: !flow && spacing.curve ? spacing.curve : "straight",
   };
-  return { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
+  const storedLinks = sanitizeLinks(rootMM.links);
+  const keptLinks = tree.truncated ? storedLinks : storedLinks.filter((l) => uids.has(l.from) && uids.has(l.to));
+  const links = flow ? [] : keptLinks.filter((l) => info.has(l.from) && info.has(l.to));
+  return { root, dir, family, oldScheme, bounds, hulls, nodes, info, links, keptLinks, autoLayout, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
 }
 
-export function reconcile({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults }) {
+export function reconcile({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false }) {
   const ops = { add: [], update: [], remove: [] };
   if (!tree) return ops;
-  const plan = planMap({ elements, tree, sizes, layout, textOf, rootPos, tagColors, rootDefaults });
-  const { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style } = plan;
+  const plan = planMap({ elements, tree, sizes, layout, textOf, rootPos, tagColors, rootDefaults, carry, rearrange });
+  const { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style, links, keptLinks } = plan;
   const flow = plan.flow;
   const fishbone = dir === "fishbone";
   const pre = idPrefix(root);
@@ -486,6 +549,10 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     else if (typeof mm.lane === "string") canon = laneId(root, mm.lane);
     else if (typeof mm.chip === "string") canon = chipId(root, mm.chip, mm.kind === "hazard" ? 1 : 0);
     else if (mm.flow && typeof mm.flow === "object") canon = mm.flow.kind === "merge" ? mergeId(root, mm.flow.from) : mm.flow.via ? loopId(root, mm.flow.via) : null;
+    else if (typeof mm.xlink === "string") canon = xlinkId(root, mm.xlink);
+    else if (typeof mm.xlabel === "string") canon = xlabelId(root, mm.xlabel);
+    else if (typeof mm.decoOf === "string") canon = decoId(root, mm.decoOf, el.type === "image" ? "icon" : "emoji");
+    else if (typeof mm.badgeOf === "string") canon = badgeId(root, mm.badgeOf);
     else if (mm.uid) canon = nodeId(root, mm.uid);
     if (canon !== null && el.id !== canon) patchOf(el.id).customData = withoutMM(el.customData);
   }
@@ -503,8 +570,16 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     finalRect.set(v.node.uid, { x: p.x, y: p.y, width: s.width, height: s.height });
   }
 
+  const linkBound = new Map();
+  for (const l of links) {
+    for (const u of [l.from, l.to]) {
+      if (!linkBound.has(u)) linkBound.set(u, []);
+      linkBound.get(u).push({ id: xlinkId(root, l.id), type: "arrow" });
+    }
+  }
   const fillOf = new Map();
   const addEdges = [];
+  const addDecos = [];
   const addBodies = [];
   const addLabels = [];
 
@@ -604,13 +679,14 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
+      for (const b of linkBound.get(uid) || []) ownBound.push(b);
     }
     const tr = textRect(rect, i.size.textWidth, i.size.textHeight, i.shape);
     const want = {
       x: tr.x, y: tr.y, width: i.size.textWidth, height: i.size.textHeight,
       text: i.size.text, originalText: i.text, fontSize: i.fs,
     };
-    const curMM = i.mm || {};
+    const curMM = i.mm || i.carried || {};
     const palFill = style.palette ? paletteFill(style.palette, v.depth, v.branchIndex) : null;
     const fill = i.tag || palFill || schemeFill(v, family);
     fillOf.set(uid, fill);
@@ -618,7 +694,14 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     const wantMM = isRoot
       ? { ...curMM, uid, map: root, root: true, layout: curMM.layout || dir, bounds, ...(curMM.hulls !== undefined ? { hulls } : {}) }
       : { ...curMM, uid, map: root, ...(branch !== undefined ? { branch } : {}) };
+    if (isRoot) { if (keptLinks.length) wantMM.links = keptLinks; else delete wantMM.links; }
     if (flow && !isRoot) delete wantMM.branch;
+    if (i.deco) wantMM.deco = i.deco; else delete wantMM.deco;
+    const embedRef = !flow && wantMM.embed === true ? embedRefOf(v.node.string) : null;
+    const hadEmbed = i.el ? (i.el.customData?.plexus?.embed ?? null) : null;
+    if (wantMM.embed === true && !embedRef) wantMM.embed = false;
+    if (wantMM.embed === false && hadEmbed === null) delete wantMM.embed;
+    const ownsEmbed = curMM.embed === true || curMM.embed === false || wantMM.embed === true;
     if (i.tag) wantMM.tag = i.tag; else delete wantMM.tag;
     if (i.done) wantMM.done = true; else delete wantMM.done;
     if (i.dash) wantMM.dash = true; else delete wantMM.dash;
@@ -633,11 +716,17 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
 
     if (!i.el) {
       if (isRoot && rootDefaults) Object.assign(wantMM, { ...rootDefaults, ...wantMM });
+      let built = buildNode({
+        map: root, uid, x: rect.x, y: rect.y, width: rect.width, height: rect.height, backgroundColor: fill, mm: wantMM, boundElements: ownBound,
+        opacity: i.done ? 50 : undefined, strokeStyle: i.dash ? "dashed" : undefined, type: i.shape, frameId: frameWant,
+      });
+      if (i.carried) {
+        if (BORDERS[curMM.border]) built = { ...built, ...BORDERS[curMM.border] };
+        if (curMM.unboxed === true) built = { ...built, backgroundColor: "transparent", strokeColor: "transparent" };
+      }
+      if (embedRef) built = { ...built, customData: withEmbed(built.customData, embedRef) };
       addBodies.push(
-        buildNode({
-          map: root, uid, x: rect.x, y: rect.y, width: rect.width, height: rect.height, backgroundColor: fill, mm: wantMM, boundElements: ownBound,
-          opacity: i.done ? 50 : undefined, strokeStyle: i.dash ? "dashed" : undefined, type: i.shape, frameId: frameWant,
-        }),
+        built,
         buildText({ map: root, uid, ...want, opacity: i.done ? 50 : undefined, frameId: frameWant, strokeColor: ink || undefined }),
       );
     } else {
@@ -662,7 +751,11 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
       else if (!i.done && curMM.done === true && el.opacity === 50) p.opacity = 100;
       if (i.dash && curMM.dash !== true) p.strokeStyle = "dashed";
       else if (!i.dash && curMM.dash === true && el.strokeStyle === "dashed") p.strokeStyle = "solid";
-      if (!same(curMM, wantMM)) p.customData = withMM(el.customData, wantMM);
+      const embedOff = ownsEmbed && hadEmbed !== embedRef;
+      if (!same(curMM, wantMM) || embedOff) {
+        const cd = withMM(el.customData, wantMM);
+        p.customData = ownsEmbed ? withEmbed(cd, embedRef) : cd;
+      }
       const mb = mergeBound(el.boundElements, pre, ownBound);
       if (!same(mb, el.boundElements || [])) p.boundElements = mb;
       if (!txtEl) {
@@ -683,6 +776,49 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
         else if (!i.done && curMM.done === true && txtEl.opacity === 50) tp.opacity = 100;
         if (ink && txtEl.strokeColor !== ink) tp.strokeColor = ink;
         else if (!ink && curMM.ink && txtEl.strokeColor === curMM.ink) tp.strokeColor = "#1e1e1e";
+      }
+    }
+
+    if (!flow) {
+      if (i.deco && !embedRef) {
+        const kind = i.deco.k === "icon" ? "icon" : "emoji";
+        const did = decoId(root, uid, kind);
+        desiredIds.add(did);
+        const dr = decoRect(rect);
+        const de = byId.get(did);
+        if (!de) addDecos.push(buildDeco({ map: root, uid, deco: i.deco, rect }));
+        else {
+          const dp = patchOf(did);
+          if (de.isDeleted) dp.isDeleted = false;
+          for (const k of ["x", "y", "width", "height"]) if (!close(de[k], dr[k])) dp[k] = dr[k];
+          if (kind === "emoji") {
+            if (de.text !== i.deco.v) dp.text = i.deco.v;
+            if (de.originalText !== i.deco.v) dp.originalText = i.deco.v;
+          } else if (de.fileId !== decoFileId(i.deco.v)) dp.fileId = decoFileId(i.deco.v);
+          const dm = mmOf(de);
+          if (!dm || dm.decoOf !== uid || dm.map !== root || (kind === "icon" && dm.ico !== i.deco.v)) dp.customData = withMM(de.customData, kind === "icon" ? { decoOf: uid, map: root, ico: i.deco.v } : { decoOf: uid, map: root });
+        }
+      }
+      if (i.badge && i.badge.text) {
+        const bid = badgeId(root, uid);
+        desiredIds.add(bid);
+        const bsz = fullSize({ ...(typeof sizes === "function" ? sizes(i.badge.text, BADGE_FONT, `${uid}-k`) : { ...((sizes && sizes[`${uid}-k`]) || { width: i.badge.text.length * 7 + 2 * PAD_X }) }) }, i.badge.text, BADGE_FONT);
+        const bw = bsz.textWidth;
+        const bh = bsz.textHeight;
+        const bx = rect.x + 4;
+        const by = rect.y - bh - 2;
+        const be = byId.get(bid);
+        if (!be) addDecos.push(buildBadge({ map: root, uid, x: bx, y: by, width: bw, height: bh, text: i.badge.text, color: i.badge.color }));
+        else {
+          const bp = patchOf(bid);
+          if (be.isDeleted) bp.isDeleted = false;
+          for (const [k, val] of [["x", bx], ["y", by], ["width", bw], ["height", bh]]) if (!close(be[k], val)) bp[k] = val;
+          if (be.text !== i.badge.text) bp.text = i.badge.text;
+          if (be.originalText !== i.badge.text) bp.originalText = i.badge.text;
+          if (be.strokeColor !== i.badge.color) bp.strokeColor = i.badge.color;
+          const bm = mmOf(be);
+          if (!bm || bm.badgeOf !== uid || bm.map !== root) bp.customData = withMM(be.customData, { badgeOf: uid, map: root });
+        }
       }
     }
 
@@ -807,6 +943,62 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     }
   }
 
+  // Cross-links: a curved dashed arrow between two drawn nodes, bound to both, with a label wrapped at LABEL_WRAP characters.
+  const addLinks = [];
+  const addLinkLabels = [];
+  for (const l of links) {
+    const aid = xlinkId(root, l.id);
+    const geom = linkGeometry(finalRect.get(l.from), finalRect.get(l.to));
+    if (!geom) continue;
+    desiredIds.add(aid);
+    const lines = l.label ? wrapLabel(l.label, LABEL_WRAP) : [];
+    const text = lines.join("\n");
+    const labelEl = lines.length ? textByContainer.get(aid) : null;
+    const tid = labelEl ? labelEl.id : xlabelId(root, l.id);
+    let label = null;
+    if (lines.length) {
+      desiredIds.add(tid);
+      const raw = typeof sizes === "function" ? { ...sizes(text, LINK_FONT, `${l.id}-x`, 400, 0) } : { ...((sizes && sizes[`${l.id}-x`]) || {}) };
+      const ls = fullSize(raw, text, LINK_FONT);
+      const o = labelOrigin(geom, ls.textWidth, ls.textHeight);
+      label = { x: o.x, y: o.y, width: ls.textWidth, height: ls.textHeight, text, originalText: l.label };
+    }
+    const ae = byId.get(aid);
+    if (!ae) {
+      addLinks.push(buildLinkArrow({ root, link: l, geom, nodeId, withLabel: !!label }));
+      if (label && !labelEl) addLinkLabels.push(buildLinkLabel({ root, link: l, ...label }));
+    } else {
+      const ap = patchOf(aid);
+      if (ae.isDeleted) ap.isDeleted = false;
+      for (const k of ["x", "y", "width", "height"]) if (!close(ae[k], geom[k])) ap[k] = geom[k];
+      const pts = Array.isArray(ae.points) ? ae.points : [];
+      if (!(pts.length === geom.points.length && geom.points.every((gp, j) => close(pts[j][0], gp[0]) && close(pts[j][1], gp[1])))) ap.points = geom.points;
+      if (!ae.roundness) ap.roundness = { type: 2 };
+      const sb = ae.startBinding;
+      const eb2 = ae.endBinding;
+      if (!sb || sb.elementId !== nodeId(root, l.from)) ap.startBinding = { elementId: nodeId(root, l.from), focus: 0, gap: EDGE_GAP };
+      if (!eb2 || eb2.elementId !== nodeId(root, l.to)) ap.endBinding = { elementId: nodeId(root, l.to), focus: 0, gap: EDGE_GAP };
+      const wantMark = { xlink: l.id, from: l.from, to: l.to, map: root };
+      if (!same(mmOf(ae) || null, wantMark)) ap.customData = withMM(ae.customData, wantMark);
+      const lb = mergeBound(ae.boundElements, pre, label ? [{ id: tid, type: "text" }] : []);
+      if (!same(lb, ae.boundElements || [])) ap.boundElements = lb;
+      if (label && !labelEl) addLinkLabels.push(buildLinkLabel({ root, link: l, ...label }));
+      else if (label) {
+        const lp = patchOf(tid);
+        if (labelEl.isDeleted) lp.isDeleted = false;
+        for (const k of ["x", "y", "width", "height"]) if (!close(labelEl[k], label[k])) lp[k] = label[k];
+        if (Math.abs(labelEl.angle || 0) > 1e-6) lp.angle = 0;
+        if (labelEl.text !== label.text) lp.text = label.text;
+        if (labelEl.originalText !== label.originalText) lp.originalText = label.originalText;
+        if (labelEl.fontSize !== LINK_FONT) lp.fontSize = LINK_FONT;
+        if (labelEl.fontFamily !== FONT_FAMILY) lp.fontFamily = FONT_FAMILY;
+        if (labelEl.containerId !== aid) lp.containerId = aid;
+        const lm = mmOf(labelEl);
+        if (labelEl.id === xlabelId(root, l.id) && (!lm || lm.xlabel !== l.id || lm.map !== root)) lp.customData = withMM(labelEl.customData, { xlabel: l.id, map: root });
+      }
+    }
+  }
+
   // Boundaries: derived from root marker `bounds`, recomputed from final geometry (post-order union of rects).
   const bb = new Map();
   for (let k = nodes.length - 1; k >= 0; k--) {
@@ -871,7 +1063,7 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     }
   }
 
-  ops.add = [...addSpine, ...addEdges, ...addBodies, ...addLabels, ...addBoundaries, ...addLanes];
+  ops.add = [...addSpine, ...addEdges, ...addLinks, ...addBodies, ...addDecos, ...addLabels, ...addLinkLabels, ...addBoundaries, ...addLanes];
   if (addHulls.length) ops.addBehind = addHulls;
 
   const removed = new Set();

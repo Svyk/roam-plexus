@@ -34,6 +34,8 @@ function controller(env) {
     setView: (patch) => { const ed = edOf(); if (ed) env.setAppState(ed, patch); },
     state: (ed) => ed?.app?.state ?? {},
     focusCanvas: () => { const el = edOf()?.el; if (!el?.focus) return false; el.focus(); return true; },
+    newId: env.newId,
+    toast: (message) => env.toast(message),
   });
   let unregister = null;
 

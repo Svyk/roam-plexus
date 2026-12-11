@@ -1,5 +1,5 @@
 // Full-screen slide presenter on a modal <dialog>. Keys are handled on the dialog only.
-import { createSlideTimer, dimColour, effectFrames, laserScale, normaliseOptions, normaliseTimer, transitionFrames } from "../model/slide-steps.js";
+import { createSlideTimer, dimColour, effectFrames, exitFrames, laserScale, normaliseOptions, normaliseTimer, transitionFrames } from "../model/slide-steps.js";
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Spacebar", "Enter"]);
 const PREV_KEYS = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 const NOTES_CHILD_CAP = 30;
@@ -14,6 +14,7 @@ const INERT_SELECTOR = "a, .rm-page-ref, .rm-block-ref, .rm-alias, [data-link-ti
 
 const REVEAL_CLASS = "plexus-present-reveal";
 const LINK_SLOP = 0.002;
+const TAP_MS = 250;
 const BUILD_NAME = /^(.*) \d+\/\d+$/;
 
 // A pack may set one hook. It gets the open() arguments and returns them, changed: timer, laser length, links per slide.
@@ -88,6 +89,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         build: Number.isInteger(s.build) ? s.build : 0,
         effect: typeof s.effect === "string" ? s.effect : null,
         ms: Number(s.ms) >= 0 && s.ms != null ? Number(s.ms) : null,
+        exit: s.exit && typeof s.exit === "object" && typeof s.exit.effect === "string" ? s.exit : null,
       }));
       const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR;
       const decay = (Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS) * laserScale(laser?.length);
@@ -128,6 +130,12 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const timerFill = doc.createElement("div");
       timerFill.className = "plexus-present-timer-fill";
       timerBar.append(timerFill);
+      // A small ring with the seconds left on this slide; it empties as the time runs out and dims while the timer is held.
+      const ring = doc.createElement("div");
+      ring.className = "plexus-present-ring";
+      ring.setAttribute("aria-hidden", "true");
+      ring.title = "Time left on this slide. Hold Space to pause";
+      ring.hidden = !timerCfg;
       const controls = doc.createElement("div");
       controls.className = "plexus-present-controls";
       const pane = doc.createElement("div");
@@ -156,7 +164,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       pauseBtn.hidden = !timerCfg;
       // Loading text shows only while the current slide has no image; a loaded image always clears it.
       img.addEventListener?.("load", () => { if (list[at]?.url) wait.hidden = true; capZoom(); });
-      dialog.append(under, img, wait, canvas, hud, bar, timerBar, controls, pane, status);
+      dialog.append(under, img, wait, canvas, hud, bar, timerBar, ring, controls, pane, status);
       if (opts.dim !== 100) dialog.style.background = dimColour(opts.dim);
       const preload = doc.createElement("img");
       let at = Math.min(Math.max(0, index), list.length - 1);
@@ -184,6 +192,28 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const stopMotion = () => {
         for (const a of anims.splice(0)) { try { a.cancel?.(); } catch { /* already finished */ } }
         under.hidden = true;
+        under.style.clipPath = "";
+        under.removeAttribute?.("data-top");
+      };
+      // A clip that shows only the area (fractions of the slide) where shapes leave. The slide image sits letter-boxed in its box.
+      const clipFor = (box) => {
+        if (!box) return "";
+        const r = safe(() => img.getBoundingClientRect?.()) ?? {};
+        const { width = 0, height = 0 } = r;
+        if (!(width > 0) || !(height > 0)) return "";
+        const nw = Number(img.naturalWidth);
+        const nh = Number(img.naturalHeight);
+        const k = nw > 0 && nh > 0 ? Math.min(width / nw, height / nh) : 0;
+        const cw = k > 0 ? nw * k : width;
+        const ch = k > 0 ? nh * k : height;
+        const ox = (width - cw) / 2;
+        const oy = (height - ch) / 2;
+        const pad = 4;
+        const left = Math.max(0, ox + box.x * cw - pad);
+        const top = Math.max(0, oy + box.y * ch - pad);
+        const right = Math.max(0, width - (ox + (box.x + box.w) * cw) - pad);
+        const bottom = Math.max(0, height - (oy + (box.y + box.h) * ch) - pad);
+        return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px)`;
       };
       const play = (node, frames, ms) => {
         if (!frames || !(ms > 0) || typeof node.animate !== "function") return;
@@ -203,9 +233,25 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         let exit = null;
         let ms = 0;
         if (same) {
-          if (!forward || !slide.effect) return;
-          enter = effectFrames(slide.effect, isReduced);
+          if (!forward) return;
+          enter = slide.effect ? effectFrames(slide.effect, isReduced) : null;
           ms = slide.ms ?? 240;
+          // Shapes that leave at this build: the old image is drawn over the new one, clipped to them, and fades or slides away.
+          const leave = slide.exit ? exitFrames(slide.exit.effect, isReduced) : null;
+          const leaveMs = slide.exit?.ms ?? 240;
+          const entering = !!enter && ms > 0;
+          const leaving = !!leave && leaveMs > 0;
+          if (!entering && !leaving) return;
+          under.src = prev.url;
+          under.hidden = false;
+          if (leaving) {
+            under.setAttribute("data-top", "1");
+            under.style.clipPath = clipFor(slide.exit.box);
+            play(under, leave, leaveMs);
+          }
+          if (entering) play(img, enter, ms);
+          if (!anims.length) stopMotion();
+          return;
         } else {
           const t = transitionFrames(opts.transition, forward ? 1 : -1, isReduced);
           enter = t?.enter ?? null;
@@ -525,11 +571,22 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const stopTimerFrame = () => {
         if (timerFrame != null) { cancelFrame(timerFrame); timerFrame = null; }
       };
+      let slideSecs = 0;
+      let ringLeft = -1;
+      // Holding Space pauses the timer; letting go resumes it. A quick tap still moves to the next slide.
+      let hold = null;
+      const paintRing = (progress) => {
+        const left = Math.max(0, Math.ceil(slideSecs * (1 - progress) - 1e-9));
+        ring.style.setProperty?.("--plexus-ring", `${Math.round(Math.max(0, 1 - progress) * 360)}deg`);
+        if (left !== ringLeft) { ringLeft = left; ring.textContent = String(left); }
+      };
       const stopAuto = () => {
         if (!auto) return;
         auto = false;
+        hold = null;
         stopTimerFrame();
         timerBar.hidden = true;
+        ring.hidden = true;
         pauseBtn.hidden = true;
       };
       const setPaused = (on) => {
@@ -537,13 +594,24 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         if (on) { clockTimer.pause(clock()); stopTimerFrame(); } else { clockTimer.resume(clock()); timerFrame = requestFrame(tickTimer); }
         pauseBtn.textContent = on ? "Resume" : "Pause";
         pauseBtn.setAttribute("aria-pressed", String(on));
+        if (on) ring.setAttribute("data-paused", "1"); else ring.removeAttribute?.("data-paused");
+      };
+      const releaseHold = (resume = true) => {
+        const h = hold;
+        hold = null;
+        if (h && resume && !h.wasPaused) setPaused(false);
+        return h;
       };
       function startTimer() {
         stopTimerFrame();
         if (!auto) return;
         const secs = list[at]?.seconds ?? timerCfg.seconds;
+        slideSecs = secs;
         clockTimer.start(secs * 1000, clock());
         timerFill.style.width = "0%";
+        ringLeft = -1;
+        paintRing(0);
+        ring.removeAttribute?.("data-paused");
         pauseBtn.textContent = "Pause";
         pauseBtn.setAttribute("aria-pressed", "false");
         timerFrame = requestFrame(tickTimer);
@@ -553,6 +621,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         if (!live() || !auto) return;
         const r = clockTimer.tick(clock());
         timerFill.style.width = `${r.progress * 100}%`;
+        paintRing(r.progress);
         if (!r.done) { timerFrame = requestFrame(tickTimer); return; }
         if (at < list.length - 1) go(at + 1, true);
         else if (timerCfg.loop && list.length > 1) go(0, true);
@@ -572,7 +641,13 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         show(same && !(forward && list[at].effect));
         motion(prev, forward, same);
         renderNotes();
+        announce();
         if (fromTimer) startTimer();
+      }
+      // Tells the opener which slide is showing, so a panel can highlight it.
+      function announce() {
+        if (typeof args.onSlide !== "function") return;
+        try { args.onSlide(info()); } catch (error) { warn("present slide hook failed", error); }
       }
       const onKey = (e) => {
         const inPane = within(e.target, pane);
@@ -582,8 +657,14 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
           const onButton = e.target?.tagName === "BUTTON" && (e.key === "Enter" || e.key === " " || e.key === "Spacebar");
           const k = typeof e.key === "string" ? e.key.toLowerCase() : "";
           handled = true;
+          const space = e.key === " " || e.key === "Spacebar";
           if (onButton) handled = false;
-          else if (NEXT_KEYS.has(e.key)) go(at + 1);
+          else if (space && auto && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            if (!e.repeat && !hold) {
+              hold = { at: clock(), wasPaused: clockTimer.isPaused() };
+              setPaused(true);
+            }
+          } else if (NEXT_KEYS.has(e.key)) go(at + 1);
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
           else if (e.key === "End") go(list.length - 1);
@@ -599,7 +680,14 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         // Nothing typed in the dialog may reach Roam or Excalidraw document handlers; Esc/Tab stay native.
         if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation?.();
       };
-      const onKeyUp = (e) => e.stopPropagation?.();
+      const onKeyUp = (e) => {
+        e.stopPropagation?.();
+        if ((e.key === " " || e.key === "Spacebar") && hold) {
+          const h = releaseHold();
+          if (h && clock() - h.at < TAP_MS) go(at + 1);
+        }
+      };
+      const onWindowBlur = () => { releaseHold(); };
       const onClick = (e) => {
         e.stopPropagation?.();
         const t = e.target;
@@ -619,6 +707,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       pauseBtn.addEventListener("click", () => setPaused(!clockTimer.isPaused()));
       dialog.addEventListener("keydown", onKey);
       dialog.addEventListener("keyup", onKeyUp);
+      view?.addEventListener?.("blur", onWindowBlur);
       dialog.addEventListener("click", onClick);
       dialog.addEventListener("cancel", onCancel);
       dialog.addEventListener("close", onClosed);
@@ -629,6 +718,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         stopTimerFrame();
         if (noticeTimer != null) { unlater(noticeTimer); noticeTimer = null; }
         view?.removeEventListener?.("resize", onResize);
+        view?.removeEventListener?.("blur", onWindowBlur);
       };
       const info = () => ({ index: at, frameId: list[at]?.frameId ?? null, build: list[at]?.build ?? 0, name: list[at]?.name ?? "" });
       current = { dialog, preload, onKey, onKeyUp, onClick, onCancel, onClosed, onClose, teardown, info };
@@ -644,6 +734,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         } else notice("Full screen is not available here");
       }
       startTimer();
+      announce();
       const state = current;
       return {
         setSlide(i, patch) {

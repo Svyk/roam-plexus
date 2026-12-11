@@ -1,8 +1,10 @@
 // Mind map pack: more growth directions, spacing and saved looks, fold levels, zoom cycle, add-and-follow, node colours
 // and borders, custom palette and shuffle, box and group, a subtree outline, and connector stubs for plain shapes.
 // Every row but the stubs acts on the selected map through the door the mounted mind map registers
-// (view/mindmap.js, mindMapDoor); the stubs draw plain lines and never touch a map. Graph writes: only the fold rows
-// (the outline's open state, through the mind map's own writer) and add-and-follow (new blocks, the same as Tab).
+// (view/mindmap.js, mindMapDoor); the stubs draw plain lines and never touch a map. Graph writes: the fold rows
+// (the outline's open state, through the mind map's own writer), add-and-follow and the input box (new blocks, the same
+// as Tab), the task date and priority (the node's own block string), a cross-link (one prose block under its source node)
+// and paste of a branch (new blocks).
 import { newElement, selectionUnits } from "../model/elements.js";
 import { treeStubs } from "../model/mm-edit.js";
 import {
@@ -11,6 +13,7 @@ import {
 } from "../model/mm-look.js";
 import { MAX_PALETTE, parseColours } from "../model/mmextra.js";
 import { mindMapDoor } from "../view/mindmap.js";
+import { ICONS, iconLabel } from "../model/icon-set.js";
 
 export const id = "mindmap";
 export const group = "Mind map";
@@ -322,6 +325,183 @@ export function commands(env) {
       run: () => {
         const ctx = start({ flow: false });
         if (ctx) ctx.door.toggleSubtreeOutline();
+      },
+    },
+    {
+      id: "link-nodes",
+      label: "Link two mind map nodes…",
+      keywords: ["mind map", "cross-link", "connect", "relation", "arrow", "dashed", "alt drag"],
+      when: { min: 1 },
+      hint: "A dashed arrow between two nodes, with an optional label",
+      hotkey: "Alt+drag",
+      interactive: true,
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const door = mindMapDoor(editor.app);
+        const picks = door?.selectedNodes?.() ?? [];
+        if (!picks.length) return env.toast("Select two mind map nodes first");
+        if (picks.length > 2) return env.toast("Select two nodes, not more");
+        let to = null;
+        if (picks.length === 1) {
+          const items = (door.linkTargets?.() ?? []).map((t) => ({ id: t.uid, label: t.label }));
+          if (!items.length) return env.toast("This map has no other node to link to");
+          const item = await env.pick({ title: "Link to", items });
+          if (!item) return;
+          to = item.id;
+        }
+        const values = await env.form({
+          title: "Link two nodes",
+          submitLabel: "Link",
+          fields: [{ key: "label", label: "Label (optional)", type: "text", value: "" }],
+        });
+        if (!values) return;
+        const label = String(values.label ?? "").trim();
+        door.linkNodes({ to, label });
+      },
+    },
+    {
+      id: "task-meta",
+      label: "Task date and priority…",
+      keywords: ["mind map", "due", "deadline", "todo", "high", "low", "priority", "schedule"],
+      when: WHEN_NODE,
+      hint: "Sets a date link and a priority tag on a task node",
+      hotkey: "Alt+D",
+      interactive: true,
+      run: async () => {
+        const ctx = start({ flow: false });
+        if (!ctx) return;
+        await ctx.door.taskDialog?.({ form: env.form });
+      },
+    },
+    {
+      id: "decorate",
+      label: "Decorate mind map node…",
+      keywords: ["mind map", "icon", "emoji", "badge", "symbol", "picture", "remove decoration"],
+      when: WHEN_NODE,
+      hint: "An icon or emoji at the left of the node",
+      interactive: true,
+      run: async () => {
+        const ctx = start({ flow: false });
+        if (!ctx) return;
+        const values = await env.form({
+          title: "Decorate node",
+          submitLabel: "Next",
+          fields: [
+            { key: "kind", label: "Decoration", type: "select", value: "icon", options: [{ value: "icon", label: "Icon" }, { value: "emoji", label: "Emoji" }, { value: "none", label: "Remove" }] },
+            { key: "emoji", label: "Emoji (when you chose Emoji)", type: "text", value: "", placeholder: "one emoji" },
+          ],
+        });
+        if (!values) return;
+        if (values.kind === "none") { ctx.door.setDecoration?.(null); return; }
+        if (values.kind === "emoji") {
+          const text = String(values.emoji ?? "").trim();
+          if (!text) return env.toast("Type one emoji");
+          if (!ctx.door.setDecoration?.({ k: "emoji", v: text })) env.toast("That is not an emoji I can draw");
+          return;
+        }
+        const item = await env.pick({ title: "Pick an icon", items: ICONS.map((icon) => ({ id: icon.n, label: iconLabel(icon), detail: icon.t })) });
+        if (item) ctx.door.setDecoration?.({ k: "icon", v: item.id });
+      },
+    },
+    {
+      id: "embed-flip",
+      label: "Flip mind map node to embed",
+      keywords: ["mind map", "live", "card", "block", "page", "transclude", "text", "alt e"],
+      when: WHEN_NODE,
+      hint: "A node with a link shows the block or page live, or text",
+      hotkey: "Alt+E",
+      run: () => {
+        const ctx = start({ flow: false });
+        if (ctx) ctx.door.toggleEmbed?.();
+      },
+    },
+    {
+      id: "auto-layout",
+      label: "Mind map: toggle auto layout",
+      keywords: ["mind map", "manual", "free", "place", "pin", "drop", "off", "on"],
+      when: WHEN_NODE,
+      hint: "Off keeps every node where you drop it; on lays out again",
+      run: () => {
+        const ctx = start({ flow: false });
+        if (!ctx) return;
+        const on = ctx.opts.mm.auto === false;
+        if (ctx.door.setAutoLayout?.(on)) env.toast(on ? "Auto layout on" : "Auto layout off: nodes stay where you drop them");
+      },
+    },
+    {
+      id: "rearrange",
+      label: "Rearrange mind map",
+      keywords: ["mind map", "layout", "tidy", "relayout", "reset", "pins", "once"],
+      when: WHEN_NODE,
+      hint: "Lays the map out once, clearing manual positions",
+      hotkey: "Alt+R",
+      run: () => {
+        const ctx = start({ flow: false });
+        if (ctx) ctx.door.rearrange?.();
+      },
+    },
+    {
+      id: "input-box",
+      label: "Mind map input",
+      keywords: ["mind map", "type", "add", "quick", "keyboard", "dock", "child", "sibling"],
+      when: WHEN_NODE,
+      hint: "Type nodes: Enter child, Tab stay, Shift+Enter sibling",
+      hotkey: "Alt+I",
+      interactive: true,
+      run: () => {
+        const ctx = start();
+        if (ctx) ctx.door.openDock?.({ floating: false });
+      },
+    },
+    {
+      id: "input-box-float",
+      label: "Mind map input near node",
+      keywords: ["mind map", "type", "add", "floating", "under node"],
+      when: WHEN_NODE,
+      hint: "The input box under the selected node",
+      interactive: true,
+      run: () => {
+        const ctx = start();
+        if (ctx) ctx.door.openDock?.({ floating: true });
+      },
+    },
+    {
+      id: "copy-branch",
+      label: "Copy mind map branch",
+      keywords: ["mind map", "subtree", "clipboard", "outline", "alt c"],
+      when: WHEN_NODE,
+      hint: "The branch as a Roam outline, with looks kept for pasting",
+      hotkey: "Alt+C",
+      run: () => {
+        const ctx = start({ flow: false });
+        if (ctx) ctx.door.copyBranch?.();
+      },
+    },
+    {
+      id: "cut-branch",
+      label: "Cut mind map branch",
+      keywords: ["mind map", "subtree", "move", "clipboard", "alt x"],
+      when: WHEN_NODE,
+      hint: "Marks the branch to move when you paste it",
+      hotkey: "Alt+X",
+      run: () => {
+        const ctx = start({ flow: false });
+        if (!ctx) return;
+        if (ctx.opts.isRoot) return env.toast("The root cannot be cut");
+        ctx.door.cutBranch?.();
+      },
+    },
+    {
+      id: "paste-branch",
+      label: "Paste mind map branch",
+      keywords: ["mind map", "subtree", "clipboard", "outline", "alt v"],
+      when: WHEN_NODE,
+      hint: "Attaches the copied branch or outline under the node",
+      hotkey: "Alt+V",
+      run: async () => {
+        const ctx = start({ flow: false });
+        if (ctx) await ctx.door.pasteBranch?.();
       },
     },
     stubRow("tree-right", "right", "Connect as tree: right"),

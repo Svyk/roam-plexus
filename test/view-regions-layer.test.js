@@ -334,3 +334,19 @@ test("layout cost at 50 regions stays small per pan frame", () => {
   for (let i = 0; i < 100; i++) { s.app.state.scrollX = -i; s.subs.cb(); s.flush(); }
   assert.ok((performance.now() - t0) / 100 < budget(2));
 });
+
+test("a snip box is outlined with the word snip; no drawn region shows the Snip hint", async () => {
+  const { EMPTY_HINT } = await import("../src/view/regions-layer.js");
+  const s = setup({ regions: [{ uid: "S1", string: "s-S1", region: { kind: "box", drawingUid: "DRAW", b: [20, 30, 100, 60], caption: "" } }] });
+  s.layer.show();
+  assert.equal(s.outlines().length, 1);
+  assert.equal(s.outlines()[0].attrs.width, "100");
+  assert.deepEqual(s.chips().map((c) => c.textContent), ["snip 1"]);
+  assert.equal(s.root().children.filter((c) => c.className === "plexus-regions-empty").length, 0);
+  const e = setup({ regions: [] });
+  e.layer.show();
+  const hint = e.root().children.find((c) => c.className === "plexus-regions-empty");
+  assert.equal(hint.textContent, EMPTY_HINT);
+  assert.match(EMPTY_HINT, /Snip/);
+  e.layer.hide();
+});

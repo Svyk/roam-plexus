@@ -184,24 +184,66 @@ export function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = wit
         const string = node[":block/string"] ?? "";
         if (isExcludedString(string)) { walk(node, () => { skipped += 1; }); return null; }
         total += 1;
-        return { string, open: node[":block/open"], children: kids(node).map(plan).filter(Boolean) };
+        return { src: node[":block/uid"], string, open: node[":block/open"], children: kids(node).map(plan).filter(Boolean) };
       };
       const tree = plan(source);
       if (!tree) return { ok: false, reason: "excluded", skipped };
       if (total > cap) return { ok: false, reason: "too-large", count: total };
       await unfold(targetParentUid);
       let made = 0;
+      const map = {};
       const emit = async (node, parent) => {
         const uid = api.util.generateUID();
         await createAt(parent, "last", uid, node.string);
         made += 1;
+        map[node.src] = uid;
         for (const child of node.children) await emit(child, uid);
         if (node.children.length && node.open === false) await api.data.block.update({ block: { uid, open: false } });
         return uid;
       };
       const uid = await emit(tree, targetParentUid);
-      return { ok: true, uid, created: made, skipped };
+      return { ok: true, uid, created: made, skipped, map };
     }, targetRootUid && targetRootUid !== rootUid ? [targetRootUid] : []);
+  }
+
+  // Pasted payload (Alt+V of a copied branch from another map or session): new blocks under the target, in order.
+  // tree: {string, open, children}. Returns {ok, uid, created, uids} with the new uid of every node in depth-first order.
+  function createBranch(rootUid, targetParentUid, tree, { targetRootUid, cap = COPY_CAP } = {}) {
+    return run(rootUid, async () => {
+      if (!tree || typeof tree.string !== "string") return { ok: false, reason: "missing" };
+      if (!pullRaw("[:block/uid]", targetParentUid)) return { ok: false, reason: "missing-target" };
+      let total = 0;
+      const count = (n) => { total += 1; for (const c of n.children || []) count(c); };
+      count(tree);
+      if (total > cap) return { ok: false, reason: "too-large", count: total };
+      const bad = (n) => isExcludedString(n.string) || (n.children || []).some(bad);
+      if (bad(tree)) return { ok: false, reason: "excluded" };
+      await unfold(targetParentUid);
+      const uids = [];
+      const emit = async (node, parent) => {
+        const uid = api.util.generateUID();
+        uids.push(uid);
+        await createAt(parent, "last", uid, node.string);
+        for (const child of node.children || []) await emit(child, uid);
+        if ((node.children || []).length && node.open === false) await api.data.block.update({ block: { uid, open: false } });
+        return uid;
+      };
+      const uid = await emit(tree, targetParentUid);
+      return { ok: true, uid, created: uids.length, uids };
+    }, targetRootUid && targetRootUid !== rootUid ? [targetRootUid] : []);
+  }
+
+  // Removes the block a cross-link wrote, and only that block: its string must still be the one written, and nothing
+  // may reference it or sit under it.
+  function removeNote(rootUid, uid, expectString) {
+    return run(rootUid, async () => {
+      const raw = pullRaw("[:block/uid :block/string {:block/children [:block/uid]} {:block/_refs [:block/uid]}]", uid);
+      if (!raw) return { ok: true, written: false };
+      if ((raw[":block/string"] ?? "") !== expectString) return { ok: false, reason: "changed" };
+      if ((raw[":block/children"] || []).length || (raw[":block/_refs"] || []).length) return { ok: false, reason: "changed" };
+      await api.data.block.delete({ block: { uid } });
+      return { ok: true, written: true };
+    });
   }
 
   // Explicit Alt+Backspace only. expect = {count, string} from the first press; a mismatch aborts.
@@ -282,5 +324,5 @@ export function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = wit
     hooks.add(hook);
   }
 
-  return { isBusy: busy, status, onIdle, createChild, createSiblingAfter, updateString, setOpen, moveBranch, moveTo, copyBranch, deleteBranch, discardPlaceholder, pullTree, watchTree };
+  return { isBusy: busy, status, onIdle, createChild, createSiblingAfter, updateString, setOpen, moveBranch, moveTo, copyBranch, createBranch, removeNote, deleteBranch, discardPlaceholder, pullTree, watchTree };
 }

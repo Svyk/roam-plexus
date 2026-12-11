@@ -53,12 +53,12 @@ test("files pack: watches the theme only while an editor is open, then matches i
   const win = { setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout: () => {}, MutationObserver: doc.defaultView.MutationObserver };
   doc.defaultView = win;
   let openFn = null;
-  let closeFn = null;
+  const closeFns = [];
   let editor = null;
   const env = {
     doc, win, editor: () => editor,
     onEditorOpen: (fn) => { openFn = fn; return () => {}; },
-    onEditorClose: (fn) => { closeFn = fn; return () => {}; },
+    onEditorClose: (fn) => { closeFns.push(fn); return () => {}; },
     live: () => [],
     apply: () => { throw new Error("nothing is marked, nothing may be written"); },
   };
@@ -70,7 +70,7 @@ test("files pack: watches the theme only while an editor is open, then matches i
   observers[0].cb();
   assert.equal(timers.length, 1);
   assert.doesNotThrow(() => timers[0]());
-  closeFn({});
+  for (const fn of closeFns) fn({});
   assert.equal(observers[0].disconnected, true);
   off();
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { classifyAddedNode, createDiscovery } from "../src/view/discover.js";
+import { classifyAddedNode, classifyPreviews, createDiscovery } from "../src/view/discover.js";
 import { REGION_BUTTON_CLASS } from "../src/model/region.js";
 
 function fakeNode({ classes = [], children = [], closest = {} } = {}) {
@@ -157,4 +157,42 @@ test("scanExisting skips an editor rendered inside the outline dock", () => {
   const mounts = [];
   createDiscovery({ root, onEditorMount: (e) => mounts.push(e), MutationObserverImpl: FakeMO }).scanExisting();
   assert.deepEqual(mounts, []);
+});
+
+test("classifyPreviews finds inline drawing blocks and the block of a repainted preview, never a full-screen or dock one", () => {
+  const mk = (classes, { outer = null, dock = false } = {}) => ({
+    nodeType: 1,
+    classList: { contains: (c) => classes.includes(c) },
+    getElementsByClassName: () => [],
+    closest: (sel) => (sel.includes("plexus-dock") ? (dock ? {} : null) : sel.includes("excalidraw-outer-container") ? outer : null),
+  });
+  const inline = mk(["excalidraw-outer-container"]);
+  const full = mk(["excalidraw-outer-container", "full-screen"]);
+  const docked = mk(["excalidraw-outer-container"], { dock: true });
+  const img = mk(["rm-inline-img--excalidraw"], { outer: inline });
+  const page = { ...mk([]), getElementsByClassName: (c) => (c === "excalidraw-outer-container" ? [inline, full, docked] : c === "rm-inline-img--excalidraw" ? [img] : []) };
+  assert.deepEqual(classifyPreviews(page), [inline]);
+  assert.deepEqual(classifyPreviews(img), [inline]);
+  assert.deepEqual(classifyPreviews(full), []);
+  assert.deepEqual(classifyPreviews({ nodeType: 3 }), []);
+});
+
+test("onPreview runs for added inline drawing blocks and from scanExisting; nothing extra without it", () => {
+  let callback;
+  class FakeMO {
+    constructor(cb) { callback = cb; }
+    observe() {}
+    disconnect() {}
+  }
+  const inline = { nodeType: 1, classList: { contains: (c) => c === "excalidraw-outer-container" }, getElementsByClassName: () => [], closest: () => null };
+  const queries = [];
+  const root = { querySelectorAll: (sel) => { queries.push(sel); return sel.includes(":not(.full-screen)") ? [inline] : []; } };
+  const seen = [];
+  const discovery = createDiscovery({ root, onPreview: (o) => seen.push(o), MutationObserverImpl: FakeMO });
+  callback([{ addedNodes: [inline], removedNodes: [] }]);
+  discovery.scanExisting();
+  assert.deepEqual(seen, [inline, inline]);
+  const plain = [];
+  createDiscovery({ root: { querySelectorAll: (sel) => { plain.push(sel); return []; } }, MutationObserverImpl: FakeMO }).scanExisting();
+  assert.ok(!plain.some((s) => s.includes(":not(.full-screen)")));
 });

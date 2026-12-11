@@ -1,0 +1,71 @@
+/* Layer actions in the Layers tab: a row of buttons, a Move to drop-down and the per-row menu. */
+.plexus-lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+.plexus-lp-action {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plexus-lp-action:hover:not(:disabled) { background: var(--plexus-muted); }
+.plexus-lp-action:disabled,
+.plexus-lp-menu-item:disabled { opacity: 0.4; cursor: default; }
+.plexus-lp-action:focus-visible,
+.plexus-lp-move:focus-visible,
+.plexus-lp-menu-item:focus-visible,
+.plexus-lp-menu-move:focus-visible {
+  outline: 2px solid var(--plexus-accent);
+  outline-offset: 1px;
+}
+.plexus-lp-move,
+.plexus-lp-menu-move {
+  min-width: 0;
+  max-width: 160px;
+  padding: 2px 4px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  background: var(--plexus-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.plexus-lp-more svg { pointer-events: none; }
+.plexus-lp-more svg path { stroke-width: 2.4; }
+.plexus-lp-menu {
+  position: absolute;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 148px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.plexus-lp-menu[hidden] { display: none; }
+.plexus-lp-menu-item {
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.plexus-lp-menu-item:hover:not(:disabled) { background: var(--plexus-muted); }
