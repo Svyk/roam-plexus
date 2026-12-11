@@ -1,0 +1,59 @@
+.plexus-annot-badge {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.3));
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--plexus-fg, #182026);
+  background: var(--plexus-bg, #fff);
+  cursor: pointer;
+  opacity: 0.9;
+}
+.plexus-annot-badge:hover,
+.plexus-annot-badge:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--plexus-accent, #1c7ed6);
+  outline-offset: 1px;
+}
+.plexus-annot-badge.plexus-annot-on {
+  color: #fff;
+  border-color: var(--plexus-accent, #1c7ed6);
+  background: var(--plexus-accent, #1c7ed6);
+}
+:root.bp3-dark .plexus-annot-badge {
+  color: var(--plexus-fg, #f5f8fa);
+  background: var(--plexus-bg, #30404d);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.4));
+}
+:root.bp3-dark .plexus-annot-badge.plexus-annot-on {
+  color: #fff;
+  background: var(--plexus-accent, #4dabf7);
+  border-color: var(--plexus-accent, #4dabf7);
+}
+.plexus-portal.plexus-annot-preview {
+  position: fixed;
+  z-index: 100001;
+  max-width: 480px;
+  max-height: 360px;
+  padding: 4px;
+  border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.3));
+  border-radius: 6px;
+  background: var(--plexus-bg, #fff);
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.3);
+  pointer-events: none;
+}
+.plexus-annot-preview img {
+  display: block;
+  max-width: 472px;
+  max-height: 352px;
+}
+:root.bp3-dark .plexus-portal.plexus-annot-preview {
+  background: var(--plexus-bg, #252a31);
+  border-color: var(--plexus-border, rgba(255, 255, 255, 0.4));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plexus-annot-badge { transition: opacity 120ms; }
+}

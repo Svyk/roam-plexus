@@ -13,6 +13,9 @@ import {
   shortName, webSourceOf,
 } from "../model/file-tools.js";
 import { subscribeThemeChange } from "../host/theme-watch.js";
+import { createBlockAnnotator } from "../host/annotate-block.js";
+import { installAnnotateBadges } from "../view/annotate-badge.js";
+import { installAnnotateMenu } from "../view/context-menus.js";
 import { invertRasterIn,loadSizeIn, pickImageFileIn, readDataURLIn, withMime } from "./images.js";
 
 export const id = "files";
@@ -38,6 +41,15 @@ export function matchImagesToTheme(env, editor) {
 }
 
 const THEME_SETTLE_MS = 150;
+const BADGE_SETTLE_MS = 400;
+
+// One annotator per env, so the menu, the badge and the command share one "busy" flag.
+const annotators = new WeakMap();
+function annotatorFor(env) {
+  let made = annotators.get(env);
+  if (!made) { made = createBlockAnnotator(env); annotators.set(env, made); }
+  return made;
+}
 
 // While a drawing is open, Roam switching between light and dark re-draws the images that are marked to match the theme.
 // The canvas theme follows Roam a moment later (canvas settings), so this waits for it before it looks.
@@ -60,9 +72,30 @@ export function setup(env) {
   const close = () => { clear(); stop?.(); stop = null; };
   const offOpen = env.onEditorOpen?.(open);
   const offClose = env.onEditorClose?.(close);
+
+  // Annotated pictures in blocks: a badge on the picture, a block-menu command, and a fresh look when a drawing closes.
+  let badges = null;
+  if (typeof env.doc?.addEventListener === "function" && env.host) {
+    try {
+      badges = installAnnotateBadges({ doc: env.doc, host: env.host, thumbnail: (uid, opts) => env.plexus?.()?.thumbnail?.(uid, opts), toast: env.toast });
+    } catch (error) { console.warn("[plexus] annotate badges failed", error); }
+  }
+  const offMenu = installAnnotateMenu({ api: env.api, run: (args) => annotatorFor(env).run(args), contextImage: () => badges?.contextImage?.() ?? null });
+  let badgeTimer = null;
+  const offBadges = env.onEditorClose?.(() => {
+    if (!badges) return;
+    if (badgeTimer != null) win.clearTimeout?.(badgeTimer);
+    badgeTimer = win.setTimeout?.(() => { badgeTimer = null; try { badges?.scan(); } catch (error) { console.warn("[plexus] badge scan failed", error); } }, BADGE_SETTLE_MS) ?? null;
+  });
   return () => {
     try { offOpen?.(); } catch { /* already gone */ }
     try { offClose?.(); } catch { /* already gone */ }
+    try { offBadges?.(); } catch { /* already gone */ }
+    if (badgeTimer != null) win.clearTimeout?.(badgeTimer);
+    badgeTimer = null;
+    try { offMenu(); } catch { /* already gone */ }
+    try { badges?.dispose(); } catch { /* already gone */ }
+    badges = null;
     close();
   };
 }
@@ -279,7 +312,9 @@ export function commands(env, deps = {}) {
 
   // ---- annotate -------------------------------------------------------------------------------------------------------
 
-  function annotate() {
+  function annotate(ctx) {
+    const open = typeof env.editor === "function" ? env.editor() : env.need();
+    if (!open && typeof env.editor === "function") return annotateBlock(ctx);
     const editor = env.need();
     if (!editor) return;
     const images = targets(editor);
@@ -298,6 +333,16 @@ export function commands(env, deps = {}) {
       currentItemStrokeColor: ANNOTATE_PEN.color, currentItemStrokeWidth: ANNOTATE_PEN.strokeWidth, currentItemOpacity: ANNOTATE_PEN.opacity,
     });
     env.toast("Draw on the image, then run Finish annotating");
+  }
+
+  // No drawing is open: annotate the picture in the focused block (or the block the menu was opened on).
+  function annotateBlock(ctx) {
+    let uid = ctx?.focusedUid ?? null;
+    if (!uid) {
+      try { uid = env.api?.ui?.getFocusedBlock?.()?.["block-uid"] ?? null; } catch { uid = null; }
+    }
+    if (!uid) return env.toast("Focus a block with an image, or select an image in a drawing");
+    return (deps.annotator ?? annotatorFor(env)).run({ blockUid: uid, index: ctx?.imageIndex });
   }
 
   function finishAnnotating() {
@@ -427,7 +472,7 @@ export function commands(env, deps = {}) {
     },
     {
       id: "annotate", label: "Annotate image", keywords: ["draw on", "markup", "pen", "freehand", "sketch over"],
-      when: { min: 1, types: ["image"] }, hint: "Frames the image and starts the pen", run: annotate,
+      when: "any", hint: "Draws over a picture in a block or a drawing", run: annotate,
     },
     {
       id: "finish-annotating", label: "Finish annotating", keywords: ["done", "group", "unlock", "markup"],

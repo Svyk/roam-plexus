@@ -5,8 +5,10 @@ import { embedLabel } from "../model/embeds.js";
 import { canCarry, linkPatches, targetsOf } from "../model/link-tools.js";
 import {
   NOTES_TITLE, TEXT_CAP, blockPlan, boundsOf, cardToPage, cleanTitle, cloneSelection, drawingCard, filesFor, firstNote,
-  freeTexts, isBlockCard, noteRows, notesBlockOf, noteLabel, removeSelection, safeBlockString, textsToCards, withInnerArrows,
+  freeTexts, imagesWithoutUpload, isBlockCard, nestable, nestCard, nestedDeletable, noteRows, notesBlockOf, noteLabel,
+  removeSelection, replaceWithNested, safeBlockString, textsToCards, withInnerArrows,
 } from "../model/card-tools.js";
+import { createNestedWriter } from "../host/nested-write.js";
 import { lockName, withLock } from "../host/locks.js";
 import { rawText } from "../model/raw-text.js";
 
@@ -59,8 +61,9 @@ function whenLoaded(env, ed, fn, onGiveUp) {
   wait(100);
 }
 
-export function commands(env) {
+export function commands(env, deps = {}) {
   const host = env.host;
+  const writer = deps.writer ?? createNestedWriter({ api: env.api, host });
   const where = (ed) => {
     let title = null;
     try { title = host?.blockInfo?.(ed.drawingUid)?.pageTitle ?? null; } catch { title = null; }
@@ -241,6 +244,70 @@ export function commands(env) {
     env.toast(ok === false ? `Created ${jobs.length} ${jobs.length === 1 ? "block" : "blocks"} in ${place}, but the drawing was not changed` : `Created ${jobs.length} ${jobs.length === 1 ? "block" : "blocks"} in ${place}`);
   });
 
+  // The new drawing's block count that still points at it, for the "Delete the new drawing" action.
+  const refCountOf = (uid) => {
+    try {
+      const raw = env.api.data.pull("[{:block/_refs [:block/uid]}]", [":block/uid", uid]);
+      const refs = raw?.[":block/_refs"];
+      return Array.isArray(refs) ? refs.length : refs ? 1 : 0;
+    } catch { return 0; }
+  };
+
+  // Deletes the new drawing block, only while nothing shows or names it. Never touches anything else.
+  const deleteNested = guarded(async (uid, drawingUid) => {
+    const open = env.editor?.();
+    let elements = [];
+    if (open?.drawingUid === drawingUid) elements = env.all(open.app);
+    else { try { elements = host.drawing?.(drawingUid)?.elements ?? []; } catch { elements = []; } }
+    const check = nestedDeletable(uid, elements, refCountOf(uid));
+    if (!check.ok) return env.toast(`${check.reason}. Delete the drawing from the outline once nothing uses it`);
+    await host.deleteBlock(uid);
+    env.toast("Deleted the new drawing");
+  });
+
+  // Puts the shapes into a new drawing block that is written directly, and leaves a live nested card in their place, in
+  // one undo step of the parent. Writing the child comes first: when it fails the parent is not touched.
+  const nestSelection = async (ed, selection) => {
+    const picked = nestable(env.all(ed.app), selection);
+    if (!picked.length) return env.toast("Those shapes are locked");
+    if (imagesWithoutUpload(picked).length) return env.toast("Upload the pictures first, or turn off Replace with nested drawing");
+    const info = host.blockInfo?.(ed.drawingUid);
+    if (!info?.parentUid) return env.toast("Could not find where to put the drawing", { kind: "error" });
+    const args = { parentUid: info.parentUid, order: info.order + 1 };
+    const pub = env.plexus?.();
+    const made = pub?.create ? await pub.create(args) : await host.createDrawing(args);
+    if (!made?.uid) return env.toast("Could not create the drawing", { kind: "error" });
+    const discard = async () => { try { await host.deleteBlock(made.uid); } catch (error) { console.warn("[plexus] nested cleanup failed", error); } };
+    const area = boundsOf(picked);
+    const copy = cloneSelection(picked, { newId: env.newId, dx: -area.x, dy: -area.y });
+    let parentState = {};
+    try { parentState = host.drawing?.(ed.drawingUid)?.appState ?? {}; } catch { parentState = {}; }
+    try {
+      await writer.write(made.uid, {
+        elements: copy.elements,
+        appState: { viewBackgroundColor: parentState.viewBackgroundColor ?? "#ffffff", gridSize: null },
+        parentUid: ed.drawingUid,
+      });
+    } catch (error) {
+      console.warn("[plexus] nested drawing write failed", error);
+      await discard();
+      return env.toast("Could not write the new drawing. Nothing was changed", { kind: "error" });
+    }
+    const first = picked.find((el) => el.type === "text") ?? null;
+    const label = (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
+    const card = nestCard(made.uid, label, area);
+    const ids = new Set(picked.map((el) => el.id));
+    const ok = env.apply(ed, "Replace with nested drawing", (current) => replaceWithNested(current, ids, card).next, { select: [card[0].id] });
+    if (ok === false) {
+      await discard();
+      return env.toast("Could not change this drawing. Nothing was changed", { kind: "error" });
+    }
+    env.toast(`Replaced ${shapes(picked.length)} with a nested drawing${where(ed)}. Undo brings the shapes back; the new drawing stays`, {
+      ms: 10000,
+      action: { label: "Delete the new drawing", run: () => { void deleteNested(made.uid, ed.drawingUid); } },
+    });
+  };
+
   const selectionToDrawing = guarded(async () => {
     const ed = env.need();
     if (!ed) return;
@@ -252,12 +319,14 @@ export function commands(env) {
       title: "Selection to new drawing",
       submitLabel: "Create drawing",
       fields: [
-        { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true },
-        { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true },
+        { key: "nest", label: "Replace with nested drawing", type: "checkbox", value: prev.nest ?? true, hint: "Moves the shapes into the new drawing and shows it live here" },
+        { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true, hint: "When not replacing" },
+        { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true, hint: "When not replacing" },
       ],
     });
     if (!values) return;
-    last.set("drawing", { leave: !!values.leave, keep: !!values.keep });
+    last.set("drawing", { nest: !!values.nest, leave: !!values.leave, keep: !!values.keep });
+    if (values.nest) return nestSelection(ed, selection);
     const info = host.blockInfo?.(ed.drawingUid);
     if (!info?.parentUid) return env.toast("Could not find where to put the drawing", { kind: "error" });
     const args = { parentUid: info.parentUid, order: info.order + 1 };
@@ -299,7 +368,7 @@ export function commands(env) {
     { id: "noteToPage", label: "Move note to its own page…", keywords: ["page", "promote"], when: { min: 1 }, hint: "Moves the note block to a page; references keep working", run: noteToPage },
     { id: "textToBlock", label: "Text to block…", keywords: ["page", "convert", "text"], when: { min: 1, types: ["text"] }, hint: "Turns text into blocks and leaves a card in its place", run: textToBlock },
     { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
-    { id: "selectionToDrawing", label: "Selection to new drawing…", keywords: ["move", "copy", "split", "deconstruct"], when: { min: 1 }, hint: "Creates a drawing below this one and sets the shapes aside", run: selectionToDrawing },
+    { id: "selectionToDrawing", label: "Selection to new drawing…", keywords: ["move", "copy", "split", "deconstruct"], when: { min: 1 }, hint: "Moves the shapes into a new drawing shown live here", run: selectionToDrawing },
     { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged },
   ];
 }
