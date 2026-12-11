@@ -88,9 +88,89 @@ const nodeOp = (n, x, y, size) => {
 
 // input: the checked result of checkGraphInput. sceneBounds: {x, y, width, height} of what is already in the drawing, or null.
 // Returns { ok, elements, ids, edgeIds, errors, warnings } — elements are the new ones, ready to add as a base.
+// A to B and B to A would draw on one path. The edge that runs against the layout (or the later one) goes round the
+// outside instead: side to side for an elbow arrow, a bow for a straight or curved one.
+const LOOP_GAP = 36;
+function splitMutualEdges(els, edges, edgeIds, ids, layout) {
+  const byId = new Map(els.map((el) => [el.id, el]));
+  const centre = (el) => ({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
+  const vertical = layout.direction === "down" || layout.direction === "up";
+  const forward = { down: (a, b) => b.y - a.y, up: (a, b) => a.y - b.y, right: (a, b) => b.x - a.x, left: (a, b) => a.x - b.x }[layout.direction] ?? ((a, b) => b.y - a.y);
+  const seen = new Map();
+  const moved = new Map();
+  edges.forEach((e, i) => {
+    if (!e || !edgeIds[i]) return;
+    const back = seen.get(`${e.to}>${e.from}`);
+    seen.set(`${e.from}>${e.to}`, i);
+    if (back === undefined) return;
+    const a = byId.get(ids[e.from]);
+    const b = byId.get(ids[e.to]);
+    if (!a || !b) return;
+    // Bend whichever of the two runs against the layout direction; on a tie, this later one.
+    const against = forward(centre(a), centre(b)) < 0 ? i : forward(centre(b), centre(a)) < 0 ? back : i;
+    const edge = edges[against];
+    const arrow = byId.get(edgeIds[against]);
+    const from = byId.get(ids[edge.from]);
+    const to = byId.get(ids[edge.to]);
+    if (!arrow || !from || !to || moved.has(arrow.id)) return;
+    moved.set(arrow.id, routeAround(arrow, from, to, vertical));
+  });
+  if (!moved.size) return els;
+  const labels = new Map();
+  const out = els.map((el) => {
+    const m = moved.get(el.id);
+    if (!m) return el;
+    labels.set(el.id, m.mid);
+    return m.arrow;
+  });
+  return out.map((el) => {
+    const mid = el.type === "text" && el.containerId ? labels.get(el.containerId) : null;
+    return mid ? { ...el, x: mid.x - el.width / 2, y: mid.y - el.height / 2 } : el;
+  });
+}
+
+function routeAround(arrow, from, to, vertical) {
+  const cf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const ct = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  if (arrow.elbowed) {
+    // Leave and enter on the outer side: left/right for a top-down flow, top/bottom for a sideways one.
+    const low = vertical ? cf.x <= ct.x : cf.y <= ct.y;
+    const fp = vertical ? [low ? 0 : 1, 0.5] : [0.5, low ? 0 : 1];
+    const side = (el) => (vertical ? { x: low ? el.x : el.x + el.width, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y : el.y + el.height });
+    const s = side(from);
+    const t = side(to);
+    const pts = vertical
+      ? (() => { const X = low ? Math.min(s.x, t.x) - LOOP_GAP : Math.max(s.x, t.x) + LOOP_GAP; return [s, { x: X, y: s.y }, { x: X, y: t.y }, t]; })()
+      : (() => { const Y = low ? Math.min(s.y, t.y) - LOOP_GAP : Math.max(s.y, t.y) + LOOP_GAP; return [s, { x: s.x, y: Y }, { x: t.x, y: Y }, t]; })();
+    return {
+      arrow: shaped(arrow, pts, { startBinding: arrow.startBinding ? { ...arrow.startBinding, fixedPoint: fp } : arrow.startBinding, endBinding: arrow.endBinding ? { ...arrow.endBinding, fixedPoint: fp } : arrow.endBinding }),
+      mid: { x: (pts[1].x + pts[2].x) / 2, y: (pts[1].y + pts[2].y) / 2 },
+    };
+  }
+  const p0 = { x: arrow.x, y: arrow.y };
+  const last = arrow.points[arrow.points.length - 1];
+  const p1 = { x: arrow.x + last[0], y: arrow.y + last[1] };
+  const dx = p1.x - p0.x;
+  const dy = p1.y - p0.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(48, Math.max(24, len * 0.25));
+  const mid = { x: p0.x + dx / 2 + (-dy / len) * bow, y: p0.y + dy / 2 + (dx / len) * bow };
+  return { arrow: shaped(arrow, [p0, mid, p1], { roundness: { type: 2 } }), mid };
+}
+
+function shaped(arrow, pts, extra) {
+  const x0 = pts[0].x;
+  const y0 = pts[0].y;
+  const points = pts.map((p) => [p.x - x0, p.y - y0]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { ...arrow, ...extra, x: x0, y: y0, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+
 export function planGraph(input, { at = null, frame = null, sceneBounds = null, newId, measure } = {}) {
   const { nodes, edges, layout, warnings } = input;
-  const provisional = (i) => ({ x: (i % 10) * 320, y: Math.floor(i / 10) * 200 });
+  // Far apart so a connect never finds two shapes overlapping before the layout places them.
+  const provisional = (i) => ({ x: (i % 10) * 1200, y: Math.floor(i / 10) * 800 });
   const toOps = (sizes) => nodes.map((n, i) => {
     const p = provisional(i);
     return nodeOp(n, p.x, p.y, sizes?.get(n.id));
@@ -128,6 +208,7 @@ export function planGraph(input, { at = null, frame = null, sceneBounds = null, 
     const done = planLayout(els, nodes.map((n) => ids[n.id]), layout);
     if (done.ok) els = els.map((el) => done.changes.get(el.id) ?? el);
   }
+  els = splitMutualEdges(els, edges, edgeIds, ids, layout);
   const b0 = checkLayout(els).bounds;
   const home = at ?? (sceneBounds ? { x: sceneBounds.x + sceneBounds.width + GRAPH_GAP, y: sceneBounds.y } : { x: 0, y: 0 });
   if (b0) {

@@ -186,3 +186,40 @@ test("px_draw_graph: 150 nodes in a tree stay clean", async () => {
   assert.equal(out.ok, true, JSON.stringify(out).slice(0, 300));
   assert.equal(out.problems.total, 0);
 });
+
+test("a two-way pair (A to B and B to A) never draws both arrows on one path", async () => {
+  const { planGraph } = await import("../src/model/agent-graph.js");
+  const path = (el) => el.points.map(([x, y]) => `${Math.round(el.x + x)},${Math.round(el.y + y)}`);
+  for (const kind of ["layered", "tree", "radial"]) {
+    for (const edgeKind of [undefined, "straight"]) {
+      let n = 0;
+      const k = edgeKind ? { kind: edgeKind } : {};
+      const input = checkGraphInput({
+        nodes: [{ id: "s", label: "New report" }, { id: "r", label: "Can we reproduce it?", shape: "diamond" }, { id: "a", label: "Ask reporter" }, { id: "v", label: "Severe?", shape: "diamond" }],
+        edges: [{ from: "s", to: "r" }, { from: "r", to: "a", label: "No", ...k }, { from: "a", to: "r", style: "dashed", ...k }, { from: "r", to: "v", label: "Yes", ...k }],
+        layout: { kind, direction: "down" },
+      });
+      const p = planGraph(input, { newId: () => `id${++n}`, measure });
+      assert.ok(p.ok, `${kind} ${JSON.stringify(p.errors)}`);
+      const there = p.elements.find((x) => x.id === p.edgeIds[1]);
+      const back = p.elements.find((x) => x.id === p.edgeIds[2]);
+      const a = new Set(path(there));
+      const shared = path(back).slice(1, -1).filter((pt) => a.has(pt));
+      assert.notDeepEqual(path(back).slice().reverse(), path(there), `${kind}/${edgeKind}`);
+      assert.deepEqual(shared, [], `${kind}/${edgeKind}`);
+      assert.deepEqual(checkGraphLayout(p.elements.filter((x) => !x.isDeleted)).findings.filter((f) => f.code !== "ARROW_LABEL_LONG"), [], `${kind}/${edgeKind}`);
+    }
+  }
+});
+
+test("straight edges between wide shapes still plan (no 'too close' before layout)", async () => {
+  const { planGraph } = await import("../src/model/agent-graph.js");
+  let n = 0;
+  const input = checkGraphInput({
+    nodes: [{ id: "a", label: "A rather long first label here" }, { id: "b", label: "Can we reproduce the bug report?", shape: "diamond" }, { id: "c", label: "Another long step label" }],
+    edges: [{ from: "a", to: "b", kind: "straight" }, { from: "b", to: "c", kind: "straight" }],
+    layout: { kind: "layered", direction: "right" },
+  });
+  const p = planGraph(input, { newId: () => `id${++n}`, measure });
+  assert.ok(p.ok, JSON.stringify(p.errors));
+});

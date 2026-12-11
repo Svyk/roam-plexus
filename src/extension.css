@@ -2519,3 +2519,6 @@ body.bt-theme-dark .plexus-portal.plexus-review-popover {
   right: var(--plexus-fs-right) !important;
   width: auto !important;
 }
+.excalidraw-outer-container.full-screen[data-plexus-fs-room] > .plexus-portal.plexus-lib-tab {
+  right: calc(var(--plexus-fs-right) + var(--plexus-lib-tab-right, 0px)) !important;
+}

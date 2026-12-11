@@ -124,3 +124,9 @@ test("the setting defaults on, reads through and is in the panel", () => {
   assert.equal(mk("false").fsSidebarRoom, false);
   assert.ok(createSettingsPanel().settings.some((x) => x.id === "fs-sidebar-room"));
 });
+
+test("css: in sidebar room the Library edge tab sits at the drawing's right edge, not the window's", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8").replace(/\s+/g, " ");
+  assert.match(css, /\.excalidraw-outer-container\.full-screen\[data-plexus-fs-room\] > \.plexus-portal\.plexus-lib-tab \{ right: calc\(var\(--plexus-fs-right\) \+ var\(--plexus-lib-tab-right, 0px\)\) !important; \}/);
+});

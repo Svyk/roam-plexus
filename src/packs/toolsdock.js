@@ -54,7 +54,16 @@ export function setup(env) {
   const save = () => {
     try { store()?.setItem(DOCK_STORAGE_KEY, serializeStored({ x: placed?.x, y: placed?.y, min: minimised })); } catch { /* this device only */ }
   };
-  const viewport = () => ({ width: win?.innerWidth ?? 0, height: win?.innerHeight ?? 0 });
+  // A full-screen drawing that leaves room for Roam's right sidebar ends at its own right edge, not the window's.
+  const viewport = () => {
+    const width = win?.innerWidth ?? 0;
+    let right = null;
+    try {
+      const r = snap?.editor?.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
+      if (r && r.width > 0) right = r.right;
+    } catch { /* detached */ }
+    return { width: right !== null ? Math.min(width, right) : width, height: win?.innerHeight ?? 0 };
+  };
   const readPins = () => parsePins(env.settings?.()?.toolbarPins);
   const now = () => { try { return win?.performance?.now?.() ?? Date.now(); } catch { return Date.now(); } };
   const editorNow = () => snap?.editor ?? null;

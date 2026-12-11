@@ -617,3 +617,19 @@ test("a pin click refocuses after the command finishes, not while a dialog is op
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(w.container.focused.length, 1);
 });
+
+test("a full-screen drawing that leaves room for the right sidebar keeps the dock inside the drawing", () => {
+  const { w } = world();
+  w.store.set("plexus-tools-dock", JSON.stringify({ x: 1200, y: 100 }));
+  let room = false;
+  w.container.closest = (sel) => (room && sel.includes("[data-plexus-fs-room]") ? { getBoundingClientRect: () => ({ left: 0, top: 0, right: 700, bottom: 900, width: 700, height: 900 }) } : null);
+  const dock = dockOf(w);
+  assert.equal(dock.style.left, "1200px");
+  room = true;
+  w.win.dispatchEvent(new Event("resize"));
+  assert.equal(dock.style.left, `${700 - 120 - 8}px`);
+
+  const fresh = world();
+  fresh.w.container.closest = (sel) => (sel.includes("[data-plexus-fs-room]") ? { getBoundingClientRect: () => ({ left: 0, top: 0, right: 900, bottom: 900, width: 900, height: 900 }) } : null);
+  assert.equal(dockOf(fresh.w).style.left, `${900 - 120 - 8}px`);
+});
