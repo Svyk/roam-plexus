@@ -433,6 +433,7 @@ test("the command list carries all 86 core labels and hotkeys, and captures the 
       "Find on canvas": "Cmd/Ctrl+F",
       "Wrap or unwrap selection": "W",
       "Toggle text wrapping": "Alt+W",
+      "Snip part of drawing": "Shift+Alt+S",
     });
     await cleanup();
   } finally {

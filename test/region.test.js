@@ -51,9 +51,9 @@ const NEW_KINDS = [
   "{{[[plexus-region]]: k=imgpoly d=blk1 i=2 p=0,0,1,0,1,1,0,1}}",
 ];
 
-test("all 8 kinds are supported and img and view are reserved", () => {
+test("all 9 kinds are supported and img and view are reserved", () => {
   assert.deepEqual([...RESERVED_KINDS], ["img", "view"]);
-  assert.deepEqual([...SUPPORTED_KINDS].sort(), ["area", "cframe", "frame", "group", "imgpoly", "imgrect", "poly", "rect"]);
+  assert.deepEqual([...SUPPORTED_KINDS].sort(), ["area", "box", "cframe", "frame", "group", "imgpoly", "imgrect", "poly", "rect"]);
 });
 
 test("new kinds parse and round-trip", () => {
