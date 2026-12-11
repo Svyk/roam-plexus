@@ -6,13 +6,13 @@ import { replaceById } from "../model/elements.js";
 import { unitIds } from "../model/frame-tools.js";
 import { classifyLink } from "../model/link-tools.js";
 import { commonBounds, elementBounds, liveElements } from "../model/scene.js";
-import { frameMembers, orderFrames, presentFrames, secondsOf, visibleAt } from "../model/slides.js";
+import { advanceOf, frameMembers, orderFrames, presentFrames, visibleAt } from "../model/slides.js";
 import { isMarker } from "../model/marker-tools.js";
 import { cropSvgToBox, isMask } from "../model/occlusion-tools.js";
 import {
   EXIT_EFFECTS, MAX_SECONDS, MIN_SECONDS, MOTION_EFFECT, STEP_DURATIONS, STEP_EFFECTS, STEP_TRIGGERS, TRANSITIONS,
   cleanDelayMs, cleanTrigger, clearStepPatches, exitPatches, motionPatches, moveSlide, normaliseOptions, normaliseTimer,
-  pathPatches, renameSlide, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
+  pathPatches, renameSlide, setAdvance, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
 } from "../model/slide-steps.js";
 import { setPresentHook } from "../view/present.js";
 import { openSlideSorter } from "../view/slide-sorter.js";
@@ -299,7 +299,7 @@ export function commands(env) {
     if (!picked.length) return env.toast("Select shapes inside a frame");
     const frameId = picked[0].frameId;
     const frameEl = env.all(ed.app).find((el) => el.id === frameId && !el.isDeleted) ?? null;
-    const curSeconds = frameEl ? secondsOf(frameEl) : null;
+    const curSeconds = frameEl ? advanceOf(frameEl) : null;
     const looksLikeMotion = allPicked.length === 2 && allPicked.filter((el) => el.type === "line" || el.type === "arrow").length === 1;
     const prev = last.get("steps") ?? {
       type: "enter", mode: "sequence", start: "", effect: "fade", exitEffect: "fade-out",
@@ -362,7 +362,7 @@ export function commands(env) {
     const mergePatches = (stepMap, current) => {
       const merged = new Map(stepMap);
       if (secondsChanged && frameEl) {
-        for (const [k, v] of setSeconds(current, [frameEl.id], nextSeconds)) merged.set(k, v);
+        for (const [k, v] of setAdvance(current, [frameEl.id], nextSeconds)) merged.set(k, v);
       }
       return merged;
     };

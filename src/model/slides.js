@@ -44,6 +44,12 @@ export function secondsOf(el) {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// Seconds before ordinary presenting moves on by itself after this slide's last step; null means it waits for the presenter.
+export function advanceOf(el) {
+  const n = el?.customData?.plexus?.advance;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null;
+}
+
 // The frames that are actually presented: orderFrames without the skipped ones.
 export function presentFrames(elements) {
   return orderFrames(elements).filter((f) => !skipOf(f));

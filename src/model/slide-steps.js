@@ -7,7 +7,7 @@ import { elementBounds, liveElements } from "./scene.js";
 import { isMarker } from "./marker-tools.js";
 import {
   EXIT_EFFECTS, MOTION_EFFECT, STEP_DURATIONS, STEP_EFFECTS, exitFxOf, exitStepOf, frameMembers, fxOf, hiddenIds, isHiddenMotionPath, motionOf,
-  motionStepOf, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf, visibleAt,
+  advanceOf, motionStepOf, orderFrames, patchPlexus, presentFrames, secondsOf, skipOf, stepOf, visibleAt,
 } from "./slides.js";
 import { slideMasks } from "./occlusion-tools.js";
 
@@ -90,6 +90,16 @@ export function setSeconds(elements, ids, seconds) {
   const out = new Map();
   const real = sceneOf(elements);
   for (const f of orderFrames(elements)) if (want.has(f.id) && secondsOf(f) !== value) out.set(f.id, patched(real(f), { seconds: value }));
+  return out;
+}
+
+export function setAdvance(elements, ids, seconds) {
+  const want = new Set(ids);
+  const n = Number(seconds);
+  const value = Number.isFinite(n) && n > 0 ? Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(n))) : null;
+  const out = new Map();
+  const real = sceneOf(elements);
+  for (const f of orderFrames(elements)) if (want.has(f.id) && advanceOf(f) !== value) out.set(f.id, patched(real(f), { advance: value }));
   return out;
 }
 
@@ -433,7 +443,7 @@ export function stepAnimDurationMs(slide, { transitionMs = 0, reduced = false } 
 // What should happen automatically after landing on slides[index]:
 // - Next build step on the same slide with trigger "with-previous": wait next.delayMs
 // - Next build step on the same slide with trigger "after-previous": wait current animation duration + next.delayMs
-// - Last build of a slide with per-slide `seconds > 0` (when no global timer is active) and a next slide: wait seconds * 1000
+// - Last build of a slide with per-slide `advance > 0` (when no global timer is active) and a next slide: wait seconds * 1000
 // Returns { kind: "step" | "auto-advance", to, waitMs } or null (wait for user).
 export function nextStepWaitMs(slides, index, { transitionMs = 0, reduced = false, globalTimer = false } = {}) {
   if (!Array.isArray(slides) || index < 0 || index >= slides.length) return null;
@@ -448,8 +458,8 @@ export function nextStepWaitMs(slides, index, { transitionMs = 0, reduced = fals
     }
     return null;
   }
-  if (!globalTimer && next && Number(cur?.seconds) > 0) {
-    return { kind: "auto-advance", to: index + 1, waitMs: Math.round(Number(cur.seconds) * 1000) };
+  if (!globalTimer && next && Number(cur?.advance) > 0) {
+    return { kind: "auto-advance", to: index + 1, waitMs: Math.round(Number(cur.advance) * 1000) };
   }
   return null;
 }
@@ -574,7 +584,7 @@ function triggerAt(members, build) {
   return { trigger: best.trigger, delayMs: best.delayMs };
 }
 
-// Extra fields for the presenter's slides: one entry per slide, { links, seconds, group, effect, ms, trigger, delayMs, masks?, motions?, exit? },
+// Extra fields for the presenter's slides: one entry per slide, { links, seconds, advance, group, effect, ms, trigger, delayMs, masks?, motions?, exit? },
 // or null for a slide that is not a build of a frame in this scene. Slides are matched by frame id (slide.frameId, slide.build),
 // never by position, so a different drawing with the same number of slides gets nothing. One pass over the scene.
 export function slideExtras(elements, slides) {
@@ -624,6 +634,7 @@ export function slideExtras(elements, slides) {
     const out = {
       links: boxesOf(frame, mine, hidden),
       seconds: secondsOf(frame),
+      advance: advanceOf(frame),
       group: frame.id,
       effect: fx?.effect ?? null,
       ms: fx?.ms ?? null,

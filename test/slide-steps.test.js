@@ -4,10 +4,10 @@ import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
 import { absPoints } from "../src/model/elements.js";
-import { orderFrames, presentFrames, secondsOf, skipOf, stepOf } from "../src/model/slides.js";
+import { advanceOf, orderFrames, presentFrames, secondsOf, skipOf, stepOf } from "../src/model/slides.js";
 import {
   STEP_EFFECTS, clearStepPatches, createSlideTimer, deckRows, dimColour, effectFrames, normaliseOptions, transitionFrames, isSlidePath, laserScale, linkBoxes, moveSlide, normaliseTimer, pathOrder,
-  pathPatches, renameSlide, setSeconds, shiftSlide, slideExtras, slidePathProps, sorterRows, stepPatches,
+  pathPatches, renameSlide, setAdvance, setSeconds, shiftSlide, slideExtras, slidePathProps, sorterRows, stepPatches,
   toggleSkip, withSlidePath,
 } from "../src/model/slide-steps.js";
 
@@ -248,6 +248,7 @@ test("slideExtras matches by frame id, so another drawing with the same slide co
   const els = [frame("f", 0, 0, 100, 100, plex(1, { seconds: 8 })), rect("r", 10, 10, 20, 20, { frameId: "f", link: "[[P]]" })];
   const extras = slideExtras(els, [{ frameId: "f", build: 0 }]);
   assert.equal(extras[0].seconds, 8);
+  assert.equal(extras[0].advance, null, "timer seconds are not auto-advance");
   assert.equal(extras[0].group, "f");
   assert.equal(extras[0].links.length, 1);
   assert.deepEqual(slideExtras(els, [{ frameId: "other", build: 0 }]), [null]);
@@ -376,4 +377,14 @@ test("a 5,000 element scene stays fast", () => {
 test("absPoints of a new path stay finite", () => {
   const props = slidePathProps(deck());
   assert.ok(absPoints({ x: props.x, y: props.y, points: props.points }).flat().every(Number.isFinite));
+});
+
+test("setAdvance writes its own field and leaves the sorter seconds alone", () => {
+  const els = [frame("a", 0, 0, 100, 100, plex(1, { seconds: 20 }))];
+  const next = apply(els, setAdvance(els, ["a"], 6.4));
+  assert.equal(advanceOf(next[0]), 6);
+  assert.equal(secondsOf(next[0]), 20);
+  assert.equal(slideExtras(next, [{ frameId: "a", build: 0 }])[0].advance, 6);
+  assert.equal(advanceOf(apply(next, setAdvance(next, ["a"], null))[0]), null);
+  assert.equal(secondsOf(apply(next, setAdvance(next, ["a"], null))[0]), 20);
 });

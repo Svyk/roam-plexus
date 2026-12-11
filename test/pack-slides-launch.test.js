@@ -251,6 +251,19 @@ test("Step order… gets an effect and a speed, remembers them, and stores them 
   assert.deepEqual([again.customData.plexus.stepFx, again.customData.plexus.stepMs], ["fade", 240], "an unknown effect falls back to fade");
 });
 
+test("Step order auto-advance writes its own field and leaves the sorter seconds alone", async () => {
+  const els = [frame("f", 0, 1, { seconds: 30 }), rect("p", 10, 10, 20, 20, { frameId: "f" })];
+  const s = setup({ elements: els, answers: [{ mode: "sequence", start: "", effect: "fade", duration: "normal", slideSeconds: "7" }] });
+  let current = s.state.elements;
+  s.env.apply = (_ed, _label, next) => { current = next(current); return true; };
+  s.env.selected = () => current.filter((e) => e.id === "p");
+  await s.cmd("step-order").run();
+  assert.equal(s.state.forms[0].fields.find((f) => f.key === "slideSeconds").value, "", "timer seconds are not shown as auto-advance");
+  const f = current.find((e) => e.id === "f");
+  assert.equal(f.customData.plexus.advance, 7);
+  assert.equal(f.customData.plexus.seconds, 30);
+});
+
 test("the new rows are plain, short and carry a when and a hint", () => {
   const s = setup();
   for (const id of ["present", "present-options"]) {

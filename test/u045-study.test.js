@@ -92,11 +92,19 @@ test("nextStepWaitMs: after previous waits for the current animation plus its de
 });
 
 test("nextStepWaitMs: on click waits for the presenter; a timed slide auto-advances at its last build", () => {
-  const slides = [{ group: "f", build: 0, seconds: 5 }, { group: "f", build: 1, trigger: "click", seconds: 5 }, { group: "g", build: 0 }];
+  const slides = [{ group: "f", build: 0, advance: 5 }, { group: "f", build: 1, trigger: "click", advance: 5 }, { group: "g", build: 0 }];
   assert.equal(nextStepWaitMs(slides, 0), null);
   assert.deepEqual(nextStepWaitMs(slides, 1), { kind: "auto-advance", to: 2, waitMs: 5000 });
   assert.equal(nextStepWaitMs(slides, 1, { globalTimer: true }), null, "Present with timer keeps its own clock");
   assert.equal(nextStepWaitMs(slides, 2), null, "the last slide stays");
+});
+
+test("nextStepWaitMs: timer seconds alone never auto-advance ordinary presenting", () => {
+  const slides = [{ group: "f", build: 0, seconds: 5 }, { group: "g", build: 0, seconds: 5 }];
+  assert.equal(nextStepWaitMs(slides, 0), null);
+  assert.equal(nextStepWaitMs(slides, 0, { globalTimer: true }), null);
+  const both = [{ group: "f", build: 0, seconds: 30, advance: 4 }, { group: "g", build: 0 }];
+  assert.deepEqual(nextStepWaitMs(both, 0), { kind: "auto-advance", to: 1, waitMs: 4000 });
 });
 
 // ----- NEW-44 motion along a path -----
