@@ -74,3 +74,70 @@ test("presenting an open drawing: a stepped build keeps the frame's size", async
   assert.equal(attr(first, "width"), "800");
   assert.equal(attr(first, "height"), "450");
 });
+
+function openPresentHarness({ elements, openFails = false }) {
+  const app = { state: { width: 1000, height: 600, scrollX: 0, scrollY: 0, zoom: { value: 1 }, viewBackgroundColor: "#eeeeee", frameRendering: { name: false } }, getSceneElements: () => elements };
+  const log = { captured: [], opened: [], openBlock: 0, minimized: 0, coldCalls: 0 };
+  let mounted = false;
+  const outer = { querySelector: (sel) => (sel === ".bp3-icon-minimize" ? { click: () => { log.minimized += 1; mounted = false; } } : null) };
+  const stored = new Map();
+  const actions = createActions({
+    host: {
+      drawing: () => ({ hash: "h1", elements, appState: {} }),
+      openBlock: async () => { log.openBlock += 1; if (!openFails) mounted = true; },
+    },
+    native: {
+      activeEditor: () => (mounted ? { app, drawingUid: "drw000001", outer } : null),
+      selectedElementIds: () => [],
+      captureSelectionSvg: async (a, ids) => { log.captured.push(ids); return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100"></svg>'; },
+    },
+    cache: {
+      put: async (k, blob) => { stored.set(k, await blob.text()); },
+      peek: () => null,
+      get: async (k) => (stored.has(k) ? { url: `blob:${k}` } : null),
+    },
+    cold: { renderDrawing: async () => { log.coldCalls += 1; return null; } },
+    toaster: { show: () => {} },
+    spotlight: () => {},
+    getSettings: () => ({}),
+    doc: { querySelectorAll: () => [], defaultView: {} },
+    clipboard: { writeText: async () => {} },
+    presenter: { open: (o) => { log.opened.push(o); return { isOpen: () => true, setSlide: () => {} }; } },
+  });
+  return { actions, log };
+}
+
+const steppedElements = () => [
+  frame("g", 0, 0, 800, 450),
+  rect("a", 50, 50, 100, 80, { frameId: "g" }),
+  rect("b", 300, 50, 100, 80, { frameId: "g", ...step(1) }),
+];
+
+test("presenting a closed drawing with reveal steps opens it, captures live, and closes it after the presenter", async () => {
+  const { actions, log } = openPresentHarness({ elements: steppedElements() });
+  await actions.presentDrawing({ drawingUid: "drw000001" });
+  assert.equal(log.openBlock, 1);
+  assert.deepEqual(log.captured[0], ["a"]);
+  assert.equal(log.minimized, 0);
+  log.opened[0].onClose();
+  assert.equal(log.minimized, 1);
+});
+
+test("presenting a closed drawing without steps does not open it", async () => {
+  const { actions, log } = openPresentHarness({ elements: [frame("g", 0, 0, 800, 450), rect("a", 50, 50, 100, 80, { frameId: "g" })] });
+  await actions.presentDrawing({ drawingUid: "drw000001" });
+  assert.equal(log.openBlock, 0);
+  log.opened[0].onClose();
+  assert.equal(log.minimized, 0);
+});
+
+test("presenting a closed stepped drawing falls back to the cold path when it cannot be opened", async () => {
+  const { actions, log } = openPresentHarness({ elements: steppedElements(), openFails: true });
+  await actions.presentDrawing({ drawingUid: "drw000001" });
+  assert.equal(log.openBlock, 1);
+  assert.equal(log.captured.length, 0);
+  assert.ok(log.coldCalls > 0);
+  assert.equal(log.opened.length, 1);
+  log.opened[0].onClose();
+  assert.equal(log.minimized, 0);
+});

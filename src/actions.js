@@ -4922,6 +4922,14 @@ export function createActions({
     }
   }
 
+  // Minimize the drawing, the same click the template save uses, so its close-time writes run.
+  function closeOpenedDrawing(uid) {
+    safe(() => {
+      const ed = native.activeEditor(doc);
+      if (ed && ed.drawingUid === uid) ed.outer?.querySelector?.(".bp3-icon-minimize")?.click?.();
+    });
+  }
+
   async function presentOnce(requestedUid, release, { from = "start", at } = {}) {
     const editor = native.activeEditor(doc);
     const uid = requestedUid || editor?.drawingUid;
@@ -4929,8 +4937,22 @@ export function createActions({
       toaster.show("Could not identify this drawing", { kind: "error" });
       return null;
     }
-    const mounted = editor && editor.drawingUid === uid ? editor : null;
+    let mounted = editor && editor.drawingUid === uid ? editor : null;
     const drawing = host.drawing(uid);
+    // A closed drawing whose slides hide things is opened behind the presenter: the cold path can only paint covers over the
+    // hidden shapes, which cuts through visible ones. The presenter closes it again afterwards.
+    let openedHere = false;
+    if (!mounted && drawing) {
+      const saved = drawing.elements ?? [];
+      if (presentFrames(saved).some((f) => maxBuild(saved, f) > 0)) {
+        const opened = await openDrawingOnce(uid, { quiet: true, timeoutMs: 5000 });
+        if (opened && opened.drawingUid === uid) {
+          mounted = opened;
+          openedHere = true;
+          if (saved.length) await waitFor(() => sceneElements(opened.app).length > 0, 3000, 50, aborted);
+        }
+      }
+    }
     const elements = mounted ? sceneElements(mounted.app) : drawing?.elements ?? [];
     const allFrames = orderFrames(elements);
     // Slides the sorter marked "skip" are left out here, as in Present live.
@@ -5005,9 +5027,14 @@ export function createActions({
     const handle = presenter.open({
       slides: slides.map(({ name, url, notes, frame, build }) => ({ name, url, notes, frameId: frame.id, build, drawingUid: uid })),
       index: openAt,
-      onClose: () => { release?.(); afterPresent(added); },
+      onClose: () => {
+        release?.();
+        afterPresent(added);
+        if (openedHere) { openedHere = false; closeOpenedDrawing(uid); }
+      },
       // E leaves the presenter and selects that slide's frame in the open drawing.
       onEdit: mounted ? ({ frameId }) => safe(() => {
+        openedHere = false;
         const target = sceneElements(mounted.app).find((el) => el.id === frameId && !el.isDeleted);
         mounted.app.updateScene({ appState: { selectedElementIds: { [frameId]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
         if (target) mounted.app.scrollToContent?.(target, { animate: true });
@@ -5732,7 +5759,7 @@ export function createActions({
 
   // placeholder: an empty drawing shows "Click to start editing" and may have no fullscreen icon; click that instead.
   // quiet: no toasts (the caller reports).
-  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false } = {}) {
+  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 10000 } = {}) {
     const note = (message) => { if (!quiet) toaster.show(message, { kind: "error" }); };
     const matches = () => {
       const ed = native.activeEditor(doc);
@@ -5758,7 +5785,7 @@ export function createActions({
       }
     }
     const View = doc.defaultView;
-    const deadline = Date.now() + 10000;
+    const deadline = Date.now() + timeoutMs;
     let editor = matches();
     for (let attempt = 0; attempt < 3 && !editor; attempt++) {
       const icon = await waitFor(findIcon, Math.min(3000, Math.max(0, deadline - Date.now())), 50, aborted);

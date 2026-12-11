@@ -104433,6 +104433,12 @@ function createActions({
       toaster2.show("Notes added: Outline › regions");
     }
   }
+  function closeOpenedDrawing(uid) {
+    safe2(() => {
+      const ed = native.activeEditor(doc);
+      if (ed && ed.drawingUid === uid) ed.outer?.querySelector?.(".bp3-icon-minimize")?.click?.();
+    });
+  }
   async function presentOnce(requestedUid, release, { from = "start", at } = {}) {
     const editor = native.activeEditor(doc);
     const uid = requestedUid || editor?.drawingUid;
@@ -104440,8 +104446,20 @@ function createActions({
       toaster2.show("Could not identify this drawing", { kind: "error" });
       return null;
     }
-    const mounted = editor && editor.drawingUid === uid ? editor : null;
+    let mounted = editor && editor.drawingUid === uid ? editor : null;
     const drawing = host.drawing(uid);
+    let openedHere = false;
+    if (!mounted && drawing) {
+      const saved = drawing.elements ?? [];
+      if (presentFrames(saved).some((f) => maxBuild(saved, f) > 0)) {
+        const opened = await openDrawingOnce(uid, { quiet: true, timeoutMs: 5e3 });
+        if (opened && opened.drawingUid === uid) {
+          mounted = opened;
+          openedHere = true;
+          if (saved.length) await waitFor(() => sceneElements(opened.app).length > 0, 3e3, 50, aborted);
+        }
+      }
+    }
     const elements = mounted ? sceneElements(mounted.app) : drawing?.elements ?? [];
     const allFrames = orderFrames(elements);
     const frames = presentFrames(elements);
@@ -104512,9 +104530,14 @@ function createActions({
       onClose: () => {
         release?.();
         afterPresent(added);
+        if (openedHere) {
+          openedHere = false;
+          closeOpenedDrawing(uid);
+        }
       },
       // E leaves the presenter and selects that slide's frame in the open drawing.
       onEdit: mounted ? ({ frameId: frameId2 }) => safe2(() => {
+        openedHere = false;
         const target = sceneElements(mounted.app).find((el) => el.id === frameId2 && !el.isDeleted);
         mounted.app.updateScene({ appState: { selectedElementIds: { [frameId2]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
         if (target) mounted.app.scrollToContent?.(target, { animate: true });
@@ -105252,7 +105275,7 @@ function createActions({
     toaster2.show(`${head2} ${unchanged ? "The legacy block is unchanged." : "The legacy block changed during migration (not by Plexus)."}`);
     return targetUid;
   }
-  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false } = {}) {
+  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 1e4 } = {}) {
     const note = (message) => {
       if (!quiet) toaster2.show(message, { kind: "error" });
     };
@@ -105278,7 +105301,7 @@ function createActions({
       }
     }
     const View = doc.defaultView;
-    const deadline = Date.now() + 1e4;
+    const deadline = Date.now() + timeoutMs;
     let editor = matches();
     for (let attempt = 0; attempt < 3 && !editor; attempt++) {
       const icon = await waitFor(findIcon, Math.min(3e3, Math.max(0, deadline - Date.now())), 50, aborted);

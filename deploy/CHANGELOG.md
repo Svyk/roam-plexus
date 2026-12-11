@@ -4,6 +4,7 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Presenting a closed drawing whose slides reveal in steps now opens the drawing behind the presenter and closes it afterwards, so hidden shapes no longer leave white stripes through visible ones.
 - A bound shape's text changed by a script, an agent or an undo now saves to its Roam block, the same as typing in the shape does.
 - Presenting a closed drawing no longer blanks most of the slide when a hidden line, arrow or pen stroke is covered: only the stroke itself is hidden.
 - The export dialog now ticks "Remember these for this drawing" when the drawing already has saved export options. Unticking it and exporting clears them ("Export options cleared for this drawing").
