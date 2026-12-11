@@ -145,7 +145,8 @@ export function setup(env) {
       return "handled";
     }
     const hook = panelHooks.get(env)?.openLibraryAdd;
-    if (typeof hook === "function") hook(added);
+    if (typeof hook !== "function") return "pass";
+    hook(added);
     return "handled";
   };
   const onAdded = (ids) => {

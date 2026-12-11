@@ -84,6 +84,8 @@ import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "./model/la
 import { commandsWithCompass, compassApi, compassTarget } from "./model/compass.js";
 import { selectionSummary } from "./model/command-rank.js";
 import { healStaleTextEdit } from "./host/stale-edit.js";
+import { registerBuiltinLibrary } from "./model/library-store.js";
+import { STARTER_LIBRARY_ID, STARTER_LIBRARY_NAME, starterLibraryItems } from "./model/starter-library.js";
 
 let activeLifecycle = null;
 
@@ -260,6 +262,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let installReady = null;
     flagTarget.__ROAM_PLEXUS_VERSION = extension?.version || "development";
     lifecycle.add(() => { delete flagTarget.__ROAM_PLEXUS_VERSION; });
+    lifecycle.add(registerBuiltinLibrary({ id: STARTER_LIBRARY_ID, name: STARTER_LIBRARY_NAME, items: starterLibraryItems }));
 
     await initializeSettings(extensionAPI);
     let refreshTimer = null;
