@@ -1,4 +1,4 @@
-// Dev tool (not bundled): node tools/live-load.mjs "<target title substring>" [--unload]
+// Dev tool (not bundled): node tools/live-load.mjs "<target id prefix or title substring>" [--unload]
 // Loads the built extension.js/extension.css into a running Roam Desktop over CDP.
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -14,11 +14,17 @@ const unload = flag === "--unload";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-const target = targets.find((t) => t.type === "page" && t.title.includes(match));
-if (!target) {
-  console.error("no target matching", match);
+// A CDP target id prefix picks exactly one window; a title substring must match exactly one page window.
+const pages = targets.filter((t) => t.type === "page");
+const byId = pages.filter((t) => t.id.startsWith(match));
+const byTitle = pages.filter((t) => t.title.includes(match));
+const found = byId.length === 1 ? byId : byTitle;
+if (found.length !== 1) {
+  console.error(found.length ? `${found.length} windows match "${match}"; use the target id:` : `no target matching ${match}`);
+  for (const t of found) console.error(" ", t.id.slice(0, 12), t.title);
   process.exit(2);
 }
+const target = found[0];
 
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 let nextId = 0;

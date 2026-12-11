@@ -83,6 +83,7 @@ import { LOCK_ACTION_NAMES, applyCanvasPrefs, captureView, copyText, diagnostics
 import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "./model/label.js";
 import { commandsWithCompass, compassApi, compassTarget } from "./model/compass.js";
 import { selectionSummary } from "./model/command-rank.js";
+import { healStaleTextEdit } from "./host/stale-edit.js";
 
 let activeLifecycle = null;
 
@@ -1388,6 +1389,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               });
             }
           } catch (error) { console.warn("[plexus] canvas prefs failed", error); }
+          try { mounted.disposers.push(healStaleTextEdit(app, outer ?? el)); }
+          catch (error) { console.warn("[plexus] stale text edit check failed", error); }
           try { packEditorEvents.fireOpen({ drawingUid: mountUid }); }
           catch (error) { console.warn("[plexus] pack editor-open failed", error); }
           if (outer && mountUid) {
