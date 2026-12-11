@@ -32,3 +32,10 @@ test("the painter strokes a poly cover with round caps", () => {
   assert.ok(calls.some((c) => c[0] === "set" && c[1] === "lineCap" && c[2] === "round"));
   assert.ok(!calls.some((c) => c[0] === "fillRect"));
 });
+
+test("a rotated line's cover follows the rotation", () => {
+  const line = { ...base, id: "l", type: "line", x: 0, y: 50, width: 100, height: 0, angle: Math.PI / 2, points: [[0, 0], [100, 0]] };
+  const [c] = coverBoxes([line], ["l"], [0, 0, 100, 100]);
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(c.poly[0][0], 0.5) && near(c.poly[0][1], 0) && near(c.poly[1][0], 0.5) && near(c.poly[1][1], 1));
+});

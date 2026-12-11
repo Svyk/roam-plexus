@@ -262,12 +262,18 @@ export function controller(env, deps = {}) {
     }
   };
 
+  const liveById = (elements) => {
+    const map = new Map();
+    for (const x of elements) if (x && !x.isDeleted) map.set(x.id, x);
+    return map;
+  };
+
   // Remembers the label text of bound shapes so a later canvas-side change can be told from Plexus's own writes.
   const seedKnown = (elements, uids = null) => {
+    const byId = liveById(elements);
     for (const el of elements) {
       if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
-      const shape = elements.find((x) => x?.id === el.containerId && !x.isDeleted);
-      const bind = readBind(shape);
+      const bind = readBind(byId.get(el.containerId));
       if (!bind || bind.label === "none" || (uids && !uids.has(bind.uid))) continue;
       known.set(el.id, rawText(el));
     }
@@ -424,9 +430,10 @@ export function controller(env, deps = {}) {
   // A bound label changed on the canvas without a text edit (script, agent, undo): write it back too.
   const scanCanvasEdits = (editor) => {
     const elements = env.all(editor.app);
+    const byId = liveById(elements);
     for (const el of elements) {
       if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
-      const bind = readBind(elements.find((x) => x?.id === el.containerId && !x.isDeleted));
+      const bind = readBind(byId.get(el.containerId));
       if (!bind || bind.label === "none") continue;
       const now = rawText(el);
       if (!known.has(el.id)) { known.set(el.id, now); continue; }

@@ -4646,7 +4646,16 @@ function coverBoxes(elements, ids, bbox, { pad: pad3 = true } = {}) {
     if (!set.has(el.id)) continue;
     const strokeW = Number.isFinite(el.strokeWidth) ? el.strokeWidth : 1;
     if ((el.type === "line" || el.type === "arrow" || el.type === "freedraw") && Array.isArray(el.points) && el.points.length > 1) {
-      const poly = el.points.map((p) => [(el.x + p[0] - bx) / bw, (el.y + p[1] - by) / bh]);
+      const a = Number.isFinite(el.angle) ? el.angle : 0;
+      const cx = el.x + (Number(el.width) || 0) / 2;
+      const cy = el.y + (Number(el.height) || 0) / 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const poly = el.points.map((p) => {
+        const dx = el.x + p[0] - cx;
+        const dy = el.y + p[1] - cy;
+        return [(cx + dx * cos - dy * sin - bx) / bw, (cy + dx * sin + dy * cos - by) / bh];
+      });
       if (poly.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))) {
         out.push({ poly, width: (strokeW + 6) / bw });
         continue;
@@ -51451,11 +51460,16 @@ function controller(env, deps = {}) {
       return false;
     }
   };
+  const liveById = (elements) => {
+    const map = /* @__PURE__ */ new Map();
+    for (const x of elements) if (x && !x.isDeleted) map.set(x.id, x);
+    return map;
+  };
   const seedKnown = (elements, uids = null) => {
+    const byId = liveById(elements);
     for (const el of elements) {
       if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
-      const shape = elements.find((x) => x?.id === el.containerId && !x.isDeleted);
-      const bind = readBind(shape);
+      const bind = readBind(byId.get(el.containerId));
       if (!bind || bind.label === "none" || uids && !uids.has(bind.uid)) continue;
       known.set(el.id, rawText(el));
     }
@@ -51597,9 +51611,10 @@ function controller(env, deps = {}) {
   };
   const scanCanvasEdits = (editor) => {
     const elements = env.all(editor.app);
+    const byId = liveById(elements);
     for (const el of elements) {
       if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
-      const bind = readBind(elements.find((x) => x?.id === el.containerId && !x.isDeleted));
+      const bind = readBind(byId.get(el.containerId));
       if (!bind || bind.label === "none") continue;
       const now = rawText(el);
       if (!known.has(el.id)) {
