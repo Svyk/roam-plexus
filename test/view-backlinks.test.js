@@ -9,8 +9,10 @@ function fakeNode(tag = "div") {
     tag, children: [], listeners: {}, className: "", style: {}, textContent: "", title: "", parentNode: null, removed: false,
     append(...c) { for (const x of c) { x.parentNode = this; x.removed = false; this.children.push(x); } },
     remove() { this.removed = true; if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((x) => x !== this); this.parentNode = null; },
-    addEventListener(t, f) { (this.listeners[t] ||= []).push(f); },
+    captured: {},
+    addEventListener(t, f, o) { (this.listeners[t] ||= []).push(f); if (o === true || o?.capture) this.captured[t] = true; },
     removeEventListener(t, f) { this.listeners[t] = (this.listeners[t] || []).filter((x) => x !== f); },
+    closest(sel) { for (let n = this; n; n = n.parentNode) if (n.portal && /\.bp3-portal/.test(sel)) return n; return null; },
     fire(t, e = {}) { for (const f of [...(this.listeners[t] || [])]) f({ stopPropagation() {}, preventDefault() {}, ...e }); },
   };
   return n;
@@ -506,4 +508,57 @@ test("theme class follows app.state.theme on the layer and popover, re-checked o
   s.flush();
   assert.doesNotMatch(s.layer().className, /plexus-backlinks--dark/);
   assert.doesNotMatch(s.popover().className, /--dark/);
+});
+
+test("a click on the rendered body opens the row even when the rendered block stops the event", () => {
+  const s = setup({ refs: { [REG]: [["R1", "((abc))", "P"]] } });
+  s.badges()[0].fire("click");
+  const row = s.popover().children.find((c) => c.className === "plexus-backlink-row");
+  const bodyEl = row.children.find((c) => c.className === "plexus-backlink-block");
+  assert.equal(row.captured.click, true, "the row listens in the capture phase");
+  assert.equal(bodyEl.captured.mousedown, true);
+  assert.equal(bodyEl.captured.pointerdown, true);
+  assert.equal(row.title, "Click to open · Shift+click opens in the sidebar");
+  const card = fakeNode("div");
+  card.parentNode = bodyEl;
+  let stopped = 0;
+  row.fire("click", { target: card, stopPropagation() { stopped++; } });
+  assert.equal(s.opened.length, 1);
+  assert.deepEqual(s.opened[0], [{ type: "block", uid: "R1" }, { sidebar: false }]);
+  assert.ok(stopped >= 1);
+  assert.equal(s.popover(), undefined);
+  s.badges()[0].fire("click");
+  const row2 = s.popover().children.find((c) => c.className === "plexus-backlink-row");
+  row2.fire("click", { target: row2.children[1], shiftKey: true });
+  assert.deepEqual(s.opened[1], [{ type: "block", uid: "R1" }, { sidebar: true }]);
+  s.badges()[0].fire("click");
+  const row3 = s.popover().children.find((c) => c.className === "plexus-backlink-row");
+  row3.fire("click", { target: row3.children[1], button: 2 });
+  assert.equal(s.opened.length, 2, "a non-primary click does not open");
+});
+
+test("a click on Add to canvas adds and does not open the row", () => {
+  const added = [];
+  const s = setup({ refs: { [REG]: [["R1", "a", "P"]] }, onAddToCanvas: (a) => added.push(a) });
+  s.badges()[0].fire("click");
+  const row = s.popover().children.find((c) => c.className === "plexus-backlink-row");
+  const button = row.children.find((c) => c.textContent === "Add to canvas");
+  row.fire("click", { target: button });
+  assert.equal(s.opened.length, 0);
+  button.fire("click", { target: button });
+  assert.equal(added.length, 1);
+  assert.equal(s.opened.length, 0);
+});
+
+test("a mousedown inside Roam's portal menu does not close the popover; elsewhere still does", () => {
+  const s = setup({ refs: { [REG]: [["R1", "a", "P"]] } });
+  s.badges()[0].fire("click");
+  const portal = fakeNode("div");
+  portal.portal = true;
+  const item = fakeNode("a");
+  item.parentNode = portal;
+  s.doc.fire("mousedown", { target: item });
+  assert.ok(s.popover());
+  s.doc.fire("mousedown", { target: fakeNode("canvas") });
+  assert.equal(s.popover(), undefined);
 });

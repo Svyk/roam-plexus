@@ -299,9 +299,14 @@ export function setup(env) {
     if (!r || r.width < 48 || r.height < 32) return;
     const b = ensureBtn();
     hoverImg = t;
-    b.style.left = `${Math.round(r.right - 32)}px`;
+    b.style.left = `${Math.round(r.right - 64)}px`;
     b.style.top = `${Math.round(r.top + 4)}px`;
     if (b.parentNode !== doc.body) doc.body.append(b);
+    const fs = t.closest?.(".rm-inline-img__resize")?.querySelector?.("a.bp3-icon-fullscreen")?.getBoundingClientRect?.();
+    if (fs && fs.width > 0 && fs.height > 0) {
+      b.style.left = `${Math.round(fs.left - (b.offsetWidth || 28) - 6)}px`;
+      b.style.top = `${Math.round(fs.top)}px`;
+    }
   });
   listen(doc, "pointerout", (e) => {
     if (!hoverImg || e.target !== hoverImg) return;
