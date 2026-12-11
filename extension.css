@@ -2345,6 +2345,66 @@ select.plexus-form-input { min-height: 30px; padding-top: 3px; padding-bottom: 3
 .plexus-form-radio { display: flex; align-items: center; gap: 6px; }
 .plexus-form-swatches { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
 .plexus-form-swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 2px; }
+/* pack: bind */
+/* Bound shape link dots: a small clickable dot outside the top-right corner of each shape bound to a Roam block. */
+.plexus-portal.plexus-binddots {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-binddots .plexus-binddot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--plexus-accent, #1971c2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--plexus-bg, #fff) 92%, transparent);
+  color: var(--plexus-accent, #1971c2);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.88;
+  transition: opacity 120ms, transform 120ms;
+}
+
+.plexus-portal.plexus-binddots .plexus-binddot:hover,
+.plexus-portal.plexus-binddots .plexus-binddot:focus-visible {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-binddots .plexus-binddot:focus-visible {
+  outline: 2px solid var(--plexus-accent, #1971c2);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-binddots .plexus-binddot svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+:root.bp3-dark .plexus-portal.plexus-binddots .plexus-binddot,
+body.bt-theme-dark .plexus-portal.plexus-binddots .plexus-binddot {
+  border-color: var(--plexus-accent, #74c0fc);
+  background: color-mix(in srgb, var(--plexus-bg, #252a31) 92%, transparent);
+  color: var(--plexus-accent, #74c0fc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-binddots .plexus-binddot { transition: none; }
+}
 /* pack: browser */
 /* Side panel and resource browser. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
 .plexus-lib-managed label.sidebar-trigger__label-element[title="Library"],

@@ -2,6 +2,10 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Live bound shapes: bind any rectangle, ellipse, diamond, sticky note or note card to a Roam block with **Bind shape to block…**, create a block under `Notes` from a shape with **Make block from shape**, or bind several shapes at once with **Bind selection to blocks…**. The shape's label follows the block's plain words, and its fill and stroke follow `Status::` (text or page ref), Better Tasks `BT_attrStatus::`, and `{{[[TODO]]}}`/`{{[[DONE]]}}` via a per-drawing colour map (**Status colours…**). Editing the shape's text writes back to the block while keeping its `{{[[TODO]]}}` prefix, its links and its children (a block with bold, code, embeds or other formatting the shape cannot show is left alone, with a note), **Set status…** updates the status child in place, a clickable link dot opens the block (Shift+click for sidebar), and **Unbind shape** removes the binding and backlink ref.
+
 ## [0.44.0]
 
 - The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.

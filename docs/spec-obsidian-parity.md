@@ -907,6 +907,7 @@ Commands and tools with no inventory row. These are Roam-side improvements.
 - Images: "Replace image…", "Fit image to frame".
 - Shape library: "Add selection to library", "Import library file…", "Insert from library file…".
 - Links: "Link shapes to block…", "Link shapes to URL…", "Remove links", "Select shapes with links", "Select shapes without links", "Copy links", "List links…".
+- Live shapes (Cards group): "Bind shape to block…", "Make block from shape", "Bind selection to blocks…", "Set status…", "Unbind shape", "Bound shape options…", "Status colours…". A bound rectangle, ellipse, diamond or sticky note shows the block's words and follows `Status::` (text or page ref), `BT_attrStatus::` or `{{[[TODO]]}}`/`{{[[DONE]]}}` for its colour; canvas text edits write back with refs and the TODO prefix kept; a link dot opens the block. Obsidian has no equivalent.
 - Paste: "Paste lines as cards…" (also links `[[page]]` and `((uid))` lines), "Paste table as grid…" (from TSV, CSV or a Markdown table).
 - Pens: "Previous pen", "Pen preset to selection…", "Pen from current style…", "Remove custom pen…".
 - Command list: sections (recents, "For this selection", then groups), pins (up to 12), a 60-row window, and hotkeys and short hints on rows. "For this selection" leads with the selection bar's default actions for that kind of selection, then ranks rows by how well they fit.

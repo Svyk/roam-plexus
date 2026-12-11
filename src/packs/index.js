@@ -3,6 +3,7 @@ import * as agent from "./agent.js";
 import * as align from "./align.js";
 import * as arrows from "./arrows.js";
 import * as behaviours from "./behaviours.js";
+import * as bind from "./bind.js";
 import * as boards from "./boards.js";
 import * as browser from "./browser.js";
 import * as canvasprefs from "./canvasprefs.js";
@@ -58,6 +59,7 @@ export const PACKS = [
   align,
   arrows,
   behaviours,
+  bind,
   boards,
   browser,
   canvasprefs,

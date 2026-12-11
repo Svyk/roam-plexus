@@ -14,7 +14,7 @@ const open = new WeakMap();
 
 // Standalone Roam-style search portal. The caller gets exactly one of onPick / onCreate, after the picker closed.
 export function openEmbedPicker({
-  doc, api, anchorRect, zIndex = 0, onPick, onCreate, onClose, semantic = false, title = "Embed page or block", placeholder = "Embed page or block",
+  doc, api, anchorRect, zIndex = 0, onPick, onCreate, onClose, semantic = false, blocksOnly: forceBlocksOnly = false, title = "Embed page or block", placeholder = "Embed page or block",
   now = () => new Date(),
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
   clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a),
@@ -129,7 +129,7 @@ export function openEmbedPicker({
       scroll.append(row);
     };
     const all = [...items, ...related];
-    if (status === "hint") message("Search for a page or block");
+    if (status === "hint") message(forceBlocksOnly ? "Search for a block" : "Search for a page or block");
     else if (status === "loading") message("Searching");
     else if (status === "error") message("Search failed");
     else if (!all.length) message("Nothing found.");
@@ -223,8 +223,8 @@ export function openEmbedPicker({
   }
 
   async function search(raw, mine) {
-    const blocksOnly = raw.startsWith("((");
-    const pagesOnly = raw.startsWith("[[");
+    const blocksOnly = forceBlocksOnly || raw.startsWith("((");
+    const pagesOnly = !forceBlocksOnly && raw.startsWith("[[");
     const q = raw.replace(/^\(\(|^\[\[/, "").replace(/\)\)$|\]\]$/, "").trim();
     try {
       const wantPages = !blocksOnly;
@@ -256,7 +256,7 @@ export function openEmbedPicker({
       const pageRows = wantPages ? buildPageRows({ query: q, results: foundPages, dateTitle, canCreate: false, exists }) : [];
       const list = [];
       if (wantPages && todayRow(q)) list.push({ kind: "today" });
-      if (hit && !list.some((r) => r.uid === hit.uid)) list.push(hit);
+      if (hit && (!forceBlocksOnly || hit.kind === "block") && !list.some((r) => r.uid === hit.uid)) list.push(hit);
       const seen = new Set(list.map((r) => r.uid).filter(Boolean));
       for (const r of pageRows) if (!r.uid || !seen.has(r.uid)) list.push(r);
       for (const b of foundBlocks) if (!seen.has(b.uid)) list.push(b);
@@ -306,12 +306,12 @@ export function openEmbedPicker({
     related = [];
     query = q;
     if (!q) {
-      items = raw ? [] : [{ kind: "today" }];
-      status = raw ? "hint" : "results";
+      items = raw || forceBlocksOnly ? [] : [{ kind: "today" }];
+      status = raw || forceBlocksOnly ? "hint" : "results";
       render();
       return;
     }
-    items = !raw.startsWith("((") && !raw.startsWith("[[") && todayRow(raw) ? [{ kind: "today" }] : [];
+    items = !forceBlocksOnly && !raw.startsWith("((") && !raw.startsWith("[[") && todayRow(raw) ? [{ kind: "today" }] : [];
     status = items.length ? "results" : "loading";
     render();
     const mine = seq;
