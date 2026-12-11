@@ -2,6 +2,8 @@ import { MAX_OPS, planOps, sceneRevision, selectionPacket, summarizeScene } from
 import { ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
 import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } from "./model/agent-images.js";
 import { checkLayout } from "./model/agent-layout.js";
+import { EDGE_HEADS, EDGE_KINDS, EDGE_STYLES, GRAPH_COLORS, GRAPH_SHAPES, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, checkGraphInput, checkGraphLayout, planGraph } from "./model/agent-graph.js";
+import { LAYOUT_DIRECTIONS, LAYOUT_KINDS } from "./model/layout-tools.js";
 import { inspectLibrary } from "./model/agent-library.js";
 import { guideFor, TOPIC_NAMES } from "./model/agent-guide.js";
 import { MAX_INPUT_BYTES, envelope, inputSize } from "./model/agent-envelope.js";
@@ -53,7 +55,7 @@ export function createAgentTools({
   host, publicApi, api, scenes, guard, native, now = () => Date.now(), rnd = Math.random,
   win = globalThis, version = "development", extraToolCount = 0,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), saveWaitMs = SAVE_WAIT_MS, loadImageSize = null,
-  isScripted = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
+  isScripted = null, mindMap = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
 } = {}) {
   const receipts = new Map();
   const locks = new Set();
@@ -769,6 +771,225 @@ export function createAgentTools({
     },
   };
 
+  const MINDMAP_LAYOUTS = ["right", "left", "both", "down", "up", "org", "radial", "fishbone", "cause", "flow"];
+
+  const drawGraph = {
+    name: "px_draw_graph",
+    readOnly: false,
+    description: "Draw nodes and links and let Plexus place them (layered, tree, radial or grid). No coordinates needed. One undo step.",
+    parameters: {
+      type: "object",
+      required: ["nodes", "requestId"],
+      properties: {
+        uid: { type: "string", description: "Drawing block uid, open full-screen; then expectedRevision is required. Give uid or create." },
+        expectedRevision: { type: "string", description: "Revision from px_read_scene or px_revision (with uid)." },
+        create: {
+          type: "object",
+          description: "Create the drawing and open it: exactly one of page (existing title), parentUid, or name (new page Drawings/<name>).",
+          properties: { page: { type: "string" }, parentUid: { type: "string" }, name: { type: "string" } },
+          additionalProperties: false,
+        },
+        requestId: { type: "string", description: "1-80 chars [A-Za-z0-9_.-]; a repeat returns the first receipt without writing again." },
+        dryRun: { type: "boolean", description: "true: plan only; nothing is written or created." },
+        nodes: {
+          type: "array", minItems: 1, maxItems: MAX_GRAPH_NODES,
+          description: "{id (local, 1-40 chars [A-Za-z0-9_.-]), label (may contain \\n), shape? (box, round, ellipse, diamond, sticky, text; default round), color? (yellow, blue, green, coral, sand, paper, red, teal, grey or #hex), width?}.",
+          items: { type: "object", required: ["id", "label"], properties: { id: { type: "string" }, label: { type: "string" }, shape: { type: "string", enum: [...GRAPH_SHAPES] }, color: { type: "string", description: `${Object.keys(GRAPH_COLORS).join(", ")} or #hex` }, width: { type: "number" } }, additionalProperties: false },
+        },
+        edges: {
+          type: "array", maxItems: MAX_GRAPH_EDGES,
+          description: "{from, to (node ids), label?, style? (solid, dashed, dotted), heads? (end, both, none), kind? (elbow, straight, curved; default elbow for layered, straight otherwise)}. A loop back to an earlier node is fine.",
+          items: { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, label: { type: "string" }, style: { type: "string", enum: [...EDGE_STYLES] }, heads: { type: "string", enum: [...EDGE_HEADS] }, kind: { type: "string", enum: [...EDGE_KINDS] } }, additionalProperties: false },
+        },
+        layout: {
+          type: "object",
+          description: "{kind? layered|tree|radial|grid (default layered), direction? right|down|left|up (default down), layerGap?, nodeGap?}",
+          properties: { kind: { type: "string", enum: LAYOUT_KINDS.map((k) => k.value) }, direction: { type: "string", enum: [...LAYOUT_DIRECTIONS] }, layerGap: { type: "number" }, nodeGap: { type: "number" } },
+          additionalProperties: false,
+        },
+        frame: { type: "string", description: "Wrap everything in a frame with this name." },
+        at: { type: "object", description: "{x, y}: top-left of the result. Default: (0, 0) in an empty drawing, else 160 px right of the existing content.", properties: { x: { type: "number" }, y: { type: "number" } }, additionalProperties: false },
+      },
+      additionalProperties: false,
+    },
+    async execute(args = {}) {
+      const { uid, expectedRevision, create, requestId, dryRun, nodes, edges, layout, frame, at } = isPlain(args) ? args : {};
+      if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return coded("BAD_INPUT", "requestId must be 1-80 characters of letters, digits, _ . -");
+      if (dryRun !== undefined && typeof dryRun !== "boolean") return coded("BAD_INPUT", "dryRun must be true or false");
+      const hasUid = clean(uid) !== "";
+      if (hasUid === (create !== undefined)) return coded("BAD_INPUT", "Give exactly one of uid (an open drawing) or create (a new one)", { recover: NEEDS_UID });
+      if (hasUid && typeof expectedRevision !== "string") return coded("BAD_INPUT", "expectedRevision is required with uid", { recover: "Read the drawing with px_read_scene or px_revision and pass its revision." });
+      let createArgs = null;
+      if (!hasUid) {
+        if (!isPlain(create)) return coded("BAD_INPUT", "create must be an object with page, parentUid or name");
+        const given = ["page", "parentUid", "name"].filter((k) => create[k] !== undefined && create[k] !== "");
+        if (given.length !== 1 || typeof create[given[0]] !== "string" || Object.keys(create).some((k) => !["page", "parentUid", "name"].includes(k))) return coded("BAD_INPUT", "create takes exactly one of page, parentUid or name");
+        createArgs = { [given[0]]: create[given[0]] };
+      }
+      const input = checkGraphInput({ nodes, edges, layout, at, frame });
+      if (input.errors.length) return coded("BAD_INPUT", "invalid", { errors: input.errors.slice(0, 20), message: "Nothing was drawn.", recover: "Fix the fields the errors name (node ids are local names; every edge from and to must match one) and call again." });
+      const fingerprint = JSON.stringify({ uid: clean(uid), create: createArgs, nodes, edges: edges ?? null, layout: layout ?? null, frame: frame ?? null, at: at ?? null });
+      const build = (scene) => {
+        const bounds = scene ? checkLayout(scene).bounds : null;
+        return planGraph(input, { at: isPlain(at) ? { x: at.x, y: at.y } : null, frame: clean(frame) || null, sceneBounds: bounds, newId, measure: scenes?.measure });
+      };
+      const report = (els) => {
+        const r = checkGraphLayout(els);
+        return { bounds: r.bounds, problems: { total: r.total, counts: r.counts, findings: r.findings.slice(0, 10) } };
+      };
+      const finish = (made, written, extra) => {
+        const { ids, edgeIds, elements, warnings } = made;
+        const out = { ok: true, ...extra, ids, edgeIds, ...report(elements), ...(warnings?.length ? { warnings } : {}) };
+        if (written) Object.assign(out, { revision: written.revision, saved: written.saved, receipt: written.receipt });
+        return out;
+      };
+      const replay = () => {
+        const prior = receipts.get(requestId);
+        if (!prior) return null;
+        if (prior.fingerprint !== fingerprint) return coded("BAD_INPUT", "requestId was already used for a different graph; use a new requestId");
+        return { ...structuredClone(prior.result), replayed: true };
+      };
+      const remember = (out) => {
+        receipts.set(requestId, { fingerprint, result: structuredClone(out) });
+        while (receipts.size > RECEIPT_CAP) receipts.delete(receipts.keys().next().value);
+      };
+      if (hasUid) {
+        if (dryRun) {
+          const target = liveTarget(uid);
+          if (target.error) return coded("NOT_OPEN", "not-open", { message: `${target.error}. px_draw_graph never writes a closed drawing.` });
+          const made = build(all(target.app));
+          if (!made.ok) return coded("BAD_INPUT", "invalid", { errors: made.errors, message: "Nothing was drawn." });
+          return { ...finish(made, null, { uid: target.uid, created: false, dryRun: true, applied: false }), revision: sceneRevision(all(target.app)) };
+        }
+        const prior = replay();
+        if (prior) return prior;
+        const ed = liveTarget(uid);
+        if (ed.error) return coded("NOT_OPEN", "not-open", { message: `${ed.error}. px_draw_graph never writes a closed drawing.` });
+        if (locks.has(ed.uid)) return coded("BUSY", "busy", { message: "A write to this drawing is still running; retry after the first call returns." });
+        locks.add(ed.uid);
+        try {
+          const made = build(all(ed.app));
+          if (!made.ok) return coded("BAD_INPUT", "invalid", { errors: made.errors, message: "Nothing was drawn." });
+          const written = await writeOps(ed, { ops: [], base: made.elements, expectedRevision, label: "Agent graph", requestId });
+          if (!written.ok) return written;
+          const out = finish(made, written, { uid: ed.uid, created: false, applied: true });
+          remember(out);
+          return out;
+        } finally {
+          locks.delete(ed.uid);
+        }
+      }
+      const made = build(null);
+      if (!made.ok) return coded("BAD_INPUT", "invalid", { errors: made.errors, message: "Nothing was drawn." });
+      if (dryRun) return finish(made, null, { uid: null, created: false, dryRun: true, applied: false });
+      const prior = replay();
+      if (prior) return prior;
+      if (openEditor()) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, or draw into it with uid." });
+      let makeArgs;
+      if (createArgs.page !== undefined) {
+        let pageUid = null;
+        try { pageUid = host?.pageUidByTitle?.(clean(createArgs.page)) ?? null; } catch { pageUid = null; }
+        if (!pageUid) return coded("NOT_FOUND", "That page does not exist");
+        makeArgs = { pageUid, order: "last" };
+      } else if (createArgs.parentUid !== undefined) {
+        const want = clean(createArgs.parentUid);
+        let known = false;
+        try { known = !!host?.blockInfo?.(want) || host?.pageTitleOf?.(want) != null; } catch { known = false; }
+        if (!known) return coded("NOT_FOUND", "That block or page does not exist");
+        makeArgs = { parentUid: want, order: "last" };
+      } else {
+        const title = String(createArgs.name).replace(/\[\[|\]\]|#/g, "").replace(/\s+/g, " ").trim();
+        if (!title || title.length > NAME_MAX) return coded("BAD_INPUT", `name must be 1 to ${NAME_MAX} characters`);
+        let exists = null;
+        try { exists = host?.pageUidByTitle?.(`Drawings/${title}`) ?? null; } catch { exists = null; }
+        if (exists) return coded("ALREADY_EXISTS", "A drawing page with that name exists");
+        makeArgs = { title };
+      }
+      if (locks.has("create")) return coded("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
+      locks.add("create");
+      try {
+        let row;
+        try { row = await publicApi?.create?.(makeArgs); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
+        if (!row?.uid) return coded("UNAVAILABLE", "The drawing could not be created");
+        const where = { uid: row.uid, pageUid: row.pageUid ?? null };
+        try { await publicApi.whenOpen(row.uid); } catch (error) { return coded("NOT_OPEN", "open-failed", { ...where, message: `The drawing was created but could not be opened to fill it: ${String(error?.message || error)}` }); }
+        const ed = openEditor();
+        if (!ed || ed.uid !== row.uid) return coded("NOT_OPEN", "open-failed", { ...where, message: "The drawing was created but is not open to fill." });
+        const written = await writeOps(ed, { ops: [], base: made.elements, label: "Agent graph", requestId, reveal: "fit" });
+        if (!written.ok) return { ...written, ...where, message: `${written.message ?? ""} The empty drawing was created.`.trim() };
+        const out = finish(made, written, { ...where, created: true, applied: true });
+        remember(out);
+        return out;
+      } finally {
+        locks.delete("create");
+      }
+    },
+  };
+
+  const mindMapTool = {
+    name: "px_mindmap",
+    readOnly: false,
+    description: "Build the live Plexus mind map (Tab and Alt keys, layouts keep working) from a Roam outline: a block and its children, or a whole page. Opens the new drawing on screen.",
+    parameters: {
+      type: "object",
+      properties: {
+        blockUid: { type: "string", description: "Root block uid; its children become the branches." },
+        page: { type: "string", description: "Page title; the title is the root and its top-level blocks the branches." },
+        pageUid: { type: "string", description: "Page uid, same as page." },
+        layout: { type: "string", enum: MINDMAP_LAYOUTS, description: "Map layout (default right)." },
+        place: {
+          type: "object",
+          description: "Where the drawing block goes: {page} (title) or {parentUid}. Default: next to the root block, or last on the page.",
+          properties: { page: { type: "string" }, parentUid: { type: "string" } },
+          additionalProperties: false,
+        },
+      },
+      additionalProperties: false,
+    },
+    async execute(args = {}) {
+      const { blockUid, page, pageUid, layout, place } = isPlain(args) ? args : {};
+      const given = [blockUid, page, pageUid].filter((v) => v !== undefined && v !== null && v !== "");
+      if (given.length !== 1 || given.some((v) => typeof v !== "string")) return coded("BAD_INPUT", "Give exactly one of blockUid, page or pageUid", { recover: "Pass blockUid for a block, or page (title) or pageUid for a whole page." });
+      if (layout !== undefined && !MINDMAP_LAYOUTS.includes(layout)) return coded("BAD_INPUT", `layout must be one of ${MINDMAP_LAYOUTS.join(", ")}`);
+      let target = null;
+      if (place !== undefined) {
+        const keys = isPlain(place) ? Object.keys(place).filter((k) => place[k] !== undefined && place[k] !== "") : [];
+        if (keys.length !== 1 || !["page", "parentUid"].includes(keys[0]) || typeof place[keys[0]] !== "string") return coded("BAD_INPUT", "place takes exactly one of page or parentUid");
+        if (keys[0] === "page") {
+          let found = null;
+          try { found = host?.pageUidByTitle?.(clean(place.page)) ?? null; } catch { found = null; }
+          if (!found) return coded("NOT_FOUND", "That page does not exist");
+          target = found;
+        } else {
+          const want = clean(place.parentUid);
+          let known = false;
+          try { known = !!host?.blockInfo?.(want) || host?.pageTitleOf?.(want) != null; } catch { known = false; }
+          if (!known) return coded("NOT_FOUND", "That block or page does not exist");
+          target = want;
+        }
+      }
+      let rootUid = clean(blockUid);
+      if (clean(page)) {
+        try { rootUid = host?.pageUidByTitle?.(clean(page)) ?? ""; } catch { rootUid = ""; }
+        if (!rootUid) return coded("NOT_FOUND", "That page does not exist");
+      } else if (clean(pageUid)) {
+        rootUid = clean(pageUid);
+      }
+      if (typeof mindMap !== "function") return coded("UNAVAILABLE", "The mind map is not ready", { recover: "Wait a moment and retry, or ask the person." });
+      if (openEditor()) return coded("BUSY", "another-drawing-open", { message: "Another drawing is open full-screen; close it, then call again." });
+      if (locks.has("create")) return coded("BUSY", "busy", { message: "A drawing is still being created; retry after the first call returns." });
+      locks.add("create");
+      try {
+        let out;
+        try { out = await mindMap({ rootUid, ...(target ? { parentUid: target } : {}), ...(layout ? { layout } : {}) }); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
+        if (!out?.ok) return coded(out?.code ?? "UNAVAILABLE", out?.error ?? "The mind map could not be built", { ...(out?.message ? { message: out.message } : {}), ...(out?.recover ? { recover: out.recover } : {}) });
+        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout };
+      } finally {
+        locks.delete("create");
+      }
+    },
+  };
+
   function templateNames() {
     const out = STARTERS.map((s) => s.name);
     for (const row of userTemplateRows()) out.push(row.name);
@@ -1059,7 +1280,7 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool];
+  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
@@ -1074,6 +1295,8 @@ export function createAgentTools({
     px_export_image: ["none", { uid: DEMO, format: "svg", padding: 20 }],
     px_status: ["none", {}],
     px_create_drawing: ["writes graph", { name: "Line 2 layout" }],
+    px_draw_graph: ["writes drawing", { create: { name: "Triage" }, requestId: "triage-1", nodes: [{ id: "a", label: "Start" }, { id: "b", label: "Check", shape: "diamond" }], edges: [{ from: "a", to: "b" }], layout: { kind: "layered", direction: "down" } }],
+    px_mindmap: ["writes graph", { page: "Project notes", layout: "both" }],
     px_check_layout: ["none", { uid: DEMO }],
     px_inspect_library: ["none", { text: '{"type":"excalidrawlib","version":2,"libraryItems":[]}' }],
     px_guide: ["none", { topic: "workflow" }],

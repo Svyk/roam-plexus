@@ -425,7 +425,7 @@ test("a write tool without a uid never guesses the open drawing and names px_sta
   assert.equal((await s.tools.px_run_command.execute({ uid: "other0001", id: "pack.x.a" })).code, "NOT_OPEN");
   assert.equal(s.writes.length, 0);
   for (const tool of Object.values(s.tools)) {
-    if (tool.readOnly || tool.name === "px_create_drawing" || tool.name === "px_library_add") continue;
+    if (tool.readOnly || tool.name === "px_create_drawing" || tool.name === "px_library_add" || tool.name === "px_draw_graph" || tool.name === "px_mindmap") continue;
     assert.ok(tool.parameters.required.includes("uid"), `${tool.name} requires uid`);
   }
 });

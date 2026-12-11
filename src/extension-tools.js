@@ -13,16 +13,16 @@ function clampLimit(raw, fallback = 50, max = 200) {
   return Math.max(1, Math.min(max, raw));
 }
 
-export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted = null, version = "0.36.0" } = {}) {
+export function createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted = null, mindMap = null, version = "0.36.0" } = {}) {
   const session = `ses${Math.floor(Math.random() * 36 ** 8).toString(36).padStart(8, "0")}`;
-  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, isScripted, version, extraToolCount: 2, session });
+  const agentTools = createAgentTools({ host, publicApi, api, scenes, guard, native, isScripted, mindMap, version, extraToolCount: 2, session });
   return {
     name: "Plexus",
     version,
     description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, new drawings, layout checks, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns pages of elements (limit, cursor) and a revision (detail images lists pictures); px_revision, px_get_selection and px_check_layout only read. To edit a drawing, open it (px_open_drawing), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale means read again; px_result fetches a stored receipt. px_find_icons names icons for the icon op. px_create_drawing makes a new one. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text; px_shape_requests lists shape requests and px_library_add saves a shape. Regions: px_list_regions, px_get_region. Never hand-write drawing or region blocks.",
-    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "shapes", "elements", "selection", "export image", "agent"],
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to by topic) and px_list_drawings. px_read_scene returns pages of elements and a revision; px_revision, px_get_selection and px_check_layout only read. To edit a drawing, open it (px_open_drawing), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale means read again; px_result fetches a stored receipt. px_find_icons names icons for the icon op. px_create_drawing makes a new one. px_draw_graph draws flowcharts and trees; px_mindmap maps an outline. px_list_commands and px_run_command run commands. px_export_image needs format png or svg. px_inspect_library reads library text; px_shape_requests lists shape requests and px_library_add saves a shape. Regions: px_list_regions, px_get_region. Never hand-write drawing or region blocks.",
+    keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "mind map", "mindmap", "flowchart", "graph", "org chart", "tree diagram", "concept map", "diagram from outline", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
       "what regions does this drawing have",

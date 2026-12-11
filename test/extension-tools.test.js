@@ -84,7 +84,7 @@ test("Plexus extension tools: region tools first, then the agent drawing tools",
   assert.deepEqual(reg.tools.map((t) => t.name), [
     "px_list_regions", "px_get_region", "px_list_drawings", "px_read_scene", "px_revision", "px_apply",
     "px_get_selection", "px_list_commands", "px_run_command", "px_export_image",
-    "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide",
+    "px_status", "px_create_drawing", "px_draw_graph", "px_mindmap", "px_check_layout", "px_inspect_library", "px_guide",
     "px_open_drawing", "px_find_icons", "px_result", "px_shape_requests", "px_library_add",
   ]);
   assert.equal(new Set(reg.tools.map((t) => t.name)).size, reg.tools.length);

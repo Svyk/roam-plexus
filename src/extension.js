@@ -810,7 +810,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(
         installPlexusExtensionTools(
           flagTarget,
-          createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted: () => packEnv.scripted(), version: extension?.version || "development" }),
+          createPlexusExtensionTools({ host, publicApi, api, scenes, guard, native, isScripted: () => packEnv.scripted(), mindMap: (args) => actions.buildMindMap(args), version: extension?.version || "development" }),
         ),
       );
 

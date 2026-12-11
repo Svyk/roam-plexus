@@ -443,7 +443,7 @@ test("px_status: readiness, versions, open drawing, counts, error codes and prob
   const st = s.tools.px_status.execute();
   assert.deepEqual([st.ok, st.ready, st.version, st.apiVersion, st.commands], [true, true, "9.9.9", 8, 2]);
   assert.deepEqual(st.open, { uid: "draw00001", pageTitle: null });
-  assert.equal(st.tools, 18 + 2);
+  assert.equal(st.tools, 20 + 2);
   assert.deepEqual(st.errorCodes, [...ERROR_CODE_LIST]);
   assert.deepEqual([st.compass, st.plexusDiagram, st.problems], [false, false, []]);
   const bare = createAgentTools({ win: { RoamPlexusDiagram: {}, RoamCompass: { open() {}, isAvailable: () => true } } }).find((t) => t.name === "px_status").execute();

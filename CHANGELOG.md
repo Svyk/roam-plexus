@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Roam's AI chat can now draw a flowchart, tree or concept map from nodes and links without working out any coordinates (px_draw_graph), and build the live mind map from any block or whole page (px_mindmap).
+
 ## [0.46.0]
 
 - Presenting a closed drawing whose slides reveal in steps now opens the drawing behind the presenter and closes it afterwards, so hidden shapes no longer leave white stripes through visible ones.
