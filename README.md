@@ -193,7 +193,7 @@ The Slides tab of the side panel shows live thumbnails with step counts and spea
 
 ## Shape libraries
 
-Click **Library** in a drawing to open the Plexus Library tab. Select shapes on the canvas and press **Add selection** to save them. If you do not have a library yet, type a name inline (prefilled "My shapes") and press Create and add. Libraries live on `Plexus/Libraries/<Name>` pages and sync through your graph to every computer.
+Click the **Library** tab on the right edge of a drawing to open the Plexus Library tab. Select shapes on the canvas and press **Add selection** to save them. If you do not have a library yet, type a name inline (prefilled "My shapes") and press Create and add. Libraries live on `Plexus/Libraries/<Name>` pages and sync through your graph to every computer.
 
 Chips along the top switch between your graph libraries, the built-in **Visual notes** library and **This computer**, which holds Excalidraw's old device-only shapes. **All** searches every library at once. Excalidraw's canvas menu "Add to library" also saves to your graph library (or opens the inline name field when no single target is set). To restore Excalidraw's own sidebar, change setting **Library button opens** to `Excalidraw library`.
 

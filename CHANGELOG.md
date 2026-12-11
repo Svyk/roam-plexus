@@ -2,6 +2,13 @@
 
 All notable changes to this project follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0]
+
+- The Library button is now a tab halfway down the right edge of a drawing, clear of the minimap and Roam's full-screen arrows. It opens the Library tab of the side panel and moves to the panel's edge, so a second click closes it. With "Library button opens" set to `Excalidraw library`, Excalidraw's own button stays as before.
+- The bottom toolbar shows a short name under each icon. Setting "Toolbar buttons" has a new `under` value (now the default, also for installs that had the old default stored), next to `icons` and `names`.
+- Hovering a toolbar button shows a tooltip after a quarter of a second, with the name, the shortcut and one line on what it does; moving to the next button switches at once. The More menu, the floating tools panel and the Library tab use the same tooltips.
+- The floating tools panel keeps clear of the Library tab.
+
 ## [0.43.0]
 
 - Starter library "Visual notes" grows to 200 hand-drawn shapes in 13 categories: Book page, Layouts, Containers, Arrows, Diagrams, Charts, People, Ideas and thinking, Objects and tools, Nature and places, Technology, Science and health, Symbols and marks. New are book-on-a-page layouts (2, 3 and 4 columns, Cornell notes, timeline page), charts (bar, line, pie, gauge, table), more people and poses, objects, nature, technology, science and symbol shapes. Every shape has search words.
