@@ -52,7 +52,7 @@ function setup({ open = "draw00001", elements = [rect("a"), rect("b", 200)], sel
 
 test("tool list, read-only flags and JSON-schema parameters", async () => {
   const { tools } = setup();
-  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide", "px_open_drawing", "px_find_icons", "px_result", "px_shape_requests", "px_library_add"]);
+  assert.deepEqual(Object.keys(tools), ["px_list_drawings", "px_read_scene", "px_revision", "px_apply", "px_get_selection", "px_list_commands", "px_run_command", "px_export_image", "px_status", "px_create_drawing", "px_check_layout", "px_inspect_library", "px_guide", "px_open_drawing", "px_find_icons", "px_result", "px_shape_requests", "px_library_add", "px_look"]);
   for (const tool of Object.values(tools)) {
     assert.equal(tool.parameters.type, "object");
     assert.equal(typeof tool.execute, "function");
