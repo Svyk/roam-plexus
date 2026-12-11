@@ -4,6 +4,8 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- Roam's AI chat can now start a new drawing, open another one or build a mind map while a drawing is open full-screen: Plexus closes the open one first (saving it) and tells the chat which it closed.
+
 ## [0.47.0]
 
 - A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts.
