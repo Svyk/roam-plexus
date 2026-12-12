@@ -129,7 +129,9 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
       const go = () => {
         if (target.region && !sidebar) {
           clearLinkTooltip(containerEl.ownerDocument);
-          openRegion(target.uid);
+          // Excalidraw re-shows the link tooltip after pointerup and nothing hovers it once the view has moved.
+          Promise.resolve(openRegion(target.uid)).finally(() => clearLinkTooltip(containerEl.ownerDocument));
+          setTimer(() => clearLinkTooltip(containerEl.ownerDocument), 120);
         } else navigate(api, containerEl, target, sidebar, window);
         onNavigate?.({ target, sidebar });
       };

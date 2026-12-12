@@ -34,7 +34,7 @@ test("depth is 1 to 4 or null, and a page shows one level by default", () => {
 
 test("title line is the page title or the first line of the block", () => {
   assert.equal(titleLine({ kind: "page", title: "My [[Page]]" }), "My Page");
-  assert.equal(titleLine({ kind: "block", string: "\n  First **line**\nsecond", pageTitle: "P" }), "First **line**");
+  assert.equal(titleLine({ kind: "block", string: "\n  First **line**\nsecond", pageTitle: "P" }), "First line");
   assert.equal(titleLine({ kind: "block", string: "", pageTitle: "Home" }), "Home");
   assert.equal(titleLine(null), "");
 });
@@ -230,7 +230,7 @@ test("snippet mode paints the header and the first lines as plain text", async (
   await t.flush();
   const root = t.body.children[0];
   assert.equal(root.children[0].textContent, "Pg");
-  assert.deepEqual(root.children[1].children.map((c) => c.textContent), ["root", "line two"]);
+  assert.deepEqual(root.children[1].children.map((c) => c.textContent), ["root", "line two", "c1"]);
   assert.deepEqual(t.rendered, []);
   t.overlay.dispose();
 });
@@ -313,4 +313,10 @@ test("measure returns the content height once painted and puts the card height b
   assert.equal(root.style.height, "50px");
   assert.equal(t.overlay.measure("nope"), null);
   t.overlay.dispose();
+});
+
+test("a block snippet shows its text then its first child blocks, with bold and highlight marks removed", () => {
+  const block = { kind: "block", string: "A **bold** ^^note^^", children: [{ string: "child __one__" }, { string: "child two\nsecond line" }, { string: "child three" }] };
+  assert.deepEqual(snippetLines(block), ["A bold note", "child one", "child two"]);
+  assert.equal(titleLine(block), "A bold note");
 });

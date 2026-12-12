@@ -27,7 +27,9 @@ export function embedDepthOf(el) {
   return Number.isInteger(depth) && depth >= DEPTH_MIN && depth <= DEPTH_MAX ? depth : null;
 }
 
-const plain = (text, max = LINE_MAX) => embedLabel(text, max);
+// Roam inline markup (**bold**, __italic__, ^^highlight^^, ~~strike~~) shows as plain text in a one-line card.
+const unmark = (text) => String(text ?? "").replace(/\*\*|__|\^\^|~~/g, "");
+const plain = (text, max = LINE_MAX) => embedLabel(unmark(text), max);
 
 function textLines(text) {
   return String(text ?? "").split(/\r?\n/).map((line) => plain(line)).filter(Boolean);
@@ -43,9 +45,9 @@ export function titleLine(content) {
 // The lines "snippet" mode shows under the header: the first lines of a block's text, or the first blocks of a page.
 export function snippetLines(content, max = SNIPPET_LINES) {
   if (!content) return [];
-  const lines = content.kind === "page"
-    ? (content.children ?? []).flatMap((child) => textLines(child?.string).slice(0, 1))
-    : textLines(content.string);
+  const firsts = (content.children ?? []).flatMap((child) => textLines(child?.string).slice(0, 1));
+  // A block's snippet is its own text, then its first child blocks; a page's is its first blocks.
+  const lines = content.kind === "page" ? firsts : [...textLines(content.string), ...firsts];
   return lines.slice(0, Math.max(0, max));
 }
 

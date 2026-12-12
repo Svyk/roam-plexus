@@ -108,3 +108,35 @@ test("Link to region needs exactly one shape and a region", async () => {
   assert.equal(none.writes.length, 0);
   assert.deepEqual(none.toasts, ["No regions in this graph"]);
 });
+
+test("a region click clears the link tooltip Excalidraw shows again after the view moves", async () => {
+  const handlers = {};
+  const tip = { classList: { on: true, remove() { this.on = false; } } };
+  const doc = { querySelectorAll: () => (tip.classList.on ? [tip] : []) };
+  const timers = [];
+  const containerEl = {
+    ownerDocument: doc,
+    addEventListener: (t, f) => { handlers[t] = f; },
+    removeEventListener: () => {},
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+  };
+  let settle;
+  installLinkInterception({
+    app: { state: { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, getElementLinkAtPosition: () => "((regionuid1))" },
+    containerEl, getSettings: () => ({}), now: () => 0, setTimer: (fn) => timers.push(fn),
+    api: { graph: { name: "g" }, data: { pull: () => ({ ":block/string": "x" }) }, ui: {} },
+    isRegion: () => true,
+    openRegion: () => new Promise((r) => { settle = r; }),
+    parse: () => ({ type: "block", uid: "regionuid1" }),
+  });
+  const ev = { isTrusted: true, button: 0, clientX: 5, clientY: 5, preventDefault() {}, stopImmediatePropagation() {} };
+  handlers.pointerdown(ev);
+  handlers.pointerup(ev);
+  tip.classList.on = true; // shown again by Excalidraw after the click
+  for (const fn of timers) fn();
+  assert.equal(tip.classList.on, false);
+  tip.classList.on = true;
+  settle();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(tip.classList.on, false);
+});
