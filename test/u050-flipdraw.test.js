@@ -326,3 +326,40 @@ test("the pack: one command named Flip drawing with the key, and no write when n
   row.run();
   assert.deepEqual(toasts, ["Open a drawing full-screen first"]);
 });
+
+test("toggle: sits at the end of the crumb bar when the editor has one, and in the corner when it does not", () => {
+  const doc = new FakeDoc();
+  const outer = doc.createElement("div");
+  doc.body.append(outer);
+  const bar = doc.createElement("div");
+  bar.className = "plexus-portal plexus-crumbs plexus-crumbs-nav";
+  outer.append(bar);
+  const host = { graphName: () => "g", pullBlock: () => ({ uid: DRAW, string: DRAW_STRING, children: [] }), createBlock: async () => "x" };
+  const flip = createDrawingFlip({ doc, host, components: { renderBlock: () => {}, unmountNode: () => {} }, editor: () => ({ outer, drawingUid: DRAW }), turnMs: 0, pause: noPause });
+  assert.equal(flip.toggleEl().parentNode, bar);
+  assert.ok(flip.toggleEl().className.includes("plexus-flip-toggle-inbar"));
+  const bare = world({ children: [NOTES] });
+  assert.equal(bare.flip.toggleEl().parentNode, bare.outer);
+  assert.equal(bare.flip.toggleEl().className.includes("plexus-flip-toggle-inbar"), false);
+});
+
+test("flipped: the canvas overlays that live on the body (minimap, embed cards, dock, library tab, link marks, regions, dog-ears) hide", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/packs/flip.css", import.meta.url), "utf8");
+  for (const cls of ["plexus-minimap", "plexus-embed", "plexus-dock-island", "plexus-lib-tab", "plexus-linkmarks", "plexus-regions-layer", "plexus-flip-badges"]) {
+    assert.ok(css.includes(`body.plexus-flipped .plexus-portal.${cls}`), cls);
+  }
+});
+
+test("Escape typed in a Notes block reaches Roam above the panel, so the block is left; other keys stay in the panel", async () => {
+  const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
+  await w.flip.open();
+  const seen = [];
+  w.doc.body.addEventListener("keydown", (e) => seen.push(e.key));
+  const ta = w.doc.createElement("textarea");
+  w.flip.panel().append(ta);
+  fire(ta, "keydown", { key: "Escape" });
+  fire(ta, "keydown", { key: "a" });
+  assert.deepEqual(seen, ["Escape"]);
+  assert.equal(w.flip.isFlipped(), true);
+});

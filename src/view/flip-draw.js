@@ -44,6 +44,7 @@ export function createDrawingFlip({
   let panel = null;
   let body = null;
   let toggle = null;
+  let homeObserver = null;
   let dot = null;
   let tabFront = null;
   let tabBack = null;
@@ -93,6 +94,17 @@ export function createDrawingFlip({
     }
   }
 
+  // The toggle sits at the end of the full-screen crumb bar; with no bar it takes the top-right corner. The bar remounts
+  // on navigation, so a childList watch on the editor re-homes it.
+  function homeToggle() {
+    if (!toggle || disposed) return;
+    let bar = null;
+    try { bar = outer.querySelectorAll?.(".plexus-crumbs-nav")?.[0] ?? null; } catch { bar = null; }
+    const home = bar ?? outer;
+    if (toggle.parentNode !== home) home.append(toggle);
+    if (bar) toggle.classList.add("plexus-flip-toggle-inbar"); else toggle.classList.remove("plexus-flip-toggle-inbar");
+  }
+
   function buildToggle() {
     const stop = (e) => { e.stopPropagation?.(); };
     toggle = doc.createElement("div");
@@ -118,7 +130,12 @@ export function createDrawingFlip({
     tabBack.append(dot);
     toggle.append(tabFront, tabBack);
     for (const type of ["pointerdown", "mousedown", "dblclick"]) toggle.addEventListener(type, stop);
-    outer.append(toggle);
+    homeToggle();
+    const MO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
+    if (MO) {
+      homeObserver = new MO(() => homeToggle());
+      homeObserver.observe(outer, { childList: true });
+    }
     syncToggle();
     refreshDot();
   }
@@ -146,7 +163,12 @@ export function createDrawingFlip({
     const stop = (e) => e.stopPropagation();
     for (const type of KEY_EVENTS) {
       on(type, type === "keydown" || type === "keyup"
-        ? (e) => { if (MENU_KEYS.has(e.key) && menuOpen()) return; e.stopPropagation(); }
+        ? (e) => {
+          if (MENU_KEYS.has(e.key) && menuOpen()) return;
+          // Roam leaves the block on its own Escape listener above the panel; it must reach it.
+          if (e.key === "Escape" && isText(e.target)) return;
+          e.stopPropagation();
+        }
         : stop);
     }
     for (const type of POINTER_EVENTS) on(type, stop);
@@ -329,6 +351,8 @@ export function createDrawingFlip({
     keyOff = null;
     flipped = false;
     teardown();
+    try { homeObserver?.disconnect?.(); } catch { /* gone */ }
+    homeObserver = null;
     toggle?.remove?.();
     toggle = null;
     outer.classList?.remove?.("plexus-flipped");
