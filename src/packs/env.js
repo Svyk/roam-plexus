@@ -33,7 +33,7 @@ export function createEditorEvents() {
 export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
-  setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions, getFlip,
+  setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions, getFlip, saveVersion: saveVersionTo,
 } = {}) {
   // Core commands toast through the same toaster, so an error shown during a scripted run is caught here, whoever shows it.
   if (toaster && typeof toaster.show === "function" && !toaster.show.plexusScriptCapture) {
@@ -104,6 +104,10 @@ export function createPackEnv({
   // A restore point for a drawing that is not open: the Restore dialog lists it under `label` when the drawing is opened.
   const remember = (drawingUid, spec) => {
     try { return !!guard?.remember?.(drawingUid, spec); } catch (error) { console.warn("[plexus] pack restore point failed", error); return false; }
+  };
+  // A named restore point kept on this device (survives a reload). Resolves true when stored, false when it could not be.
+  const saveVersion = async (drawingUid, elements, label) => {
+    try { return !!(await saveVersionTo?.(drawingUid, elements, label)); } catch (error) { console.warn("[plexus] saved version failed", error); return false; }
   };
   const insert = (ed, label, elements, { select = true } = {}) =>
     apply(ed, label, (current) => [...current, ...elements], select ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
@@ -297,7 +301,7 @@ export function createPackEnv({
     doc, host, api, win: doc?.defaultView ?? null,
     plexus,
     settings: () => getSettings?.() ?? {},
-    editor, need, flip, all, live, selectedIds, selected, needSelection, apply, remember, insert, toast, form, pick,
+    editor, need, flip, all, live, selectedIds, selected, needSelection, apply, remember, saveVersion, insert, toast, form, pick,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),

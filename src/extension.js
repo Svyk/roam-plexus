@@ -518,6 +518,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         isEncrypted: host.isEncrypted(),
       });
       lifecycle.add(() => snapshotStore.dispose());
+      packParts.saveVersion = (drawingUid, elements, label) => (snapshotStore.isEnabled() ? snapshotStore.put(drawingUid, elements, label) : false);
       let mounted = null;
       const scenes = createSceneRegistry({
         native,
@@ -2263,7 +2264,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     ];
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
-      guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
+      guard: packParts?.guard, saveVersion: packParts?.saveVersion, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
       openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),

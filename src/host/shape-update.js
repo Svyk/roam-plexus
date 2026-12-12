@@ -34,6 +34,12 @@ export function createSceneUpdater({ api, host, sleep = (ms) => new Promise((res
   return { write };
 }
 
+// A named restore point on this device, taken before a write. False when the store is off or the put failed; never throws.
+async function saveRestorePoint(env, drawingUid, elements, label) {
+  if (typeof env.saveVersion !== "function") return false;
+  try { return !!(await env.saveVersion(drawingUid, elements, label)); } catch { return false; }
+}
+
 // env: the pack env. shape: { uid, name, elements, drawings: [{ drawingUid, pageTitle }] }.
 // seams (tests): writer, limiter. Resolves { updated, drawings, skipped } or null when nothing was changed.
 export async function updateShapeUses(env, shape, seams = {}) {
@@ -81,6 +87,7 @@ export async function updateShapeUses(env, shape, seams = {}) {
   const label = `Update shape ${name}`;
   for (const drawingUid of found) {
     if (active && drawingUid === active.drawingUid) {
+      await saveRestorePoint(env, drawingUid, env.all(active.app), `Before updating shape ${name}`);
       let result = null;
       const ok = env.apply(active, label, (current) => {
         result = replaceShapeInstances(current, uid, library, { newId: env.newId });
@@ -92,6 +99,8 @@ export async function updateShapeUses(env, shape, seams = {}) {
     const els = read(drawingUid);
     const result = Array.isArray(els) ? replaceShapeInstances(els, uid, library, { newId: env.newId }) : null;
     if (!result?.replaced) continue;
+    const pointLabel = `Before updating shape ${name}`;
+    const kept = await saveRestorePoint(env, drawingUid, els, pointLabel);
     try {
       await limiter.run(() => writer.write(drawingUid, result.elements));
     } catch (error) {
@@ -101,7 +110,7 @@ export async function updateShapeUses(env, shape, seams = {}) {
     }
     const before = els.filter((el) => !result.elements.includes(el));
     const keep = new Set(els.map((el) => el.id));
-    env.remember?.(drawingUid, { label: `Before updating shape ${name}`, before, added: result.elements.filter((el) => !keep.has(el.id)).map((el) => el.id) });
+    if (!kept) env.remember?.(drawingUid, { label: pointLabel, before, added: result.elements.filter((el) => !keep.has(el.id)).map((el) => el.id) });
     updated += result.replaced;
     drawings += 1;
   }
