@@ -2872,6 +2872,8 @@ body.bt-theme-dark .plexus-back-chip button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
 .plexus-portal.plexus-flip {
   position: fixed;
   box-sizing: border-box;
