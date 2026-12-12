@@ -61,7 +61,7 @@ test("describeScene: frames, shapes, arrows, embeds, back and link citations, re
   assert.equal(lines[0], 'Frame "Mixing"');
   assert.equal(lines[1], '  "Mixer" (rectangle)');
   assert.ok(lines.includes('Frame "Storage"'));
-  assert.ok(lines.includes('"Noted" (rectangle) back ((bcdefghij)) link ((bcdefghij))'));
+  assert.ok(lines.includes('"Noted" (rectangle) back ((bcdefghij))'));
   assert.ok(lines.includes('Card "Batch sheet" ((abcdefghi))'));
   assert.ok(lines.includes('"Mixer" -> "Filler" (feeds)'));
   assert.ok(lines.includes('Region "Mixing area" ((reg000001))'));
@@ -173,4 +173,22 @@ test("describe is in the method table", () => {
   const listed = listMethods();
   assert.ok(listed.api.some((m) => m.name === "describe"));
   assert.ok(listed.scene.some((m) => m.name === "scene.describe"));
+});
+
+test("describeScene names uncaptioned regions and unlabelled cards from the drawing and the graph, and cites a back once", () => {
+  const card = el("card2", "rectangle", 600, 0, 200, 100, { customData: { plexus: { embed: "((cdefghijk))" } } });
+  const page = el("card3", "rectangle", 600, 200, 200, 100, { customData: { plexus: { embed: "[[Line 2]]" } } });
+  const regions = [
+    { uid: "reg000003", string: "{{[[plexus-region]]: k=area d=draw00001 ids=r1,r2}}" },
+    { uid: "reg000004", string: "{{[[plexus-region]]: k=frame d=draw00001 fr=F1}}" },
+  ];
+  const d = describeScene([...fixtureElements(), card, page], { regions, resolveBlock: (u) => (u === "cdefghijk" ? "Sieve **check** log" : null) });
+  assert.deepEqual(d.regions.map((r) => [r.caption, r.label]), [["", "Mixer, Filler"], ["", "Mixing"]]);
+  assert.match(d.text, /Region "Mixer, Filler" \(\(reg000003\)\)/);
+  assert.match(d.text, /Region "Mixing" \(\(reg000004\)\)/);
+  assert.equal(d.embeds.find((e) => e.id === "card2").label, "Sieve check log");
+  assert.equal(d.embeds.find((e) => e.id === "card3").label, "Line 2");
+  const noted = d.shapes.find((s) => s.id === "noted");
+  assert.equal(noted.back, "((bcdefghij))");
+  assert.equal(noted.link, undefined);
 });

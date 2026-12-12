@@ -45,7 +45,12 @@ export function describeScene(elements, { regions = [], resolveBlock, pull = nul
   const embeds = embedAnchors(live).map((el) => {
     embedIds.add(el.id);
     const parsed = parseEmbedRef(el.customData.plexus.embed);
-    return { id: el.id, ref: parsed?.ref ?? el.customData.plexus.embed, label: labelOf(el) };
+    let label = labelOf(el);
+    if (!label && parsed?.kind === "block" && typeof resolveBlock === "function") {
+      try { label = plainCaption(`((${parsed.uid}))`, resolveBlock); } catch { label = ""; }
+    }
+    if (!label && parsed?.kind === "page") label = parsed.title;
+    return { id: el.id, ref: parsed?.ref ?? el.customData.plexus.embed, label: oneLine(label) };
   });
 
   const shapes = [];
@@ -60,7 +65,7 @@ export function describeScene(elements, { regions = [], resolveBlock, pull = nul
     const back = backOf(live, el, { pull });
     if (back?.kind === "note" || back?.kind === "children") shape.back = `((${back.uid}))`;
     else if (back?.kind === "refs") shape.back = `[[${back.title}]]`;
-    if (typeof el.link === "string" && el.link.trim()) shape.link = el.link.trim();
+    if (typeof el.link === "string" && el.link.trim() && el.link.trim() !== shape.back) shape.link = el.link.trim();
     shapes.push(shape);
   }
 
@@ -86,7 +91,10 @@ export function describeScene(elements, { regions = [], resolveBlock, pull = nul
   for (const entry of Array.isArray(regions) ? regions : []) {
     const region = entry?.region ?? parseRegion(entry?.string);
     if (!entry?.uid || !region) continue;
-    const row = { uid: entry.uid, kind: region.kind, caption: plainCaption(region.caption ?? "", resolveBlock), cite: `((${entry.uid}))` };
+    const caption = plainCaption(region.caption ?? "", resolveBlock);
+    const members = region.frameId ? [byId.get(region.frameId)] : (Array.isArray(region.ids) ? region.ids.map((id) => byId.get(id)) : []);
+    const derived = members.map(labelOf).filter(Boolean).slice(0, 3).join(", ");
+    const row = { uid: entry.uid, kind: region.kind, caption, label: caption || derived || `${region.kind} region`, cite: `((${entry.uid}))` };
     if (region.frameId) row.frameId = region.frameId;
     if (Array.isArray(region.ids)) row.ids = [...region.ids];
     regionRows.push(row);
@@ -105,7 +113,7 @@ export function describeScene(elements, { regions = [], resolveBlock, pull = nul
   for (const s of shapes) if (!inFrame(s.id)) lines.push(shapeLine(s));
   for (const e of embeds) if (!inFrame(e.id)) lines.push(cardLine(e));
   for (const a of arrows) lines.push(`${name(a.from)} -> ${name(a.to)}${a.label ? ` (${cut(a.label)})` : ""}`);
-  for (const r of regionRows) lines.push(`Region ${quote(r.caption || r.kind)} ${r.cite}`);
+  for (const r of regionRows) lines.push(`Region ${quote(r.label)} ${r.cite}`);
 
   let kept = lines;
   if (lines.length > maxLines || lines.join("\n").length > maxChars) {
