@@ -48,6 +48,8 @@ import { createBuilder } from "./model/build.js";
 import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
 import { rawText } from "./model/raw-text.js";
+import { dispatchFlip, notesOwner } from "./model/flip-draw.js";
+import { activeDrawingFlip } from "./view/flip-draw.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const noop = () => {};
@@ -3324,7 +3326,43 @@ export function createActions({
       return thread;
     },
 
-    openDrawing: (uid, { sidebar = false, placeholder = false, history = true } = {}) => once(`opendrawing:${uid}`, () => openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder, history })),
+    // flipTo: a block under the drawing's Notes block; the drawing opens turned over to it.
+    openDrawing: (uid, { sidebar = false, placeholder = false, history = true, flipTo = null } = {}) => once(`opendrawing:${uid}`, async () => {
+      const editor = await openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder, history });
+      if (editor && flipTo) {
+        const flip = await waitFor(() => { const f = activeDrawingFlip(); return f && f.drawingUid === uid ? f : null; }, 3000, 50, aborted);
+        if (flip) await flip.open({ scrollTo: flipTo });
+      }
+      return editor;
+    }),
+
+    // A block under a drawing's Notes block opens that drawing turned over to the block. False when it is not one.
+    async openNotesBlock(blockUid) {
+      const owner = notesOwner(blockUid, { parentOf: (u) => host.parentOf(u), pullBlock: (u) => host.pullBlock(u) });
+      if (!owner) return false;
+      return !!(await this.openDrawing(owner.drawingUid, { flipTo: blockUid }));
+    },
+
+    // Flip drawing: the open drawing turns over to its notes, and back.
+    flipDrawing() {
+      const flip = activeDrawingFlip();
+      if (!flip) { toaster.show("Open a drawing full-screen first", { kind: "error" }); return false; }
+      return flip.toggle();
+    },
+
+    // Alt+Shift+F. Turned over: flips back. A selection flips itself (flipSelection); nothing selected flips the drawing.
+    flip() {
+      const turned = activeDrawingFlip();
+      if (turned?.isFlipped()) return turned.close();
+      const editor = native.activeEditor(doc);
+      const selected = editor ? native.selectedElementIds(editor.app).length : 0;
+      return dispatchFlip({
+        selected,
+        flipSelection: typeof this.flipSelection === "function" ? () => this.flipSelection() : null,
+        flipDrawing: () => this.flipDrawing(),
+        toast: (message) => toaster.show(message),
+      });
+    },
 
     mindMapFromOutline: (blockUid) => once(`mindmap:${blockUid}`, () => mindMapFromOutlineOnce(blockUid)),
 

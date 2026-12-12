@@ -1,4 +1,5 @@
 import { CAPTION_DISPLAYS, parseOverrides, serializeOverrides, withOverride } from "./model/refdisplay.js";
+import { FLIP_BACK_LABELS } from "./model/flip-draw.js";
 import { formatKeySpec, parseCustomKeys, resolveKey, serializeCustomKeys } from "./model/keymap.js";
 
 export const SETTING_IDS = Object.freeze({
@@ -92,6 +93,7 @@ export const SETTING_IDS = Object.freeze({
   exportDefaults: "export-defaults",
   exportPair: "export-pair",
   exportFormat: "export-format",
+  flipBack: "flip-back",
 });
 
 const DEFAULTS = Object.freeze({
@@ -185,6 +187,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.exportDefaults]: "{}",
   [SETTING_IDS.exportPair]: false,
   [SETTING_IDS.exportFormat]: "png",
+  [SETTING_IDS.flipBack]: "Notes block",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -228,6 +231,7 @@ export const HOTKEYS = Object.freeze([
   Object.freeze({ id: "note", spec: "alt-shift-n", label: "New note card" }),
   Object.freeze({ id: "dock", spec: "alt-shift-o", label: "Outline dock" }),
   Object.freeze({ id: "capture", spec: "alt-shift-c", label: "Capture note" }),
+  Object.freeze({ id: "flip", spec: "alt-shift-f", label: "Flip" }),
 ]);
 
 // Excalidraw's own kbd wording: "Shift+Alt+R", and "Shift+Option+R" on macOS.
@@ -321,6 +325,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "under: small label under each icon. icons: icons only, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["under", "icons", "names"] } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
+      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: { type: "select", items: [...FLIP_BACK_LABELS] } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
@@ -525,6 +530,7 @@ export function readSettings(extensionAPI) {
     exportDefaults: typeof get(SETTING_IDS.exportDefaults) === "string" ? get(SETTING_IDS.exportDefaults) : "{}",
     exportPair: onlyTrue(get(SETTING_IDS.exportPair)),
     exportFormat: oneOf(get(SETTING_IDS.exportFormat), ["png", "svg", "both"], "png"),
+    flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0]),
   };
 }
 
