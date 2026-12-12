@@ -1,6 +1,7 @@
 import { embedAnchors, parseEmbedRef, TODAY_REF } from "../model/embeds.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { sceneToViewport } from "../model/scene.js";
+import { holeClip, uiHoles } from "./ui-holes.js";
 import { subscribeViewport } from "../host/native.js";
 import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
@@ -123,13 +124,14 @@ export function embedPlacement(el, appState, containerRect) {
   const transform = `translate(${p.x}px, ${p.y}px) scale(${zoom}) rotate(${angle}rad)`;
   let clip = null;
   let hidden = false;
+  let inset = null;
   if (!angle && containerRect) {
     const right = p.x + el.width * zoom;
     const bottom = p.y + el.height * zoom;
     if (right <= containerRect.left || bottom <= containerRect.top || p.x >= containerRect.right || p.y >= containerRect.bottom) {
       hidden = true;
     } else {
-      const inset = [
+      inset = [
         (containerRect.top - p.y) / zoom,
         (right - containerRect.right) / zoom,
         (bottom - containerRect.bottom) / zoom,
@@ -138,7 +140,7 @@ export function embedPlacement(el, appState, containerRect) {
       if (inset.some((v) => v > 0)) clip = `inset(${inset.map((v) => `${v}px`).join(" ")})`;
     }
   }
-  return { transform, clip, hidden, width: el.width, height: el.height };
+  return { transform, clip, hidden, width: el.width, height: el.height, left: p.x, top: p.y, zoom, inset, rotated: !!angle };
 }
 
 // True when an anchor is inside the container rect grown by `margin` (a share of its width and height) on every side.
@@ -765,6 +767,7 @@ export function createEmbedOverlay({
     const containerRect = containerEl.getBoundingClientRect();
     let activations = ACTIVATE_PER_FRAME;
     let waiting = false;
+    let holes = null; // read once per pass, on the first card that is on screen
     for (const el of anchors) {
       let portal = portals.get(el.id);
       const ref = el.customData.plexus.embed;
@@ -821,7 +824,12 @@ export function createEmbedOverlay({
       s.width = `${place.width}px`;
       s.height = `${place.height}px`;
       s.transform = place.transform;
-      s.clipPath = place.clip || "";
+      let clip = place.clip || "";
+      if (!place.hidden && !place.rotated) {
+        if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+        clip = holeClip({ left: place.left, top: place.top, width: place.width * place.zoom, height: place.height * place.zoom }, holes, place.zoom, place.inset || [0, 0, 0, 0]) || clip;
+      }
+      s.clipPath = clip;
       s.display = place.hidden ? "none" : "";
       applyTheme(portal);
     }
