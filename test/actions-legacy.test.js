@@ -243,11 +243,11 @@ test("the migration lock: exact name and ifAvailable; a loser toasts and writes 
   assert.equal(w.log.includes("dialog.close"), false);
 });
 
-test("editEmbed guards: page refs are read-only, drawings and unknown blocks are refused, a block ref opens the editor", async () => {
+test("editEmbed guards: today embeds are read-only, drawings and unknown blocks are refused, a block ref opens the editor", async () => {
   const toasts = [];
   const calls = [];
   const anchor = (ref) => ({ id: "e1", type: "rectangle", isDeleted: false, customData: { plexus: { embed: ref } } });
-  let el = anchor("[[A Page]]");
+  let el = anchor("plexus:today");
   const blocks = { blk000001: { string: "hello" }, drw000001: { string: "{{[[excalidraw]]}}" }, rnd000001: { string: "{{[[roam/render]]: ((x))}}" } };
   const app = { getSceneElements: () => [el] };
   let idle = "idle";
@@ -260,7 +260,7 @@ test("editEmbed guards: page refs are read-only, drawings and unknown blocks are
   });
   assert.equal(actions.canEditEmbed(), true);
   assert.equal(await actions.editEmbed(), false);
-  assert.deepEqual(toasts, ["Page embeds are read-only for now"]);
+  assert.deepEqual(toasts, ["Today embeds are read-only"]);
   for (const ref of ["((drw000001))", "((rnd000001))", "((zzz000000))", "((cur000001))", "((anc000001))"]) {
     el = anchor(ref);
     blocks.anc000001 = { string: "ancestor" };

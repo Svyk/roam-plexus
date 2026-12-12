@@ -51,9 +51,9 @@ export function snippetLines(content, max = SNIPPET_LINES) {
   return lines.slice(0, Math.max(0, max));
 }
 
-// "Page not found" for a page reference, "Block not found" for anything else.
+// "Page not made yet" for a page reference, "Block not found" for anything else.
 export function missingLabel(ref) {
-  return parseEmbedRef(ref)?.kind === "page" ? "Page not found" : "Block not found";
+  return parseEmbedRef(ref)?.kind === "page" ? "Page not made yet" : "Block not found";
 }
 
 // True for a pulled embed that is gone: the pull returned nothing for a page or block reference.

@@ -53,7 +53,7 @@ test("missing target is detected for page and block refs only", () => {
   assert.equal(isMissing("[[Here]]", { kind: "page" }), false);
   assert.equal(isMissing("plexus:today", null), false);
   assert.equal(isMissing("plexus:query", null), false);
-  assert.equal(missingLabel("[[Gone]]"), "Page not found");
+  assert.equal(missingLabel("[[Gone]]"), "Page not made yet");
   assert.equal(missingLabel("((abcdefghi))"), "Block not found");
 });
 
@@ -274,11 +274,11 @@ test("a missing block paints a muted card with a Re-link button", async () => {
   t.overlay.dispose();
 });
 
-test("a missing page says Page not found", async () => {
+test("a missing page says Page not made yet", async () => {
   const t = overlayWith({ content: null, onRelink() {} });
   t.app.elements[0].customData.plexus.embed = "[[Gone]]";
   await t.flush();
-  assert.equal(t.body.children[0].children[0].textContent, "Page not found");
+  assert.equal(t.body.children[0].children[0].textContent, "Page not made yet");
   t.overlay.dispose();
 });
 

@@ -1540,6 +1540,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               if (info?.anchorId) cardText.set(info.anchorId, { ref: info.ref, texts: cardTexts(info.content) });
             },
             onToggleTask: (uid) => actions.toggleTask(uid),
+            createPage: (title) => host.ensurePage(title),
             onAttrEdit: (row) => actions.setPageAttr(row),
             onOpen: ({ target, sidebar }) => {
               const out = openLinkRef({ api, host, doc, win: doc.defaultView }, target, { sidebar, containerEl: el });
@@ -1560,7 +1561,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
-          mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid) }));
+          mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid), canEdit: () => actions.canQuickEditEmbed(), edit: () => actions.editEmbed() }));
           mounted.disposers.push(mindmap.mount({ app, containerEl: el, outerEl: outer, zIndex: outer ? baseZIndex(doc, outer) : 1000, drawingUid: mountUid }));
           if (outer?.classList?.contains("full-screen")) {
             try {
