@@ -19,6 +19,7 @@ export function openShapeUsagePopover({
   dark = false,
   zIndex = 100005,
   onOpen = () => {},
+  onUpdateAll = null,
   onClose = () => {},
 } = {}) {
   if (!doc?.createElement || !doc.body || !Array.isArray(drawings) || !drawings.length) return null;
@@ -80,6 +81,20 @@ export function openShapeUsagePopover({
   }
 
   root.append(list);
+
+  if (typeof onUpdateAll === "function") {
+    const update = mk("button", "plexus-shape-usage-update", "Update all");
+    update.type = "button";
+    update.title = "Replace every copy with the current version";
+    on(update, "click", (e) => {
+      e.stopPropagation?.();
+      e.preventDefault?.();
+      close();
+      try { onUpdateAll(); } catch (error) { console.warn("[plexus] shape usage update failed", error); }
+    });
+    root.append(update);
+    buttons.push(update);
+  }
 
   function close() {
     if (done) return;

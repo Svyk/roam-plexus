@@ -30,6 +30,7 @@ import {
   transferMessage,
 } from "../model/library-store.js";
 import { shapeUsageLabel, stampShapeElements } from "../model/library-usage.js";
+import { updateShapeUses } from "../host/shape-update.js";
 import { countShapeCategories, searchShapes } from "../model/shape-search.js";
 import { renderShapeSvg } from "../model/shape-svg.js";
 import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
@@ -466,12 +467,28 @@ function controller(env) {
     }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
+    const used = item.source === "page" ? shapeUsageCache.get(item.blockUid ?? item.uid)?.count ?? 0 : 0;
     return [
       { id: "move", label: "Move to library…", run: (it, group) => transferItems(group, true) },
       { id: "copy", label: "Copy to library…", run: (it, group) => transferItems(group, false) },
       { id: "remove", label: "Remove from library", run: (it, group) => removeShapes(group) },
       { id: "rename", label: "Rename…", run: renameShape },
+      ...(used > 0 ? [{ id: "update-uses", label: "Update all uses…", run: (it) => updateUses(it) }] : []),
     ];
+  };
+
+  // Swaps every placed copy of a graph-library shape for its current version, in every drawing that holds one.
+  const updateUses = async (item) => {
+    const uid = item?.blockUid ?? item?.uid;
+    if (!uid || item.source !== "page") return;
+    try {
+      const elements = await loadShapeElements(item);
+      const drawings = pages().usageFor([uid]).get(uid)?.drawings ?? [];
+      await updateShapeUses(env, { uid, name: item.name, elements, drawings });
+    } catch (error) {
+      console.warn("[plexus] update shape uses failed", error);
+      env.toast("Could not update the copies", { kind: "error" });
+    }
   };
 
   // ---- Resource information (the tile menu entry and the i key)
@@ -1031,6 +1048,7 @@ function controller(env) {
           drawings,
           dark,
           onOpen: (d, opts) => openDrawing(d.drawingUid, opts),
+          onUpdateAll: () => updateUses(it),
         });
       });
       node.append(btn);

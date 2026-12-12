@@ -46,7 +46,7 @@ test("labels are unique, short, and ellipsis marks prompts", () => {
     "Save selection as library…", "Add selection to library", "Import library file…", "Save selection to library…", "Export library to file…",
     "Move device shapes…", "New shape library…", "Rename shape library…", "Delete shape library…", "Upgrade library storage…", "Insert from library file…", "Ask for a new shape…",
   ]);
-  assert.deepEqual(rows.map((r) => r.id), ["save", "add", "import", "saveTo", "export", "moveDevice", "newLibrary", "renameLibrary", "deleteLibrary", "upgradeLibrary", "insert", "askShape"]);
+  assert.deepEqual(rows.map((r) => r.id), ["save", "add", "import", "saveTo", "export", "moveDevice", "newLibrary", "renameLibrary", "deleteLibrary", "upgradeLibrary", "insert", "update-uses", "askShape"]);
   assert.equal(library.id, "library");
   assert.equal(library.group, "Shape library");
   for (const r of rows) {
