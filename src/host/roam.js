@@ -9,7 +9,13 @@ const DRAWING_STRING = "{{[[excalidraw]]}}";
 const DRAWING_START = /^(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 const DRAWINGS_CAP = 50;
 const EMBED_CAP = 30;
-const EMBED_PATTERN = "[:block/uid :block/string :node/title {:block/page [:node/title]} {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :block/string :block/order]}]}]";
+// Pull pattern for an embed with `levels` levels of child blocks (two by default).
+export function embedPattern(levels = 2) {
+  let kids = "[:block/uid :block/string :block/order]";
+  for (let i = 1; i < Math.max(2, levels); i++) kids = `[:block/uid :block/string :block/order {:block/children ${kids}}]`;
+  return `[:block/uid :block/string :node/title {:block/page [:node/title]} {:block/children ${kids}}]`;
+}
+const embedLevels = (opts) => (Number.isInteger(opts?.depth) && opts.depth >= 1 && opts.depth <= 4 ? opts.depth : null);
 const REFS_PATTERN = "[:block/uid {:block/_refs [:block/uid]}]";
 const EMBED_UID = /^[A-Za-z0-9_-]{9}$/;
 const CARDS_STRING = "{{[[plexus-cards]]}}";
@@ -437,12 +443,14 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
   }
 
   // Block: string + children to depth 2. Page: title + first-level children. At most EMBED_CAP child blocks in total.
-  function pullEmbedContent(ref) {
+  // opts.depth (1 to 4) asks for that many levels of child blocks.
+  function pullEmbedContent(ref, opts) {
     const target = parseEmbedTarget(ref);
     if (!target) return null;
+    const levels = embedLevels(opts);
     let raw;
     try {
-      raw = api.data.pull(EMBED_PATTERN, target.title != null ? [":node/title", target.title] : [":block/uid", target.uid]);
+      raw = api.data.pull(embedPattern(levels ?? 2), target.title != null ? [":node/title", target.title] : [":block/uid", target.uid]);
     } catch (error) {
       console.warn("[plexus] embed pull failed", error);
       return null;
@@ -467,7 +475,7 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
       title: isPage ? raw[":node/title"] : "",
       pageTitle: isPage ? "" : (raw[":block/page"]?.[":node/title"] ?? ""),
       string: isPage ? "" : (raw[":block/string"] ?? ""),
-      children: take(raw[":block/children"], isPage ? 1 : 2),
+      children: take(raw[":block/children"], levels ?? (isPage ? 1 : 2)),
     };
   }
 
@@ -486,18 +494,19 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     };
   }
 
-  function watchEmbed(uid, cb) {
+  function watchEmbed(uid, cb, opts) {
     if (!uid || typeof api.data?.addPullWatch !== "function") return () => {};
+    const pattern = embedPattern(embedLevels(opts) ?? 2);
     const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
     const handler = (before, after) => {
       try { cb(before, after); } catch (error) { console.warn("[plexus] embed watch callback failed", error); }
     };
-    api.data.addPullWatch(EMBED_PATTERN, ident, handler);
+    api.data.addPullWatch(pattern, ident, handler);
     let done = false;
     return () => {
       if (done) return;
       done = true;
-      try { api.data.removePullWatch(EMBED_PATTERN, ident, handler); } catch (error) { console.warn("[plexus] removePullWatch failed", error); }
+      try { api.data.removePullWatch(pattern, ident, handler); } catch (error) { console.warn("[plexus] removePullWatch failed", error); }
     };
   }
 
