@@ -10,14 +10,14 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 
 | O | Item | Size |
 |---|---|---|
-| O1 | `scene.describe()` and `px_describe`: frames, labels, region captions, embed refs and arrows with `((uid))` citations (API-3 residual) | S |
+| O1 | `scene.describe()` and `px_describe`: frames, labels, region captions, embed refs and arrows with `((uid))` citations (API-3 residual). Done in 0.53.0 | S |
 | O2 | Edit-conflict guard "changed elsewhere" (DATA-6 reopened); compare the stored revision on save, offer reload or keep mine through the snapshot ring | M |
 | O3 | Attribute heat overlay on regions (GRAPH-12 generalised; also idea B4): colour by an attribute or by reference count in a date window, read only | M |
 | O4 | TODO and DONE checkbox glyphs in canvas text and block-ref words (SET-61, VIEWB-40). Done in 0.52.0 | S |
 | O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65). Done in 0.52.0: the paper sizes already existed in print, so the new part is the fixed export size | S |
 | O6 | Drag from Browse onto the canvas, multi-select (NEW-08) | M |
 | O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140). Done in 0.51.0 | S |
-| O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first | M |
+| O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first. Done in 0.53.0 (SVG of a closed drawing stays open: it needs the drawing open) | M |
 | O9 | Small closes: default template setting (SET-08), fuzzy "Go to frame…" (VIEWB-28), paste code as Markdown image (SET-89, VIEW-18, NEW-35). Done in 0.52.0 | S |
 | O10 | Live checks, code only if they fail: external http image regions (VIEWB-54), pen P returns to selection (NEW-38), a Roam video macro block as an embed (VIEW-22). Done in 0.52.0: web-address images draw in cold pictures, P returns to selection, a video block plays as an embed card | S |
 | O11 | Ledger and roadmap hygiene: the three docs match 0.50.0 (done with this update) | S |
@@ -25,7 +25,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 Batches:
 
 - **Batch A, hygiene and small closes (0.51 and 0.52, S):** O4, O5, O7, O9, O10; O11 is done. O7 shipped in 0.51.0; O4, O5, O9, O10 and the frame label offset fix (the frame name is drawn once in a frame crop, and parts of neighbouring shapes outside the frame are covered) shipped in 0.52.0. Batch A is done (5 of 5). No new surface beyond commands and settings.
-- **Batch B, agent and script surface (0.52, S to M):** O1, then O8. Pairs with the Roam AI chat tools.
+- **Batch B, agent and script surface (0.53, S to M):** O1, then O8. Pairs with the Roam AI chat tools. Done in 0.53.0 (2 of 2).
 - **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15.
 - **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1).
 - **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0).

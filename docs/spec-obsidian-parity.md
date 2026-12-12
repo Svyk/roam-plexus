@@ -13,11 +13,11 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | View interactions (VIEW) | 47 | 14 | 26 | 2 | 0 | 5 |
 | View interactions, rest (VIEWB) | 67 | 14 | 27 | 8 | 0 | 18 |
 | Script library (SCR) | 151 | 10 | 93 | 12 | 0 | 36 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 91 | 13 | 0 | 44 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 92 | 12 | 0 | 44 |
 | New since 2.28 (NEW, REL) | 77 | 8 | 37 | 7 | 0 | 25 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 34 | 8 | 0 | 31 |
 | Flip the card, added in 0.50.0 and 0.51.0 (FLIP) | 17 | 0 | 17 | 0 | 0 | 0 |
-| Total | 850 | 98 | 426 | 58 | 0 | 268 |
+| Total | 850 | 98 | 427 | 57 | 0 | 268 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -614,10 +614,10 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-49 | Pane, leaf and new-file prompt helpers (`getLeaf`, `newFilePrompt`, `openFileInNewOrAdjacentLeaf`, `toggleViewMode`) | Left out | Not applicable: Obsidian workspace |
 | API-50 | Parse drawing text with transclusion and link prefixes (`parseText`) | Left out | Not applicable: Obsidian text pipeline; EMB-7 covers block-ref text |
 | API-51 | Compression, data-URL and code-block utilities | Left out | Not applicable: LZ format and Obsidian markdown |
-| API-52 | SVG of workbench, template or view | Partial | `scene.exportSvg(ids)` on the open drawing only |
+| API-52 | SVG of workbench, template or view | Partial | `scene.exportSvg(ids)` and 0.53.0 `RoamPlexus.renderRef(ref, { format: "svg" })` for a region, frame or drawing while it is open; a closed drawing gives PNG only (`NEEDS_OPEN` for SVG) |
 | API-53 | PNG and base64 PNG (`createPNG`, `createPNGBase64`, `createViewPNG` with scale) | Shipped | Script API `scene.exportPng(ids, opts)` with scale, theme, background and padding |
 | API-54 | Export a scene rectangle (`exportArea`: margin, marker frames, bound elements) | Shipped | Script API: `exportSvg` and `exportPng` take `rect` and `margin`; they export what touches the rectangle and crop the picture to it, clipping shapes that cross the edge |
-| API-55 | Render a Markdown drawing embed (wiki or image link, frame/region refs, size, SVG/PNG, asset resolver) | Partial | `thumbnail(uid)` cache; no ref-string renderer |
+| API-55 | Render a Markdown drawing embed (wiki or image link, frame/region refs, size, SVG/PNG, asset resolver) | Shipped | 0.53.0: `RoamPlexus.renderRef(ref, opts)` renders a region block, a drawing block, `{ drawing, frame }` or `{ drawing, ids }` to SVG or PNG (scale, padding, theme); agent tool `px_render_ref` |
 | API-56 | PDF from SVGs (`createPDF`, `getPagePDFDimensions`: scale, margin, alignment, background) | Partial | "Print frames…" via browser print; letter, a4, 16:9; no API |
 | API-57 | Export settings and embedded-files loader objects | Left out | Not applicable: Obsidian loader types |
 | API-58 | Colour conversions: hex, rgb, hsl, colour name | Shipped | Script API 10: `color.*`: parse, hex, rgb, hsl, names |
@@ -983,7 +983,7 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No rows are `Not yet` after 0.52.0: the 0.52.0 batch shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 58 rows are Partial. Open items that touch Partial rows: dragging from Browse onto the canvas (NEW-08), `RoamPlexus.renderRef` and SVG of a closed drawing (API-55, API-52; the SVG part overlaps the kept SVG image shipped in 0.50.0), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
+No rows are `Not yet` after 0.53.0. 0.52.0 shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 0.53.0 shipped `scene.describe()` / `RoamPlexus.describe(uid)` with the `px_describe` agent tool, and `RoamPlexus.renderRef` with `px_render_ref` (API-55). 57 rows are Partial. Open items that touch Partial rows: dragging from Browse onto the canvas (NEW-08), SVG of a closed drawing (API-52), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
 
 ## Deferred, with reasons
 
