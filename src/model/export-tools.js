@@ -131,6 +131,9 @@ export function exportFields(initial, { hasSelection = false, frames = [], box =
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt("light", "Light"), opt("dark", "Dark"), opt("follow", "Same as the drawing")] },
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
+    { key: "fixedW", type: "number", label: "Fixed width (px)", value: v.fixedW ?? "", min: FIXED_MIN, max: FIXED_MAX, step: 1 },
+    { key: "fixedH", type: "number", label: "Fixed height (px)", value: v.fixedH ?? "", min: FIXED_MIN, max: FIXED_MAX, step: 1 },
+    { key: "fixedFit", type: "select", label: "Fit", value: v.fixedFit === "fill" ? "fill" : "inside", options: [opt("inside", "Fit inside"), opt("fill", "Fill")] },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
     { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved },
@@ -167,6 +170,13 @@ export function readChoice(values, { hasSelection = false, frames = [], box = nu
     remember: raw.remember === true || raw.remember === "yes",
   };
   if (raw.backs === true || raw.backs === "yes") choice.backs = true;
+  const fw = raw.fixedW === "" || raw.fixedW == null ? NaN : Number(raw.fixedW);
+  const fh = raw.fixedH === "" || raw.fixedH == null ? NaN : Number(raw.fixedH);
+  if (Number.isFinite(fw) || Number.isFinite(fh)) {
+    if (!Number.isFinite(fw) || !Number.isFinite(fh)) return { error: "Give both a width and a height, or neither" };
+    if (fw < FIXED_MIN || fh < FIXED_MIN || fw > FIXED_MAX || fh > FIXED_MAX) return { error: `Size must be ${FIXED_MIN} to ${FIXED_MAX} px` };
+    choice.fixed = { w: Math.round(fw), h: Math.round(fh), fit: raw.fixedFit === "fill" ? "fill" : "inside" };
+  }
   if (area === "frame") {
     const id = String(raw.frameId ?? "");
     choice.frameId = frameList.some((f) => f.id === id) ? id : frameList[0].id;
@@ -364,6 +374,38 @@ export function svgSize(svg) {
     h = Number(vb[2]);
   }
   return w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h) ? { w, h } : null;
+}
+
+// Fixed output size: the export is scaled to W x H px. "inside" keeps the ratio and pads with the background;
+// "fill" covers W x H and crops what spills over, centred.
+export const FIXED_MIN = 1;
+export const FIXED_MAX = 8192;
+export function fixedSizePlan(size, fixed) {
+  if (!size || !(size.w > 0) || !(size.h > 0) || !fixed) return null;
+  const W = Math.round(Number(fixed.w));
+  const H = Math.round(Number(fixed.h));
+  if (!(W >= FIXED_MIN) || !(H >= FIXED_MIN) || W > FIXED_MAX || H > FIXED_MAX) return null;
+  const k = fixed.fit === "fill" ? Math.max(W / size.w, H / size.h) : Math.min(W / size.w, H / size.h);
+  const w = size.w * k;
+  const h = size.h * k;
+  return { W, H, k, x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+
+// The SVG placed in a W x H canvas by fixedSizePlan. background: a CSS colour for the padding, or null for none.
+export function fixedSizeSvg(svg, fixed, background = null) {
+  const text = String(svg ?? "");
+  const size = svgSize(text);
+  const plan = fixedSizePlan(size, fixed);
+  const at = text.search(/<svg\b/);
+  if (!plan || at < 0) return text;
+  const body = text.slice(at);
+  const tag = /^<svg\b[^>]*>/.exec(body)[0];
+  const strip = (name, t) => t.replace(new RegExp(`\\s${name}\\s*=\\s*(?:"[^"]*"|'[^']*')`, "g"), "");
+  let inner = ["width", "height", "x", "y"].reduce((t, n) => strip(n, t), tag);
+  if (!/\sviewBox\s*=/.test(inner)) inner = inner.replace(/^<svg\b/, `<svg viewBox="0 0 ${fmt(size.w)} ${fmt(size.h)}"`);
+  inner = inner.replace(/^<svg\b/, `<svg x="${fmt(plan.x)}" y="${fmt(plan.y)}" width="${fmt(plan.w)}" height="${fmt(plan.h)}"`);
+  const bg = background && background !== "transparent" ? `<rect width="${plan.W}" height="${plan.H}" fill="${String(background).replace(/"/g, "")}"/>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${plan.W}" height="${plan.H}" viewBox="0 0 ${plan.W} ${plan.H}">${bg}${inner}${body.slice(tag.length)}</svg>`;
 }
 
 // Longest side the PNG may have, so a big scale on a big drawing cannot ask the canvas for too much.

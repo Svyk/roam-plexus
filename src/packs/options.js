@@ -4,7 +4,7 @@
 // `thumbRename: always` setting, which follows a frame the user renamed when the editor closes.
 import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
 import {
-  EXPORT_DEFAULTS, clearExportChanges, exportAppState, exportFields, hasSavedExport, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
+  EXPORT_DEFAULTS, clearExportChanges, exportAppState, exportFields, fixedSizeSvg, hasSavedExport, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
   readChoice, readSceneFromImage, serializeExportDefaults, svgWithScene,
 } from "../model/export-tools.js";
 import { exportBounds, sceneToViewport, viewportToScene } from "../model/scene.js";
@@ -296,13 +296,14 @@ export async function runExport(env, ed, choice) {
   if (!svg && /^Nothing in that area/.test(String(failure?.message ?? ""))) { env.toast("Nothing in that area"); return null; }
   if (!svg) { env.toast("Could not export", { kind: "error" }); return null; }
   if (choice.backs) svg = withBacks(env, ed, svg, choice, { ids, rect, live });
+  if (choice.fixed) svg = fixedSizeSvg(svg, choice.fixed, choice.background === "transparent" ? null : (exportAppState(choice, { dark: st.theme === "dark" }).exportWithDarkMode ? "#121212" : "#ffffff"));
   const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
   let blob;
   const name = fileName(choice);
   if (choice.format === "svg") {
     blob = new win.Blob([json ? svgWithScene(svg, json) : svg], { type: "image/svg+xml" });
   } else {
-    const png = await svgToPngBlob(win, svg, choice.scale);
+    const png = await svgToPngBlob(win, svg, choice.fixed ? 1 : choice.scale);
     if (!png) { env.toast("Could not export", { kind: "error" }); return null; }
     blob = png;
     if (json) {
