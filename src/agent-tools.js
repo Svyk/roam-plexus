@@ -1,3 +1,4 @@
+import { describeScene } from "./model/describe.js";
 import { MAX_OPS, planOps, sceneRevision, selectionPacket, summarizeScene } from "./model/agent-ops.js";
 import { ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
 import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } from "./model/agent-images.js";
@@ -457,6 +458,30 @@ export function createAgentTools({
         ok: true, uid: s.uid, revision: rev, open: s.open, elements: summary.elements, count: summary.total, offset, returned: summary.elements.length, limit: cap,
         truncated: summary.truncated, nextCursor: next, bounds: summary.bounds, ...(missingIds ? { missingIds } : {}),
       };
+    },
+  };
+
+  const describeTool = {
+    name: "px_describe",
+    readOnly: true,
+    description: "Cheap first look at a drawing: frames, labelled shapes, arrows, embed cards and regions, with ((uid)) citations. format text gives a short outline.",
+    parameters: {
+      type: "object",
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen. A closed drawing is read from its saved scene." },
+        format: { type: "string", enum: ["json", "text"], description: "json (default) or text, an outline an LLM can read." },
+      },
+      additionalProperties: false,
+    },
+    execute({ uid, format = "json" } = {}) {
+      if (format !== "json" && format !== "text") return coded("BAD_INPUT", "format must be json or text");
+      const s = sceneOf(uid);
+      if (s.error) return coded(s.code, s.error);
+      let regions = [];
+      try { regions = host?.regionsOf?.(s.uid) ?? []; } catch { regions = []; }
+      const out = describeScene(s.elements, { regions, resolveBlock: (u) => host?.pullBlock?.(u)?.string, pull: (u) => host?.pullBlock?.(u) });
+      const head = { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open };
+      return format === "text" ? { ...head, text: out.text } : { ...head, ...out };
     },
   };
 
@@ -1470,13 +1495,14 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool];
+  const list = [listDrawings, readScene, describeTool, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
   const META = {
     px_list_drawings: ["none", { limit: 20 }],
     px_read_scene: ["none", { uid: DEMO, limit: 50 }],
+    px_describe: ["none", { uid: DEMO, format: "text" }],
     px_revision: ["none", { uid: DEMO }],
     px_apply: ["writes drawing", { uid: DEMO, expectedRevision: "1a2b3c4d", requestId: "add-mixer-1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0, label: "Mixer" } }] }],
     px_get_selection: ["none", {}],

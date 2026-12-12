@@ -21,7 +21,7 @@ export const TOPICS = Object.freeze({
     "Ids you choose (a, b) are only valid inside one call; the reply maps them to real ids.",
   ]),
   workflow: T("Workflow", [
-    "Read: px_status, then px_list_drawings. px_read_scene (limit, cursor) and keep its revision.",
+    "Read: px_status, then px_list_drawings. px_describe is the cheap first look (frames, labels, arrows, cards, regions). px_read_scene (limit, cursor) and keep its revision.",
     "Open: px_open_drawing { uid }, or ask the person to open the drawing full-screen. Creating, opening or mapping while another drawing is open closes it first (result closed: uid); tell the person.",
     "Write: px_apply { uid, expectedRevision, requestId, ops }. Try dryRun: true first when unsure.",
     "Lost the reply? px_result { requestId } returns the stored receipt without writing again.",
