@@ -4,6 +4,15 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.49.0]
+
+- Send region to page: a region of a drawing can be sent to any page as a `Verb:: ((region)) [[date]]` block (command "Send region to page…", the block menu, and the chat tool px_send_region). A page that does not exist yet is made; sending the same region with the same verb twice is refused.
+- A link to a region now opens that region inside its drawing, also when the Snip pack is off. New command "Link to region…" links the selected shape to a region. The link tooltip no longer stays on screen after the region opens.
+- Embeds can show just the title, a short snippet (the block's text and its first child blocks, or a page's first blocks) or the full content, and "Fit embed to content" sizes the card to what it shows. A card whose block or page was deleted says so and has a Re-link button, and the header arrow opens the embedded block or page.
+- px_mindmap reports how many nodes are shown, the total and how many are folded.
+- The full-screen sidebar button uses clearer open and close icons.
+- Mermaid two-way arrows: the two arrowheads at a shape are at least 24 px apart instead of side by side.
+
 ## [0.48.0]
 
 - In a full-screen drawing, Roam's minimize button (and the maximize button on a drawing in the page) moves in from the screen corner and is bigger, so it is easy to hit.

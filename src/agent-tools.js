@@ -9,6 +9,7 @@ import { guideFor, TOPIC_NAMES } from "./model/agent-guide.js";
 import { MAX_INPUT_BYTES, envelope, inputSize } from "./model/agent-envelope.js";
 import { DEFAULT_PADDING, DEFAULT_SCALE, MAX_EXPORT_IDS, MAX_PADDING, checkArea, fitScale, idsInArea } from "./model/agent-export.js";
 import { libraryPages } from "./host/library-pages.js";
+import { sendRegionToPage } from "./host/send-region.js";
 import { sharedWriteLimiter } from "./host/write-limiter.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { compassApi } from "./model/compass.js";
@@ -1037,7 +1038,7 @@ export function createAgentTools({
   const mindMapTool = {
     name: "px_mindmap",
     readOnly: false,
-    description: "Build the live Plexus mind map (Tab and Alt keys, layouts keep working) from a Roam outline: a block and its children, or a whole page. Opens the new drawing on screen.",
+    description: "Build a live Plexus mind map from a Roam outline: a block and its children, or a whole page. Opens it on screen. Returns nodes shown, total blocks and hidden.",
     parameters: {
       type: "object",
       properties: {
@@ -1092,7 +1093,7 @@ export function createAgentTools({
         let out;
         try { out = await mindMap({ rootUid, ...(target ? { parentUid: target } : {}), ...(layout ? { layout } : {}) }); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
         if (!out?.ok) return coded(out?.code ?? "UNAVAILABLE", out?.error ?? "The mind map could not be built", { ...(out?.message ? { message: out.message } : {}), ...(out?.recover ? { recover: out.recover } : {}) });
-        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout, ...(freed?.closed ? { closed: freed.closed } : {}) };
+        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, ...(Number.isFinite(out.total) ? { total: out.total, hidden: out.hidden } : {}), layout: out.layout, ...(freed?.closed ? { closed: freed.closed } : {}) };
       } finally {
         locks.delete("create");
       }
@@ -1441,7 +1442,35 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool];
+  const sendRegionTool = {
+    name: "px_send_region",
+    readOnly: false,
+    description: "Send a region to a page: adds a block at the bottom of the page that shows the crop. Makes the page if new. Optional verb is a relation word in front.",
+    parameters: {
+      type: "object",
+      required: ["regionUid", "page"],
+      properties: {
+        regionUid: { type: "string", description: "Block uid of a region." },
+        page: { type: "string", description: "Title of the page to send it to." },
+        verb: { type: "string", description: "Optional relation word, up to 40 characters, for example supports." },
+      },
+      additionalProperties: false,
+    },
+    async execute({ regionUid, page, verb } = {}) {
+      const uid = clean(regionUid);
+      if (!uid) return coded("BAD_INPUT", "regionUid is required", { recover: "Pass the region's block uid." });
+      if (!clean(page)) return coded("BAD_INPUT", "page is required");
+      if (verb !== undefined && typeof verb !== "string") return coded("BAD_INPUT", "verb must be text");
+      const out = await sendRegionToPage(host, { regionUid: uid, page, verb });
+      if (out.ok) return { ok: true, page: out.page, pageUid: out.pageUid, blockUid: out.blockUid };
+      if (out.code === "NOT_FOUND") return coded("NOT_FOUND", "That block is not a region");
+      if (out.code === "BAD_INPUT") return coded("BAD_INPUT", out.message);
+      if (out.code === "EXISTS") return coded("ALREADY_EXISTS", out.message, { recover: "Nothing to do; the region is already on that page." });
+      return coded("WRITE_FAILED", out.message);
+    },
+  };
+
+  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
@@ -1466,6 +1495,7 @@ export function createAgentTools({
     px_find_icons: ["none", { query: "flask", limit: 5 }],
     px_result: ["none", { requestId: "add-mixer-1" }],
     px_shape_requests: ["none", { limit: 20 }],
+    px_send_region: ["writes graph", { regionUid: DEMO, page: "Findings", verb: "supports" }],
     px_library_add: ["writes graph", { library: "Visual notes", name: "Idea card", category: "thinking", keywords: ["idea", "card", "note"], elements: [{ type: "rectangle", x: 0, y: 0, width: 120, height: 80 }] }],
   };
   return wrapTools(list, { publicApi, session, meta: META });

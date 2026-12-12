@@ -23,6 +23,22 @@ export function clearLinkTooltip(doc) {
   }
 }
 
+const TOOLTIP_HOLD_MS = 1200;
+
+// Clears the link tooltip now and whenever it turns visible again until the returned stop() runs.
+export function holdTooltipHidden(doc, setTimer = (fn, ms) => setTimeout(fn, ms)) {
+  clearLinkTooltip(doc);
+  const View = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;
+  const root = doc?.body;
+  if (typeof View !== "function" || !root) {
+    for (const ms of [120, 450, 900]) setTimer(() => clearLinkTooltip(doc), ms);
+    return () => {};
+  }
+  const watcher = new View(() => clearLinkTooltip(doc));
+  watcher.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  return () => { watcher.disconnect(); clearLinkTooltip(doc); };
+}
+
 function pageUidOf(api, title) {
   return api.data.pull("[:block/uid]", [":node/title", title])?.[":block/uid"] || null;
 }
@@ -70,7 +86,7 @@ export function navigateToTarget({ api, containerEl, target, sidebar = false }) 
 
 // Capture-phase pointerdown/up on the editor container. Only trusted, short, still clicks on an element whose
 // link is a Roam link are taken over; everything else falls through to Excalidraw.
-export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
+export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {};
   let down = null;
 
@@ -89,14 +105,22 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
     if (!link) return null;
     const target = parse(link, api.graph.name);
     if (!target) return null;
-    if (target.type === "block" && target.uid) return target;
+    if (target.type === "block" && target.uid) return withRegion(target);
     if (target.type === "page" && target.title) return target;
     if (target.uid) {
       const type = kindOf(target.uid);
-      return type ? { type, uid: target.uid } : null;
+      return type ? withRegion({ type, uid: target.uid }) : null;
     }
     return null;
   }
+
+  // A block link to a supported region opens the region itself; the flag stays off the target the hooks see.
+  const regionOf = (target) => {
+    if (typeof openRegion !== "function" || typeof isRegion !== "function") return false;
+    if (target.type !== "block" || !target.uid) return false;
+    try { return !!isRegion(target.uid); } catch { return false; }
+  };
+  const withRegion = (target) => (regionOf(target) ? { ...target, region: true } : target);
 
   const onDown = (e) => {
     down = e.isTrusted && (e.button ?? 0) === 0 ? { x: e.clientX, y: e.clientY, t: now() } : null;
@@ -119,7 +143,12 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
       e.preventDefault();
       e.stopImmediatePropagation();
       const go = () => {
-        navigate(api, containerEl, target, sidebar, window);
+        if (target.region && !sidebar) {
+          // The drawing stays open, so Excalidraw's hover can show the link tooltip again after the view has moved
+          // away from the link; keep it hidden for a moment.
+          const stop = holdTooltipHidden(containerEl.ownerDocument, setTimer);
+          Promise.resolve(openRegion(target.uid)).finally(() => setTimer(stop, TOOLTIP_HOLD_MS));
+        } else navigate(api, containerEl, target, sidebar, window);
         onNavigate?.({ target, sidebar });
       };
       if (typeof beforeNavigate !== "function") {
@@ -133,7 +162,12 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
         go();
         return;
       }
-      if (decision === false) return;
+      // A listener took the click over (the Snip pack opens a region zoomed to it, the drawing stays open).
+      const takenOver = () => { const stop = holdTooltipHidden(containerEl.ownerDocument, setTimer); setTimer(stop, TOOLTIP_HOLD_MS); };
+      if (decision === false) {
+        takenOver();
+        return;
+      }
       if (decision && typeof decision.then === "function") {
         let settled = false;
         const timer = setTimer(() => {
@@ -146,6 +180,7 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
           settled = true;
           try { clearTimer(timer); } catch { /* already fired */ }
           if (value !== false) go();
+          else takenOver();
         };
         decision.then(finish, () => finish(true));
         return;

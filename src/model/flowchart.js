@@ -312,6 +312,8 @@ export function flowchartElements(parsed, { measure, newId, origin = { x: 0, y: 
 // layout stays straight; the other goes round the outside, at least BEND_GAP from the straight one's line, with its
 // label on the bend and clear of the straight one's label.
 const BEND_GAP = 48;
+const HEAD_SHIFT = 28;
+const HEAD_GAP = 24;
 function bendMutualArrows(elements, arrows, boxes, layout) {
   const forward = { down: (a, b) => b.y - a.y, up: (a, b) => a.y - b.y, right: (a, b) => b.x - a.x, left: (a, b) => a.x - b.x }[layout] ?? ((a, b) => b.y - a.y);
   const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -338,14 +340,35 @@ function bendMutualArrows(elements, arrows, boxes, layout) {
     const mine = labelOf(el.id);
     const other = labelOf(arrows[back].id);
     const bow = Math.max(BEND_GAP, half(mine) + half(other) + 14);
-    const mid = [dx / 2 + nx * bow, dy / 2 + ny * bow];
-    el.points = [[0, 0], mid, [dx, dy]];
+    const apex = [el.x + dx / 2 + nx * bow, el.y + dy / 2 + ny * bow];
+    // Both ends slide sideways onto the bend's side, so the two arrowheads at a shape are apart, not side by side.
+    const room = (b) => (b.w * Math.abs(nx) + b.h * Math.abs(ny)) / 2 - 3;
+    const shift = Math.max(HEAD_GAP, Math.min(HEAD_SHIFT, room(f), room(t)));
+    const ux = dx / len;
+    const uy = dy / len;
+    const exit = (b, sx, sy) => {
+      const relx = nx * shift;
+      const rely = ny * shift;
+      const tx = Math.abs(sx) > 1e-9 ? (Math.sign(sx) * b.w / 2 - relx) / sx : Infinity;
+      const ty = Math.abs(sy) > 1e-9 ? (Math.sign(sy) * b.h / 2 - rely) / sy : Infinity;
+      return Math.max(0, Math.min(tx, ty));
+    };
+    const cf = centre(f);
+    const ct = centre(t);
+    const gap = 4;
+    const start = [cf.x + nx * shift + ux * (exit(f, ux, uy) + gap), cf.y + ny * shift + uy * (exit(f, ux, uy) + gap)];
+    const end = [ct.x + nx * shift - ux * (exit(t, -ux, -uy) + gap), ct.y + ny * shift - uy * (exit(t, -ux, -uy) + gap)];
+    const mid = [apex[0] - start[0], apex[1] - start[1]];
+    const last = [end[0] - start[0], end[1] - start[1]];
+    el.x = start[0];
+    el.y = start[1];
+    el.points = [[0, 0], mid, last];
     el.roundness = { type: 2 };
-    el.width = Math.max(0, dx, mid[0]) - Math.min(0, dx, mid[0]);
-    el.height = Math.max(0, dy, mid[1]) - Math.min(0, dy, mid[1]);
+    el.width = Math.max(0, last[0], mid[0]) - Math.min(0, last[0], mid[0]);
+    el.height = Math.max(0, last[1], mid[1]) - Math.min(0, last[1], mid[1]);
     if (mine) {
-      mine.x = el.x + mid[0] - mine.width / 2;
-      mine.y = el.y + mid[1] - mine.height / 2;
+      mine.x = apex[0] - mine.width / 2;
+      mine.y = apex[1] - mine.height / 2;
     }
   });
 }

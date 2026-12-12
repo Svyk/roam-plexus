@@ -327,6 +327,7 @@ export function installRoamMenus({ api, host, actions, regionref, getSettings = 
   register("blockContextMenu", "Plexus: Present from here", blockShow("frameKind"), (e) => actions.presentFromRegion(e?.["block-uid"]));
   register("blockContextMenu", "Plexus: Mind map from outline", () => true, (e) => actions.mindMapFromOutline(e?.["block-uid"]));
   register("blockContextMenu", "Plexus: Open region", blockShow("region"), (e) => actions.openRegion(e?.["block-uid"], { sidebar: false }));
+  register("blockContextMenu", "Plexus: Send region to page\u2026", blockShow("region"), (e) => actions.sendRegionToPage(e?.["block-uid"]));
   register("blockContextMenu", "Plexus: Refresh crop", blockShow("region"), (e) => regionref.refreshRegion(e?.["block-uid"]));
   register("blockContextMenu", LINK_LABEL, (e) => blockInfo(e?.["block-uid"], e?.["block-uid"]).region && candidateOf(e?.["block-uid"], e?.["block-uid"]) != null, (e) => relink(e?.["block-uid"]));
   cropItems("blockContextMenu", (e) => { const b = blockInfo(e?.["block-uid"], e?.["block-uid"]); return { supported: !!b.region, drawingKind: !!b.drawingKind }; }, (e) => e?.["block-uid"], (e) => e?.["block-uid"], { insert: false });
