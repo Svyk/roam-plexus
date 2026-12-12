@@ -2,6 +2,8 @@
 import { replaceById } from "../model/elements.js";
 import { relationField, storeRelation } from "../host/link-relation.js";
 import { rawText } from "../model/raw-text.js";
+import { parseRegion } from "../model/region.js";
+import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "../model/label.js";
 import {
   canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
   readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
@@ -127,6 +129,44 @@ export function commands(env) {
     }
   };
 
+  // Supported regions of this graph as picker rows, or null after a toast.
+  const regionRows = () => {
+    let blocks = [];
+    try { blocks = env.host?.regionBlocksForAudit?.() ?? []; } catch (error) { console.warn("[plexus] region list failed", error); }
+    const rows = [];
+    for (const row of blocks) {
+      const region = parseRegion(row.string);
+      if (!region?.supported) continue;
+      let label = "Region";
+      try {
+        const src = env.host?.labelSource?.(region.drawingUid) ?? { string: "", pageTitle: null };
+        label = regionLabel({
+          kind: region.kind,
+          caption: region.caption ?? "",
+          drawingTitle: drawingTitleOf(src.string, src.pageTitle),
+          imageAlt: isImageKind(region.kind) ? imageAltAt(src.string, region.i) : null,
+          resolveBlock: (u) => env.host?.labelSource?.(u)?.string ?? "",
+        });
+      } catch { /* keep the plain label */ }
+      rows.push({ id: row.uid, label, detail: row.pageTitle ?? "" });
+    }
+    if (!rows.length) { env.toast("No regions in this graph"); return null; }
+    return rows;
+  };
+
+  const linkRegion = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const found = targets(ed);
+    if (!found) return;
+    if (found.targets.length !== 1) return env.toast("Select one shape");
+    const rows = regionRows();
+    if (!rows) return;
+    const picked = await env.pick({ title: "Link to region", items: rows });
+    if (!picked?.id) return;
+    write(ed, "Link to region", found, `((${picked.id}))`, () => "Linked to region");
+  };
+
   const insertPageLink = async () => {
     const ed = env.need();
     if (!ed) return;
@@ -196,6 +236,14 @@ export function commands(env) {
         check: (parsed) => blockExists(parsed.uid),
         missing: "That block was not found",
       }),
+    },
+    {
+      id: "link-region",
+      label: "Link to region…",
+      keywords: ["region", "reference", "attach", "frame", "area", "jump"],
+      when: { min: 1, match: canCarry },
+      hint: "Links the selected shape to a region",
+      run: linkRegion,
     },
     {
       id: "link-url",

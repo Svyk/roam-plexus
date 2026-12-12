@@ -70,7 +70,7 @@ export function navigateToTarget({ api, containerEl, target, sidebar = false }) 
 
 // Capture-phase pointerdown/up on the editor container. Only trusted, short, still clicks on an element whose
 // link is a Roam link are taken over; everything else falls through to Excalidraw.
-export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
+export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {};
   let down = null;
 
@@ -89,14 +89,22 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
     if (!link) return null;
     const target = parse(link, api.graph.name);
     if (!target) return null;
-    if (target.type === "block" && target.uid) return target;
+    if (target.type === "block" && target.uid) return withRegion(target);
     if (target.type === "page" && target.title) return target;
     if (target.uid) {
       const type = kindOf(target.uid);
-      return type ? { type, uid: target.uid } : null;
+      return type ? withRegion({ type, uid: target.uid }) : null;
     }
     return null;
   }
+
+  // A block link to a supported region opens the region itself; the flag stays off the target the hooks see.
+  const regionOf = (target) => {
+    if (typeof openRegion !== "function" || typeof isRegion !== "function") return false;
+    if (target.type !== "block" || !target.uid) return false;
+    try { return !!isRegion(target.uid); } catch { return false; }
+  };
+  const withRegion = (target) => (regionOf(target) ? { ...target, region: true } : target);
 
   const onDown = (e) => {
     down = e.isTrusted && (e.button ?? 0) === 0 ? { x: e.clientX, y: e.clientY, t: now() } : null;
@@ -119,7 +127,10 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
       e.preventDefault();
       e.stopImmediatePropagation();
       const go = () => {
-        navigate(api, containerEl, target, sidebar, window);
+        if (target.region && !sidebar) {
+          clearLinkTooltip(containerEl.ownerDocument);
+          openRegion(target.uid);
+        } else navigate(api, containerEl, target, sidebar, window);
         onNavigate?.({ target, sidebar });
       };
       if (typeof beforeNavigate !== "function") {
