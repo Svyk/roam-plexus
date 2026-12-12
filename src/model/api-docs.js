@@ -14,6 +14,7 @@ export const METHODS = Object.freeze({
   dropSubgraph: T("Adds a snapshot payload to the open drawing.", "payload:object"),
   open: T("Opens a drawing or region block by uid; options region, frame, sidebar.", "uid:string, options?:object"),
   thumbnail: T("A thumbnail image of a drawing block.", "uid:string, options?:object"),
+  renderRef: T("A region, frame or drawing as png (blob) or svg (text): ref \"((uid))\", { drawing, frame } or { drawing, ids }; svg needs it open.", "ref:any, options?:object"),
   regionsOf: T("The regions saved under a drawing, with labels.", "uid:string"),
   linksOf: T("The links drawn in a saved drawing.", "uid:string"),
   framesOf: T("The frames of a saved drawing.", "uid:string"),

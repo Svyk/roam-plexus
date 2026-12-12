@@ -886,7 +886,7 @@ function unsubscribe(emitter, type, cb) {
 
 // Wraps host + actions into the frozen window.RoamPlexus object. Nothing here throws into a caller's event loop
 // for listener errors; API calls themselves reject/throw normally.
-export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, win = globalThis.window ?? globalThis } = {}) {
+export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, renderRef, win = globalThis.window ?? globalThis } = {}) {
   const buckets = new Map();
   const opening = new Map();
   const measureFn = () => measure ?? scenes?.measure;
@@ -1099,6 +1099,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       return isRegion ? actions.openRegion(uid, { sidebar }) : host.openBlock(uid, { sidebar });
     },
     thumbnail(uid, opts) { return actions.thumbnail(uid, opts || {}); },
+    async renderRef(ref, opts) { return renderRef ? renderRef(ref, opts) : { ok: false, code: "UNAVAILABLE", error: "Rendering is not available" }; },
     regionsOf(uid) {
       const entries = host.regionsOf(uid);
       let src = { string: "", pageTitle: null };
