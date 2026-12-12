@@ -3375,6 +3375,8 @@ export function createActions({
 
     openRegion: (regionUid, opts) => once(`open:${regionUid}`, () => openRegionOnce(regionUid, opts)),
 
+    openElement: (drawingUid, elementId) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId)),
+
     // One cframe region per frame that has none, in slide order (cap 50 per run).
     regionsForAllFrames: () => once("all-frames", regionsForAllFramesOnce),
 
@@ -6007,6 +6009,37 @@ export function createActions({
     if (!editor) editor = await waitFor(matches, Math.max(0, deadline - Date.now()), 50, aborted);
     if (!editor && !disposed) note("Drawing did not open");
     return editor || null;
+  }
+
+  // Opens a drawing and moves the view to one element (a card an outline mark points at), then selects it.
+  async function openElementOnce(drawingUid, elementId) {
+    const editor = await openDrawingOnce(drawingUid, { reuseIcon: true, placeholder: true, quiet: true });
+    if (disposed) return null;
+    if (!editor?.app) {
+      toaster.show("Could not open that drawing", { kind: "error" });
+      return null;
+    }
+    const { app } = editor;
+    await native.waitNotLoading?.(app, 5000, { doc });
+    await frame();
+    await frame();
+    if (disposed || native.activeEditor(doc)?.app !== app) return null;
+    const el = sceneElements(app).find((e) => e.id === elementId && !e.isDeleted);
+    const bbox = el ? commonBounds([el]) : null;
+    if (!bbox) {
+      toaster.show("That card is no longer in the drawing", { kind: "error" });
+      return drawingUid;
+    }
+    const settings = settingsNow();
+    const maxZoom = Number.isFinite(Number(settings.zoomCap)) && Number(settings.zoomCap) > 0 ? Number(settings.zoomCap) : 1;
+    const animate = !!safe(() => motionOk(doc, settings.animation));
+    safe(() => app.updateScene({ appState: { selectedElementIds: { [elementId]: true }, selectedGroupIds: {} } }));
+    try {
+      await zoomRegion(app, bbox, { doc, animate, pulse: true, maxZoom });
+    } catch (error) {
+      console.warn("[plexus] camera move failed", error);
+    }
+    return disposed ? null : drawingUid;
   }
 
   async function openRegionOnce(regionUid, opts = {}) {
