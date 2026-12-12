@@ -5,6 +5,9 @@ import { rawText } from "../model/raw-text.js";
 import { DEFAULT_PAD, parseRegion, serializeRegion } from "../model/region.js";
 import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
+import { backOf } from "../model/flip-card.js";
+import { groupUses, targetsFor, USES_CAP } from "../model/where-used.js";
+import { openWhereUsed } from "../view/where-used.js";
 import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "../model/label.js";
 import {
   canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
@@ -258,6 +261,47 @@ export function commands(env) {
     write(again, "Link to object", found, `((${uid}))`, () => "Linked to object");
   };
 
+  const whereUsed = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const host = env.host;
+    if (typeof host?.blocksReferencing !== "function") return env.toast("Could not read the graph", { kind: "error" });
+    const labelOf = (row) => {
+      const src = host.labelSource?.(row.region.drawingUid) ?? { string: "", pageTitle: null };
+      return regionLabel({
+        kind: row.region.kind,
+        caption: row.region.caption ?? "",
+        drawingTitle: drawingTitleOf(src.string, src.pageTitle),
+        imageAlt: isImageKind(row.region.kind) ? imageAltAt(src.string, row.region.i) : null,
+        resolveBlock: (u) => host.labelSource?.(u)?.string ?? "",
+      });
+    };
+    let found;
+    try {
+      const regions = (host.regionsOf?.(ed.drawingUid) ?? []).filter((r) => r.region?.supported);
+      const list = targetsFor(env.selected(ed.app), {
+        elements: env.live(ed.app),
+        regions,
+        drawingUid: ed.drawingUid,
+        regionUid: env.selectedRegionUid?.() ?? null,
+        labelOf,
+        backOf: (all, el) => backOf(all, el, { pull: (uid) => host.labelSource?.(uid) }),
+      });
+      if (!list.length) return env.toast("Nothing to look up");
+      found = groupUses(host.blocksReferencing(list.map((t) => t.uid), { limit: USES_CAP + 1 }), { targets: list, cap: USES_CAP });
+    } catch (error) {
+      console.warn("[plexus] where used failed", error);
+      return env.toast("Could not read the graph", { kind: "error" });
+    }
+    if (env.scripted?.()) return env.toast(`Used in ${found.total} ${found.total === 1 ? "block" : "blocks"}`);
+    openWhereUsed({
+      doc: env.doc,
+      result: found,
+      zIndex: env.zIndex?.() ?? 0,
+      onOpen: (uid, { sidebar }) => host.openBlock?.(uid, { sidebar }),
+    });
+  };
+
   const insertPageLink = async () => {
     const ed = env.need();
     if (!ed) return;
@@ -343,6 +387,14 @@ export function commands(env) {
       when: { min: 1, match: canCarry },
       hint: "Links the selected shape to another shape",
       run: linkObject,
+    },
+    {
+      id: "where-used",
+      label: "Where used",
+      keywords: ["references", "backlinks", "referenced", "uses", "blocks", "find"],
+      when: "any",
+      hint: "Lists the blocks that point at the selected shape or region",
+      run: whereUsed,
     },
     {
       id: "link-url",
