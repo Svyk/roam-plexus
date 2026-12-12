@@ -6,6 +6,7 @@ import { subscribeViewport } from "../host/native.js";
 import { sceneToViewport, viewportToScene } from "../model/scene.js";
 import { fitView } from "../model/select-tools.js";
 import { backUses } from "../model/back-uses.js";
+import { chipText, createAttrReader, headerRows } from "../model/back-attrs.js";
 import { ROAM_MENU_SELECTOR, embedNearView } from "./embeds.js";
 import {
   BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, nextFace, peekLines, zoomBackBox,
@@ -42,6 +43,8 @@ export function createFlipLayer({
   onOpenFull = null,
   onOpenElement = null,
   onFlipBadge = null,
+  onOpenPage = null,
+  getAttrName = () => "",
   drawingUid = null,
 }) {
   const view = doc.defaultView;
@@ -49,9 +52,13 @@ export function createFlipLayer({
   const content = new Map();
   const pending = new Map();
   const badges = new Map();
+  const chips = new Map();
+  const attrName = () => { try { return String(getAttrName?.() ?? "").trim(); } catch { return ""; } };
+  const attrReader = createAttrReader({ pull: (pattern, lookup) => api.data.pull(pattern, lookup), q: (query) => api.data.q(query) });
   let candidates = [];
   let candKey;
   let candArr = null;
+  let candPages = false;
   let raf = null;
   let drainTimer = null;
   let clickTimer = null;
@@ -190,8 +197,49 @@ export function createFlipLayer({
       entry.face = index;
       paintTabs(entry);
       try { mountFace(entry); } catch (error) { console.warn("[plexus] flip render failed", error); toast("Could not open the back"); }
+      mountAttrs(entry);
     } finally {
       entry.switching = false;
+    }
+  };
+
+  // The back entity's attributes, read only, under the header. A page value opens the page (Shift-click: the sidebar).
+  const mountAttrs = (entry) => {
+    const box = entry.attrsBox;
+    if (!box) return;
+    for (const child of [...box.children]) child.remove?.();
+    const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
+    let attrs = [];
+    try { attrs = attrReader.read(target); } catch (error) { console.warn("[plexus] flip attributes failed", error); }
+    const rows = headerRows(attrs);
+    if (!rows.length) { box.remove?.(); return; }
+    if (!box.parentNode) {
+      if (typeof entry.root.insertBefore === "function") entry.root.insertBefore(box, entry.head.nextSibling ?? null);
+      else entry.root.append(box);
+    }
+    for (const row of rows) {
+      const line = doc.createElement("div");
+      line.className = "plexus-flip-attr";
+      line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-name", textContent: row.name }));
+      row.values.forEach((value, i) => {
+        if (i) line.append(Object.assign(doc.createElement("span"), { textContent: ", " }));
+        if (value.title != null) {
+          const link = doc.createElement("button");
+          link.className = "plexus-flip-attr-page";
+          link.textContent = value.text;
+          link.setAttribute?.("type", "button");
+          link.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+          link.addEventListener?.("click", (e) => {
+            e.stopPropagation?.();
+            try { onOpenPage?.(value.title, { sidebar: e.shiftKey === true }); } catch (error) { console.warn("[plexus] open page failed", error); }
+          });
+          line.append(link);
+        } else {
+          line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-text", textContent: value.text }));
+        }
+      });
+      if (row.more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${row.more}` }));
+      box.append(line);
     }
   };
 
@@ -309,35 +357,55 @@ export function createFlipLayer({
   // ---- dog-ears ----
 
   const rebuildCandidates = () => {
+    const pages = attrName() !== "";
     const nonce = app.scene?.getSceneNonce?.();
-    if (nonce !== undefined && nonce === candKey) return;
+    if (pages === candPages && nonce !== undefined && nonce === candKey) return;
     const els = elements();
-    if (nonce === undefined && els === candArr) return;
+    if (pages === candPages && nonce === undefined && els === candArr) return;
     candKey = nonce;
     candArr = els;
-    candidates = badgeCandidates(els).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
+    candPages = pages;
+    candidates = badgeCandidates(els, { pages }).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
   };
 
   const drain = () => {
     drainTimer = null;
     if (disposed) return;
+    const name = attrName();
     let n = 0;
-    for (const [uid, kind] of [...pending]) {
+    for (const [key, spec] of [...pending]) {
       if (n >= DRAIN_BATCH) break;
       n += 1;
-      pending.delete(uid);
+      pending.delete(key);
       let block = null;
-      try { block = host.pullBlock(uid); } catch (error) { console.warn("[plexus] flip badge pull failed", error); }
-      content.set(uid, { has: hasBackContent(block, kind), at: now() });
+      let chip = "";
+      if (name) {
+        try {
+          const got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
+          block = got.block;
+          chip = chipText(got.attrs, name);
+        } catch (error) { console.warn("[plexus] flip chip read failed", error); }
+      }
+      if (!block && spec.kind !== "refs") {
+        try { block = host.pullBlock(spec.uid); } catch (error) { console.warn("[plexus] flip badge pull failed", error); }
+      }
+      content.set(key, { has: spec.kind === "refs" ? false : hasBackContent(block, spec.kind), at: now(), chip, name });
     }
     if (pending.size) drainTimer = setTimer(drain, 0);
     schedule();
   };
 
-  const queue = (uid, kind) => {
-    if (pending.has(uid)) return;
-    pending.set(uid, kind);
+  const queue = (key, spec) => {
+    if (pending.has(key)) return;
+    pending.set(key, spec);
     if (drainTimer == null) drainTimer = setTimer(drain, 0);
+  };
+
+  const hideChip = (id) => {
+    const node = chips.get(id);
+    if (!node) return;
+    node.remove?.();
+    chips.delete(id);
   };
 
   const hideBadge = (id) => {
@@ -410,12 +478,29 @@ export function createFlipLayer({
     const zoom = state?.zoom?.value || 1;
     const size = Math.max(16, Math.min(18, 14 * zoom));
     const shown = new Set();
+    const shownChips = new Set();
+    const name = attrName();
     for (const c of candidates) {
       if (!c.el || entries.has(c.id)) continue;
       if (rect && !embedNearView(c.el, state, rect, 0)) continue;
-      const known = content.get(c.uid);
-      if (!known || now() - known.at > BADGE_TTL_MS) queue(c.uid, c.kind);
-      if (!known?.has) continue;
+      const key = c.kind === "refs" ? `page:${c.title}` : c.uid;
+      const known = content.get(key);
+      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name) queue(key, c);
+      if (name && known?.chip && known.name === name) {
+        shownChips.add(c.id);
+        let chip = chips.get(c.id);
+        if (!chip) {
+          chip = doc.createElement("div");
+          chip.className = "plexus-flip-chip";
+          badgeLayer.append(chip);
+          chips.set(c.id, chip);
+        }
+        if (chip.textContent !== known.chip) chip.textContent = known.chip;
+        const q = sceneToViewport({ x: c.el.x, y: c.el.y + c.el.height, appState: state });
+        chip.style.left = `${q.x + 4}px`;
+        chip.style.top = `${q.y - 4}px`;
+      }
+      if (c.kind === "refs" || !known?.has) continue;
       shown.add(c.id);
       let node = badges.get(c.id);
       if (!node) {
@@ -430,6 +515,7 @@ export function createFlipLayer({
       node.style.height = `${size}px`;
     }
     for (const id of [...badges.keys()]) if (!shown.has(id)) hideBadge(id);
+    for (const id of [...chips.keys()]) if (!shownChips.has(id)) hideChip(id);
   };
 
   function schedule() {
@@ -480,7 +566,9 @@ export function createFlipLayer({
     const body = doc.createElement("div");
     body.className = "plexus-flip-body";
     const faces = facesOf(back);
-    const entry = { id: unit.id, back, root, body, mounts: [], theme: null, dead: false, leaving: null, faces, face: 0, tabs: [], switching: false };
+    const attrsBox = doc.createElement("div");
+    attrsBox.className = "plexus-flip-attrs";
+    const entry = { id: unit.id, back, root, head, body, attrsBox, mounts: [], theme: null, dead: false, leaving: null, faces, face: 0, tabs: [], switching: false };
     const button = (className, text, title, onClick) => {
       const b = doc.createElement("button");
       b.className = className;
@@ -515,6 +603,7 @@ export function createFlipLayer({
     }
     head.append(tools);
     root.append(head);
+    mountAttrs(entry);
     mountUses(entry, unit.id);
     root.append(body);
     hidePeek();
@@ -615,6 +704,8 @@ export function createFlipLayer({
       return viewportToScene({ x: (rect.left ?? 0) + w / 2, y: (rect.top ?? 0) + h / 2, appState: app.state });
     },
     badgeCount: () => badges.size,
+    chipCount: () => chips.size,
+    chipTexts: () => [...chips.values()].map((n) => n.textContent),
     refresh: schedule,
     dispose() {
       if (disposed) return;
@@ -630,6 +721,8 @@ export function createFlipLayer({
       entries.clear();
       for (const node of badges.values()) node.remove?.();
       badges.clear();
+      for (const node of chips.values()) node.remove?.();
+      chips.clear();
       badgeLayer.remove?.();
     },
   };

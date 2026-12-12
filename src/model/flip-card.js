@@ -84,14 +84,16 @@ export function backBox(el, zoom, containerWidth = Infinity) {
   return { width, minHeight, maxHeight };
 }
 
-// Elements whose back is a block, for the dog-ear: [{ id, uid, kind }]. Page cards have no cheap check and get none.
-export function badgeCandidates(elements) {
+// Elements whose back is a block, for the dog-ear: [{ id, uid, kind }]. Page cards have no cheap check and get none,
+// unless `pages` is set (the card attribute chip reads their page): then they come with { kind: "refs", title }.
+export function badgeCandidates(elements, { pages = false } = {}) {
   const all = Array.isArray(elements) ? elements : [];
   const out = [];
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || (el.type === "text" && el.containerId)) continue;
     const back = backOf(all, el);
     if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
+    else if (pages && back?.kind === "refs") out.push({ id: el.id, title: back.title, kind: "refs" });
   }
   return out;
 }
