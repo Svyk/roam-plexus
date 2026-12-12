@@ -15,6 +15,7 @@ import { PENS_CHANGE_EVENT } from "./model/pen-tools.js";
 import { createEmbedOverlay, installEmbedF2, installNestedOpen } from "./view/embeds.js";
 import { installRefLines } from "./view/ref-lines.js";
 import { installRegionSync } from "./view/region-sync.js";
+import { installConflictGuard } from "./host/conflict-guard.js";
 import { cardTexts } from "./model/ref-lines.js";
 import { createCanvasBacklinks } from "./view/backlinks.js";
 import { createPresenter } from "./view/present.js";
@@ -752,6 +753,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
       let chartHandle = null;
+      let compareConflict = null;
       const closeDialogs = () => {
         for (const handle of [restoreHandle, chartHandle]) {
           try { handle?.close?.(); } catch (error) { console.warn("[plexus] dialog close failed", error); }
@@ -1576,6 +1578,14 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             const off = app.onChangeEmitter?.on?.(() => toolbar.refresh());
             if (typeof off === "function") mounted.disposers.push(off);
           } catch (error) { console.warn("[plexus] toolbar refresh subscribe failed", error); }
+          if (mountUid && getSettings().conflictGuard) {
+            try {
+              mounted.disposers.push(installConflictGuard({
+                app, api, doc, container: outer ?? el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
+                drawingUid: mountUid, guard, toaster, mac, compare: () => compareConflict,
+              }));
+            } catch (error) { console.warn("[plexus] conflict guard failed", error); }
+          }
           const onScene = createSceneNotifier({ app, uid: mountUid, emitter });
           try {
             const offScene = app.onChangeEmitter?.on?.(onScene);
