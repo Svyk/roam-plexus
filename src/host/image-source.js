@@ -37,7 +37,37 @@ export function paintCovers(ctx, width, height, covers, color = "#ffffff") {
   }
 }
 
-export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers } = {}) {
+// Text drawn after the covers (a frame's name that a cover would otherwise have erased). { text, x, y, size, color, maxW, bg }.
+// y is the text's bottom (Excalidraw sets a frame name on a "bottom" baseline). The strip it sits on is cleared first, so
+// whatever the picture still holds there (a surviving label, a neighbour's border) is replaced by one label.
+export function paintLabels(ctx, labels) {
+  for (const l of labels ?? []) {
+    if (!l?.text) continue;
+    const size = l.size ?? 14;
+    ctx.save?.();
+    ctx.font = `${size}px Assistant, Helvetica, Arial, sans-serif`;
+    ctx.textBaseline = "bottom";
+    let text = String(l.text);
+    const width = (t) => { const w = typeof ctx.measureText === "function" ? ctx.measureText(t)?.width : null; return Number.isFinite(w) ? w : t.length * size * 0.6; };
+    while (l.maxW > 0 && text.length > 1 && width(text) > l.maxW) text = `${text.slice(0, -2)}\u2026`;
+    ctx.fillStyle = l.bg ?? "#ffffff";
+    ctx.fillRect(l.x, l.y - size * 1.4, width(text) + 2, size * 1.4 + 2);
+    ctx.fillStyle = l.color ?? "#999999";
+    ctx.fillText(text, l.x, l.y);
+    ctx.restore?.();
+  }
+}
+
+// The view picture's background: its corner pixel when it is opaque (the picture has padding), else white.
+export function backgroundOf(canvas) {
+  try {
+    const d = canvas.getContext("2d").getImageData(0, 0, 1, 1).data;
+    if (d && d[3] > 0) return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+  } catch { /* tainted or no pixel access */ }
+  return "#ffffff";
+}
+
+export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers, labels, background } = {}) {
   const out = doc.createElement("canvas");
   out.width = sw;
   out.height = sh;
@@ -50,7 +80,8 @@ export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.doc
     ctx.clip();
   }
   ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
-  paintCovers(ctx, sw, sh, covers);
+  paintCovers(ctx, sw, sh, covers, background);
+  paintLabels(ctx, labels);
   return new Promise((resolve, reject) => {
     out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("[plexus] toBlob failed"))), "image/png");
   });

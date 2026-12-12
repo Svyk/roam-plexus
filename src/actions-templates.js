@@ -212,6 +212,51 @@ export function createTemplateActions({
     });
   }
 
+  // Fills a drawing just made by newDrawing({ fresh: true }) with a template: insert, take its style, zoom to it.
+  async function populate(made, source) {
+    const editor = made.opened ? native.activeEditor(doc) : null;
+    if (!editor || editor.drawingUid !== made.uid) { toast("Drawing created; insert the template from its menu"); return; }
+    if (!(await native.waitNotLoading(editor.app, LOADING_MS, { doc })) || disposed) { toast("Drawing created; insert the template from its menu"); return; }
+    const wrote = await insertInto(editor.app, made.uid, source.elements, { bulk: false });
+    if (!wrote || disposed) return;
+    const style = pickCurrentItem(source.appState);
+    if (Object.keys(style).length) {
+      try { editor.app.updateScene({ appState: style }); } catch (error) { console.warn("[plexus] template style failed", error); }
+    }
+    if (wrote.bounds) {
+      try { native.zoomTo(editor.app, wrote.bounds); } catch (error) { console.warn("[plexus] template zoom failed", error); }
+    }
+  }
+
+  // The setting "Default template for new drawings": a name from Plexus/Templates, else a starter name or id.
+  const warnedNames = new Set();
+  function findByName(name) {
+    const lower = String(name).trim().toLowerCase();
+    const row = templateRows().find((r) => r.name.trim().toLowerCase() === lower);
+    if (row) {
+      let drawingUid = null;
+      try { drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE.test(k.string))?.uid ?? null; } catch { drawingUid = null; }
+      if (drawingUid) return { kind: "user", drawingUid, name: row.name };
+    }
+    const starter = STARTERS.find((s) => s.name.toLowerCase() === lower || s.id === lower);
+    return starter ? { kind: "starter", id: starter.id } : null;
+  }
+
+  // Called for a drawing Plexus has just made (new drawing commands, not "New from template"). Blank name: nothing to do.
+  async function applyDefault({ uid, editor, name } = {}) {
+    const wanted = String(name ?? "").trim();
+    if (disposed || !wanted || !uid || !editor) return false;
+    const item = findByName(wanted);
+    if (!item) {
+      if (!warnedNames.has(wanted)) { warnedNames.add(wanted); fail(`Template not found: ${wanted}`); }
+      return false;
+    }
+    const source = sourceOf(item);
+    if (!source) return false;
+    await populate({ uid, opened: true }, source);
+    return true;
+  }
+
   function newFromTemplate(ctx = {}) {
     if (disposed) return null;
     if (native.activeEditor(doc)) { fail("Use Insert template… in an open drawing"); return null; }
@@ -223,18 +268,7 @@ export function createTemplateActions({
         if (!source) return;
         const made = await newDrawing(focused ? { where: "below", uid: focused, fresh: true } : { where: "today", fresh: true });
         if (!made || disposed) return;
-        const editor = made.opened ? native.activeEditor(doc) : null;
-        if (!editor || editor.drawingUid !== made.uid) { toast("Drawing created; insert the template from its menu"); return; }
-        if (!(await native.waitNotLoading(editor.app, LOADING_MS, { doc })) || disposed) { toast("Drawing created; insert the template from its menu"); return; }
-        const wrote = await insertInto(editor.app, made.uid, source.elements, { bulk: false });
-        if (!wrote || disposed) return;
-        const style = pickCurrentItem(source.appState);
-        if (Object.keys(style).length) {
-          try { editor.app.updateScene({ appState: style }); } catch (error) { console.warn("[plexus] template style failed", error); }
-        }
-        if (wrote.bounds) {
-          try { native.zoomTo(editor.app, wrote.bounds); } catch (error) { console.warn("[plexus] template zoom failed", error); }
-        }
+        await populate(made, source);
       } catch (error) {
         console.warn("[plexus] new drawing from template failed", error);
         fail("Could not create the drawing from the template");
@@ -386,6 +420,7 @@ export function createTemplateActions({
   return {
     insertTemplate,
     newFromTemplate,
+    applyDefault,
     saveSelectionAsTemplate,
     closeDialogs,
     dispose() {

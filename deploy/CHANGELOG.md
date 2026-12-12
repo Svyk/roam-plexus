@@ -4,6 +4,22 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-12
+
+### Added
+
+- TODO and DONE show as ☐ and ☑ in embed cards, transcluded text and block-ref words on the canvas. New setting "Show TODO and DONE as checkboxes" (embed-task-glyphs), on by default. The block keeps its macro; a canvas edit that writes back drops the glyph.
+- Export drawing: Fixed width and Fixed height (px, 1 to 8192) and Fit (Fit inside or Fill). The picture is centred on a canvas of exactly that size.
+- New setting "Default template for new drawings" (default-template). The new drawing commands fill a fresh drawing from that template or starter; "New from template" is unchanged. An unknown name shows one toast.
+- "Go to frame…" ranks frames by fuzzy match: typing "flwc" finds "Flowchart".
+- "Paste code as image…" (form prompt) and "Edit code image", which copies the code text of a code picture to the clipboard.
+- Cold pictures (region crops and closed drawings rendered by Plexus) draw images that have a web address instead of a grey box. A placeholder with the host name shows while the picture loads.
+
+### Fixed
+
+- The embed label refresh keeps the task checkbox and follows TODO to DONE.
+- Frame crops draw the frame's name once, at Excalidraw's position, and cover the parts of neighbouring shapes outside the frame.
+
 ## [0.51.0] - 2026-12-12
 
 ### Added

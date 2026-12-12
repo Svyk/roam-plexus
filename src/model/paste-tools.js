@@ -2,6 +2,7 @@ import { newElement, removeElement, replaceById } from "./elements.js";
 import { parseEmbedRef } from "./embeds.js";
 import { detectDelimiter } from "./chart-tools.js";
 import { FILLS, FONT_SIZE, LINE_HEIGHT, PAD_X, PAD_Y } from "./snapshot.js";
+import { placedImage } from "./image-insert.js";
 
 // Paste pack: clipboard text becomes a code block, a link card, linked cards or a grid. Pure: no DOM, no Roam.
 export const CODE_FONT_FAMILY = 3; // Cascadia, the editor's monospace face
@@ -81,6 +82,45 @@ export function codeBlockElements({ text, center = { x: 0, y: 0 }, newId } = {})
     label: { text: body, dx: CODE_PAD, dy: CODE_PAD, width: textW, height: textH, fontSize: CODE_FONT_SIZE, fontFamily: CODE_FONT_FAMILY, textAlign: "left", verticalAlign: "top" },
   });
   return { elements: [rect, t], cut };
+}
+
+// Code as a picture: an SVG with one monospace line per code line on a light card. The source text rides along in
+// customData so the picture can be turned back into text.
+export const CODE_IMAGE_KEY = "plexusCode";
+const IMG_FONT = 14;
+const IMG_CHAR = 8.4;
+const IMG_LINE = 20;
+const IMG_PAD = 16;
+const xmlEscape = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export function codeImageSvg(text) {
+  const { text: body, cut } = cleanCode(text);
+  if (!body.trim()) throw new PasteError("Nothing to paste");
+  const lines = body.split("\n");
+  if (cut) lines.push("…");
+  const width = Math.ceil(Math.max(...lines.map((l) => [...l].length)) * IMG_CHAR) + IMG_PAD * 2;
+  const height = lines.length * IMG_LINE + IMG_PAD * 2;
+  const rows = lines.map((l, i) => `<text x="${IMG_PAD}" y="${IMG_PAD + i * IMG_LINE + 15}" xml:space="preserve">${xmlEscape(l)}</text>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
+    + `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="6" fill="#f8f9fa" stroke="#dee2e6"/>`
+    + `<g font-family="Menlo, Consolas, 'Courier New', monospace" font-size="${IMG_FONT}" fill="#212529">${rows}</g></svg>`;
+  return { svg, width, height, body, cut };
+}
+
+export function codeImageElement({ id, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
+  if (!id || !fileId || !isNum(width) || !isNum(height)) return null;
+  const el = placedImage({ elementId: id, fileId, url: "x", x: num(center.x) - width / 2, y: num(center.y) - height / 2, width, height });
+  el.crop = null;
+  el.index = null;
+  el.customData = { [CODE_IMAGE_KEY]: { source: String(source ?? "") } };
+  return el;
+}
+
+// The source text kept on a code picture, or null for any other element.
+export function codeImageSource(el) {
+  if (!el || el.type !== "image" || el.isDeleted) return null;
+  const src = el.customData?.[CODE_IMAGE_KEY]?.source;
+  return typeof src === "string" && src ? src : null;
 }
 
 // "https://host/path" -> the normalised URL, else null. Only http and https.

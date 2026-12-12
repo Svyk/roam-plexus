@@ -6,11 +6,11 @@ import { clipPolyToUnit, imageCropRect, parseImageRefs, polyBBox, polyToLocal } 
 import { fnv1a } from "../model/hash.js";
 import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
 import { cropCanvasToBlob } from "../host/cold-render.js";
-import { cropToBlob, loadImageBitmap } from "../host/image-source.js";
+import { backgroundOf, cropToBlob, loadImageBitmap } from "../host/image-source.js";
 import { hostDarkMarker, isHostDark } from "../host/theme.js";
 import { cardScale, clampWidth, optionsPatch, parseSizeToken, pixelBox, sizeToken, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
 import { frameChoices, viewKey, viewRegion } from "../model/embeds.js";
-import { clipCovers } from "../model/frame-clip.js";
+import { clipCovers, frameBandCovers } from "../model/frame-clip.js";
 import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
 import { createLightbox } from "./lightbox.js";
 import { openFormPrompt } from "./form-prompt.js";
@@ -163,6 +163,15 @@ export async function renderRegionCrop({ region, target, cold, doc, api, settleM
     const clip = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
     if (clip.length) covers = [...(covers ?? []), ...clip];
   }
+  let labels;
+  let band = null;
+  // A plain frame keeps only what overlaps the frame itself: things that just reach into the pad or the label band go.
+  if (region.kind === "frame") {
+    band = frameBandCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
+    if (band.covers.length) {
+      covers = [...(covers ?? []), ...band.covers];
+    }
+  }
   const hasImage = drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
   const rendered = await cold.renderDrawing(region.drawingUid, { settleMs: settleMs ?? (hasImage ? IMAGE_SETTLE_MS : PLAIN_SETTLE_MS) });
   if (!rendered) return { error: "no-render" };
@@ -181,7 +190,15 @@ export async function renderRegionCrop({ region, target, cold, doc, api, settleM
     if (!p) return { error: "outside-crop" };
     poly = polyToLocal(p, polyBBox(p));
   }
-  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers });
+  let background;
+  if (band?.covers.length) {
+    background = backgroundOf(rendered.canvas);
+    if (band.label) {
+      const k = crop.sw / (sceneBox.bbox[2] - sceneBox.bbox[0]);
+      labels = [{ text: band.label.text, x: band.label.dx * k, y: (band.label.dy - 3) * k, size: 14 * k, maxW: band.label.maxW * k, bg: background }];
+    }
+  }
+  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers, labels, background });
   return { blob, w: crop.sw, h: crop.sh, settled: rendered.settled !== false };
 }
 

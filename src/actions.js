@@ -634,6 +634,7 @@ export function createActions({
 
   // The full-screen breadcrumb bar's history (host/crumb-nav.js). Set once the editor wiring exists.
   let crumbHooks = null;
+  let newDrawingHook = null;
 
   function readCrumb(uid) {
     const info = host.blockInfo?.(uid);
@@ -887,6 +888,10 @@ export function createActions({
       const editor = disposed ? null : await openDrawingOnce(result.uid, { reuseIcon: true, placeholder: true, quiet: true });
       opened = !!editor;
       if (!editor && !disposed && !fresh) toaster.show("Drawing created; open it from the outline");
+      const defaultTemplate = editor && !fresh && !result.reused && newDrawingHook ? String(safe(() => settingsNow().defaultTemplate) ?? "").trim() : "";
+      if (defaultTemplate) {
+        Promise.resolve().then(() => newDrawingHook({ uid: result.uid, editor, name: defaultTemplate })).catch((error) => console.warn("[plexus] default template failed", error));
+      }
     }
     return fresh ? { uid: result.uid, reused: !!result.reused, opened } : result.uid;
   }
@@ -3168,6 +3173,7 @@ export function createActions({
     },
 
     setCrumbHooks(hooks) { crumbHooks = hooks || null; },
+    setNewDrawingHook(fn) { newDrawingHook = typeof fn === "function" ? fn : null; },
 
     drawingTitle(uid) { return safe(() => readCrumb(uid))?.name || "Drawing"; },
 
@@ -3249,7 +3255,7 @@ export function createActions({
       const next = refreshTransclusions(current, (uid) => {
         const info = host.blockInfo?.(uid);
         return info ? String(info.string ?? "") : null;
-      });
+      }, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!next) return 0;
       const ok = guard.guardedWrite(editor.app, {
         drawingUid: editor.drawingUid,
@@ -3278,7 +3284,7 @@ export function createActions({
         toaster.show("Block not found");
         return null;
       }
-      const patch = transcludePatch(selected[0], info.string);
+      const patch = transcludePatch(selected[0], info.string, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!patch) {
         toaster.show("Already current");
         return uid;
@@ -4659,7 +4665,10 @@ export function createActions({
       let content = null;
       try { content = host.pullEmbedContent(parsed.ref); } catch { content = null; }
       if (!content || typeof content.then === "function") continue;
-      const card = embedCardLabel(taskLabel(content.string || "") || content.string || content.title, settingsNow(), { isPage: parsed.kind === "page" });
+      const settings = settingsNow();
+      const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
+      const source = glyphs ? content.string || content.title : taskLabel(content.string || "") || content.string || content.title;
+      const card = embedCardLabel(source, settings, { isPage: parsed.kind === "page" });
       const label = embedLabel(card.label, card.maxChars);
       if (!label || label === (text.originalText ?? text.text)) continue;
       const laid = layoutAnchorLabel({

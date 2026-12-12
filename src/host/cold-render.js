@@ -2,7 +2,7 @@ import { cropToBlob } from "./image-source.js";
 
 const DEFAULT_SETTLE_MS = 150;
 
-export function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.document, timeoutMs = 8000 } = {}) {
+export function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.document, timeoutMs = 8000, getDrawing = null, webImages = null } = {}) {
   const pending = new Map();
   const wanted = new Map();
   let tail = Promise.resolve();
@@ -92,6 +92,12 @@ export function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = global
       canvas.width = naturalWidth;
       canvas.height = naturalHeight;
       canvas.getContext("2d").drawImage(img, 0, 0);
+      if (webImages && getDrawing) {
+        try {
+          const d = getDrawing(drawingUid);
+          if (d) await webImages.paint(canvas, d, { doc });
+        } catch (error) { console.warn("[plexus] web images failed", error); }
+      }
       return { canvas, naturalWidth, naturalHeight, settled };
     } catch (error) {
       console.warn("[plexus] cold render failed", error);
@@ -122,6 +128,6 @@ export function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = global
   };
 }
 
-export function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers } = {}) {
-  return cropToBlob(canvas, rect, { doc, poly, covers });
+export function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers, labels, background } = {}) {
+  return cropToBlob(canvas, rect, { doc, poly, covers, labels, background });
 }
