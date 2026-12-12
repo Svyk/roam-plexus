@@ -16,6 +16,7 @@ export const directGuard = Object.freeze({
   },
   restoreLast: () => 0,
   restoreTo: () => 0,
+  remember: () => false,
   list: () => [],
   hasSnapshot: () => false,
   dispose() {},
@@ -184,12 +185,20 @@ export function createWriteGuard({ toaster, ringSize = 5, maxDrawings = MAX_DRAW
     return n;
   }
 
+  // Keeps copies of elements that were lost without a Plexus write, so Restore an earlier version can bring them back.
+  function remember(drawingUid, { label = "Change", before = [], added = [] } = {}) {
+    if (disposed || !drawingUid || !before.length) return false;
+    push(drawingUid, { drawingUid, time: now(), label, before: before.map((e) => structuredClone(e)), added });
+    return true;
+  }
+
   const restoreLast = (app, drawingUid) => restoreTo(app, drawingUid, 0);
 
   return {
     guardedWrite,
     restoreLast,
     restoreTo,
+    remember,
     list,
     hasSnapshot: (drawingUid) => (rings.get(drawingUid)?.length ?? 0) > 0,
     dispose() {
