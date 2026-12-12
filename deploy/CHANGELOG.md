@@ -4,6 +4,24 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-12
+
+### Added
+
+- Study cards: one card at a time in drawing order. Space flips, arrows move, Shuffle mixes them, Esc stops and restores the view. "Study cards where…" keeps only the cards whose back has an attribute (a name, and optionally a value).
+- "Backs to outline…" writes a new page with each card's label and its back as an embed (a block card is one embed). The drawing's Notes come first, without the blocks that are card backs. An attribute filter is optional.
+- "Include backs" in the export and print dialogs (setting export-backs): numbered markers on the picture and a notes panel or notes pages. The text size scales with the picture.
+- Outline marks for backs and Notes: "Back of "<label>" in <drawing>" and "Notes of <drawing>". Click one to open the drawing full screen, zoomed to the shape and flipped. New command "Open on its drawing". Only the topmost Notes line is marked, and there are no marks inside Plexus panels.
+- Back faces: Notes/Children and References tabs with counts; Alt+Shift+F cycles the faces; "Zoom to back" fits the back; "Open as full note"; an "Also on" list when a back is shared; "Pick any block…" uses any block as a back; peek on badge hover; "Flip all" and "Flip all back".
+- Roam attribute model: the back header lists the back block's attributes (read from `Name::` child blocks, and from harcs when the graph has them). A front chip shows one chosen attribute (setting card-attribute). Exports print `Name: value`.
+- Mind maps: a node whose block is exactly `$$...$$` draws as a formula picture. New command "Reset LaTeX size".
+
+### Fixed
+
+- Region links are not backs: no badge, not studied or exported, and Alt+Shift+F says "This shape links to a region".
+- Embedded cards no longer cover Excalidraw's zoom, undo and help controls, the toolbars, the properties panel, the minimap or the Plexus toolbar.
+- An open back follows edits to its block, including children added while it is open.
+
 ## [0.50.0]
 
 - A full-screen drawing has a breadcrumb bar: Back and Forward between the drawings you opened, the page and parent block (click to open, Shift-click for the sidebar), the drawing's name (click to rename it) and a switcher that searches every drawing in the graph. Opening the page from the bar leaves a "Back to drawing" chip on the page.

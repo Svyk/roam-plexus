@@ -2899,13 +2899,79 @@ body.bt-theme-dark .plexus-back-chip button {
 .plexus-portal.plexus-flip .plexus-flip-head {
   display: flex;
   flex: none;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   padding: 2px 6px 0;
   font-size: 12px;
 }
 
+.plexus-portal.plexus-flip .plexus-flip-tabs,
+.plexus-portal.plexus-flip .plexus-flip-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tabs { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+
+.plexus-portal.plexus-flip .plexus-flip-tools { flex: none; margin-left: auto; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab { flex: none; white-space: nowrap; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab-n {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-zoom,
 .plexus-portal.plexus-flip .plexus-flip-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tab,
+.plexus-portal.plexus-flip .plexus-flip-zoom,
+.plexus-portal.plexus-flip .plexus-flip-use {
   padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  color: inherit;
+  opacity: 0.6;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tab:hover,
+.plexus-portal.plexus-flip .plexus-flip-zoom:hover,
+.plexus-portal.plexus-flip .plexus-flip-use:hover { opacity: 1; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab--on {
+  opacity: 1;
+  font-weight: 600;
+  background: rgba(45, 114, 210, 0.16);
+}
+
+.plexus-portal.plexus-flip .plexus-flip-use { padding: 0 2px; text-decoration: underline; }
+
+.plexus-portal.plexus-flip .plexus-flip-uses {
+  flex: none;
+  padding: 0 10px 2px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-open {
   border: 0;
   font-size: 12px;
   line-height: 18px;
@@ -2921,7 +2987,7 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-portal.plexus-flip .plexus-flip-body {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 120px;
   padding: 2px 10px 8px;
   overflow-y: auto;
 }
@@ -2973,8 +3039,74 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-flip-badges .plexus-flip-badge {
   position: fixed;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   background: linear-gradient(225deg, rgba(45, 114, 210, 0.85) 50%, transparent 50%);
+}
+
+.plexus-flip-badges .plexus-flip-chip {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: 140px;
+  padding: 0 6px;
+  overflow: hidden;
+  font: 11px/16px sans-serif;
+  color: #1c2127;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(45, 114, 210, 0.55);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+body.bt-theme-dark .plexus-flip-badges .plexus-flip-chip {
+  color: #f5f8fa;
+  background: rgba(37, 42, 49, 0.92);
+}
+
+.plexus-portal.plexus-flip .plexus-flip-attrs {
+  flex: none;
+  padding: 0 10px 2px;
+  font-size: 12px;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-attr { line-height: 18px; }
+
+.plexus-portal.plexus-flip .plexus-flip-attr-name {
+  margin-right: 8px;
+  opacity: 0.6;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-attr-page {
+  padding: 0 2px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-flip-badges .plexus-flip-peek {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1c2127;
+  background: #fff;
+  border: 1px solid rgba(17, 20, 24, 0.3);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.25);
+  pointer-events: none;
+}
+
+.plexus-flip-badges .plexus-flip-peek-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Full screen: the zoom and undo group sits bottom right, next to help; the minimap takes the bottom-left corner. */
@@ -3010,6 +3142,7 @@ body.bt-theme-dark .plexus-back-chip button {
   outline: 1px solid var(--plexus-accent, #1c7ed6);
 }
 .px-omark-icon { display: inline-flex; }
+.px-omark-back { opacity: 0.7; }
 .rm-block-main:has(textarea) > .px-omark,
 .rm-title-display-container:has(h1:focus-within) > .px-omark { display: none; }
 .rm-title-display-container:has(> .px-omark) { position: relative; }
@@ -3042,6 +3175,12 @@ body.bt-theme-dark .plexus-back-chip button {
 :root.bp3-dark .px-omark { color: var(--plexus-fg, #bfccd6); }
 :root.bp3-dark .px-omark-menu { color: #f5f8fa; background: var(--plexus-bg, #30404d); border-color: var(--plexus-border, rgba(255, 255, 255, 0.4)); }
 :root.bp3-dark .px-omark-item { color: #f5f8fa; }
+
+body.bt-theme-dark .plexus-flip-badges .plexus-flip-peek {
+  color: #f6f7f9;
+  background: #252a31;
+  border-color: rgba(255, 255, 255, 0.4);
+}
 /* pack: bind */
 /* Bound shape link dots: a small clickable dot outside the top-right corner of each shape bound to a Roam block. */
 .plexus-portal.plexus-binddots {
@@ -4572,6 +4711,50 @@ body.plexus-flipped .plexus-portal.plexus-hover { visibility: hidden; pointer-ev
   position: static;
   margin-left: 8px;
   flex: none;
+}
+
+/* The drawing's own picture at the top of its notes; click to go back. */
+.plexus-flip-front { display: flex; justify-content: center; padding: 8px 12px 0; }
+.plexus-flip-front[hidden] { display: none; }
+.plexus-flip-front-img { max-height: 140px; max-width: 100%; border-radius: 4px; border: 1px solid var(--plexus-border, rgba(16, 22, 26, 0.2)); cursor: pointer; background: #fff; }
+/* pack: flipstudy */
+/* Study cards: the bar at the bottom of the canvas (src/view/flip-study.js). */
+.plexus-study-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid rgba(16, 22, 26, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #182026;
+  font: 12px/1.4 sans-serif;
+  pointer-events: auto;
+}
+
+.plexus-study-btn {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid rgba(92, 112, 128, 0.4);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-study-btn:hover { background: rgba(92, 112, 128, 0.18); }
+.plexus-study-btn[aria-pressed="true"] { background: rgba(92, 112, 128, 0.3); }
+
+.bp3-dark .plexus-study-bar,
+.roam-body.dark .plexus-study-bar {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(30, 38, 44, 0.95);
+  color: #f5f8fa;
 }
 /* pack: frameworks */
 .plexus-portal.plexus-framework-chip {
