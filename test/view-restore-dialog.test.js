@@ -47,7 +47,7 @@ test("lists session entries with label, time and element count; saved entries af
   const h = openRestoreDialog({ doc, zIndex: 100, session: [{ index: 0, label: "Remove", time: Date.now(), count: 12 }, { index: 1, label: "Mind map", time: Date.now(), count: 1 }], loadSaved });
   const root = doc.body.children[0];
   assert.equal(root, h.node);
-  assert.equal(root.style.zIndex, "102");
+  assert.equal(root.style.zIndex, "100003");
   assert.ok(texts(root).includes("This session"));
   assert.ok(texts(root).includes("Saved on this device"));
   assert.ok(texts(root).includes("Remove"));

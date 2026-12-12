@@ -720,6 +720,7 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     { id: "frames-regions", label: "Plexus: Regions for all frames", enabled: can(() => noSelection() && actions.hasFrames()), run: call("frames-regions", () => actions.regionsForAllFrames()) },
     { id: "restore", label: "Plexus: Restore before last Plexus change", enabled: can(() => noSelection() && drawingUid && hasSnapshot()), run: call("restore", () => actions.restoreBeforeLastPlexusChange()) },
     { id: "restore-version", label: "Plexus: Restore an earlier version\u2026", enabled: !!tools?.restore && !!drawingUid, run: call("restore-version", () => tools.restore()) },
+    { id: "compare-version", label: "Plexus: Compare with an earlier version\u2026", enabled: !!tools?.compare && !!drawingUid, run: call("compare-version", () => tools.compare()) },
     { id: "chart-json", label: "Plexus: Cause-and-effect from JSON\u2026", enabled: !!tools?.chart && !!drawingUid, run: call("chart-json", () => tools.chart()) },
     { id: "to-outline", label: "Plexus: Drawing to outline\u2026", enabled: !!tools?.outline && !!drawingUid, run: call("to-outline", () => tools.outline({ focusedUid: drawingUid })) },
     { id: "copy-markdown", label: "Plexus: Copy as Roam markdown", enabled: !!tools?.copyMarkdown && !!drawingUid, run: call("copy-markdown", () => tools.copyMarkdown({ focusedUid: drawingUid })) },

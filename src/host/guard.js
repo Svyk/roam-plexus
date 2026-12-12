@@ -1,3 +1,5 @@
+import { sceneAsOf } from "../model/version-diff.js";
+
 const ACTION_MS = 10000;
 const MAX_DRAWINGS = 10;
 
@@ -16,6 +18,8 @@ export const directGuard = Object.freeze({
   },
   restoreLast: () => 0,
   restoreTo: () => 0,
+  remember: () => false,
+  sceneAt: () => null,
   list: () => [],
   hasSnapshot: () => false,
   dispose() {},
@@ -184,12 +188,35 @@ export function createWriteGuard({ toaster, ringSize = 5, maxDrawings = MAX_DRAW
     return n;
   }
 
+  // Keeps copies of elements that were lost without a Plexus write, so Restore an earlier version can bring them back.
+  function remember(drawingUid, { label = "Change", before = [], added = [] } = {}) {
+    if (disposed || !drawingUid || !before.length) return false;
+    push(drawingUid, { drawingUid, time: now(), label, before: before.map((e) => structuredClone(e)), added });
+    return true;
+  }
+
+  // The scene as it was before entries 0..index (see restoreTo), built without writing. Null when the entry is gone.
+  function sceneAt(drawingUid, index = 0, current = []) {
+    const ring = rings.get(drawingUid);
+    if (!ring?.length) return null;
+    let at = Number.isInteger(index) && index >= 0 ? index : 0;
+    if (index && typeof index === "object") {
+      const found = ring.findIndex((e) => e.id === index.id);
+      if (found === -1) return null;
+      at = ring.length - 1 - found;
+    }
+    if (ring.length <= at) return null;
+    return sceneAsOf(current, ring.slice().reverse(), at);
+  }
+
   const restoreLast = (app, drawingUid) => restoreTo(app, drawingUid, 0);
 
   return {
     guardedWrite,
     restoreLast,
     restoreTo,
+    remember,
+    sceneAt,
     list,
     hasSnapshot: (drawingUid) => (rings.get(drawingUid)?.length ?? 0) > 0,
     dispose() {
