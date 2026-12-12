@@ -91,6 +91,8 @@ export function layout(elements, appState, { enabled = true, cache } = {}) {
 
 // Bottom-left corner of the canvas, its bottom level with the zoom footer. When the shape properties panel reaches
 // down into that corner the map moves to the right of the panel instead of covering it.
+export const MINIMAP_MOVE_EVENT = "plexus:minimap-move";
+
 export function minimapSpot(container, footer, panel) {
   const has = (b) => !!b && Number.isFinite(Number(b.bottom)) && Number(b.width) > 0 && Number(b.height) > 0;
   const bottom = has(footer) ? Number(footer.bottom) : container.bottom - 14;
@@ -102,13 +104,14 @@ export function minimapSpot(container, footer, panel) {
 
 function place(node, outer, zIndex) {
   const rect = outer?.getBoundingClientRect?.();
-  if (!rect) return;
+  if (!rect) return null;
   const box = (sel) => { try { return outer.querySelector?.(sel)?.getBoundingClientRect?.() ?? null; } catch { return null; } };
   const spot = minimapSpot(rect, box(".layer-ui__wrapper__footer"), box(".App-menu__left"));
   node.style.position = "fixed";
   node.style.top = `${spot.top}px`;
   node.style.left = `${spot.left}px`;
   node.style.zIndex = String(zIndex || 1);
+  return `${spot.top},${spot.left}`;
 }
 
 export function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe = () => () => {}, raf, cancel, zIndex = 1 } = {}) {
@@ -138,17 +141,29 @@ export function mountMinimap({ doc, app, outer, getEnabled = () => true, subscri
     ? app.scene.getNonDeletedElements()
     : (app.getSceneElementsIncludingDeleted?.() || []).filter((el) => el && !el.isDeleted));
 
+  // The bottom toolbar keeps clear of the map, so tell it when the map appears, hides or moves.
+  let spotKey = "hidden";
+  const announce = (key) => {
+    if (key === spotKey) return;
+    spotKey = key;
+    try {
+      const Ev = view.CustomEvent || globalThis.CustomEvent;
+      if (typeof Ev === "function") doc.dispatchEvent?.(new Ev(MINIMAP_MOVE_EVENT));
+    } catch (error) { console.warn("[plexus] minimap move event failed", error); }
+  };
+
   const draw = () => {
     scheduled = false;
     rafId = 0;
     if (!getEnabled()) {
       node.hidden = true;
+      announce("hidden");
       return;
     }
     const laid = layout(elementsOf(), app.state, { enabled: true, cache });
     node.hidden = laid.hidden;
-    if (laid.hidden) return;
-    place(node, outer, zIndex);
+    if (laid.hidden) { announce("hidden"); return; }
+    announce(place(node, outer, zIndex) ?? "hidden");
     const ctx = canvas.getContext?.("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, MINIMAP_W, MINIMAP_H);
@@ -188,6 +203,7 @@ export function mountMinimap({ doc, app, outer, getEnabled = () => true, subscri
     }
     scheduled = false;
     node.hidden = true;
+    announce("hidden");
   };
 
   const pan = (event) => {

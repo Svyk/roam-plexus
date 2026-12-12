@@ -1,6 +1,7 @@
 import { formatHotkey, hotkeyFor } from "../settings.js";
 import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { placeToolbar, splitSides } from "../model/toolbar-place.js";
+import { MINIMAP_MOVE_EVENT } from "./minimap.js";
 import { BTN_W, GROUP_GAP, ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
 import { uiIconSvg } from "../model/ui-icons.js";
 import { PENS_CHANGE_EVENT } from "../model/pen-tools.js";
@@ -476,6 +477,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
     stopPopoverWatch();
     popoverButton = null;
     view?.removeEventListener("resize", place);
+    doc.removeEventListener?.(MINIMAP_MOVE_EVENT, place);
     try { sizeWatch?.disconnect?.(); } catch { /* already gone */ }
     sizeWatch = null;
     if (refreshTimer != null) { clearTimeout(refreshTimer); refreshTimer = null; }
@@ -606,6 +608,7 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       doc.addEventListener?.(PENS_CHANGE_EVENT, onPensChange);
       place();
       view?.addEventListener("resize", place);
+      doc.addEventListener?.(MINIMAP_MOVE_EVENT, place);
       const RO = view?.ResizeObserver;
       if (typeof RO === "function") {
         try {

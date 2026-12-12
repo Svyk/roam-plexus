@@ -4,7 +4,7 @@ import test from "node:test";
 import { openSettingsDialog } from "../src/view/settings-dialog.js";
 import { SETTING_IDS, createSettingsPanel, readSettings } from "../src/settings.js";
 import {
-  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, minimapSpot, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
+  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, minimapSpot, MINIMAP_MOVE_EVENT, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
 } from "../src/view/minimap.js";
 
 const rect = (id, x, y, w, h, extra = {}) => ({ id, type: "rectangle", x, y, width: w, height: h, angle: 0, version: 1, isDeleted: false, ...extra });
@@ -216,4 +216,32 @@ test("minimap spot: bottom-left, level with the zoom footer, and right of the pr
   assert.deepEqual(minimapSpot(container, footer, { left: 13, top: 66, right: 188, bottom: 780, width: 175, height: 714 }), { top: 866 - MINIMAP_H, left: 196 });
   // a panel with no size (closed) is ignored
   assert.deepEqual(minimapSpot(container, footer, { left: 13, top: 66, right: 13, bottom: 66, width: 0, height: 0 }), { top: 866 - MINIMAP_H, left: 12 });
+});
+
+test("minimap tells the page when it appears, moves or hides, once per change, so the bottom toolbar can keep clear", () => {
+  const doc = fakeDoc();
+  const events = [];
+  doc.dispatchEvent = (e) => events.push(e.type);
+  const elements = [rect("a", 0, 0, 40, 20), rect("b", 3000, 2000, 40, 20)];
+  const app = { state: { scrollX: 0, scrollY: 0, zoom: { value: 1 }, width: 800, height: 600 }, scene: { getNonDeletedElements: () => elements }, updateScene() {} };
+  let panel = null;
+  const outer = {
+    classList: { contains: (name) => name === "full-screen" },
+    getBoundingClientRect: () => ({ top: 0, right: 1000, left: 0, bottom: 700, width: 1000, height: 700 }),
+    querySelector: (sel) => (sel === ".App-menu__left" && panel ? { getBoundingClientRect: () => panel } : null),
+  };
+  let enabled = true;
+  const queued = [];
+  const mini = mountMinimap({ doc, app, outer, getEnabled: () => enabled, subscribe: () => () => {}, raf(fn) { queued.push(fn); return queued.length; }, cancel() {} });
+  const run = () => { while (queued.length) queued.shift()(); };
+  mini.refresh(); run();
+  assert.deepEqual(events, [MINIMAP_MOVE_EVENT]);
+  mini.refresh(); run();
+  assert.deepEqual(events, [MINIMAP_MOVE_EVENT]);
+  panel = { left: 13, top: 66, right: 188, bottom: 690, width: 175, height: 624 };
+  mini.refresh(); run();
+  assert.equal(events.length, 2);
+  enabled = false;
+  mini.refresh(); run();
+  assert.equal(events.length, 3);
 });
