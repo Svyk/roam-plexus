@@ -23,6 +23,22 @@ export function clearLinkTooltip(doc) {
   }
 }
 
+const TOOLTIP_HOLD_MS = 1200;
+
+// Clears the link tooltip now and whenever it turns visible again until the returned stop() runs.
+export function holdTooltipHidden(doc, setTimer = (fn, ms) => setTimeout(fn, ms)) {
+  clearLinkTooltip(doc);
+  const View = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;
+  const root = doc?.body;
+  if (typeof View !== "function" || !root) {
+    for (const ms of [120, 450, 900]) setTimer(() => clearLinkTooltip(doc), ms);
+    return () => {};
+  }
+  const watcher = new View(() => clearLinkTooltip(doc));
+  watcher.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  return () => { watcher.disconnect(); clearLinkTooltip(doc); };
+}
+
 function pageUidOf(api, title) {
   return api.data.pull("[:block/uid]", [":node/title", title])?.[":block/uid"] || null;
 }
@@ -128,10 +144,10 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
       e.stopImmediatePropagation();
       const go = () => {
         if (target.region && !sidebar) {
-          clearLinkTooltip(containerEl.ownerDocument);
-          // Excalidraw re-shows the link tooltip after pointerup and nothing hovers it once the view has moved.
-          Promise.resolve(openRegion(target.uid)).finally(() => clearLinkTooltip(containerEl.ownerDocument));
-          setTimer(() => clearLinkTooltip(containerEl.ownerDocument), 120);
+          // The drawing stays open, so Excalidraw's hover can show the link tooltip again after the view has moved
+          // away from the link; keep it hidden for a moment.
+          const stop = holdTooltipHidden(containerEl.ownerDocument, setTimer);
+          Promise.resolve(openRegion(target.uid)).finally(() => setTimer(stop, TOOLTIP_HOLD_MS));
         } else navigate(api, containerEl, target, sidebar, window);
         onNavigate?.({ target, sidebar });
       };
@@ -146,7 +162,12 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
         go();
         return;
       }
-      if (decision === false) return;
+      // A listener took the click over (the Snip pack opens a region zoomed to it, the drawing stays open).
+      const takenOver = () => { const stop = holdTooltipHidden(containerEl.ownerDocument, setTimer); setTimer(stop, TOOLTIP_HOLD_MS); };
+      if (decision === false) {
+        takenOver();
+        return;
+      }
       if (decision && typeof decision.then === "function") {
         let settled = false;
         const timer = setTimer(() => {
@@ -159,6 +180,7 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
           settled = true;
           try { clearTimer(timer); } catch { /* already fired */ }
           if (value !== false) go();
+          else takenOver();
         };
         decision.then(finish, () => finish(true));
         return;

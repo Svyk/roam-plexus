@@ -109,21 +109,18 @@ test("Link to region needs exactly one shape and a region", async () => {
   assert.deepEqual(none.toasts, ["No regions in this graph"]);
 });
 
-test("a region click clears the link tooltip Excalidraw shows again after the view moves", async () => {
+test("a region click keeps the link tooltip hidden while Excalidraw re-shows it, then stops watching", async () => {
   const handlers = {};
   const tip = { classList: { on: true, remove() { this.on = false; } } };
-  const doc = { querySelectorAll: () => (tip.classList.on ? [tip] : []) };
+  let watcher = null;
+  class FakeObserver { constructor(cb) { this.cb = cb; watcher = this; this.live = false; } observe() { this.live = true; } disconnect() { this.live = false; } }
+  const doc = { body: {}, defaultView: { MutationObserver: FakeObserver }, querySelectorAll: () => (tip.classList.on ? [tip] : []) };
   const timers = [];
-  const containerEl = {
-    ownerDocument: doc,
-    addEventListener: (t, f) => { handlers[t] = f; },
-    removeEventListener: () => {},
-    getBoundingClientRect: () => ({ left: 0, top: 0 }),
-  };
+  const containerEl = { ownerDocument: doc, addEventListener: (t, f) => { handlers[t] = f; }, removeEventListener: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
   let settle;
   installLinkInterception({
     app: { state: { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, getElementLinkAtPosition: () => "((regionuid1))" },
-    containerEl, getSettings: () => ({}), now: () => 0, setTimer: (fn) => timers.push(fn),
+    containerEl, getSettings: () => ({}), now: () => 0, setTimer: (fn, ms) => timers.push({ fn, ms }),
     api: { graph: { name: "g" }, data: { pull: () => ({ ":block/string": "x" }) }, ui: {} },
     isRegion: () => true,
     openRegion: () => new Promise((r) => { settle = r; }),
@@ -132,11 +129,44 @@ test("a region click clears the link tooltip Excalidraw shows again after the vi
   const ev = { isTrusted: true, button: 0, clientX: 5, clientY: 5, preventDefault() {}, stopImmediatePropagation() {} };
   handlers.pointerdown(ev);
   handlers.pointerup(ev);
-  tip.classList.on = true; // shown again by Excalidraw after the click
-  for (const fn of timers) fn();
   assert.equal(tip.classList.on, false);
-  tip.classList.on = true;
+  assert.equal(watcher?.live, true);
+  tip.classList.on = true; // Excalidraw's hover shows it again
+  watcher.cb();
+  assert.equal(tip.classList.on, false);
   settle();
   await new Promise((r) => setTimeout(r, 0));
+  assert.equal(watcher.live, true, "still watching right after the region opens");
+  const stop = timers.find((t) => t.ms >= 1000);
+  assert.ok(stop);
+  stop.fn();
+  assert.equal(watcher.live, false);
+});
+
+test("a link click a listener takes over (Snip opens the region) also keeps the link tooltip hidden", () => {
+  const handlers = {};
+  const tip = { classList: { on: true, remove() { this.on = false; } } };
+  let watcher = null;
+  class FakeObserver { constructor(cb) { this.cb = cb; watcher = this; } observe() { this.live = true; } disconnect() { this.live = false; } }
+  const doc = { body: {}, defaultView: { MutationObserver: FakeObserver }, querySelectorAll: () => (tip.classList.on ? [tip] : []) };
+  const timers = [];
+  const calls = [];
+  installLinkInterception({
+    app: { state: { zoom: { value: 1 }, scrollX: 0, scrollY: 0 }, getElementLinkAtPosition: () => "((regionuid1))" },
+    containerEl: { ownerDocument: doc, addEventListener: (t, f) => { handlers[t] = f; }, removeEventListener: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+    getSettings: () => ({}), now: () => 0, setTimer: (fn, ms) => timers.push({ fn, ms }),
+    api: { graph: { name: "g" }, data: { pull: () => ({ ":block/string": "x" }) }, ui: { mainWindow: { openBlock: () => calls.push("block") } } },
+    beforeNavigate: () => false,
+    parse: () => ({ type: "block", uid: "regionuid1" }),
+  });
+  const ev = { isTrusted: true, button: 0, clientX: 5, clientY: 5, preventDefault() {}, stopImmediatePropagation() {} };
+  handlers.pointerdown(ev);
+  handlers.pointerup(ev);
+  assert.deepEqual(calls, []);
   assert.equal(tip.classList.on, false);
+  tip.classList.on = true;
+  watcher.cb();
+  assert.equal(tip.classList.on, false);
+  timers.find((t) => t.ms >= 1000).fn();
+  assert.equal(watcher.live, false);
 });
