@@ -509,3 +509,28 @@ test("with no drawing open, double-click and Alt+Enter on a row are left to the 
   assert.deepEqual(s.inserts, []);
   s.cleanup();
 });
+
+test("u056: a mixed drag in the All tab keeps a selected page as well as the icon and shape row", async () => {
+  PAGES.push({ ":block/uid": "pstarnote", ":node/title": "Star notes" });
+  const s = start({});
+  try {
+    browser.commands(s.env).find((r) => r.id === "browse").run({});
+    await settle();
+    typeInto(s.doc, "star");
+    await afterSearch();
+    const page = tileOf(s.doc, "Star notes");
+    const icon = tileOf(s.doc, "star");
+    const shape = tileOf(s.doc, "Start, stop, continue");
+    assert.ok(page && icon && shape, names(s.doc).join(","));
+    for (const t of [page, icon, shape]) fire(t.findAll("plexus-rb-main")[0], "click", { ctrlKey: true, metaKey: true });
+    fire(icon.findAll("plexus-rb-main")[0], "dragstart", { dataTransfer: {} });
+    fire(s.canvasEl, "drop", { clientX: 400, clientY: 200 });
+    await settle();
+    const embeds = s.inserts.flatMap((x) => x.els).map((el) => el.customData?.plexus?.embed).filter(Boolean);
+    assert.ok(embeds.includes("[[Star notes]]"), JSON.stringify(s.inserts.map((x) => x.label)));
+    assert.ok(s.inserts.some((x) => x.label === "Insert 2 items"));
+  } finally {
+    PAGES.pop();
+    s.cleanup();
+  }
+});

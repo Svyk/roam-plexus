@@ -788,7 +788,11 @@ function controller(env) {
       onInsert: (items) => {
         if (outline()) return insertOutline(items);
         const many = mixed(items);
-        if (many) return insertMixed(many);
+        if (many) {
+          const others = rest(items.filter((i) => !MIXABLE.has(i.kind)));
+          if (others.length) spec.onInsert?.(others);
+          return insertMixed(many);
+        }
         const regions = items.filter((i) => i.kind === "region");
         if (regions.length) regionsOnCanvas(regions);
         const r = rest(items);
@@ -802,7 +806,11 @@ function controller(env) {
       },
       onDrop: (items, at) => {
         const many = mixed(items);
-        if (many) return insertMixed(many, at);
+        if (many) {
+          const others = rest(items.filter((i) => !MIXABLE.has(i.kind)));
+          if (others.length) spec.onDrop?.(others, at);
+          return insertMixed(many, at);
+        }
         const regions = items.filter((i) => i.kind === "region");
         if (regions.length) regionsOnCanvas(regions, at);
         const r = rest(items);
