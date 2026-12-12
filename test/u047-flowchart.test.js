@@ -42,16 +42,14 @@ test("the live text draws 3 nodes and 3 arrows including the loop back", () => {
   assert.deepEqual(labels, ["no", "yes"]);
 });
 
-test("the two arrows between A and B are bowed apart instead of lying on one line", () => {
+test("the two arrows between A and B are split: one straight, one bowed round the outside", () => {
   const els = draw(LIVE);
   const a = byLabel(els, "Plan");
   const b = byLabel(els, "OK?");
   const pair = els.filter((el) => el.type === "arrow" && [a.id, b.id].includes(el.startBinding.elementId) && [a.id, b.id].includes(el.endBinding.elementId));
   assert.equal(pair.length, 2);
-  for (const ar of pair) {
-    assert.equal(ar.points.length, 3);
-    assert.deepEqual(ar.roundness, { type: 2 });
-  }
+  assert.deepEqual(pair.map((ar) => ar.points.length).sort(), [2, 3]);
+  assert.deepEqual(pair.find((ar) => ar.points.length === 3).roundness, { type: 2 });
 });
 
 test("LR lays out left to right and TD top to bottom; RL and BT reverse them", () => {

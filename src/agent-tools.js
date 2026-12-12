@@ -50,6 +50,8 @@ const LOOK_PIXELS = 1_000_000;
 const LOOK_PIXELS_MAX = 2_000_000;
 const LOOK_BASE64_MAX = 1_200_000;
 const REVEAL_ZOOM = { min: 0.3, max: 1.2 };
+// Screen pixels on every side of the view that count as offscreen: the tools dock and the edges hide what sits there.
+const REVEAL_INSET = 72;
 const REVEALS = new Set(["fit", "ifOffscreen", "none"]);
 const SAVE_STEP_MS = 100;
 const NAME_MAX = 100;
@@ -232,7 +234,8 @@ export function createAgentTools({
       const st = app.state;
       const zoom = typeof st?.zoom === "object" ? st.zoom?.value : st?.zoom;
       if (!added.length || !(st?.width > 0) || !(st?.height > 0) || !(zoom > 0)) return;
-      const view = { x0: -st.scrollX, y0: -st.scrollY, x1: -st.scrollX + st.width / zoom, y1: -st.scrollY + st.height / zoom };
+      const inset = REVEAL_INSET / zoom;
+      const view = { x0: -st.scrollX + inset, y0: -st.scrollY + inset, x1: -st.scrollX + st.width / zoom - inset, y1: -st.scrollY + st.height / zoom - inset };
       const inside = added.every((el) => {
         const b = elementBounds(el);
         return b && b[0] >= view.x0 && b[1] >= view.y0 && b[2] <= view.x1 && b[3] <= view.y1;
@@ -579,9 +582,20 @@ export function createAgentTools({
       if (!publicApi?.run) return coded("UNAVAILABLE", "Commands are unavailable");
       const ed = liveTarget(uid);
       if (ed.error) return coded("NOT_OPEN", "not-open", { message: ed.error });
+      const liveIds = (app) => all(app).filter((el) => el && !el.isDeleted).map((el) => el.id);
+      const before = new Set(liveIds(ed.app));
       const result = await publicApi.run(want, { answers: Array.isArray(answers) ? answers : [] });
       const out = result && result.ok === false ? withCode(result, codeForRun(result)) : result;
-      return isPlain(out) ? { uid: ed.uid, ...out } : out;
+      if (!isPlain(out)) return out;
+      let revealed = "none";
+      if (out.ok !== false) {
+        const added = all(ed.app).filter((el) => el && !el.isDeleted && !el.containerId && !before.has(el.id)).map((el) => el.id);
+        if (added.length) {
+          revealed = before.size ? "ifOffscreen" : "fit";
+          revealAfter(ed.app, revealed, added);
+        }
+      }
+      return { uid: ed.uid, ...out, revealed };
     },
   };
 
