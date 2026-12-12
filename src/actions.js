@@ -5353,6 +5353,11 @@ export function createActions({
     // A big outline with no layout asked for opens on both sides of the root, so its branches are not one tall column.
     const want = layout ?? (info.total > MAP_BUDGET ? "both" : null);
     const chosen = want && want !== "right" && mindmap.setLayout?.(opened.app, want) ? want : "right";
+    // showOutline fitted the view to the first layout; fit again to the one chosen.
+    if (chosen !== "right") {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      try { if (!disposed) opened.app?.scrollToContent?.(undefined, { fitToContent: true, animate: false, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
+    }
     return { ok: true, drawingUid, rootUid, nodes: info.visible, layout: chosen };
   }
 
