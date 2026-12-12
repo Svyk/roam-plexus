@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { createAgentTools } from "../src/agent-tools.js";
 import { flowchartElements, parseFlowchart } from "../src/model/flowchart.js";
+import { sceneRevision } from "../src/model/agent-ops.js";
 
 const measure = (text, size) => String(text).length * size * 0.5;
 const draw = (text) => {
@@ -95,7 +96,7 @@ function setup({ before = [], adds = [], viewport = { scrollX: 0, scrollY: 0, wi
   };
   let n = 0;
   const tools = Object.fromEntries(createAgentTools({
-    host, publicApi, api: { data: { q: () => [] } }, scenes, guard: { guardedWrite: () => true }, native: { selectedElementIds: () => [] },
+    host, publicApi, api: { data: { q: () => [] } }, scenes, guard: { guardedWrite: (a, opts) => { if (Array.isArray(opts?.next)) scene = opts.next; return true; } }, native: { selectedElementIds: () => [] },
     now: () => ++n, sleep: async () => {}, saveWaitMs: 0, win: {}, version: "9.9.9", extraToolCount: 2,
   }).map((tool) => [tool.name, tool]));
   return { tools, fits };
@@ -153,4 +154,13 @@ test("a failed command does not scroll", async () => {
   const out = await run(s);
   assert.equal(out.ok, false);
   assert.equal(s.fits.length, 0);
+});
+
+test("px_draw_graph into the open drawing brings a graph placed off screen into view", async () => {
+  const s = setup({ before: [rect("old", 100, 100, { width: 900, height: 600 })] });
+  const rev = sceneRevision([rect("old", 100, 100, { width: 900, height: 600 })]);
+  const out = await s.tools.px_draw_graph.execute({ uid: "drawA0001", expectedRevision: rev, requestId: "rv1", nodes: [{ id: "a", label: "A" }, { id: "b", label: "B" }], edges: [{ from: "a", to: "b" }] });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(s.fits.length, 1, "the new graph lands right of the old content, outside the 1000px view");
+  assert.ok(s.fits[0].opts.maxZoom <= 1, "never zooms in");
 });

@@ -296,7 +296,7 @@ export function createAgentTools({
     const after = all(ed.app);
     const addedIds = plan.created.map((c) => c.id);
     lastAdded.set(ed.uid, addedIds);
-    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", addedIds);
+    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", made ?? addedIds);
     const saved = await savedState(ed.uid, after);
     return {
       ok: true,
@@ -940,7 +940,7 @@ export function createAgentTools({
         try {
           const made = build(all(ed.app));
           if (!made.ok) return coded("BAD_INPUT", "invalid", { errors: made.errors, message: "Nothing was drawn." });
-          const written = await writeOps(ed, { ops: [], base: made.elements, expectedRevision, label: "Agent graph", requestId });
+          const written = await writeOps(ed, { ops: [], base: made.elements, expectedRevision, label: "Agent graph", requestId, reveal: "ifOffscreen" });
           if (!written.ok) return written;
           const out = finish(made, written, { uid: ed.uid, created: false, applied: true });
           remember(out);

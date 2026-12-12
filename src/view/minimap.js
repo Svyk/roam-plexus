@@ -89,11 +89,13 @@ export function layout(elements, appState, { enabled = true, cache } = {}) {
   };
 }
 
-// Top of the minimap: 8 px under the top-right island when it has a size, else 12 px under the container top.
+// Top of the minimap: under the full-screen corner buttons (top 10, 32 px tall), and 8 px under the top-right island when it has a size.
+const CORNER_CLEAR = 52;
 export function minimapTop(containerTop, island) {
+  const below = containerTop + CORNER_CLEAR;
   const bottom = Number(island?.bottom);
-  if (Number.isFinite(bottom) && Number(island?.width) > 0 && Number(island?.height) > 0) return bottom + 8;
-  return containerTop + 12;
+  if (Number.isFinite(bottom) && Number(island?.width) > 0 && Number(island?.height) > 0) return Math.max(below, bottom + 8);
+  return below;
 }
 
 function place(node, outer, zIndex) {

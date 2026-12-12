@@ -205,10 +205,12 @@ test("minimap defaults on, turns off for false, and is the field after preview",
   assert.equal(control("Minimap").checked, true);
 });
 
-test("minimap top: 8 px under the top-right island, else 12 px under the container", () => {
-  assert.equal(minimapTop(0, null), 12);
-  assert.equal(minimapTop(5, undefined), 17);
+test("minimap top: clear of the corner buttons and 8 px under the top-right island", () => {
+  assert.equal(minimapTop(0, null), 52);
+  assert.equal(minimapTop(5, undefined), 57);
   assert.equal(minimapTop(0, { bottom: 50, width: 253, height: 36 }), 58);
-  assert.equal(minimapTop(0, { bottom: 50, width: 0, height: 0 }), 12);
-  assert.equal(minimapTop(0, { bottom: NaN, width: 10, height: 10 }), 12);
+  assert.equal(minimapTop(0, { bottom: 50, width: 0, height: 0 }), 52);
+  assert.equal(minimapTop(0, { bottom: NaN, width: 10, height: 10 }), 52)
+  // a short island still leaves the full-screen corner buttons (top 10, 32 px) clear
+  assert.equal(minimapTop(0, { bottom: 20, width: 10, height: 10 }), 52);
 });
