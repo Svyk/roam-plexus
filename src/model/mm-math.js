@@ -38,6 +38,34 @@ export function pictureOf(string) {
   return m && m[2].length <= 2000 ? { url: m[2], alt: m[1].trim() } : null;
 }
 
+const IMG_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif" };
+
+function sniffMime(b64) {
+  if (b64.startsWith("iVBORw0KGgo")) return "image/png";
+  if (b64.startsWith("/9j/")) return "image/jpeg";
+  if (b64.startsWith("R0lGOD")) return "image/gif";
+  if (b64.startsWith("PHN2Zy") || b64.startsWith("PD94bWwg")) return "image/svg+xml";
+  if (b64.startsWith("UklGR")) {
+    try { if (atob(b64.slice(0, 16)).slice(8, 12) === "WEBP") return "image/webp"; } catch { /* not base64 */ }
+  }
+  return null;
+}
+
+/** A picture's data URL and mime type with an image/* mime: Roam-hosted files come back as application/octet-stream, which Excalidraw refuses. */
+export function pictureData(dataURL, url) {
+  const m = /^data:([^;,]*)((?:;[^,]*)?),/.exec(String(dataURL ?? ""));
+  if (!m) return { dataURL, mimeType: "image/png" };
+  if (/^image\//i.test(m[1])) return { dataURL, mimeType: m[1].toLowerCase() };
+  let mimeType = sniffMime(String(dataURL).slice(m[0].length));
+  if (!mimeType) {
+    let path = String(url ?? "").split(/[?#]/)[0];
+    try { path = decodeURIComponent(path); } catch { /* keep raw path */ }
+    const ext = /\.([a-z0-9]+)$/i.exec(path);
+    mimeType = (ext && IMG_EXT[ext[1].toLowerCase()]) || "image/png";
+  }
+  return { dataURL: `data:${mimeType}${m[2]},${String(dataURL).slice(m[0].length)}`, mimeType };
+}
+
 /** The size a picture takes on a node: aspect kept, scaled down only when wider than PIC_MAX_W. */
 export function fitPictureSize(w, h) {
   const k = w > PIC_MAX_W ? PIC_MAX_W / w : 1;
