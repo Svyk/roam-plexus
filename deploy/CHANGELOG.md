@@ -4,6 +4,15 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-12
+
+### Added
+
+- `scene.describe()` and `RoamPlexus.describe(uid)`: a compact description of a drawing, open or closed, with frames, labelled shapes, region labels, embed cards and arrows, each with a `((uid))` citation where a block backs it, plus a short text outline. A region without a caption is named after what it holds; a card without a label takes its block's text.
+- Agent tool `px_describe` (json or text), named in the agent guide as the cheap first look.
+- `RoamPlexus.renderRef(ref, opts)`: renders a region block, a drawing block, `{ drawing, frame }` or `{ drawing, ids }` to SVG or PNG. An open drawing renders from its live scene (scale 1 to 4, padding, theme); a closed drawing gives PNG from the saved picture, and SVG answers `NEEDS_OPEN`.
+- Agent tool `px_render_ref`.
+
 ## [0.52.0] - 2026-12-12
 
 ### Added
