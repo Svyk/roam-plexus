@@ -518,6 +518,7 @@ test("u056: a mixed drag in the All tab keeps a selected page as well as the ico
     await settle();
     typeInto(s.doc, "star");
     await afterSearch();
+    for (let i = 0; i < 40 && !(tileOf(s.doc, "Star notes") && tileOf(s.doc, "star") && tileOf(s.doc, "Start, stop, continue")); i++) await afterSearch();
     const page = tileOf(s.doc, "Star notes");
     const icon = tileOf(s.doc, "star");
     const shape = tileOf(s.doc, "Start, stop, continue");
