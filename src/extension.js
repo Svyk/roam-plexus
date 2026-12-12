@@ -83,6 +83,8 @@ import { installTextLinks } from "./view/text-links.js";
 import { decorateEmptyDrawing, removeEmptyDrawingCards } from "./view/empty-drawing.js";
 import { isDrawingBlock } from "./model/ref-carrier.js";
 import { parseEmbedRef } from "./model/embeds.js";
+import { relinkElements } from "./model/embed-modes.js";
+import { openLinkRef } from "./host/link-open.js";
 import { taggedElementIds } from "./model/carry.js";
 import { elementBounds, viewportToScene } from "./model/scene.js";
 import { isHostDark, motionOk, resetThemeMemo } from "./host/theme.js";
@@ -1503,6 +1505,21 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             },
             onToggleTask: (uid) => actions.toggleTask(uid),
             onAttrEdit: (row) => actions.setPageAttr(row),
+            onOpen: ({ target, sidebar }) => {
+              const out = openLinkRef({ api, host, doc, win: doc.defaultView }, target, { sidebar, containerEl: el });
+              if (out === "missing" || out === "failed") toaster.show("Could not open that", { kind: "error" });
+            },
+            onRelink: ({ anchorId }) => {
+              const rect = el.getBoundingClientRect?.() ?? { left: 100, top: 100, width: 0 };
+              const anchorRect = { left: rect.left + Math.max(0, (rect.width - 400) / 2), top: rect.top + 80, bottom: rect.top + 80 };
+              openEmbedPicker({
+                doc, api, anchorRect, zIndex: zIndexFor(el), title: "Re-link embed", placeholder: "Page or block",
+                onPick: ({ ref }) => {
+                  const ok = guard.guardedWrite(app, { drawingUid: mountUid, label: "Re-link embed", captureUpdate: "IMMEDIATELY", next: (current) => relinkElements(current, anchorId, ref) ?? current });
+                  if (!ok) toaster.show("Could not re-link that", { kind: "error" });
+                },
+              });
+            },
           });
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());

@@ -6,6 +6,7 @@ import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
 import { queryPageTitles } from "../model/query-live.js";
 import { ALREADY_SHOWN, isDrawingString, nestGuard } from "../model/nesting.js";
+import { defaultDepth, embedDepthOf, embedModeOf, missingLabel, openTarget, snippetLines, titleLine } from "../model/embed-modes.js";
 
 export const EMBED_BLOCK_CAP = 30;
 export const SCALE_MIN = 0.05;
@@ -28,6 +29,10 @@ const MENU_KEYS = new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown", "Ar
 const KEY_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cut"];
 const POINTER_ALWAYS = ["pointerdown", "mousedown", "dblclick", "wheel"];
 const POINTER_GATED = ["pointerup", "mouseup", "click"];
+
+// The overlay of the editor that is open now; the embed commands use it to measure a card. Null when none is mounted.
+let activeOverlay = null;
+export const activeEmbedOverlay = () => activeOverlay;
 
 function within(node, root) {
   for (let n = node; n; n = n.parentNode ?? n.parentElement) if (n === root) return true;
@@ -141,6 +146,8 @@ export function createEmbedOverlay({
   onLoaded = () => {},
   onToggleTask = null,
   onAttrEdit = null,
+  onOpen = null,
+  onRelink = null,
   menuSelector = ROAM_MENU_SELECTOR,
   drawingUid = null,
   nestedOf = null,
@@ -196,7 +203,7 @@ export function createEmbedOverlay({
     const scale = Number.isFinite(factor) && factor >= SCALE_MIN && factor <= SCALE_MAX ? factor : 1;
     const count = el?.customData?.plexus?.reloads;
     const reloads = Number.isInteger(count) && count > 0 ? count : 0;
-    return { liveQuery, attrs, scale, reloads };
+    return { liveQuery, attrs, scale, reloads, mode: embedModeOf(el), depth: embedDepthOf(el) };
   };
 
   // The content of a card is laid out 1/scale times wider and drawn scale times smaller (or larger), so "100%" shows
@@ -257,6 +264,7 @@ export function createEmbedOverlay({
     unmountHosts(portal);
     portal.body.textContent = "";
     portal.root.className = "plexus-portal plexus-embed";
+    portal.open.hidden = true;
     portal.title.textContent = "Query";
     const q = portal.liveQuery || "";
     if (!q) {
@@ -325,10 +333,40 @@ export function createEmbedOverlay({
     }
   };
 
+  // A block or page that is gone: a muted card with a button that points the embed at another block or page.
+  const paintMissing = (portal) => {
+    portal.root.className = "plexus-portal plexus-embed plexus-embed--missing";
+    if (typeof onRelink !== "function") return;
+    const button = doc.createElement("button");
+    button.className = "plexus-embed-relink";
+    button.textContent = "Re-link";
+    listen(button, "pointerdown", (event) => event.stopPropagation?.());
+    listen(button, "click", (event) => {
+      event.stopPropagation?.();
+      try { onRelink({ anchorId: portal.id, ref: portal.ref }); } catch (error) { console.warn("[plexus] re-link failed", error); }
+    });
+    portal.body.append(button);
+  };
+
+  // "title" and "snippet" modes: plain text, no children, nothing editable.
+  const paintCompact = (portal, content, today) => {
+    const compact = portal.mode === "title";
+    portal.root.className = `plexus-portal plexus-embed plexus-embed--${portal.mode}`;
+    if (compact && !today) portal.title.textContent = titleLine(content);
+    if (compact) return;
+    for (const text of snippetLines(content)) {
+      const line = doc.createElement("div");
+      line.className = "plexus-embed-line";
+      line.textContent = text;
+      portal.body.append(line);
+    }
+  };
+
   const paint = (portal, content, today = null) => {
     unmountHosts(portal);
     portal.body.textContent = "";
     portal.root.className = "plexus-portal plexus-embed";
+    portal.open.hidden = true;
     if (today) {
       portal.title.textContent = `Today · ${today.title || ""}`;
       if (!content) {
@@ -339,9 +377,17 @@ export function createEmbedOverlay({
         return;
       }
     } else {
-      portal.title.textContent = content ? (content.kind === "page" ? content.title : content.pageTitle) || "" : "Block not found";
+      portal.title.textContent = content ? (content.kind === "page" ? content.title : content.pageTitle) || "" : missingLabel(portal.ref);
     }
-    if (!content) return;
+    if (!content) {
+      if (!today) paintMissing(portal);
+      return;
+    }
+    portal.open.hidden = typeof onOpen !== "function" || (!!today && !today.title);
+    if (portal.mode !== "full") {
+      paintCompact(portal, content, today);
+      return;
+    }
     // A drawing inside a drawing is never drawn twice: a small card stands in for one that loops back or sits too deep.
     if (!today && content.kind !== "page" && drawingUid && isDrawingString(content.string)) {
       let guard = { ok: true };
@@ -378,40 +424,48 @@ export function createEmbedOverlay({
         parent.append(row);
         portal.hosts.add(row);
         renderInto(portal, row, child.string ?? "", "plexus-embed-block");
-        if (depth < CHILD_DEPTH && content.kind !== "page") walk(child.children, depth + 1, row);
+        if (depth < maxDepth) walk(child.children, depth + 1, row);
       }
     };
+    const maxDepth = portal.depth ?? (content.kind === "page" ? defaultDepth("page") : CHILD_DEPTH);
     walk(content.children, 1, portal.body);
   };
 
+  // Cards that ask for more than the usual levels watch a deeper pattern, so they get their own watch.
+  const watchKeyOf = (portal, uid) => (portal.mode === "full" && portal.depth > 2 ? `${uid}#${portal.depth}` : uid);
+
   const watchUid = (portal, uid) => {
-    if (!uid || !host.watchEmbed || portal.uid === uid) return;
+    const key = watchKeyOf(portal, uid);
+    if (!uid || !host.watchEmbed || (portal.uid === uid && portal.watchKey === key)) return;
     releaseWatch(portal);
     portal.uid = uid;
-    let entry = watches.get(uid);
+    portal.watchKey = key;
+    let entry = watches.get(key);
     if (!entry && watches.size >= WATCH_CAP) {
       if (!watchCapLogged) { watchCapLogged = true; console.warn(`[plexus] embed watch cap ${WATCH_CAP} reached; further embeds render once`); }
       return;
     }
     if (!entry) {
       entry = { portals: new Set(), dispose: null };
-      entry.dispose = host.watchEmbed(uid, () => {
+      const onChange = () => {
         for (const p of entry.portals) dirty.add(p);
         schedule();
-      });
-      watches.set(uid, entry);
+      };
+      entry.dispose = key === uid ? host.watchEmbed(uid, onChange) : host.watchEmbed(uid, onChange, { depth: portal.depth });
+      watches.set(key, entry);
     }
     entry.portals.add(portal);
   };
 
   function releaseWatch(portal) {
-    const uid = portal.uid;
+    const key = portal.watchKey ?? portal.uid;
     portal.uid = null;
-    const entry = uid ? watches.get(uid) : null;
+    portal.watchKey = null;
+    const entry = key ? watches.get(key) : null;
     if (!entry) return;
     entry.portals.delete(portal);
     if (entry.portals.size) return;
-    watches.delete(uid);
+    watches.delete(key);
     try { entry.dispose?.(); } catch (error) { console.warn("[plexus] unwatch failed", error); }
   }
 
@@ -425,9 +479,10 @@ export function createEmbedOverlay({
     }
   };
 
-  const pullOnce = async (ref) => {
+  const pullOnce = async (ref, portal) => {
     try {
-      return await host.pullEmbedContent(ref);
+      const deeper = portal?.mode === "full" && portal.depth != null;
+      return await (deeper ? host.pullEmbedContent(ref, { depth: portal.depth }) : host.pullEmbedContent(ref));
     } catch (error) {
       console.warn("[plexus] embed pull failed", error);
       return null;
@@ -441,6 +496,7 @@ export function createEmbedOverlay({
     if (parsed?.kind === "query") {
       if (disposed || portal.dead || gen !== portal.gen) return;
       paintQuery(portal);
+      portal.painted = true;
       watchQueryPages(portal);
       releaseWatch(portal);
       try { onLoaded({ anchorId: portal.id, ref: portal.ref, content: { kind: "query", string: portal.liveQuery || "", title: "", children: [] } }); } catch (error) { console.warn("[plexus] onLoaded failed", error); }
@@ -459,19 +515,20 @@ export function createEmbedOverlay({
       if (portal.todayTitle !== title) releaseWatch(portal);
       portal.todayTitle = title;
     }
-    let content = ref ? await pullOnce(ref) : null;
+    let content = ref ? await pullOnce(ref, portal) : null;
     if (!content && !isToday && parsed?.kind === "page") {
       // A page that was just created may not be pullable yet.
       for (const ms of NOT_FOUND_RETRIES) {
         await sleep(ms);
         if (disposed || portal.dead || gen !== portal.gen) return;
-        content = await pullOnce(ref);
+        content = await pullOnce(ref, portal);
         if (content) break;
       }
     }
     if (disposed || portal.dead || gen !== portal.gen) return;
     portal.missing = isToday && !content;
     paint(portal, content, today);
+    portal.painted = true;
     const uid = content?.uid ?? parsed?.uid;
     if (uid) watchUid(portal, uid);
     else if (isToday) releaseWatch(portal);
@@ -530,10 +587,23 @@ export function createEmbedOverlay({
     title.className = "plexus-embed-title";
     const body = doc.createElement("div");
     body.className = "plexus-embed-body";
-    root.append(title, body);
+    const open = doc.createElement("button");
+    open.className = "plexus-embed-open";
+    open.textContent = "\u2197";
+    open.setAttribute?.("title", "Open (Shift: sidebar)");
+    open.setAttribute?.("aria-label", "Open");
+    open.hidden = true;
+    root.append(title, body, open);
     doc.body.append(root);
     const meta = plexusMeta(el);
-    const portal = { id: el.id, root, title, body, hosts: new Set(), ref: el.customData.plexus.embed, uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "", scale: meta.scale, reloads: meta.reloads };
+    const portal = { id: el.id, root, title, body, open, mode: meta.mode, depth: meta.depth, painted: false, watchKey: null, hosts: new Set(), ref: el.customData.plexus.embed, uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "", scale: meta.scale, reloads: meta.reloads };
+    listen(open, "pointerdown", (event) => event.stopPropagation?.());
+    listen(open, "click", (event) => {
+      event.stopPropagation?.();
+      const target = openTarget(portal.ref, portal.todayTitle);
+      if (typeof onOpen !== "function" || !target) return;
+      try { onOpen({ anchorId: portal.id, ref: portal.ref, target, sidebar: !!event.shiftKey }); } catch (error) { console.warn("[plexus] open failed", error); }
+    });
     applyScale(portal);
     applyTheme(portal);
     portals.set(el.id, portal);
@@ -581,6 +651,13 @@ export function createEmbedOverlay({
       if (portal && portal.scale !== meta.scale) {
         portal.scale = meta.scale;
         applyScale(portal);
+      }
+      if (portal && (portal.mode !== meta.mode || portal.depth !== meta.depth)) {
+        portal.mode = meta.mode;
+        portal.depth = meta.depth;
+        portal.painted = false;
+        if (portal.editing) portal.stale = true;
+        else void load(portal);
       }
       if (portal && portal.reloads !== meta.reloads) {
         portal.reloads = meta.reloads;
@@ -996,7 +1073,23 @@ export function createEmbedOverlay({
   unsubscribe = subscribe(app, schedule);
   schedule();
 
-  return {
+  // The height a card needs for its content, in scene units, or null while it is empty, editing or still painting.
+  // One synchronous read: the height is released and put back before the browser paints.
+  const measure = (id) => {
+    const portal = portals.get(id);
+    if (!portal || portal.dead || portal.editing || !portal.painted) return null;
+    const st = portal.root.style;
+    const kept = st.height;
+    st.height = "auto";
+    const total = Number(portal.root.offsetHeight);
+    const inner = Number(portal.body.offsetHeight) || 0;
+    st.height = kept;
+    if (!(total > 0)) return null;
+    return Math.ceil(total - inner + inner * portal.scale);
+  };
+
+  const handle = {
+    measure,
     portalCount: () => portals.size,
     isEditing: () => !!session,
     editState: () => session?.phase ?? "idle",
@@ -1007,6 +1100,7 @@ export function createEmbedOverlay({
     dispose() {
       if (disposed) return disposePromise;
       disposed = true;
+      if (activeOverlay === handle) activeOverlay = null;
       if (raf != null) cancelFrame(raf);
       raf = null;
       try { unsubscribe?.(); } catch (error) { console.warn("[plexus] unsubscribe failed", error); }
@@ -1028,4 +1122,6 @@ export function createEmbedOverlay({
       return disposePromise;
     },
   };
+  activeOverlay = handle;
+  return handle;
 }
