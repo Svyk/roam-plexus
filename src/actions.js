@@ -6,6 +6,7 @@ import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normal
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
 import { createExportDialog } from "./view/export-dialog.js";
+import { fitHeightPatch } from "./model/embed-modes.js";
 import { QUERY_REF, embedAnchors, embedCardLabel, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
 import { LEGACY_QUERY, isLegacyDrawingString, legacyReport, legacySummary, legacyToElements, parseLegacyDrawing, rowsFromQuery } from "./model/legacy.js";
 import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, frameMembers, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
@@ -97,6 +98,7 @@ export function pinFraction({ x, y, width, height, pct }) {
 }
 
 const DRAWING_BLOCK_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
+const FIT_WAIT_MS = 3000;
 const NOT_EDITABLE_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw|\[\[roam\/render\]\]|roam\/render)/;
 const liveTagged = (drawing, uid) => (drawing?.elements || []).filter((e) => !e.isDeleted && e.customData?.plexus?.migratedFrom === uid).length;
 
@@ -1077,7 +1079,13 @@ export function createActions({
     const noun = mode === "link" ? "link" : mode === "label" ? "label" : "block";
     toaster.show(n === 1 ? `Placed 1 ${noun}` : `Placed ${n} ${noun}s`);
     try { onPlaced?.(); } catch (error) { console.warn("[plexus] place callback failed", error); }
-    return { count: n, ids: elements.filter((e) => !e.containerId).map((e) => e.id) };
+    const placed = elements.filter((e) => !e.containerId).map((e) => e.id);
+    if (!textMode) {
+      // A dropped block shows its whole text: once the cards have painted, each is sized to its content.
+      const blockIds = elements.filter((e) => !e.containerId && parseEmbedRef(e.customData?.plexus?.embed)?.kind === "block").map((e) => e.id);
+      void fitEmbedHeights(editor.app, editor.drawingUid, blockIds, { label: "Fit embed to content", captureUpdate: "NEVER" }).catch((error) => console.warn("[plexus] fit placed embeds failed", error));
+    }
+    return { count: n, ids: placed };
   }
 
   async function newNoteCardRun(scenePoint) {
@@ -3085,6 +3093,18 @@ export function createActions({
     },
 
     editEmbed: () => once("edit-embed", editEmbedOnce),
+
+    // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
+    canQuickEditEmbed() {
+      if (!this.canEditEmbed()) return false;
+      const editor = native.activeEditor(doc);
+      const anchor = editor?.app ? selectedAnchor(editor.app) : null;
+      const ref = anchor ? parseEmbedRef(anchor.customData?.plexus?.embed) : null;
+      if (ref?.kind === "page") return !!safe(() => host.pageUidByTitle?.(ref.title));
+      if (ref?.kind !== "block" || ref.uid === editor.drawingUid) return false;
+      const block = safe(() => host.pullBlock(ref.uid));
+      return !!block && !NOT_EDITABLE_RE.test(block.string);
+    },
 
     // The uid of the drawing block the one selected embed card shows (a nested drawing), else null.
     selectedNestedDrawing() {
@@ -5427,8 +5447,18 @@ export function createActions({
       return false;
     }
     const ref = parseEmbedRef(anchor.customData.plexus.embed);
+    if (ref?.kind === "page") {
+      const pageUid = safe(() => host.pageUidByTitle?.(ref.title));
+      const ownPage = editor.drawingUid ? safe(() => host.blockInfo?.(editor.drawingUid)?.pageUid) : null;
+      if (!pageUid || (ownPage && ownPage === pageUid)) {
+        toaster.show("This page cannot be edited on the canvas", { kind: "error" });
+        return false;
+      }
+      const wasFit = wasFitToContent(overlay, anchor);
+      return overlay.edit(anchor.id, { onLeave: () => refitAfterEdit(editor, anchor.id, wasFit) });
+    }
     if (!ref || ref.kind !== "block") {
-      toaster.show(ref?.kind === "today" ? "Today embeds are read-only" : "Page embeds are read-only for now");
+      toaster.show(ref?.kind === "today" ? "Today embeds are read-only" : "Queries are read-only");
       return false;
     }
     const block = host.pullBlock(ref.uid);
@@ -5445,7 +5475,46 @@ export function createActions({
       toaster.show("This block cannot be edited on the canvas", { kind: "error" });
       return false;
     }
-    return overlay.edit(anchor.id);
+    const wasFit = wasFitToContent(overlay, anchor);
+    return overlay.edit(anchor.id, { onLeave: () => refitAfterEdit(editor, anchor.id, wasFit) });
+  }
+
+  // True when the card's height already matched its content before an edit started.
+  function wasFitToContent(overlay, anchor) {
+    const measured = safe(() => overlay.measure?.(anchor.id));
+    return measured != null && fitHeightPatch(anchor, measured) === null;
+  }
+
+  // Sets the height of embed cards to what their content needs, once each has painted.
+  async function fitEmbedHeights(app, drawingUid, ids, { label, captureUpdate }) {
+    const overlay = getEmbedOverlay();
+    if (!overlay?.measure || !ids.length) return false;
+    const heights = new Map();
+    for (const id of ids) {
+      const measured = await waitFor(() => safe(() => overlay.measure(id)), FIT_WAIT_MS, 100, aborted);
+      if (measured == null) continue;
+      heights.set(id, measured);
+    }
+    if (aborted() || !heights.size || native.activeEditor(doc)?.app !== app) return false;
+    let changed = false;
+    const ok = guard.guardedWrite(app, {
+      drawingUid,
+      label,
+      captureUpdate,
+      next: (cur) => cur.map((el) => {
+        const patch = el && !el.isDeleted && !el.locked && heights.has(el.id) ? fitHeightPatch(el, heights.get(el.id)) : null;
+        if (!patch) return el;
+        changed = true;
+        return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: rnd(), updated: Date.now() };
+      }),
+    });
+    return ok === true && changed;
+  }
+
+  // After an edit the card paints again; a card that was fit to its content fits again.
+  async function refitAfterEdit(editor, anchorId, wasFit) {
+    if (!wasFit) return;
+    await fitEmbedHeights(editor.app, editor.drawingUid, [anchorId], { label: "Fit embed to content", captureUpdate: "IMMEDIATELY" });
   }
 
   // Marks the selected embed anchor and its bound text deleted. No Roam block write.
