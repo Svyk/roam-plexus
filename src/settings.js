@@ -55,6 +55,12 @@ export const SETTING_IDS = Object.freeze({
   linkDblClick: "link-dbl-click",
   linkLongPress: "link-long-press",
   linkTarget: "link-target",
+  linkModShift: "link-mod-shift",
+  linkModAlt: "link-mod-alt",
+  linkModMeta: "link-mod-meta",
+  dropModPlain: "drop-mod-plain",
+  dropModShift: "drop-mod-shift",
+  dropModAlt: "drop-mod-alt",
   thumbRename: "thumb-rename",
   openMode: "open-mode",
   pasteMultiline: "paste-multiline",
@@ -142,6 +148,12 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.linkDblClick]: true,
   [SETTING_IDS.linkLongPress]: true,
   [SETTING_IDS.linkTarget]: "main",
+  [SETTING_IDS.linkModShift]: "sidebar",
+  [SETTING_IDS.linkModAlt]: "compass",
+  [SETTING_IDS.linkModMeta]: "none",
+  [SETTING_IDS.dropModPlain]: "embed",
+  [SETTING_IDS.dropModShift]: "label",
+  [SETTING_IDS.dropModAlt]: "link",
   [SETTING_IDS.thumbRename]: "always",
   [SETTING_IDS.openMode]: "edit",
   [SETTING_IDS.pasteMultiline]: "ask",
@@ -187,6 +199,8 @@ export const DEFAULT_LASER_COLOR = "#e03131";
 export const DYNAMIC_STYLES = Object.freeze(["none", "colourful", "grey"]);
 export const LASER_LENGTHS = Object.freeze(["short", "medium", "long"]);
 export const LINK_TARGETS = Object.freeze(["main", "sidebar"]);
+export const LINK_MOD_ACTIONS = Object.freeze(["main", "sidebar", "compass", "region", "none"]);
+export const DROP_MOD_ACTIONS = Object.freeze(["embed", "link", "label"]);
 export const THUMB_RENAMES = Object.freeze(["always", "ask", "never"]);
 export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
 export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
@@ -316,6 +330,12 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkTarget, name: "Open links in", description: "main: the main window. sidebar: the right sidebar.", action: { type: "select", items: ["main", "sidebar"] } },
+      { id: SETTING_IDS.linkModShift, name: "Shift-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["sidebar", "main", "compass", "region", "none"] } },
+      { id: SETTING_IDS.linkModAlt, name: "Alt-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["compass", "main", "sidebar", "region", "none"] } },
+      { id: SETTING_IDS.linkModMeta, name: "Ctrl/Cmd-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["none", "main", "sidebar", "compass", "region"] } },
+      { id: SETTING_IDS.dropModPlain, name: "Dropping a block or page makes", description: "What a drop onto the canvas makes with no modifier key.", action: { type: "select", items: ["embed", "link", "label"] } },
+      { id: SETTING_IDS.dropModShift, name: "Shift-drop makes", description: "What a drop makes while Shift is held.", action: { type: "select", items: ["label", "embed", "link"] } },
+      { id: SETTING_IDS.dropModAlt, name: "Alt-drop makes", description: "What a drop makes while Alt is held.", action: { type: "select", items: ["link", "embed", "label"] } },
       { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
       { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
@@ -468,6 +488,12 @@ export function readSettings(extensionAPI) {
     linkDblClick: on(get(SETTING_IDS.linkDblClick)),
     linkLongPress: on(get(SETTING_IDS.linkLongPress)),
     linkTarget: oneOf(get(SETTING_IDS.linkTarget), LINK_TARGETS, "main"),
+    linkModShift: oneOf(get(SETTING_IDS.linkModShift), LINK_MOD_ACTIONS, "sidebar"),
+    linkModAlt: oneOf(get(SETTING_IDS.linkModAlt), LINK_MOD_ACTIONS, "compass"),
+    linkModMeta: oneOf(get(SETTING_IDS.linkModMeta), LINK_MOD_ACTIONS, "none"),
+    dropModPlain: oneOf(get(SETTING_IDS.dropModPlain), DROP_MOD_ACTIONS, "embed"),
+    dropModShift: oneOf(get(SETTING_IDS.dropModShift), DROP_MOD_ACTIONS, "label"),
+    dropModAlt: oneOf(get(SETTING_IDS.dropModAlt), DROP_MOD_ACTIONS, "link"),
     thumbRename: oneOf(get(SETTING_IDS.thumbRename), THUMB_RENAMES, "always"),
     openMode: oneOf(get(SETTING_IDS.openMode), OPEN_MODES, "edit"),
     pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline) === "each" ? "lines" : get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),

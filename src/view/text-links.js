@@ -189,7 +189,7 @@ export function installTextLinks({
   measure, now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
   caf = (id) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id),
-  compassOn = () => false, openCompass,
+  compassOn = () => false, openCompass, getMods = () => undefined,
 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {};
   const win = doc?.defaultView ?? null;
@@ -262,10 +262,12 @@ export function installTextLinks({
       toast?.(target.type === "block" ? "Block not found" : `No page named ${target.title}`);
       return;
     }
-    const action = textLinkAction({
+    const action = eventLike?.action === "compass" && compassWanted() ? "compass" : textLinkAction({
       alt: !!eventLike?.altKey,
       shift: !!eventLike?.shiftKey,
+      meta: !!(eventLike?.metaKey || eventLike?.ctrlKey),
       compass: compassWanted(),
+      map: getMods() ?? undefined,
     });
     if (action === "compass") {
       try {
@@ -312,7 +314,7 @@ export function installTextLinks({
     };
     const choose = (token, { shift = false, compass = false } = {}) => {
       closeChooser(false);
-      go(token, { altKey: !!compass, shiftKey: !!shift });
+      go(token, compass ? { action: "compass" } : { shiftKey: !!shift });
     };
     chooserRows(tokens, { compass: compassWanted() }).forEach((rowModel, k) => {
       const token = rowModel.token;
@@ -406,7 +408,7 @@ export function installTextLinks({
     e.stopImmediatePropagation?.();
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > MAX_MOVE_PX || now() - start.t > MAX_HOLD_MS) return;
     try {
-      const preferCompass = textLinkAction({ alt: !!e.altKey, shift: !!e.shiftKey, compass: compassWanted() }) === "compass";
+      const preferCompass = textLinkAction({ alt: !!e.altKey, shift: !!e.shiftKey, meta: !!(e.metaKey || e.ctrlKey), compass: compassWanted(), map: getMods() ?? undefined }) === "compass";
       if (start.tokens.length === 1) go(start.tokens[0], e);
       else openChooser(start.tokens, { x: e.clientX, y: e.clientY }, { preferCompass });
     } catch (error) {

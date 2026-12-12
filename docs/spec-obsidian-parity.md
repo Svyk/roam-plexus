@@ -84,7 +84,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-058 | Copy-link prompt (alias, anchor 100%, frame by name) | Shipped | Links: "Copy link…" (alias, frame name, padding, open at 100% zoom) |
 | CMD-059 | Open link under selection (pane modifiers) | Had | Links: "Open link", "Open link in sidebar"; tab, split and popout targets do not exist in Roam |
 | CMD-060 | Open selected text as link | Shipped | Links: "Open text as link", "Open text as link in sidebar" |
-| CMD-061 | Insert link to a file | Partial | Links: "Insert page link text…"; no page search field or alias |
+| CMD-061 | Insert link to a file | Partial | Links: "Insert page link text…" with a page search field; no alias |
 | CMD-062 | Insert Obsidian command as link (cmd://) | Left out | Not applicable: Obsidian command ids |
 | CMD-063 | Remove text element link | Had | canvas menu row |
 | CMD-064 | Select text element only | Had | canvas menu row |
@@ -239,8 +239,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-64 | Remove quote signs in transclusion | Shipped | Setting "Remove leading > from embedded text" |
 | SET-65 | Long-press link open (desktop, mobile) | Left out | Touch gestures not workable in an extension |
 | SET-66 | Double-click link opens in view mode | Shipped | Setting "Double-click opens a link" |
-| SET-67 | Drop modifiers (web, local file, internal, 4 categories) | Partial | fixed Shift/Alt mapping, not configurable |
-| SET-68 | Link-click modifiers (pane, tab, popout, properties) | Partial | Fixed modifier map (Shift sidebar, Alt Compass); pane, tab and popout targets do not exist in Roam |
+| SET-67 | Drop modifiers (web, local file, internal, 4 categories) | Partial | Settings map plain, Shift and Alt to embed, link or label; one map for every kind of drop |
+| SET-68 | Link-click modifiers (pane, tab, popout, properties) | Partial | Settings map Shift, Alt and Ctrl/Cmd to main window, sidebar, Compass, region or nothing; pane, tab and popout targets do not exist in Roam |
 | SET-69 | Hotkey overrides for Obsidian conflicts | Left out | Not applicable in Roam |
 | SET-70 | Image type (SVG / PNG) for embeds | Left out | Not applicable: Roam renders its own image |
 | SET-71 | Embed toolbar | Had | Crop popover on region embeds |
@@ -284,7 +284,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 |---|---|---|---|
 | VIEW-1 | Cmd/Ctrl-click a text link token opens target | Had | text-links.js, 0.10.0 |
 | VIEW-2 | Alt/Shift modifier variants on link click (new pane, split, window) | Partial | Fixed modifier map (Shift sidebar, Alt Compass); pane, split and window targets do not exist in Roam |
-| VIEW-3 | Configurable modifier map for link click, per action | Partial | Links: "Link details…" states the modifier map; the map is fixed (Shift sidebar, Alt Compass) and the setting "Open links in" sets the default |
+| VIEW-3 | Configurable modifier map for link click, per action | Partial | Links: "Link details…" states the modifier map from the settings; one map for every link action |
 | VIEW-4 | Click on element link (element/group/frame link) navigates in canvas | Had | 0.2.0, hover preview 0.21.0 |
 | VIEW-5 | Hover preview of linked note on link hover | Had | hover-preview.js |
 | VIEW-6 | Hover preview needs Ctrl option | Had | Setting "Preview links only while holding Ctrl/Cmd" |
@@ -293,7 +293,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-9 | Double-click behavior: open link in view mode, disable text editing option | Shipped | Settings "Double-click opens a link" and "Double-click empty canvas adds text" |
 | VIEW-10 | Click on a block-ref word in a text element | Had | 0.32.0 |
 | VIEW-11 | Drop internal Roam block/page onto canvas as embed, link or label | Had | drop.js, 0.10.0 (default embed, Alt link, Shift label) |
-| VIEW-12 | Drop modifier map is configurable, with hint chip | Partial | modifiers exist, no setting and no chip in drop.js (unverified) |
+| VIEW-12 | Drop modifier map is configurable, with hint chip | Done | settings for plain, Shift and Alt; the chip near the pointer follows the modifier keys |
 | VIEW-13 | Drop local file (image, PDF, md) onto canvas | Had | Roam's own upload handles image and file drops |
 | VIEW-14 | Drop web URL onto canvas as link, embed, bookmark or image | Shipped | Dropping a web address makes a link card; Shift makes linked text; no network request |
 | VIEW-15 | Drag an embedded-note's side drag handle | Left out | Not applicable: Obsidian file explorer drags; Roam equivalent is the block bullet drag (VIEW-11) |

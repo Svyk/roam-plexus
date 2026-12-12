@@ -1978,7 +1978,7 @@ export function createActions({
         title: "Send region to page",
         submitLabel: "Send",
         fields: [
-          { key: "page", label: "Page", type: "text", value: "", hint: "Made if it does not exist" },
+          { key: "page", label: "Page", type: "page", value: "", hint: "Made if it does not exist" },
           { key: "verb", label: "Relation (optional)", type: "text", value: "", hint: "For example: supports" },
         ],
       });
