@@ -1,5 +1,5 @@
 import * as defaultNative from "../host/native.js";
-import { KIND_WORDS, isImageKind, plainCaption } from "../model/label.js";
+import { KIND_WORDS, isImageKind, plainCaption, regionContext } from "../model/label.js";
 import { liveElements } from "../model/scene.js";
 import { regionBBox } from "../model/snip.js";
 import { regionMatchesTag } from "./regionref.js";
@@ -111,9 +111,18 @@ export function createRegionsLayer({
     return OVERLAY_KEYS.some((k) => !!s[k]);
   };
 
-  function chipTextOf(region, index) {
+  // Caption first, then the frame name or the first words inside the region's box, then "area 2".
+  function chipTextOf(region, index, live = null, bbox = null) {
     let text = "";
     try { text = plainCaption(region.caption, resolveBlock); } catch { text = ""; }
+    if (!text && live && Array.isArray(bbox) && bbox.length === 4) {
+      try {
+        const framed = region.kind === "frame" || region.kind === "cframe";
+        const ctx = regionContext(live, framed ? region : { kind: "box", b: [bbox[0], bbox[1], bbox[2] - bbox[0], bbox[3] - bbox[1]] });
+        text = (framed && ctx.frameName) || ctx.memberText[0] || "";
+        text = String(text).replace(/\s+/g, " ").trim();
+      } catch { text = ""; }
+    }
     if (!text) text = `${KIND_WORDS[region.kind] ?? "region"} ${index + 1}`;
     return cutChip(text);
   }
@@ -189,7 +198,7 @@ export function createRegionsLayer({
       let item = items.get(entry.uid);
       if (!item) { item = makeItem(entry.uid); items.set(entry.uid, item); }
       item.bbox = out.bbox;
-      const text = chipTextOf(entry.region, index);
+      const text = chipTextOf(entry.region, index, live, out.bbox);
       if (item.text !== text) { item.text = text; item.chip.textContent = text; }
       const label = labelFor(entry);
       if (item.label !== label) {

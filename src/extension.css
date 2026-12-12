@@ -1105,8 +1105,8 @@ input.plexus-portal.plexus-mm-input.plexus-caption-prompt {
 
 .plexus-portal.plexus-regions-layer .plexus-regions-legend {
   position: absolute;
-  left: 184px;
-  bottom: 14px;
+  right: 16px;
+  bottom: 64px;
   box-sizing: border-box;
   min-width: 140px;
   max-width: 240px;

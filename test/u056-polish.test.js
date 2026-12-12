@@ -52,10 +52,11 @@ test("deleted text is not used and regionContext survives bad input", () => {
 });
 
 // --- 2. heat legend ---
-test("the heat legend sits bottom left, clear of the style panel column and the minimap", () => {
+test("the heat legend sits bottom right above the zoom controls, clear of the style panel and the minimap", () => {
   const r = rule(".plexus-portal.plexus-regions-layer .plexus-regions-legend {");
-  assert.match(r, /bottom:\s*14px/);
-  assert.match(r, /left:\s*184px/);
+  assert.match(r, /bottom:\s*64px/);
+  assert.match(r, /right:\s*16px/);
+  assert.doesNotMatch(r, /left:/);
   assert.doesNotMatch(r, /bottom:\s*132px/);
 });
 

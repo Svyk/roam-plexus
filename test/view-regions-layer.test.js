@@ -350,3 +350,13 @@ test("a snip box is outlined with the word snip; no drawn region shows the Snip 
   assert.match(EMPTY_HINT, /Snip/);
   e.layer.hide();
 });
+
+test("u056: a chip with no caption reads the first words inside its region, else the old area name", () => {
+  const s = setup({
+    elements: [rect("a", 100, 100), { id: "t", type: "text", x: 105, y: 110, width: 40, height: 20, text: "Pump\nroom", containerId: "a", angle: 0, version: 1, isDeleted: false }, rect("b", 300, 300)],
+    regions: [area("R1", ["a"]), area("R2", ["b"])],
+  });
+  s.layer.show();
+  assert.deepEqual(s.chips().map((c) => c.textContent), ["Pump room", "area 2"]);
+  s.layer.dispose?.();
+});
