@@ -301,7 +301,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let refreshAll = () => {};
     let settingsNotifier = null;
     let minimapRefresh = () => {};
+    let flipRefresh = () => {};
     const scheduleRefresh = () => {
+      try { flipRefresh(); } catch (error) { console.warn("[plexus] flip refresh failed", error); }
       try { minimapRefresh(); } catch (error) { console.warn("[plexus] minimap refresh failed", error); }
       if (refreshTimer != null) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
@@ -1582,9 +1584,18 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               drawingUid: mountUid,
               onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
               onFlipBadge: (id) => actions?.flipElement(id),
+              getAttrName: () => getSettings().cardAttribute,
+              onOpenPage: (title, { sidebar = false } = {}) => {
+                const pageUid = host.pageUidByTitle(title);
+                if (!pageUid) return;
+                const opened = sidebar ? host.openBlock(pageUid, { sidebar: true, page: true }) : api.ui.mainWindow.openPage({ page: { uid: pageUid } });
+                Promise.resolve(opened).catch((error) => console.warn("[plexus] open page failed", error));
+              },
             });
             mounted.flip = flip;
-            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; flip.dispose(); });
+            const refreshFlip = () => flip.refresh();
+            flipRefresh = refreshFlip;
+            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; if (flipRefresh === refreshFlip) flipRefresh = () => {}; flip.dispose(); });
           } catch (error) { console.warn("[plexus] flip layer failed", error); }
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
           mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid), canEdit: () => actions.canQuickEditEmbed(), edit: () => actions.editEmbed() }));

@@ -256,9 +256,9 @@ test("both commands toast when no card has a back", async () => {
 
 test("the commands have ids, labels and the keywords the work order names", () => {
   const rows = flipstudy.commands({});
-  assert.deepEqual(rows.map((r) => r.label), ["Study cards", "Backs to outline…"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Study cards", "Study cards where…", "Backs to outline…"]);
   assert.ok(["review", "flashcards", "quiz", "cards", "backs"].every((k) => rows[0].keywords.includes(k)));
-  assert.ok(["article", "draft", "writing", "outline", "export"].every((k) => rows[1].keywords.includes(k)));
+  assert.ok(["article", "draft", "writing", "outline", "export"].every((k) => rows[2].keywords.includes(k)));
 });
 
 test("the pack env hands packs the flip seam, and null when there is none or it throws", async () => {

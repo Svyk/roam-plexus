@@ -3,6 +3,7 @@
 import { backBlocks } from "./flip-draw.js";
 import { backOf } from "./flip-card.js";
 import { cardOrder } from "./card-order.js";
+import { attrPlain } from "./back-attrs.js";
 
 export const BACK_MAX_DEPTH = 3;
 export const BACK_LINE_CAP = 40;
@@ -43,7 +44,7 @@ export function backLines(root, pull, { self = true, maxDepth = BACK_MAX_DEPTH, 
   const walk = (node, depth, own) => {
     if (!node || cut) return;
     if (own) {
-      const text = cleanBackString(node.string, pull);
+      const text = cleanBackString(attrPlain(node.string), pull);
       if (text && !push(depth, text)) return;
     }
     if (depth >= maxDepth || !node.uid || seen.has(node.uid)) return;
