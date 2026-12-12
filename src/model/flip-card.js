@@ -103,3 +103,84 @@ export function hasBackContent(block, kind) {
   if (kind === "children") return kids > 0;
   return String(block.string ?? "").trim() !== "" || kids > 0;
 }
+
+export const PEEK_DELAY_MS = 350;
+export const PEEK_LINES = 8;
+export const PEEK_LINE_CHARS = 140;
+export const FLIP_ALL_CAP = 12;
+export const USES_SHOWN = 2;
+
+// The faces of a back, front to rear. A block back has its own text and then the blocks that reference it; a page card
+// has its references only. `count` is filled in by the layer for the references face.
+export function facesOf(back) {
+  if (!back) return [];
+  if (back.kind === "note") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
+  if (back.kind === "children") return [{ key: "children", label: "Children" }, { key: "refs", label: "References" }];
+  if (back.kind === "refs") return [{ key: "refs", label: "References" }];
+  return [];
+}
+
+// The face after `index`, or -1 when the last face turns back to the front.
+export function nextFace(faces, index) {
+  const n = Array.isArray(faces) ? faces.length : 0;
+  return index + 1 < n ? index + 1 : -1;
+}
+
+export const faceLabel = (face, count) => (face.key === "refs" && count > 0 ? `${face.label} ${count}` : face.label);
+
+// Scene box that holds the shape and its back. `screen` is the back's box in viewport px ({ left, top, width, height }),
+// `toScene` turns a viewport point into a scene point (current zoom and scroll).
+export function zoomBackBox(el, screen, toScene) {
+  if (!el || !screen || typeof toScene !== "function") return null;
+  const a = toScene({ x: screen.left, y: screen.top });
+  const b = toScene({ x: screen.left + screen.width, y: screen.top + screen.height });
+  const x0 = Math.min(el.x, el.x + el.width, a.x, b.x);
+  const y0 = Math.min(el.y, el.y + el.height, a.y, b.y);
+  const x1 = Math.max(el.x, el.x + el.width, a.x, b.x);
+  const y1 = Math.max(el.y, el.y + el.height, a.y, b.y);
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
+  return { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+}
+
+// Where else the back block is a front: other drawings (or other shapes of this one), never the Notes rows. One name
+// per drawing, the first `shown` of them, and how many more there are.
+export function alsoOn(rows, { drawingUid = null, elementId = null, shown = USES_SHOWN } = {}) {
+  const seen = new Set();
+  const list = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || row.role === "notes" || !row.drawingUid || !row.elementId) continue;
+    if (row.drawingUid === drawingUid && row.elementId === elementId) continue;
+    if (seen.has(row.drawingUid)) continue;
+    seen.add(row.drawingUid);
+    list.push({ drawingUid: row.drawingUid, drawingName: String(row.drawingName || "Untitled"), elementId: row.elementId });
+  }
+  return { rows: list.slice(0, shown), more: Math.max(0, list.length - shown) };
+}
+
+const plainLine = (text, resolve) => {
+  let s = String(text ?? "");
+  s = s.replace(/\(\(([A-Za-z0-9_-]{9})\)\)/g, (_m, uid) => {
+    let got = "";
+    try { got = String(resolve?.(uid) ?? ""); } catch { got = ""; }
+    return got.replace(/\(\([A-Za-z0-9_-]{9}\)\)/g, "");
+  });
+  s = s.replace(/\[\[([^\]]*)\]\]/g, "$1").replace(/\s+/g, " ").trim();
+  return s.length > PEEK_LINE_CHARS ? `${s.slice(0, PEEK_LINE_CHARS - 1)}…` : s;
+};
+
+// Plain lines for the peek: the block's own text (a note) and its first-level children, `((ref))` resolved to the text
+// it points at, `[[page]]` shown as page. A block card's own text is its front, so only its children show.
+export function peekLines(block, kind, resolve, cap = PEEK_LINES) {
+  if (!block) return [];
+  const out = [];
+  if (kind !== "children") out.push(plainLine(block.string, resolve));
+  for (const child of Array.isArray(block.children) ? block.children : []) out.push(plainLine(child?.string, resolve));
+  return out.filter(Boolean).slice(0, cap);
+}
+
+// Flip all: the fronts with a block back, nearest the view centre first, at most `cap`. `units` come from flipUnits.
+export function nearestFirst(units, centre, cap = FLIP_ALL_CAP) {
+  const dist = (u) => Math.hypot(u.el.x + u.el.width / 2 - centre.x, u.el.y + u.el.height / 2 - centre.y);
+  const sorted = units.map((u, i) => ({ u, i, d: dist(u) })).sort((a, b) => a.d - b.d || a.i - b.i).map((x) => x.u);
+  return { picked: sorted.slice(0, cap), total: sorted.length };
+}
