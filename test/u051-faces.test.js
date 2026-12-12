@@ -110,6 +110,8 @@ function setup({ elements, blocks = {}, selected = [], motion = false, refs = [U
   return { layer, doc, body, app, host, api, containerEl, rendered, unmounted, strings, pulls, created, toasts, opened, badgeFlips, timers, winListeners, runFrame, runTimers, tick, rootOf, badgeLayer, viewport: () => viewport };
 }
 
+// A tab's words: its own text, then the muted count in its span (u051-fix1).
+const tabText = (b) => [b.textContent, ...b.children.map((c) => c.textContent)].filter(Boolean).join(" ");
 const tabsOf = (root) => root.all().filter((n) => n.className.includes("plexus-flip-tab") && n.tagName === "BUTTON");
 const NOTE = { kind: "note", uid: U1 };
 
@@ -133,7 +135,7 @@ test("a note back shows Notes and References tabs; the count is the blocks that 
   const t = setup({ refs: [U3, U4] });
   t.layer.flip({ id: "a", back: NOTE });
   const tabs = tabsOf(t.rootOf());
-  assert.deepEqual(tabs.map((b) => b.textContent), ["Notes", "References 2"]);
+  assert.deepEqual(tabs.map(tabText), ["Notes", "References 2"]);
   assert.equal(tabs[0].attrs["aria-selected"], "true");
   assert.equal(tabs[1].attrs["aria-selected"], "false");
   assert.equal(t.layer.faceOf("a"), "notes");
@@ -142,7 +144,7 @@ test("a note back shows Notes and References tabs; the count is the blocks that 
 test("a block card shows Children and References tabs; a page card has no tabs", () => {
   const card = setup({ elements: [el("c", { customData: { plexus: { embed: `((${U1}))` } } })], blocks: { [U1]: { uid: U1, string: "p", children: [{ uid: U2 }] } } });
   card.layer.flip({ id: "c", back: { kind: "children", uid: U1 } });
-  assert.deepEqual(tabsOf(card.rootOf()).map((b) => b.textContent), ["Children", "References 1"]);
+  assert.deepEqual(tabsOf(card.rootOf()).map(tabText), ["Children", "References 1"]);
   const page = setup({ elements: [el("p", { customData: { plexus: { embed: "[[Some page]]" } } })] });
   page.layer.flip({ id: "p", back: { kind: "refs", title: "Some page" } });
   assert.equal(tabsOf(page.rootOf()).length, 0);

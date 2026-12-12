@@ -21,8 +21,17 @@ const area = (el) => Math.abs(Number(el.width) || 0) * Math.abs(Number(el.height
 // { kind: "refs", title }   a page card: the page's linked references, read only
 // { kind: "none" }          a card that has no back (today, query)
 // { kind: "blocked" }       a shape whose link points at a page or an address: a note would replace it
+// { kind: "region" }        a shape whose link points at a Plexus block (a region): not a back, never flipped
 // null                      nothing yet
-export function backOf(elements, el) {
+// opts.pull(uid) -> { string } | null reads a linked block, to tell a region from a note. Without it every block link is a note.
+const isInternalString = (string) => typeof string === "string" && string.trimStart().startsWith("{{[[plexus-");
+export const isRegionBlock = (block) => isInternalString(block?.string);
+export function isRegionLink(uid, pull) {
+  if (typeof pull !== "function") return false;
+  try { return isInternalString(pull(uid)?.string); } catch { return false; }
+}
+
+export function backOf(elements, el, { pull = null } = {}) {
   if (!el) return null;
   const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
   if (embed) {
@@ -31,20 +40,20 @@ export function backOf(elements, el) {
     return { kind: "none" };
   }
   const own = classifyLink(el.link);
-  if (own?.kind === "block") return { kind: "note", uid: own.uid };
+  if (own?.kind === "block") return isRegionLink(own.uid, pull) ? { kind: "region" } : { kind: "note", uid: own.uid };
   const bind = readBind(el);
   if (bind) return { kind: "note", uid: bind.uid };
   if (own) return { kind: "blocked" };
   if (el.type === "text") return null;
   const text = (Array.isArray(elements) ? elements : []).find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id);
   const inner = text ? classifyLink(text.link) : null;
-  if (inner?.kind === "block") return { kind: "note", uid: inner.uid };
+  if (inner?.kind === "block") return isRegionLink(inner.uid, pull) ? { kind: "region" } : { kind: "note", uid: inner.uid };
   return null;
 }
 
 // The things a flip acts on, from the selected ids: bound text counts as its container, a group counts once through
 // its main shape (the member that already has a back, else the largest). Selection order is kept.
-export function flipUnits(elements, selectedIds) {
+export function flipUnits(elements, selectedIds, { pull = null } = {}) {
   const all = Array.isArray(elements) ? elements : [];
   const live = liveElements(all);
   const byId = new Map(live.map((el) => [el.id, el]));
@@ -60,25 +69,35 @@ export function flipUnits(elements, selectedIds) {
     if (group) {
       const members = live.filter((m) => m.groupIds?.includes(group) && canCarry(m) && !(m.type === "text" && m.containerId));
       main = members.find((m) => {
-        const back = backOf(all, m);
-        return back && back.kind !== "blocked";
+        const back = backOf(all, m, { pull });
+        return back && back.kind !== "blocked" && back.kind !== "region";
       }) ?? members.reduce((best, m) => (area(m) > area(best) ? m : best), members[0] ?? el);
     }
     const key = group ? `g:${group}` : main.id;
     if (seen.has(key)) continue;
     seen.add(key);
-    units.push({ id: main.id, el: main, group, back: backOf(all, main) });
+    units.push({ id: main.id, el: main, group, back: backOf(all, main, { pull }) });
   }
   return units;
 }
 
 // Size of a back in screen px: as wide as the shape (never narrower than a readable column, never wider than the
 // canvas), at least as tall, growing to twice the shape or BACK_SCREEN_CAP, whichever is smaller, then scrolling.
-export function backBox(el, zoom, containerWidth = Infinity) {
+// headerHeight (screen px above the outline, when known) keeps room for the outline: at least 120 px of it, and the cap
+// is never lower than the header plus 200 px, so a small shape still shows some text.
+export const BACK_CONTENT_MIN = 120;
+export const BACK_CONTENT_ROOM = 200;
+export function backBox(el, zoom, containerWidth = Infinity, headerHeight = null) {
   const z = Number(zoom) > 0 ? Number(zoom) : 1;
   const w = Math.abs(Number(el?.width) || 0) * z;
   const h = Math.abs(Number(el?.height) || 0) * z;
   const width = Math.min(Math.max(w, BACK_MIN_WIDTH), containerWidth > 0 ? containerWidth : Infinity);
+  const head = Number(headerHeight);
+  if (Number.isFinite(head) && head > 0) {
+    const minHeight = Math.max(h, head + BACK_CONTENT_MIN);
+    const maxHeight = Math.max(minHeight, Math.min(BACK_SCREEN_CAP, Math.max(2 * h, head + BACK_CONTENT_ROOM)));
+    return { width, minHeight, maxHeight };
+  }
   const minHeight = h;
   const maxHeight = Math.max(minHeight, Math.min(2 * h, BACK_SCREEN_CAP));
   return { width, minHeight, maxHeight };
@@ -86,12 +105,12 @@ export function backBox(el, zoom, containerWidth = Infinity) {
 
 // Elements whose back is a block, for the dog-ear: [{ id, uid, kind }]. Page cards have no cheap check and get none,
 // unless `pages` is set (the card attribute chip reads their page): then they come with { kind: "refs", title }.
-export function badgeCandidates(elements, { pages = false } = {}) {
+export function badgeCandidates(elements, { pages = false, pull = null } = {}) {
   const all = Array.isArray(elements) ? elements : [];
   const out = [];
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || (el.type === "text" && el.containerId)) continue;
-    const back = backOf(all, el);
+    const back = backOf(all, el, { pull });
     if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
     else if (pages && back?.kind === "refs") out.push({ id: el.id, title: back.title, kind: "refs" });
   }
@@ -142,6 +161,31 @@ export function zoomBackBox(el, screen, toScene) {
   const y1 = Math.max(el.y, el.y + el.height, a.y, b.y);
   if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
   return { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+}
+
+export const ZOOM_BACK_MARGIN = 24;
+export const ZOOM_BACK_MAX = 2;
+
+// The view for "Zoom to back": the scene box `bounds` ({ minX, minY, maxX, maxY }, the shape and its open back) inside the
+// canvas with `margin` px around it. A box that already fits at the current zoom is only centred; otherwise the zoom is
+// the one that fits, never more than `maxZoom`. state: { zoom: { value }, width, height }.
+// Returns { zoom, scrollX, scrollY, centreOnly, factor } (factor: the share of the canvas the box may fill, per axis, for
+// scrollToContent) or null.
+export function zoomBackView(bounds, state, { margin = ZOOM_BACK_MARGIN, maxZoom = ZOOM_BACK_MAX } = {}) {
+  const w = Number(state?.width);
+  const h = Number(state?.height);
+  if (!bounds || ![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, w, h].every(Number.isFinite) || !(w > 0) || !(h > 0)) return null;
+  const cur = Number(state?.zoom?.value) > 0 ? Number(state.zoom.value) : 1;
+  const bw = Math.max(0, bounds.maxX - bounds.minX);
+  const bh = Math.max(0, bounds.maxY - bounds.minY);
+  const availW = Math.max(1, w - 2 * margin);
+  const availH = Math.max(1, h - 2 * margin);
+  const centreOnly = bw * cur <= availW && bh * cur <= availH;
+  const fit = Math.min(bw > 0 ? availW / bw : Infinity, bh > 0 ? availH / bh : Infinity);
+  const zoom = centreOnly ? cur : Math.max(0.1, Math.min(fit, maxZoom));
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy, centreOnly, factor: Math.min(availW / w, availH / h) };
 }
 
 // Where else the back block is a front: other drawings (or other shapes of this one), never the Notes rows. One name

@@ -3349,7 +3349,9 @@ export function createActions({
     async openNotesBlock(blockUid) {
       const owner = notesOwner(blockUid, { parentOf: (u) => host.parentOf(u), pullBlock: (u) => host.pullBlock(u) });
       if (!owner) return false;
-      return !!(await this.openDrawing(owner.drawingUid, { flipTo: blockUid }));
+      const editor = await this.openDrawing(owner.drawingUid, { flipTo: blockUid });
+      if (editor && !disposed) safe(() => native.focusCanvas?.(doc, editor.el));
+      return !!editor;
     },
 
     // Flip drawing: the open drawing turns over to its notes, and back.
@@ -6044,6 +6046,7 @@ export function createActions({
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
     }
+    if (!disposed) safe(() => native.focusCanvas?.(doc, editor.el));
     if (flip && !disposed && native.activeEditor(doc)?.app === app) {
       try {
         if (flipCard?.hasFlipped?.()) await flipCard.flipBackAll?.();

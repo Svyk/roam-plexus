@@ -9,6 +9,7 @@ import { lockName, withLock } from "./host/locks.js";
 // makes the note behind a shape that has none. Flip state is the layer's memory only, nothing is saved for it.
 export function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster, guard, getLayer = () => null, withLockFn = withLock } = {}) {
   const making = new Set();
+  const pull = (uid) => { try { return host?.pullBlock?.(uid) ?? null; } catch { return null; } };
   const toast = (message, opts) => { try { toaster?.show?.(message, opts); } catch { /* ignore */ } };
 
   // A back must never draw the drawing inside itself: the drawing block, a drawing block, or a block above this drawing.
@@ -84,14 +85,14 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
     const layer = getLayer?.();
     const app = editor.app;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
-    const units = flipUnits(elements, ids);
+    const units = flipUnits(elements, ids, { pull });
     if (!units.length) return false;
     if (units.every((u) => layer.isFlipped(u.id) || making.has(u.id))) {
       for (const u of units) if (layer.isFlipped(u.id)) void (layer.advance ?? layer.flipBack)(u.id);
       return true;
     }
     const need = [];
-    const skipped = { blocked: 0, none: 0, locked: 0, unsafe: 0 };
+    const skipped = { blocked: 0, none: 0, locked: 0, unsafe: 0, region: 0 };
     let flipped = 0;
     for (const unit of units) {
       if (layer.isFlipped(unit.id) || making.has(unit.id)) continue;
@@ -99,7 +100,8 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
       if (!back) {
         if (unit.el.locked) skipped.locked += 1;
         else need.push(unit);
-      } else if (back.kind === "blocked") skipped.blocked += 1;
+      } else if (back.kind === "region") skipped.region += 1;
+      else if (back.kind === "blocked") skipped.blocked += 1;
       else if (back.kind === "none") skipped.none += 1;
       else if ((back.kind === "note" || back.kind === "children") && unsafeBack(editor.drawingUid, back.uid)) skipped.unsafe += 1;
       else if (layer.flip(unit)) flipped += 1;
@@ -114,6 +116,7 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
     }
     if (!flipped) {
       if (skipped.locked) toast("Those shapes are locked");
+      else if (skipped.region) toast("This shape links to a region");
       else if (skipped.blocked) toast("This shape already links to a page");
       else if (skipped.none) toast("This card has no back");
       else if (skipped.unsafe) toast("This block cannot flip here");
@@ -129,7 +132,7 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
     const app = editor.app;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const ids = elements.filter((el) => el && !el.isDeleted && canCarry(el) && !(el.type === "text" && el.containerId) && layer.isVisible(el)).map((el) => el.id);
-    const units = flipUnits(elements, ids).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children")
+    const units = flipUnits(elements, ids, { pull }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children")
       && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid));
     if (!units.length) { toast("Nothing here has a back"); return true; }
     const { picked, total } = nearestFirst(units, layer.viewCentre(), FLIP_ALL_CAP);

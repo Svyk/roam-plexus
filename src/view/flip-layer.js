@@ -4,12 +4,12 @@
 // dog-ears are placed from a cached list and only the visible ones are measured, never per frame beyond arithmetic.
 import { subscribeViewport } from "../host/native.js";
 import { sceneToViewport, viewportToScene } from "../model/scene.js";
-import { fitView } from "../model/select-tools.js";
 import { backUses } from "../model/back-uses.js";
 import { chipText, createAttrReader, headerRows } from "../model/back-attrs.js";
 import { ROAM_MENU_SELECTOR, embedNearView } from "./embeds.js";
+import { iconMarkup } from "./icon-node.js";
 import {
-  BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, nextFace, peekLines, zoomBackBox,
+  BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, isRegionBlock, nextFace, peekLines, zoomBackBox, zoomBackView,
 } from "../model/flip-card.js";
 
 const TURN_MS = 200;
@@ -207,6 +207,7 @@ export function createFlipLayer({
   const mountAttrs = (entry) => {
     const box = entry.attrsBox;
     if (!box) return;
+    entry.headDirty = true;
     for (const child of [...box.children]) child.remove?.();
     const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
     let attrs = [];
@@ -264,6 +265,7 @@ export function createFlipLayer({
       line.append(link);
     });
     if (more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${more}` }));
+    entry.usesEl = line;
     entry.root.append(line);
   };
 
@@ -326,16 +328,32 @@ export function createFlipLayer({
 
   // ---- placement ----
 
+  // Height of everything above the body (tabs, attribute list, "also on" line), read only when the width or the faces
+  // changed. Null when the browser cannot say (not laid out).
+  const headerHeightOf = (entry, width) => {
+    if (entry.headW === width && entry.headH !== undefined && !entry.headDirty) return entry.headH;
+    let sum = 0;
+    for (const node of [entry.head, entry.attrsBox?.parentNode ? entry.attrsBox : null, entry.usesEl]) {
+      const h = Number(node?.offsetHeight);
+      if (Number.isFinite(h) && h > 0) sum += h;
+    }
+    entry.headW = width;
+    entry.headDirty = false;
+    entry.headH = sum > 0 ? sum : null;
+    return entry.headH;
+  };
+
   const place = (entry, el) => {
     const zoom = app.state?.zoom?.value || 1;
     const rect = containerEl.getBoundingClientRect?.();
     const cw = rect ? (rect.width ?? (rect.right - rect.left)) : Infinity;
-    const box = backBox(el, zoom, cw);
     const p = sceneToViewport({ x: el.x, y: el.y, appState: app.state });
     const s = entry.root.style;
+    const wide = backBox(el, zoom, cw);
+    if (s.width !== `${wide.width}px`) s.width = `${wide.width}px`;
+    const box = backBox(el, zoom, cw, headerHeightOf(entry, wide.width));
     s.left = `${p.x}px`;
     s.top = `${p.y}px`;
-    s.width = `${box.width}px`;
     s.minHeight = `${box.minHeight}px`;
     s.maxHeight = `${box.maxHeight}px`;
     s.display = rect && !embedNearView(el, app.state, rect, 0) ? "none" : "";
@@ -389,7 +407,9 @@ export function createFlipLayer({
       if (!block && spec.kind !== "refs") {
         try { block = host.pullBlock(spec.uid); } catch (error) { console.warn("[plexus] flip badge pull failed", error); }
       }
-      content.set(key, { has: spec.kind === "refs" ? false : hasBackContent(block, spec.kind), at: now(), chip, name });
+      // A link to a Plexus block (a region) is not a back: no dog-ear and no chip.
+      const region = spec.kind === "note" && isRegionBlock(block);
+      content.set(key, { has: spec.kind === "refs" || region ? false : hasBackContent(block, spec.kind), at: now(), chip: region ? "" : chip, name });
     }
     if (pending.size) drainTimer = setTimer(drain, 0);
     schedule();
@@ -498,7 +518,7 @@ export function createFlipLayer({
         if (chip.textContent !== known.chip) chip.textContent = known.chip;
         const q = sceneToViewport({ x: c.el.x, y: c.el.y + c.el.height, appState: state });
         chip.style.left = `${q.x + 4}px`;
-        chip.style.top = `${q.y - 4}px`;
+        chip.style.top = `${q.y + 3}px`;
       }
       if (c.kind === "refs" || !known?.has) continue;
       shown.add(c.id);
@@ -569,10 +589,11 @@ export function createFlipLayer({
     const attrsBox = doc.createElement("div");
     attrsBox.className = "plexus-flip-attrs";
     const entry = { id: unit.id, back, root, head, body, attrsBox, mounts: [], theme: null, dead: false, leaving: null, faces, face: 0, tabs: [], switching: false };
-    const button = (className, text, title, onClick) => {
+    const button = (className, text, title, onClick, icon = null) => {
       const b = doc.createElement("button");
       b.className = className;
-      b.textContent = text;
+      if (icon) b.innerHTML = iconMarkup(icon, 14);
+      else b.textContent = text;
       b.setAttribute?.("type", "button");
       if (title) { b.setAttribute?.("title", title); b.setAttribute?.("aria-label", title); }
       b.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
@@ -585,8 +606,12 @@ export function createFlipLayer({
       tabs.setAttribute?.("role", "tablist");
       const count = back.uid ? refsOf(back.uid).length : 0;
       faces.forEach((face, i) => {
-        const tab = button("plexus-flip-tab", faceLabel(face, count), null, () => { void switchFace(entry, i); });
+        const tab = button("plexus-flip-tab", face.label, null, () => { void switchFace(entry, i); });
         tab.setAttribute?.("role", "tab");
+        if (face.key === "refs" && count > 0) {
+          tab.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-tab-n", textContent: String(count) }));
+          tab.setAttribute?.("aria-label", faceLabel(face, count));
+        }
         entry.tabs.push(tab);
         tabs.append(tab);
       });
@@ -595,11 +620,11 @@ export function createFlipLayer({
     }
     const tools = doc.createElement("div");
     tools.className = "plexus-flip-tools";
-    tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit.id)));
+    tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit.id), "zoom-in"));
     if (back.kind !== "refs" && back.uid) {
-      tools.append(button("plexus-flip-open", "Open as full note", null, () => {
+      tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
         try { onOpenFull?.({ uid: back.uid }); } catch (error) { console.warn("[plexus] open note failed", error); }
-      }));
+      }, "arrow-up-right"));
     }
     head.append(tools);
     root.append(head);
@@ -668,15 +693,17 @@ export function createFlipLayer({
     const toScene = (point) => viewportToScene({ ...point, appState: app.state });
     const bounds = zoomBackBox(el, screen ?? { left: fallback.x, top: fallback.y, width: box.width, height: box.maxHeight }, toScene);
     if (!bounds) return false;
+    const view = zoomBackView(bounds, app.state);
+    if (!view) return false;
     if (!still() && typeof app.scrollToContent === "function") {
       const target = (x, y, width, height) => ({ ...el, id: `${el.id}:back`, x, y, width, height, angle: 0 });
-      app.scrollToContent([el, target(bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)], { fitToViewport: true, viewportZoomFactor: 0.85, animate: true });
+      const targets = [el, target(bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)];
+      app.scrollToContent(targets, view.centreOnly
+        ? { fitToViewport: false, animate: true }
+        : { fitToViewport: true, viewportZoomFactor: view.factor, maxZoom: view.zoom, animate: true });
       return true;
     }
-    const canvas = { width: app.state?.width, height: app.state?.height };
-    const fit = fitView(bounds, canvas, 48);
-    if (!fit) return false;
-    app.updateScene?.({ appState: { zoom: { value: fit.zoom }, scrollX: fit.scrollX, scrollY: fit.scrollY } });
+    app.updateScene?.({ appState: { zoom: { value: view.zoom }, scrollX: view.scrollX, scrollY: view.scrollY } });
     return true;
   }
 

@@ -31,8 +31,9 @@ export function cleanBackString(string, pull) {
 }
 
 // Lines of one block and what lies under it, indented two spaces a level down to maxDepth. Empty blocks are skipped.
-// self: false leaves out the block's own text and starts with its children. At most `cap` lines; a cut ends in "…".
-export function backLines(root, pull, { self = true, maxDepth = BACK_MAX_DEPTH, cap = BACK_LINE_CAP } = {}) {
+// self: false leaves out the block's own text and starts with its children. skip: a Set of uids left out with what
+// lies under them. At most `cap` lines; a cut ends in "…".
+export function backLines(root, pull, { self = true, maxDepth = BACK_MAX_DEPTH, cap = BACK_LINE_CAP, skip = null } = {}) {
   const out = [];
   let cut = false;
   const seen = new Set();
@@ -43,6 +44,7 @@ export function backLines(root, pull, { self = true, maxDepth = BACK_MAX_DEPTH, 
   };
   const walk = (node, depth, own) => {
     if (!node || cut) return;
+    if (skip && node.uid && skip.has(node.uid)) return;
     if (own) {
       const text = cleanBackString(attrPlain(node.string), pull);
       if (text && !push(depth, text)) return;
@@ -70,22 +72,10 @@ export const backText = (root, pull, opts) => backLines(root, pull, opts).join("
 // Returns { notes: string[] | null, cards: [{ n, id, label, lines }], more, any }.
 export function exportBacks({ elements, drawingUid = null, pull, mode = "notes", cardCap = BACK_CARD_CAP, lineCap = BACK_LINE_CAP } = {}) {
   const read = typeof pull === "function" ? pull : () => null;
-  let notes = null;
-  if (drawingUid) {
-    const kids = safe(read, drawingUid)?.children ?? [];
-    const blocks = backBlocks(kids, mode);
-    const lines = [];
-    for (const b of blocks) {
-      if (lines.length >= lineCap) break;
-      const own = mode === "all";
-      lines.push(...backLines({ uid: b.uid, string: b.string }, read, { self: own, cap: lineCap - lines.length }));
-    }
-    if (lines.some((l) => l.trim() && l !== "…")) notes = lines;
-  }
   const all = Array.isArray(elements) ? elements : [];
   const found = [];
-  for (const card of cardOrder(all)) {
-    const back = backOf(all, card.el);
+  for (const card of cardOrder(all, { pull: read })) {
+    const back = backOf(all, card.el, { pull: read });
     if (!back?.uid) continue;
     const head = safe(read, back.uid);
     if (!head) continue;
@@ -94,6 +84,18 @@ export function exportBacks({ elements, drawingUid = null, pull, mode = "notes",
   }
   const cards = found.slice(0, cardCap).map((c, i) => ({ n: i + 1, ...c }));
   const more = Math.max(0, found.length - cards.length);
+  // The Notes back leaves out the blocks that are a card's back: they show under their card.
+  let notes = null;
+  if (drawingUid) {
+    const skip = new Set(cards.map((c) => c.uid));
+    const kids = safe(read, drawingUid)?.children ?? [];
+    const lines = [];
+    for (const b of backBlocks(kids, mode)) {
+      if (lines.length >= lineCap) break;
+      lines.push(...backLines({ uid: b.uid, string: b.string }, read, { self: mode === "all", cap: lineCap - lines.length, skip }));
+    }
+    if (lines.some((l) => l.trim() && l !== "…")) notes = lines;
+  }
   return { notes, cards, more, any: !!notes || cards.length > 0 };
 }
 

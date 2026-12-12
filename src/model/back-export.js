@@ -53,23 +53,24 @@ export function notesPanel(backs, { x = 0, y = 0, width, dark = false, wrap = nu
   const rows = backRows(backs);
   if (!rows.length || !(width > 0)) return { svg: "", height: 0 };
   const c = dark ? PANEL.dark : PANEL.light;
-  const pad = 16;
-  const body = 13;
-  const head = 15;
-  const lead = 1.4;
+  const body = Math.min(28, Math.max(12, width / 90));
+  const head = body * 1.15;
+  const lead = 1.35;
+  const pad = body * 1.25;
+  const step = body * 1.1;
   const wrapFn = typeof wrap === "function" ? wrap : (text, w, size) => wrapPlain(text, Math.max(8, Math.floor(w / (size * 0.55))));
   let cy = y + pad;
   const parts = [];
   rows.forEach((row, i) => {
     const size = row.kind === "head" ? head : body;
-    const indent = row.kind === "line" ? 14 * Math.min(3, row.depth) : 0;
+    const indent = row.kind === "line" ? step * Math.min(3, row.depth) : 0;
     const lines = wrapFn(row.text, width - 2 * pad - indent, size);
-    if (row.kind === "head" && i > 0) cy += 8;
+    if (row.kind === "head" && i > 0) cy += body * 0.6;
     for (const line of lines) {
       cy += size * lead;
       const fill = row.kind === "more" ? c.dim : c.ink;
       const weight = row.kind === "head" ? ' font-weight="bold"' : "";
-      parts.push(`<text x="${f2(x + pad + indent)}" y="${f2(cy - size * 0.28)}" font-family="${FONT}" font-size="${size}" fill="${fill}"${weight}>${esc(line)}</text>`);
+      parts.push(`<text x="${f2(x + pad + indent)}" y="${f2(cy - size * 0.28)}" font-family="${FONT}" font-size="${f2(size)}" fill="${fill}"${weight}>${esc(line)}</text>`);
     }
   });
   cy += pad;
