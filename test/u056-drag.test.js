@@ -141,11 +141,11 @@ test("a mixed selection drags together from any selected tile", async () => {
   finish(cleanup);
 });
 
-test("frames and images are still refused on a drag", async () => {
+test("frames can be dragged now (obsoleted by u057 drag2: frames and images have a canvas insert)", async () => {
   const s = fakeEnv({ elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
   const cleanup = browser.setup(s.env);
   await openAll(s);
-  assert.notEqual(mainOf(tileNamed(s.doc, "Garden")).attrs.draggable, "true");
+  assert.equal(mainOf(tileNamed(s.doc, "Garden")).attrs.draggable, "true");
   finish(cleanup);
 });
 

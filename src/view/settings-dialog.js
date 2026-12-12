@@ -68,6 +68,7 @@ const FIELDS = [
   { section: "Embeds", id: SETTING_IDS.embedWrap, label: "Wrap embedded text at (characters)", type: "number", fallback: 0, min: 0, max: 500, help: "0 keeps each line as written." },
   { section: "Embeds", id: SETTING_IDS.embedLimit, label: "Page embed length (characters)", type: "number", fallback: 200, min: 1, max: 2000, help: "How much of a page an embed shows before it is cut." },
   { section: "Embeds", id: SETTING_IDS.embedStripQuote, label: "Remove leading > from embedded text", type: "checkbox", fallback: false, help: "Drops the quote sign at the start of a line." },
+  { section: "Embeds", id: SETTING_IDS.embedStripComments, label: "Hide comments in embedded text", type: "checkbox", fallback: true, help: "Drops %%...%%, <!-- ... --> and {{comment}} from embedded text." },
   { section: "Embeds", id: SETTING_IDS.embedTaskGlyphs, label: "Show TODO and DONE as checkboxes", type: "checkbox", fallback: true, help: "Shows a task as a checkbox in canvas text. The block keeps its task." },
   { section: "Embeds", id: SETTING_IDS.embedHoverBar, label: "Hover bar on drawing embeds", type: "checkbox", fallback: true, help: "Show, Lens, Quick look and Open over an embed on hover." },
   { section: "Embeds", id: SETTING_IDS.thumbRename, label: "Renaming a thumbnail frame", type: "select", options: [["always", "Rename the thumbnail too"], ["ask", "Ask first"], ["never", "Keep the old thumbnail"]], help: "What happens to a thumbnail when its frame is renamed." },
@@ -88,6 +89,7 @@ const FIELDS = [
   { section: "Advanced", id: SETTING_IDS.cardCopy, label: "Card copy link", type: "checkbox", fallback: true, help: "Copies the card's block link. Ignored while typing." },
   { section: "Advanced", id: SETTING_IDS.cardSidebar, label: "Card open in sidebar", type: "checkbox", fallback: true, help: "Opens the card block in the sidebar. Ignored while typing." },
   { section: "Advanced", id: SETTING_IDS.cardQuickLook, label: "Card quick look", type: "checkbox", fallback: true, help: "Opens a quick look at the card. Ignored while typing." },
+  { section: "Advanced", id: SETTING_IDS.conflictAutoMerge, label: "Merge automatically when another window saves over my changes", type: "checkbox", fallback: false, help: "Merges both sets of changes right away without showing the banner." },
 ];
 
 export const SETTING_FIELDS = FIELDS;

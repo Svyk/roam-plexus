@@ -25,7 +25,11 @@ import { createRenderRef } from "./render-ref.js";
 import { createDiscovery } from "./view/discover.js";
 import { createRegionGalleryRenderer } from "./view/region-gallery.js";
 import { createGalleryData } from "./host/region-gallery-data.js";
-import { galleryString, parseGalleryFilter } from "./model/region-gallery.js";
+import { galleryString, matchRegions, parseGalleryFilter } from "./model/region-gallery.js";
+import { createSketchLogRenderer } from "./view/sketch-log.js";
+import { createSketchLogData } from "./host/sketch-log-data.js";
+import { SKETCH_LOG_STRING, formatDailyTitle } from "./model/sketch-log.js";
+import { createRegionDeck, prefillPageFilter } from "./view/region-deck.js";
 import { openFormPrompt } from "./view/form-prompt.js";
 import { startOutlineMarks } from "./view/outline-marks.js";
 import { applyRegionGalleries } from "./view/gallery.js";
@@ -63,6 +67,7 @@ import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
+import { createPinChipsLayer } from "./view/pin-chips-layer.js";
 import { createHeatRunner } from "./view/heat-run.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
@@ -364,6 +369,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let runLockAction = () => console.warn("[plexus] unavailable outside Roam: lock");
     let runDiagnostics = () => console.warn("[plexus] unavailable outside Roam: diagnostics");
     let runInsertGallery = () => console.warn("[plexus] unavailable outside Roam: insertGallery");
+    let runInsertSketchLog = () => console.warn("[plexus] unavailable outside Roam: insertSketchLog");
+    let runPresentRegions = () => console.warn("[plexus] unavailable outside Roam: presentRegions");
     const doc = globalThis.document;
     const api = globalThis.roamAlphaAPI;
     if (doc && api) {
@@ -518,6 +525,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         isEncrypted: host.isEncrypted(),
       });
       lifecycle.add(() => snapshotStore.dispose());
+      packParts.saveVersion = (drawingUid, elements, label) => (snapshotStore.isEnabled() ? snapshotStore.put(drawingUid, elements, label) : false);
       let mounted = null;
       const scenes = createSceneRegistry({
         native,
@@ -973,15 +981,84 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         toaster,
       });
       lifecycle.add(() => regionref.releaseAll());
+      const galleryData = createGalleryData({ host, api });
+      const openRegionFromList = (uid, e) => actions.openRegion(uid, { sidebar: !!getSettings().openInSidebar !== !!e?.shiftKey }).catch((error) => console.warn("[plexus] open failed", error));
+      const regionDeck = createRegionDeck({
+        doc,
+        cropOf: (uid, opts) => regionref.cropOf(uid, opts),
+        onOpen: openRegionFromList,
+        initialLabel: (uid) => parseRegion(host.pullBlock(uid)?.string)?.caption || "",
+      });
+      lifecycle.add(() => regionDeck.dispose());
       const regionGallery = createRegionGalleryRenderer({
         host,
         doc,
-        data: createGalleryData({ host, api }),
+        data: galleryData,
         cropOf: (uid, opts) => regionref.cropOf(uid, opts),
-        onOpen: (uid, e) => actions.openRegion(uid, { sidebar: !!getSettings().openInSidebar !== !!e?.shiftKey }).catch((error) => console.warn("[plexus] open failed", error)),
+        onOpen: openRegionFromList,
+        onPresent: (uids) => { if (uids?.length) regionDeck.open({ uids }); },
+        onOpenComments: (uid, info) => Promise.resolve(host.openBlockComments(uid, info))
+          .then(() => toaster.show("Opened comments in sidebar"))
+          .catch((error) => console.warn("[plexus] open comments failed", error)),
         subscribeChange: (fn) => { emitter.on("change", fn); return () => emitter.off("change", fn); },
       });
       lifecycle.add(() => regionGallery.dispose());
+      const sketchUrlApi = doc.defaultView?.URL ?? globalThis.URL;
+      const sketchLog = createSketchLogRenderer({
+        host,
+        doc,
+        data: createSketchLogData({ host, api }),
+        thumbOf: async (uid, { alive } = {}) => {
+          const blob = await actions.thumbnail(uid, { maxWidth: 320, render: true });
+          if (alive && !alive()) return { gone: true };
+          if (!blob) return { error: "Could not draw" };
+          const url = sketchUrlApi?.createObjectURL?.(blob);
+          if (!url) return { error: "Could not draw" };
+          return { url, revoke: () => sketchUrlApi?.revokeObjectURL?.(url) };
+        },
+        onOpen: (uid, e) => actions.openDrawing(uid, { sidebar: !!getSettings().openInSidebar !== !!e?.shiftKey }).catch((error) => console.warn("[plexus] open failed", error)),
+        subscribeChange: (fn) => { emitter.on("change", fn); return () => emitter.off("change", fn); },
+      });
+      lifecycle.add(() => sketchLog.dispose());
+      runInsertSketchLog = async () => {
+        try {
+          const now = new Date();
+          const title = api.util?.dateToPageTitle?.(now) || formatDailyTitle(now);
+          const pageUid = await host.ensurePage(title);
+          await host.createBlock({ parentUid: pageUid, order: "last", string: SKETCH_LOG_STRING });
+          toaster.show("Added sketch log to today's page");
+        } catch (error) {
+          console.warn("[plexus] insert sketch log failed", error);
+          toaster.show("Could not add sketch log", { kind: "error" });
+        }
+      };
+      runPresentRegions = async (ctx) => {
+        let pageTitle = "";
+        try {
+          const uid = focusedUid(ctx);
+          pageTitle = (uid && host.blockInfo(uid)?.pageTitle) || "";
+          if (!pageTitle) {
+            const pUid = await host.openPageUid?.();
+            pageTitle = (pUid && host.pageTitleOf?.(pUid)) || "";
+          }
+        } catch { pageTitle = ""; }
+        openFormPrompt({
+          doc,
+          title: "Present regions",
+          submitLabel: "Present",
+          fields: [{ key: "filter", type: "text", label: "Filter", value: prefillPageFilter(pageTitle), placeholder: "[[Page]] or #tag", hint: "[[Page]], #tag, Name:: value, drawing ((uid)), or blank for this page. Add limit=N or sort=newest|drawing." }],
+          onSubmit: async (values) => {
+            const text = String(values?.filter ?? "").trim();
+            const parsed = parseGalleryFilter(text);
+            if (parsed.error) throw new Error(parsed.error);
+            const scan = galleryData.scan();
+            const herePage = parsed.kind === "here" ? await scan.herePage() : null;
+            const { uids } = matchRegions(scan.rows(), parsed, { refsOf: scan.refsOf, attrsOf: scan.attrsOf, pageOf: scan.pageOf, timeOf: scan.timeOf, herePage });
+            if (!uids.length) throw new Error("No regions match that filter");
+            regionDeck.open({ uids });
+          },
+        });
+      };
       runInsertGallery = (ctx) => {
         const uid = focusedUid(ctx);
         if (!uid) return void toaster.show("Click into a block first", { kind: "error" });
@@ -1505,6 +1582,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         root: doc.body,
         onRegionButton: (btn) => regionref.claim(btn),
         onGalleryButton: (btn) => regionGallery.claim(btn),
+        onSketchLogButton: (btn) => sketchLog.claim(btn),
         onAlias: (a) => regionref.claimAlias(a),
         onScan: paintGalleries,
         // A drawing block with nothing in it shows "Empty drawing. Click to draw." instead of a blank area.
@@ -1635,6 +1713,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               mounted.disposers.push(installConflictGuard({
                 app, api, doc, container: outer ?? el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
                 drawingUid: mountUid, guard, toaster, mac, compare: () => compareConflict,
+                autoMerge: () => getSettings().conflictAutoMerge,
               }));
             } catch (error) { console.warn("[plexus] conflict guard failed", error); }
           }
@@ -1914,12 +1993,33 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                   .then(() => toaster.show("Opened in sidebar"))
                   .catch((error) => console.warn("[plexus] open in sidebar failed", error));
               },
+              onOpenComments: (regionUid, info) => {
+                Promise.resolve(host.openBlockComments(regionUid, info))
+                  .then(() => toaster.show("Opened comments in sidebar"))
+                  .catch((error) => console.warn("[plexus] open comments failed", error));
+              },
+              onCommentRegion: (regionUid) => {
+                Promise.resolve(actions.commentOnRegion(regionUid))
+                  .catch((error) => console.warn("[plexus] comment on region failed", error));
+              },
             });
             mounted.layer = layer;
             mounted.disposers.push(() => { layer.dispose(); if (mounted?.layer === layer) mounted.layer = null; });
             if (layerOn) layer.show();
+            const pinChips = createPinChipsLayer({
+              doc, app, containerEl: el, host, native,
+              zIndex: outer ? baseZIndex(doc, outer) : 1000,
+              onOpenThread: (uid) => actions.openCommentThread(uid),
+              onEditMeta: (uid) => Promise.resolve(actions.pinOwnerDue(uid)).catch((error) => console.warn("[plexus] pin owner and due failed", error)),
+            });
+            mounted.pinChips = pinChips;
+            mounted.disposers.push(() => { pinChips.dispose(); if (mounted?.pinChips === pinChips) mounted.pinChips = null; });
             let layerTimer = null;
             const onChange = (detail) => {
+              if (detail?.kind === "pin") {
+                try { pinChips.refresh(); } catch (error) { console.warn("[plexus] pin chips refresh failed", error); }
+                return;
+              }
               if (detail?.kind !== "region") return;
               if (layerTimer != null) clearTimeout(layerTimer);
               layerTimer = setTimeout(() => {
@@ -2156,6 +2256,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       },
       { id: "presentLive", group: "Present", when: "any", hint: "Shows the drawing live while you draw", keywords: ["slideshow", "laser"], interactive: true, label: "Present live", run: () => (actions ? Promise.resolve(actions.presentLive()).catch((error) => console.warn("[plexus] present live failed", error)) : unavailable("presentLive")) },
+      { id: "presentRegions", group: "Present", when: "any", hint: "Shows the regions a gallery filter picks as slides", keywords: ["slides", "slideshow", "deck", "gallery", "query", "filter"], interactive: true, label: "Present regions\u2026", run: (ctx) => runPresentRegions(ctx) },
       { id: "exportDrawing", group: "Drawing", when: "any", hint: "Saves the drawing as an image or file", keywords: ["png", "svg", "save", "download"], interactive: true, label: "Export drawing\u2026", run: () => (actions ? Promise.resolve(actions.exportDrawing()).catch((error) => console.warn("[plexus] export failed", error)) : unavailable("exportDrawing")) },
       { id: "exportScene", group: "Drawing", when: "any", hint: "Saves the drawing data as a file", keywords: ["json", "save", "download", "backup"], interactive: true, label: "Export scene", run: (ctx) => (actions ? Promise.resolve(actions.exportScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] export scene failed", error)) : unavailable("exportScene")) },
       { id: "importScene", group: "Drawing", when: "any", hint: "Loads drawing data from a file into this drawing", keywords: ["json", "open", "upload"], interactive: true, label: "Import scene\u2026", run: (ctx) => (actions ? Promise.resolve(actions.importScene(ctx?.focusedUid)).catch((error) => console.warn("[plexus] import scene failed", error)) : unavailable("importScene")) },
@@ -2173,6 +2274,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "makeSlide", group: "Present", when: { min: 1 }, hint: "Wraps the selection in a frame for the slide show", keywords: ["frame", "wrap"], label: "Make slide", run: () => (actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide")) },
       { id: "back", group: "Present", when: "any", hint: "Returns to the view you had before the last jump", keywords: ["undo view", "previous"], interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
       { id: "insertGallery", group: "Regions", when: "any", hint: "Adds a block that shows the regions a filter picks", keywords: ["list", "grid", "query", "crops"], interactive: true, label: "Insert region gallery\u2026", run: (ctx) => runInsertGallery(ctx) },
+      { id: "insertSketchLog", group: "Drawing", when: "any", hint: "Adds today's sketch log block to today's daily page", keywords: ["daily", "log", "sketches", "today", "recent"], label: "Insert sketch log", run: () => runInsertSketchLog() },
       { id: "toggleLayer", group: "Regions", when: "any", hint: "Shows or hides region outlines on the page", keywords: ["overlay", "show", "hide"], label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
       { id: "dock", group: "Select and view", when: "any", hint: "Shows or hides the outline beside the drawing", keywords: ["sidebar", "panel"], interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
       { id: "dockParent", group: "Select and view", when: "any", hint: "Moves the outline dock up to the parent block", keywords: ["sidebar", "up"], interactive: true, label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
@@ -2259,11 +2361,13 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "flipAll", group: "Cards", when: "any", hint: "Turns over every card in view that has a block back, the nearest first", keywords: ["cards", "backs", "all", "show"], label: "Flip all", run: () => (actions ? Promise.resolve(actions.flipAll()).catch((error) => console.warn("[plexus] flip all failed", error)) : unavailable("flipAll")) },
       { id: "flipAllBack", group: "Cards", when: "any", hint: "Turns every flipped card back to its front", keywords: ["cards", "backs", "front", "hide"], label: "Flip all back", run: () => (actions ? Promise.resolve(actions.flipBackAll()).catch((error) => console.warn("[plexus] flip back failed", error)) : unavailable("flipAllBack")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
+      { id: "pinOwnerDue", group: "Cards", when: { min: 1 }, hint: "Sets the owner and due date on a comment pin", keywords: ["comment", "pin", "owner", "due", "date", "assign"], interactive: true, label: "Pin owner and due\u2026", run: () => (actions ? Promise.resolve(actions.pinOwnerDue()).catch((error) => console.warn("[plexus] pin owner and due failed", error)) : unavailable("pinOwnerDue")) },
+      { id: "commentRegion", group: "Regions", when: "any", hint: "Adds a Roam comment to the selected region", keywords: ["region", "comment", "thread", "discuss"], interactive: true, label: "Comment on region\u2026", run: (ctx) => (actions ? Promise.resolve(actions.commentOnRegion(undefined, undefined, ctx?.focusedUid)).catch((error) => console.warn("[plexus] comment on region failed", error)) : unavailable("commentRegion")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
-      guard: packParts?.guard, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
+      guard: packParts?.guard, saveVersion: packParts?.saveVersion, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
       openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),

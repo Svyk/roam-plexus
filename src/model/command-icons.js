@@ -19,6 +19,8 @@ export const COMMAND_ICONS = Object.freeze({
   presentHere: "monitor-play",
   presentOutline: "list-tree",
   presentLive: "monitor-play",
+  presentRegions: "presentation",
+  insertSketchLog: "calendar-days",
   exportDrawing: "image-down",
   exportScene: "file-down",
   importScene: "file-up",
@@ -84,6 +86,8 @@ export const COMMAND_ICONS = Object.freeze({
   inbox: "inbox",
   transclude: "link-2",
   commentPin: "message-square",
+  pinOwnerDue: "calendar",
+  commentRegion: "message-circle",
   settings: "settings",
   // align and spacing
   "pack.align.left": "align-start-vertical",

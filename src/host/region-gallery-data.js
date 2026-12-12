@@ -44,6 +44,7 @@ export function createGalleryData({ host, api = globalThis.roamAlphaAPI } = {}) 
         timeOf(uid) {
           try { return pull("[:create/time]", [":block/uid", uid])?.[":create/time"] ?? 0; } catch { return 0; }
         },
+        commentCounts: (uids) => host?.commentCountsOf?.(uids) ?? new Map(),
         herePage: () => Promise.resolve(host.openPageUid?.()).catch(() => null),
       };
     },

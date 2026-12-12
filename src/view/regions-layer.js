@@ -2,6 +2,7 @@ import * as defaultNative from "../host/native.js";
 import { KIND_WORDS, isImageKind, plainCaption, regionContext } from "../model/label.js";
 import { liveElements } from "../model/scene.js";
 import { regionBBox } from "../model/snip.js";
+import { commentBadgeText } from "../model/region-comments.js";
 import { regionMatchesTag } from "./regionref.js";
 
 export const REGION_LAYER_CAP = 150;
@@ -30,6 +31,8 @@ export function createRegionsLayer({
   labelOf = () => "Region",
   onSelect = () => {},
   onOpenSidebar = () => {},
+  onOpenComments = (uid, info) => host?.openBlockComments?.(uid, info),
+  onCommentRegion = null,
   debug = false,
   raf,
   caf,
@@ -53,6 +56,9 @@ export function createRegionsLayer({
   let chipsDirty = true;
   let items = new Map();
   let regions = [];
+  let commentCounts = new Map();
+  let commentSig = "";
+  let chipMenu = null;
   let regionsAt = -Infinity;
   let regionSig = "";
   let sceneSig = null;
@@ -76,6 +82,55 @@ export function createRegionsLayer({
 
   const resolveBlock = (uid) => host?.labelSource?.(uid)?.string ?? "";
 
+  function closeChipMenu() {
+    if (!chipMenu) return;
+    const m = chipMenu;
+    chipMenu = null;
+    try { m.close(); } catch { /* already gone */ }
+  }
+
+  function openChipMenu(uid, e) {
+    closeChipMenu();
+    if (!doc?.createElement || !doc?.body) return;
+    const menu = doc.createElement("div");
+    menu.className = "plexus-portal plexus-region-chip-menu";
+    menu.setAttribute?.("role", "menu");
+    menu.style.zIndex = String(Math.max(Number(zIndex) || 0, 100004));
+    menu.style.left = `${Number(e?.clientX) || 0}px`;
+    menu.style.top = `${Number(e?.clientY) || 0}px`;
+    const listeners = [];
+    const on = (node, type, fn) => { node.addEventListener?.(type, fn); listeners.push([node, type, fn]); };
+    const close = () => {
+      for (const [n, t, f] of listeners.splice(0)) n.removeEventListener?.(t, f);
+      try { menu.remove?.(); } catch { /* gone */ }
+      if (chipMenu?.el === menu) chipMenu = null;
+    };
+    const addAction = (label, fn) => {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "plexus-region-chip-menu-item";
+      btn.setAttribute?.("role", "menuitem");
+      btn.textContent = label;
+      on(btn, "mousedown", (ev) => { ev?.preventDefault?.(); ev?.stopPropagation?.(); });
+      on(btn, "pointerdown", (ev) => ev?.stopPropagation?.());
+      on(btn, "click", (ev) => {
+        ev?.preventDefault?.();
+        ev?.stopPropagation?.();
+        close();
+        try { fn(); } catch (error) { warn("regions layer chip menu failed", error); }
+      });
+      menu.append(btn);
+    };
+    if (typeof onCommentRegion === "function") addAction("Comment on region\u2026", () => onCommentRegion(uid));
+    const cInfo = commentCounts.get(uid);
+    if (cInfo?.count > 0) addAction("Open comments in sidebar", () => onOpenComments?.(uid, cInfo));
+    addAction("Open in sidebar", () => onOpenSidebar(uid));
+    on(doc, "mousedown", (ev) => { if (!menu.contains?.(ev?.target)) close(); });
+    on(doc, "keydown", (ev) => { if (ev?.key === "Escape") { ev?.preventDefault?.(); close(); } });
+    doc.body.append(menu);
+    chipMenu = { el: menu, close };
+  }
+
   function fetchRegions() {
     try {
       regions = host.regionsOf(drawingUid) ?? [];
@@ -83,12 +138,26 @@ export function createRegionsLayer({
       warn("regions layer regions failed", error);
       regions = [];
     }
+    if (typeof host?.commentCountsOf === "function" && regions.length) {
+      try {
+        commentCounts = host.commentCountsOf(regions.map((r) => r.uid)) || new Map();
+      } catch (error) {
+        warn("regions layer comments failed", error);
+        commentCounts = new Map();
+      }
+    } else {
+      commentCounts = new Map();
+    }
     regionsAt = now();
     const sig = regions.map((r) => `${r.uid}\u0000${r.string}`).join("\u0001");
+    const cSig = regions.map((r) => `${r.uid}:${commentCounts.get(r.uid)?.count ?? 0}`).join(",");
     const changed = sig !== regionSig;
+    const commentsChanged = cSig !== commentSig;
     if (changed && fetchedOnce && heat) heatStale = true;
     fetchedOnce = true;
     regionSig = sig;
+    commentSig = cSig;
+    if (!changed && commentsChanged) syncCommentBadges();
     return changed;
   }
 
@@ -151,25 +220,87 @@ export function createRegionsLayer({
     const onKeyDown = (e) => {
       if (e?.key === "Enter" || e?.key === " " || e?.key === "Spacebar") activate(e);
     };
+    const onContextMenu = (e) => {
+      if (typeof onCommentRegion !== "function" && !(commentCounts.get(uid)?.count > 0)) return;
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+      openChipMenu(uid, e);
+    };
     chip.addEventListener("mousedown", onMouseDown);
     chip.addEventListener("pointerdown", onPointerDown);
     chip.addEventListener("click", activate);
     chip.addEventListener("keydown", onKeyDown);
+    chip.addEventListener("contextmenu", onContextMenu);
     svg.append(outline);
     stage.append(chip);
     return {
       uid, outline, chip, bbox: null, text: null, label: null,
       rectKey: "", chipPos: "", chipFlip: null, geom: null, heatRect: null, heatFill: "",
+      badge: null, badgeDetach: null, commentCount: 0, commentInfo: null,
       detach() {
+        this.badgeDetach?.();
+        this.badgeDetach = null;
+        this.badge = null;
         this.heatRect?.remove();
         chip.removeEventListener("mousedown", onMouseDown);
         chip.removeEventListener("pointerdown", onPointerDown);
         chip.removeEventListener("click", activate);
         chip.removeEventListener("keydown", onKeyDown);
+        chip.removeEventListener("contextmenu", onContextMenu);
         outline.remove();
         chip.remove();
       },
     };
+  }
+
+  function syncCommentBadge(item) {
+    const info = commentCounts.get(item.uid) ?? null;
+    const count = info?.count ?? 0;
+    item.commentInfo = info;
+    if (count === item.commentCount && (count === 0 || item.badge?.parentNode === item.chip)) return;
+    item.commentCount = count;
+    if (count <= 0) {
+      item.badgeDetach?.();
+      item.badgeDetach = null;
+      item.badge = null;
+      return;
+    }
+    if (!item.badge) {
+      const badge = doc.createElement("button");
+      badge.type = "button";
+      badge.className = "plexus-region-comment-badge";
+      const open = (e) => {
+        e?.stopPropagation?.();
+        e?.preventDefault?.();
+        try { onOpenComments?.(item.uid, item.commentInfo); } catch (error) { warn("regions layer comments open failed", error); }
+      };
+      const stopMouse = (e) => { e?.preventDefault?.(); e?.stopPropagation?.(); };
+      const stopPtr = (e) => e?.stopPropagation?.();
+      const onBadgeKey = (e) => {
+        if (e?.key === "Enter" || e?.key === " " || e?.key === "Spacebar") open(e);
+      };
+      badge.addEventListener("mousedown", stopMouse);
+      badge.addEventListener("pointerdown", stopPtr);
+      badge.addEventListener("click", open);
+      badge.addEventListener("keydown", onBadgeKey);
+      item.badge = badge;
+      item.badgeDetach = () => {
+        badge.removeEventListener("mousedown", stopMouse);
+        badge.removeEventListener("pointerdown", stopPtr);
+        badge.removeEventListener("click", open);
+        badge.removeEventListener("keydown", onBadgeKey);
+        badge.remove();
+      };
+    }
+    const label = commentBadgeText(count);
+    item.badge.textContent = label;
+    item.badge.title = "Open comments in sidebar";
+    item.badge.setAttribute?.("aria-label", `${label} — open in sidebar`);
+    if (item.badge.parentNode !== item.chip) item.chip.append(item.badge);
+  }
+
+  function syncCommentBadges() {
+    for (const item of items.values()) syncCommentBadge(item);
   }
 
   function collect() {
@@ -199,7 +330,12 @@ export function createRegionsLayer({
       if (!item) { item = makeItem(entry.uid); items.set(entry.uid, item); }
       item.bbox = out.bbox;
       const text = chipTextOf(entry.region, index, live, out.bbox);
-      if (item.text !== text) { item.text = text; item.chip.textContent = text; }
+      if (item.text !== text) {
+        item.text = text;
+        item.chip.textContent = text;
+        if (item.badge) item.chip.append(item.badge);
+      }
+      syncCommentBadge(item);
       const label = labelFor(entry);
       if (item.label !== label) {
         item.label = label;
@@ -563,6 +699,7 @@ export function createRegionsLayer({
   }
 
   function hide() {
+    closeChipMenu();
     if (pendingFrame != null) { cancelFrame(pendingFrame); pendingFrame = null; }
     try { unsubscribe?.(); } catch (error) { warn("regions layer unsubscribe failed", error); }
     unsubscribe = null;
@@ -576,6 +713,8 @@ export function createRegionsLayer({
     svg = null;
     sceneSig = null;
     regionSig = "";
+    commentSig = "";
+    commentCounts = new Map();
     fetchedOnce = false;
     heatStale = false;
     regionsAt = -Infinity;

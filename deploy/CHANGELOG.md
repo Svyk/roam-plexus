@@ -4,6 +4,25 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-12
+
+### Added
+
+- "Merge both" on the banner that appears when another window saves over edits made here. It keeps the shapes each side changed, and where both sides changed the same shape it keeps the newer one. A toast says "Merged: N of yours, M of theirs". The setting "Merge automatically when another window saves over my changes" (off by default) merges without the banner and offers Undo.
+- "Pin owner and due…" sets an owner and a due date on a comment pin. They are written as `Owner:: [[Name]]` and `Due:: [[Date]]` under the comment block. The pin shows the owner's initials and a short date, red when overdue and grey when done.
+- "Comment on region…" adds a Roam comment to a region (from the region chip's right-click menu, the block menu or the command). Region chips and gallery tiles show "N comments"; a click opens the thread in the sidebar.
+- `{{[[plexus-sketch-log]]}}` lists the drawings changed on a day (the daily page's date, or today on any other page) as tiles with a line such as "2 regions, 2 backs changed". "Insert sketch log" adds it to today's daily page.
+- "Present regions…" and a Present button on gallery blocks show the regions a gallery filter picks as full-screen slides: arrow keys, Space, Home and End step, O opens the region in its drawing, Esc closes. Small crops are shown at up to three times their size instead of stretched.
+- Browse: frames dragged onto the canvas land as embed cards of the frame's region (one is made if the frame has none), and images from the Images tab land as copies.
+- Mind maps: a block that is only an image, `![](url)`, draws as the picture.
+- Setting "Hide comments in embedded text" (on by default) drops `%%…%%`, `<!-- … -->` and `{{comment}}` from embed cards.
+- `RoamPlexus.renderRef(ref, { format: "svg" })` also works for a closed drawing or region. The result wraps the picture in an SVG and says `raster: true`; vector SVG still needs the drawing open.
+- ftp and file image links draw a labelled placeholder ("FTP link: host", "Local file: name") in closed pictures, and in an open drawing a small mark on the image copies the link.
+
+### Changed
+
+- "Update all uses…" saves "Before updating shape <name>" as a restore point on this device before it changes a drawing, so the step can be undone after a reload (not on encrypted graphs).
+
 ## [0.56.0] - 2026-12-12
 
 ### Added

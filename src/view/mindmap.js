@@ -21,7 +21,7 @@ import { svgToDataURL } from "../model/svg-to-elements.js";
 import { embedRefOf } from "../model/mmsync.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { createMathCache, mathKey, renderMath } from "../model/md-math.js";
-import { MATH_COLOR } from "../model/mm-math.js";
+import { MATH_COLOR, pictureData } from "../model/mm-math.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
 
 const NODE_CAP = 500;
@@ -58,6 +58,8 @@ const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV",
 const ONE_SHOT = new Set(["V", "Z", "D", "E", "R", "I"]);
 const CARRY_CAP = 400;
 const MATH_BATCH = 10;
+const PIC_CAP = 100;
+const PIC_BATCH = 4;
 const LINK_DRAG_PX = 6;
 const FOLD_DIGITS = { Digit0: 0, Digit1: 1, Digit2: 2, Digit3: 3 };
 
@@ -99,7 +101,7 @@ function rawWalk(raw, fn) {
 }
 
 // Controller for mind maps. Nothing is registered until mount(); every listener, watch and portal dies with the editor.
-export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null }) {
+export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null, loadPicture = null }) {
   const sessions = new Map();
   // The branch copied or cut last (shared by every drawing in this window) and the looks waiting for blocks that are new.
   let clip = null;
@@ -128,6 +130,28 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
   // Formula nodes: each formula is drawn once per size and kept (failures too), so a refresh draws nothing again.
   const MATH = createMathCache();
   const mathOf = (tex, size) => MATH.get(mathKey(tex, true, size, MATH_COLOR)) ?? null;
+  // Picture nodes: each address is loaded once and kept (failures too), so a refresh loads nothing again.
+  const PICS = new Map();
+  const pictureFor = (url) => PICS.get(url) ?? null;
+  const readPicture = loadPicture || (async (url) => {
+    const win = doc.defaultView ?? globalThis;
+    const file = await api.file.get({ url });
+    if (!file) throw new Error("no file");
+    const rawURL = typeof file === "string" ? file : typeof file.dataURL === "string" ? file.dataURL : await new Promise((resolve, reject) => {
+      const r = new win.FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(new Error("read failed"));
+      r.readAsDataURL(file);
+    });
+    const { dataURL, mimeType } = pictureData(rawURL, url);
+    const size = await new Promise((resolve, reject) => {
+      const img = new win.Image();
+      img.onload = () => (img.naturalWidth > 0 && img.naturalHeight > 0 ? resolve({ width: img.naturalWidth, height: img.naturalHeight }) : reject(new Error("empty image")));
+      img.onerror = () => reject(new Error("decode failed"));
+      img.src = dataURL;
+    });
+    return { dataURL, mimeType, ...size };
+  });
   const tagColors = () => { try { return getTagColors() || new Map(); } catch (error) { warn("tag colours", error); return new Map(); } };
 
   // One lane-region request in flight per drawing; frames asked for while it runs are merged into one queued re-run.
@@ -168,6 +192,10 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     const mathQueued = new Set();
     const mathRoots = new Set();
     const mathWork = [];
+    const picQueued = new Set();
+    const picRoots = new Set();
+    const picWork = [];
+    let picBusy = false;
     let mathBusy = false;
     const idleRefresh = new Set();
     const lastRoot = new Map();
@@ -281,6 +309,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         if (!tree) continue;
         const ops = reconcile({ elements: next, tree, sizes: sizer, textOf, rootPos: rootPos.get(root), ...mapOpts(root) });
         if (ops.pendingMath) queueMath(root, ops.pendingMath);
+        if (ops.pendingPictures) queuePictures(root, ops.pendingPictures);
         if (!isEmptyOps(ops)) {
           for (const a of ops.add) if (isLaneFrame(a)) laneIds.add(a.id);
           for (const u of ops.update) if (u.patch?.isDeleted === false && typeof u.id === "string" && LANE_ID_RE.test(u.id)) laneIds.add(u.id);
@@ -332,7 +361,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     function mapOpts(root) {
       const defaults = rootDefaults.get(root);
       const waiting = carryOf(root);
-      return { tagColors: tagColors(), mathOf, ...(defaults ? { rootDefaults: defaults } : {}), ...(waiting ? { carry: waiting } : {}), ...(rearranging.has(root) ? { rearrange: true } : {}) };
+      return { tagColors: tagColors(), mathOf, pictureFor, ...(defaults ? { rootDefaults: defaults } : {}), ...(waiting ? { carry: waiting } : {}), ...(rearranging.has(root) ? { rearrange: true } : {}) };
     }
 
     function setCarry(root, uid, mm) {
@@ -351,6 +380,14 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       for (const el of list) {
         if (!el || el.isDeleted || el.type !== "image" || typeof el.id !== "string" || !el.id.startsWith("pmm-")) continue;
         const mm = mmOf(el);
+        if (typeof mm?.picOf === "string") {
+          const got = have[el.fileId] || seen.has(el.fileId) ? null : PICS.get(mm.url);
+          if (got && got.dataURL) {
+            seen.add(el.fileId);
+            add.push({ id: el.fileId, dataURL: got.dataURL, mimeType: got.mimeType || "image/png", created: now() });
+          }
+          continue;
+        }
         if (typeof mm?.mathOf === "string") {
           const drawn = have[el.fileId] || seen.has(el.fileId) ? null : MATH.get(mathKey(mm.tex, true, mm.fs, MATH_COLOR));
           if (drawn && drawn.svg) {
@@ -383,6 +420,44 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (mathBusy || !mathWork.length) return;
       mathBusy = true;
       drainMath(engine);
+    }
+
+    // Pictures still to load: a few at a time, one frame between batches, one redraw of the maps per batch.
+    function queuePictures(root, list) {
+      for (const f of list) {
+        if (PICS.has(f.url) || picQueued.has(f.url)) continue;
+        picQueued.add(f.url);
+        picWork.push(f.url);
+      }
+      if (picWork.length) picRoots.add(root);
+      if (picBusy || !picWork.length) return;
+      picBusy = true;
+      drainPictures();
+    }
+
+    async function drainPictures() {
+      try {
+        while (alive && picWork.length) {
+          const batch = picWork.splice(0, PIC_BATCH);
+          await Promise.all(batch.map(async (url) => {
+            let got;
+            try { got = await readPicture(url); } catch (error) { warn("picture", error); got = null; }
+            if (PICS.size >= PIC_CAP) PICS.delete(PICS.keys().next().value);
+            PICS.set(url, got && got.dataURL && got.width > 0 && got.height > 0 ? got : { error: "not loaded" });
+          }));
+          for (const url of batch) picQueued.delete(url);
+          if (!alive) break;
+          commit(null, [...picRoots].filter((r) => trees.has(r)));
+          if (picWork.length) await new Promise((resolve) => raf(resolve));
+        }
+      } catch (error) {
+        warn("pictures", error);
+      } finally {
+        picBusy = false;
+        picWork.length = 0;
+        picQueued.clear();
+        picRoots.clear();
+      }
     }
 
     async function drainMath(engine) {

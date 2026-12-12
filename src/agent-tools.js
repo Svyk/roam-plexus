@@ -1498,7 +1498,7 @@ export function createAgentTools({
   const renderRefTool = {
     name: "px_render_ref",
     readOnly: true,
-    description: "Render a region, a frame or a whole drawing as PNG or SVG. ref is a region or drawing uid, or {drawing, frame}, or {drawing, ids}. SVG needs the drawing open.",
+    description: "Render a region, a frame or a whole drawing as PNG or SVG. ref is a region or drawing uid, or {drawing, frame}, or {drawing, ids}. SVG of a closed drawing wraps the picture (raster: true).",
     parameters: {
       type: "object",
       required: ["ref"],
@@ -1526,7 +1526,7 @@ export function createAgentTools({
       const size = { width: out.width, height: out.height };
       if (out.format === "svg") {
         if (out.svg.length > SVG_CHARS_CAP) return coded("TOO_LARGE", "The SVG is too large; render a smaller region");
-        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open };
+        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open, ...(out.raster ? { raster: true } : {}) };
       }
       if (!out.blob || typeof out.blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", "Render returned nothing");
       const bytes = new Uint8Array(await out.blob.arrayBuffer());

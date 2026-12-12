@@ -3,6 +3,7 @@
 // lazily, two at a time, through the region ref renderer's cache and cold render. Nothing here writes to the graph.
 
 import { GALLERY_BUTTON_CLASS, galleryHeader, matchRegions, parseGalleryFilter, parseGalleryMacro } from "../model/region-gallery.js";
+import { commentBadgeText } from "../model/region-comments.js";
 import { parseRegion } from "../model/region.js";
 
 export { GALLERY_BUTTON_CLASS };
@@ -18,6 +19,8 @@ export function createRegionGalleryRenderer({
   data,
   cropOf,
   onOpen,
+  onOpenComments = (uid, info) => host?.openBlockComments?.(uid, info),
+  onPresent = null,
   subscribeChange = null,
   refreshMs = REFRESH_MS,
   now = () => Date.now(),
@@ -99,6 +102,7 @@ export function createRegionGalleryRenderer({
       try { tileObserver?.unobserve(tile); } catch { /* already gone */ }
       tileLoads.delete(tile);
     }
+    info.tileMap?.clear?.();
   };
 
   const quiet = (info, text) => {
@@ -106,17 +110,68 @@ export function createRegionGalleryRenderer({
     info.root.textContent = "";
     info.root.append(el("div", "plexus-gallery-quiet", text));
     info.key = `quiet:${text}`;
+    info.uidsKey = "";
   };
 
   const openTile = (uid, e) => {
     try { onOpen(uid, e); } catch (error) { console.warn("[plexus] gallery open failed", error); }
   };
 
-  const paint = (info, uids, total) => {
+  const openTileComments = (uid, commentInfo) => {
+    try { onOpenComments?.(uid, commentInfo); } catch (error) { console.warn("[plexus] gallery comments open failed", error); }
+  };
+
+  const syncTileBadge = (entry, uid, commentInfo) => {
+    const count = commentInfo?.count ?? 0;
+    entry.commentInfo = commentInfo ?? null;
+    if (count <= 0) {
+      if (entry.badge) { entry.badge.remove?.(); entry.badge = null; }
+      return;
+    }
+    if (!entry.badge) {
+      const badge = el("button", "plexus-gallery-comments", "");
+      badge.type = "button";
+      const open = (e) => {
+        e?.stopPropagation?.();
+        e?.preventDefault?.();
+        openTileComments(uid, entry.commentInfo);
+      };
+      badge.addEventListener("click", open);
+      badge.addEventListener("mousedown", (e) => { e?.stopPropagation?.(); e?.preventDefault?.(); });
+      badge.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        open(e);
+      });
+      entry.badge = badge;
+      entry.tile.append(badge);
+    }
+    const text = commentBadgeText(count);
+    entry.badge.textContent = text;
+    entry.badge.title = "Open comments in sidebar";
+    entry.badge.setAttribute("aria-label", `${text} — open in sidebar`);
+  };
+
+  const paint = (info, uids, total, comments) => {
     forgetTiles(info);
     const root = info.root;
     root.textContent = "";
-    root.append(el("div", "plexus-gallery-header", galleryHeader(total, uids.length)));
+    if (typeof onPresent === "function" && uids.length) {
+      const header = el("div", "plexus-gallery-header plexus-gallery-header--bar");
+      header.append(el("span", "plexus-gallery-header-text", galleryHeader(total, uids.length)));
+      const presentBtn = el("button", "plexus-gallery-present", "Present");
+      presentBtn.type = "button";
+      presentBtn.title = "Present these regions as slides";
+      presentBtn.addEventListener("mousedown", (e) => { e.stopPropagation?.(); });
+      presentBtn.addEventListener("click", (e) => {
+        e.stopPropagation?.();
+        e.preventDefault?.();
+        try { onPresent([...uids], { filterText: info.filterText }); } catch (error) { console.warn("[plexus] gallery present failed", error); }
+      });
+      header.append(presentBtn);
+      root.append(header);
+    } else {
+      root.append(el("div", "plexus-gallery-header", galleryHeader(total, uids.length)));
+    }
     if (!uids.length) return;
     const grid = el("div", "plexus-gallery-grid");
     const jobs = [];
@@ -129,6 +184,9 @@ export function createRegionGalleryRenderer({
       tile.setAttribute("data-uid", uid);
       const parts = { thumb: el("div", "plexus-gallery-thumb"), label: el("span", "plexus-gallery-label", ""), page: el("span", "plexus-gallery-page", "") };
       tile.append(parts.thumb, parts.label, parts.page);
+      const entry = { tile, badge: null, commentInfo: null };
+      info.tileMap.set(uid, entry);
+      syncTileBadge(entry, uid, comments?.get?.(uid) ?? null);
       tile.addEventListener("click", (e) => { e.stopPropagation?.(); e.preventDefault?.(); openTile(uid, e); });
       tile.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -160,10 +218,29 @@ export function createRegionGalleryRenderer({
       const herePage = filter.kind === "here" ? await scan.herePage() : null;
       if (disposed || !info.root.isConnected) return;
       const { uids, total } = matchRegions(scan.rows(), filter, { refsOf: scan.refsOf, attrsOf: scan.attrsOf, pageOf: scan.pageOf, timeOf: scan.timeOf, herePage });
-      const key = `${total}|${uids.join(",")}`;
+      let comments = new Map();
+      if (uids.length) {
+        try {
+          comments = (typeof scan.commentCounts === "function" ? scan.commentCounts(uids) : host?.commentCountsOf?.(uids)) || new Map();
+        } catch (error) {
+          console.warn("[plexus] gallery comments failed", error);
+          comments = new Map();
+        }
+      }
+      const uidsKey = `${total}|${uids.join(",")}`;
+      const commentSig = uids.map((u) => comments?.get?.(u)?.count ?? 0).join(",");
+      const key = `${uidsKey}|${commentSig}`;
       if (key === info.key) return;
       info.key = key;
-      paint(info, uids, total);
+      if (uidsKey === info.uidsKey && info.tileMap.size === uids.length) {
+        for (const uid of uids) {
+          const entry = info.tileMap.get(uid);
+          if (entry) syncTileBadge(entry, uid, comments?.get?.(uid) ?? null);
+        }
+        return;
+      }
+      info.uidsKey = uidsKey;
+      paint(info, uids, total, comments);
     } catch (error) {
       console.warn("[plexus] gallery query failed", error);
       if (info.root.isConnected && !info.key) quiet(info, "Could not read regions");
@@ -251,7 +328,7 @@ export function createRegionGalleryRenderer({
       btn.classList.add("plexus-hidden");
       const root = el("div", "plexus-root plexus-region-gallery");
       btn.parentNode.insertBefore(root, btn.nextSibling);
-      const info = { btn, root, uid, filterText, visible: false, running: false, lastRun: -Infinity, key: "", timer: null, poll: null, tiles: [] };
+      const info = { btn, root, uid, filterText, visible: false, running: false, lastRun: -Infinity, key: "", uidsKey: "", timer: null, poll: null, tiles: [], tileMap: new Map() };
       infos.add(info);
       const observer = getRootObserver();
       if (observer) observer.observe(root);
@@ -266,7 +343,7 @@ export function createRegionGalleryRenderer({
 
   return {
     claim,
-    refresh() { for (const info of infos) { info.key = ""; info.lastRun = -Infinity; request(info); } },
+    refresh() { for (const info of infos) { info.key = ""; info.uidsKey = ""; info.lastRun = -Infinity; request(info); } },
     dispose() {
       disposed = true;
       try { unsubscribe?.(); } catch { /* nothing to undo */ }

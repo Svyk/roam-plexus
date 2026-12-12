@@ -5,12 +5,14 @@ import { classifyLink } from "./link-tools.js";
 import { findTokens } from "./tokens.js";
 import { elementBounds } from "./scene.js";
 import { hideText, rawText } from "./raw-text.js";
+import { localImageLink } from "../host/web-images.js";
 
 export const GLYPH_SIZE = 14;
 export const GLYPH_GAP = 2;
 export const GLYPH_CAP = 400;
 
 export const GLYPH_ICONS = Object.freeze({ page: "file-symlink", block: "brackets", url: "external-link" });
+export const LOCAL_ICON = "file-symlink";
 export const GLYPH_WORDS = Object.freeze({ page: "page", block: "block", url: "web address" });
 
 const URL_RE = /https?:\/\/[^\s<>"'()[\]]+/gi;
@@ -85,6 +87,10 @@ export function markedElements(elements) {
     if (el.containerId) continue;
     const ref = linkRef(el);
     if (ref) add(el, ref);
+    else if (el.type === "image") {
+      const local = localImageLink(el);
+      if (local) add(el, { kind: "local", url: local.url, title: local.title });
+    }
   }
   for (const el of list) {
     if (!el || el.isDeleted || el.type !== "text" || !el.containerId) continue;
@@ -114,7 +120,7 @@ export function placeMarks(marks, state, { size = GLYPH_SIZE, gap = GLYPH_GAP, c
     const top = (mark.y + sy) * zoom - size - gap;
     if (!Number.isFinite(left) || !Number.isFinite(top)) continue;
     if (left > width || top > height || left < -size || top < -size) continue;
-    out.push({ id: mark.id, kind: mark.kind, left, top });
+    out.push(mark.kind === "local" ? { id: mark.id, kind: mark.kind, left, top, title: mark.ref?.title } : { id: mark.id, kind: mark.kind, left, top });
     if (out.length >= cap) break;
   }
   return out;

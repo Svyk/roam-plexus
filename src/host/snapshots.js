@@ -196,12 +196,13 @@ export function createSnapshotStore({
     return rows.reduce((best, r) => (!best || r.t > best.t ? r : best), null);
   }
 
-  async function doPut(uid, elements) {
+  async function doPut(uid, elements, label = "") {
     if (!enabled || disposed || !uid) return false;
     const els = live(elements);
     if (!els.length) return false;
     const sig = signature(els);
-    if (lastSig.get(uid) === sig) return false;
+    const named = typeof label === "string" && label.trim() ? label.trim().slice(0, 120) : "";
+    if (!named && lastSig.get(uid) === sig) return false;
     const json = JSON.stringify(els);
     if (json.length > MAX_SNAPSHOT_BYTES) {
       warnOnce(uid, "drawing is over 20 MB, not snapshotted");
@@ -215,14 +216,14 @@ export function createSnapshotStore({
       newest = await newestRow(db, uid);
       if (newest) lastHash.set(uid, newest.hash);
     }
-    if (lastHash.get(uid) === hash) {
+    if (!named && lastHash.get(uid) === hash) {
       lastSig.set(uid, sig);
       return false;
     }
     const prevT = newest ? newest.t : (lastT.get(uid) ?? 0);
     const t = Math.max(now(), prevT + 1, (lastT.get(uid) ?? 0) + 1);
     lastT.set(uid, t);
-    const meta = { key: [graph, uid, t], graph, drawingUid: uid, t, count: els.length, hash, bytes: json.length };
+    const meta = { key: [graph, uid, t], graph, drawingUid: uid, t, count: els.length, hash, bytes: json.length, ...(named ? { label: named } : {}) };
     try {
       try {
         await write(db, uid, meta, json);
@@ -241,9 +242,10 @@ export function createSnapshotStore({
     return true;
   }
 
-  function put(drawingUid, elements) {
+  // A label keeps a restore point that is named, even when the scene matches the last one stored.
+  function put(drawingUid, elements, label = "") {
     if (!enabled || disposed) return Promise.resolve(false);
-    const p = doPut(drawingUid, elements).catch((error) => {
+    const p = doPut(drawingUid, elements, label).catch((error) => {
       console.warn("[plexus] snapshot failed", error);
       return false;
     });
@@ -261,7 +263,7 @@ export function createSnapshotStore({
       const rows = await request(tx.objectStore(META).getAll(drawingRange(drawingUid)));
       return rows
         .sort((a, b) => b.t - a.t)
-        .map((r) => ({ key: r.key, t: r.t, count: r.count, hash: r.hash, bytes: r.bytes }));
+        .map((r) => ({ key: r.key, t: r.t, count: r.count, hash: r.hash, bytes: r.bytes, ...(r.label ? { label: r.label } : {}) }));
     } catch (error) {
       console.warn("[plexus] snapshot list failed", error);
       return [];

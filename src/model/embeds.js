@@ -131,10 +131,23 @@ export function embedTextOptions(input = {}) {
   };
 }
 
+// Comment spans removed from embedded text: %%...%% (also across lines), <!-- ... --> and {{comment ...}} / {{[[comment]]...}}.
+// An unclosed %% or <!-- is left as written. Space left behind is tidied; the block itself is never changed.
+const COMMENT_SPANS = [/%%[\s\S]*?%%/g, /<!--[\s\S]*?-->/g, /\{\{\s*(?:\[\[comment\]\]|comment\b)[^}]*\}\}/gi];
+export function stripEmbedComments(text) {
+  const src = String(text ?? "");
+  if (!/%%|<!--|\{\{/.test(src)) return src;
+  let out = src;
+  for (const re of COMMENT_SPANS) out = out.replace(re, "");
+  if (out === src) return src;
+  return out.replace(/(\S)[ \t]{2,}(?=\S)/g, "$1 ").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 // The text a card shows for a block or page: optional leading ">" removed, page text cut at the limit, and the
 // wrap column to hand to makeEmbedAnchor / layoutAnchorLabel as wrapAt.
-export function formatEmbedText(text, { wrap = 0, limit = 0, stripQuote = false, isPage = false } = {}) {
+export function formatEmbedText(text, { wrap = 0, limit = 0, stripQuote = false, stripComments = false, isPage = false } = {}) {
   let out = String(text ?? "");
+  if (stripComments) out = stripEmbedComments(out);
   if (stripQuote) out = out.split("\n").map((line) => line.replace(/^\s*>+\s?/, "")).join("\n");
   out = out.replace(/\s+$/, "");
   if (isPage && Number.isInteger(limit) && limit > 0 && out.length > limit) out = `${out.slice(0, limit).trimEnd()}\u2026`;
@@ -207,7 +220,10 @@ export function exportSourceUid({ imageString, parentString, grandparentString, 
 export function embedCardLabel(text, settings, { isPage = false } = {}) {
   const opts = embedTextOptions(settings);
   const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
-  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(text) : text, { ...opts, isPage });
+  const stripComments = settings?.embedStripComments !== false && settings?.embedStripComments !== "false";
+  // A region block reads as its caption: the {{[[plexus-region]]: ...}} macro is data, not words.
+  const words = String(text ?? "").replace(/^\s*\{\{\[\[plexus-region\]\]:[^}]*\}\}\s*/, "");
+  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(words) : words, { ...opts, stripComments, isPage });
   const maxChars = isPage ? (opts.limit > 0 ? Math.max(LABEL_MAX, opts.limit + 1) : 2000) : LABEL_MAX;
   return { label, wrapAt, maxChars };
 }

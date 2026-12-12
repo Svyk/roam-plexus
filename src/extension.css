@@ -804,6 +804,58 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   line-height: 1.6;
   opacity: 0.7;
 }
+.plexus-region-gallery .plexus-gallery-header--bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  opacity: 1;
+}
+.plexus-region-gallery .plexus-gallery-header-text {
+  opacity: 0.7;
+}
+.plexus-region-gallery .plexus-gallery-present {
+  padding: 2px 8px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9em;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-present:hover,
+.plexus-region-gallery .plexus-gallery-present:focus-visible {
+  border-color: rgba(128, 128, 128, 0.75);
+  outline: none;
+}
+.plexus-sketch-log .plexus-sketch-log-summary {
+  flex: 0 0 auto;
+  font-size: 0.75em;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-portal.plexus-region-deck .plexus-deck-hud {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: calc(100vw - 220px);
+}
+.plexus-portal.plexus-region-deck .plexus-deck-counter {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.plexus-portal.plexus-region-deck .plexus-deck-title {
+  color: #f6f7f9;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .plexus-region-gallery .plexus-gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -858,6 +910,25 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.plexus-region-gallery .plexus-gallery-comments {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border: 1px solid rgba(45, 114, 210, 0.35);
+  border-radius: 999px;
+  background: rgba(45, 114, 210, 0.08);
+  color: inherit;
+  font-size: 0.72em;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-comments:hover,
+.plexus-region-gallery .plexus-gallery-comments:focus-visible {
+  border-color: #2d72d2;
+  background: rgba(45, 114, 210, 0.18);
+  outline: none;
 }
 
 .plexus-kind-chooser {
@@ -1058,8 +1129,11 @@ input.plexus-portal.plexus-mm-input.plexus-caption-prompt {
   left: 0;
   top: 0;
   transform-origin: 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   box-sizing: border-box;
-  max-width: 240px;
+  max-width: 280px;
   height: 20px;
   padding: 0 6px;
   overflow: hidden;
@@ -1073,6 +1147,158 @@ input.plexus-portal.plexus-mm-input.plexus-caption-prompt {
   text-overflow: ellipsis;
   cursor: pointer;
   pointer-events: auto;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-region-comment-badge {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  height: 14px;
+  border: none;
+  border-radius: 999px;
+  background: #e1ecfa;
+  color: #1f549c;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-region-comment-badge:hover,
+.plexus-portal.plexus-regions-layer .plexus-region-comment-badge:focus-visible {
+  background: #2d72d2;
+  color: #ffffff;
+  outline: none;
+}
+
+.plexus-portal.plexus-regions-layer--dark .plexus-region-comment-badge {
+  background: rgba(138, 187, 255, 0.2);
+  color: #b7d5ff;
+}
+
+.plexus-portal.plexus-regions-layer--dark .plexus-region-comment-badge:hover,
+.plexus-portal.plexus-regions-layer--dark .plexus-region-comment-badge:focus-visible {
+  background: #8abbff;
+  color: #1c2127;
+}
+
+.plexus-portal.plexus-region-chip-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid rgba(16, 22, 26, 0.2);
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 22, 26, 0.18);
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-region-chip-menu .plexus-region-chip-menu-item {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #1c2127;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-region-chip-menu .plexus-region-chip-menu-item:hover,
+.plexus-portal.plexus-region-chip-menu .plexus-region-chip-menu-item:focus-visible {
+  background: #edf3fb;
+  outline: none;
+}
+
+.plexus-portal.plexus-pin-chips-layer {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chips-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chips {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid rgba(28, 33, 39, 0.18);
+  background: #ffffff;
+  color: #1c2127;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chip--owner {
+  background: #edf3fb;
+  border-color: #9ec0eb;
+  color: #1f4f8f;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chip--due {
+  background: #f6f7f9;
+  border-color: #c5cbd3;
+  color: #383e47;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chip--overdue {
+  background: #fde8e8;
+  border-color: #d93838;
+  color: #a81c1c;
+}
+
+.plexus-portal.plexus-pin-chips-layer .plexus-pin-chip--done {
+  background: #eceff2;
+  border-color: #c5cbd3;
+  color: #738091;
+}
+
+.plexus-portal.plexus-pin-chips-layer--dark .plexus-pin-chip--owner {
+  background: #25364d;
+  border-color: #4f7bb5;
+  color: #b7d5ff;
+}
+
+.plexus-portal.plexus-pin-chips-layer--dark .plexus-pin-chip--due {
+  background: #2b313a;
+  border-color: #5c6675;
+  color: #dce0e5;
+}
+
+.plexus-portal.plexus-pin-chips-layer--dark .plexus-pin-chip--overdue {
+  background: #4d2224;
+  border-color: #e76a6e;
+  color: #ffb8bb;
+}
+
+.plexus-portal.plexus-pin-chips-layer--dark .plexus-pin-chip--done {
+  background: #2b313a;
+  border-color: #48505c;
+  color: #8f99a8;
 }
 
 .plexus-portal.plexus-regions-layer .plexus-region-chip:hover,
