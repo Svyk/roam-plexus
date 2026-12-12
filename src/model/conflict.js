@@ -8,12 +8,80 @@
 
 const nonce = () => Math.floor(Math.random() * 2 ** 31);
 
+const cloneScene = (elements) => {
+  const out = [];
+  for (let i = 0; i < (elements?.length ?? 0); i++) {
+    const el = elements[i];
+    if (el?.id) out.push({ ...el });
+  }
+  return out;
+};
+
+const snapshotFrom = (scene, kept) => {
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < (scene?.length ?? 0); i++) {
+    const el = scene[i];
+    if (!el?.id || seen.has(el.id)) continue;
+    seen.add(el.id);
+    const entry = kept.get(el.id);
+    out.push({ ...(entry ? entry.el : el) });
+  }
+  for (const [id, entry] of kept) {
+    if (!seen.has(id) && entry.el) out.push({ ...entry.el });
+  }
+  return out;
+};
+
+function mergeSnapshots(prev, next, outstanding) {
+  const byId = new Map();
+  const order = [];
+  for (const el of prev ?? []) {
+    if (!el?.id) continue;
+    byId.set(el.id, el);
+    order.push(el.id);
+  }
+  for (const el of next ?? []) {
+    if (!el?.id) continue;
+    const have = byId.get(el.id);
+    if (!have) {
+      byId.set(el.id, el);
+      order.push(el.id);
+    } else if ((el.version || 0) >= (have.version || 0)) {
+      byId.set(el.id, el);
+    }
+  }
+  for (const [id, el] of outstanding) {
+    const have = byId.get(id);
+    if (!have) {
+      byId.set(id, { ...el });
+      order.push(id);
+    } else if ((el.version || 0) >= (have.version || 0)) {
+      byId.set(id, { ...el });
+    }
+  }
+  return order.map((id) => byId.get(id));
+}
+
 export function createConflictTracker({ now = Date.now, windowMs = 3000, onConflict = () => {} } = {}) {
   // id -> { v, n, el, rb, sv, sn }; rb marks a rolled-back or vanished entry still holding my copy in el.
   const kept = new Map();
   const pending = new Map(); // id -> { el, t } rolled back but no props change seen nearby yet
   const outstanding = new Map(); // id -> my newest copy
   let propsAt = null;
+  let initialized = false;
+  let base = [];
+  let lastScene = [];
+  let pendingMine = null; // { t, elements } captured right before a rollback
+  let activeMine = null; // my scene snapshot for the current outstanding conflict
+  let saveCandidate = null; // { at, elements } from our own save, promoted to base after windowMs without rollback
+
+  const maybePromoteSave = (t) => {
+    if (saveCandidate && !pending.size && !outstanding.size && t - saveCandidate.at > windowMs) {
+      base = saveCandidate.elements;
+      saveCandidate = null;
+    }
+  };
 
   const settle = () => {
     if (propsAt === null || !pending.size) return;
@@ -29,7 +97,12 @@ export function createConflictTracker({ now = Date.now, windowMs = 3000, onConfl
         pending.delete(id);
       }
     }
+    if (!pending.size && !added) pendingMine = null;
     if (added) {
+      saveCandidate = null;
+      const snap = pendingMine ? pendingMine.elements : snapshotFrom(lastScene, kept);
+      pendingMine = null;
+      activeMine = activeMine ? mergeSnapshots(activeMine, snap, outstanding) : mergeSnapshots(snap, null, outstanding);
       try { onConflict([...outstanding.values()]); } catch (error) { console.warn("[plexus] conflict callback failed", error); }
     }
   };
@@ -43,23 +116,35 @@ export function createConflictTracker({ now = Date.now, windowMs = 3000, onConfl
 
   return {
     observe(elements) {
+      if (!initialized) {
+        initialized = true;
+        for (let i = 0; i < elements.length; i++) {
+          const el = elements[i];
+          if (!el) continue;
+          kept.set(el.id, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
+        }
+        base = cloneScene(elements);
+        lastScene = elements;
+        return;
+      }
+      if (saveCandidate) maybePromoteSave(now());
       let hit = false;
       let matched = 0;
+      let deferred = null;
+      let rollbacks = null;
       for (let i = 0; i < elements.length; i++) {
         const el = elements[i];
         if (!el) continue;
         const id = el.id;
         const entry = kept.get(id);
         if (!entry) {
-          kept.set(id, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
-          matched++;
+          (deferred ??= []).push([id, null, el]);
           continue;
         }
         matched++;
         if (entry.rb) {
           if (el.version !== entry.sv || el.versionNonce !== entry.sn) {
-            entry.v = el.version; entry.n = el.versionNonce; entry.el = el; entry.rb = false;
-            pending.delete(id);
+            (deferred ??= []).push([id, entry, el]);
           }
           continue;
         }
@@ -67,29 +152,68 @@ export function createConflictTracker({ now = Date.now, windowMs = 3000, onConfl
           entry.v = el.version;
           entry.n = el.versionNonce;
         } else if (el.version < entry.v || (el.version === entry.v && el.versionNonce !== entry.n)) {
-          rollback(id, entry, el);
+          (rollbacks ??= []).push([id, entry, el]);
           hit = true;
         } else {
-          entry.v = el.version; entry.n = el.versionNonce; entry.el = el;
+          (deferred ??= []).push([id, entry, el]);
         }
       }
       if (matched < kept.size) {
         const seen = new Set();
         for (let i = 0; i < elements.length; i++) if (elements[i]) seen.add(elements[i].id);
         for (const [id, entry] of kept) {
-          if (!seen.has(id) && !entry.rb && !entry.el?.isDeleted) { rollback(id, entry, null); hit = true; }
+          if (!seen.has(id) && !entry.rb && !entry.el?.isDeleted) {
+            (rollbacks ??= []).push([id, entry, null]);
+            hit = true;
+          }
         }
       }
+      if (hit) pendingMine = { t: now(), elements: snapshotFrom(lastScene, kept) };
+      if (deferred) {
+        for (let i = 0; i < deferred.length; i++) {
+          const [id, entry, el] = deferred[i];
+          if (!entry) {
+            kept.set(id, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
+          } else {
+            entry.v = el.version; entry.n = el.versionNonce; entry.el = el; entry.rb = false;
+            pending.delete(id);
+          }
+        }
+      }
+      if (rollbacks) {
+        for (let i = 0; i < rollbacks.length; i++) {
+          const [id, entry, theirs] = rollbacks[i];
+          rollback(id, entry, theirs);
+        }
+      }
+      lastScene = elements;
       if (hit || pending.size) settle();
     },
     propsChanged() {
-      propsAt = now();
+      const t = now();
+      maybePromoteSave(t);
+      propsAt = t;
       settle();
+      if (!pending.size && !outstanding.size) {
+        saveCandidate = { at: t, elements: snapshotFrom(lastScene, kept) };
+      }
     },
     pending: () => [...outstanding.values()],
+    base: () => base.slice(),
+    mine: () => (activeMine ? activeMine.slice() : snapshotFrom(lastScene, kept)),
     resolve() {
       outstanding.clear();
       pending.clear();
+      pendingMine = null;
+      activeMine = null;
+      saveCandidate = null;
+      kept.clear();
+      for (let i = 0; i < (lastScene?.length ?? 0); i++) {
+        const el = lastScene[i];
+        if (!el) continue;
+        kept.set(el.id, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
+      }
+      base = cloneScene(lastScene);
     },
   };
 }

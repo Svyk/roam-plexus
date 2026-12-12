@@ -2,7 +2,7 @@
 // would drop the choice. A button (Compare leaves it open) or the editor unmounting closes it.
 const plural = (n) => `${n} of your changes`;
 
-export function openConflictBanner({ doc, container, zIndex = 1000, count = 1, onBringBack, onKeep, onCompare } = {}) {
+export function openConflictBanner({ doc, container, zIndex = 1000, count = 1, onMerge, onBringBack, onKeep, onCompare } = {}) {
   const el = (tag, className, text) => {
     const node = doc.createElement(tag);
     if (className) node.className = className;
@@ -34,6 +34,7 @@ export function openConflictBanner({ doc, container, zIndex = 1000, count = 1, o
     root.append(b);
     return b;
   };
+  if (typeof onMerge === "function") button("Merge both", onMerge);
   button("Bring mine back", onBringBack);
   button("Keep theirs", onKeep);
   if (typeof onCompare === "function") button("Compare", onCompare, true);

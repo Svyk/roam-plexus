@@ -231,7 +231,7 @@ test("installConflictGuard: conflict opens the banner and Bring mine back writes
   watches[0].h();
   app.set([el("a", 2, { x: 60 })]);
   assert.equal(doc.body.children.length, 1);
-  buttons(doc.body.children[0])[0].click();
+  buttons(doc.body.children[0])[1].click();
   assert.equal(writes.length, 1);
   assert.equal(writes[0].label, "Bring back my changes");
   assert.equal(writes[0].force, true);
@@ -254,8 +254,8 @@ test("installConflictGuard: Keep theirs remembers my copies and Compare is wired
   installConflictGuard({ app, api, doc, container: doc.body, drawingUid: "UID", guard, toaster: { show: (m) => toasts.push(m) }, compare: () => compare });
   api.h();
   app.set([el("a", 2)]);
-  assert.equal(buttons(doc.body.children[0]).length, 2);
-  buttons(doc.body.children[0])[1].click();
+  assert.equal(buttons(doc.body.children[0]).length, 3);
+  buttons(doc.body.children[0])[2].click();
   assert.equal(kept[0][0], "UID");
   assert.deepEqual(kept[0][1].before, [mine]);
   assert.equal(toasts[0], "Kept theirs · Restore an earlier version brings yours back");
@@ -265,8 +265,8 @@ test("installConflictGuard: Keep theirs remembers my copies and Compare is wired
   api.h();
   app.set([el("a", 1)]);
   const banner = doc.body.children[0];
-  assert.equal(buttons(banner).length, 3);
-  buttons(banner)[2].click();
+  assert.equal(buttons(banner).length, 4);
+  buttons(banner)[3].click();
   assert.equal(seen[0].drawingUid, "UID");
   assert.equal(seen[0].mine[0].x, 90);
   assert.equal(seen[0].theirs[0].version, 1);

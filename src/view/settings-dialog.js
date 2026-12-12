@@ -89,6 +89,7 @@ const FIELDS = [
   { section: "Advanced", id: SETTING_IDS.cardCopy, label: "Card copy link", type: "checkbox", fallback: true, help: "Copies the card's block link. Ignored while typing." },
   { section: "Advanced", id: SETTING_IDS.cardSidebar, label: "Card open in sidebar", type: "checkbox", fallback: true, help: "Opens the card block in the sidebar. Ignored while typing." },
   { section: "Advanced", id: SETTING_IDS.cardQuickLook, label: "Card quick look", type: "checkbox", fallback: true, help: "Opens a quick look at the card. Ignored while typing." },
+  { section: "Advanced", id: SETTING_IDS.conflictAutoMerge, label: "Merge automatically when another window saves over my changes", type: "checkbox", fallback: false, help: "Merges both sets of changes right away without showing the banner." },
 ];
 
 export const SETTING_FIELDS = FIELDS;
