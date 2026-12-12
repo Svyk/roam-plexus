@@ -13,7 +13,7 @@ const SWITCH_CAP = 12;
 //   showChip({ name, onOpen }) -> { close }
 export function createCrumbController({
   nav = createCrumbNav(), host, getEditor, closeEditor, openDrawing, openPage, openBlock, captureView, titleOf, showChip,
-  toast = () => {}, doc, setTimer = (fn, ms) => setTimeout(fn, ms),
+  allDrawings = () => [], toast = () => {}, doc, setTimer = (fn, ms) => setTimeout(fn, ms),
 } = {}) {
   let chip = null;
 
@@ -132,21 +132,29 @@ export function createCrumbController({
       }
       return leaveTo(() => (row.page ? openPage(row.uid, {}) : openBlock(row.uid, {})));
     },
-    // Drawings to switch to: the ones visited this session, then the others on the same page.
+    // Drawings to switch to: the ones visited this session, then the others on the same page, then every drawing in
+    // the graph, newest edit first. A drawing with no name is labelled by its page; the search matches name and page.
     switcherRows(query = "", pageUid = null) {
       const here = getEditor()?.drawingUid ?? nav.current()?.uid ?? null;
       const seen = new Set(here ? [here] : []);
       const uids = [];
+      const pages = new Map();
       const add = (uid) => { if (uid && !seen.has(uid)) { seen.add(uid); uids.push(uid); } };
       nav.recent().forEach(add);
       try { (pageUid ? host?.drawingsOn?.(pageUid) || [] : []).forEach(add); } catch { /* page read failed */ }
+      let graph = [];
+      try { graph = allDrawings() || []; } catch { graph = []; }
+      for (const d of graph) { if (d?.uid) { if (d.pageTitle) pages.set(d.uid, d.pageTitle); add(d.uid); } }
       const q = String(query || "").trim().toLowerCase();
       const rows = [];
       for (const uid of uids) {
-        let label = "Drawing";
-        try { label = titleOf?.(uid) || "Drawing"; } catch { label = "Drawing"; }
-        if (q && !label.toLowerCase().includes(q)) continue;
-        rows.push({ uid, label });
+        let name = "";
+        try { name = titleOf?.(uid) || ""; } catch { name = ""; }
+        const page = pages.get(uid) || "";
+        const named = name && name !== "Drawing";
+        const label = named ? name : page || "Drawing";
+        if (q && !`${named ? name : ""} ${page}`.toLowerCase().includes(q)) continue;
+        rows.push(named && page ? { uid, label, page } : { uid, label });
         if (rows.length >= SWITCH_CAP) break;
       }
       return rows;

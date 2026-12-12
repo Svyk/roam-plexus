@@ -610,6 +610,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         openBlock: (uid, { sidebar = false } = {}) => host.openBlock(uid, { sidebar }),
         captureView,
         titleOf: (uid) => actions.drawingTitle(uid),
+        allDrawings: () => {
+          const rows = globalThis.roamAlphaAPI?.data?.q?.(`[:find ?u ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`) ?? [];
+          return [...rows].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0)).map((r) => ({ uid: r[0], pageTitle: r[1] }));
+        },
         showChip: (opts) => showBackChip({ doc, ...opts }),
         toast: (message) => toaster.show(message, { kind: "error" }),
       });

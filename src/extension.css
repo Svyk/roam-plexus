@@ -2093,6 +2093,11 @@ body.bt-theme-dark .plexus-occlude { background: #252a31; }
   font: 12px/1.4 sans-serif;
 }
 
+/* The navigable crumb bar shows the name (and renames it); the centred label would sit on Excalidraw's toolbar. */
+.excalidraw-outer-container:has(> .plexus-crumbs-nav) > .plexus-drawing-name {
+  display: none;
+}
+
 :root.bp3-dark .plexus-drawing-name,
 body.bt-theme-dark .plexus-drawing-name {
   background: rgba(37, 42, 49, 0.92);
@@ -2859,4 +2864,12 @@ body.bt-theme-dark .plexus-back-chip {
 :root.bp3-dark .plexus-back-chip button,
 body.bt-theme-dark .plexus-back-chip button {
   color: #f6f7f9;
+}
+
+.plexus-embed-missing-name {
+  margin-bottom: 6px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

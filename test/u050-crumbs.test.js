@@ -312,3 +312,22 @@ test("the back chip shows the drawing name, reopens on click and goes away on di
   assert.deepEqual([opened, again.root.removed], [1, true]);
   assert.equal(x.textContent, "×");
 });
+
+test("the switcher searches every drawing in the graph, labelled by name or page", async () => {
+  const c = createCrumbController({
+    host: { drawingsOn: () => [] },
+    doc: fakeDoc(),
+    getEditor: () => ({ drawingUid: "here00001" }),
+    titleOf: (uid) => ({ hg0000001: "Drawing", named0001: "Plan" })[uid] || "Drawing",
+    allDrawings: () => [{ uid: "here00001", pageTitle: "Home" }, { uid: "hg0000001", pageTitle: "Drawings/The Hunger Games" }, { uid: "named0001", pageTitle: "Work" }],
+  });
+  assert.deepEqual(c.switcherRows(""), [{ uid: "hg0000001", label: "Drawings/The Hunger Games" }, { uid: "named0001", label: "Plan", page: "Work" }]);
+  assert.deepEqual(c.switcherRows("hunger").map((r) => r.uid), ["hg0000001"]);
+  assert.deepEqual(c.switcherRows("work").map((r) => r.uid), ["named0001"]);
+});
+
+test("the centred drawing name label hides when the navigable crumb bar shows the name", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8");
+  assert.match(css, /\.excalidraw-outer-container:has\(> \.plexus-crumbs-nav\) > \.plexus-drawing-name\s*\{\s*display: none;/);
+});

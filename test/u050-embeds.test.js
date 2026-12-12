@@ -235,6 +235,7 @@ test("a page that is not made yet offers Make page, creates it with the title, a
   await t.flush();
   const root = t.body.children[0];
   assert.equal(root.children[0].textContent, "Page not made yet");
+  assert.equal(root.children[1].children[0].textContent, "Fresh Page");
   const make = root.children[1].children.find((c) => c.textContent === "Make page");
   assert.ok(make);
   make.listeners.click({ stopPropagation() {} });

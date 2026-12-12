@@ -376,6 +376,13 @@ export function createEmbedOverlay({
   const paintMissing = (portal) => {
     portal.root.className = "plexus-portal plexus-embed plexus-embed--missing";
     const page = parseEmbedRef(portal.ref);
+    // Name the page the card is waiting for, so "Page not made yet" says which one.
+    if (page?.kind === "page" && page.title) {
+      const name = doc.createElement("div");
+      name.className = "plexus-embed-missing-name";
+      name.textContent = page.title;
+      portal.body.append(name);
+    }
     if (page?.kind === "page" && typeof createPage === "function") {
       const make = doc.createElement("button");
       make.className = "plexus-embed-relink plexus-embed-make";
