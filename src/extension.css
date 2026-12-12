@@ -2913,7 +2913,30 @@ body.bt-theme-dark .plexus-back-chip button {
   gap: 2px;
 }
 
-.plexus-portal.plexus-flip .plexus-flip-tools { margin-left: auto; }
+.plexus-portal.plexus-flip .plexus-flip-tabs { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+
+.plexus-portal.plexus-flip .plexus-flip-tools { flex: none; margin-left: auto; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab { flex: none; white-space: nowrap; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab-n {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-zoom,
+.plexus-portal.plexus-flip .plexus-flip-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  white-space: nowrap;
+}
 
 .plexus-portal.plexus-flip .plexus-flip-tab,
 .plexus-portal.plexus-flip .plexus-flip-zoom,
@@ -2949,7 +2972,6 @@ body.bt-theme-dark .plexus-back-chip button {
 }
 
 .plexus-portal.plexus-flip .plexus-flip-open {
-  padding: 0 4px;
   border: 0;
   font-size: 12px;
   line-height: 18px;
@@ -2965,7 +2987,7 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-portal.plexus-flip .plexus-flip-body {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 120px;
   padding: 2px 10px 8px;
   overflow-y: auto;
 }
@@ -3035,7 +3057,6 @@ body.bt-theme-dark .plexus-back-chip button {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(45, 114, 210, 0.55);
   border-radius: 8px;
-  transform: translateY(-100%);
   pointer-events: none;
 }
 

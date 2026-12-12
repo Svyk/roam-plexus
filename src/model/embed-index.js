@@ -28,12 +28,12 @@ export function embedsInScene(elements) {
 }
 
 // Shapes whose back is a block: [{ elementId, uid, label }]. A shape counts once; bound text counts as its shape.
-export function backsInScene(elements) {
+export function backsInScene(elements, { pull = null } = {}) {
   const all = Array.isArray(elements) ? elements : [];
   const out = [];
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || (el.type === "text" && el.containerId)) continue;
-    const back = backOf(all, el);
+    const back = backOf(all, el, { pull });
     if (back?.kind === "note" && typeof back.uid === "string" && back.uid) out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el) });
   }
   return out;
@@ -130,7 +130,7 @@ export function createEmbedIndex({
       let notes = [];
       if (d && Array.isArray(d.elements)) {
         try { entries = parseScene(d.elements); } catch { entries = []; }
-        try { backs = parseBacks(d.elements); } catch { backs = []; }
+        try { backs = parseBacks(d.elements, { pull: (uid) => host.pullBlock(uid) }); } catch { backs = []; }
         if (entries.length) {
           try {
             const byId = new Map(d.elements.map((el) => [el?.id, el]));

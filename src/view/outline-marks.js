@@ -13,6 +13,7 @@ const MARK = "data-px-omark";
 const KIND = "data-px-okind";
 const SIG = "data-px-osig";
 const ROOTS = [".roam-body-main", "#right-sidebar"];
+const PORTAL = ".plexus-portal";
 const PASS_CAP = 400;
 const SWEEP_CAP = 600;
 
@@ -174,17 +175,32 @@ export function installOutlineMarks({
     return !!area && area === doc.activeElement;
   };
 
+  const uidOf = (container) => {
+    const input = own(container, ".rm-block-main")?.querySelector?.(".roam-block");
+    try { return input ? host?.blockUidFromNode?.(input) ?? null : null; } catch { return null; }
+  };
+
+  // Notes rows of a block without the drawings whose Notes tree already has a mark on the nearest rendered block above.
+  const topNotes = (container, uid) => {
+    const rows = index.lookupNotes?.(uid) ?? [];
+    if (!rows.length) return rows;
+    const above = container.parentElement?.closest?.(".roam-block-container");
+    const upUid = above ? uidOf(above) : null;
+    if (!upUid) return rows;
+    const inside = new Set((index.lookupNotes?.(upUid) ?? []).map((r) => r.drawingUid));
+    return rows.filter((r) => !inside.has(r.drawingUid));
+  };
+
   const markBlock = (container) => {
     const main = own(container, ".rm-block-main");
     if (!main) return;
-    const input = main.querySelector?.(".roam-block");
-    let uid = null;
-    try { uid = input ? host?.blockUidFromNode?.(input) ?? null : null; } catch { uid = null; }
+    const uid = uidOf(container);
     if (!uid) return;
-    if (editing(main)) { for (const kind of ["card", "back", "notes"]) sync(main, [], uid, kind); return; }
+    if (editing(main) || container.closest?.(PORTAL)) { for (const kind of ["card", "back", "notes"]) sync(main, [], uid, kind); return; }
+    const backs = index.lookupBack?.(uid) ?? [];
     sync(main, index.lookup(uid), uid);
-    sync(main, index.lookupBack?.(uid) ?? [], uid, "back");
-    sync(main, index.lookupNotes?.(uid) ?? [], uid, "notes");
+    sync(main, backs, uid, "back");
+    sync(main, backs.length ? [] : topNotes(container, uid), uid, "notes");
   };
 
   const markTitle = (box) => {
@@ -197,7 +213,7 @@ export function installOutlineMarks({
       try { pageUid = host?.pageUidByTitle?.(title) ?? null; } catch { pageUid = null; }
       rows = pageUid ? index.lookup(pageUid) : [];
     }
-    if (doc.activeElement && h1.contains?.(doc.activeElement)) { sync(box, [], title); return; }
+    if ((doc.activeElement && h1.contains?.(doc.activeElement)) || box.closest?.(PORTAL)) { sync(box, [], title); return; }
     sync(box, rows, title);
   };
 

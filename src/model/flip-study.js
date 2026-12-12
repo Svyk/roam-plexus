@@ -4,12 +4,32 @@ import { cardOrder } from "./card-order.js";
 import { hasBackContent } from "./flip-card.js";
 
 export const NO_CARDS = "No cards with backs yet";
+export const STUDY_BAR_BASE = 16;
+export const STUDY_BAR_GAP = 12;
+
+// Distance from the canvas bottom to the study bar's bottom edge. The bar is centred on the canvas, so it stands 12 px
+// above the highest top edge of the bottom controls (toolbar, minimap, Excalidraw footer) it would overlap sideways.
+// container: the canvas rect; barWidth in px; obstacles: rects { left, top, right, bottom }. Only the lower half counts.
+export function studyBarBottom(container, barWidth, obstacles, { base = STUDY_BAR_BASE, gap = STUDY_BAR_GAP } = {}) {
+  const c = container ?? {};
+  const mid = (Number(c.left) + Number(c.right)) / 2;
+  const half = (Number(barWidth) || 0) / 2;
+  const lowest = (Number(c.top) + Number(c.bottom)) / 2;
+  let bottom = base;
+  for (const o of Array.isArray(obstacles) ? obstacles : []) {
+    if (![o?.left, o?.right, o?.top, o?.bottom].every(Number.isFinite) || !(o.right > o.left) || !(o.bottom > o.top)) continue;
+    if (o.right <= mid - half || o.left >= mid + half) continue;
+    if (o.top < lowest || o.top >= c.bottom) continue;
+    bottom = Math.max(bottom, c.bottom - o.top + gap);
+  }
+  return bottom;
+}
 export const OUTLINE_CHUNK = 50;
 
 // Cards a study run steps through: the fronts whose back is a block with text, in cardOrder order.
 // readBlock(uid) -> { string, children } | null.
 export function studyDeck(elements, readBlock) {
-  return cardOrder(elements).filter((card) => {
+  return cardOrder(elements, { pull: readBlock }).filter((card) => {
     if (card.back?.kind !== "note" && card.back?.kind !== "children") return false;
     let block = null;
     try { block = readBlock?.(card.back.uid) ?? null; } catch { block = null; }
@@ -56,7 +76,7 @@ const heading = (label) => `**${String(label ?? "").replace(/\*\*/g, "").replace
 // The cards the outline writes, in order. Page cards always count (their back is a link); a block back counts when it
 // has text, or always when onlyText is off. notesHasText: the drawing's Notes block has children.
 export function outlineEntries(elements, readBlock, { onlyText = true } = {}) {
-  return cardOrder(elements, { withRefs: true }).filter((card) => {
+  return cardOrder(elements, { withRefs: true, pull: readBlock }).filter((card) => {
     const back = card.back;
     if (back?.kind === "refs") return true;
     if (back?.kind !== "note" && back?.kind !== "children") return false;
@@ -67,12 +87,15 @@ export function outlineEntries(elements, readBlock, { onlyText = true } = {}) {
   });
 }
 
-// One markdown block per top-level entry: [{ markdown, cards }]. The Notes embed (when given) leads; each card is its
-// label in bold with the embedded back, or its page link, as the child.
-export function outlineChunks({ notesUid = null, entries = [] } = {}, size = OUTLINE_CHUNK) {
+// One markdown block per top-level entry: [{ markdown, cards }]. The Notes embed (when given) leads, or one embed per
+// block of notesUids when some of the Notes children are card backs. A block card is one embed of its block; any other
+// card is its label in bold with the embedded back, or its page link, as the child.
+export function outlineChunks({ notesUid = null, notesUids = null, entries = [] } = {}, size = OUTLINE_CHUNK) {
   const lines = [];
-  if (notesUid) lines.push([`- {{[[embed]]: ((${notesUid}))}}`]);
+  if (Array.isArray(notesUids)) for (const uid of notesUids) lines.push([`- {{[[embed]]: ((${uid}))}}`]);
+  else if (notesUid) lines.push([`- {{[[embed]]: ((${notesUid}))}}`]);
   for (const card of entries) {
+    if (card.back?.kind === "children") { lines.push([`- {{[[embed]]: ((${card.back.uid}))}}`]); continue; }
     const child = card.back?.kind === "refs" ? `[[${card.back.title}]]` : `{{[[embed]]: ((${card.back.uid}))}}`;
     lines.push([`- ${heading(card.label)}`, `  - ${child}`]);
   }

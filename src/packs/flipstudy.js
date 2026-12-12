@@ -109,7 +109,11 @@ function commandsFor(env) {
     lastAttrValue = String(values.attrValue ?? "").trim();
     const entries = filtered(outlineEntries(elements, readBlock, { onlyText: values.onlyText !== false }), lastAttr, lastAttrValue);
     if (!entries.length && lastAttr) return env.toast("No cards match");
-    const chunks = outlineChunks({ notesUid: notesText ? notes.uid : null, entries });
+    // Notes children that are the back of a written card show under that card, not twice.
+    const backs = new Set(entries.map((c) => c.back?.uid).filter(Boolean));
+    const noteKids = notesText ? (readBlock(notes.uid)?.children ?? []).map((k) => k?.uid).filter(Boolean) : [];
+    const split = noteKids.some((uid) => backs.has(uid));
+    const chunks = outlineChunks({ notesUid: notesText && !split ? notes.uid : null, notesUids: split ? noteKids.filter((uid) => !backs.has(uid)) : null, entries });
     if (!chunks.length) return env.toast(NO_CARDS);
     let pageUid;
     try {
