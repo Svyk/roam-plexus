@@ -8,6 +8,7 @@ import { createRoamHost } from "./host/roam.js";
 import * as native from "./host/native.js";
 import { createCropCache, cropKey, png2xKey } from "./host/cache.js";
 import { createColdRenderer } from "./host/cold-render.js";
+import { createWebImages } from "./host/web-images.js";
 import { createToaster } from "./view/toast.js";
 import { baseZIndex, createEditorToolbar, installBackKey } from "./view/toolbar.js";
 import { PENS_CHANGE_EVENT } from "./model/pen-tools.js";
@@ -365,7 +366,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         generation: generationState.generation,
       });
       lifecycle.add(() => cache.dispose());
-      const cold = createColdRenderer({ api, doc });
+      const cold = createColdRenderer({ api, doc, getDrawing: (uid) => host.drawing(uid), webImages: createWebImages() });
       lifecycle.add(() => cold.dispose());
       const toaster = createToaster({ doc });
       lifecycle.add(() => toaster.dispose());

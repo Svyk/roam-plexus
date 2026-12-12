@@ -54,3 +54,30 @@ export function clipCovers(elements, frameId, bbox) {
   const ids = outsiders.filter((o) => !memberBoxes.some((m) => m.index > o.index && touches(m.box, o.box))).map((o) => o.id);
   return ids.length ? coverBoxes(live, ids, bbox, { pad: false }) : [];
 }
+
+// k=frame (not cframe): the picture shows the frame, its contents and anything that overlaps the frame's own box.
+// Elements wholly outside that box (the ones that only reach into the pad or the label band above) are hidden.
+// Returns { covers, label } where label is { text, dx, dy } (frame's left and top, in scene units from bbox's corner)
+// when the frame has a name, so the caller can draw it again over the covers.
+export function frameBandCovers(elements, frameId, bbox) {
+  const none = { covers: [], label: null };
+  if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) return none;
+  const live = liveElements(elements);
+  const frame = live.find((el) => el.id === frameId);
+  if (!isFrameElement(frame)) return none;
+  const members = frameMemberIds(elements, frameId);
+  const fb = elementBounds(frame);
+  const ids = [];
+  for (const el of live) {
+    if (members.has(el.id)) continue;
+    const box = elementBounds(el);
+    if (!box.every(Number.isFinite) || !touches(box, bbox) || touches(box, fb)) continue;
+    ids.push(el.id);
+  }
+  if (!ids.length) return none;
+  const name = typeof frame.name === "string" ? frame.name.trim() : "";
+  return {
+    covers: coverBoxes(live, ids, bbox, { pad: false }),
+    label: name ? { text: name, dx: fb[0] - bbox[0], dy: fb[1] - bbox[1], maxW: fb[2] - fb[0] } : null,
+  };
+}
