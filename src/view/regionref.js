@@ -1719,6 +1719,37 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     refreshBlock(blockUid) {
       reclaim((info) => info.blockUid === blockUid || info.outerUid === blockUid);
     },
+    // One region's picture for a gallery tile, through the same cache and cold render as a region ref.
+    // Resolves { label, url, w, h, invert } | { label, error } | { gone: true }.
+    async cropOf(uid, { alive = () => true } = {}) {
+      let label = "Region";
+      try {
+        const block = host.pullBlock(uid);
+        const region = block ? parseRegion(block.string) : null;
+        if (!region) return { label, error: "Region not found" };
+        label = labelOf(region);
+        if (!region.supported || RESERVED_KINDS.includes(region.kind)) return { label, error: "Region unavailable" };
+        const target = resolveRegionTarget(host, region);
+        if (target.error) return { label, error: target.error };
+        const keys = keysFor(uid, region, target);
+        const s = settings();
+        const hot = hotEntry(region, target, keys, s);
+        let entry = hot?.entry;
+        let key = hot?.key;
+        if (!entry?.url) {
+          const res = await fetchEntry(region, target, keys, alive, occludeCovers(target, uid));
+          if (res.gone) return { gone: true };
+          if (res.error || !res.entry?.url) return { label, error: "Could not draw" };
+          entry = res.entry;
+          key = res.entryKey;
+        }
+        const invertable = !isDarkTier(key) && invertible(region, target, s);
+        return { label, url: entry.url, w: entry.w, h: entry.h, invertible: invertable, invert: invertable && isHostDark(doc) && !hostDarkMarker(doc) };
+      } catch (error) {
+        console.warn("[plexus] gallery crop failed", error);
+        return { label, error: "Could not draw" };
+      }
+    },
     async refreshRegion(regionUid, { purge = true } = {}) {
       try {
         if (purge) {
