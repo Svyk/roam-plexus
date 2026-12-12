@@ -1818,6 +1818,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           mounted.disposers.push(installLinkInterception({
             app, containerEl: el, api, getSettings,
+            isRegion: (uid) => !!parseRegion(host.pullBlock(uid)?.string)?.supported,
+            openRegion: (uid) => actions.openRegion(uid).catch((error) => console.warn("[plexus] open failed", error)),
             beforeNavigate: (target, { sidebar } = {}) => linkClickHook(target, sidebar),
             onNavigate: ({ sidebar } = {}) => {
               if (!sidebar) navigatedAt = Date.now();
