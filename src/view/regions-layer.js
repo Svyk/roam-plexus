@@ -65,6 +65,12 @@ export function createRegionsLayer({
   let disposed = false;
   let filterTag = "";
   let onFilterKey = null;
+  let heat = null;
+  let heatLegend = null;
+  let legendNode = null;
+  let legendSig = "";
+  let fetchedOnce = false;
+  let heatStale = false;
 
   const isVisible = () => root != null;
 
@@ -80,6 +86,8 @@ export function createRegionsLayer({
     regionsAt = now();
     const sig = regions.map((r) => `${r.uid}\u0000${r.string}`).join("\u0001");
     const changed = sig !== regionSig;
+    if (changed && fetchedOnce && heat) heatStale = true;
+    fetchedOnce = true;
     regionSig = sig;
     return changed;
   }
@@ -142,8 +150,9 @@ export function createRegionsLayer({
     stage.append(chip);
     return {
       uid, outline, chip, bbox: null, text: null, label: null,
-      rectKey: "", chipPos: "", chipFlip: null,
+      rectKey: "", chipPos: "", chipFlip: null, geom: null, heatRect: null, heatFill: "",
       detach() {
+        this.heatRect?.remove();
         chip.removeEventListener("mousedown", onMouseDown);
         chip.removeEventListener("pointerdown", onPointerDown);
         chip.removeEventListener("click", activate);
@@ -198,6 +207,7 @@ export function createRegionsLayer({
     syncOutlines();
     chipsDirty = true;
     applyFilter();
+    applyHeat();
   }
 
   // The layer is on but the drawing has no region it can outline: say how to make one.
@@ -300,11 +310,107 @@ export function createRegionsLayer({
       const rk = `${x}|${y}|${w}|${h}`;
       if (rk === item.rectKey) continue;
       item.rectKey = rk;
-      item.outline.setAttribute("x", String(x));
-      item.outline.setAttribute("y", String(y));
-      item.outline.setAttribute("width", String(w));
-      item.outline.setAttribute("height", String(h));
+      item.geom = [x, y, w, h];
+      for (const node of [item.outline, item.heatRect]) {
+        if (!node) continue;
+        node.setAttribute("x", String(x));
+        node.setAttribute("y", String(y));
+        node.setAttribute("width", String(w));
+        node.setAttribute("height", String(h));
+      }
     }
+  }
+
+  // Translucent fills under the outlines, one rect per coloured region. Read only: nothing here touches the scene.
+  function applyHeat() {
+    if (!svg) return;
+    for (const [uid, item] of items) {
+      const cell = heat?.get(uid);
+      if (!cell) {
+        if (item.heatRect) { item.heatRect.remove(); item.heatRect = null; item.heatFill = ""; }
+        continue;
+      }
+      if (!item.heatRect) {
+        const rect = doc.createElementNS ? doc.createElementNS(SVG_NS, "rect") : doc.createElement("rect");
+        rect.setAttribute("class", "plexus-region-heat");
+        rect.setAttribute("fill-opacity", "0.35");
+        rect.setAttribute("pointer-events", "none");
+        if (typeof svg.insertBefore === "function") svg.insertBefore(rect, item.outline); else svg.append(rect);
+        item.heatRect = rect;
+        item.heatFill = "";
+        if (item.geom) {
+          rect.setAttribute("x", String(item.geom[0]));
+          rect.setAttribute("y", String(item.geom[1]));
+          rect.setAttribute("width", String(item.geom[2]));
+          rect.setAttribute("height", String(item.geom[3]));
+        }
+      }
+      if (item.heatFill !== cell.fill) {
+        item.heatFill = cell.fill;
+        item.heatRect.setAttribute("fill", String(cell.fill));
+      }
+    }
+    syncLegend();
+  }
+
+  function syncLegend() {
+    if (!root) return;
+    const rows = heat && heatLegend?.rows?.length ? heatLegend : null;
+    if (!rows) {
+      legendNode?.remove();
+      legendNode = null;
+      legendSig = "";
+      return;
+    }
+    const sig = JSON.stringify([rows.title, rows.rows]);
+    if (legendNode && sig === legendSig) return;
+    legendSig = sig;
+    legendNode?.remove();
+    legendNode = doc.createElement("div");
+    legendNode.className = "plexus-regions-legend";
+    legendNode.setAttribute?.("role", "group");
+    const head = doc.createElement("div");
+    head.className = "plexus-regions-legend-head";
+    const title = doc.createElement("span");
+    title.className = "plexus-regions-legend-title";
+    title.textContent = String(rows.title ?? "");
+    const close = doc.createElement("button");
+    close.className = "plexus-regions-legend-close";
+    close.textContent = "\u00d7";
+    close.title = "Stop colouring";
+    close.setAttribute?.("aria-label", "Stop colouring regions");
+    close.addEventListener("click", (e) => {
+      e?.stopPropagation?.();
+      try { heatLegend?.onClose?.(); } catch (error) { warn("regions layer heat close failed", error); }
+    });
+    close.addEventListener("mousedown", (e) => e?.stopPropagation?.());
+    close.addEventListener("pointerdown", (e) => e?.stopPropagation?.());
+    head.append(title, close);
+    legendNode.append(head);
+    for (const row of rows.rows) {
+      const line = doc.createElement("div");
+      line.className = "plexus-regions-legend-row";
+      const swatch = doc.createElement("span");
+      swatch.className = "plexus-regions-legend-swatch";
+      swatch.style.backgroundColor = String(row.colour);
+      const label = doc.createElement("span");
+      label.className = "plexus-regions-legend-label";
+      label.textContent = String(row.label);
+      const count = doc.createElement("span");
+      count.className = "plexus-regions-legend-count";
+      count.textContent = String(row.count);
+      line.append(swatch, label, count);
+      legendNode.append(line);
+    }
+    root.append(legendNode);
+  }
+
+  // map: uid -> { fill, label }, or null to clear. legend: { title, rows: [{ label, colour, count }], onClose }.
+  function setHeat(map, legend = null) {
+    if (disposed) return;
+    heat = map instanceof Map && map.size ? map : null;
+    heatLegend = heat ? legend : null;
+    applyHeat();
   }
 
   // Chips sit at the region's top-left in scene units. The flip-inside rule is evaluated here
@@ -391,6 +497,10 @@ export function createRegionsLayer({
       }
     }
     layout();
+    if (heatStale) {
+      heatStale = false;
+      try { heatLegend?.onRefresh?.(); } catch (error) { warn("regions layer heat refresh failed", error); }
+    }
     if (debugOn()) {
       samples.push(clock() - started);
       if (samples.length >= P95_EVERY) {
@@ -451,10 +561,14 @@ export function createRegionsLayer({
     items = new Map();
     if (root) { root.remove(); root = null; }
     emptyHint = null;
+    legendNode = null;
+    legendSig = "";
     stage = null;
     svg = null;
     sceneSig = null;
     regionSig = "";
+    fetchedOnce = false;
+    heatStale = false;
     regionsAt = -Infinity;
   }
 
@@ -466,10 +580,12 @@ export function createRegionsLayer({
   function dispose() {
     if (disposed) return;
     hide();
+    heat = null;
+    heatLegend = null;
     filterTag = "";
     silenceFilter();
     disposed = true;
   }
 
-  return { show, hide, toggle, visible: isVisible, refresh, dispose, setTagFilter };
+  return { show, hide, toggle, visible: isVisible, refresh, dispose, setTagFilter, setHeat };
 }

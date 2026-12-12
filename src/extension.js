@@ -57,6 +57,7 @@ import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
+import { createHeatRunner } from "./view/heat-run.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
 import { mountFsCorner, createSidebarRestore } from "./host/fs-corner.js";
@@ -352,6 +353,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let runEmbedChildren = () => console.warn("[plexus] unavailable outside Roam: embedChildren");
     let runLinkSelected = () => console.warn("[plexus] unavailable outside Roam: linkSelected");
     let runFilterTag = () => console.warn("[plexus] unavailable outside Roam: filterTag");
+    let runHeat = () => console.warn("[plexus] unavailable outside Roam: heat");
+    let runHeatOff = () => console.warn("[plexus] unavailable outside Roam: heatOff");
     let runLockAction = () => console.warn("[plexus] unavailable outside Roam: lock");
     let runDiagnostics = () => console.warn("[plexus] unavailable outside Roam: diagnostics");
     const doc = globalThis.document;
@@ -1346,6 +1349,15 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           toaster.show("Could not filter regions", { kind: "error" });
         }
       };
+      const heatRunner = createHeatRunner({
+        doc, api, host, toaster,
+        getLayer: () => mounted?.layer ?? null,
+        getDrawingUid: () => mounted?.uid ?? null,
+        getZ: () => mounted?.z ?? 1000,
+      });
+      lifecycle.add(() => heatRunner.dispose());
+      runHeat = () => heatRunner.run();
+      runHeatOff = () => heatRunner.stop();
       const unmountEditor = ({ unloading = false } = {}) => {
         try { endFocus(); } catch (error) { console.warn("[plexus] focus veil failed", error); }
         try { endTodo(); } catch (error) { console.warn("[plexus] todo veil failed", error); }
@@ -2099,6 +2111,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "embedChildren", group: "Cards", when: "any", hint: "Embeds the children of a page as cards", keywords: ["blocks", "outline"], label: "Embed page children", run: (ctx) => runEmbedChildren(ctx) },
       { id: "linkSelected", group: "Links", when: { min: 1 }, hint: "Links the blocks behind two shapes or one arrow", keywords: ["connect", "relation", "reference"], label: "Link selected", run: () => runLinkSelected() },
       { id: "filterRegions", group: "Regions", when: "any", hint: "Shows only regions that carry a tag", keywords: ["filter", "hide"], label: "Filter regions by tag", run: (ctx) => runFilterTag(ctx) },
+      { id: "heatRegions", group: "Regions", when: "any", hint: "Colours regions by an attribute or by how many blocks reference them", keywords: ["heat", "colour", "color", "attribute", "references", "map"], interactive: true, label: "Colour regions by\u2026", run: () => runHeat() },
+      { id: "heatRegionsOff", group: "Regions", when: "any", hint: "Removes the region colours and the legend", keywords: ["heat", "colour", "color", "clear"], interactive: true, label: "Stop colouring regions", run: () => runHeatOff() },
       { id: "lockSelection", group: "Select and view", when: { min: 1 }, hint: "Locks the selection, or unlocks it if locked", keywords: ["freeze", "protect"], label: "Lock or unlock selection", run: () => runLockAction("toggleElementLock") },
       { id: "unlockAll", group: "Select and view", when: "any", hint: "Unlocks every locked shape in the drawing", keywords: ["unfreeze"], label: "Unlock all", run: () => runLockAction("unlockAllElements") },
       { id: "copyDiagnostics", group: "Maintenance", when: "any", hint: "Copies version and setting details for a bug report", keywords: ["debug", "support", "info"], label: "Copy diagnostics", run: () => Promise.resolve(runDiagnostics()).catch((error) => console.warn("[plexus] diagnostics failed", error)) },
