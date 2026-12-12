@@ -21,7 +21,7 @@ import { svgToDataURL } from "../model/svg-to-elements.js";
 import { embedRefOf } from "../model/mmsync.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { createMathCache, mathKey, renderMath } from "../model/md-math.js";
-import { MATH_COLOR } from "../model/mm-math.js";
+import { MATH_COLOR, pictureData } from "../model/mm-math.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
 
 const NODE_CAP = 500;
@@ -137,19 +137,20 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     const win = doc.defaultView ?? globalThis;
     const file = await api.file.get({ url });
     if (!file) throw new Error("no file");
-    const dataURL = typeof file === "string" ? file : typeof file.dataURL === "string" ? file.dataURL : await new Promise((resolve, reject) => {
+    const rawURL = typeof file === "string" ? file : typeof file.dataURL === "string" ? file.dataURL : await new Promise((resolve, reject) => {
       const r = new win.FileReader();
       r.onload = () => resolve(String(r.result));
       r.onerror = () => reject(new Error("read failed"));
       r.readAsDataURL(file);
     });
+    const { dataURL, mimeType } = pictureData(rawURL, url);
     const size = await new Promise((resolve, reject) => {
       const img = new win.Image();
       img.onload = () => (img.naturalWidth > 0 && img.naturalHeight > 0 ? resolve({ width: img.naturalWidth, height: img.naturalHeight }) : reject(new Error("empty image")));
       img.onerror = () => reject(new Error("decode failed"));
       img.src = dataURL;
     });
-    return { dataURL, mimeType: file.type || (/^data:([^;,]+)/.exec(dataURL)?.[1] ?? "image/png"), ...size };
+    return { dataURL, mimeType, ...size };
   });
   const tagColors = () => { try { return getTagColors() || new Map(); } catch (error) { warn("tag colours", error); return new Map(); } };
 
