@@ -132,13 +132,18 @@ export function createPackEnv({
     }
     return { ...values, ...answer };
   };
+  // Page titles for a "page" form field.
+  const searchPages = async (query) => {
+    const found = await api?.data?.async?.search?.({ "search-str": query, "search-pages": true, "search-blocks": false, limit: 8 });
+    return (found || []).map((r) => r[":node/title"] ?? r.title).filter((t) => typeof t === "string" && t);
+  };
   const form = (spec = {}) => {
     if (script) return Promise.resolve(scriptedForm(spec));
     return new Promise((resolve) => {
       let result = null;
       const { onSubmit: _s, onClose: _c, ...rest } = spec;
       const handle = openForm({
-        ...rest, doc, zIndex: zIndex(),
+        ...rest, doc, zIndex: zIndex(), searchPages,
         onSubmit: (values) => { result = values; },
         onClose: () => resolve(result),
       });

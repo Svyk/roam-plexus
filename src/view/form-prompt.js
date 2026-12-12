@@ -11,7 +11,9 @@ const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 
 // buttons: [{ label, onClick }] sit left of the submit and Cancel buttons; a click runs onClick and leaves the form open.
 // onSubmit(values) may throw or reject to show the message in the prompt; otherwise the prompt closes.
-export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {} } = {}) {
+// A "page" field is a text field that lists matching pages as you type: searchPages(query) returns titles (or a promise of them).
+// Arrow keys move through the list, Enter picks the highlighted row, and any typed title is still a valid answer.
+export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id) } = {}) {
   if (current) current.close();
   const handle = { done: false, listeners: [], busy: false };
   const mk = (tag, className, text) => {
@@ -43,11 +45,73 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     return wrap;
   };
 
+  const PAGE_DEBOUNCE_MS = 120;
+  const PAGE_ROWS = 8;
+  // Suggestion list under a page field. Returns { list, handleKey } and wires typing and clicks.
+  const pageSuggest = (input) => {
+    const list = mk("div", "plexus-form-suggest");
+    let titles = [];
+    let active = -1;
+    let seq = 0;
+    let timer = null;
+    const shown = () => titles.length > 0;
+    const paint = () => {
+      list.replaceChildren?.();
+      if (!list.replaceChildren) list.children = [];
+      titles.forEach((t, k) => {
+        const row = mk("div", `plexus-form-suggest-row${k === active ? " is-active" : ""}`, t);
+        row.addEventListener("mousedown", (e) => { e.preventDefault?.(); e.stopPropagation?.(); choose(k); });
+        list.append(row);
+      });
+    };
+    const clear = () => { titles = []; active = -1; seq++; paint(); };
+    const choose = (k) => {
+      if (!titles[k]) return;
+      input.value = titles[k];
+      clear();
+    };
+    const refresh = () => {
+      if (timer != null) { clearTimer(timer); timer = null; }
+      const q = String(input.value ?? "").trim();
+      const mine = ++seq;
+      if (!q || typeof searchPages !== "function") { titles = []; active = -1; paint(); return; }
+      timer = setTimer(async () => {
+        timer = null;
+        try {
+          const found = await searchPages(q);
+          if (mine !== seq || handle.done) return;
+          titles = (Array.isArray(found) ? found : []).map(String).filter(Boolean).slice(0, PAGE_ROWS);
+          active = -1;
+          paint();
+        } catch (e) {
+          console.warn("[plexus] form page search failed", e);
+          if (mine === seq) clear();
+        }
+      }, PAGE_DEBOUNCE_MS);
+    };
+    on(input, "input", refresh);
+    // True when the key was used by the list.
+    const handleKey = (e) => {
+      if (!shown()) return false;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault?.();
+        active = e.key === "ArrowDown" ? Math.min(active + 1, titles.length - 1) : Math.max(active - 1, -1);
+        paint();
+        return true;
+      }
+      if (e.key === "Enter" && active >= 0) { e.preventDefault?.(); choose(active); return true; }
+      if (e.key === "Escape") { e.preventDefault?.(); clear(); return true; }
+      return false;
+    };
+    return { list, handleKey, stop: () => { if (timer != null) clearTimer(timer); timer = null; seq++; } };
+  };
+
   const build = (f) => {
     const type = f.type ?? "text";
     const row = mk("div", "plexus-form-row");
     const label = mk("label", "plexus-form-label", f.label ?? f.key);
     let input;
+    let suggest = null;
     if (type === "textarea") {
       input = mk("textarea", "plexus-form-input");
       input.value = String(f.value ?? "");
@@ -90,6 +154,10 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
       }
     } else {
       input = mk("input", "plexus-form-input");
+      if (type === "page" && typeof searchPages === "function") {
+        suggest = pageSuggest(input);
+        input.setAttribute?.("autocomplete", "off");
+      }
       input.type = type === "number" || type === "checkbox" || type === "color" ? type : "text";
       if (type === "checkbox") input.checked = !!f.value;
       else input.value = f.value == null ? (type === "color" ? "#000000" : "") : String(f.value);
@@ -105,9 +173,10 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     } else {
       row.append(label, input);
     }
+    if (suggest) row.append(suggest.list);
     if (swatchHolders.has(f.key)) row.append(swatchHolders.get(f.key));
     if (f.hint) row.append(mk("div", "plexus-form-hint", f.hint));
-    controls.push({ f, type, input });
+    controls.push({ f, type, input, suggest });
     return row;
   };
 
@@ -151,6 +220,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   const close = () => {
     if (handle.done) return;
     handle.done = true;
+    for (const c of controls) c.suggest?.stop();
     for (const [node, type, fn] of handle.listeners.splice(0)) node.removeEventListener?.(type, fn);
     try { root.remove?.(); } catch (e) { console.warn("[plexus] form prompt remove failed", e); }
     if (current === handle) current = null;
@@ -175,6 +245,8 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   const keydown = (e) => {
     e.stopPropagation?.();
     if (e.isComposing || e.keyCode === 229) return;
+    const own = controls.find((c) => c.suggest && c.input === e.target);
+    if (own?.suggest.handleKey(e)) return;
     if (e.key === "Enter") {
       const t = tagOf(e.target);
       if (t === "button" || t === "textarea") return;

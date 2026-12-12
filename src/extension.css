@@ -2663,3 +2663,9 @@ body.bt-theme-dark .plexus-fs-corner .plexus-fs-sidebar-btn:hover {
   right: 52px;
   z-index: 10;
 }
+
+/* form prompt: page field suggestions */
+.plexus-form-suggest { display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; }
+.plexus-form-suggest:empty { display: none; }
+.plexus-form-suggest-row { padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+.plexus-form-suggest-row.is-active, .plexus-form-suggest-row:hover { background: rgba(120, 130, 140, 0.2); }

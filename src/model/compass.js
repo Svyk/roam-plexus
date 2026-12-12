@@ -1,3 +1,4 @@
+import { resolveLinkClick } from "./link-mods.js";
 // Compass (window.RoamCompass) can load after Plexus. Read it on each use; do not cache the object.
 
 function uidOf(value) {
@@ -24,7 +25,12 @@ export function compassTarget({ drawingUid = null, focusedUid = null, pageUid = 
 }
 
 // Alt opens in Compass only when Compass is on. Otherwise Alt changes nothing, and Shift still means the sidebar.
-export function textLinkAction({ alt = false, shift = false, compass = false } = {}) {
+// With a modifier map (settings), the map decides; "main", "region" and no match all mean a plain open.
+export function textLinkAction({ alt = false, shift = false, meta = false, compass = false, map } = {}) {
+  if (map) {
+    const action = resolveLinkClick({ shift, alt, meta }, map, { compass });
+    return action === "compass" || action === "sidebar" ? action : "open";
+  }
   if (alt && compass) return "compass";
   return shift ? "sidebar" : "open";
 }

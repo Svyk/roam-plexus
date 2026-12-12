@@ -79,6 +79,7 @@ import { collectAnchors } from "./model/cardnav.js";
 import { geometryKey, parseRegion } from "./model/region.js";
 import { createDock } from "./view/dock.js";
 import { installRoamDrop } from "./view/drop.js";
+import { dropModsOf, linkModsOf } from "./model/link-mods.js";
 import { installTextLinks } from "./view/text-links.js";
 import { decorateEmptyDrawing, removeEmptyDrawingCards } from "./view/empty-drawing.js";
 import { isDrawingBlock } from "./model/ref-carrier.js";
@@ -1739,6 +1740,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           mounted.disposers.push(installRoamDrop({
             doc, containerEl: el, app, zIndex: mountZ,
             exclude: mountUid,
+            getMods: () => dropModsOf(getSettings?.()),
             resolve: (uid) => {
               const raw = api.data.pull("[:node/title :block/string]", [":block/uid", uid]);
               if (raw?.[":node/title"] != null) return { kind: "page", title: raw[":node/title"] };
@@ -1784,6 +1786,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             },
             compassOn: () => !!compassReady(),
             openCompass: ({ uid } = {}) => openUidInCompass(uid),
+            getMods: () => linkModsOf(getSettings?.()),
           }));
           // unmountEditor nulls `mounted` before it runs the disposers, so close over this mount's own record.
           const own = mounted;
@@ -1836,6 +1839,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           mounted.disposers.push(installLinkInterception({
             app, containerEl: el, api, getSettings,
+            getMods: () => linkModsOf(getSettings?.()),
+            compassOn: () => !!compassReady(),
+            openCompass: ({ uid } = {}) => openUidInCompass(uid),
             isRegion: (uid) => !!parseRegion(host.pullBlock(uid)?.string)?.supported,
             openRegion: (uid) => actions.openRegion(uid).catch((error) => console.warn("[plexus] open failed", error)),
             beforeNavigate: (target, { sidebar } = {}) => linkClickHook(target, sidebar),
