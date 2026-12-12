@@ -27,6 +27,23 @@ export function fitPicture(drawn) {
   return { width: drawn.width * k, height: drawn.height * k };
 }
 
+// Picture nodes: a block that is only `![alt](https://...)` draws as that picture, at most PIC_MAX_W wide.
+export const PIC_MAX_W = 240;
+export const pictureFileId = (url) => `pmmpic${fnv1a(String(url))}`;
+const PIC_WHOLE = /^\s*!\[([^\]]*)\]\(\s*(https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\s*\)\s*$/i;
+
+/** { url, alt } when the whole block is one markdown image with an http(s) address, else null. */
+export function pictureOf(string) {
+  const m = PIC_WHOLE.exec(String(string ?? ""));
+  return m && m[2].length <= 2000 ? { url: m[2], alt: m[1].trim() } : null;
+}
+
+/** The size a picture takes on a node: aspect kept, scaled down only when wider than PIC_MAX_W. */
+export function fitPictureSize(w, h) {
+  const k = w > PIC_MAX_W ? PIC_MAX_W / w : 1;
+  return { width: w * k, height: h * k };
+}
+
 const marker = (el) => (el && el.customData && el.customData.plexus && el.customData.plexus.mm) || undefined;
 
 /** True for a LaTeX picture, a mind map formula picture, or a mind map node that draws one. */

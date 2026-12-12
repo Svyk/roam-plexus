@@ -15,7 +15,7 @@ import { buildLinkArrow, buildLinkLabel, linkGeometry, labelOrigin, linkLabelSiz
 import { BORDERS, DECO_EXTRA, DECO_SIZE, decoFileId, decoRect, sanitizeDeco } from "./mm-deco.js";
 import { taskBadge } from "./mm-task.js";
 import { linkTarget } from "./mmextra.js";
-import { MATH_BAD_STROKE, fitPicture, formulaOf, mathFileId, mathId } from "./mm-math.js";
+import { MATH_BAD_STROKE, fitPicture, fitPictureSize, formulaOf, mathFileId, mathId, pictureFileId, pictureOf } from "./mm-math.js";
 
 export const FONT_FAMILY = 5;
 export const BOUNDARY_PAD = 12;
@@ -397,7 +397,7 @@ function fullSize(s, text, fs) {
  * The drawn tree (`vtree`) applies the attribute-carrier transform; `tree` stays the raw block tree.
  * tagColors: Map<lowercase tag, colour>; rootDefaults: marker fields for a root that does not exist yet.
  */
-export function planMap({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf }) {
+export function planMap({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf, pictureFor }) {
   const root = tree.uid;
   const pre = idPrefix(root);
   const byId = new Map();
@@ -434,6 +434,7 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
   const pinned = {};
   const labels = new Map();
   const pendingMath = new Map();
+  const pendingPics = new Map();
   const tags = tagColors instanceof Map ? tagColors : new Map();
   for (const v of nodes) {
     const n = v.node;
@@ -467,6 +468,19 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
         s.textWidth = pic.width; s.textHeight = pic.height;
         s.width = pic.width + 2 * (py + PAD_X - PAD_Y); s.height = pic.height + 2 * py;
       } else if (f) pendingMath.set(`${fs}\u0000${f.tex}`, { tex: f.tex, display: true, size: fs });
+    }
+    if (!math && !mathBad && typeof pictureFor === "function" && family === "branch" && !isFolded(n)) {
+      const pc = pictureOf(n.string);
+      const got = pc ? pictureFor(pc.url) : null;
+      if (got && got.error) mathBad = true;
+      else if (got && got.width > 0 && got.height > 0) {
+        const pic = fitPictureSize(got.width, got.height);
+        math = { pic: true, url: pc.url, alt: pc.alt, ...pic, fileId: pictureFileId(pc.url), natural: { width: got.width, height: got.height } };
+        const py = Number.isFinite(spacing.pad) ? spacing.pad : PAD_Y;
+        s.lines = [text]; s.text = text;
+        s.textWidth = pic.width; s.textHeight = pic.height;
+        s.width = pic.width + 2 * (py + PAD_X - PAD_Y); s.height = pic.height + 2 * py;
+      } else if (pc) pendingPics.set(pc.url, { url: pc.url });
     }
     if (shape !== "rectangle") {
       s.width = containerDimension(s.textWidth + 4, shape);
@@ -545,14 +559,15 @@ export function planMap({ elements, tree, sizes, layout = "right", textOf, rootP
   const storedLinks = sanitizeLinks(rootMM.links);
   const keptLinks = tree.truncated ? storedLinks : storedLinks.filter((l) => uids.has(l.from) && uids.has(l.to));
   const links = flow ? [] : keptLinks.filter((l) => info.has(l.from) && info.has(l.to));
-  return { root, dir, family, oldScheme, bounds, hulls, nodes, info, pendingMath: [...pendingMath.values()], links, keptLinks, autoLayout, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
+  return { root, dir, family, oldScheme, bounds, hulls, nodes, info, pendingMath: [...pendingMath.values()], pendingPics: [...pendingPics.values()], links, keptLinks, autoLayout, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
 }
 
-export function reconcile({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf }) {
+export function reconcile({ elements, tree, sizes, layout = "right", textOf, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf, pictureFor }) {
   const ops = { add: [], update: [], remove: [] };
   if (!tree) return ops;
-  const plan = planMap({ elements, tree, sizes, layout, textOf, rootPos, tagColors, rootDefaults, carry, rearrange, mathOf });
+  const plan = planMap({ elements, tree, sizes, layout, textOf, rootPos, tagColors, rootDefaults, carry, rearrange, mathOf, pictureFor });
   if (plan.pendingMath.length) ops.pendingMath = plan.pendingMath;
+  if (plan.pendingPics.length) ops.pendingPictures = plan.pendingPics;
   const { root, dir, family, oldScheme, bounds, hulls, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style, links, keptLinks } = plan;
   const flow = plan.flow;
   const fishbone = dir === "fishbone";
@@ -581,6 +596,7 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     else if (typeof mm.decoOf === "string") canon = decoId(root, mm.decoOf, el.type === "image" ? "icon" : "emoji");
     else if (typeof mm.badgeOf === "string") canon = badgeId(root, mm.badgeOf);
     else if (typeof mm.mathOf === "string") canon = mathId(root, mm.mathOf);
+    else if (typeof mm.picOf === "string") canon = mathId(root, mm.picOf);
     else if (mm.uid) canon = nodeId(root, mm.uid);
     if (canon !== null && el.id !== canon) patchOf(el.id).customData = withoutMM(el.customData);
   }
@@ -733,7 +749,8 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
     if (i.tag) wantMM.tag = i.tag; else delete wantMM.tag;
     if (i.done) wantMM.done = true; else delete wantMM.done;
     if (i.dash) wantMM.dash = true; else delete wantMM.dash;
-    if (i.math) wantMM.math = true; else delete wantMM.math;
+    if (i.math && !i.math.pic) wantMM.math = true; else delete wantMM.math;
+    if (i.math && i.math.pic) wantMM.pic = true; else delete wantMM.pic;
     if (i.mathBad) wantMM.bad = true; else delete wantMM.bad;
     if (i.shape !== "rectangle") wantMM.shape = i.shape; else delete wantMM.shape;
     delete wantMM.fillFrom;
@@ -819,7 +836,7 @@ export function reconcile({ elements, tree, sizes, layout = "right", textOf, roo
       if (i.math) {
         const mid = mathId(root, uid);
         desiredIds.add(mid);
-        const wantM = { mathOf: uid, map: root, tex: i.math.tex, fs: i.math.fs, w: i.math.natural.width, h: i.math.natural.height };
+        const wantM = i.math.pic ? { picOf: uid, map: root, url: i.math.url, alt: i.math.alt } : { mathOf: uid, map: root, tex: i.math.tex, fs: i.math.fs, w: i.math.natural.width, h: i.math.natural.height };
         const mr = { x: tr.x, y: tr.y, width: i.math.width, height: i.math.height };
         const me = byId.get(mid);
         if (!me) addDecos.push(buildMathImage({ map: root, uid, rect: mr, fileId: i.math.fileId, mm: wantM, opacity: i.done ? 50 : undefined }));
