@@ -1044,7 +1044,7 @@ export function createAgentTools({
         blockUid: { type: "string", description: "Root block uid; its children become the branches." },
         page: { type: "string", description: "Page title; the title is the root and its top-level blocks the branches." },
         pageUid: { type: "string", description: "Page uid, same as page." },
-        layout: { type: "string", enum: MINDMAP_LAYOUTS, description: "Map layout (default right)." },
+        layout: { type: "string", enum: MINDMAP_LAYOUTS, description: "Map layout (default right; both for an outline over 45 blocks)." },
         place: {
           type: "object",
           description: "Where the drawing block goes: {page} (title) or {parentUid}. Default: next to the root block, or last on the page.",

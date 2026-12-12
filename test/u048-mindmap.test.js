@@ -88,3 +88,23 @@ test("a small page, an explicit budget and stored folds are left alone", () => {
   const seen = visibleNodes(foldUids(whole, budgetFolds(whole, 100))).length;
   assert.equal(seen, 100);
 });
+
+test("buildMindMap opens a big outline on both sides of the root when no layout is asked for", async () => {
+  const { createActions } = await import("../src/actions.js");
+  const run = async (total, layout) => {
+    const layouts = [];
+    const mindmap = { NODE_CAP: 500, selectedNode: () => false, startRoot: () => null, outlineInfo: () => ({ string: "Big page", page: true, visible: total, total }), showOutline: async () => true, setLayout: (a, l) => { layouts.push(l); return true; } };
+    const api = { data: { pull: () => ({}), block: { create: async () => {} } }, util: { generateUID: () => "newdraw01" } };
+    const actions = createActions({ host: { openBlock: async () => {} }, native: { activeEditor: () => ({ app: {}, drawingUid: "newdraw01" }) }, cache: {}, cold: {}, toaster: { show() {} }, spotlight() {}, getSettings: () => ({}), doc: { querySelectorAll: () => [] }, mindmap, api });
+    const out = await actions.buildMindMap({ rootUid: "pageuid01", ...(layout ? { layout } : {}) });
+    return { out, layouts };
+  };
+  const big = await run(172);
+  assert.equal(big.out.layout, "both");
+  assert.deepEqual(big.layouts, ["both"]);
+  const small = await run(20);
+  assert.equal(small.out.layout, "right");
+  assert.deepEqual(small.layouts, []);
+  const asked = await run(172, "down");
+  assert.equal(asked.out.layout, "down");
+});

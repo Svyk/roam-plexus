@@ -12,7 +12,7 @@ import { isMarker } from "./model/marker-tools.js";
 import { DEFAULT_PRESET, frameId, applyOrderRewrite, bumped, childrenOutside, frameAt, layoutFrames, nearestFrame, nextSlideSlot, planOrders, presetFrame, presetSize, reformatRect, selectedFrameOf, withOrder } from "./model/frames.js";
 import { captionRefsFromElements, captionRefsInfo } from "./model/caption.js";
 import { clipSvgToPolygon, parseImageRefs, polyBBox, polyToLocal, simplifyPoly, thumbnailSize } from "./model/image.js";
-import { isExcludedString } from "./model/mindmap.js";
+import { MAP_BUDGET, isExcludedString } from "./model/mindmap.js";
 import { drawingTitleOf, imageAltAt, isPlaceholderCaption, plainCaption, regionLabel } from "./model/label.js";
 import { fnv1a } from "./model/hash.js";
 import { cropKey } from "./host/cache.js";
@@ -5350,7 +5350,9 @@ export function createActions({
     if (!opened || disposed) return { ok: false, code: "NOT_OPEN", error: "The drawing was created but could not be opened", drawingUid, toast: null };
     const ok = await mindmap.showOutline({ app: opened.app, rootUid });
     if (!ok) return { ok: false, code: "WRITE_FAILED", error: "Could not build the mind map", drawingUid, toast: disposed ? null : "Could not build the mind map" };
-    const chosen = layout && layout !== "right" && mindmap.setLayout?.(opened.app, layout) ? layout : "right";
+    // A big outline with no layout asked for opens on both sides of the root, so its branches are not one tall column.
+    const want = layout ?? (info.total > MAP_BUDGET ? "both" : null);
+    const chosen = want && want !== "right" && mindmap.setLayout?.(opened.app, want) ? want : "right";
     return { ok: true, drawingUid, rootUid, nodes: info.visible, layout: chosen };
   }
 
