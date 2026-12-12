@@ -4,6 +4,24 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-12
+
+### Added
+
+- "Update all uses…" for a shape saved in a graph library: every placed copy, in every drawing, open or closed, is swapped for the current version of the shape. Each copy keeps its place, size and rotation, and arrows tied to it stay tied. The open drawing changes as one undo step, and each closed drawing gets "Before updating shape <name>" in "Restore an earlier version…" for the session. Locked copies are skipped. Reach it from the shape's ⋯ menu in Browse, the "Update all" button under "Used in N", or "Update all uses of this shape" with a copy selected.
+- Browse: a selection of several kinds (drawings, regions, icons, shapes) dragged onto the canvas, or inserted with + or Enter, lands as one row centred on the drop point and one undo step. Pages and blocks in the same selection still go in. Dragging several tiles shows an "N items" chip.
+
+### Changed
+
+- Region chips, gallery tiles and region labels without a caption read the words inside the region (shape labels first, then free text, then arrow labels) or the frame name, instead of "Drawing · area" or "area 1".
+- "Where used" rows show the text of block references instead of `((uid))`.
+- The region colour legend sits bottom right, above the zoom controls, clear of the style panel and the minimap.
+- In the compare view, arrow labels sit at the middle of the arrow on a background, so lines no longer run through them.
+
+### Fixed
+
+- A drop on the Browse panel itself no longer inserts anything.
+
 ## [0.55.0] - 2026-12-12
 
 ### Added

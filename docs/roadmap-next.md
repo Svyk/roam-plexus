@@ -15,7 +15,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 | O3 | Attribute heat overlay on regions (GRAPH-12 generalised; also idea B4): colour by an attribute or by reference count in a date window, read only. Done in 0.54.0 | M |
 | O4 | TODO and DONE checkbox glyphs in canvas text and block-ref words (SET-61, VIEWB-40). Done in 0.52.0 | S |
 | O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65). Done in 0.52.0: the paper sizes already existed in print, so the new part is the fixed export size | S |
-| O6 | Drag from Browse onto the canvas, multi-select (NEW-08) | M |
+| O6 | Drag from Browse onto the canvas, multi-select (NEW-08). Done in 0.56.0: single drags already worked since 0.40; a mixed selection now lands as one row and one undo step, with an "N items" chip. Frames and images have no canvas insert, so they are not dragged | M |
 | O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140). Done in 0.51.0 | S |
 | O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first. Done in 0.53.0 (SVG of a closed drawing stays open: it needs the drawing open) | M |
 | O9 | Small closes: default template setting (SET-08), fuzzy "Go to frame…" (VIEWB-28), paste code as Markdown image (SET-89, VIEW-18, NEW-35). Done in 0.52.0 | S |
@@ -28,7 +28,7 @@ Batches:
 - **Batch B, agent and script surface (0.53, S to M):** O1, then O8. Pairs with the Roam AI chat tools. Done in 0.53.0 (2 of 2).
 - **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15. Done in 0.54.0 (3 of 3).
 - **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1). Done in 0.55.0 (2 of 2): the compare view draws versions as outlines, because no Excalidraw export of an arbitrary scene is reachable without writing it into the drawing.
-- **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0).
+- **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0). Done in 0.56.0 (2 of 2), with four fixes from the 0.54 and 0.55 live checks: region labels from their text, the colour legend bottom right, readable "Where used" rows and arrow labels at the midpoint in the compare view.
 
 Ideas not scheduled: B1 element-level merge for shared drawings (L, goes beyond O2), B6 sketch log on the daily note, B7 derived query board (L, check overlap with Plexus Diagram), B8 owner and due chips on comment pins, B10 Roam comment threads on regions (spike first), B11 query-driven decks.
 
@@ -1095,7 +1095,7 @@ Two research passes (brain, landscape) read an uncommitted working tree that lat
 
 ## 9. ID index
 
-Status at 0.55.0 (2026-12-12): 136 done, 0 open, 30 dropped. "Home" shows where each item landed.
+Status at 0.56.0 (2026-12-12): 136 done, 0 open, 30 dropped; O1 to O11 and batches A to E done. "Home" shows where each item landed.
 
 One home per item. "QW" marks items also shortlisted in section 4. Totals: P7 9, P8 12, P9 9, P10 3, P11 8, P12 8, P13 3, P14 6, P15 6 (64 in P7-P15), P16 8 (72 placed), Later 59, Parked 17, Rejected 18: **166 items**. Review moves: REF-7 P11 → P8, EMB-6 P16 → P11 (Option C). Review additions (Name region, number pins, REF-2 Alt override, caption-cleanup undo, native-feature probe) extend existing items and add no IDs.
 
