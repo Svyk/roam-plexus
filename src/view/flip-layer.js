@@ -7,6 +7,7 @@ import { sceneToViewport, viewportToScene } from "../model/scene.js";
 import { backUses } from "../model/back-uses.js";
 import { chipText, createAttrReader, headerRows } from "../model/back-attrs.js";
 import { ROAM_MENU_SELECTOR, embedNearView } from "./embeds.js";
+import { inHole, uiHoles } from "./ui-holes.js";
 import { iconMarkup } from "./icon-node.js";
 import {
   BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, isRegionBlock, nextFace, peekLines, zoomBackBox, zoomBackView,
@@ -499,6 +500,7 @@ export function createFlipLayer({
     const size = Math.max(16, Math.min(18, 14 * zoom));
     const shown = new Set();
     const shownChips = new Set();
+    let holes = null; // read once per pass, on the first badge that is on screen
     const name = attrName();
     for (const c of candidates) {
       if (!c.el || entries.has(c.id)) continue;
@@ -533,6 +535,10 @@ export function createFlipLayer({
       node.style.top = `${p.y}px`;
       node.style.width = `${size}px`;
       node.style.height = `${size}px`;
+      if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+      const under = inHole({ left: p.x - size, top: p.y, right: p.x, bottom: p.y + size }, holes);
+      const want = under ? "hidden" : "";
+      if (node.style.visibility !== want) node.style.visibility = want;
     }
     for (const id of [...badges.keys()]) if (!shown.has(id)) hideBadge(id);
     for (const id of [...chips.keys()]) if (!shownChips.has(id)) hideChip(id);

@@ -1,10 +1,15 @@
 // Screen rects of the controls an embed card must not cover: Excalidraw's own panels and Plexus's floating panels.
 
+// Visible controls only. Layout wrappers that span empty space (.App-menu_top, the footer rows) are never listed.
 const EXCALIDRAW_HOLES = [
-  ".App-menu_top > *",
   ".App-toolbar",
-  ".layer-ui__wrapper__footer-left",
-  ".layer-ui__wrapper__footer-right",
+  ".App-menu_top__left",
+  ".layer-ui__wrapper__top-right",
+  ".App-menu_top > .Island",
+  ".App-menu_top > button",
+  ".zoom-actions",
+  ".undo-redo-buttons",
+  ".help-icon",
   ".App-menu__left",
   ".layer-ui__wrapper .Island",
 ];
@@ -48,6 +53,15 @@ export function uiHoles(doc, outer) {
   return out;
 }
 
+// True when the mark's screen rect {left, top, right, bottom} overlaps any hole.
+export function inHole(rect, holes) {
+  if (!rect || !holes?.length) return false;
+  for (const h of holes) {
+    if (rect.right > h.left && rect.left < h.right && rect.bottom > h.top && rect.top < h.bottom) return true;
+  }
+  return false;
+}
+
 const num = (v) => Math.round(v * 100) / 100;
 
 // Card screen rect {left, top, width, height} (unscaled card size times zoom) -> a clip-path that cuts every hole out.
@@ -70,6 +84,26 @@ export function holeClip(rect, holes, zoom = 1, inset = [0, 0, 0, 0]) {
     if (r > l && b > t) cuts.push({ l, t, r, b });
   }
   if (!cuts.length) return null;
+  const xs = [...new Set([vis.l, vis.r, ...cuts.flatMap((c) => [c.l, c.r])])].sort((a, b) => a - b);
+  const ys = [...new Set([vis.t, vis.b, ...cuts.flatMap((c) => [c.t, c.b])])].sort((a, b) => a - b);
+  // Cells of the split grid that no hole covers, merged along each row, then down identical neighbouring rows.
+  const covered = (x0, x1, y0, y1) => cuts.some((c) => c.l <= x0 && c.r >= x1 && c.t <= y0 && c.b >= y1);
+  const strips = [];
+  for (let i = 0; i < ys.length - 1; i += 1) {
+    const runs = [];
+    for (let k = 0; k < xs.length - 1; k += 1) {
+      if (covered(xs[k], xs[k + 1], ys[i], ys[i + 1])) continue;
+      const last = runs[runs.length - 1];
+      if (last && last[1] === xs[k]) last[1] = xs[k + 1];
+      else runs.push([xs[k], xs[k + 1]]);
+    }
+    for (const [l, r] of runs) {
+      const above = strips.find((s) => s.b === ys[i] && s.l === l && s.r === r);
+      if (above) above.b = ys[i + 1];
+      else strips.push({ l, r, t: ys[i], b: ys[i + 1] });
+    }
+  }
+  if (!strips.length) return 'path("M0 0H0V0Z")';
   const sub = (c) => `M${num(c.l)} ${num(c.t)}H${num(c.r)}V${num(c.b)}H${num(c.l)}Z`;
-  return `path(evenodd, "${sub(vis)}${cuts.map(sub).join("")}")`;
+  return `path("${strips.map(sub).join("")}")`;
 }
