@@ -8,6 +8,8 @@ import {
   DEVICE, DEVICE_LABEL, DEVICE_NOTE, NATIVE_ADD_NOTE, SYNCED_NOTE, deviceChoices, moveActionLabel, pickedChoices, resolveLibraryTarget, transferMessage,
 } from "../model/library-store.js";
 import { libraryRows } from "../model/resource-tools.js";
+import { stampedShapeUids } from "../model/library-usage.js";
+import { updateShapeUses } from "../host/shape-update.js";
 import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
 import { closeLibraryImportDialog, openLibraryImportDialog } from "../view/library-import.js";
 
@@ -588,6 +590,32 @@ export function commands(env) {
         const elements = instantiateItem(item, env.center(ed.app), { newId: env.newId });
         if (!elements.length) { env.toast("That shape is empty"); return; }
         env.insert(ed, "Insert library shape", elements);
+      },
+    },
+    {
+      id: "update-uses",
+      label: "Update all uses of this shape",
+      keywords: ["library", "shape", "replace", "refresh", "copies", "sync"],
+      when: { min: 1 },
+      interactive: true,
+      hint: "Swaps every copy for the current library version",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const pages = store();
+        if (!pages) { env.toast("Libraries are not available here"); return; }
+        const uid = stampedShapeUids(env.selected(ed.app))[0];
+        if (!uid) { env.toast("Select a shape from a graph library"); return; }
+        let shape = null;
+        for (const lib of pages.list()) {
+          const rows = await pages.loadShapes(lib.name, { force: true });
+          shape = rows.find((s) => (s.blockUid ?? s.uid) === uid) ?? null;
+          if (shape) break;
+        }
+        if (!shape) { env.toast("That shape is not in a library any more"); return; }
+        const elements = await pages.loadElements(shape);
+        const drawings = pages.usageFor([uid]).get(uid)?.drawings ?? [];
+        await updateShapeUses(env, { uid, name: shape.name, elements, drawings });
       },
     },
     {
