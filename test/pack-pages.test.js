@@ -516,6 +516,8 @@ test("u056: a mixed drag in the All tab keeps a selected page as well as the ico
   try {
     browser.commands(s.env).find((r) => r.id === "browse").run({});
     await settle();
+    fire(panelOf(s.doc).findAll("plexus-sp-tab").find((b) => b.textContent === "All"), "click", {});
+    await settle();
     typeInto(s.doc, "star");
     await afterSearch();
     for (let i = 0; i < 40 && !(tileOf(s.doc, "Star notes") && tileOf(s.doc, "star") && tileOf(s.doc, "Start, stop, continue")); i++) await afterSearch();
