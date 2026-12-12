@@ -814,7 +814,10 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  width: auto;
+  height: auto;
   min-width: 0;
+  background: none;
   padding: 6px;
   border: 1px solid rgba(128, 128, 128, 0.3);
   border-radius: 6px;
@@ -842,12 +845,14 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   cursor: pointer;
 }
 .plexus-region-gallery .plexus-gallery-label {
+  flex: 0 0 auto;
   font-size: 0.9em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .plexus-region-gallery .plexus-gallery-page {
+  flex: 0 0 auto;
   font-size: 0.75em;
   opacity: 0.65;
   overflow: hidden;

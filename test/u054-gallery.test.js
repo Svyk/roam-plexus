@@ -402,3 +402,13 @@ test("the Insert region gallery command is in the core list, interactive, with a
   assert.match(row, /hint: "[^"]+"/);
   assert.match(source, /onGalleryButton: \(btn\) => regionGallery\.claim\(btn\)/);
 });
+
+test("region gallery tiles size to their content, not to the drawing finder's 160x90 tile", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../src/extension.css", import.meta.url), "utf8");
+  const rule = /\.plexus-region-gallery \.plexus-gallery-tile \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  assert.match(rule, /height:\s*auto/);
+  assert.match(rule, /width:\s*auto/);
+  const label = /\.plexus-region-gallery \.plexus-gallery-label \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  assert.match(label, /flex:\s*0 0 auto/);
+});
