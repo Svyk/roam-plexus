@@ -2,7 +2,7 @@ import { MAX_OPS, planOps, sceneRevision, selectionPacket, summarizeScene } from
 import { ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
 import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } from "./model/agent-images.js";
 import { checkLayout } from "./model/agent-layout.js";
-import { EDGE_HEADS, EDGE_KINDS, EDGE_STYLES, GRAPH_COLORS, GRAPH_SHAPES, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, checkGraphInput, checkGraphLayout, planGraph } from "./model/agent-graph.js";
+import { EDGE_HEADS, EDGE_KINDS, EDGE_STYLES, GRAPH_COLORS, GRAPH_SHAPES, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, checkGraphInput, checkGraphLayout, GRAPH_GAP, planGraph } from "./model/agent-graph.js";
 import { LAYOUT_DIRECTIONS, LAYOUT_KINDS } from "./model/layout-tools.js";
 import { inspectLibrary } from "./model/agent-library.js";
 import { guideFor, TOPIC_NAMES } from "./model/agent-guide.js";
@@ -216,6 +216,39 @@ export function createAgentTools({
     return readable ? "pending" : "unknown";
   }
 
+  // A command placed new elements over what was already there: move them, as one block, right of the old content.
+  // Returns { dx, dy } when moved, else null. Best effort.
+  async function moveOffExisting(ed, live, before) {
+    const union = (els) => {
+      let box = null;
+      for (const el of els) {
+        const b = elementBounds(el);
+        if (!b || !b.every(Number.isFinite)) continue;
+        box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
+      }
+      return box;
+    };
+    const fresh = live.filter((el) => !before.has(el.id));
+    const old = live.filter((el) => before.has(el.id));
+    const a = union(fresh);
+    const o = union(old);
+    if (!a || !o) return null;
+    const overlaps = old.some((el) => {
+      const b = elementBounds(el);
+      return b && fresh.some((n) => { const c = elementBounds(n); return c && c[0] < b[2] && c[2] > b[0] && c[1] < b[3] && c[3] > b[1]; });
+    });
+    if (!overlaps) return null;
+    const dx = Math.round(o[2] + GRAPH_GAP - a[0]);
+    const dy = Math.round(o[1] - a[1]);
+    const freshFrames = new Set(fresh.filter((el) => el.type === "frame").map((el) => el.id));
+    const ops = fresh.filter((el) => !el.containerId && !(el.frameId && freshFrames.has(el.frameId))).map((el) => ({ op: "move", id: el.id, dx, dy }));
+    if (!ops.length) return null;
+    try {
+      const res = await writeOps(ed, { ops, label: "Agent place", requestId: null });
+      return res?.ok === false ? null : { dx, dy };
+    } catch { return null; }
+  }
+
   // Moves the view after a live write. "fit": nothing selected, everything in view (zoom 0.3 to 1.2).
   // "ifOffscreen": only when an added element is outside the view; zooms out, never in. Best effort.
   function revealAfter(app, reveal, addedIds) {
@@ -296,7 +329,8 @@ export function createAgentTools({
     const after = all(ed.app);
     const addedIds = plan.created.map((c) => c.id);
     lastAdded.set(ed.uid, addedIds);
-    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", made ?? addedIds);
+    const placed = (prep.ops ?? []).filter((o) => o && typeof o.id === "string" && (o.op === "move" || (o.op === "update" && (o.set?.x !== undefined || o.set?.y !== undefined)))).map((o) => o.id);
+    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", [...(made ?? addedIds), ...placed]);
     const saved = await savedState(ed.uid, after);
     return {
       ok: true,
@@ -588,14 +622,17 @@ export function createAgentTools({
       const out = result && result.ok === false ? withCode(result, codeForRun(result)) : result;
       if (!isPlain(out)) return out;
       let revealed = "none";
+      let moved = null;
       if (out.ok !== false) {
-        const added = all(ed.app).filter((el) => el && !el.isDeleted && !el.containerId && !before.has(el.id)).map((el) => el.id);
+        const live = all(ed.app).filter((el) => el && !el.isDeleted);
+        const added = live.filter((el) => !el.containerId && !before.has(el.id)).map((el) => el.id);
+        if (added.length && before.size) moved = await moveOffExisting(ed, live, before);
         if (added.length) {
           revealed = before.size ? "ifOffscreen" : "fit";
           revealAfter(ed.app, revealed, added);
         }
       }
-      return { uid: ed.uid, ...out, revealed };
+      return { uid: ed.uid, ...out, revealed, ...(moved ? { moved } : {}) };
     },
   };
 

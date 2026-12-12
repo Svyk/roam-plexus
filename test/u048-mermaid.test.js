@@ -164,3 +164,28 @@ test("px_draw_graph into the open drawing brings a graph placed off screen into 
   assert.equal(s.fits.length, 1, "the new graph lands right of the old content, outside the 1000px view");
   assert.ok(s.fits[0].opts.maxZoom <= 1, "never zooms in");
 });
+
+test("a command that drops new shapes on top of old ones moves them right of the old content and shows them", async () => {
+  const s = setup({
+    before: [rect("old", 100, 100, { width: 600, height: 400 })],
+    adds: [
+      { id: "fr", type: "frame", x: 200, y: 150, width: 300, height: 200, isDeleted: false },
+      rect("n1", 220, 170, { frameId: "fr" }),
+      { id: "t1", type: "text", x: 230, y: 180, width: 20, height: 10, containerId: "n1", frameId: "fr", isDeleted: false },
+    ],
+  });
+  const out = await run(s);
+  assert.deepEqual(out.moved, { dx: 100 + 600 + 160 - 200, dy: 100 - 150 });
+  assert.equal(s.fits.length, 1, "the moved block is off the 1000px view, so it is revealed");
+  const ids = s.fits[0].target.map((el) => el.id).sort();
+  assert.deepEqual(ids, ["fr", "n1"]);
+  assert.ok(s.fits[0].target.every((el) => el.x >= 860), "fit targets are the moved elements");
+});
+
+test("px_apply moving a shape off screen brings it into view", async () => {
+  const s = setup({ before: [rect("old", 100, 100)] });
+  const rev = sceneRevision([rect("old", 100, 100)]);
+  const out = await s.tools.px_apply.execute({ uid: "drawA0001", expectedRevision: rev, requestId: "mv1", ops: [{ op: "move", id: "old", dx: 3000, dy: 0 }] });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(s.fits.length, 1);
+});
