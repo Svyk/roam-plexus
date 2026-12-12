@@ -34,6 +34,8 @@ import { API_EVENTS, createPublicApi, createSceneRegistry, installPublicApi, cre
 import { createPlexusExtensionTools, installPlexusExtensionTools } from "./extension-tools.js";
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
+import { roamTexOf } from "./host/roam-katex.js";
+import { latexEngine } from "./model/latex-api.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { exportWithOptions } from "./packs/options.js";
@@ -573,7 +575,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => presenter.dispose());
       const mmWriter = createMmWriter({ api, graph: host.graphName() });
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
-      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
+      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
       lifecycle.add(() => mindmap.dispose());
       const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
       actions = createActions({
