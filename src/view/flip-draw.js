@@ -12,6 +12,9 @@ const POINTER_EVENTS = ["pointerdown", "mousedown", "dblclick", "wheel"];
 const MENU_KEYS = new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
 const TURN_MS = 200;
 const FOCUS_WAIT_MS = 600;
+const FOUND_MS = 2200;
+const WATCH_MS = 250;
+const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/order]}]";
 
 let active = null;
 // The flip of the open drawing, or null when none is mounted.
@@ -31,7 +34,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createDrawingFlip({
   doc, host, components, editor, toast = () => {}, mode = () => "notes", motion = () => true,
-  turnMs = TURN_MS, pause = sleep,
+  turnMs = TURN_MS, pause = sleep, thumbnail = null, watchChildren = null,
 } = {}) {
   const ed = editor?.();
   const outer = ed?.outer ?? null;
@@ -53,6 +56,10 @@ export function createDrawingFlip({
   let mounts = [];
   let creating = false;
   let leaving = false;
+  let stopWatch = null;
+  let watchTimer = null;
+  let shownSig = "";
+  let frontUrl = null;
 
   const kidsOf = (uid) => { try { return host.pullBlock(uid)?.children ?? []; } catch { return []; } };
   const motionOn = () => { try { return !!motion(); } catch { return true; } };
@@ -222,6 +229,8 @@ export function createDrawingFlip({
       if (hit) {
         try { hit.scrollIntoView?.({ block: "center" }); } catch { /* detached */ }
         hit.classList?.add?.("plexus-flip-found");
+        const t = setTimeout(() => { try { hit.classList?.remove?.("plexus-flip-found"); } catch { /* gone */ } }, FOUND_MS);
+        t?.unref?.();
         return true;
       }
       if (Date.now() >= end) return false;
@@ -271,6 +280,7 @@ export function createDrawingFlip({
     try {
       if (target.all) {
         const list = backBlocks(kidsOf(drawingUid), "all");
+        shownSig = list.map((b) => b.uid).join(",");
         if (!list.length) showPlaceholder(drawingUid);
         for (const b of list) mountRow(b.uid);
       } else if (!kidsOf(target.parentUid).length) showPlaceholder(target.parentUid);
@@ -279,6 +289,67 @@ export function createDrawingFlip({
       console.warn("[plexus] flip render failed", error);
       toast("Could not open the notes", { kind: "error" });
     }
+  }
+
+  // "All children" back: one pull watch on the drawing block while the panel shows. The handler only marks; one timer
+  // re-reads the child list, and the rows are rebuilt only when the list of uids changed (typing in a row changes none).
+  function startWatch() {
+    stopWatch?.();
+    stopWatch = null;
+    if (typeof watchChildren !== "function") return;
+    const check = () => {
+      watchTimer = null;
+      if (!flipped || disposed || mode() !== "all") return;
+      const sig = backBlocks(kidsOf(drawingUid), "all").map((b) => b.uid).join(",");
+      if (sig === shownSig) { refreshDot(); return; }
+      renderBack({ all: true, parentUid: drawingUid });
+      refreshDot();
+    };
+    const mark = () => {
+      if (watchTimer != null || !flipped || disposed) return;
+      watchTimer = setTimeout(check, WATCH_MS);
+      watchTimer?.unref?.();
+    };
+    try { stopWatch = watchChildren(drawingUid, WATCH_PATTERN, mark) ?? null; } catch (error) { console.warn("[plexus] flip watch failed", error); stopWatch = null; }
+  }
+
+  function endWatch() {
+    if (watchTimer != null) { clearTimeout(watchTimer); watchTimer = null; }
+    try { stopWatch?.(); } catch { /* gone */ }
+    stopWatch = null;
+  }
+
+  // The front of the drawing at the top of the notes: one small picture, drawn once when the panel opens.
+  function showFront(mine) {
+    if (typeof thumbnail !== "function" || !panel) return;
+    const head = doc.createElement("div");
+    head.className = "plexus-flip-front";
+    head.setAttribute("hidden", "true");
+    panel.append(head);
+    void (async () => {
+      let blob = null;
+      try { blob = await thumbnail(drawingUid); } catch { blob = null; }
+      if (!blob || panel !== mine || !flipped || disposed) return;
+      let url = null;
+      try { url = (doc.defaultView?.URL ?? globalThis.URL).createObjectURL(blob); } catch { url = null; }
+      if (!url) return;
+      frontUrl = url;
+      const img = doc.createElement("img");
+      img.className = "plexus-flip-front-img";
+      img.setAttribute("src", url);
+      img.setAttribute("alt", "Back to the drawing");
+      img.setAttribute("title", "Back to the drawing");
+      img.setAttribute("role", "button");
+      img.addEventListener("click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); void close(); });
+      head.append(img);
+      head.removeAttribute("hidden");
+    })();
+  }
+
+  function dropFront() {
+    if (!frontUrl) return;
+    try { (doc.defaultView?.URL ?? globalThis.URL).revokeObjectURL(frontUrl); } catch { /* gone */ }
+    frontUrl = null;
   }
 
   async function open({ scrollTo = null } = {}) {
@@ -295,6 +366,8 @@ export function createDrawingFlip({
       panel.setAttribute("aria-label", "Notes about this drawing");
       body = doc.createElement("div");
       body.className = "plexus-flip-body";
+      const mine = panel;
+      showFront(mine);
       panel.append(body);
       installStoppers();
       outer.append(panel);
@@ -307,12 +380,15 @@ export function createDrawingFlip({
       // Blur the canvas so no key lands there; the scene and the view are left as they are.
       try { const a = doc.activeElement; if (a && a !== doc.body && within(outer, a) && !within(panel, a)) a.blur?.(); } catch { /* ignore */ }
       renderBack(target);
+      if (target.all) startWatch();
       if (scrollTo) void scrollToBlock(scrollTo);
       return true;
     } finally { busy = false; }
   }
 
   function teardown() {
+    endWatch();
+    dropFront();
     unmountRows();
     for (const off of stopOffs) off();
     stopOffs = [];
@@ -325,6 +401,7 @@ export function createDrawingFlip({
     if (!flipped || leaving) return false;
     leaving = true;
     flipped = false;
+    endWatch();
     keyOff?.();
     keyOff = null;
     syncToggle();

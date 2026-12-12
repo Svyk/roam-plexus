@@ -2144,7 +2144,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
-    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
+    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), openBack: (row) => actions?.openElement(row.drawingUid, row.elementId, { flip: true }), openNotes: (row, uid) => actions?.openNotesBlock(uid), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
     lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });
