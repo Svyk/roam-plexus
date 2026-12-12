@@ -91,6 +91,18 @@ const nodeOp = (n, x, y, size) => {
 // A to B and B to A would draw on one path. The edge that runs against the layout (or the later one) goes round the
 // outside instead: side to side for an elbow arrow, a bow for a straight or curved one.
 const LOOP_GAP = 36;
+const BIND_GAP = 4;
+// Excalidraw 0.18 rounds a diamond's corners with a cubic whose control points sit on the vertex, so the visible tip is
+// a quarter of the corner radius inside the bounding box. Type 1 and 2 use a quarter of the half-extent; type 3 caps at 32.
+function cornerRadius(x, roundness) {
+  if (!roundness) return 0;
+  if (roundness.type === 1 || roundness.type === 2) return x * 0.25;
+  const fixed = Number.isFinite(roundness.value) ? roundness.value : 32;
+  return x <= fixed / 0.25 ? x * 0.25 : fixed;
+}
+function tipInset(el, horizontalTip) {
+  return cornerRadius((horizontalTip ? el.width : el.height) / 2, el.roundness) / 4;
+}
 function splitMutualEdges(els, edges, edgeIds, ids, layout) {
   const byId = new Map(els.map((el) => [el.id, el]));
   const centre = (el) => ({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
@@ -136,7 +148,12 @@ function routeAround(arrow, from, to, vertical) {
     // Leave and enter on the outer side: left/right for a top-down flow, top/bottom for a sideways one.
     const low = vertical ? cf.x <= ct.x : cf.y <= ct.y;
     const fp = vertical ? [low ? 0 : 1, 0.5] : [0.5, low ? 0 : 1];
-    const side = (el) => (vertical ? { x: low ? el.x : el.x + el.width, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y : el.y + el.height });
+    // A rounded diamond's visible tip sits inside its bounding box: end BIND_GAP outside that tip, as a bound arrow does.
+    const off = (el) => (el.type === "diamond" ? BIND_GAP - tipInset(el, vertical) : 0);
+    const side = (el) => {
+      const o = off(el);
+      return vertical ? { x: low ? el.x - o : el.x + el.width + o, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y - o : el.y + el.height + o };
+    };
     const s = side(from);
     const t = side(to);
     const pts = vertical
