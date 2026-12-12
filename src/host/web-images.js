@@ -1,4 +1,5 @@
 import { viewPngCropRect } from "../model/scene.js";
+import { backgroundOf } from "./image-source.js";
 
 const ROAM_HOSTED = /firebasestorage|firebaseapp|roamresearch/i;
 const MAX_CACHED = 24;
@@ -76,6 +77,7 @@ export function createWebImages({ fetchFn = (...a) => globalThis.fetch(...a), re
     const { files, failed } = await resolveFiles(els, drawing.files ?? {});
     const bad = new Map(failed.map((f) => [f.id, f.host]));
     const ctx = canvas.getContext("2d");
+    const bg = backgroundOf(canvas);
     let drawn = 0;
     for (const el of els) {
       const crop = viewPngCropRect({ elements: drawing.elements, appState: drawing.appState, bbox: [el.x, el.y, el.x + el.width, el.y + el.height], naturalWidth: canvas.width, naturalHeight: canvas.height });
@@ -83,6 +85,8 @@ export function createWebImages({ fetchFn = (...a) => globalThis.fetch(...a), re
       const { sx: x, sy: y, sw: w, sh: h } = crop;
       ctx.save?.();
       if (el.angle) { ctx.translate(x + w / 2, y + h / 2); ctx.rotate(el.angle); ctx.translate(-(x + w / 2), -(y + h / 2)); }
+      // Roam draws a grey missing-image box where it could not load the picture: clear it first (upright images only).
+      if (!el.angle) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
       if (bad.has(el.id)) {
         ctx.fillStyle = "#f1f3f5";
         ctx.fillRect(x, y, w, h);

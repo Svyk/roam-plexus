@@ -128,6 +128,6 @@ export function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = global
   };
 }
 
-export function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers, labels } = {}) {
-  return cropToBlob(canvas, rect, { doc, poly, covers, labels });
+export function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers, labels, background } = {}) {
+  return cropToBlob(canvas, rect, { doc, poly, covers, labels, background });
 }
