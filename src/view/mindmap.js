@@ -1,4 +1,4 @@
-import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, nearestInDirection } from "../model/mindmap.js";
+import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, budgetFolds, foldUids, nearestInDirection } from "../model/mindmap.js";
 import { flowStructure } from "../model/flow.js";
 import { rawText } from "../model/raw-text.js";
 import { resolveDrop } from "../model/mmdrop.js";
@@ -180,6 +180,9 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     let busySince = null;
     let deferredSince = null;
     const forceMarks = new Map();
+    // Fresh outline maps start within a node budget: uids folded in memory only (Roam's own fold state is untouched).
+    const freshRoots = new Set();
+    const budgetFolded = new Map();
     const rootDefaults = new Map();
     const createdAt = new Map();
     let pendingDrop = null;
@@ -372,7 +375,31 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     function buildTree(root, raw) {
       const prune = new Set(trees.keys());
       prune.delete(root);
-      return treeFromPull(raw, { prune, maxVisible: NODE_CAP });
+      const tree = treeFromPull(raw, { prune, maxVisible: NODE_CAP });
+      if (freshRoots.delete(root)) {
+        const fresh = budgetFolds(tree);
+        budgetFolded.set(root, fresh);
+        const defaults = rootDefaults.get(root);
+        if (defaults && fresh.size) defaults.budget = [...fresh];
+      } else if (!budgetFolded.has(root)) {
+        const stored = mmOf(els().find((e) => e.id === nodeId(root, root)))?.budget;
+        if (Array.isArray(stored)) budgetFolded.set(root, new Set(stored.filter((u) => typeof u === "string")));
+      }
+      const folds = budgetFolded.get(root);
+      if (folds && folds.size) {
+        const live = allUids(tree);
+        for (const u of folds) if (!live.has(u)) folds.delete(u);
+      }
+      return foldUids(tree, folds);
+    }
+
+    // The budget folds live on the root marker, so a reopened drawing starts from the same view.
+    function budgetSaver(root) {
+      const folds = budgetFolded.get(root);
+      if (!folds) return null;
+      const rootEl = els().find((e) => e.id === nodeId(root, root));
+      if (!rootEl || !Array.isArray(mmOf(rootEl)?.budget)) return null;
+      return (list) => list.map((e) => (e.id === rootEl.id ? patchMarker(e, { budget: folds.size ? [...folds] : undefined }) : e));
     }
 
     function detach(root, { force = false } = {}) {
@@ -391,6 +418,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       fontSig.delete(root);
       pendingRefresh.delete(root);
       forceMarks.delete(root);
+      freshRoots.delete(root);
+      budgetFolded.delete(root);
     }
 
     function onRaw(root, raw) {
@@ -1165,7 +1194,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (!node.children.length) { toast("No children to fold"); return null; }
       const open = node.open === false;
       node.open = open;
-      commit(null, [sel.root], { force: true });
+      budgetFolded.get(sel.root)?.delete(sel.uid);
+      commit(budgetSaver(sel.root), [sel.root], { force: true });
       return writer.setOpen(sel.root, sel.uid, open).catch((error) => { warn("fold", error); failToast(); refreshRoot(sel.root); });
     }
 
@@ -1378,8 +1408,8 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         byUid.set(n.uid, n);
         for (const c of n.children) stack.push(c);
       }
-      for (const c of changes) { const n = byUid.get(c.uid); if (n) n.open = c.open; }
-      commit(null, [sel.root], { force: true });
+      for (const c of changes) { const n = byUid.get(c.uid); if (n) n.open = c.open; budgetFolded.get(sel.root)?.delete(c.uid); }
+      commit(budgetSaver(sel.root), [sel.root], { force: true });
       Promise.all(changes.map((c) => writer.setOpen(sel.root, c.uid, c.open))).catch((error) => { warn("fold", error); failToast(); refreshRoot(sel.root); });
       return true;
     }
@@ -1995,6 +2025,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       rootPos.set(root, pos);
       rootDefaults.set(root, { attrEdges: true });
       trees.set(root, null);
+      freshRoots.add(root);
       ensureRoot(root);
       refreshRoot(root);
       if (!trees.get(root)) return false;
