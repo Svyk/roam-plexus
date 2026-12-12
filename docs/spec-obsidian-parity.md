@@ -910,7 +910,7 @@ Rows added in 0.50.0 and 0.51.0. Obsidian's flip turns a card to its back-of-not
 | FLIP-09 | Export includes backs | Shipped | "Include backs" in the export and print dialogs: numbered markers on the picture and a notes panel or notes pages (0.51.0) |
 | FLIP-10 | Zoom to back | Shipped | "Zoom to back" fits the back on screen (0.51.0) |
 | FLIP-11 | Linked references as a second face of a block card | Shipped | Notes/Children and References tabs with counts on every back; Alt+Shift+F cycles faces (0.51.0) |
-| FLIP-12 | One back shared by many fronts, with a "where used" list | Shipped | "Also on" list when a back is shared; "Pick any block…" uses any block as a back (0.51.0) |
+| FLIP-12 | One back shared by many fronts, with a "where used" list | Shipped | "Also on" list when a back is shared; "Pick any block…" uses any block as a back (0.51.0); "Where used" lists every block that references a shape, its back or its regions (0.54.0) |
 | FLIP-13 | Study cards | Shipped | "Study cards": one card at a time in drawing order; Space flips, arrows move, Shuffle, Esc stops and restores the view (0.51.0) |
 | FLIP-14 | Study cards where an attribute matches | Shipped | "Study cards where…" filters by an attribute on the back, name and optional value (0.51.0) |
 | FLIP-15 | Backs to outline | Shipped | "Backs to outline…" writes a page with each card's label and its back as an embed; the drawing's Notes first; optional attribute filter (0.51.0) |
@@ -983,7 +983,7 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No rows are `Not yet` after 0.53.0. 0.52.0 shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 0.53.0 shipped `scene.describe()` / `RoamPlexus.describe(uid)` with the `px_describe` agent tool, and `RoamPlexus.renderRef` with `px_render_ref` (API-55). 57 rows are Partial. Open items that touch Partial rows: dragging from Browse onto the canvas (NEW-08), SVG of a closed drawing (API-52), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
+No rows are `Not yet` after 0.54.0. 0.52.0 shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 0.53.0 shipped `scene.describe()` / `RoamPlexus.describe(uid)` with the `px_describe` agent tool, and `RoamPlexus.renderRef` with `px_render_ref` (API-55). 0.54.0 went past Obsidian with region colouring by attribute or reference count, a live region gallery block and "Where used". 57 rows are Partial. Open items that touch Partial rows: dragging from Browse onto the canvas (NEW-08), SVG of a closed drawing (API-52), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
 
 ## Deferred, with reasons
 
