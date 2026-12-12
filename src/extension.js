@@ -1636,6 +1636,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               mounted.disposers.push(installConflictGuard({
                 app, api, doc, container: outer ?? el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
                 drawingUid: mountUid, guard, toaster, mac, compare: () => compareConflict,
+                autoMerge: () => getSettings().conflictAutoMerge,
               }));
             } catch (error) { console.warn("[plexus] conflict guard failed", error); }
           }
