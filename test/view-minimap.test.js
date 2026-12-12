@@ -4,7 +4,7 @@ import test from "node:test";
 import { openSettingsDialog } from "../src/view/settings-dialog.js";
 import { SETTING_IDS, createSettingsPanel, readSettings } from "../src/settings.js";
 import {
-  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, minimapTop, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
+  MINIMAP_H, MINIMAP_W, boundsKey, createBoundsCache, layout, minimapSpot, MINIMAP_MOVE_EVENT, mountMinimap, sceneFits, scrollFor, scrollForPointer, visibleScene,
 } from "../src/view/minimap.js";
 
 const rect = (id, x, y, w, h, extra = {}) => ({ id, type: "rectangle", x, y, width: w, height: h, angle: 0, version: 1, isDeleted: false, ...extra });
@@ -205,12 +205,43 @@ test("minimap defaults on, turns off for false, and is the field after preview",
   assert.equal(control("Minimap").checked, true);
 });
 
-test("minimap top: clear of the corner buttons and 8 px under the top-right island", () => {
-  assert.equal(minimapTop(0, null), 52);
-  assert.equal(minimapTop(5, undefined), 57);
-  assert.equal(minimapTop(0, { bottom: 50, width: 253, height: 36 }), 58);
-  assert.equal(minimapTop(0, { bottom: 50, width: 0, height: 0 }), 52);
-  assert.equal(minimapTop(0, { bottom: NaN, width: 10, height: 10 }), 52)
-  // a short island still leaves the full-screen corner buttons (top 10, 32 px) clear
-  assert.equal(minimapTop(0, { bottom: 20, width: 10, height: 10 }), 52);
+test("minimap spot: bottom-left, level with the zoom footer, and right of the properties panel when that reaches the corner", () => {
+  const container = { left: 0, top: 0, right: 1000, bottom: 880, width: 1000, height: 880 };
+  const footer = { left: 0, top: 834, right: 1000, bottom: 866, width: 1000, height: 32 };
+  assert.deepEqual(minimapSpot(container, footer, null), { top: 866 - MINIMAP_H, left: 12 });
+  assert.deepEqual(minimapSpot(container, null, null), { top: 866 - MINIMAP_H, left: 12 });
+  // a short panel well above the corner leaves the map where it is
+  assert.deepEqual(minimapSpot(container, footer, { left: 13, top: 66, right: 188, bottom: 400, width: 175, height: 334 }), { top: 866 - MINIMAP_H, left: 12 });
+  // a tall panel that reaches down into the corner pushes the map right of it
+  assert.deepEqual(minimapSpot(container, footer, { left: 13, top: 66, right: 188, bottom: 780, width: 175, height: 714 }), { top: 866 - MINIMAP_H, left: 196 });
+  // a panel with no size (closed) is ignored
+  assert.deepEqual(minimapSpot(container, footer, { left: 13, top: 66, right: 13, bottom: 66, width: 0, height: 0 }), { top: 866 - MINIMAP_H, left: 12 });
+});
+
+test("minimap tells the page when it appears, moves or hides, once per change, so the bottom toolbar can keep clear", () => {
+  const doc = fakeDoc();
+  const events = [];
+  doc.dispatchEvent = (e) => events.push(e.type);
+  const elements = [rect("a", 0, 0, 40, 20), rect("b", 3000, 2000, 40, 20)];
+  const app = { state: { scrollX: 0, scrollY: 0, zoom: { value: 1 }, width: 800, height: 600 }, scene: { getNonDeletedElements: () => elements }, updateScene() {} };
+  let panel = null;
+  const outer = {
+    classList: { contains: (name) => name === "full-screen" },
+    getBoundingClientRect: () => ({ top: 0, right: 1000, left: 0, bottom: 700, width: 1000, height: 700 }),
+    querySelector: (sel) => (sel === ".App-menu__left" && panel ? { getBoundingClientRect: () => panel } : null),
+  };
+  let enabled = true;
+  const queued = [];
+  const mini = mountMinimap({ doc, app, outer, getEnabled: () => enabled, subscribe: () => () => {}, raf(fn) { queued.push(fn); return queued.length; }, cancel() {} });
+  const run = () => { while (queued.length) queued.shift()(); };
+  mini.refresh(); run();
+  assert.deepEqual(events, [MINIMAP_MOVE_EVENT]);
+  mini.refresh(); run();
+  assert.deepEqual(events, [MINIMAP_MOVE_EVENT]);
+  panel = { left: 13, top: 66, right: 188, bottom: 690, width: 175, height: 624 };
+  mini.refresh(); run();
+  assert.equal(events.length, 2);
+  enabled = false;
+  mini.refresh(); run();
+  assert.equal(events.length, 3);
 });

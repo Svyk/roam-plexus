@@ -51,7 +51,11 @@ function cleanEntry(value) {
   const vpad = Number(value.vpad);
   if (value.vpad != null && Number.isInteger(vpad) && vpad >= 0 && vpad <= VIEW_PAD_MAX) entry.vpad = vpad;
   const w = Number(value.w);
-  if (value.w != null && Number.isInteger(w) && w >= WIDTH_MIN && w <= WIDTH_MAX) entry.w = w;
+  if (value.w != null && Number.isInteger(w) && w >= WIDTH_MIN && w <= WIDTH_MAX) {
+    entry.w = w;
+    const h = Number(value.h);
+    if (value.h != null && Number.isInteger(h) && h >= WIDTH_MIN && h <= WIDTH_MAX) entry.h = h;
+  }
   return entry.mode || entry.caption || entry.size || entry.align || entry.bare || entry.pad != null || entry.show || entry.vpad != null || entry.w != null ? entry : null;
 }
 
@@ -85,7 +89,7 @@ export function withOverride(map, blockUid, refUid, patch) {
   const fields = typeof patch === "string" ? { mode: patch } : patch;
   if (typeof fields !== "object" || Array.isArray(fields)) return out;
   const next = { ...prev };
-  for (const field of ["mode", "caption", "size", "align", "bare", "pad", "show", "frame", "vpad", "w"]) {
+  for (const field of ["mode", "caption", "size", "align", "bare", "pad", "show", "frame", "vpad", "w", "h"]) {
     if (!(field in fields)) continue;
     if (fields[field] == null) delete next[field];
     else next[field] = fields[field];
@@ -101,7 +105,7 @@ export function withOverride(map, blockUid, refUid, patch) {
 
 function hasExtra(entry) {
   return entry.caption != null || entry.size != null || entry.align != null || entry.bare === true || entry.pad != null
-    || entry.show != null || entry.vpad != null || entry.w != null;
+    || entry.show != null || entry.vpad != null || entry.w != null || entry.h != null;
 }
 
 // Persisted shape: a mode-only entry stays a bare string so a 0.6.x rollback keeps it.
@@ -128,6 +132,37 @@ export function clampWidth(value) {
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return null;
   return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, n));
+}
+
+// "400" or "400x300" (x, X or the multiplication sign) to { w, h? }; "" clears both; null when the text is not a size.
+export function parseSizeToken(text) {
+  const raw = String(text ?? "").trim().replace(/\s*px$/i, "");
+  if (!raw) return { w: null, h: null };
+  const m = /^(\d{1,5})(?:\s*[xX\u00d7]\s*(\d{1,5}))?$/.exec(raw);
+  if (!m) return null;
+  const w = clampWidth(m[1]);
+  if (w == null || Number(m[1]) < WIDTH_MIN || Number(m[1]) > WIDTH_MAX) return null;
+  if (m[2] == null) return { w, h: null };
+  const h = Number(m[2]);
+  if (h < WIDTH_MIN || h > WIDTH_MAX) return null;
+  return { w, h };
+}
+
+// The text for a stored size: "400", "400x300", or "" when none.
+export function sizeToken(entry) {
+  const w = clampWidth(entry?.w);
+  if (w == null || entry?.w == null) return "";
+  const h = Number(entry?.h);
+  return Number.isInteger(h) && h >= WIDTH_MIN && h <= WIDTH_MAX ? `${w}x${h}` : String(w);
+}
+
+// The image box for a ref: pixel size wins over s/m/l. Width alone keeps the aspect; width and height contain the picture.
+export function pixelBox(entry) {
+  const w = entry?.w != null ? clampWidth(entry.w) : null;
+  if (w == null) return null;
+  const h = Number(entry?.h);
+  const both = Number.isInteger(h) && h >= WIDTH_MIN && h <= WIDTH_MAX;
+  return both ? { width: `${w}px`, height: `${h}px`, objectFit: "contain" } : { width: `${w}px`, height: "auto", objectFit: "" };
 }
 
 // The patch a "Show" choice writes: show is "region" (clears the choice), "whole" or "frame" with the frame id.

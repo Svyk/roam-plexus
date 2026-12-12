@@ -175,10 +175,10 @@ test("P11 settings: defaults and clamps", () => {
   assert.equal(readSettings(fakeApi({ "laser-decay": "" })).laserDecay, 1000);
 });
 
-test("P11 settings ids exist and HOTKEYS is unchanged", async () => {
+test("P11 settings ids exist and HOTKEYS only gained flip", async () => {
   const { SETTING_IDS: ids, HOTKEYS, initializeSettings } = await import("../src/settings.js");
   assert.deepEqual([ids.printSize, ids.printMargin, ids.laserColor, ids.laserDecay], ["print-size", "print-margin", "laser-color", "laser-decay"]);
-  assert.deepEqual(HOTKEYS.map((h) => h.id), ["region", "image", "present", "mindmap", "embed", "note", "dock", "capture"]);
+  assert.deepEqual(HOTKEYS.map((h) => h.id), ["region", "image", "present", "mindmap", "embed", "note", "dock", "capture", "flip"]);
   const api = fakeApi();
   await initializeSettings(api);
   assert.equal(api.store["laser-color"], "#e03131");

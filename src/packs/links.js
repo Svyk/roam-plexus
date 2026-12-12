@@ -2,7 +2,9 @@
 import { replaceById } from "../model/elements.js";
 import { relationField, storeRelation } from "../host/link-relation.js";
 import { rawText } from "../model/raw-text.js";
-import { parseRegion } from "../model/region.js";
+import { DEFAULT_PAD, parseRegion, serializeRegion } from "../model/region.js";
+import { elementsAtPoint } from "../model/hit-tools.js";
+import { viewportToScene } from "../model/scene.js";
 import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "../model/label.js";
 import {
   canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
@@ -12,7 +14,20 @@ import {
 export const id = "links";
 export const group = "Links";
 
+const CANVAS = "canvas.excalidraw__canvas.interactive";
+
 const last = new Map();
+
+// Of the shapes under a click, the one meant: a shape before the frame around it, and the smallest when they overlap
+// (clicking inside a hollow box should not pick the bigger box or frame that contains it).
+export function preferShape(hits) {
+  const list = (hits ?? []).filter(Boolean);
+  if (!list.length) return null;
+  const shapes = list.filter((el) => el.type !== "frame" && el.type !== "magicframe");
+  const pool = shapes.length ? shapes : list;
+  const area = (el) => Math.abs((el.width || 0) * (el.height || 0));
+  return pool.reduce((best, el) => (area(el) < area(best) ? el : best), pool[0]);
+}
 
 export function commands(env) {
   const stateOf = (ed) => {
@@ -167,6 +182,82 @@ export function commands(env) {
     write(ed, "Link to region", found, `((${picked.id}))`, () => "Linked to region");
   };
 
+  // The shape the next canvas click lands on, or null on Escape or when the drawing closes. Scripted runs take the id from the answers.
+  const pickTarget = (ed, sourceId) => {
+    if (env.scripted?.()) {
+      const items = env.live(ed.app).filter((el) => el.id !== sourceId && !el.containerId).map((el) => ({ id: el.id, label: el.id }));
+      return env.pick({ title: "Link to object", items }).then((row) => row?.id ?? null);
+    }
+    const doc = env.doc;
+    return new Promise((resolve) => {
+      const offs = [];
+      let done = false;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        for (const off of offs.splice(0)) off();
+        resolve(value);
+      };
+      const stop = (e) => { try { e.preventDefault?.(); e.stopPropagation?.(); e.stopImmediatePropagation?.(); } catch { /* already stopped */ } };
+      const onCanvas = (t) => { try { return !!t?.matches?.(CANVAS); } catch { return false; } };
+      const onDown = (e) => {
+        if (!onCanvas(e.target) || (e.button ?? 0) > 0) return;
+        stop(e);
+        const cur = env.editor?.() ?? ed;
+        const state = cur?.app?.state ?? {};
+        const rect = e.target.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+        const point = viewportToScene({ x: e.clientX, y: e.clientY, appState: { ...state, offsetLeft: rect.left, offsetTop: rect.top } });
+        const zoom = (typeof state.zoom === "number" ? state.zoom : state.zoom?.value) || 1;
+        const hit = preferShape(elementsAtPoint(env.live(cur.app), [point.x, point.y], 8 / zoom).filter((el) => el.id !== sourceId));
+        if (!hit) { env.toast("No shape there"); return; }
+        finish(hit.id);
+      };
+      const swallow = (e) => { if (onCanvas(e.target)) stop(e); };
+      const onKey = (e) => { if (e.key === "Escape") { stop(e); finish(null); } };
+      offs.push(
+        env.listen(doc, "pointerdown", onDown, { capture: true }),
+        env.listen(doc, "pointerup", swallow, { capture: true }),
+        env.listen(doc, "click", swallow, { capture: true }),
+        env.listen(doc, "keydown", onKey, { capture: true }),
+        env.onEditorClose?.(() => finish(null)) ?? (() => {}),
+      );
+      env.toast("Click the shape to link to");
+    });
+  };
+
+  // The area region for exactly this one element, made once per drawing.
+  const regionForObject = async (drawingUid, targetId) => {
+    let blocks = [];
+    try { blocks = env.host?.regionBlocksForAudit?.() ?? []; } catch (error) { console.warn("[plexus] region list failed", error); }
+    for (const row of blocks) {
+      const region = parseRegion(row.string);
+      if (region?.supported && region.kind === "area" && region.drawingUid === drawingUid && region.ids?.length === 1 && region.ids[0] === targetId) return row.uid;
+    }
+    return env.host.createRegion(drawingUid, serializeRegion({ kind: "area", drawingUid, ids: [targetId], pad: DEFAULT_PAD }));
+  };
+
+  const linkObject = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const found = targets(ed);
+    if (!found) return;
+    if (found.targets.length !== 1) return env.toast("Select one shape");
+    const sourceId = found.targets[0].id;
+    const targetId = await pickTarget(ed, sourceId);
+    if (!targetId) return;
+    if (targetId === sourceId) return env.toast("Pick a different shape");
+    if (!env.live(ed.app).some((el) => el.id === targetId)) return env.toast("That shape was not found");
+    let uid;
+    try { uid = await regionForObject(ed.drawingUid, targetId); } catch (error) {
+      console.warn("[plexus] link to object failed", error);
+      return env.toast("Could not make the region", { kind: "error" });
+    }
+    if (!uid) return env.toast("Could not make the region", { kind: "error" });
+    const again = env.need();
+    if (!again || again.drawingUid !== ed.drawingUid) return;
+    write(again, "Link to object", found, `((${uid}))`, () => "Linked to object");
+  };
+
   const insertPageLink = async () => {
     const ed = env.need();
     if (!ed) return;
@@ -176,7 +267,7 @@ export function commands(env) {
       title: "Insert page link text",
       submitLabel: "Insert",
       fields: [
-        { key: "title", label: "Page title", type: "text", value: fromText?.title ?? last.get("insert") ?? "", hint: "Adds a text that reads [[Page]]" },
+        { key: "title", label: "Page title", type: "page", value: fromText?.title ?? last.get("insert") ?? "", hint: "Adds a text that reads [[Page]]" },
         { key: "create", label: "Create the page if it does not exist", type: "checkbox", value: false },
       ],
     });
@@ -244,6 +335,14 @@ export function commands(env) {
       when: { min: 1, match: canCarry },
       hint: "Links the selected shape to a region",
       run: linkRegion,
+    },
+    {
+      id: "link-object",
+      label: "Link to object…",
+      keywords: ["object", "shape", "region", "jump", "attach", "area"],
+      when: { min: 1, match: canCarry },
+      hint: "Links the selected shape to another shape",
+      run: linkObject,
     },
     {
       id: "link-url",

@@ -1,5 +1,6 @@
 import { viewportToScene } from "../model/scene.js";
 import { parseRoamLink } from "../model/links.js";
+import { resolveLinkClick } from "../model/link-mods.js";
 
 const MAX_MOVE_PX = 6;
 const MAX_HOLD_MS = 400;
@@ -86,7 +87,7 @@ export function navigateToTarget({ api, containerEl, target, sidebar = false }) 
 
 // Capture-phase pointerdown/up on the editor container. Only trusted, short, still clicks on an element whose
 // link is a Roam link are taken over; everything else falls through to Excalidraw.
-export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
+export function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, getMods, compassOn, openCompass, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {};
   let down = null;
 
@@ -136,12 +137,27 @@ export function installLinkInterception({ app, containerEl, api = globalThis.roa
     try {
       const target = resolve(e);
       if (!target) return;
-      const sidebar = !!e.shiftKey;
+      const compass = typeof openCompass === "function" && !!compassOn?.();
+      const action = resolveLinkClick({ shift: !!e.shiftKey, alt: !!e.altKey, meta: !!(e.metaKey || e.ctrlKey) }, getMods?.(), { compass, region: !!target.region });
+      const sidebar = action === "sidebar";
       const window = sidebar ? sidebarWindow(api, target) : null;
       // Nothing to open in the sidebar (page does not exist): leave the click to Excalidraw, no false toast.
       if (sidebar && !window["block-uid"]) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (action === "compass") {
+        try {
+          const uid = target.uid ?? pageUidOf(api, target.title);
+          if (uid) Promise.resolve(openCompass({ target, uid })).catch((error) => console.warn("[plexus] compass open failed", error));
+          onNavigate?.({ target, sidebar: false });
+        } catch (error) { console.warn("[plexus] compass open failed", error); }
+        return;
+      }
+      if (action === "main") {
+        navigate(api, containerEl, target.region ? { type: target.type, uid: target.uid } : target, false, null);
+        onNavigate?.({ target, sidebar: false });
+        return;
+      }
       const go = () => {
         if (target.region && !sidebar) {
           // The drawing stays open, so Excalidraw's hover can show the link tooltip again after the view has moved

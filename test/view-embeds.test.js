@@ -508,9 +508,9 @@ test("a pointerdown outside leaves; one inside the overlay does not", async () =
   await t.overlay.dispose();
 });
 
-test("only one overlay edits at a time and page refs are read-only", async () => {
+test("only one overlay edits at a time and today embeds are read-only", async () => {
   const anchor = (id, ref) => ({ id, type: "rectangle", x: 0, y: 0, width: 50, height: 50, angle: 0, isDeleted: false, customData: { plexus: { embed: ref } } });
-  const t = editSetup({ elements: [anchor("e1", "((abcdefghi))"), anchor("e2", "((bcdefghij))"), anchor("e3", "[[A Page]]")] });
+  const t = editSetup({ elements: [anchor("e1", "((abcdefghi))"), anchor("e2", "((bcdefghij))"), anchor("e3", "plexus:today")] });
   await t.flush();
   assert.equal(await t.overlay.edit("e1"), true);
   assert.equal(await t.overlay.edit("e2"), false);

@@ -400,6 +400,22 @@ export function fitZoom({ bbox, viewportWidth, viewportHeight, margin = 0.12, mi
   return { zoom, scrollX: viewportWidth / (2 * zoom) - cx, scrollY: viewportHeight / (2 * zoom) - cy };
 }
 
+// Fits bbox inside the viewport minus per-side insets (pixels), centred in what is left. Used where toolbars sit over the canvas.
+export function fitZoomInsets({ bbox, viewportWidth, viewportHeight, insets = {}, minZoom = 0.1, maxZoom = 4 }) {
+  const top = insets.top || 0;
+  const bottom = insets.bottom || 0;
+  const left = insets.left || 0;
+  const right = insets.right || 0;
+  const availW = Math.max(viewportWidth - left - right, 1);
+  const availH = Math.max(viewportHeight - top - bottom, 1);
+  const bw = Math.max(bbox[2] - bbox[0], 1);
+  const bh = Math.max(bbox[3] - bbox[1], 1);
+  const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(availW / bw, availH / bh)));
+  const cx = (bbox[0] + bbox[2]) / 2;
+  const cy = (bbox[1] + bbox[3]) / 2;
+  return { zoom, scrollX: (left + availW / 2) / zoom - cx, scrollY: (top + availH / 2) / zoom - cy };
+}
+
 function view(appState) {
   const z = appState?.zoom;
   return {

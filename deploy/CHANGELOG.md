@@ -4,6 +4,20 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.50.0]
+
+- A full-screen drawing has a breadcrumb bar: Back and Forward between the drawings you opened, the page and parent block (click to open, Shift-click for the sidebar), the drawing's name (click to rename it) and a switcher that searches every drawing in the graph. Opening the page from the bar leaves a "Back to drawing" chip on the page.
+- Flip the card: Alt+Shift+F with nothing selected turns the drawing over to its Notes, a child block of the drawing that is made the first time you write there. The Drawing | Notes toggle in the breadcrumb bar shows a dot when the back has text, and Esc turns it back. A setting can show all of the drawing block's children instead.
+- Alt+Shift+F on a selected shape shows its back on the canvas: its own note (made under the drawing's Notes block and linked from the shape), the children of an embedded block card or the linked references of an embedded page card. A shape or card whose back has text gets a small folded corner. Shapes that already link to a page or URL keep their link.
+- Embedded block and page cards can be edited where they are: double-click or Enter. A page card for a page that does not exist yet shows its title with Make page and Re-link buttons, and fills in once the page exists. Cards render lazily near the view, so big drawings open faster.
+- Blocks and pages that a drawing embeds get a small mark in the outline. Click it to open the drawing zoomed to that card; with more than one drawing it lists them. A setting turns the marks off.
+- "Link to object…" links the selected shape to another shape you click, through a region; it picks the smallest shape under the pointer, not the frame around it.
+- Page fields in Plexus dialogs (Send region to page, Insert page link text) suggest matching pages as you type.
+- The modifier keys for opening links and for dropping blocks from the sidebar can be set in the settings, and the drop chip shows what the drop will do. Alt-click on a link in the canvas now opens Compass by default.
+- Region refs take a pixel size (`/400x300`), the drawing's Export theme also applies to the kept export image, and the kept image can be PNG, SVG or both.
+- Full screen: the minimap moves to the bottom-left corner (right of the shape properties panel while that is open) and the zoom and undo buttons to the bottom right next to help. The Plexus toolbar centres in the space between them.
+- Mind map fit leaves room for the toolbars, and the right sidebar that the full-screen button opened closes again when you leave full screen.
+
 ## [0.49.0]
 
 - Send region to page: a region of a drawing can be sent to any page as a `Verb:: ((region)) [[date]]` block (command "Send region to page…", the block menu, and the chat tool px_send_region). A page that does not exist yet is made; sending the same region with the same verb twice is refused.

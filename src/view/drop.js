@@ -1,5 +1,6 @@
 import { parseEmbedRef } from "../model/embeds.js";
 import { viewportToScene } from "../model/scene.js";
+import { resolveDrop } from "../model/link-mods.js";
 import { transferFiles, transferText, transferTypes, vetoed, windowApi } from "../host/script-hooks.js";
 
 const PLEXUS_MIME = "application/x-plexus-ref";
@@ -20,8 +21,8 @@ export function claimableTypes(types) {
   return CLAIM.some((t) => list.includes(t));
 }
 
-export function dropMode(e) {
-  return e?.shiftKey ? "label" : e?.altKey ? "link" : "embed";
+export function dropMode(e, map) {
+  return resolveDrop({ shift: !!e?.shiftKey, alt: !!e?.altKey }, map);
 }
 
 const uidsOf = (text) => String(text ?? "").split(/[^A-Za-z0-9_-]+/).filter((s) => UID_RE.test(s));
@@ -84,7 +85,7 @@ function effectFor(allowed) {
   return "copy";
 }
 
-export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve, exclude, onDrop, toast, setTimeout: setT = globalThis.setTimeout.bind(globalThis), clearTimeout: clearT = globalThis.clearTimeout.bind(globalThis) }) {
+export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, getMods = () => undefined, resolve, exclude, onDrop, toast, setTimeout: setT = globalThis.setTimeout.bind(globalThis), clearTimeout: clearT = globalThis.clearTimeout.bind(globalThis) }) {
   const win = doc.defaultView ?? null;
   let ghost = null;
   let timer = null;
@@ -92,11 +93,29 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
 
   const say = (message) => { try { toast?.(message); } catch { /* toast is best effort */ } };
 
+  let lastOver = null;
+  let keysOn = false;
+
+  // While the chip shows, a modifier key press or release re-reads what the drop would make, and Escape clears the chip.
+  const onKey = (e) => {
+    if (!ghost || !lastOver) return;
+    if (e.key === "Escape") { hideGhost(); return; }
+    lastOver = { ...lastOver, shiftKey: !!e.shiftKey, altKey: !!e.altKey };
+    ghost.textContent = LABELS[dropMode(lastOver, getMods())];
+  };
+  const keysWatch = (on) => {
+    if (on === keysOn) return;
+    keysOn = on;
+    for (const type of ["keydown", "keyup"]) doc[on ? "addEventListener" : "removeEventListener"](type, onKey, true);
+  };
+
   const hideGhost = () => {
     if (timer != null) clearT(timer);
     timer = null;
     ghost?.remove();
     ghost = null;
+    lastOver = null;
+    keysWatch(false);
   };
 
   const showGhost = (e) => {
@@ -106,7 +125,9 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
       ghost.style.zIndex = String(Number(zIndex) + 3);
       doc.body.append(ghost);
     }
-    ghost.textContent = LABELS[dropMode(e)];
+    lastOver = { clientX: e.clientX, clientY: e.clientY, shiftKey: !!e.shiftKey, altKey: !!e.altKey };
+    keysWatch(true);
+    ghost.textContent = LABELS[dropMode(e, getMods())];
     const w = ghost.offsetWidth || 64;
     const h = ghost.offsetHeight || 24;
     const maxX = (win?.innerWidth ?? Infinity) - w;
@@ -140,7 +161,7 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
       e.stopImmediatePropagation?.();
       e.stopPropagation?.();
       hideGhost();
-      const mode = dropMode(e);
+      const mode = dropMode(e, getMods());
       const rect = containerEl.getBoundingClientRect?.() ?? { left: 0, top: 0 };
       const point = { x: e.clientX, y: e.clientY };
       const appState = { ...(app?.state ?? {}), offsetLeft: rect.left, offsetTop: rect.top };
@@ -157,12 +178,14 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
     }
   };
 
+  const onLeave = (e) => { if (!e?.relatedTarget || !containerEl.contains?.(e.relatedTarget)) hideGhost(); };
   const docEnd = () => hideGhost();
   const onBlur = () => hideGhost();
 
   containerEl.addEventListener("dragenter", onOver, true);
   containerEl.addEventListener("dragover", onOver, true);
   containerEl.addEventListener("drop", onDropEvent, true);
+  containerEl.addEventListener("dragleave", onLeave, true);
   doc.addEventListener("dragend", docEnd, true);
   doc.addEventListener("drop", docEnd, true);
   win?.addEventListener("blur", onBlur);
@@ -174,6 +197,7 @@ export function installRoamDrop({ doc, containerEl, app, zIndex = 1000, resolve,
     containerEl.removeEventListener("dragenter", onOver, true);
     containerEl.removeEventListener("dragover", onOver, true);
     containerEl.removeEventListener("drop", onDropEvent, true);
+    containerEl.removeEventListener("dragleave", onLeave, true);
     doc.removeEventListener("dragend", docEnd, true);
     doc.removeEventListener("drop", docEnd, true);
     win?.removeEventListener("blur", onBlur);

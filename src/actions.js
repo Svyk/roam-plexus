@@ -1,11 +1,13 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
 import { sendRegionToPage } from "./host/send-region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
+import { readDrawingOptions, exportDark } from "./model/drawing-options.js";
 import { blankFrameSvg, exportImagesPlan, fitSvgToFrame } from "./model/export-tools.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
 import { createExportDialog } from "./view/export-dialog.js";
+import { fitHeightPatch } from "./model/embed-modes.js";
 import { QUERY_REF, embedAnchors, embedCardLabel, embedLabel, layoutAnchorLabel, makeEmbedAnchor, mergePlexusData, parseEmbedRef } from "./model/embeds.js";
 import { LEGACY_QUERY, isLegacyDrawingString, legacyReport, legacySummary, legacyToElements, parseLegacyDrawing, rowsFromQuery } from "./model/legacy.js";
 import { orderFrames, presentFrames, buildTier, containingRegion, coverBoxes, frameMembers, hiddenIds, idsForBuild, idsWithoutOccluders, maxBuild, nextStep, patchPlexus } from "./model/slides.js";
@@ -46,6 +48,8 @@ import { createBuilder } from "./model/build.js";
 import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
 import { rawText } from "./model/raw-text.js";
+import { dispatchFlip, notesOwner } from "./model/flip-draw.js";
+import { activeDrawingFlip } from "./view/flip-draw.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const noop = () => {};
@@ -97,6 +101,7 @@ export function pinFraction({ x, y, width, height, pct }) {
 }
 
 const DRAWING_BLOCK_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
+const FIT_WAIT_MS = 3000;
 const NOT_EDITABLE_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw|\[\[roam\/render\]\]|roam\/render)/;
 const liveTagged = (drawing, uid) => (drawing?.elements || []).filter((e) => !e.isDeleted && e.customData?.plexus?.migratedFrom === uid).length;
 
@@ -269,6 +274,7 @@ export function createActions({
   presenter = null,
   mindmap = null,
   getEmbedOverlay = () => null,
+  flipCard = null,
   refreshRegion = null,
   createDialog = createLegacyDialog,
   createCleanup = createCleanupDialog,
@@ -624,6 +630,9 @@ export function createActions({
     }
     return elements.find((el) => !el.containerId)?.id ?? elements[0].id;
   }
+
+  // The full-screen breadcrumb bar's history (host/crumb-nav.js). Set once the editor wiring exists.
+  let crumbHooks = null;
 
   function readCrumb(uid) {
     const info = host.blockInfo?.(uid);
@@ -1077,7 +1086,13 @@ export function createActions({
     const noun = mode === "link" ? "link" : mode === "label" ? "label" : "block";
     toaster.show(n === 1 ? `Placed 1 ${noun}` : `Placed ${n} ${noun}s`);
     try { onPlaced?.(); } catch (error) { console.warn("[plexus] place callback failed", error); }
-    return { count: n, ids: elements.filter((e) => !e.containerId).map((e) => e.id) };
+    const placed = elements.filter((e) => !e.containerId).map((e) => e.id);
+    if (!textMode) {
+      // A dropped block shows its whole text: once the cards have painted, each is sized to its content.
+      const blockIds = elements.filter((e) => !e.containerId && parseEmbedRef(e.customData?.plexus?.embed)?.kind === "block").map((e) => e.id);
+      void fitEmbedHeights(editor.app, editor.drawingUid, blockIds, { label: "Fit embed to content", captureUpdate: "NEVER" }).catch((error) => console.warn("[plexus] fit placed embeds failed", error));
+    }
+    return { count: n, ids: placed };
   }
 
   async function newNoteCardRun(scenePoint) {
@@ -1931,34 +1946,39 @@ export function createActions({
       const current = drawingName(children, metaChildren);
       const value = await askCaption({ initial: current?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
-      const plan = namePlan(children, value, metaChildren, metaUid);
-      if (plan.action === "refuse") {
-        toaster.show(plan.reason, { kind: "error" });
-        return null;
-      }
-      if (plan.action === "none") {
-        try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
-        return "none";
-      }
-      try {
-        if (plan.action === "delete") {
-          for (const uid of plan.uids ?? [plan.uid]) await host.deleteBlock?.(uid);
-          if (plan.deleteMeta) await host.deleteBlock?.(plan.deleteMeta);
-        } else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
-        else if (plan.action === "create") {
-          const made = await host.createBlock?.({ parentUid: drawingUid, order: "last", string: plan.string });
-          if (!made) throw new Error("[plexus] name block was not created");
-        } else return null;
-      } catch (error) {
-        console.warn("[plexus] drawing name failed", error);
-        toaster.show("Could not save the name", { kind: "error" });
-        return null;
-      }
-      const shown = plan.action === "delete" ? "" : String(value).trim();
-      try { onDrawingName(drawingUid, shown); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
-      toaster.show(plan.action === "delete" ? "Name removed" : "Name saved");
-      return plan.action;
+      return writeDrawingName(drawingUid, value, { children, metaChildren, metaUid }, current);
     });
+  }
+
+  // Stores one drawing name through namePlan. Returns the plan action ("none" when nothing changed) or null on a refusal or failure.
+  async function writeDrawingName(drawingUid, value, { children, metaChildren, metaUid }, current) {
+    const plan = namePlan(children, value, metaChildren, metaUid);
+    if (plan.action === "refuse") {
+      toaster.show(plan.reason, { kind: "error" });
+      return null;
+    }
+    if (plan.action === "none") {
+      try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
+      return "none";
+    }
+    try {
+      if (plan.action === "delete") {
+        for (const uid of plan.uids ?? [plan.uid]) await host.deleteBlock?.(uid);
+        if (plan.deleteMeta) await host.deleteBlock?.(plan.deleteMeta);
+      } else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
+      else if (plan.action === "create") {
+        const made = await host.createBlock?.({ parentUid: drawingUid, order: "last", string: plan.string });
+        if (!made) throw new Error("[plexus] name block was not created");
+      } else return null;
+    } catch (error) {
+      console.warn("[plexus] drawing name failed", error);
+      toaster.show("Could not save the name", { kind: "error" });
+      return null;
+    }
+    const shown = plan.action === "delete" ? "" : String(value).trim();
+    try { onDrawingName(drawingUid, shown); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
+    toaster.show(plan.action === "delete" ? "Name removed" : "Name saved");
+    return plan.action;
   }
 
   // Asks for a page and an optional relation word (or takes them from `opts`), then sends the region there.
@@ -1977,7 +1997,7 @@ export function createActions({
         title: "Send region to page",
         submitLabel: "Send",
         fields: [
-          { key: "page", label: "Page", type: "text", value: "", hint: "Made if it does not exist" },
+          { key: "page", label: "Page", type: "page", value: "", hint: "Made if it does not exist" },
           { key: "verb", label: "Relation (optional)", type: "text", value: "", hint: "For example: supports" },
         ],
       });
@@ -2147,29 +2167,41 @@ export function createActions({
     if (!mark?.uid) return { action: "skip" };
     const nested = safe(() => host.pullBlock(mark.uid)?.children) || [];
     const pair = settingsNow().exportPair === true;
-    const plan = exportImagesPlan({ markChildren: nested, hash: sceneHash(app), pair });
+    const format = settingsNow().exportFormat || "png";
+    const optionTheme = safe(() => readDrawingOptions((u) => host.pullBlock(u), drawingUid).options.theme);
+    const themed = optionTheme === "dark" || optionTheme === "light" ? optionTheme : "";
+    const plan = exportImagesPlan({ markChildren: nested, hash: `${sceneHash(app)}${themed ? `:${themed}` : ""}`, pair, format });
     if (plan.action !== "update") return plan;
     const ids = liveScene(app).map((el) => el.id);
     if (!ids.length) return { action: "skip" };
-    if (typeof native.captureSelectionPng !== "function") {
-      toaster.show("Could not export", { kind: "error" });
-      return null;
-    }
+    const hostDark = app.state?.theme === "dark";
     const pictures = [];
     for (const slot of plan.slots) {
-      const dark = slot.dark === null ? app.state?.theme === "dark" : slot.dark;
-      const png = await native.captureSelectionPng(app, ids, { scale: 2, dark, clipboard });
-      if (!png) {
+      const dark = slot.dark === null ? exportDark(optionTheme, hostDark) : slot.dark;
+      let picture = null;
+      if (slot.ext === "svg") {
+        const prior = app.state?.exportWithDarkMode;
+        try {
+          app.updateScene({ appState: { exportWithDarkMode: dark } });
+          const svg = await captureSafe(app, ids);
+          picture = svg ? new Blob([normalizeSvgSize(svg)], { type: "image/svg+xml" }) : null;
+        } finally {
+          try { app.updateScene({ appState: { exportWithDarkMode: prior === true } }); } catch { /* best effort */ }
+        }
+      } else if (typeof native.captureSelectionPng === "function") {
+        picture = await native.captureSelectionPng(app, ids, { scale: 2, dark, clipboard });
+      }
+      if (!picture) {
         toaster.show("Could not export", { kind: "error" });
         return null;
       }
-      pictures.push(png);
+      pictures.push(picture);
     }
     try {
       const hrefs = [];
       for (let i = 0; i < plan.slots.length; i++) {
         const slot = plan.slots[i];
-        const file = new File([pictures[i]], slot.file, { type: "image/png" });
+        const file = new File([pictures[i]], slot.file, { type: slot.ext === "svg" ? "image/svg+xml" : "image/png" });
         const res = await (upload ? upload(file) : api.file.upload({ file }));
         const raw = typeof res === "string" ? res : res?.url ?? "";
         const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(String(raw).trim());
@@ -3086,6 +3118,22 @@ export function createActions({
 
     editEmbed: () => once("edit-embed", editEmbedOnce),
 
+    // Turns the selected shapes and cards over (UI only). True when the selection had something to flip.
+    flipSelection: () => flipCard?.flipSelection?.() ?? false,
+    flipBackAll: () => flipCard?.flipBackAll?.() ?? Promise.resolve(),
+
+    // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
+    canQuickEditEmbed() {
+      if (!this.canEditEmbed()) return false;
+      const editor = native.activeEditor(doc);
+      const anchor = editor?.app ? selectedAnchor(editor.app) : null;
+      const ref = anchor ? parseEmbedRef(anchor.customData?.plexus?.embed) : null;
+      if (ref?.kind === "page") return !!safe(() => host.pageUidByTitle?.(ref.title));
+      if (ref?.kind !== "block" || ref.uid === editor.drawingUid) return false;
+      const block = safe(() => host.pullBlock(ref.uid));
+      return !!block && !NOT_EDITABLE_RE.test(block.string);
+    },
+
     // The uid of the drawing block the one selected embed card shows (a nested drawing), else null.
     selectedNestedDrawing() {
       const editor = native.activeEditor(doc);
@@ -3114,6 +3162,19 @@ export function createActions({
       if (!start) return [];
       return breadcrumbRows(start, readCrumb);
     },
+
+    setCrumbHooks(hooks) { crumbHooks = hooks || null; },
+
+    drawingTitle(uid) { return safe(() => readCrumb(uid))?.name || "Drawing"; },
+
+    // Renames the drawing from the breadcrumb bar. Resolves the plan action, or null when it was refused or failed.
+    renameDrawing: (uid, value) => once(`rename:${uid}`, async () => {
+      const text = String(value ?? "").trim();
+      const drawingUid = drawingUidForName(uid);
+      if (!drawingUid || !text) return null;
+      const state = safe(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
+      return writeDrawingName(drawingUid, text, state, drawingName(state.children, state.metaChildren));
+    }),
 
     openCrumb: (row) => once(`crumb:${row?.uid}`, async () => {
       if (!row?.uid) return null;
@@ -3270,13 +3331,51 @@ export function createActions({
       return thread;
     },
 
-    openDrawing: (uid, { sidebar = false, placeholder = false } = {}) => once(`opendrawing:${uid}`, () => openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder })),
+    // flipTo: a block under the drawing's Notes block; the drawing opens turned over to it.
+    openDrawing: (uid, { sidebar = false, placeholder = false, history = true, flipTo = null } = {}) => once(`opendrawing:${uid}`, async () => {
+      const editor = await openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder, history });
+      if (editor && flipTo) {
+        const flip = await waitFor(() => { const f = activeDrawingFlip(); return f && f.drawingUid === uid ? f : null; }, 3000, 50, aborted);
+        if (flip) await flip.open({ scrollTo: flipTo });
+      }
+      return editor;
+    }),
+
+    // A block under a drawing's Notes block opens that drawing turned over to the block. False when it is not one.
+    async openNotesBlock(blockUid) {
+      const owner = notesOwner(blockUid, { parentOf: (u) => host.parentOf(u), pullBlock: (u) => host.pullBlock(u) });
+      if (!owner) return false;
+      return !!(await this.openDrawing(owner.drawingUid, { flipTo: blockUid }));
+    },
+
+    // Flip drawing: the open drawing turns over to its notes, and back.
+    flipDrawing() {
+      const flip = activeDrawingFlip();
+      if (!flip) { toaster.show("Open a drawing full-screen first", { kind: "error" }); return false; }
+      return flip.toggle();
+    },
+
+    // Alt+Shift+F. Turned over: flips back. A selection flips itself (flipSelection); nothing selected flips the drawing.
+    flip() {
+      const turned = activeDrawingFlip();
+      if (turned?.isFlipped()) return turned.close();
+      const editor = native.activeEditor(doc);
+      const selected = editor ? native.selectedElementIds(editor.app).length : 0;
+      return dispatchFlip({
+        selected,
+        flipSelection: typeof this.flipSelection === "function" ? () => this.flipSelection() : null,
+        flipDrawing: () => this.flipDrawing(),
+        toast: (message) => toaster.show(message),
+      });
+    },
 
     mindMapFromOutline: (blockUid) => once(`mindmap:${blockUid}`, () => mindMapFromOutlineOnce(blockUid)),
 
     buildMindMap: (args) => once(`mindmap:${args?.rootUid}`, () => buildMindMap(args)),
 
     openRegion: (regionUid, opts) => once(`open:${regionUid}`, () => openRegionOnce(regionUid, opts)),
+
+    openElement: (drawingUid, elementId) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId)),
 
     // One cframe region per frame that has none, in slide order (cap 50 per run).
     regionsForAllFrames: () => once("all-frames", regionsForAllFramesOnce),
@@ -5392,7 +5491,7 @@ export function createActions({
     // showOutline fitted the view to the first layout; fit again to the one chosen.
     if (chosen !== "right") {
       await new Promise((resolve) => setTimeout(resolve, 60));
-      try { if (!disposed) opened.app?.scrollToContent?.(undefined, { fitToContent: true, animate: false, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
+      try { if (!disposed) mindmap.fitMap({ app: opened.app, rootUid, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
     }
     const shown = mindmap.shownCount?.({ app: opened.app, rootUid }) || info.visible;
     return { ok: true, drawingUid, rootUid, nodes: shown, total: info.total, hidden: Math.max(0, info.total - shown), layout: chosen };
@@ -5427,8 +5526,18 @@ export function createActions({
       return false;
     }
     const ref = parseEmbedRef(anchor.customData.plexus.embed);
+    if (ref?.kind === "page") {
+      const pageUid = safe(() => host.pageUidByTitle?.(ref.title));
+      const ownPage = editor.drawingUid ? safe(() => host.blockInfo?.(editor.drawingUid)?.pageUid) : null;
+      if (!pageUid || (ownPage && ownPage === pageUid)) {
+        toaster.show("This page cannot be edited on the canvas", { kind: "error" });
+        return false;
+      }
+      const wasFit = wasFitToContent(overlay, anchor);
+      return overlay.edit(anchor.id, { onLeave: () => refitAfterEdit(editor, anchor.id, wasFit) });
+    }
     if (!ref || ref.kind !== "block") {
-      toaster.show(ref?.kind === "today" ? "Today embeds are read-only" : "Page embeds are read-only for now");
+      toaster.show(ref?.kind === "today" ? "Today embeds are read-only" : "Queries are read-only");
       return false;
     }
     const block = host.pullBlock(ref.uid);
@@ -5445,7 +5554,46 @@ export function createActions({
       toaster.show("This block cannot be edited on the canvas", { kind: "error" });
       return false;
     }
-    return overlay.edit(anchor.id);
+    const wasFit = wasFitToContent(overlay, anchor);
+    return overlay.edit(anchor.id, { onLeave: () => refitAfterEdit(editor, anchor.id, wasFit) });
+  }
+
+  // True when the card's height already matched its content before an edit started.
+  function wasFitToContent(overlay, anchor) {
+    const measured = safe(() => overlay.measure?.(anchor.id));
+    return measured != null && fitHeightPatch(anchor, measured) === null;
+  }
+
+  // Sets the height of embed cards to what their content needs, once each has painted.
+  async function fitEmbedHeights(app, drawingUid, ids, { label, captureUpdate }) {
+    const overlay = getEmbedOverlay();
+    if (!overlay?.measure || !ids.length) return false;
+    const heights = new Map();
+    for (const id of ids) {
+      const measured = await waitFor(() => safe(() => overlay.measure(id)), FIT_WAIT_MS, 100, aborted);
+      if (measured == null) continue;
+      heights.set(id, measured);
+    }
+    if (aborted() || !heights.size || native.activeEditor(doc)?.app !== app) return false;
+    let changed = false;
+    const ok = guard.guardedWrite(app, {
+      drawingUid,
+      label,
+      captureUpdate,
+      next: (cur) => cur.map((el) => {
+        const patch = el && !el.isDeleted && !el.locked && heights.has(el.id) ? fitHeightPatch(el, heights.get(el.id)) : null;
+        if (!patch) return el;
+        changed = true;
+        return { ...el, ...patch, version: (el.version || 0) + 1, versionNonce: rnd(), updated: Date.now() };
+      }),
+    });
+    return ok === true && changed;
+  }
+
+  // After an edit the card paints again; a card that was fit to its content fits again.
+  async function refitAfterEdit(editor, anchorId, wasFit) {
+    if (!wasFit) return;
+    await fitEmbedHeights(editor.app, editor.drawingUid, [anchorId], { label: "Fit embed to content", captureUpdate: "IMMEDIATELY" });
   }
 
   // Marks the selected embed anchor and its bound text deleted. No Roam block write.
@@ -5813,7 +5961,15 @@ export function createActions({
 
   // placeholder: an empty drawing shows "Click to start editing" and may have no fullscreen icon; click that instead.
   // quiet: no toasts (the caller reports).
-  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 10000 } = {}) {
+  async function openDrawingOnce(uid, opts = {}) {
+    const { history = true, sidebar = false } = opts;
+    const entry = history && !sidebar ? safe(() => crumbHooks?.beforeOpen?.(uid)) : null;
+    const editor = await openDrawingRaw(uid, opts);
+    if (!editor && entry) safe(() => crumbHooks?.failed?.(entry));
+    return editor;
+  }
+
+  async function openDrawingRaw(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 10000 } = {}) {
     const note = (message) => { if (!quiet) toaster.show(message, { kind: "error" }); };
     const matches = () => {
       const ed = native.activeEditor(doc);
@@ -5855,7 +6011,48 @@ export function createActions({
     return editor || null;
   }
 
-  async function openRegionOnce(regionUid, { sidebar = false, select = false } = {}) {
+  // Opens a drawing and moves the view to one element (a card an outline mark points at), then selects it.
+  async function openElementOnce(drawingUid, elementId) {
+    const editor = await openDrawingOnce(drawingUid, { reuseIcon: true, placeholder: true, quiet: true });
+    if (disposed) return null;
+    if (!editor?.app) {
+      toaster.show("Could not open that drawing", { kind: "error" });
+      return null;
+    }
+    const { app } = editor;
+    await native.waitNotLoading?.(app, 5000, { doc });
+    await frame();
+    await frame();
+    if (disposed || native.activeEditor(doc)?.app !== app) return null;
+    const el = sceneElements(app).find((e) => e.id === elementId && !e.isDeleted);
+    const bbox = el ? commonBounds([el]) : null;
+    if (!bbox) {
+      toaster.show("That card is no longer in the drawing", { kind: "error" });
+      return drawingUid;
+    }
+    const settings = settingsNow();
+    const maxZoom = Number.isFinite(Number(settings.zoomCap)) && Number(settings.zoomCap) > 0 ? Number(settings.zoomCap) : 1;
+    const animate = !!safe(() => motionOk(doc, settings.animation));
+    safe(() => app.updateScene({ appState: { selectedElementIds: { [elementId]: true }, selectedGroupIds: {} } }));
+    try {
+      await zoomRegion(app, bbox, { doc, animate, pulse: true, maxZoom });
+    } catch (error) {
+      console.warn("[plexus] camera move failed", error);
+    }
+    return disposed ? null : drawingUid;
+  }
+
+  async function openRegionOnce(regionUid, opts = {}) {
+    const entry = opts.sidebar ? null : safe(() => {
+      const region = parseRegion(host.pullBlock(regionUid)?.string);
+      return region?.supported && !isImageKind(region.kind) ? crumbHooks?.beforeOpen?.(region.drawingUid) : null;
+    });
+    const out = await openRegionRaw(regionUid, opts);
+    if (!out && entry) safe(() => crumbHooks?.failed?.(entry));
+    return out;
+  }
+
+  async function openRegionRaw(regionUid, { sidebar = false, select = false } = {}) {
     const block = host.pullBlock(regionUid);
     const region = block ? parseRegion(block.string) : null;
     if (!region || !region.supported) {

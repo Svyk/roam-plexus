@@ -53,17 +53,33 @@ Standing constraints:
 | B15 | Someday batch 15: drawing gallery, frame list, and screen hide (NAV-11, NAV-6, AUTH-21) | Live gate (Readwisenotes) | done 2026-10-01, 0.30.0 (`0618712`); live: more than one gallery row, a cache miss stayed blank, choosing a row opened that drawing, the frame list scrolled, hide did not store opacity zero and the cover left with the editor; typing +0.108 ms/key |
 | B16 | Someday batch 16: mermaid flowchart, neighbour expand, and API hooks (EXP-6, GRAPH-2, API-2) | Live gate (Readwisenotes) | done 2026-10-01, 0.31.0 (`5788da2`); live: export wrote one flowchart child and left the scene unchanged, import added rectangles and an arrow, a non-flowchart was left alone, paste left the scene empty, expand children added 12 and skipped the one already present, both parents counted, one undo restored the earlier count; typing +0.164 ms/key |
 | B17 | Someday batch 17: nested drawings, inbox tray, transclusion, and comment pins (AUTH-16, AUTH-20, EMB-7, REV-1) | Live gate (Readwisenotes) | done 2026-10-01, 0.32.0 (`9a8bf6e`); live: a child drawing opened under the current one and a crumb returned to the parent, the tray listed one unplaced child and embedded it, a block ref copied the words and left the block unchanged, plain text was refused, paste added no transclusion, an empty comment added nothing, a pin wrote one child block and one text, a reply added a child and left the pin and the scene count unchanged; typing +0.051 ms/key |
+| 0.33.0, 0.33.1 | Plexus Diagram hookup: `img` and `view` region blocks reserved (labelled Plexus Diagram · region), apiVersion 7, `validate` accepts apiVersion 6 and 7 | Release gate (`npm run check`, Pages) | done 2026-10-04 and 2026-10-06 |
+| 0.34.0 | Show in Compass closes the drawing first; Alt+Cmd-click on a link in canvas text opens it in Compass; Compass switch in settings | Release gate | done 2026-11-11 |
+| 0.35.0 | Command packs: command list from 86 to 242 (arrows, arrange, lines, text, style, generate, links, paste, pens, frames, images, library, import, frameworks); Compass and Plexus Diagram commands; agent tools (read, revision-checked apply, run command, export image); API 8; parity ledger started | Release gate; key handlers with no drawing open +0.001 ms | done 2026-12-08 |
+| 0.36.0 | Selection bar and tools dock, per-drawing options (`roam/meta::`), export dialog, copy links to frames and areas, embed quick look and resize, cards and notes behind shapes, canvas settings, layout and auto layout, boolean shapes, mind map pack, slide sorter, print and PDF, flashcards from masks, 74 frameworks, Mermaid for more diagram types, side panel (Browse, Layers), colour schemes, Script API 10, 8 more agent tools | Release gate; ledger re-read | done 2026-12-09 |
+| 0.37.0 | One-row bottom toolbar, Tools panel, Browse with an All tab, Markdown image from block, link marks, image mask, Plexus Extras extension (MathJax) | Release gate; ledger re-read | done 2026-12-09 |
+| 0.38.0 | Link brackets setting, Pages tab in Browse, named shape libraries as pages, add pages it links to or that link here, resource information, LaTeX preamble | Release gate | done 2026-12-10 |
+| 0.39.0 | Markdown image panel and live-embed swap, Browse on any page (Shift+Alt+B), embed hover bar, Capture note, marker frames, shape libraries that sync through the graph | Release gate | done 2026-12-10 |
+| 0.40.0 | LaTeX through Roam's KaTeX; Lens Keep writes a region block | Release gate | done 2026-12-10 |
+| 0.41.0, 0.41.1 | Snip (Shift+Alt+S), block-ref words in canvas text, fill tool and colour picker, frame suggester in `((`, Annotate image from its block, Replace with nested drawing, mind map cross-links, Slides tab, printable layout, Inspect tab, hidden tags, Find on canvas; 0.41.1 fixes backlink-row clicks and the snip scissors position | Release gate | done 2026-12-10 |
+| 0.42.0, 0.43.0, 0.44.0 | Library tab opens your synced library and holds the starter shapes (70, then 200 in 13 categories), thousands of shapes load by name and scroll into view, library tab on the right edge, toolbar names under icons and tooltips | Release gate | done 2026-12-10 |
+| 0.45.0 | Search inside drawings, shortcuts editor, flat sticky notes, flashcards reviewed with Better Tasks, `.excalidrawlib` import and shape usage tracking, live bound shapes, toolbar pens, export areas and size in pixels, step order and move-along-path effects | Release gate | done 2026-12-10 |
+| 0.46.0 | Presenting a closed drawing with reveal steps; bound shape text changed by a script saves to the block; export options clear when unticked | Release gate | done 2026-12-10 |
+| 0.47.0 | Roam AI chat tools: `px_look`, `px_draw_graph`, `px_mindmap`; chat can start or open a drawing while one is full-screen; full screen leaves room for the right sidebar; Mermaid flowcharts draw loops, merges and subgraphs | Release gate | done 2026-12-11 |
+| 0.48.0 | Corner buttons and a full-screen sidebar opener; chat-added content is brought into view; a big mind map opens at about 45 nodes; layout check reports overlapping arrows | Release gate | done 2026-12-11 |
+| 0.49.0 | Send region to page, region links open the region, embed display modes (title, snippet, full) and Fit embed to content, Re-link for deleted targets | Release gate | done 2026-12-12 |
+| 0.50.0 | Breadcrumb bar with Back, Forward, switcher and rename; flip the card (drawing to Notes, shape, embedded block and page card, back badge); editable block and page embeds, lazy embed rendering, cards for pages not made yet; Link to object; page search in forms; configurable link and drop modifier keys and drop chip; pixel size on region refs; export theme and PNG/SVG for the kept image; drawing marks in the outline; mind map fit padding; sidebar restore on leaving full screen | Release gate; the changelog is the record | done 2026-12-12 |
 
 Resolved defaults (spec §12):
 - Text-element links do not get automatic region blocks; Roam's tail already makes them refs.
 - A cold cache renders through a hidden `renderBlock` (1x); it is not shown as a chip.
 - "New related drawing" from Compass creates the page `Drawings/<title>` with a drawing block.
 
-Open items carried forward:
-- P5 migration: Roam re-saves a migrated drawing once on first open (Excalidraw normalizes `boundElements`; instance-id and state-json rewritten), with or without Plexus (measured on svy 2026-09-29). Normalize bindings at migration time so the first open is write-free.
-- 200-node relayout: the visible frame is about 35-40 ms, dominated by Excalidraw's `updateScene` of about 600 elements (Plexus's own work is under 10 ms).
-- 1x cold crops may be revisited (user, 2026-09-28).
-- Opening a drawing in the sidebar restores Roam's stored sidebar windows.
-- Embed of a not-yet-existing `[[Title]]` page does not watch for the page to appear (needs a title-keyed watch; unmeasured).
-- `createPlainImageRegion` cycles the image with S when the block has several images (0.29.0). An upright image still uses the viewport path.
-- Frame kinds: the hot SVG includes the frame label, and the cold crop now matches it (label top = frame.y - 20.5).
+Open items carried forward (resolved at 0.50.0):
+- P5 migration: Roam re-saves a migrated drawing once on first open. DROP: all 6 legacy drawings on Svy were migrated on 2026-09-29, no migration is pending.
+- 200-node relayout, about 35-40 ms, dominated by Excalidraw's `updateScene`. DROP: not Plexus's cost; 0.48.0 opens big maps at about 45 nodes.
+- 1x cold crops may be revisited. DONE: 2x crops since 0.8.0 (REF-7).
+- Opening a drawing in the sidebar restores Roam's stored sidebar windows. DONE in 0.50.0: the right sidebar that the full-screen button opened closes again on leaving full screen.
+- Embed of a not-yet-existing `[[Title]]` page does not watch for the page to appear. DONE in 0.50.0: the card shows the title with Make page and Re-link, and fills in once the page exists.
+- `createPlainImageRegion` cycles the image with S. DONE in 0.29.0 (REF-13).
+- Frame kinds: the hot SVG includes the frame label and the cold crop must match it (frame label offset). STILL OPEN: the 0.50.0 changelog does not list it. Check in the next live pass (batch A).

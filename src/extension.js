@@ -20,6 +20,7 @@ import { createPresenter } from "./view/present.js";
 import { installCanvasPaste } from "./view/canvas-paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
 import { createDiscovery } from "./view/discover.js";
+import { startOutlineMarks } from "./view/outline-marks.js";
 import { applyRegionGalleries } from "./view/gallery.js";
 import { rawText } from "./model/raw-text.js";
 import { createSettingsNotifier, settingKey } from "./settings-notify.js";
@@ -47,12 +48,14 @@ import { openChartDialog } from "./view/chart-dialog.js";
 import { createOutlineActions } from "./actions-outline.js";
 import { createTemplateActions } from "./actions-templates.js";
 import { createArrangeActions } from "./actions-arrange.js";
+import { createFlipCardActions } from "./actions-flip.js";
+import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
-import { mountFsCorner } from "./host/fs-corner.js";
+import { mountFsCorner, createSidebarRestore } from "./host/fs-corner.js";
 import { inRightSidebar, SIDEBAR_SELECTOR } from "./model/fs-sidebar.js";
 import { installRegionLanding } from "./view/landing.js";
 import { auditOpenTarget, openAuditDialog } from "./view/audit-dialog.js";
@@ -70,6 +73,8 @@ import { openCommandList } from "./view/command-list.js";
 import { openDrawingGallery } from "./view/drawing-gallery.js";
 import { openFrameList } from "./view/frame-list.js";
 import { mountBreadcrumb } from "./view/tray.js";
+import { showBackChip } from "./view/back-chip.js";
+import { createCrumbController } from "./host/crumb-nav.js";
 import { installRefPaste } from "./view/paste.js";
 import { installNoteTool } from "./view/note-tool.js";
 import { createHotkeyRunner, installHotkeyGuard } from "./view/hotkeys.js";
@@ -79,6 +84,7 @@ import { collectAnchors } from "./model/cardnav.js";
 import { geometryKey, parseRegion } from "./model/region.js";
 import { createDock } from "./view/dock.js";
 import { installRoamDrop } from "./view/drop.js";
+import { dropModsOf, linkModsOf } from "./model/link-mods.js";
 import { installTextLinks } from "./view/text-links.js";
 import { decorateEmptyDrawing, removeEmptyDrawingCards } from "./view/empty-drawing.js";
 import { isDrawingBlock } from "./model/ref-carrier.js";
@@ -569,9 +575,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
       const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
       lifecycle.add(() => mindmap.dispose());
+      const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
       actions = createActions({
         host,
         native,
+        flipCard,
         cache,
         cold,
         toaster,
@@ -598,6 +606,24 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         askForm: (spec) => packEnv.form(spec),
       });
       lifecycle.add(() => actions.dispose());
+      const crumbs = createCrumbController({
+        host, doc,
+        getEditor: () => native.activeEditor(doc),
+        closeEditor: () => closeFullScreenEditor(),
+        openDrawing: (uid, opts) => actions.openDrawing(uid, opts),
+        openPage: (uid, { sidebar = false } = {}) => host.openBlock(uid, { sidebar, page: true }),
+        openBlock: (uid, { sidebar = false } = {}) => host.openBlock(uid, { sidebar }),
+        captureView,
+        titleOf: (uid) => actions.drawingTitle(uid),
+        allDrawings: () => {
+          const rows = globalThis.roamAlphaAPI?.data?.q?.(`[:find ?u ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`) ?? [];
+          return [...rows].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0)).map((r) => ({ uid: r[0], pageTitle: r[1] }));
+        },
+        showChip: (opts) => showBackChip({ doc, ...opts }),
+        toast: (message) => toaster.show(message, { kind: "error" }),
+      });
+      actions.setCrumbHooks({ beforeOpen: (uid) => crumbs.beforeOpen(uid), failed: (entry) => crumbs.failed(entry) });
+      lifecycle.add(() => crumbs.dismiss());
       const templates = createTemplateActions({
         doc, host, native, api, toaster,
         guardedWrite: guard.guardedWrite,
@@ -697,6 +723,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         const dock = mounted.dock?.isOpen() ? mounted.dock : openDock();
         void Promise.resolve(dock?.setRoot("parent")).catch((error) => console.warn("[plexus] dock parent failed", error));
       };
+      hotkeyHandlers.flip = () => actions.flip();
       hotkeyHandlers.note = () => {
         if (!mounted?.noteTool) return void toaster.show("Open a drawing first", { kind: "error" });
         mounted.noteTool.arm();
@@ -1320,7 +1347,13 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         closeDialogs();
         if (!current) return Promise.resolve();
         try { actions.cancelDrawingTool(); } catch (error) { console.warn("[plexus] editor cleanup failed", error); }
-        if (Date.now() - navigatedAt <= 2000) clearLinkTooltip(doc);
+        if (Date.now() - navigatedAt <= 2000) {
+          clearLinkTooltip(doc);
+          try {
+            const view = current.app ? captureView(current.app) : null;
+            if (current.uid && view && Number.isFinite(view.zoom)) crumbs.noteLeft(current.uid, { scrollX: view.scrollX, scrollY: view.scrollY, zoom: view.zoom });
+          } catch (error) { console.warn("[plexus] back chip failed", error); }
+        }
         // The dock and the other editor chrome leave before close sync. A remount during that sync must not release the new app.
         const pending = [];
         for (const dispose of current.disposers) {
@@ -1389,14 +1422,27 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           catch (error) { console.warn("[plexus] editor-open failed", error); }
           try {
             const rows = actions?.breadcrumb?.(mountUid) || [];
+            const full = !!mountUid && native.activeEditor(doc)?.el === el;
+            const ready = full ? crumbs.onMount(mountUid) : null;
             if (rows.length) {
+              const pageRow = rows.find((row) => row.page);
               const bar = mountBreadcrumb({
                 doc,
                 container: outer || el,
                 rows,
-                onOpen: (row) => actions.openCrumb(row),
+                onOpen: (row, opts) => (full ? crumbs.open(row, opts) : actions.openCrumb(row)),
+                nav: full ? {
+                  canBack: () => crumbs.nav.canBack(),
+                  canForward: () => crumbs.nav.canForward(),
+                  onBack: () => crumbs.back(),
+                  onForward: () => crumbs.forward(),
+                  onRename: (value) => actions.renameDrawing(mountUid, value),
+                  switcherRows: (query) => crumbs.switcherRows(query, pageRow?.uid || crumbs.nav.origin()?.uid || null),
+                  onSwitch: (row) => actions.openDrawing(row.uid),
+                } : undefined,
               });
               mounted.disposers.push(() => bar.close());
+              Promise.resolve(ready).then(() => bar.refresh?.()).catch(() => {});
             }
           } catch (error) { console.warn("[plexus] breadcrumb failed", error); }
           try {
@@ -1504,6 +1550,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               if (info?.anchorId) cardText.set(info.anchorId, { ref: info.ref, texts: cardTexts(info.content) });
             },
             onToggleTask: (uid) => actions.toggleTask(uid),
+            createPage: (title) => host.ensurePage(title),
             onAttrEdit: (row) => actions.setPageAttr(row),
             onOpen: ({ target, sidebar }) => {
               const out = openLinkRef({ api, host, doc, win: doc.defaultView }, target, { sidebar, containerEl: el });
@@ -1523,8 +1570,17 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           });
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());
+          try {
+            const flip = createFlipLayer({
+              doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
+              toast: (message) => toaster.show(message, { kind: "error" }),
+              onOpenFull: ({ uid }) => { void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error)); },
+            });
+            mounted.flip = flip;
+            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; flip.dispose(); });
+          } catch (error) { console.warn("[plexus] flip layer failed", error); }
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
-          mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid) }));
+          mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid), canEdit: () => actions.canQuickEditEmbed(), edit: () => actions.editEmbed() }));
           mounted.disposers.push(mindmap.mount({ app, containerEl: el, outerEl: outer, zIndex: outer ? baseZIndex(doc, outer) : 1000, drawingUid: mountUid }));
           if (outer?.classList?.contains("full-screen")) {
             try {
@@ -1573,13 +1629,19 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                 } catch (error) { console.warn(`[plexus] sidebar ${name} failed`, error); }
                 return undefined;
               };
-              corner = mountFsCorner({
-                doc, outer,
+              const restore = createSidebarRestore({
                 isOpen: sidebarIsOpen,
                 open: () => { forced = true; forcedSeen = false; Promise.resolve(sidebarCall("open")).then(settle); },
                 close: () => { forced = false; forcedSeen = false; Promise.resolve(sidebarCall("close")).then(settle); },
+              });
+              corner = mountFsCorner({
+                doc, outer,
+                isOpen: sidebarIsOpen,
+                open: () => restore.open(),
+                close: () => restore.close(),
                 onChange: settle,
               });
+              mounted.disposers.push(() => { restore.restore(); });
               mounted.disposers.push(() => room.stop());
               mounted.disposers.push(() => corner.dispose());
             } catch (error) { console.warn("[plexus] sidebar room failed", error); }
@@ -1739,6 +1801,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           mounted.disposers.push(installRoamDrop({
             doc, containerEl: el, app, zIndex: mountZ,
             exclude: mountUid,
+            getMods: () => dropModsOf(getSettings?.()),
             resolve: (uid) => {
               const raw = api.data.pull("[:node/title :block/string]", [":block/uid", uid]);
               if (raw?.[":node/title"] != null) return { kind: "page", title: raw[":node/title"] };
@@ -1784,6 +1847,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             },
             compassOn: () => !!compassReady(),
             openCompass: ({ uid } = {}) => openUidInCompass(uid),
+            getMods: () => linkModsOf(getSettings?.()),
           }));
           // unmountEditor nulls `mounted` before it runs the disposers, so close over this mount's own record.
           const own = mounted;
@@ -1836,6 +1900,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           mounted.disposers.push(installLinkInterception({
             app, containerEl: el, api, getSettings,
+            getMods: () => linkModsOf(getSettings?.()),
+            compassOn: () => !!compassReady(),
+            openCompass: ({ uid } = {}) => openUidInCompass(uid),
             isRegion: (uid) => !!parseRegion(host.pullBlock(uid)?.string)?.supported,
             openRegion: (uid) => actions.openRegion(uid).catch((error) => console.warn("[plexus] open failed", error)),
             beforeNavigate: (target, { sidebar } = {}) => linkClickHook(target, sidebar),
@@ -2052,6 +2119,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "nestDrawing", group: "Drawing", when: "any", hint: "Puts another drawing inside this one", keywords: ["embed", "child"], interactive: true, label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
+      { id: "flipShape", group: "Cards", when: { min: 1 }, hint: "Turns the shape or card over to show its note", keywords: ["back", "turn", "note", "card", "reverse"], label: "Flip shape", run: () => (actions ? Promise.resolve(actions.flipSelection()).catch((error) => console.warn("[plexus] flip failed", error)) : unavailable("flipShape")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
@@ -2071,6 +2139,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
+    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
     lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });

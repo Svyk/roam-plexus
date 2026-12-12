@@ -262,3 +262,11 @@ export function frameCrop({ bounds, frame, pad = 10 } = {}) {
     top: round(-(((fy - y1 + p) / ch) / rh) * 100),
   };
 }
+
+// Whether a picture kept from this drawing is drawn dark: the drawing's "Export theme" option when it says light or dark,
+// else whatever Roam shows now (hostDark).
+export function exportDark(optionTheme, hostDark) {
+  if (optionTheme === "dark") return true;
+  if (optionTheme === "light") return false;
+  return hostDark === true;
+}

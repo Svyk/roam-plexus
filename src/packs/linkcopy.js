@@ -7,6 +7,7 @@
 // listener exist only while a touch or pen press is down.
 import { replaceById } from "../model/elements.js";
 import { compassApi } from "../model/compass.js";
+import { linkModsOf, modifierNote, resolveLinkClick } from "../model/link-mods.js";
 import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { DEFAULT_PAD } from "../model/region.js";
@@ -31,7 +32,6 @@ const KIND_OPTIONS = [
   { value: "group", label: "Group" },
   { value: "area", label: "Area" },
 ];
-const MODIFIER_NOTE = "Shift opens in the sidebar, Alt opens in Compass.";
 
 const last = { pad: DEFAULT_PAD, at100: false };
 
@@ -116,7 +116,7 @@ export function commands(env) {
     if (!info) return env.toast("Select a shape that has a link");
     const relation = relationField(env);
     const fields = [
-      { key: "link", label: `Link (${info.kindLabel.toLowerCase()})`, type: "text", value: info.link, hint: info.alias ? `Shape text: ${info.alias}. ${MODIFIER_NOTE}` : MODIFIER_NOTE },
+      { key: "link", label: `Link (${info.kindLabel.toLowerCase()})`, type: "text", value: info.link, hint: info.alias ? `Shape text: ${info.alias}. ${modifierNote(linkModsOf(env.settings?.()))}` : modifierNote(linkModsOf(env.settings?.())) },
       { key: "remove", label: "Remove this link", type: "checkbox", value: false },
     ];
     if (relation) fields.push(relation);
@@ -193,8 +193,9 @@ export function setup(env) {
   };
 
   const go = (ref, mods, containerEl) => {
-    const sidebar = !!mods.shift || (sidebarDefault() && ref.kind !== "url");
-    const compass = !!mods.alt && !!compassApi(win);
+    const action = resolveLinkClick(mods, linkModsOf(settings()), { compass: !!compassApi(win) });
+    const sidebar = action === "sidebar" || (action === "default" && sidebarDefault() && ref.kind !== "url");
+    const compass = action === "compass";
     const result = openLinkRef(env, ref, { sidebar: sidebar && ref.kind !== "url", compass, containerEl });
     if (result === "missing") env.toast("That page was not found");
     else if (result === "failed") env.toast("Could not open that link", { kind: "error" });
@@ -216,7 +217,7 @@ export function setup(env) {
     }
   };
 
-  const modsOf = (e) => ({ shift: !!e.shiftKey, alt: !!e.altKey });
+  const modsOf = (e) => ({ shift: !!e.shiftKey, alt: !!e.altKey, meta: !!(e.metaKey || e.ctrlKey) });
   const swallow = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
   const cancelPress = () => {

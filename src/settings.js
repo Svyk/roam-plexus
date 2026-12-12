@@ -1,4 +1,5 @@
 import { CAPTION_DISPLAYS, parseOverrides, serializeOverrides, withOverride } from "./model/refdisplay.js";
+import { FLIP_BACK_LABELS } from "./model/flip-draw.js";
 import { formatKeySpec, parseCustomKeys, resolveKey, serializeCustomKeys } from "./model/keymap.js";
 
 export const SETTING_IDS = Object.freeze({
@@ -55,6 +56,12 @@ export const SETTING_IDS = Object.freeze({
   linkDblClick: "link-dbl-click",
   linkLongPress: "link-long-press",
   linkTarget: "link-target",
+  linkModShift: "link-mod-shift",
+  linkModAlt: "link-mod-alt",
+  linkModMeta: "link-mod-meta",
+  dropModPlain: "drop-mod-plain",
+  dropModShift: "drop-mod-shift",
+  dropModAlt: "drop-mod-alt",
   thumbRename: "thumb-rename",
   openMode: "open-mode",
   pasteMultiline: "paste-multiline",
@@ -74,6 +81,7 @@ export const SETTING_IDS = Object.freeze({
   markerTitlesHidden: "marker-titles-hidden",
   toolbarLabels: "toolbar-labels",
   linkGlyphs: "link-glyphs",
+  outlineMarks: "outline-marks",
   linkBrackets: "link-brackets",
   libraryTarget: "library-target",
   libraryButton: "library-button",
@@ -85,6 +93,8 @@ export const SETTING_IDS = Object.freeze({
   toolbarPens: "toolbar-pens",
   exportDefaults: "export-defaults",
   exportPair: "export-pair",
+  exportFormat: "export-format",
+  flipBack: "flip-back",
 });
 
 const DEFAULTS = Object.freeze({
@@ -141,6 +151,12 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.linkDblClick]: true,
   [SETTING_IDS.linkLongPress]: true,
   [SETTING_IDS.linkTarget]: "main",
+  [SETTING_IDS.linkModShift]: "sidebar",
+  [SETTING_IDS.linkModAlt]: "compass",
+  [SETTING_IDS.linkModMeta]: "none",
+  [SETTING_IDS.dropModPlain]: "embed",
+  [SETTING_IDS.dropModShift]: "label",
+  [SETTING_IDS.dropModAlt]: "link",
   [SETTING_IDS.thumbRename]: "always",
   [SETTING_IDS.openMode]: "edit",
   [SETTING_IDS.pasteMultiline]: "ask",
@@ -160,6 +176,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.markerTitlesHidden]: false,
   [SETTING_IDS.toolbarLabels]: "under",
   [SETTING_IDS.linkGlyphs]: true,
+  [SETTING_IDS.outlineMarks]: true,
   [SETTING_IDS.linkBrackets]: "show",
   [SETTING_IDS.libraryTarget]: "auto",
   [SETTING_IDS.libraryButton]: "Plexus library",
@@ -171,6 +188,8 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.toolbarPens]: "fine,pen,marker",
   [SETTING_IDS.exportDefaults]: "{}",
   [SETTING_IDS.exportPair]: false,
+  [SETTING_IDS.exportFormat]: "png",
+  [SETTING_IDS.flipBack]: "Notes block",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -185,6 +204,8 @@ export const DEFAULT_LASER_COLOR = "#e03131";
 export const DYNAMIC_STYLES = Object.freeze(["none", "colourful", "grey"]);
 export const LASER_LENGTHS = Object.freeze(["short", "medium", "long"]);
 export const LINK_TARGETS = Object.freeze(["main", "sidebar"]);
+export const LINK_MOD_ACTIONS = Object.freeze(["main", "sidebar", "compass", "region", "none"]);
+export const DROP_MOD_ACTIONS = Object.freeze(["embed", "link", "label"]);
 export const THUMB_RENAMES = Object.freeze(["always", "ask", "never"]);
 export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
 export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
@@ -212,6 +233,7 @@ export const HOTKEYS = Object.freeze([
   Object.freeze({ id: "note", spec: "alt-shift-n", label: "New note card" }),
   Object.freeze({ id: "dock", spec: "alt-shift-o", label: "Outline dock" }),
   Object.freeze({ id: "capture", spec: "alt-shift-c", label: "Capture note" }),
+  Object.freeze({ id: "flip", spec: "alt-shift-f", label: "Flip" }),
 ]);
 
 // Excalidraw's own kbd wording: "Shift+Alt+R", and "Shift+Option+R" on macOS.
@@ -303,8 +325,10 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.zoomMax, name: "Largest zoom (%)", description: "Highest zoom allowed, 100 to 3000.", action: { type: "input", placeholder: "3000" } },
       { id: SETTING_IDS.dynamicStyle, name: "Tint the toolbar from the canvas colour", description: "none: leave the toolbar alone. colourful: take the canvas hue. grey: take only its lightness.", action: { type: "select", items: ["none", "colourful", "grey"] } },
       { id: SETTING_IDS.toolbarLabels, name: "Toolbar buttons", description: "under: small label under each icon. icons: icons only, with the name on hover. names: icons with their names beside them.", action: { type: "select", items: ["under", "icons", "names"] } },
+      { id: SETTING_IDS.outlineMarks, name: "Show drawing marks in the outline", description: "A small mark after a block or page title that a drawing shows as a card. Click it to open that drawing at the card.", action: { type: "switch" } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
+      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: { type: "select", items: [...FLIP_BACK_LABELS] } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
@@ -314,6 +338,12 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkTarget, name: "Open links in", description: "main: the main window. sidebar: the right sidebar.", action: { type: "select", items: ["main", "sidebar"] } },
+      { id: SETTING_IDS.linkModShift, name: "Shift-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["sidebar", "main", "compass", "region", "none"] } },
+      { id: SETTING_IDS.linkModAlt, name: "Alt-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["compass", "main", "sidebar", "region", "none"] } },
+      { id: SETTING_IDS.linkModMeta, name: "Ctrl/Cmd-click on a link", description: "main: main window. sidebar: right sidebar. compass: Compass. region: the region. none: no change.", action: { type: "select", items: ["none", "main", "sidebar", "compass", "region"] } },
+      { id: SETTING_IDS.dropModPlain, name: "Dropping a block or page makes", description: "What a drop onto the canvas makes with no modifier key.", action: { type: "select", items: ["embed", "link", "label"] } },
+      { id: SETTING_IDS.dropModShift, name: "Shift-drop makes", description: "What a drop makes while Shift is held.", action: { type: "select", items: ["label", "embed", "link"] } },
+      { id: SETTING_IDS.dropModAlt, name: "Alt-drop makes", description: "What a drop makes while Alt is held.", action: { type: "select", items: ["link", "embed", "label"] } },
       { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
       { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
@@ -338,6 +368,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.cardQuickLook, name: "Card quick look", description: "Opens a quick look of the card. Does nothing while editing text, and does nothing when the selection is not one card anchor.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.toolbarPens, name: "Pens on the toolbar", description: "Pen ids shown as pen slots on the bottom toolbar, separated by commas, up to 5. Blank shows none. Built-in ids: fine, pen, marker, brush, pencil, highlighter.", action: { type: "input", placeholder: "fine,pen,marker" } },
       { id: SETTING_IDS.exportPair, name: "Keep export image as a light and dark pair", description: "Keep export image writes two pictures on close, one light and one dark, instead of one.", action: { type: "switch" } },
+      { id: SETTING_IDS.exportFormat, name: "Keep export image as", description: "The kind of picture Keep export image writes: png, svg, or both.", action: { type: "select", items: ["png", "svg", "both"] } },
       { id: SETTING_IDS.previewModifier, name: "Preview links only while holding Ctrl/Cmd", description: "Show a link preview only while Ctrl or Cmd is held. Off keeps the preview after a short hover.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.minimap, name: "Minimap", description: "Show a corner map on a large drawing. Click or drag it to pan.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.compass, name: "Compass", description: "Show in Compass from the command list, and with Alt held on a canvas link. Off hides the command, the chooser buttons, and the Alt click.", action: wrap({ type: "switch" }) },
@@ -465,6 +496,12 @@ export function readSettings(extensionAPI) {
     linkDblClick: on(get(SETTING_IDS.linkDblClick)),
     linkLongPress: on(get(SETTING_IDS.linkLongPress)),
     linkTarget: oneOf(get(SETTING_IDS.linkTarget), LINK_TARGETS, "main"),
+    linkModShift: oneOf(get(SETTING_IDS.linkModShift), LINK_MOD_ACTIONS, "sidebar"),
+    linkModAlt: oneOf(get(SETTING_IDS.linkModAlt), LINK_MOD_ACTIONS, "compass"),
+    linkModMeta: oneOf(get(SETTING_IDS.linkModMeta), LINK_MOD_ACTIONS, "none"),
+    dropModPlain: oneOf(get(SETTING_IDS.dropModPlain), DROP_MOD_ACTIONS, "embed"),
+    dropModShift: oneOf(get(SETTING_IDS.dropModShift), DROP_MOD_ACTIONS, "label"),
+    dropModAlt: oneOf(get(SETTING_IDS.dropModAlt), DROP_MOD_ACTIONS, "link"),
     thumbRename: oneOf(get(SETTING_IDS.thumbRename), THUMB_RENAMES, "always"),
     openMode: oneOf(get(SETTING_IDS.openMode), OPEN_MODES, "edit"),
     pasteMultiline: oneOf(get(SETTING_IDS.pasteMultiline) === "each" ? "lines" : get(SETTING_IDS.pasteMultiline), PASTE_MULTILINES, "ask"),
@@ -484,6 +521,7 @@ export function readSettings(extensionAPI) {
     markerTitlesHidden: onlyTrue(get(SETTING_IDS.markerTitlesHidden)),
     toolbarLabels: oneOf(get(SETTING_IDS.toolbarLabels), TOOLBAR_LABELS, "under"),
     linkGlyphs: on(get(SETTING_IDS.linkGlyphs)),
+    outlineMarks: on(get(SETTING_IDS.outlineMarks)),
     linkBrackets: oneOf(get(SETTING_IDS.linkBrackets), LINK_BRACKETS, "show"),
     libraryTarget: libraryTargetOf(get(SETTING_IDS.libraryTarget)),
     libraryButton: oneOf(get(SETTING_IDS.libraryButton), LIBRARY_BUTTONS, "Plexus library"),
@@ -495,6 +533,8 @@ export function readSettings(extensionAPI) {
     toolbarPens: typeof get(SETTING_IDS.toolbarPens) === "string" ? get(SETTING_IDS.toolbarPens) : "fine,pen,marker",
     exportDefaults: typeof get(SETTING_IDS.exportDefaults) === "string" ? get(SETTING_IDS.exportDefaults) : "{}",
     exportPair: onlyTrue(get(SETTING_IDS.exportPair)),
+    exportFormat: oneOf(get(SETTING_IDS.exportFormat), ["png", "svg", "both"], "png"),
+    flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0]),
   };
 }
 

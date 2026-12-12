@@ -16,6 +16,7 @@ import * as embedtools from "./embedtools.js";
 import * as embedview from "./embedview.js";
 import * as extras from "./extras.js";
 import * as files from "./files.js";
+import * as flip from "./flip.js";
 import * as frames from "./frames.js";
 import * as frameworks from "./frameworks.js";
 import * as generate from "./generate.js";
@@ -75,6 +76,7 @@ export const PACKS = [
   embedview,
   extras,
   files,
+  flip,
   frames,
   frameworks,
   generate,

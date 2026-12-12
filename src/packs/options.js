@@ -460,7 +460,7 @@ export function commands(env) {
             { key: "thumbnail", type: "select", label: "Thumbnail frame", value: text(o.thumbnail), options: frameOptions },
             { key: "mode", type: "select", label: "Opens in", value: text(o.mode), options: choice("Same as setting", ["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]) },
             { key: "background", type: "select", label: "Export background", value: text(o.background), options: choice("Default", ["solid", "Solid"], ["transparent", "Transparent"]) },
-            { key: "theme", type: "select", label: "Export theme", value: text(o.theme), options: choice("Default", ["light", "Light"], ["dark", "Dark"], ["follow", "Same as the drawing"]) },
+            { key: "theme", type: "select", label: "Export theme", value: text(o.theme), options: choice("Default", ["follow", "Follow Roam"], ["light", "Light"], ["dark", "Dark"]) },
             { key: "padding", type: "text", label: "Export padding (0 to 500)", value: text(o.padding), placeholder: "Default" },
             { key: "scale", type: "text", label: "PNG scale (0.5 to 5)", value: text(o.scale), placeholder: "Default" },
             { key: "scene", type: "select", label: "Embed the scene in exports", value: yesNo(o.scene), options: choice("Default", ["yes", "Yes"], ["no", "No"]) },
