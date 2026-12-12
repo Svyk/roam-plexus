@@ -272,6 +272,7 @@ export function createActions({
   presenter = null,
   mindmap = null,
   getEmbedOverlay = () => null,
+  flipCard = null,
   refreshRegion = null,
   createDialog = createLegacyDialog,
   createCleanup = createCleanupDialog,
@@ -3114,6 +3115,10 @@ export function createActions({
     },
 
     editEmbed: () => once("edit-embed", editEmbedOnce),
+
+    // Turns the selected shapes and cards over (UI only). True when the selection had something to flip.
+    flipSelection: () => flipCard?.flipSelection?.() ?? false,
+    flipBackAll: () => flipCard?.flipBackAll?.() ?? Promise.resolve(),
 
     // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
     canQuickEditEmbed() {
