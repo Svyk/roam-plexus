@@ -113,3 +113,31 @@ test("planGraph for A<->B has no ARROW_OVERLAP once the second edge is routed ro
     assert.deepEqual(overlaps(r.p.elements), [], direction);
   }
 });
+
+test("the triage graph plans with zero findings: the loop back goes round the nodes it would cross", () => {
+  let n = 0;
+  const input = checkGraphInput({
+    nodes: [
+      { id: "start", label: "Patient arrives" },
+      { id: "check", label: "Stable?", shape: "diamond" },
+      { id: "treat", label: "Treat", color: "green" },
+      { id: "wait", label: "Wait and watch", color: "yellow" },
+      { id: "review", label: "Review", shape: "box" },
+      { id: "done", label: "Discharge", shape: "ellipse" },
+    ],
+    edges: [
+      { from: "start", to: "check" }, { from: "check", to: "treat", label: "yes" }, { from: "check", to: "wait", label: "no", style: "dashed" },
+      { from: "wait", to: "review" }, { from: "treat", to: "done" }, { from: "review", to: "done" }, { from: "review", to: "start", label: "relapse", style: "dotted" },
+    ],
+  });
+  const p = planGraph(input, { newId: () => `id${++n}`, measure });
+  assert.ok(p.ok, JSON.stringify(p.errors));
+  const report = checkLayout(p.elements);
+  assert.deepEqual(report.findings, [], JSON.stringify(report.findings));
+  const loop = p.elements.find((x) => x.id === p.edgeIds[6]);
+  const xs = loop.points.map(([x]) => loop.x + x);
+  const shapes = Object.values(p.ids).map((id) => p.elements.find((x) => x.id === id));
+  const right = Math.max(...shapes.map((s) => s.x + s.width));
+  const left = Math.min(...shapes.map((s) => s.x));
+  assert.ok(Math.max(...xs) >= right + 30 || Math.min(...xs) <= left - 30, "the loop runs outside every node");
+});
