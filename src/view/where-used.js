@@ -1,4 +1,4 @@
-import { resolveRefs } from "../model/page-search.js";
+import { plainCaption } from "../model/label.js";
 
 const MIN_Z = 100003;
 const TEXT_MAX = 140;
@@ -6,7 +6,11 @@ const CRUMB_MAX = 40;
 const openPanels = new WeakMap();
 
 const cut = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
-const plain = (string, refs) => resolveRefs(string, (uid) => (refs && typeof refs[uid] === "string" ? refs[uid] : null));
+// Row text with block refs resolved one level (the region the row points at reads as its label) and Roam markup stripped.
+const plain = (string, refs, target) => plainCaption(string, (uid) => {
+  if (target && uid === target.uid && target.label) return String(target.label);
+  return refs && typeof refs[uid] === "string" ? refs[uid] : "";
+});
 
 // The "Used in N blocks" panel. result is groupUses output; onOpen(uid, { sidebar }) opens a block (click: sidebar, Shift+click: main window).
 export function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } = {}) {
@@ -73,9 +77,9 @@ export function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onCl
         btn.setAttribute("data-uid", row.uid);
         const body = doc.createElement("span");
         body.className = "plexus-whereused-text";
-        body.textContent = cut(plain(row.string, row.refs), TEXT_MAX) || "Empty block";
+        body.textContent = cut(plain(row.string, row.refs, group.target), TEXT_MAX) || "Empty block";
         btn.append(body);
-        const crumbs = (row.path ?? []).map((p) => cut(plain(p, row.refs), CRUMB_MAX)).filter(Boolean);
+        const crumbs = (row.path ?? []).map((p) => cut(plain(p, row.refs, group.target), CRUMB_MAX)).filter(Boolean);
         if (crumbs.length) {
           const trail = doc.createElement("span");
           trail.className = "plexus-whereused-crumbs";

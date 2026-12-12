@@ -74,6 +74,7 @@ Standing constraints:
 | 0.53.0 | `scene.describe()` and `RoamPlexus.describe(uid)` (frames, labelled shapes, region labels, embed cards and arrows with `((uid))` citations; open or closed drawing) and the `px_describe` agent tool; `RoamPlexus.renderRef(ref, opts)` renders a region, frame or drawing to SVG (open drawing) or PNG (open or closed) and the `px_render_ref` agent tool | Release gate; the changelog is the record | done 2026-12-12 |
 | 0.54.0 | "Colour regions by…" (attribute or reference count in a date window, legend, read only); region gallery block `{{[[plexus-gallery]]: filter}}` with "Insert region gallery…"; "Where used" for a shape, its back and its regions | Release gate; the changelog is the record | done 2026-12-12 |
 | 0.55.0 | Conflict guard when another window saves over edits made here (Bring mine back, Keep theirs, Compare; setting conflict-guard); "Compare with an earlier version…" read-only outline diff with Then/Now, stepping and restore, and Compare in the restore dialog | Release gate; the changelog is the record | done 2026-12-12 |
+| 0.56.0 | "Update all uses…" of a graph-library shape across open and closed drawings (B9); mixed multi-select drag from Browse onto the canvas (O6, NEW-08); region labels from their text, colour legend bottom right, readable Where used rows, compare-view arrow labels at the midpoint | Release gate; the changelog is the record | done 2026-12-12 |
 
 Resolved defaults (spec §12):
 - Text-element links do not get automatic region blocks; Roam's tail already makes them refs.

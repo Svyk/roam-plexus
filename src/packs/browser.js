@@ -30,6 +30,7 @@ import {
   transferMessage,
 } from "../model/library-store.js";
 import { shapeUsageLabel, stampShapeElements } from "../model/library-usage.js";
+import { updateShapeUses } from "../host/shape-update.js";
 import { countShapeCategories, searchShapes } from "../model/shape-search.js";
 import { renderShapeSvg } from "../model/shape-svg.js";
 import { SHAPE_CATEGORIES } from "../model/shape-taxonomy.js";
@@ -466,12 +467,28 @@ function controller(env) {
     }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
+    const used = item.source === "page" ? shapeUsageCache.get(item.blockUid ?? item.uid)?.count ?? 0 : 0;
     return [
       { id: "move", label: "Move to library…", run: (it, group) => transferItems(group, true) },
       { id: "copy", label: "Copy to library…", run: (it, group) => transferItems(group, false) },
       { id: "remove", label: "Remove from library", run: (it, group) => removeShapes(group) },
       { id: "rename", label: "Rename…", run: renameShape },
+      ...(used > 0 ? [{ id: "update-uses", label: "Update all uses…", run: (it) => updateUses(it) }] : []),
     ];
+  };
+
+  // Swaps every placed copy of a graph-library shape for its current version, in every drawing that holds one.
+  const updateUses = async (item) => {
+    const uid = item?.blockUid ?? item?.uid;
+    if (!uid || item.source !== "page") return;
+    try {
+      const elements = await loadShapeElements(item);
+      const drawings = pages().usageFor([uid]).get(uid)?.drawings ?? [];
+      await updateShapeUses(env, { uid, name: item.name, elements, drawings });
+    } catch (error) {
+      console.warn("[plexus] update shape uses failed", error);
+      env.toast("Could not update the copies", { kind: "error" });
+    }
   };
 
   // ---- Resource information (the tile menu entry and the i key)
@@ -731,6 +748,43 @@ function controller(env) {
     if (elements.length) env.insert(ed, list.length === 1 ? "Insert region" : "Insert regions", elements);
   };
 
+  // A selection of several kinds (drawings, icons, shapes, regions) goes in as one row and one undo step.
+  const MIXABLE = new Set(["drawing", "icon", "library", "region"]);
+  const groupFor = (item, ed, color) => {
+    try {
+      if (item.kind === "drawing" || item.kind === "region") {
+        if (item.id === ed.drawingUid) return null;
+        return makeEmbedAnchor({ ref: `((${item.id}))`, label: item.name, x: 0, y: 0, width: 360, height: 240 });
+      }
+      if (item.kind === "icon") {
+        const out = svgToElements(iconSvg(item.icon, { color }), { size: ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
+        return !out.error && out.elements.length ? out.elements : null;
+      }
+      const build = (raw) => { const els = buildFromElements(item, raw ?? []); return els.length ? els : null; };
+      if (needsAsyncElements(item)) return loadShapeElements(item).then(build, () => null);
+      return build(shapeElements(item));
+    } catch (error) { console.warn("[plexus] browse build failed", error); return null; }
+  };
+  const insertMixed = (list, at = null) => {
+    const ed = env.need();
+    if (!ed) return undefined;
+    const color = strokeColor(ed);
+    const parts = list.map((item) => groupFor(item, ed, color));
+    const place = (found) => {
+      const groups = found.filter((g) => g && g.length);
+      if (!groups.length) { env.toast("Could not place those"); return; }
+      const elements = placeInRow(groups, at ?? env.center(ed.app));
+      if (elements.length) env.insert(ed, groups.length === 1 ? "Insert item" : `Insert ${groups.length} items`, elements);
+    };
+    if (parts.some((p) => p && typeof p.then === "function")) return Promise.all(parts).then(place);
+    place(parts);
+    return undefined;
+  };
+  const mixed = (items) => {
+    const mine = items.filter((i) => MIXABLE.has(i.kind));
+    return new Set(mine.map((i) => i.kind)).size > 1 ? mine : null;
+  };
+
   // Every tab goes through this: tiles from a drill-down, and inserts into the outline while the panel is by Roam's
   // main window. The tab's own handlers see only their own kinds.
   const placed = (spec) => {
@@ -750,6 +804,12 @@ function controller(env) {
       onSelect: spec.onSelect ? (items) => { const r = rest(items); if (r.length) spec.onSelect(r); } : undefined,
       onInsert: (items) => {
         if (outline()) return insertOutline(items);
+        const many = mixed(items);
+        if (many) {
+          const others = rest(items.filter((i) => !MIXABLE.has(i.kind)));
+          if (others.length) spec.onInsert?.(others);
+          return insertMixed(many);
+        }
         const regions = items.filter((i) => i.kind === "region");
         if (regions.length) regionsOnCanvas(regions);
         const r = rest(items);
@@ -762,6 +822,12 @@ function controller(env) {
         return !!spec.onInsert && (spec.canInsert?.(item) ?? true);
       },
       onDrop: (items, at) => {
+        const many = mixed(items);
+        if (many) {
+          const others = rest(items.filter((i) => !MIXABLE.has(i.kind)));
+          if (others.length) spec.onDrop?.(others, at);
+          return insertMixed(many, at);
+        }
         const regions = items.filter((i) => i.kind === "region");
         if (regions.length) regionsOnCanvas(regions, at);
         const r = rest(items);
@@ -1031,6 +1097,7 @@ function controller(env) {
           drawings,
           dark,
           onOpen: (d, opts) => openDrawing(d.drawingUid, opts),
+          onUpdateAll: () => updateUses(it),
         });
       });
       node.append(btn);
@@ -1666,9 +1733,15 @@ function controller(env) {
 
   const beginDrag = (run) => {
     endDrag();
+    const inPanel = (target) => {
+      for (let n = target; n; n = n.parentNode) {
+        if (String(n.className ?? "").split(/\s+/).includes("plexus-sp")) return true;
+      }
+      return false;
+    };
     const inEditor = (target) => {
       const host = env.editor()?.outer ?? env.editor()?.el;
-      try { return !!host && !!target && host.contains(target); } catch { return false; }
+      try { return !!host && !!target && host.contains(target) && !inPanel(target); } catch { return false; }
     };
     const over = (e) => {
       if (!inEditor(e.target)) return;

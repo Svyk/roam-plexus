@@ -101,6 +101,10 @@ export function createPackEnv({
       return false;
     }
   };
+  // A restore point for a drawing that is not open: the Restore dialog lists it under `label` when the drawing is opened.
+  const remember = (drawingUid, spec) => {
+    try { return !!guard?.remember?.(drawingUid, spec); } catch (error) { console.warn("[plexus] pack restore point failed", error); return false; }
+  };
   const insert = (ed, label, elements, { select = true } = {}) =>
     apply(ed, label, (current) => [...current, ...elements], select ? { select: elements.filter((el) => !el.containerId).map((el) => el.id) } : {});
   let script = null;
@@ -293,7 +297,7 @@ export function createPackEnv({
     doc, host, api, win: doc?.defaultView ?? null,
     plexus,
     settings: () => getSettings?.() ?? {},
-    editor, need, flip, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
+    editor, need, flip, all, live, selectedIds, selected, needSelection, apply, remember, insert, toast, form, pick,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),
