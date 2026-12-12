@@ -80,7 +80,14 @@ function clip(text, max = 40) {
   return embedLabel(text, max);
 }
 
+const DAILY_TITLE_RE = /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}(st|nd|rd|th), \d{4}$/;
+
+export function isDailyTitle(title) {
+  return DAILY_TITLE_RE.test(String(title ?? "").trim());
+}
+
 // read(uid) -> { string, parentUid, isPage, title, name } or null. Root first, current last.
+// A daily page row carries daily: true, and a drawing with no name carries unnamed: true (neither key is set otherwise).
 export function breadcrumbRows(uid, read) {
   const out = [];
   const seen = new Set();
@@ -91,11 +98,11 @@ export function breadcrumbRows(uid, read) {
     try { row = read(cur); } catch { row = null; }
     if (!row) break;
     if (row.isPage) {
-      out.push({ uid: cur, label: clip(row.title || "Page"), page: true, drawing: false });
+      out.push({ uid: cur, label: clip(row.title || "Page"), page: true, drawing: false, ...(isDailyTitle(row.title) ? { daily: true } : {}) });
       break;
     }
     if (isDrawingString(row.string)) {
-      out.push({ uid: cur, label: clip(row.name || "Drawing"), page: false, drawing: true });
+      out.push({ uid: cur, label: clip(row.name || "Drawing"), page: false, drawing: true, ...(row.name ? {} : { unnamed: true }) });
       cur = row.parentUid || null;
       continue;
     }

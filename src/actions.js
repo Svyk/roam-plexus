@@ -626,6 +626,9 @@ export function createActions({
     return elements.find((el) => !el.containerId)?.id ?? elements[0].id;
   }
 
+  // The full-screen breadcrumb bar's history (host/crumb-nav.js). Set once the editor wiring exists.
+  let crumbHooks = null;
+
   function readCrumb(uid) {
     const info = host.blockInfo?.(uid);
     if (!info) {
@@ -1932,34 +1935,39 @@ export function createActions({
       const current = drawingName(children, metaChildren);
       const value = await askCaption({ initial: current?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
-      const plan = namePlan(children, value, metaChildren, metaUid);
-      if (plan.action === "refuse") {
-        toaster.show(plan.reason, { kind: "error" });
-        return null;
-      }
-      if (plan.action === "none") {
-        try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
-        return "none";
-      }
-      try {
-        if (plan.action === "delete") {
-          for (const uid of plan.uids ?? [plan.uid]) await host.deleteBlock?.(uid);
-          if (plan.deleteMeta) await host.deleteBlock?.(plan.deleteMeta);
-        } else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
-        else if (plan.action === "create") {
-          const made = await host.createBlock?.({ parentUid: drawingUid, order: "last", string: plan.string });
-          if (!made) throw new Error("[plexus] name block was not created");
-        } else return null;
-      } catch (error) {
-        console.warn("[plexus] drawing name failed", error);
-        toaster.show("Could not save the name", { kind: "error" });
-        return null;
-      }
-      const shown = plan.action === "delete" ? "" : String(value).trim();
-      try { onDrawingName(drawingUid, shown); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
-      toaster.show(plan.action === "delete" ? "Name removed" : "Name saved");
-      return plan.action;
+      return writeDrawingName(drawingUid, value, { children, metaChildren, metaUid }, current);
     });
+  }
+
+  // Stores one drawing name through namePlan. Returns the plan action ("none" when nothing changed) or null on a refusal or failure.
+  async function writeDrawingName(drawingUid, value, { children, metaChildren, metaUid }, current) {
+    const plan = namePlan(children, value, metaChildren, metaUid);
+    if (plan.action === "refuse") {
+      toaster.show(plan.reason, { kind: "error" });
+      return null;
+    }
+    if (plan.action === "none") {
+      try { onDrawingName(drawingUid, current?.value || ""); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
+      return "none";
+    }
+    try {
+      if (plan.action === "delete") {
+        for (const uid of plan.uids ?? [plan.uid]) await host.deleteBlock?.(uid);
+        if (plan.deleteMeta) await host.deleteBlock?.(plan.deleteMeta);
+      } else if (plan.action === "update") await api.data.block.update({ block: { uid: plan.uid, string: plan.string } });
+      else if (plan.action === "create") {
+        const made = await host.createBlock?.({ parentUid: drawingUid, order: "last", string: plan.string });
+        if (!made) throw new Error("[plexus] name block was not created");
+      } else return null;
+    } catch (error) {
+      console.warn("[plexus] drawing name failed", error);
+      toaster.show("Could not save the name", { kind: "error" });
+      return null;
+    }
+    const shown = plan.action === "delete" ? "" : String(value).trim();
+    try { onDrawingName(drawingUid, shown); } catch (error) { console.warn("[plexus] drawing name paint failed", error); }
+    toaster.show(plan.action === "delete" ? "Name removed" : "Name saved");
+    return plan.action;
   }
 
   // Asks for a page and an optional relation word (or takes them from `opts`), then sends the region there.
@@ -3128,6 +3136,19 @@ export function createActions({
       return breadcrumbRows(start, readCrumb);
     },
 
+    setCrumbHooks(hooks) { crumbHooks = hooks || null; },
+
+    drawingTitle(uid) { return safe(() => readCrumb(uid))?.name || "Drawing"; },
+
+    // Renames the drawing from the breadcrumb bar. Resolves the plan action, or null when it was refused or failed.
+    renameDrawing: (uid, value) => once(`rename:${uid}`, async () => {
+      const text = String(value ?? "").trim();
+      const drawingUid = drawingUidForName(uid);
+      if (!drawingUid || !text) return null;
+      const state = safe(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
+      return writeDrawingName(drawingUid, text, state, drawingName(state.children, state.metaChildren));
+    }),
+
     openCrumb: (row) => once(`crumb:${row?.uid}`, async () => {
       if (!row?.uid) return null;
       if (row.page || row.drawing === false) {
@@ -3283,7 +3304,7 @@ export function createActions({
       return thread;
     },
 
-    openDrawing: (uid, { sidebar = false, placeholder = false } = {}) => once(`opendrawing:${uid}`, () => openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder })),
+    openDrawing: (uid, { sidebar = false, placeholder = false, history = true } = {}) => once(`opendrawing:${uid}`, () => openDrawingOnce(uid, { sidebar, reuseIcon: true, placeholder, history })),
 
     mindMapFromOutline: (blockUid) => once(`mindmap:${blockUid}`, () => mindMapFromOutlineOnce(blockUid)),
 
@@ -5826,7 +5847,15 @@ export function createActions({
 
   // placeholder: an empty drawing shows "Click to start editing" and may have no fullscreen icon; click that instead.
   // quiet: no toasts (the caller reports).
-  async function openDrawingOnce(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 10000 } = {}) {
+  async function openDrawingOnce(uid, opts = {}) {
+    const { history = true, sidebar = false } = opts;
+    const entry = history && !sidebar ? safe(() => crumbHooks?.beforeOpen?.(uid)) : null;
+    const editor = await openDrawingRaw(uid, opts);
+    if (!editor && entry) safe(() => crumbHooks?.failed?.(entry));
+    return editor;
+  }
+
+  async function openDrawingRaw(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 10000 } = {}) {
     const note = (message) => { if (!quiet) toaster.show(message, { kind: "error" }); };
     const matches = () => {
       const ed = native.activeEditor(doc);
@@ -5868,7 +5897,17 @@ export function createActions({
     return editor || null;
   }
 
-  async function openRegionOnce(regionUid, { sidebar = false, select = false } = {}) {
+  async function openRegionOnce(regionUid, opts = {}) {
+    const entry = opts.sidebar ? null : safe(() => {
+      const region = parseRegion(host.pullBlock(regionUid)?.string);
+      return region?.supported && !isImageKind(region.kind) ? crumbHooks?.beforeOpen?.(region.drawingUid) : null;
+    });
+    const out = await openRegionRaw(regionUid, opts);
+    if (!out && entry) safe(() => crumbHooks?.failed?.(entry));
+    return out;
+  }
+
+  async function openRegionRaw(regionUid, { sidebar = false, select = false } = {}) {
     const block = host.pullBlock(regionUid);
     const region = block ? parseRegion(block.string) : null;
     if (!region || !region.supported) {

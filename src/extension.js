@@ -70,6 +70,8 @@ import { openCommandList } from "./view/command-list.js";
 import { openDrawingGallery } from "./view/drawing-gallery.js";
 import { openFrameList } from "./view/frame-list.js";
 import { mountBreadcrumb } from "./view/tray.js";
+import { showBackChip } from "./view/back-chip.js";
+import { createCrumbController } from "./host/crumb-nav.js";
 import { installRefPaste } from "./view/paste.js";
 import { installNoteTool } from "./view/note-tool.js";
 import { createHotkeyRunner, installHotkeyGuard } from "./view/hotkeys.js";
@@ -599,6 +601,20 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         askForm: (spec) => packEnv.form(spec),
       });
       lifecycle.add(() => actions.dispose());
+      const crumbs = createCrumbController({
+        host, doc,
+        getEditor: () => native.activeEditor(doc),
+        closeEditor: () => closeFullScreenEditor(),
+        openDrawing: (uid, opts) => actions.openDrawing(uid, opts),
+        openPage: (uid, { sidebar = false } = {}) => host.openBlock(uid, { sidebar, page: true }),
+        openBlock: (uid, { sidebar = false } = {}) => host.openBlock(uid, { sidebar }),
+        captureView,
+        titleOf: (uid) => actions.drawingTitle(uid),
+        showChip: (opts) => showBackChip({ doc, ...opts }),
+        toast: (message) => toaster.show(message, { kind: "error" }),
+      });
+      actions.setCrumbHooks({ beforeOpen: (uid) => crumbs.beforeOpen(uid), failed: (entry) => crumbs.failed(entry) });
+      lifecycle.add(() => crumbs.dismiss());
       const templates = createTemplateActions({
         doc, host, native, api, toaster,
         guardedWrite: guard.guardedWrite,
@@ -1321,7 +1337,13 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         closeDialogs();
         if (!current) return Promise.resolve();
         try { actions.cancelDrawingTool(); } catch (error) { console.warn("[plexus] editor cleanup failed", error); }
-        if (Date.now() - navigatedAt <= 2000) clearLinkTooltip(doc);
+        if (Date.now() - navigatedAt <= 2000) {
+          clearLinkTooltip(doc);
+          try {
+            const view = current.app ? captureView(current.app) : null;
+            if (current.uid && view && Number.isFinite(view.zoom)) crumbs.noteLeft(current.uid, { scrollX: view.scrollX, scrollY: view.scrollY, zoom: view.zoom });
+          } catch (error) { console.warn("[plexus] back chip failed", error); }
+        }
         // The dock and the other editor chrome leave before close sync. A remount during that sync must not release the new app.
         const pending = [];
         for (const dispose of current.disposers) {
@@ -1390,14 +1412,27 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           catch (error) { console.warn("[plexus] editor-open failed", error); }
           try {
             const rows = actions?.breadcrumb?.(mountUid) || [];
+            const full = !!mountUid && native.activeEditor(doc)?.el === el;
+            const ready = full ? crumbs.onMount(mountUid) : null;
             if (rows.length) {
+              const pageRow = rows.find((row) => row.page);
               const bar = mountBreadcrumb({
                 doc,
                 container: outer || el,
                 rows,
-                onOpen: (row) => actions.openCrumb(row),
+                onOpen: (row, opts) => (full ? crumbs.open(row, opts) : actions.openCrumb(row)),
+                nav: full ? {
+                  canBack: () => crumbs.nav.canBack(),
+                  canForward: () => crumbs.nav.canForward(),
+                  onBack: () => crumbs.back(),
+                  onForward: () => crumbs.forward(),
+                  onRename: (value) => actions.renameDrawing(mountUid, value),
+                  switcherRows: (query) => crumbs.switcherRows(query, pageRow?.uid || crumbs.nav.origin()?.uid || null),
+                  onSwitch: (row) => actions.openDrawing(row.uid),
+                } : undefined,
               });
               mounted.disposers.push(() => bar.close());
+              Promise.resolve(ready).then(() => bar.refresh?.()).catch(() => {});
             }
           } catch (error) { console.warn("[plexus] breadcrumb failed", error); }
           try {

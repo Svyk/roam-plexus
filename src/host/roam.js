@@ -425,9 +425,9 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
       .map((r) => r[0]);
   }
 
-  async function openBlock(uid, { sidebar = false } = {}) {
+  async function openBlock(uid, { sidebar = false, page = false } = {}) {
     if (sidebar) {
-      return api.ui.rightSidebar.addWindow({ window: { type: "block", "block-uid": uid } });
+      return api.ui.rightSidebar.addWindow({ window: { type: page ? "outline" : "block", "block-uid": uid } });
     }
     return api.ui.mainWindow.openBlock({ block: { uid } });
   }
