@@ -1,5 +1,6 @@
 import { liveElements } from "./scene.js";
 import { framesIn } from "./frames.js";
+import { taskGlyphs } from "./task-glyphs.js";
 
 const EXPORT_MARK = "{{[[plexus-export]]}}";
 const REF_RE = /^\(\(([A-Za-z0-9_-]{9})\)\)$/;
@@ -205,7 +206,8 @@ export function exportSourceUid({ imageString, parentString, grandparentString, 
 // "Page embed length" setting (no cap when it is 0); a block label keeps the usual 80 characters.
 export function embedCardLabel(text, settings, { isPage = false } = {}) {
   const opts = embedTextOptions(settings);
-  const { text: label, wrapAt } = formatEmbedText(text, { ...opts, isPage });
+  const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
+  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(text) : text, { ...opts, isPage });
   const maxChars = isPage ? (opts.limit > 0 ? Math.max(LABEL_MAX, opts.limit + 1) : 2000) : LABEL_MAX;
   return { label, wrapAt, maxChars };
 }

@@ -2,6 +2,7 @@
 // attribute reading (plain, page ref, Better Tasks, TODO/DONE), value-to-colour map, two-way write-back planning,
 // echo fencing, idempotent scene sync, bulk markdown formatting, and link dot placement. No DOM, no Roam calls.
 import { blockWords } from "./block-words.js";
+import { stripTaskGlyph } from "./task-glyphs.js";
 import { META_STRING, isMetaString, safeText } from "./drawing-options.js";
 import { boundTextOf, bump, containerOf, newElement } from "./elements.js";
 import { taskParts } from "./mindmap.js";
@@ -399,9 +400,10 @@ function restoreRefs(body, text, lookup) {
 // block holds markup the shape cannot show, so a write would lose it.
 export function planWriteBack(currentBlockString, newCanvasText, { lookup = null } = {}) {
   const cur = String(currentBlockString ?? "");
-  const clean = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
-  if (clean === bindLabel(cur, { lookup })) return { changed: false, string: cur };
   const tp = taskParts(cur);
+  const typed = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
+  const clean = tp.state ? stripTaskGlyph(typed) : typed;
+  if (clean === bindLabel(cur, { lookup })) return { changed: false, string: cur };
   const body = tp.rest;
   if (LOSSY_RE.test(body)) return { changed: false, string: cur, refused: true };
   const words = restoreRefs(body, clean, lookup);

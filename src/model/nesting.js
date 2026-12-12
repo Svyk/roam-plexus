@@ -167,10 +167,10 @@ export function transcludeUid(el) {
 // A new text element, or null when the words and the uid are already current. Does not write the block. The element
 // keeps "((uid))" as its words as written (customData.plexusRawText) and shows the block's words, the same shape the
 // block-ref pass in src/view/link-brackets.js writes, so both agree on what the element holds.
-export function transcludePatch(el, blockString, { brackets = "show" } = {}) {
+export function transcludePatch(el, blockString, { brackets = "show", glyphs = false } = {}) {
   const uid = transcludeUid(el);
   if (!uid) return null;
-  const text = blockWords(blockString, { brackets }) || NESTED_MARK;
+  const text = blockWords(blockString, { brackets, glyphs }) || NESTED_MARK;
   const current = el.text === text && el.originalText === text;
   if (current && el.customData?.[RAW_KEY] === `((${uid}))` && el.customData?.[REFS_KEY]?.[uid] === text) return null;
   return {
@@ -188,7 +188,7 @@ export function transcludePatch(el, blockString, { brackets = "show" } = {}) {
 }
 
 // stringOf(uid) returns the block string, or null when the block is missing.
-export function refreshTransclusions(elements, stringOf) {
+export function refreshTransclusions(elements, stringOf, opts = {}) {
   let changed = false;
   const next = (elements || []).map((el) => {
     const uid = transcludeUid(el);
@@ -196,7 +196,7 @@ export function refreshTransclusions(elements, stringOf) {
     let raw = null;
     try { raw = stringOf(uid); } catch { return el; }
     if (typeof raw !== "string") return el;
-    const patch = transcludePatch(el, raw);
+    const patch = transcludePatch(el, raw, opts);
     if (!patch) return el;
     changed = true;
     return patch;
