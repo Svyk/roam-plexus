@@ -1037,7 +1037,7 @@ export function createAgentTools({
   const mindMapTool = {
     name: "px_mindmap",
     readOnly: false,
-    description: "Build the live Plexus mind map (Tab and Alt keys, layouts keep working) from a Roam outline: a block and its children, or a whole page. Opens the new drawing on screen.",
+    description: "Build a live Plexus mind map from a Roam outline: a block and its children, or a whole page. Opens it on screen. Returns nodes shown, total blocks and hidden.",
     parameters: {
       type: "object",
       properties: {
@@ -1092,7 +1092,7 @@ export function createAgentTools({
         let out;
         try { out = await mindMap({ rootUid, ...(target ? { parentUid: target } : {}), ...(layout ? { layout } : {}) }); } catch (error) { return coded("WRITE_FAILED", "create-failed", { message: String(error?.message || error) }); }
         if (!out?.ok) return coded(out?.code ?? "UNAVAILABLE", out?.error ?? "The mind map could not be built", { ...(out?.message ? { message: out.message } : {}), ...(out?.recover ? { recover: out.recover } : {}) });
-        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, layout: out.layout, ...(freed?.closed ? { closed: freed.closed } : {}) };
+        return { ok: true, drawingUid: out.drawingUid, uid: out.drawingUid, rootUid: out.rootUid, nodes: out.nodes, ...(Number.isFinite(out.total) ? { total: out.total, hidden: out.hidden } : {}), layout: out.layout, ...(freed?.closed ? { closed: freed.closed } : {}) };
       } finally {
         locks.delete("create");
       }

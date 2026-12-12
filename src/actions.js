@@ -5358,7 +5358,8 @@ export function createActions({
       await new Promise((resolve) => setTimeout(resolve, 60));
       try { if (!disposed) opened.app?.scrollToContent?.(undefined, { fitToContent: true, animate: false, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
     }
-    return { ok: true, drawingUid, rootUid, nodes: info.visible, layout: chosen };
+    const shown = mindmap.shownCount?.({ app: opened.app, rootUid }) || info.visible;
+    return { ok: true, drawingUid, rootUid, nodes: shown, total: info.total, hidden: Math.max(0, info.total - shown), layout: chosen };
   }
 
   async function mindMapFromOutlineOnce(blockUid) {
