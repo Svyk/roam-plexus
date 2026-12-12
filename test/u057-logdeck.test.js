@@ -18,7 +18,7 @@ import {
 } from "../src/model/sketch-log.js";
 import { createSketchLogData } from "../src/host/sketch-log-data.js";
 import { createSketchLogRenderer } from "../src/view/sketch-log.js";
-import { createRegionDeck, deckCounter, deckKeyAction, prefillPageFilter } from "../src/view/region-deck.js";
+import { createRegionDeck, deckCounter, deckFitSize, deckKeyAction, prefillPageFilter } from "../src/view/region-deck.js";
 import { createRegionGalleryRenderer } from "../src/view/region-gallery.js";
 import { matchRegions, parseGalleryFilter } from "../src/model/region-gallery.js";
 import { classifySketchLogButtons, createDiscovery } from "../src/view/discover.js";
@@ -471,4 +471,52 @@ test("core commands & icons: Insert sketch log and Present regions… are regist
   assert.match(source, /onSketchLogButton: \(btn\) => sketchLog\.claim\(btn\)/);
   assert.ok(COMMAND_ICONS.insertSketchLog);
   assert.ok(COMMAND_ICONS.presentRegions);
+});
+
+// ---- deck scale cap ----
+
+test("deckFitSize: tiny crops cap at 3x natural, large crops fit the stage", () => {
+  assert.deepEqual(deckFitSize(84, 65, 1095, 701), { width: 252, height: 195, capped: true });
+  assert.deepEqual(deckFitSize(2000, 1000, 1095, 701), { width: 1095, height: 547.5, capped: false });
+  assert.equal(deckFitSize(0, 10, 100, 100), null);
+});
+
+test("createRegionDeck: small crop is sized at 3x, large one left to CSS fit, resize re-applies and closes cleanly", async () => {
+  const doc = makeDoc();
+  const listeners = {};
+  doc.defaultView = {
+    innerWidth: 1095,
+    innerHeight: 701,
+    addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
+    removeEventListener: (t, fn) => { listeners[t] = (listeners[t] ?? []).filter((f) => f !== fn); },
+  };
+  const sizes = { small: [84, 65], big: [2000, 1000] };
+  const deck = createRegionDeck({
+    doc,
+    cropOf: async (uid) => ({ label: uid, url: `blob:${uid}`, w: sizes[uid][0], h: sizes[uid][1] }),
+  });
+  const handle = deck.open({ uids: ["small", "big"] });
+  await flush();
+  const img = handle.dialog.find("plexus-deck-slide")[0];
+  assert.equal(img.style.width, "252px");
+  assert.equal(img.style.height, "195px");
+  assert.equal(img.style.margin, "auto");
+
+  doc.defaultView.innerWidth = 600;
+  doc.defaultView.innerHeight = 300;
+  listeners.resize.forEach((fn) => fn());
+  assert.equal(img.style.width, "252px");
+  doc.defaultView.innerWidth = 200;
+  doc.defaultView.innerHeight = 100;
+  listeners.resize.forEach((fn) => fn());
+  assert.equal(img.style.width, "", "fits the stage again, no inline size");
+
+  doc.defaultView.innerWidth = 1095;
+  doc.defaultView.innerHeight = 701;
+  handle.go(1);
+  await flush();
+  assert.equal(img.style.width, "");
+  assert.equal(listeners.resize.length, 1);
+  handle.close();
+  assert.equal(listeners.resize.length, 0);
 });

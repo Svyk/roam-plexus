@@ -41,6 +41,18 @@ export function deckKeyAction(e, { index = 0, total = 0 } = {}) {
   return null;
 }
 
+export const DECK_MAX_SCALE = 3;
+
+// Displayed size for a crop in a stage: contain-fit, but never above DECK_MAX_SCALE x natural size so small
+// 1x previews are not stretched to the whole screen. Returns { width, height, capped }.
+export function deckFitSize(natW, natH, stageW, stageH, maxScale = DECK_MAX_SCALE) {
+  const w = Number(natW), h = Number(natH), sw = Number(stageW), sh = Number(stageH);
+  if (!(w > 0 && h > 0 && sw > 0 && sh > 0)) return null;
+  const fit = Math.min(sw / w, sh / h);
+  const scale = Math.min(fit, maxScale);
+  return { width: w * scale, height: h * scale, capped: fit > maxScale };
+}
+
 export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = {}) {
   let current = null;
 
@@ -59,6 +71,7 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
     state.dialog.removeEventListener?.("click", state.onClick);
     state.dialog.removeEventListener?.("cancel", state.onCancel);
     state.dialog.removeEventListener?.("close", state.onClosed);
+    doc.defaultView?.removeEventListener?.("resize", state.onResize);
     try { if (state.dialog.open) state.dialog.close?.(); } catch (error) { console.warn("[plexus] region deck close failed", error); }
     state.dialog.remove?.();
     try { state.onClose?.({ index: state.at(), uid: state.uid() }); } catch (error) { console.warn("[plexus] region deck close hook failed", error); }
@@ -121,11 +134,31 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
         onClick: null,
         onCancel: null,
         onClosed: null,
+        onResize: null,
         onClose,
         at: () => at,
         uid: () => slides[at]?.uid ?? null,
       };
       const live = () => current === state;
+
+      const sizeImg = () => {
+        const slide = slides[at];
+        const view = doc.defaultView;
+        const rect = dialog.getBoundingClientRect?.();
+        const sw = rect?.width || view?.innerWidth || 0;
+        const sh = rect?.height || view?.innerHeight || 0;
+        const nw = slide?.w || img.naturalWidth || 0;
+        const nh = slide?.h || img.naturalHeight || 0;
+        const fit = slide?.url ? deckFitSize(nw, nh, sw, sh) : null;
+        if (fit?.capped) {
+          Object.assign(img.style, {
+            position: "absolute", inset: "0", margin: "auto",
+            width: `${fit.width}px`, height: `${fit.height}px`,
+          });
+        } else {
+          for (const k of ["position", "inset", "margin", "width", "height"]) img.style[k] = "";
+        }
+      };
 
       const paint = () => {
         const slide = slides[at];
@@ -140,6 +173,7 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
           img.src = slide.url;
           img.hidden = false;
           wait.hidden = true;
+          sizeImg();
         } else {
           wait.textContent = slide.error || "Rendering...";
           img.removeAttribute?.("src");
@@ -160,6 +194,8 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
             if (res?.label) slide.label = res.label;
             if (res?.url) {
               slide.url = res.url;
+              slide.w = Number(res.w) || 0;
+              slide.h = Number(res.h) || 0;
               slide.invertible = !!res.invertible;
               slide.invert = !!res.invert;
               slide.error = null;
@@ -223,6 +259,8 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
         close();
       };
       state.onClosed = () => close();
+      state.onResize = () => { if (live()) sizeImg(); };
+      img.addEventListener("load", () => { if (live()) sizeImg(); });
 
       openBtn.addEventListener("click", (e) => { e.stopPropagation?.(); e.preventDefault?.(); openCurrent(e); });
       closeBtn.addEventListener("click", (e) => { e.stopPropagation?.(); e.preventDefault?.(); close(); });
@@ -230,6 +268,7 @@ export function createRegionDeck({ doc, cropOf, onOpen, initialLabel = null } = 
       dialog.addEventListener("click", state.onClick);
       dialog.addEventListener("cancel", state.onCancel);
       dialog.addEventListener("close", state.onClosed);
+      doc.defaultView?.addEventListener?.("resize", state.onResize);
 
       current = state;
       doc.body.append(dialog);
