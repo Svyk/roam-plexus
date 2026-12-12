@@ -718,6 +718,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         const dock = mounted.dock?.isOpen() ? mounted.dock : openDock();
         void Promise.resolve(dock?.setRoot("parent")).catch((error) => console.warn("[plexus] dock parent failed", error));
       };
+      hotkeyHandlers.flip = () => actions.flip();
       hotkeyHandlers.note = () => {
         if (!mounted?.noteTool) return void toaster.show("Open a drawing first", { kind: "error" });
         mounted.noteTool.arm();

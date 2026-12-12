@@ -26,6 +26,7 @@ export const DEFAULT_KEYS = Object.freeze([
   Object.freeze({ id: "embed", spec: "alt-shift-e", scope: "canvas", command: "embed", label: "Embed page or block\u2026" }),
   Object.freeze({ id: "note", spec: "alt-shift-n", scope: "canvas", command: "note", label: "New note card" }),
   Object.freeze({ id: "dock", spec: "alt-shift-o", scope: "canvas", command: "dock", label: "Toggle outline dock" }),
+  Object.freeze({ id: "flip", spec: "alt-shift-f", scope: "canvas", command: "flip", label: "Flip" }),
   Object.freeze({ id: "snip", spec: "alt-shift-s", scope: "canvas", command: "pack.snip.snip", label: "Snip part of drawing" }),
   Object.freeze({ id: "fill", spec: "g", scope: "canvas", command: "pack.colourtools.fill-tool", label: "Fill tool" }),
   Object.freeze({ id: "pick", spec: "alt-shift-d", scope: "canvas", command: "pack.colourtools.pick-colour", label: "Pick colour" }),

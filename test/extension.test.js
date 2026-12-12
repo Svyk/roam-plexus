@@ -434,6 +434,7 @@ test("the command list carries all 87 core labels and hotkeys, and captures the 
       "Wrap or unwrap selection": "W",
       "Toggle text wrapping": "Alt+W",
       "Snip part of drawing": "Shift+Alt+S",
+      "Flip drawing": "Shift+Alt+F",
       "Fill tool": "G",
       "Pick colour": "Shift+Alt+D",
       "Link two mind map nodes…": "Alt+drag",

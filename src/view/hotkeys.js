@@ -8,9 +8,10 @@ export const HOTKEY_CODES = Object.freeze({
   KeyE: "embed",
   KeyN: "note",
   KeyO: "dock",
+  KeyF: "flip",
 });
 
-const GUARD_IDS = Object.freeze(["region", "image", "present", "mindmap", "embed", "note", "dock"]);
+const GUARD_IDS = Object.freeze(["region", "image", "present", "mindmap", "embed", "note", "dock", "flip"]);
 
 const DEDUPE_MS = 300;
 
