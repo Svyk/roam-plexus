@@ -3,6 +3,7 @@
 // Everything outside is injected: editor() -> { app, el }, flip() -> { flipSelection(), layer }, listen, select.
 import { animateTo, animateView } from "../host/camera.js";
 import { captureView } from "../host/canvas-prefs.js";
+import { MINIMAP_MOVE_EVENT } from "./minimap.js";
 import { barText, isTextTarget, shuffled, studyBarBottom, studyKey } from "../model/flip-study.js";
 
 const STUDY_ZOOM_MAX = 1.5;
@@ -103,6 +104,7 @@ export function createFlipStudy({
     current.token += 1;
     try { current.off?.(); } catch { /* already gone */ }
     try { current.offResize?.(); } catch { /* already gone */ }
+    try { current.offPlace?.(); } catch { /* already gone */ }
     try { current.bar?.remove?.(); } catch { /* already gone */ }
     const layer = flip()?.layer;
     for (const id of current.mine) { try { if (layer?.isFlipped?.(id)) void layer.flipBack(id); } catch { /* gone */ } }
@@ -174,6 +176,21 @@ export function createFlipStudy({
       win.addEventListener("resize", placeBar);
       run.offResize = () => win.removeEventListener?.("resize", placeBar);
     }
+    // The minimap moves, and the properties panel opens or closes after a click or a key: place the bar again.
+    const onPanel = () => {
+      const again = () => { if (run) placeBar(); };
+      if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(again);
+      else again();
+    };
+    const outer = ed.el.closest?.(".excalidraw") ?? ed.el;
+    doc.addEventListener?.(MINIMAP_MOVE_EVENT, placeBar);
+    outer.addEventListener?.("pointerup", onPanel, true);
+    outer.addEventListener?.("keyup", onPanel, true);
+    run.offPlace = () => {
+      doc.removeEventListener?.(MINIMAP_MOVE_EVENT, placeBar);
+      outer.removeEventListener?.("pointerup", onPanel, true);
+      outer.removeEventListener?.("keyup", onPanel, true);
+    };
     run.off = listen ? listen(doc, "keydown", onKey, true) : null;
     await show(0);
     return true;

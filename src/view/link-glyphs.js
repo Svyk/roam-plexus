@@ -2,6 +2,7 @@
 // never takes focus, and a click on a mark does not reach the canvas. The caller owns when to update; this file builds,
 // moves and removes the nodes. The icons are trusted constants (src/model/ui-icons.js), never user text.
 import { uiIconSvg } from "../model/ui-icons.js";
+import { inHole } from "./ui-holes.js";
 import { GLYPH_ICONS, GLYPH_SIZE, GLYPH_WORDS } from "../model/link-marks.js";
 
 const ICON_PX = GLYPH_SIZE - 2;
@@ -45,7 +46,8 @@ export function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
   return {
     root,
     // area: { left, top, width, height } in page pixels; spots: [{ id, kind, left, top }] relative to the area.
-    update(area, spots) {
+    // readHoles() gives the screen rects of the controls a mark must not cover; it is called at most once per pass.
+    update(area, spots, readHoles) {
       if (dead) return;
       if (!mounted) { doc.body.append(root); mounted = true; }
       const key = `${area.left}|${area.top}|${area.width}|${area.height}`;
@@ -57,6 +59,7 @@ export function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
         root.style.height = `${area.height}px`;
       }
       const keep = new Set();
+      let holes = null;
       for (const spot of spots) {
         keep.add(spot.id);
         let entry = nodes.get(spot.id);
@@ -67,6 +70,11 @@ export function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
           entry.spot = at;
           entry.node.style.transform = `translate(${Math.round(spot.left)}px, ${Math.round(spot.top)}px)`;
         }
+        if (!holes) holes = readHoles?.() ?? [];
+        const left = area.left + spot.left;
+        const top = area.top + spot.top;
+        const want = inHole({ left, top, right: left + GLYPH_SIZE, bottom: top + GLYPH_SIZE }, holes) ? "hidden" : "";
+        if (entry.node.style.visibility !== want) entry.node.style.visibility = want;
       }
       for (const [id, entry] of [...nodes]) {
         if (keep.has(id)) continue;

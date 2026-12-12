@@ -6,6 +6,7 @@
 // Idle cost: one scene-change check per editor change (the scene nonce) and nothing at all when no shape links.
 import { areaOf, markedElements, placeMarks } from "../model/link-marks.js";
 import { createGlyphLayer } from "../view/link-glyphs.js";
+import { uiHoles } from "../view/ui-holes.js";
 import { installLinkBrackets } from "../view/link-brackets.js";
 import { openLinkRef } from "../host/link-open.js";
 
@@ -84,7 +85,7 @@ export function setup(env) {
     const spots = placeMarks(marks, state);
     if (!spots.length) { layer?.clear(); return; }
     if (!layer) layer = createGlyphLayer({ doc, onOpen: open });
-    layer.update(areaOf(state), spots);
+    layer.update(areaOf(state), spots, () => uiHoles(doc, ed.el?.closest?.(".excalidraw") ?? ed.el ?? null));
     layer.setHidden(OVERLAY_KEYS.some((k) => !!state[k]) || !!state.zenModeEnabled);
   };
 

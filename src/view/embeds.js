@@ -1,7 +1,7 @@
 import { embedAnchors, parseEmbedRef, TODAY_REF } from "../model/embeds.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { sceneToViewport } from "../model/scene.js";
-import { holeClip, uiHoles } from "./ui-holes.js";
+import { holeClip, inHole, uiHoles } from "./ui-holes.js";
 import { subscribeViewport } from "../host/native.js";
 import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
@@ -168,6 +168,11 @@ export function embedNearView(el, appState, containerRect, margin = NEAR_MARGIN)
 }
 
 // Read-only overlay of Roam blocks over their Excalidraw anchors. Lives only while an editor is mounted.
+// The open button sits top 4px, right 6px, 20px square in the card (src/extension.css).
+const OPEN_TOP = 4;
+const OPEN_RIGHT = 6;
+const OPEN_SIZE = 20;
+
 export function createEmbedOverlay({
   doc,
   api = globalThis.roamAlphaAPI,
@@ -831,6 +836,15 @@ export function createEmbedOverlay({
       }
       s.clipPath = clip;
       s.display = place.hidden ? "none" : "";
+      let openHidden = false;
+      if (!place.hidden && !place.rotated && holes?.length) {
+        const z = place.zoom || 1;
+        const bl = place.left + (place.width - OPEN_RIGHT - OPEN_SIZE) * z;
+        const bt = place.top + OPEN_TOP * z;
+        openHidden = inHole({ left: bl, top: bt, right: bl + OPEN_SIZE * z, bottom: bt + OPEN_SIZE * z }, holes);
+      }
+      const want = openHidden ? "hidden" : "";
+      if (portal.open.style.visibility !== want) portal.open.style.visibility = want;
       applyTheme(portal);
     }
     armMidnight();

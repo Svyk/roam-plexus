@@ -15,19 +15,19 @@ test("holeClip is null with no hole or no overlap", () => {
 
 test("holeClip cuts a corner hole in card-local coordinates", () => {
   const c = holeClip(card, [hole(250, 150, 400, 400)]);
-  assert.equal(c, 'path(evenodd, "M0 0H200V100H0ZM150 50H200V100H150Z")');
+  assert.equal(c, 'path("M0 0H200V50H0ZM0 50H150V100H0Z")');
 });
 
 test("holeClip cuts two holes and divides by zoom", () => {
   const c = holeClip(card, [hole(100, 100, 120, 120), hole(280, 180, 300, 200)]);
-  assert.equal(c, 'path(evenodd, "M0 0H200V100H0ZM0 0H20V20H0ZM180 80H200V100H180Z")');
+  assert.equal(c, 'path("M20 0H200V20H20ZM0 20H200V80H0ZM0 80H180V100H0Z")');
   const z = holeClip({ left: 0, top: 0, width: 200, height: 100 }, [hole(100, 0, 200, 100)], 2);
-  assert.equal(z, 'path(evenodd, "M0 0H100V50H0ZM50 0H100V50H50Z")');
+  assert.equal(z, 'path("M0 0H50V50H0Z")');
 });
 
 test("holeClip keeps the canvas inset and a hole covering the card hides all of it", () => {
   const c = holeClip(card, [hole(0, 0, 1000, 1000)], 1, [10, 0, 0, 20]);
-  assert.equal(c, 'path(evenodd, "M20 10H200V100H20ZM20 10H200V100H20Z")');
+  assert.equal(c, 'path("M0 0H0V0Z")');
 });
 
 const rectEl = (r, visibility = "visible") => ({ getBoundingClientRect: () => r, vis: visibility });
@@ -38,7 +38,7 @@ test("uiHoles reads Excalidraw and Plexus controls and skips hidden ones", () =>
   const zero = rectEl({ left: 0, top: 0, right: 0, bottom: 0 });
   const hid = rectEl({ left: 5, top: 5, right: 50, bottom: 50 }, "hidden");
   const bar = rectEl({ left: 10, top: 700, right: 300, bottom: 760 });
-  const outer = fakeRoot({ ".layer-ui__wrapper__footer-right": [footer, zero], ".App-toolbar": [hid] });
+  const outer = fakeRoot({ ".undo-redo-buttons": [footer, zero], ".App-toolbar": [hid] });
   const doc = { defaultView: { getComputedStyle: (el) => ({ display: "block", visibility: el.vis }) }, ...fakeRoot({ ".plexus-toolbar": [bar] }) };
   const holes = uiHoles(doc, outer);
   assert.deepEqual(holes, [hole(800, 700, 1000, 760), hole(10, 700, 300, 760)]);
@@ -62,7 +62,7 @@ function overlaySetup({ anchors, holesFor }) {
     querySelectorAll: () => [],
   };
   const holes = holesFor;
-  const outer = { querySelectorAll: (sel) => { if (sel === ".layer-ui__wrapper__footer-right") { queries += 1; return holes.current; } return []; } };
+  const outer = { querySelectorAll: (sel) => { if (sel === ".undo-redo-buttons") { queries += 1; return holes.current; } return []; } };
   const app = {
     state: { scrollX: 0, scrollY: 0, zoom: { value: 1 }, offsetLeft: 0, offsetTop: 0, selectedElementIds: {}, selectedGroupIds: {} },
     elements: anchors,
@@ -90,8 +90,8 @@ test("placement applies the hole clip, restores it when the card stops intersect
   const roots = t.made.filter((e) => String(e.className).includes("plexus-embed") && e.style.transform);
   assert.equal(roots.length, 3);
   const [a, b, c] = roots;
-  assert.match(a.style.clipPath, /^path\(evenodd, "M0 0H100V50H0Z/);
-  assert.match(b.style.clipPath, /^path\(evenodd/);
+  assert.match(a.style.clipPath, /^path\("/);
+  assert.match(b.style.clipPath, /^path\("/);
   assert.equal(c.style.clipPath, "");
   assert.notEqual(a.style.pointerEvents, "none");
   const before = t.queries();
