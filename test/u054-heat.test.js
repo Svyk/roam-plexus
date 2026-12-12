@@ -33,6 +33,19 @@ test("heatScale: numbers with units are numeric, five YlOrRd steps, counts per s
   assert.equal(scale.legend.at(-1).label, "No data");
 });
 
+test("heatScale: whole-number counts get whole-number steps, one per value when they fit", () => {
+  const refs = heatScale([0, 2]);
+  assert.deepEqual(refs.legend.map((r) => r.label), ["0", "1", "2"]);
+  assert.deepEqual(refs.legend.map((r) => r.count), [1, 0, 1]);
+  assert.equal(refs.colourOf(0), SEQUENTIAL[0]);
+  assert.equal(refs.colourOf(2), SEQUENTIAL[4]);
+  const wide = heatScale([0, 3, 12]);
+  assert.deepEqual(wide.legend.map((r) => r.label), ["0 to 2", "3 to 5", "6 to 8", "9 to 11", "12"]);
+  assert.ok(wide.legend.every((r) => !/\./.test(r.label)));
+  assert.equal(wide.colourOf(12), SEQUENTIAL[4]);
+  assert.equal(heatScale([0.5, 2.5]).legend[0].label, "0.5 to 0.9");
+});
+
 test("heatScale: one distinct number uses a single middle step", () => {
   const scale = heatScale([5, 5, 5]);
   assert.equal(scale.legend.length, 1);
@@ -335,6 +348,18 @@ test("runner: colours from a form choice, a second run turns it off, the choice 
   assert.equal(forms.at(-1).fields.find((f) => f.key === "by").value, "attr");
   runner.stop();
   assert.equal(s.fills().length, 0);
+});
+
+test("runner: the attribute name field starts on the first name found on the regions", async () => {
+  const s = layerSetup();
+  s.layer.show();
+  const pull = pullOf({ ":block/uid:R1": tree("s-R1", [kid("k1", "Status:: Open")]) });
+  const host = { regionsOf: () => [area("R1", ["a"])] };
+  let spec = null;
+  const openForm = (f) => { spec = f; queueMicrotask(() => f.onClose()); return {}; };
+  const runner = createHeatRunner({ doc: s.doc, api: { data: { pull, q: () => [] } }, host, getLayer: () => s.layer, getDrawingUid: () => "DRAW", toaster: { show() {} }, openForm });
+  await runner.run();
+  assert.equal(spec.fields.find((f) => f.key === "name").value, "Status");
 });
 
 test("runner: Escape turns heat off; an empty attribute name is refused in the form", async () => {

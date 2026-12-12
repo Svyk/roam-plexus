@@ -13,6 +13,9 @@ const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 // onSubmit(values) may throw or reject to show the message in the prompt; otherwise the prompt closes.
 // A "page" field is a text field that lists matching pages as you type: searchPages(query) returns titles (or a promise of them).
 // Arrow keys move through the list, Enter picks the highlighted row, and any typed title is still a valid answer.
+// A form opens above the tools dock (100002) and below toasts (100010), whatever layer asked for it.
+export const FORM_MIN_Z_INDEX = 100003;
+
 export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id) } = {}) {
   if (current) current.close();
   const handle = { done: false, listeners: [], busy: false };
@@ -25,7 +28,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   const on = (node, type, fn) => { node.addEventListener(type, fn); handle.listeners.push([node, type, fn]); };
 
   const root = mk("div", "plexus-portal plexus-form-prompt");
-  root.style.zIndex = String(zIndex);
+  root.style.zIndex = String(Math.max(Number(zIndex) || 0, FORM_MIN_Z_INDEX));
   root.setAttribute?.("role", "dialog");
   const error = mk("div", "plexus-form-error", "");
   const controls = [];

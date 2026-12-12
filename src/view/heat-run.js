@@ -95,7 +95,7 @@ export function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ
     const found = names.slice(0, NAMES_SHOWN).join(", ");
     const choice = await ask([
       { key: "by", label: "Colour by", type: "radio", value: last.by, options: [{ value: "attr", label: "Attribute" }, { value: "refs", label: "References" }] },
-      { key: "name", label: found ? `Attribute name (found: ${found})` : "Attribute name", value: last.name, placeholder: "Status" },
+      { key: "name", label: found ? `Attribute name (found: ${found})` : "Attribute name", value: last.name || names[0] || "", placeholder: "Status" },
       { key: "days", label: "Days (references only, blank for all time)", value: last.days ?? "", placeholder: "30" },
     ]);
     if (!choice) return;

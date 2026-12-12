@@ -55,13 +55,25 @@ export function heatScale(values, { kind = "auto" } = {}) {
     const lo = known.length ? Math.min(...known) : 0;
     const hi = known.length ? Math.max(...known) : 0;
     const steps = SEQUENTIAL.length;
+    // Whole numbers (reference counts, scores) get whole-number steps: one per value when they fit, else equal runs.
+    const whole = hi !== lo && known.every(Number.isInteger);
+    const run = whole ? Math.ceil((hi - lo + 1) / steps) : 0;
+    const runs = whole ? Math.ceil((hi - lo + 1) / run) : 0;
+    const runColour = (i) => SEQUENTIAL[runs > 1 ? Math.round((i * (steps - 1)) / (runs - 1)) : 0];
     const width = (hi - lo) / steps;
     const binOf = (n) => (hi === lo ? Math.floor(steps / 2) : Math.min(steps - 1, Math.max(0, Math.floor((n - lo) / width))));
+    const colourAt = (n) => (whole ? runColour(Math.min(runs - 1, Math.max(0, Math.floor((Math.round(n) - lo) / run)))) : SEQUENTIAL[binOf(n)]);
     const counts = new Array(steps).fill(0);
     for (const n of known) counts[binOf(n)] += 1;
     const legend = [];
     if (hi === lo) {
       if (known.length) legend.push({ label: fmt(lo), colour: SEQUENTIAL[binOf(lo)], count: known.length });
+    } else if (whole) {
+      for (let i = 0; i < runs; i += 1) {
+        const a = lo + run * i;
+        const b = Math.min(hi, a + run - 1);
+        legend.push({ label: a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`, colour: runColour(i), count: known.filter((n) => n >= a && n <= b).length });
+      }
     } else {
       for (let i = 0; i < steps; i += 1) {
         const a = lo + width * i;
@@ -73,7 +85,7 @@ export function heatScale(values, { kind = "auto" } = {}) {
       kind: "numeric",
       colourOf: (value) => {
         const n = blank(value) ? null : parseNumber(value);
-        return n == null ? NO_DATA_COLOUR : SEQUENTIAL[binOf(n)];
+        return n == null ? NO_DATA_COLOUR : colourAt(n);
       },
       labelOf: (value) => (blank(value) ? NO_DATA_LABEL : String(value)),
       legend: [...legend, ...noData],
