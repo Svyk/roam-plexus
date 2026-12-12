@@ -13,18 +13,22 @@ test("no corner controls: centred, 24px margin, 16px above the bottom", () => {
   assert.deepEqual(placeToolbar({ rect, barHeight: 36 }), { left: 500, top: 648, maxWidth: 976 });
 });
 
-test("both corners on a wide canvas keep the bar between them", () => {
+test("both corners on a wide canvas keep the bar between them, centred in the free span when the corners differ", () => {
   const p = placeToolbar({ rect, leftBoxes: [zoom, undo], rightBoxes: [help], barHeight: 36 });
-  assert.equal(p.maxWidth, 1000 - 2 * (Math.max(205, 1000 - 955) + 12));
-  assert.equal(p.left, 500);
+  assert.equal(p.maxWidth, (1000 - 45 - 12) - (205 + 12));
+  assert.equal(p.left, (217 + 943) / 2);
   assert.equal(p.top, 648);
 });
 
-test("narrow canvas: full width and raised above the controls", () => {
+test("narrow canvas: the bar stays low in the free span while that is wide enough, else full width and raised", () => {
   const narrow = { left: 0, top: 0, width: 600, bottom: 700 };
   const p = placeToolbar({ rect: narrow, leftBoxes: [zoom, undo], rightBoxes: [{ ...help, left: 555, right: 586 }], barHeight: 36 });
-  assert.equal(p.maxWidth, 576);
-  assert.equal(p.top, 656 - 8 - 36);
+  assert.equal(p.maxWidth, (600 - 45 - 12) - 217);
+  assert.equal(p.top, 648);
+  const tight = { left: 0, top: 0, width: 480, bottom: 700 };
+  const q = placeToolbar({ rect: tight, leftBoxes: [zoom, undo], rightBoxes: [{ ...help, left: 435, right: 466 }], barHeight: 36 });
+  assert.equal(q.maxWidth, 456);
+  assert.equal(q.top, 656 - 8 - 36);
 });
 
 test("raised bar never rises above the canvas top plus 8", () => {
@@ -34,8 +38,8 @@ test("raised bar never rises above the canvas top plus 8", () => {
 
 test("inset shrinks the visible canvas and moves the centre", () => {
   const p = placeToolbar({ rect, inset: 320, leftBoxes: [zoom], barHeight: 36 });
-  assert.equal(p.left, 340);
-  assert.equal(p.maxWidth, 398);
+  assert.equal(p.left, (141 + 668) / 2);
+  assert.equal(p.maxWidth, 668 - 141);
 });
 
 test("zero-size corner boxes are ignored", () => {
@@ -90,5 +94,5 @@ test("place() sets width max-content and maxWidth follows the corner boxes", () 
   };
   createEditorToolbar({ doc, onAreaRegion() {}, onImageRegion() {} }).show(outer);
   assert.equal(bar.style.width, "max-content");
-  assert.equal(bar.style.maxWidth, `${1000 - 2 * (Math.max(129, 45) + 12)}px`);
+  assert.equal(bar.style.maxWidth, `${(1000 - 45 - 12) - (129 + 12)}px`);
 });

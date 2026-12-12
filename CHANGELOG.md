@@ -14,6 +14,7 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - Page fields in Plexus dialogs (Send region to page, Insert page link text) suggest matching pages as you type.
 - The modifier keys for opening links and for dropping blocks from the sidebar can be set in the settings, and the drop chip shows what the drop will do. Alt-click on a link in the canvas now opens Compass by default.
 - Region refs take a pixel size (`/400x300`), the drawing's Export theme also applies to the kept export image, and the kept image can be PNG, SVG or both.
+- Full screen: the minimap moves to the bottom-left corner (right of the shape properties panel while that is open) and the zoom and undo buttons to the bottom right next to help. The Plexus toolbar centres in the space between them.
 - Mind map fit leaves room for the toolbars, and the right sidebar that the full-screen button opened closes again when you leave full screen.
 
 ## [0.49.0]

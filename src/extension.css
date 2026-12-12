@@ -2976,3 +2976,14 @@ body.bt-theme-dark .plexus-back-chip button {
   pointer-events: none;
   background: linear-gradient(225deg, rgba(45, 114, 210, 0.85) 50%, transparent 50%);
 }
+
+/* Full screen: the zoom and undo group sits bottom right, next to help; the minimap takes the bottom-left corner. */
+.excalidraw-outer-container.full-screen .layer-ui__wrapper__footer-left {
+  order: 2;
+  margin-left: auto;
+}
+
+.excalidraw-outer-container.full-screen .layer-ui__wrapper__footer-right {
+  order: 3;
+  margin-left: 8px;
+}

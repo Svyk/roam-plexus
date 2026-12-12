@@ -1,6 +1,6 @@
 import { formatHotkey, hotkeyFor } from "../settings.js";
 import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
-import { placeToolbar } from "../model/toolbar-place.js";
+import { placeToolbar, splitSides } from "../model/toolbar-place.js";
 import { BTN_W, GROUP_GAP, ITEMS, labelMode, planOverflow } from "../model/toolbar-groups.js";
 import { uiIconSvg } from "../model/ui-icons.js";
 import { PENS_CHANGE_EVENT } from "../model/pen-tools.js";
@@ -202,8 +202,13 @@ export function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, 
       }
       return out;
     };
-    const leftBoxes = boxes([".zoom-actions", ".undo-redo-buttons", ".layer-ui__wrapper__footer-left"]);
-    const rightBoxes = boxes([".help-icon", ".layer-ui__wrapper__footer-right"]);
+    const corner = boxes([".zoom-actions", ".undo-redo-buttons", ".layer-ui__wrapper__footer-left", ".help-icon", ".layer-ui__wrapper__footer-right"]);
+    try {
+      const map = doc.querySelector?.(".plexus-portal.plexus-minimap");
+      const r = map && !map.hidden ? map.getBoundingClientRect?.() : null;
+      if (r) corner.push({ left: r.left, right: r.right ?? r.left + r.width, top: r.top, bottom: r.bottom ?? r.top + r.height });
+    } catch { /* no minimap */ }
+    const { leftBoxes, rightBoxes } = splitSides(corner, rect);
     const first = placeToolbar({ rect, inset, leftBoxes, rightBoxes, barHeight: 40 });
     bar.style.width = "max-content";
     bar.style.maxWidth = `${first.maxWidth}px`;

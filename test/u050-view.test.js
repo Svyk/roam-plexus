@@ -136,3 +136,20 @@ test("frame label: a cframe crop never includes the label", () => {
   const box = regionSceneBBox({ kind: "cframe", frameId: "fr" }, frameEls(), {});
   assert.equal(box.bbox[1], 300);
 });
+
+test("toolbar: bottom controls are sorted by where they sit, so the zoom group on the right reserves the right side", async () => {
+  const { splitSides } = await import("../src/model/toolbar-place.js");
+  const rect = { left: 0, width: 1000, top: 0, bottom: 880 };
+  const zoomRight = { left: 820, right: 990, top: 834, bottom: 866 };
+  const help = { left: 960, right: 990, top: 834, bottom: 866 };
+  const map = { left: 12, right: 172, top: 756, bottom: 866 };
+  const { leftBoxes, rightBoxes } = splitSides([zoomRight, help, map, { left: 5, right: 5, top: 1, bottom: 1 }], rect);
+  assert.deepEqual(leftBoxes, [map]);
+  assert.deepEqual(rightBoxes, [zoomRight, help]);
+});
+
+test("full screen: the zoom and undo group moves to the bottom right next to help", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8");
+  assert.match(css, /\.excalidraw-outer-container\.full-screen \.layer-ui__wrapper__footer-left \{\s*order: 2;\s*margin-left: auto;/);
+});
