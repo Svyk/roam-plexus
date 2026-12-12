@@ -76,6 +76,7 @@ const FIELDS = [
   { section: "Presenting", id: SETTING_IDS.laserDecay, label: "Laser fade (ms)", type: "number", fallback: 1000, min: 300, max: 3000, help: "How long the pointer mark takes to disappear." },
   { section: "Presenting", id: SETTING_IDS.laserLength, label: "Laser trail length", type: "select", defaultIndex: 1, options: [["short", "Short"], ["medium", "Medium"], ["long", "Long"]], help: "How long the pointer's tail is." },
   { section: "New drawings", id: SETTING_IDS.drawingName, label: "New drawing page name", type: "text", fallback: DEFAULT_DRAWING_NAME, help: "Title after Drawings/. Tokens: {date}, {page}, {n}." },
+  { section: "New drawings", id: SETTING_IDS.defaultTemplate, label: "Default template for new drawings", type: "freetext", fallback: "", placeholder: "Blank", help: "A name from Plexus/Templates or a starter. Blank makes a blank drawing." },
   { section: "New drawings", id: SETTING_IDS.openMode, label: "Open drawings in", type: "select", options: [["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]], help: "Edit, view only, or no toolbar." },
   { section: "New drawings", id: SETTING_IDS.penOnOpen, label: "Pen mode on open", type: "select", options: [["never", "Never"], ["touch", "On touch or pen devices"], ["always", "Always"]], help: "Starts a drawing with pen mode on. Your drawing is not changed." },
   { section: "New drawings", id: SETTING_IDS.offerFrameworks, label: "Offer frameworks on blank drawings", type: "checkbox", fallback: true, help: "A blank drawing offers a starting layout." },

@@ -641,6 +641,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         zIndexFor: (editor) => (editor ? zIndexFor(editor.el) + 2 : 1000),
       });
       lifecycle.add(() => templates.dispose());
+      actions.setNewDrawingHook(({ uid, editor, name }) => templates.applyDefault({ uid, editor, name }));
       const arrange = createArrangeActions({ doc, native, toaster, guardedWrite: guard.guardedWrite, beforeBulk: (app, uid, label) => scenes.beforeBulk(app, uid, label) });
       lifecycle.add(installCanvasPaste({
         win: doc.defaultView,

@@ -28,7 +28,7 @@ test("pack shape and unique labels", () => {
   assert.equal(paste.group, "Paste");
   const { env } = setup();
   const rows = paste.commands(env, { readClipboard: async () => "" });
-  assert.deepEqual(rows.map((r) => r.id), ["code", "url-card", "cards", "table"]);
+  assert.deepEqual(rows.map((r) => r.id), ["code", "code-image", "edit-code-image", "url-card", "cards", "table"]);
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   assert.ok(rows.every((r) => r.label.length <= 30 && typeof r.run === "function"));
 });

@@ -27,7 +27,7 @@ export function filterCommands(commands, query) {
 // The single Plexus palette entry opens this list, so Roam's keydown handler pays for two palette commands instead of 23.
 export function openCommandList({
   doc, commands = [], ctx = {}, zIndex = 0, onClose, storage, recents = true, title, mac = false,
-  selection, pinned, onPin, sections: wantSections, groupOrder = [],
+  selection, pinned, onPin, sections: wantSections, groupOrder = [], match = null,
   setTimeout: setT = (...a) => globalThis.setTimeout(...a),
 } = {}) {
   const existing = open.get(doc);
@@ -152,9 +152,19 @@ export function openCommandList({
     const filtering = q !== "";
     let starts = [];
     if (filtering) {
-      const out = search(prepared, q, { sel, recentIds: recentList });
-      fallback = out.fallback;
-      for (const row of out.rows) push(row, "");
+      if (typeof match === "function") {
+        const scored = [];
+        for (const row of prepared) {
+          const score = match(q, row.cmd.label);
+          if (typeof score === "number" && Number.isFinite(score)) scored.push({ row, score });
+        }
+        scored.sort((x, y) => y.score - x.score || x.row.idx - y.row.idx);
+        for (const s of scored) push(s.row, "");
+      } else {
+        const out = search(prepared, q, { sel, recentIds: recentList });
+        fallback = out.fallback;
+        for (const row of out.rows) push(row, "");
+      }
     } else if (useSections || grouped) {
       const list = buildSections(prepared, {
         sel: useSections ? sel : undefined, pinnedIds: useSections ? pins : [], recentIds: useSections ? recentList : [], groupOrder,

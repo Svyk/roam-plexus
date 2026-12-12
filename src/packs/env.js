@@ -154,7 +154,7 @@ export function createPackEnv({
       if (!handle) resolve(null);
     });
   };
-  const pick = ({ title, items = [] } = {}) => {
+  const pick = ({ title, items = [], match } = {}) => {
     if (script) {
       const answer = script.queue.shift();
       if (typeof answer === "number") return Promise.resolve(Number.isInteger(answer) ? (items[answer] ?? null) : null);
@@ -167,7 +167,7 @@ export function createPackEnv({
       // The list closes before it runs the chosen row, so a close without a choice resolves null a moment later.
       const commands = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => { chosen = item; finish(item); } }));
       try {
-        const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => { setTimeout(() => finish(chosen), 20); } });
+        const handle = openList({ doc, commands, ctx: {}, zIndex: zIndex(), title, recents: false, ...(typeof match === "function" ? { match } : {}), onClose: () => { setTimeout(() => finish(chosen), 20); } });
         if (!handle) finish(null);
       } catch (error) {
         console.warn("[plexus] pack list failed", error);
