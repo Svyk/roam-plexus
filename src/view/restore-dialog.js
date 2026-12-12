@@ -116,7 +116,7 @@ export function openRestoreDialog({ doc, zIndex = 100000, session = [], loadSave
           return;
         }
         if (!saved.length) savedSection.list.append(note("No saved versions yet"));
-        for (const s of saved) savedSection.list.append(row(formatWhen(s.t), plural(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
+        for (const s of saved) savedSection.list.append(s.label ? row(s.label, `${formatWhen(s.t)} · ${plural(s.count, "element")}`, { kind: "saved", key: s.key, t: s.t, count: s.count, label: s.label }) : row(formatWhen(s.t), plural(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
       })
       .catch((error) => {
         console.warn("[plexus] restore dialog list failed", error);
