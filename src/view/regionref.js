@@ -8,7 +8,7 @@ import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
 import { cropCanvasToBlob } from "../host/cold-render.js";
 import { cropToBlob, loadImageBitmap } from "../host/image-source.js";
 import { hostDarkMarker, isHostDark } from "../host/theme.js";
-import { cardScale, clampWidth, optionsPatch, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
+import { cardScale, clampWidth, optionsPatch, parseSizeToken, pixelBox, sizeToken, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
 import { frameChoices, viewKey, viewRegion } from "../model/embeds.js";
 import { clipCovers } from "../model/frame-clip.js";
 import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
@@ -440,9 +440,11 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       if (root.isConnected) finishChip(root, region);
     };
     const scale = cardScale(info.size);
-    if (info.w) {
-      img.style.width = `${info.w}px`;
-      img.style.height = "auto";
+    const box = pixelBox(info);
+    if (box) {
+      img.style.width = box.width;
+      img.style.height = box.height;
+      if (box.objectFit) img.style.objectFit = box.objectFit;
       img.style.maxHeight = "none";
       img.style.maxWidth = "100%";
     } else if (info.mode === "thumbnail") {
@@ -911,7 +913,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       .map((e) => (typeof e === "string" ? { mode: e } : e))
       .filter((e) => e && typeof e === "object");
     const pick = (field) => entries.find((e) => e[field] != null)?.[field];
-    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), pad: pick("pad"), show: pick("show"), frame: pick("frame"), vpad: pick("vpad"), w: pick("w") };
+    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), pad: pick("pad"), show: pick("show"), frame: pick("frame"), vpad: pick("vpad"), w: pick("w"), h: pick("h") };
   };
 
   const captionOf = (ctx, override, s) => resolveCaption({ captionDisplay: s.captionDisplay, override: { caption: override.caption }, context: ctx.context });
@@ -1061,6 +1063,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     const fields = [
       { key: "show", type: "select", label: "Show", value: current, options: [{ value: "region", label: "Saved region" }, { value: "whole", label: "Whole drawing" }, ...frames.map((f) => ({ value: `frame:${f.id}`, label: `Frame: ${f.name}` }))] },
       { key: "vpad", type: "number", label: "Padding", min: 0, max: 200, step: 1, value: Number.isInteger(ov.vpad) ? ov.vpad : base },
+      { key: "pixels", type: "text", label: "Size in pixels", value: sizeToken(ov), hint: "Width, or width x height: 400 or 400x300. Blank uses the card size" },
     ];
     if (copies.length) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: [{ value: "this", label: "This one" }, { value: "all", label: `All ${copies.length + 1} copies on this page` }] });
 
@@ -1108,7 +1111,9 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     const handle = openForm({
       doc, zIndex: 100003, title: "Embed display", fields, submitLabel: "Apply",
       onSubmit: async (values) => {
-        const patch = optionsPatch(values, base);
+        const size = parseSizeToken(values.pixels);
+        if (!size) throw new Error("Size is a width or width x height, such as 400 or 400x300");
+        const patch = String(values.pixels ?? "").trim() === sizeToken(ov) ? optionsPatch(values, base) : { ...optionsPatch(values, base), w: size.w, h: size.h };
         const targets = values.scope === "all" ? [info.blockUid, ...copies] : [info.blockUid];
         submitted = true;
         clearPreview();
@@ -1161,7 +1166,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       root.title = label;
       btn.parentNode.insertBefore(root, btn.nextSibling);
       prune();
-      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, disposers: [], hosts: [], extras: [], engaged: engagedButtons.has(btn) };
+      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, h: override.h, disposers: [], hosts: [], extras: [], engaged: engagedButtons.has(btn) };
       roots.set(root, info);
       if (ctx.refEl && mode !== "link") {
         ctx.refEl.classList.add("plexus-ref-card");
@@ -1276,13 +1281,13 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         const w = keyPending;
         keyPending = null;
         if (w == null || !info.blockUid) return;
-        Promise.resolve(writeOverride(info.blockUid, uid, { w })).catch((error) => console.warn("[plexus] resize failed", error));
+        Promise.resolve(writeOverride(info.blockUid, uid, info.h != null ? { w, h: null } : { w })).catch((error) => console.warn("[plexus] resize failed", error));
       };
       info.disposers.push(writePending);
       const commitWidth = async (w) => {
         if (!info.blockUid) return;
         try {
-          await writeOverride(info.blockUid, uid, { w });
+          await writeOverride(info.blockUid, uid, info.h != null ? { w, h: null } : { w });
           reclaim((i) => i.blockUid === info.blockUid);
           focusRef(info.blockUid, uid);
         } catch (error) { console.warn("[plexus] resize failed", error); }
