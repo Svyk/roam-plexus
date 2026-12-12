@@ -19,6 +19,8 @@ export const COMMAND_ICONS = Object.freeze({
   presentHere: "monitor-play",
   presentOutline: "list-tree",
   presentLive: "monitor-play",
+  presentRegions: "presentation",
+  insertSketchLog: "calendar-days",
   exportDrawing: "image-down",
   exportScene: "file-down",
   importScene: "file-up",

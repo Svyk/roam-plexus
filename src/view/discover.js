@@ -1,5 +1,6 @@
 import { REGION_BUTTON_CLASS } from "../model/region.js";
 import { GALLERY_BUTTON_CLASS } from "../model/region-gallery.js";
+import { SKETCH_LOG_BUTTON_CLASS } from "../model/sketch-log.js";
 
 const SKIP_SELECTOR = ".plexus-offscreen, .plexus-root";
 const ALIAS_CLASS = "rm-alias--block";
@@ -51,6 +52,16 @@ export function classifyGalleryButtons(node) {
   return out;
 }
 
+// Sketch-log macro buttons an added node brings: the node itself and its descendants. Class checks only.
+export function classifySketchLogButtons(node) {
+  const out = [];
+  if (!node || node.nodeType !== 1 || skipped(node)) return out;
+  if (node.classList?.contains(SKETCH_LOG_BUTTON_CLASS)) out.push(node);
+  const buttons = node.getElementsByClassName?.(SKETCH_LOG_BUTTON_CLASS);
+  if (buttons) for (let i = 0; i < buttons.length; i++) out.push(buttons[i]);
+  return out;
+}
+
 const OUTER_CLASS = "excalidraw-outer-container";
 const PREVIEW_IMG_CLASS = "rm-inline-img--excalidraw";
 
@@ -73,7 +84,7 @@ export function classifyPreviews(node) {
 }
 
 // onPreview(outer), when given, runs for each inline drawing block classifyPreviews finds.
-export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEditorUnmount, onScan, onPreview, onGalleryButton, MutationObserverImpl = globalThis.MutationObserver }) {
+export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEditorUnmount, onScan, onPreview, onGalleryButton, onSketchLogButton, MutationObserverImpl = globalThis.MutationObserver }) {
   let trackedEditor = null;
   let disposed = false;
 
@@ -105,6 +116,7 @@ export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, 
           handle(classifyAddedNode(node));
           if (onPreview) for (const outer of classifyPreviews(node)) safe(onPreview, outer);
           if (onGalleryButton) for (const btn of classifyGalleryButtons(node)) safe(onGalleryButton, btn);
+          if (onSketchLogButton) for (const btn of classifySketchLogButtons(node)) safe(onSketchLogButton, btn);
         }
         if (trackedEditor && record.removedNodes.length && !trackedEditor.isConnected) {
           const gone = trackedEditor;
@@ -133,6 +145,9 @@ export function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, 
         }
         if (onGalleryButton) {
           for (const btn of Array.from(root.querySelectorAll(`.${GALLERY_BUTTON_CLASS}`))) if (!skipped(btn)) safe(onGalleryButton, btn);
+        }
+        if (onSketchLogButton) {
+          for (const btn of Array.from(root.querySelectorAll(`.${SKETCH_LOG_BUTTON_CLASS}`))) if (!skipped(btn)) safe(onSketchLogButton, btn);
         }
         safe(onScan);
       } catch (error) {
