@@ -1,0 +1,38 @@
+/* Study cards: the bar at the bottom of the canvas (src/view/flip-study.js). */
+.plexus-study-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid rgba(16, 22, 26, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #182026;
+  font: 12px/1.4 sans-serif;
+  pointer-events: auto;
+}
+
+.plexus-study-btn {
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid rgba(92, 112, 128, 0.4);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-study-btn:hover { background: rgba(92, 112, 128, 0.18); }
+.plexus-study-btn[aria-pressed="true"] { background: rgba(92, 112, 128, 0.3); }
+
+.bp3-dark .plexus-study-bar,
+.roam-body.dark .plexus-study-bar {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(30, 38, 44, 0.95);
+  color: #f5f8fa;
+}

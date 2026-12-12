@@ -576,10 +576,12 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
       lifecycle.add(() => mindmap.dispose());
       const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
+      const getFlipLayer = () => mounted?.flip ?? null;
       actions = createActions({
         host,
         native,
         flipCard,
+        getFlipLayer,
         cache,
         cold,
         toaster,
@@ -2130,6 +2132,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
       openCommands: () => openCommandList(),
+      getFlip: () => (actions ? { flipSelection: () => actions.flipSelection(), layer: actions.flipLayer?.() ?? null } : null),
     });
     toolbarPens = penControls(packEnv);
     // A drawing that was already open got its toolbar before the pens existed; tell it to add the pen slots now.
