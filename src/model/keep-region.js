@@ -6,7 +6,7 @@ const HEAD_RE = /^\s*(\{\{\[\[plexus-region\]\]:[^}]*\}\})/;
 const CAPTION_PAD_RE = /\s*\(padding \d+\)$/;
 const UID_RE = /^[A-Za-z0-9_-]+$/;
 const OVERRIDE_FIELDS = ["mode", "caption", "size", "align", "bare", "pad", "show", "frame", "vpad", "w"];
-const CARRY_FIELDS = ["mode", "caption", "size", "align", "bare", "pad", "w"];
+const CARRY_FIELDS = ["mode", "caption", "size", "align", "bare", "pad", "w", "h"];
 
 // The `{{[[plexus-region]]: ...}}` part of a region block, tokens separated by single spaces; null for any other string.
 export function regionHead(string) {
@@ -62,5 +62,6 @@ export function carryPatch(entry) {
 export function fullPatch(entry) {
   const patch = {};
   for (const field of OVERRIDE_FIELDS) patch[field] = entry?.[field] ?? null;
+  if (entry?.w != null || entry?.h != null) patch.h = entry?.h ?? null;
   return patch;
 }

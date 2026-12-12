@@ -1,6 +1,7 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
 import { sendRegionToPage } from "./host/send-region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
+import { readDrawingOptions, exportDark } from "./model/drawing-options.js";
 import { blankFrameSvg, exportImagesPlan, fitSvgToFrame } from "./model/export-tools.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
@@ -2147,29 +2148,41 @@ export function createActions({
     if (!mark?.uid) return { action: "skip" };
     const nested = safe(() => host.pullBlock(mark.uid)?.children) || [];
     const pair = settingsNow().exportPair === true;
-    const plan = exportImagesPlan({ markChildren: nested, hash: sceneHash(app), pair });
+    const format = settingsNow().exportFormat || "png";
+    const optionTheme = safe(() => readDrawingOptions((u) => host.pullBlock(u), drawingUid).options.theme);
+    const themed = optionTheme === "dark" || optionTheme === "light" ? optionTheme : "";
+    const plan = exportImagesPlan({ markChildren: nested, hash: `${sceneHash(app)}${themed ? `:${themed}` : ""}`, pair, format });
     if (plan.action !== "update") return plan;
     const ids = liveScene(app).map((el) => el.id);
     if (!ids.length) return { action: "skip" };
-    if (typeof native.captureSelectionPng !== "function") {
-      toaster.show("Could not export", { kind: "error" });
-      return null;
-    }
+    const hostDark = app.state?.theme === "dark";
     const pictures = [];
     for (const slot of plan.slots) {
-      const dark = slot.dark === null ? app.state?.theme === "dark" : slot.dark;
-      const png = await native.captureSelectionPng(app, ids, { scale: 2, dark, clipboard });
-      if (!png) {
+      const dark = slot.dark === null ? exportDark(optionTheme, hostDark) : slot.dark;
+      let picture = null;
+      if (slot.ext === "svg") {
+        const prior = app.state?.exportWithDarkMode;
+        try {
+          app.updateScene({ appState: { exportWithDarkMode: dark } });
+          const svg = await captureSafe(app, ids);
+          picture = svg ? new Blob([normalizeSvgSize(svg)], { type: "image/svg+xml" }) : null;
+        } finally {
+          try { app.updateScene({ appState: { exportWithDarkMode: prior === true } }); } catch { /* best effort */ }
+        }
+      } else if (typeof native.captureSelectionPng === "function") {
+        picture = await native.captureSelectionPng(app, ids, { scale: 2, dark, clipboard });
+      }
+      if (!picture) {
         toaster.show("Could not export", { kind: "error" });
         return null;
       }
-      pictures.push(png);
+      pictures.push(picture);
     }
     try {
       const hrefs = [];
       for (let i = 0; i < plan.slots.length; i++) {
         const slot = plan.slots[i];
-        const file = new File([pictures[i]], slot.file, { type: "image/png" });
+        const file = new File([pictures[i]], slot.file, { type: slot.ext === "svg" ? "image/svg+xml" : "image/png" });
         const res = await (upload ? upload(file) : api.file.upload({ file }));
         const raw = typeof res === "string" ? res : res?.url ?? "";
         const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(String(raw).trim());

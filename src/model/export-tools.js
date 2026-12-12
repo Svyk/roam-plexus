@@ -510,20 +510,31 @@ export function readSceneFromImage(input) {
 // `![drawing-light](…)` and `![drawing-dark](…)`. Existing image blocks are reused (the first one when switching modes)
 // and any image left over is removed. The stored hash carries the mode, so switching modes rewrites the images.
 // { action: "skip" } or { action: "update", hash, hashUid, slots: [{ alt, file, dark, uid, oldUrl, order }], remove: [{ uid, url }] }.
-export function exportImagesPlan({ markChildren, hash, pair = false } = {}) {
+export const EXPORT_FORMATS = ["png", "svg", "both"];
+export const cleanExportFormat = (value) => (EXPORT_FORMATS.includes(String(value)) ? String(value) : "png");
+
+// format "png" (default), "svg" or "both" picks the kinds of picture kept. Each slot also carries ext ("png" or "svg").
+// PNG slots keep the names they always had; SVG slots are named drawing-svg, drawing-svg-light and drawing-svg-dark.
+export function exportImagesPlan({ markChildren, hash, pair = false, format = "png" } = {}) {
   const nested = Array.isArray(markChildren) ? markChildren : [];
+  const kind = cleanExportFormat(format);
   const images = [];
   for (const child of nested) {
     const m = /^!\[([^\]]*)\]\(([^)]+)\)/.exec(String(child?.string ?? "").trim());
     if (m && child?.uid) images.push({ uid: child.uid, alt: m[1], url: m[2] });
   }
   const hashChild = nested.find((child) => child?.uid && typeof child.string === "string" && child.string.startsWith("`")) || null;
-  const want = `${hash ?? ""}${pair ? ":pair" : ""}`;
+  const want = `${hash ?? ""}${pair ? ":pair" : ""}${kind === "png" ? "" : `:${kind}`}`;
   const stored = hashChild ? hashChild.string.replace(/`/g, "").trim() : "";
-  const names = exportPairNames("drawing", "png");
-  const wanted = pair
-    ? [{ alt: names.lightAlt, file: names.lightFile, dark: false }, { alt: names.darkAlt, file: names.darkFile, dark: true }]
-    : [{ alt: "drawing", file: "drawing.png", dark: null }];
+  const wanted = [];
+  for (const ext of kind === "both" ? ["png", "svg"] : [kind]) {
+    const names = exportPairNames(ext === "svg" ? "drawing-svg" : "drawing", ext);
+    if (pair) {
+      wanted.push({ alt: names.lightAlt, file: names.lightFile, dark: false, ext }, { alt: names.darkAlt, file: names.darkFile, dark: true, ext });
+    } else {
+      wanted.push({ alt: ext === "svg" ? "drawing-svg" : "drawing", file: `drawing.${ext}`, dark: null, ext });
+    }
+  }
   const used = new Set();
   const slots = wanted.map((w, order) => {
     let hit = images.find((img) => !used.has(img) && img.alt === w.alt);
