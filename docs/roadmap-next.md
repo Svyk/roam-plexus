@@ -1,12 +1,53 @@
 # Plexus roadmap: P7 onward
 
-Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise.
+Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise. Status updated 2026-12-12 at 0.50.0: the plan below is history, and the section "Next (after 0.50.0)" is the live plan.
+
+## Next (after 0.50.0)
+
+Written 2026-12-12 against 0.50.0. The audit behind it found the roadmap nearly exhausted: 134 of 166 items are done, 30 are dropped, 2 are open. What is left is hygiene, small closes, the agent surface, graph data on the canvas, and safety for shared graphs. Order is by value, then dependency. One review round per batch, then finish.
+
+Open items (O-IDs), size S under a day, M one to three days, L a week:
+
+| O | Item | Size |
+|---|---|---|
+| O1 | `scene.describe()` and `px_describe`: frames, labels, region captions, embed refs and arrows with `((uid))` citations (API-3 residual) | S |
+| O2 | Edit-conflict guard "changed elsewhere" (DATA-6 reopened); compare the stored revision on save, offer reload or keep mine through the snapshot ring | M |
+| O3 | Attribute heat overlay on regions (GRAPH-12 generalised; also idea B4): colour by an attribute or by reference count in a date window, read only | M |
+| O4 | TODO and DONE checkbox glyphs in canvas text and block-ref words (SET-61, VIEWB-40) | S |
+| O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65) | S |
+| O6 | Drag from Browse onto the canvas, multi-select (NEW-08) | M |
+| O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140) | S |
+| O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first | M |
+| O9 | Small closes: default template setting (SET-08), fuzzy "Go to frame…" (VIEWB-28), paste code as Markdown image (SET-89, VIEW-18, NEW-35) | S |
+| O10 | Live checks, code only if they fail: external http image regions (VIEWB-54), pen P returns to selection (NEW-38), a Roam video macro block as an embed (VIEW-22) | S |
+| O11 | Ledger and roadmap hygiene: the three docs match 0.50.0 (done with this update) | S |
+
+Batches:
+
+- **Batch A, hygiene and small closes (0.51, S):** O4, O5, O7, O9, O10; O11 is done. Includes the frame label offset check (hot SVG against cold crop). No new surface beyond commands and settings.
+- **Batch B, agent and script surface (0.52, S to M):** O1, then O8. Pairs with the Roam AI chat tools.
+- **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15.
+- **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1).
+- **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0).
+
+Ideas not scheduled: B1 element-level merge for shared drawings (L, goes beyond O2), B6 sketch log on the daily note, B7 derived query board (L, check overlap with Plexus Diagram), B8 owner and due chips on comment pins, B10 Roam comment threads on regions (spike first), B11 query-driven decks.
+
+Flip follow-ups (0.50.0 shipped the flip; these did not):
+
+- Deep link: `actions.openNotesBlock(uid)` and `openDrawing(uid, {flipTo})` exist, but nothing routes a click on a ref to a Notes block to them.
+- "All children" back mode does not show children added while the back is open until the next flip.
+- "Include backs" export option.
+- "Zoom to back".
+- Linked references as a second face of a block card.
+- One back shared by many fronts, with a "where used" list on the back header.
+
+Rules that carry over: no implicit graph writes at load, `BT_attr*` stays read only, no typed tag classes.
 
 ## 1. Summary
 
 Plexus extends Roam's native `{{[[excalidraw]]}}` (Excalidraw 0.18, reached through the React fiber) and never replaces the canvas. P0-P6 are done and 0.6.1 is current: region refs as real Roam blocks under `{{[[plexus-regions]]}}` (area, rect, group, frame, cframe, poly, imgrect, imgpoly), crop cache, click-to-zoom and spotlight, region-ref cards, the `[[` / `((` picker in canvas text, right-click menus, element links with hover preview, read-only and editable block embeds, frames as slides, mind maps with two-way outline sync, legacy migration, `window.RoamPlexus` v2, Roam Compass integration, and (0.6.1) captions that ref their source blocks plus canvas backlink counts.
 
-This plan places 166 candidate features from six research passes, scored by two judges: Fable (weighted, product fit) and Opus (feasibility). 64 land in nine phases (P7-P15), 8 sit in a pull-forward pool (P16), 59 wait in Later, 17 are parked and 18 rejected. Nothing from P7 onward has shipped; every phase below is future work. P7 makes regions quiet (captions only when real, labels derived, alias refs, fresh crops, copy crop as PNG) and probes Roam's Excalidraw build once. P8 makes regions visible, crops crisp and write paths safe. P9-P10 bring Roam onto the canvas without the clipboard and keep the outline visible while drawing. P11 gets work out (PDF pages, outline-driven decks, embed text on slides). P12-P13 turn outlines into cause maps, process flows and templates. P14 wires Compass; P15 reads graph data back onto the canvas. The main use case throughout is QA work: HACCP process flows, swab-site maps, CAPA photo markup and SOP training decks.
+This plan places 166 candidate features from six research passes, scored by two judges: Fable (weighted, product fit) and Opus (feasibility). 64 land in nine phases (P7-P15), 8 sit in a pull-forward pool (P16), 59 wait in Later, 17 are parked and 18 rejected. Status at 0.50.0: P7-P15, the P16 pool and the Later batches B1-B17 have all shipped (see the ID index in §9); this paragraph describes the plan as written on 2026-09-29. P7 makes regions quiet (captions only when real, labels derived, alias refs, fresh crops, copy crop as PNG) and probes Roam's Excalidraw build once. P8 makes regions visible, crops crisp and write paths safe. P9-P10 bring Roam onto the canvas without the clipboard and keep the outline visible while drawing. P11 gets work out (PDF pages, outline-driven decks, embed text on slides). P12-P13 turn outlines into cause maps, process flows and templates. P14 wires Compass; P15 reads graph data back onto the canvas. The main use case throughout is QA work: HACCP process flows, swab-site maps, CAPA photo markup and SOP training decks.
 
 ## 2. Decision: region captions
 
@@ -772,7 +813,9 @@ L · value high · depends: REF-1, REG-1 · Fable later 4/4 · Opus park 3/2
 4. "Link selected" writes one bare `Label::` with a ref child; idempotent on re-run; undo toast; never `BT_attr*`.
 5. If the GRAPH-12 precondition is met: a plant map with 20 site regions colours from a configured attribute within 500 ms, greys on missing data, zero writes.
 
-### P16: Pull-forward pool
+### P16: Pull-forward pool — all eight done by 0.50.0
+
+Status: REF-12 and NAV-2 0.49.0 (NAV-2 plus "Link to object" 0.50.0), NAV-5 0.41.0 (and 0.45.0 search inside drawings), AUTH-12 0.38.0 to 0.45.0, AUTH-15 0.36.0 and 0.41.0, EMB-1 0.36.0 and 0.49.0 (idle snapshot in 0.50.0), PRES-3 0.36.0 and 0.41.0, API-3 0.35.0 and 0.47.0 (`scene.describe()` is still open as O1).
 
 Items Fable scored "next" but left unphased. Each ships on its own when use shows the gap, under the standing gate plus its own acceptance check, but never before its dependencies. Opus rates all eight "later". (EMB-6 was in this pool; its Option C moved to P11 in review.)
 
@@ -849,6 +892,12 @@ M · value high · depends: API-1 · Fable next 4/4 · Opus later 3/3
 - **Risks:** unstable API surface; agent writes need Roam-level confirmation; `scene.add` rejects images; size limits on big scenes.
 
 ## 6. Later, parked, rejected
+
+Status at 0.50.0: every item in the "Shipped from Later" table below shipped as listed. Parked and rejected items resolved as follows. The tables themselves are left as written.
+
+- Done: AUTH-17 and PRES-9 and UX-11 (0.36.0), EMB-10 LaTeX (0.40.0, through Roam's KaTeX), UX-9 (0.50.0: configurable link and drop modifier keys and the drop chip; the changelog toast stays dropped).
+- Open: DATA-6 edit-conflict guard, reopened as O2 (Roam graphs are shared and the scene is one string).
+- Dropped (30), one line each: see the ID index in §9 ("Dropped: reason").
 
 Opus column: shown only where the Opus judge differed from Fable's verdict.
 
@@ -975,6 +1024,8 @@ Moved out of this bucket in review because nobody has measured them in Roam's bu
 
 ### 6.5 Open items carried from roadmap.md (not counted)
 
+Resolved at 0.50.0; see the end of [`roadmap.md`](roadmap.md). Only the frame label offset check remains open (batch A).
+
 The P0-P6 ledger in [`roadmap.md`](roadmap.md) carries six open items. Where each is checked:
 
 | Open item | Checked in |
@@ -1051,173 +1102,175 @@ Two research passes (brain, landscape) read an uncommitted working tree that lat
 
 ## 9. ID index
 
+Status at 0.50.0 (2026-12-12): 134 done, 2 open (GRAPH-12 as O3, DATA-6 as O2), 30 dropped. "Home" shows where each item landed.
+
 One home per item. "QW" marks items also shortlisted in section 4. Totals: P7 9, P8 12, P9 9, P10 3, P11 8, P12 8, P13 3, P14 6, P15 6 (64 in P7-P15), P16 8 (72 placed), Later 59, Parked 17, Rejected 18: **166 items**. Review moves: REF-7 P11 → P8, EMB-6 P16 → P11 (Option C). Review additions (Name region, number pins, REF-2 Alt override, caption-cleanup undo, native-feature probe) extend existing items and add no IDs.
 
 | ID | Name | Home |
 |---|---|---|
-| REF-1 | Caption-optional regions | P7 (QW) |
-| REF-2 | Whole image or drawing: own ref | P7 (QW) |
-| REF-3 | Alias refs as region refs | P7 (QW) |
-| REF-4 | Source peek | P8 |
+| REF-1 | Caption-optional regions | P7 done 0.7.0 (QW) |
+| REF-2 | Whole image or drawing: own ref | P7 done 0.7.0 (QW) |
+| REF-3 | Alias refs as region refs | P7 done 0.7.0 (QW) |
+| REF-4 | Source peek | P8 done 0.8.0 |
 | REF-5 | Per-ref size, alignment, bare, padding | 0.17.0 |
-| REF-6 | Crop refresh on editor close | P7 (QW) |
-| REF-7 | Crisp 2x/3x hot crops, dark export | P8 |
-| REF-8 | Region metadata chips | P15 |
+| REF-6 | Crop refresh on editor close | P7 done 0.7.0 (QW) |
+| REF-7 | Crisp 2x/3x hot crops, dark export | P8 done 0.8.0 |
+| REF-8 | Region metadata chips | P15 done 0.15.0 |
 | REF-9 | Region click chooser | 0.29.0 |
 | REF-10 | Region kind chooser | 0.17.0 |
-| REF-11 | New region kinds | Parked |
-| REF-12 | Send a region to a page | P16 |
+| REF-11 | New region kinds | Dropped: string-format growth, no use case |
+| REF-12 | Send a region to a page | P16 done 0.49.0 |
 | REF-13 | Multi-image blocks, rotated images | 0.29.0 |
 | REF-14 | Gallery layout for regions container | 0.17.0 |
-| REF-15 | Auto-caption quality | P7 (QW) |
+| REF-15 | Auto-caption quality | P7 done 0.7.0 (QW) |
 | REF-16 | Image occlusion study cards | 0.24.0 |
-| REF-17 | Pin-drop with caption prompt | P7 (QW) |
-| REG-1 | Regions layer and geometry editing | P8 |
-| REG-2 | Regions for all frames | P8 (QW) |
-| REG-3 | Region audit and repair | P8 |
+| REF-17 | Pin-drop with caption prompt | P7 done 0.7.0 (QW) |
+| REG-1 | Regions layer and geometry editing | P8 done 0.8.0 |
+| REG-2 | Regions for all frames | P8 done 0.8.0 (QW) |
+| REG-3 | Region audit and repair | P8 done 0.8.0 |
 | REG-4 | Backlink residuals | 0.18.0 |
-| REG-5 | Copy links, optional URL landing | P8 |
-| AUTH-1 | Embed picker | P9 (QW) |
-| AUTH-2 | Drag bullets onto the canvas | P10 |
-| AUTH-3 | New note card | P9 |
-| AUTH-4 | Shift+Enter embeds from picker | P9 |
-| AUTH-5 | Place many at once | P9 |
+| REG-5 | Copy links, optional URL landing | P8 done 0.8.0 |
+| AUTH-1 | Embed picker | P9 done 0.9.0 (QW) |
+| AUTH-2 | Drag bullets onto the canvas | P10 done 0.10.0 |
+| AUTH-3 | New note card | P9 done 0.9.0 |
+| AUTH-4 | Shift+Enter embeds from picker | P9 done 0.9.0 |
+| AUTH-5 | Place many at once | P9 done 0.9.0 |
 | AUTH-6 | Sticky notes and stamps | 0.29.0 |
-| AUTH-7 | Spawn next connected element | Later |
-| AUTH-8 | Frame presets and slide frames | P11 |
-| AUTH-9 | Arrange and tidy | P13 |
-| AUTH-10 | Drawing templates as blocks | P13 |
-| AUTH-11 | New drawing commands | P9 (QW) |
-| AUTH-12 | Stencil library in the graph | P16 |
+| AUTH-7 | Spawn next connected element | Dropped: native Cmd/Ctrl+Arrow creator; 0.45.0 Alt+Arrow navigator covers the rest |
+| AUTH-8 | Frame presets and slide frames | P11 done 0.11.0 |
+| AUTH-9 | Arrange and tidy | P13 done 0.13.0 |
+| AUTH-10 | Drawing templates as blocks | P13 done 0.13.0 |
+| AUTH-11 | New drawing commands | P9 done 0.9.0 (QW) |
+| AUTH-12 | Stencil library in the graph | P16 done 0.38.0 |
 | AUTH-13 | Styling helpers | 0.28.0 |
 | AUTH-14 | Insert image or drawing from picker | 0.26.0 |
-| AUTH-15 | Annotate a Roam image | P16 |
+| AUTH-15 | Annotate a Roam image | P16 done 0.36.0 |
 | AUTH-16 | Nested drawings | 0.32.0 |
-| AUTH-17 | Extract selection to new drawing | Parked |
-| AUTH-18 | Paste a ref as embed or link node | P9 |
-| AUTH-19 | Image paste helpers | Rejected |
+| AUTH-17 | Extract selection to new drawing | 0.36.0 |
+| AUTH-18 | Paste a ref as embed or link node | P9 done 0.9.0 |
+| AUTH-19 | Image paste helpers | Dropped: originals stay unaltered; CORS |
 | AUTH-20 | Inbox tray | 0.32.0 |
 | AUTH-21 | Layer manager | 0.30.0 |
-| EMB-1 | Embed display modes and polish | P16 |
+| EMB-1 | Embed display modes and polish | P16 done 0.36.0 |
 | EMB-2 | Page cards with attributes | 0.27.0 |
 | EMB-3 | Live query node | 0.27.0 |
-| EMB-4 | Live "today" embed | P9 |
+| EMB-4 | Live "today" embed | P9 done 0.9.0 |
 | EMB-5 | Task cards on the canvas | 0.27.0 |
-| EMB-6 | Embed text in exports and slides (Option C) | P11 |
+| EMB-6 | Embed text in exports and slides (Option C) | P11 done 0.11.0 |
 | EMB-7 | Text-element transclusion | 0.32.0 |
-| EMB-8 | Link / bookmark cards | Parked |
-| EMB-9 | Website embeddables probe | Parked |
-| EMB-10 | LaTeX on the canvas | Rejected |
-| NAV-1 | Clickable link tokens in text | P10 |
-| NAV-2 | Region-aware element links | P16 |
-| NAV-3 | Animated zoom, better spotlight | P8 |
-| NAV-4 | Back after programmatic zoom | P8 (QW) |
-| NAV-5 | Find in drawing | P16 |
+| EMB-8 | Link / bookmark cards | Dropped: privacy and CORS; a `[title](url)` block embed works |
+| EMB-9 | Website embeddables probe | Dropped: no `renderEmbeddable` in Roam |
+| EMB-10 | LaTeX on the canvas | 0.40.0 |
+| NAV-1 | Clickable link tokens in text | P10 done 0.10.0 |
+| NAV-2 | Region-aware element links | P16 done 0.49.0 |
+| NAV-3 | Animated zoom, better spotlight | P8 done 0.8.0 |
+| NAV-4 | Back after programmatic zoom | P8 done 0.8.0 (QW) |
+| NAV-5 | Find in drawing | P16 done 0.41.0 |
 | NAV-6 | Canvas outline / regions panel | 0.30.0 |
-| NAV-7 | Docked Roam outline | P10 |
+| NAV-7 | Docked Roam outline | P10 done 0.10.0 |
 | NAV-8 | Minimap | 0.23.0 |
-| NAV-9 | Focus mode veil | P15 |
+| NAV-9 | Focus mode veil | P15 done 0.15.0 |
 | NAV-10 | Keyboard navigation on cards | 0.19.0 |
 | NAV-11 | Drawings finder and gallery | 0.30.0 |
-| NAV-12 | Floating pins | Parked |
+| NAV-12 | Floating pins | Dropped: the sidebar already compares crops |
 | NAV-13 | Open in graph / mentions view | 0.19.0 |
-| GRAPH-1 | Arrows as typed relations | P15 |
+| GRAPH-1 | Arrows as typed relations | P15 done 0.15.0 |
 | GRAPH-2 | Expand neighbours | 0.31.0 |
 | GRAPH-3 | Ref lines between embeds | 0.27.0 |
-| GRAPH-4 | Graph analysis helpers | Rejected |
-| GRAPH-5 | Drawing to outline | P12 |
+| GRAPH-4 | Graph analysis helpers | Dropped: overlay cost, Compass has paths |
+| GRAPH-5 | Drawing to outline | P12 done 0.12.0 |
 | GRAPH-6 | Turn into page or block | 0.26.0 |
-| GRAPH-7 | Populate from query or page | P15 |
-| GRAPH-8 | Lanes and timelines by attribute | Parked |
-| GRAPH-9 | Bulk attribute brush | Rejected |
+| GRAPH-7 | Populate from query or page | P15 done 0.15.0 |
+| GRAPH-8 | Lanes and timelines by attribute | Dropped: two sources of truth; a derived view is idea B7 |
+| GRAPH-9 | Bulk attribute brush | Dropped: bulk attribute mutation |
 | GRAPH-10 | Managed "Linked from this drawing" list | 0.25.0 |
 | GRAPH-11 | Two-way sync for single-text regions | 0.28.0 |
-| GRAPH-12 | Site-map heat overlay | P15 |
-| GRAPH-13 | Connected margins | Parked |
-| CMP-1 | Compass opens via RoamPlexus.open | P8 (QW) |
-| CMP-2 | RoamPlexus.linksOf | P14 |
-| CMP-3 | Related drawings | P14 |
+| GRAPH-12 | Site-map heat overlay | P15 cut at 0.15.0; open as O3 |
+| GRAPH-13 | Connected margins | Dropped: Linked References cover it |
+| CMP-1 | Compass opens via RoamPlexus.open | P8 done 0.8.0 (QW) |
+| CMP-2 | RoamPlexus.linksOf | P14 done 0.14.0 |
+| CMP-3 | Related drawings | P14 done 0.14.0 |
 | CMP-4 | Add related drawing from a zone | 0.22.0 |
 | CMP-5 | Snapshot neighbourhood into a drawing | 0.22.0 |
-| CMP-6 | RoamCompass API, "Show in Compass" | P14 |
-| CMP-7 | Drawing centre: frames and regions | P14 |
+| CMP-6 | RoamCompass API, "Show in Compass" | P14 done 0.14.0 |
+| CMP-7 | Drawing centre: frames and regions | P14 done 0.14.0 |
 | CMP-8 | Type chips and quick filter | 0.22.0 |
-| CMP-9 | Follow vs pinned | P14 |
-| CMP-10 | Centre as live embed / sidecar pane | Parked |
+| CMP-9 | Follow vs pinned | P14 done 0.14.0 |
+| CMP-10 | Centre as live embed / sidecar pane | Dropped: keyboard ownership |
 | CMP-11 | Compass display settings | 0.21.0 |
-| CMP-12 | Two-level view | Rejected |
+| CMP-12 | Two-level view | Dropped: query fan-out |
 | CMP-13 | Cross-links among neighbours | 0.22.0 |
 | CMP-14 | Hover highlight, gated previews | 0.21.0 |
-| CMP-15 | Larger hover thumbnail | P14 |
-| CMP-16 | Node styling by attribute | Parked |
+| CMP-15 | Larger hover thumbnail | P14 done 0.14.0 |
+| CMP-16 | Node styling by attribute | Dropped: typed tag classes (GUARDRAILS) |
 | CMP-17 | Ghost pages and URL nodes | 0.22.0 |
-| CMP-18 | Relation editing from menus | Parked |
+| CMP-18 | Relation editing from menus | Dropped: destructive menu writes |
 | CMP-19 | Home entries in empty search | 0.21.0 |
-| PRES-1 | Speaker notes from blocks | P11 |
-| PRES-2 | Present from here | P11 (QW) |
-| PRES-3 | Slide authoring | P16 |
-| PRES-4 | Outline-driven deck | P11 |
+| PRES-1 | Speaker notes from blocks | P11 done 0.11.0 |
+| PRES-2 | Present from here | P11 done 0.11.0 (QW) |
+| PRES-3 | Slide authoring | P16 done 0.36.0 |
+| PRES-4 | Outline-driven deck | P11 done 0.11.0 |
 | PRES-5 | Live-canvas slideshow | 0.24.0 |
-| PRES-6 | Laser and temporary pen | P11 (QW) |
+| PRES-6 | Laser and temporary pen | P11 done 0.11.0 (QW) |
 | PRES-7 | Stepwise reveal | 0.24.0 |
-| PRES-8 | Presenter second window | Parked |
-| PRES-9 | Slide timer and auto-advance | Parked |
-| PRES-10 | Narrated walkthrough | Rejected |
-| MM-1 | Drag to reparent and reorder | P12 |
-| MM-2 | Mind-map keyboard extras | P12 |
+| PRES-8 | Presenter second window | Dropped: popup blockers, CSP |
+| PRES-9 | Slide timer and auto-advance | 0.36.0 |
+| PRES-10 | Narrated walkthrough | Dropped: storage growth |
+| MM-1 | Drag to reparent and reorder | P12 done 0.12.0 |
+| MM-2 | Mind-map keyboard extras | P12 done 0.12.0 |
 | MM-3 | "+" buttons and collapse badge | 0.28.0 |
 | MM-4 | More layouts and a chooser | 0.28.0 |
 | MM-5 | Mind-map styling | 0.28.0 |
 | MM-6 | Conversions and bulk input | 0.28.0 |
-| MM-7 | Attribute blocks as labelled edges | P12 |
-| MM-8 | Task nodes and tag colours | P12 |
+| MM-7 | Attribute blocks as labelled edges | P12 done 0.12.0 |
+| MM-8 | Task nodes and tag colours | P12 done 0.12.0 |
 | MM-9 | Cross-links from block refs | 0.28.0 |
 | MM-10 | Linked page import, submaps | 0.28.0 |
-| MM-11 | Cause-and-effect / RCA builder | P12 |
-| MM-12 | Process flow / swimlane | P13 |
-| EXP-1 | Copy crop as PNG/SVG | P7 (QW) |
+| MM-11 | Cause-and-effect / RCA builder | P12 done 0.12.0 |
+| MM-12 | Process flow / swimlane | P13 done 0.13.0 |
+| EXP-1 | Copy crop as PNG/SVG | P7 done 0.7.0 (QW) |
 | EXP-2 | Export dialog | 0.24.0 |
-| EXP-3 | Frames as PDF pages | P11 |
+| EXP-3 | Frames as PDF pages | P11 done 0.11.0 |
 | EXP-4 | Scene JSON export/import | 0.25.0 |
-| EXP-5 | Paste canvas elements into a block | P11 |
+| EXP-5 | Paste canvas elements into a block | P11 done 0.11.0 |
 | EXP-6 | Mermaid import/export | 0.31.0 |
-| EXP-7 | Chart from a table | Rejected |
-| EXP-8 | PDF pages into the canvas | Rejected |
+| EXP-7 | Chart from a table | Dropped: analysis tools do real charts |
+| EXP-8 | PDF pages into the canvas | Dropped: spec non-goal |
 | EXP-9 | Auto-synced export image block | 0.25.0 |
-| API-1 | Builder helpers | P12 |
+| API-1 | Builder helpers | P12 done 0.12.0 |
 | API-2 | Event hooks, self-describing API | 0.31.0 |
-| API-3 | Agent surface, scene.describe() | P16 |
-| API-4 | Script engine | Rejected |
-| DATA-1 | Snapshots and restore | P12 |
-| DATA-2 | Shrink guard, in-memory pre-write snapshot | P8 (QW) |
-| DATA-3 | Flush writes on hide/unload | P8 (QW) |
+| API-3 | Agent surface, scene.describe() | P16 done 0.35.0 |
+| API-4 | Script engine | Dropped: arbitrary code; Claude through API-3 |
+| DATA-1 | Snapshots and restore | P12 done 0.12.0 |
+| DATA-2 | Shrink guard, in-memory pre-write snapshot | P8 done 0.8.0 (QW) |
+| DATA-3 | Flush writes on hide/unload | P8 done 0.8.0 (QW) |
 | DATA-4 | Copy diagnostics | 0.16.0 |
-| DATA-5 | View-state measurement and native-feature probe | P7 (QW) |
-| DATA-6 | Edit-conflict guard | Parked |
+| DATA-5 | View-state measurement and native-feature probe | P7 done 0.7.0 (QW) |
+| DATA-6 | Edit-conflict guard | Open as O2 (reopened) |
 | DATA-7 | Write-queue status chip | 0.20.0 |
-| UX-1 | Default hotkeys and hints | P9 (QW) |
-| UX-2 | Context-only palette commands | Parked |
-| UX-3 | Reduced motion | P8 |
-| UX-4 | Accessible region refs | P7 |
+| UX-1 | Default hotkeys and hints | P9 done 0.9.0 (QW) |
+| UX-2 | Context-only palette commands | Dropped: palette is two entries by design |
+| UX-3 | Reduced motion | P8 done 0.8.0 |
+| UX-4 | Accessible region refs | P7 done 0.7.0 |
 | UX-5 | Canvas preferences | 0.16.0 |
 | UX-6 | Per-drawing attributes | 0.26.0 |
-| UX-7 | Picker: natural dates, create page | P9 |
+| UX-7 | Picker: natural dates, create page | P9 done 0.9.0 |
 | UX-8 | Picker triggers | 0.20.0 |
-| UX-9 | Preferences bundle | Parked |
+| UX-9 | Preferences bundle | 0.50.0 (modifier keys and drop chip; changelog toast stays dropped) |
 | UX-10 | Feedback polish | 0.18.0 |
-| UX-11 | Floating mini-toolbar | Parked |
+| UX-11 | Floating mini-toolbar | 0.36.0 |
 | UX-12 | Expose hidden native actions | 0.16.0 |
 | REV-1 | Comment pins | 0.32.0 |
-| REV-2 | Todo mode | P15 |
-| REV-3 | Stamps and voting | Rejected |
+| REV-2 | Todo mode | P15 done 0.15.0 |
+| REV-3 | Stamps and voting | Dropped: undocumented reaction API |
 | REV-4 | Tags on elements, tag filter | 0.25.0 |
-| PERF-1 | Touch and long-press parity | Parked |
+| PERF-1 | Touch and long-press parity | Dropped: Roam mobile cannot be tested |
 | PERF-2 | Hot-path audit | 0.16.0 |
-| OUT-1 | AI features in core | Rejected |
-| OUT-2 | OCR | Rejected |
-| OUT-3 | Live cursors and presence | Rejected |
-| OUT-4 | Rich text inside notes | Rejected |
-| OUT-5 | Shape generators | Rejected |
-| OUT-6 | Thymer sync plumbing | Rejected |
-| OUT-7 | Obsidian platform-only features | Rejected |
-| OUT-8 | Arrow endpoints on groups | Rejected |
+| OUT-1 | AI features in core | Dropped: met from outside by the agent tools (0.35.0, 0.47.0) |
+| OUT-2 | OCR | Dropped: external service |
+| OUT-3 | Live cursors and presence | Dropped: needs a relay |
+| OUT-4 | Rich text inside notes | Dropped: Roam formatting in embedded blocks |
+| OUT-5 | Shape generators | Dropped: partly covered by the Generate pack |
+| OUT-6 | Thymer sync plumbing | Dropped: save path not interceptable |
+| OUT-7 | Obsidian platform-only features | Dropped: no Roam equivalent |
+| OUT-8 | Arrow endpoints on groups | Dropped: proxy rectangles pollute the scene |
