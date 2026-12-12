@@ -4,8 +4,15 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.48.0]
+
 - In a full-screen drawing, Roam's minimize button (and the maximize button on a drawing in the page) moves in from the screen corner and is bigger, so it is easy to hit.
-- A new full-screen button opens and closes Roam's right sidebar, so blocks can be dragged from the sidebar onto the drawing. The drawing makes room for the sidebar when it is opened this way, even if the setting for that room is off.
+- A new full-screen button opens and closes Roam's right sidebar, so blocks can be dragged from the sidebar onto the drawing. The drawing makes room for the sidebar when it is opened this way, even if the setting for that room is off. The minimap now sits under the corner buttons.
+- Graphs drawn from chat: a loop back to a diamond ends on its visible tip, and a loop-back that would run through another box goes round the outside.
+- The layout check reports arrows drawn on top of each other along one path (ARROW_OVERLAP). Fan-out and fan-in trunks from one shape are not reported.
+- Mermaid flowcharts: in a two-way pair, one arrow stays straight and the other goes round the outside with room for its label.
+- Commands run from chat bring what they added into view. If a command drops new shapes on top of what was there, they move right of the old content first. A graph added to an open drawing, and shapes the chat moves, are brought into view too. Shapes under the tools panel or at the screen edge count as out of view.
+- A mind map of a big outline opens readable: about 45 nodes are shown, filled level by level with every top-level branch visible, and the rest folded with counts. Over 45 blocks it opens on both sides of the root unless a layout is asked for. The folds are kept with the drawing, and only fresh maps get them.
 
 ## [0.47.0]
 

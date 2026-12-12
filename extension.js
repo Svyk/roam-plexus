@@ -1,4 +1,4 @@
-/* Plexus v0.47.0 | MIT | generated; edit src/ */
+/* Plexus v0.48.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -2504,6 +2504,55 @@ function countHidden(node) {
   return n;
 }
 var visibleChildren = (node) => node.open === false ? [] : node.children;
+var MAP_BUDGET = 45;
+function budgetFolds(tree, budget = MAP_BUDGET) {
+  const folds = /* @__PURE__ */ new Set();
+  if (!tree || visibleNodes(tree).length <= budget) return folds;
+  const rootKids = visibleChildren(tree);
+  let count = 1 + rootKids.length;
+  let parents = rootKids.map((k) => [k]);
+  while (parents.some((l) => l.length > 0)) {
+    const opened = parents.map(() => []);
+    const cursor = parents.map(() => 0);
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (let i = 0; i < parents.length; i++) {
+        while (cursor[i] < parents[i].length) {
+          const n = parents[i][cursor[i]];
+          cursor[i] += 1;
+          const kids2 = visibleChildren(n);
+          if (kids2.length === 0) continue;
+          if (count + kids2.length > budget) {
+            folds.add(n.uid);
+            continue;
+          }
+          count += kids2.length;
+          opened[i].push(...kids2);
+          progress = true;
+          break;
+        }
+      }
+    }
+    parents = opened;
+  }
+  return folds;
+}
+function foldUids(tree, folds) {
+  if (!tree || !folds || folds.size === 0) return tree;
+  function conv(n) {
+    let changed = false;
+    const children = n.children.map((c) => {
+      const cc = conv(c);
+      if (cc !== c) changed = true;
+      return cc;
+    });
+    const fold3 = folds.has(n.uid) && n.open !== false && n.children.length > 0;
+    if (!changed && !fold3) return n;
+    return { ...n, children: changed ? children : n.children, ...fold3 ? { open: false } : {} };
+  }
+  return conv(tree);
+}
 function visibleNodes(tree) {
   const out = [];
   function walk3(node, parent, depth, branch, branchIndex) {
@@ -11258,6 +11307,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     let busySince = null;
     let deferredSince = null;
     const forceMarks = /* @__PURE__ */ new Map();
+    const freshRoots = /* @__PURE__ */ new Set();
+    const budgetFolded = /* @__PURE__ */ new Map();
     const rootDefaults = /* @__PURE__ */ new Map();
     const createdAt = /* @__PURE__ */ new Map();
     let pendingDrop = null;
@@ -11455,7 +11506,29 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     function buildTree2(root, raw) {
       const prune2 = new Set(trees.keys());
       prune2.delete(root);
-      return treeFromPull(raw, { prune: prune2, maxVisible: NODE_CAP });
+      const tree = treeFromPull(raw, { prune: prune2, maxVisible: NODE_CAP });
+      if (freshRoots.delete(root)) {
+        const fresh2 = budgetFolds(tree);
+        budgetFolded.set(root, fresh2);
+        const defaults = rootDefaults.get(root);
+        if (defaults && fresh2.size) defaults.budget = [...fresh2];
+      } else if (!budgetFolded.has(root)) {
+        const stored = mmOf(els().find((e) => e.id === nodeId(root, root)))?.budget;
+        if (Array.isArray(stored)) budgetFolded.set(root, new Set(stored.filter((u) => typeof u === "string")));
+      }
+      const folds = budgetFolded.get(root);
+      if (folds && folds.size) {
+        const live6 = allUids(tree);
+        for (const u of folds) if (!live6.has(u)) folds.delete(u);
+      }
+      return foldUids(tree, folds);
+    }
+    function budgetSaver(root) {
+      const folds = budgetFolded.get(root);
+      if (!folds) return null;
+      const rootEl = els().find((e) => e.id === nodeId(root, root));
+      if (!rootEl || !Array.isArray(mmOf(rootEl)?.budget)) return null;
+      return (list2) => list2.map((e) => e.id === rootEl.id ? patchMarker(e, { budget: folds.size ? [...folds] : void 0 }) : e);
     }
     function detach(root, { force = false } = {}) {
       const ids = new Set(projectionIds(els(), root));
@@ -11473,6 +11546,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       fontSig.delete(root);
       pendingRefresh.delete(root);
       forceMarks.delete(root);
+      freshRoots.delete(root);
+      budgetFolded.delete(root);
     }
     function onRaw(root, raw) {
       if (!alive) return;
@@ -12369,7 +12444,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       const open6 = node.open === false;
       node.open = open6;
-      commit(null, [sel.root], { force: true });
+      budgetFolded.get(sel.root)?.delete(sel.uid);
+      commit(budgetSaver(sel.root), [sel.root], { force: true });
       return writer.setOpen(sel.root, sel.uid, open6).catch((error) => {
         warn16("fold", error);
         failToast();
@@ -12625,8 +12701,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       for (const c of changes) {
         const n = byUid.get(c.uid);
         if (n) n.open = c.open;
+        budgetFolded.get(sel.root)?.delete(c.uid);
       }
-      commit(null, [sel.root], { force: true });
+      commit(budgetSaver(sel.root), [sel.root], { force: true });
       Promise.all(changes.map((c) => writer.setOpen(sel.root, c.uid, c.open))).catch((error) => {
         warn16("fold", error);
         failToast();
@@ -13314,6 +13391,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       rootPos.set(root, pos3);
       rootDefaults.set(root, { attrEdges: true });
       trees.set(root, null);
+      freshRoots.add(root);
       ensureRoot(root);
       refreshRoot(root);
       if (!trees.get(root)) return false;
@@ -25257,9 +25335,9 @@ function pageUidOf(api, title) {
 function sidebarWindow(api, target) {
   return target.type === "page" ? { type: "outline", "block-uid": target.uid ?? pageUidOf(api, target.title) } : { type: "block", "block-uid": target.uid };
 }
-function navigate(api, containerEl, target, sidebar, window) {
+function navigate(api, containerEl, target, sidebar, window2) {
   if (sidebar) {
-    api.ui.rightSidebar.addWindow({ window });
+    api.ui.rightSidebar.addWindow({ window: window2 });
     return;
   }
   containerEl.closest?.(".excalidraw-outer-container")?.querySelector?.(".bp3-icon-minimize")?.click?.();
@@ -25282,9 +25360,9 @@ function linkClickDecision(results, detail) {
   });
 }
 function navigateToTarget({ api, containerEl, target, sidebar = false }) {
-  const window = sidebar ? sidebarWindow(api, target) : null;
-  if (sidebar && !window["block-uid"]) return false;
-  navigate(api, containerEl, target, sidebar, window);
+  const window2 = sidebar ? sidebarWindow(api, target) : null;
+  if (sidebar && !window2["block-uid"]) return false;
+  navigate(api, containerEl, target, sidebar, window2);
   return true;
 }
 function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id58) => clearTimeout(id58), linkWaitMs = 300 } = {}) {
@@ -25327,12 +25405,12 @@ function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaA
       const target = resolve(e);
       if (!target) return;
       const sidebar = !!e.shiftKey;
-      const window = sidebar ? sidebarWindow(api, target) : null;
-      if (sidebar && !window["block-uid"]) return;
+      const window2 = sidebar ? sidebarWindow(api, target) : null;
+      if (sidebar && !window2["block-uid"]) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       const go = () => {
-        navigate(api, containerEl, target, sidebar, window);
+        navigate(api, containerEl, target, sidebar, window2);
         onNavigate?.({ target, sidebar });
       };
       if (typeof beforeNavigate !== "function") {
@@ -36598,31 +36676,48 @@ function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, 
     builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group58.title, children: members.map((node) => ids.get(node.id)) });
   }
   const out = builder.elements();
-  bendMutualArrows(out, arrows);
+  bendMutualArrows(out, arrows, new Map(parsed.nodes.map((node, i) => [node.id, boxes[i]])), parsed.layout || "down");
   return out;
 }
-function bendMutualArrows(elements, arrows) {
-  const have = new Set(arrows.map((a) => `${a.from}>${a.to}`));
+var BEND_GAP = 48;
+function bendMutualArrows(elements, arrows, boxes, layout2) {
+  const forward = { down: (a, b) => b.y - a.y, up: (a, b) => a.y - b.y, right: (a, b) => b.x - a.x, left: (a, b) => a.x - b.x }[layout2] ?? ((a, b) => b.y - a.y);
+  const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const firstOf = /* @__PURE__ */ new Map();
+  arrows.forEach((a, i) => {
+    if (!firstOf.has(`${a.from}>${a.to}`)) firstOf.set(`${a.from}>${a.to}`, i);
+  });
   const byId = new Map(elements.map((el) => [el.id, el]));
-  for (const a of arrows) {
-    if (!have.has(`${a.to}>${a.from}`)) continue;
+  const labelOf2 = (id58) => elements.find((child) => child.type === "text" && child.containerId === id58);
+  arrows.forEach((a, i) => {
+    const back = firstOf.get(`${a.to}>${a.from}`);
+    if (back === void 0) return;
+    const f = boxes.get(a.from);
+    const t = boxes.get(a.to);
+    if (!f || !t) return;
+    const run = forward(centre(f), centre(t));
+    if (!(run < 0 || run === 0 && i > back)) return;
     const el = byId.get(a.id);
-    if (!el || !Array.isArray(el.points) || el.points.length !== 2) continue;
+    if (!el || !Array.isArray(el.points) || el.points.length !== 2) return;
     const [dx, dy] = el.points[1];
     const len = Math.hypot(dx, dy);
-    if (!(len > 1)) continue;
-    const bow = Math.min(40, Math.max(18, len * 0.2));
-    const mid = [dx / 2 + -dy / len * bow, dy / 2 + dx / len * bow];
+    if (!(len > 1)) return;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const half2 = (child) => child ? (child.width * Math.abs(nx) + child.height * Math.abs(ny)) / 2 : 0;
+    const mine = labelOf2(el.id);
+    const other = labelOf2(arrows[back].id);
+    const bow = Math.max(BEND_GAP, half2(mine) + half2(other) + 14);
+    const mid = [dx / 2 + nx * bow, dy / 2 + ny * bow];
     el.points = [[0, 0], mid, [dx, dy]];
     el.roundness = { type: 2 };
     el.width = Math.max(0, dx, mid[0]) - Math.min(0, dx, mid[0]);
     el.height = Math.max(0, dy, mid[1]) - Math.min(0, dy, mid[1]);
-    for (const child of elements) {
-      if (child.type !== "text" || child.containerId !== el.id) continue;
-      child.x = el.x + mid[0] - child.width / 2;
-      child.y = el.y + mid[1] - child.height / 2;
+    if (mine) {
+      mine.x = el.x + mid[0] - mine.width / 2;
+      mine.y = el.y + mid[1] - mine.height / 2;
     }
-  }
+  });
 }
 function cleanLabel2(value, fallback) {
   const text = String(value ?? "").replace(/[\r\n|[\]]/g, " ").replace(/\s+/g, " ").trim();
@@ -39613,6 +39708,9 @@ function codeForRun(result) {
 var FINDING_CAP = 40;
 var GAP6 = 40;
 var PAD = 8;
+var OVERLAP_RUN = 24;
+var OVERLAP_TOL = 3;
+var OVERLAP_MAX = 400;
 var SHAPES3 = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "embeddable"]);
 var INSET = Object.freeze({ rectangle: 1, ellipse: 0.707, diamond: 0.5 });
 var fin7 = (v) => typeof v === "number" && Number.isFinite(v);
@@ -39630,6 +39728,24 @@ function pathLength2(el) {
   let total = 0;
   for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return total;
+}
+function absPolyline(el) {
+  const pts = Array.isArray(el.points) ? el.points : [];
+  if (pts.length < 2) return null;
+  return pts.map((p) => [el.x + p[0], el.y + p[1]]);
+}
+function collinearRun(p, q, r, s, tol) {
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return 0;
+  const ux = dx / len;
+  const uy = dy / len;
+  const off = (t) => Math.abs((t[0] - p[0]) * uy - (t[1] - p[1]) * ux);
+  if (off(r) > tol || off(s) > tol) return 0;
+  const a = (r[0] - p[0]) * ux + (r[1] - p[1]) * uy;
+  const b = (s[0] - p[0]) * ux + (s[1] - p[1]) * uy;
+  return Math.max(0, Math.min(len, Math.max(a, b)) - Math.max(0, Math.min(a, b)));
 }
 function boxOf2(el) {
   const b = elementBounds(el);
@@ -39696,6 +39812,35 @@ function checkLayout(elements) {
         if (!id58) continue;
         const target = byId.get(id58);
         if (!target) add("DANGLING_BINDING", [el.id], "An arrow end is bound to a shape that is gone.", "Update the arrow's start or end, or delete it.");
+      }
+    }
+  }
+  const lines = [];
+  for (const el of usable5) {
+    if (!isLinear3(el)) continue;
+    const pts = absPolyline(el);
+    if (!pts) continue;
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
+    lines.push({ el, pts, ends: new Set(ends), both: ends.length === 2, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+  }
+  if (lines.length <= OVERLAP_MAX) {
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const a = lines[i];
+        const b = lines[j];
+        if (a.box[2] + OVERLAP_TOL < b.box[0] || b.box[2] + OVERLAP_TOL < a.box[0] || a.box[3] + OVERLAP_TOL < b.box[1] || b.box[3] + OVERLAP_TOL < a.box[1]) continue;
+        const common = [...a.ends].filter((id58) => b.ends.has(id58)).length;
+        const samePair = a.both && b.both && a.ends.size === 2 && b.ends.size === 2 && common === 2;
+        if (common > 0 && !samePair) continue;
+        let hit = false;
+        for (let m = 1; m < a.pts.length && !hit; m++) {
+          for (let n = 1; n < b.pts.length && !hit; n++) {
+            if (collinearRun(a.pts[m - 1], a.pts[m], b.pts[n - 1], b.pts[n], OVERLAP_TOL) >= OVERLAP_RUN) hit = true;
+          }
+        }
+        if (hit) add("ARROW_OVERLAP", [a.el.id, b.el.id], "Two arrows run along the same path.", "Route one round the outside or bend it.");
       }
     }
   }
@@ -39871,6 +40016,16 @@ var nodeOp = (n, x, y, size) => {
   return { op: "add", element: { id: id58, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
 };
 var LOOP_GAP = 36;
+var BIND_GAP3 = 4;
+function cornerRadius2(x, roundness) {
+  if (!roundness) return 0;
+  if (roundness.type === 1 || roundness.type === 2) return x * 0.25;
+  const fixed = Number.isFinite(roundness.value) ? roundness.value : 32;
+  return x <= fixed / 0.25 ? x * 0.25 : fixed;
+}
+function tipInset(el, horizontalTip) {
+  return cornerRadius2((horizontalTip ? el.width : el.height) / 2, el.roundness) / 4;
+}
 function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
   const byId = new Map(els.map((el) => [el.id, el]));
   const centre = (el) => ({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
@@ -39894,6 +40049,31 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
     if (!arrow || !from || !to || moved.has(arrow.id)) return;
     moved.set(arrow.id, routeAround(arrow, from, to, vertical));
   });
+  const nodeEls = Object.values(ids).map((id58) => byId.get(id58)).filter(Boolean);
+  const hits2 = (arrow, box2) => {
+    const pts = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
+    for (let i = 1; i < pts.length; i++) {
+      const lo = [Math.min(pts[i - 1][0], pts[i][0]), Math.min(pts[i - 1][1], pts[i][1])];
+      const hi = [Math.max(pts[i - 1][0], pts[i][0]), Math.max(pts[i - 1][1], pts[i][1])];
+      if (hi[0] > box2.x && lo[0] < box2.x + box2.width && hi[1] > box2.y && lo[1] < box2.y + box2.height) return true;
+    }
+    return false;
+  };
+  edges.forEach((e, i) => {
+    if (!e || !edgeIds[i]) return;
+    const arrow = byId.get(edgeIds[i]);
+    const from = byId.get(ids[e.from]);
+    const to = byId.get(ids[e.to]);
+    if (!arrow || !from || !to || !arrow.elbowed || moved.has(arrow.id)) return;
+    if (!(forward(centre(from), centre(to)) < 0)) return;
+    const others = nodeEls.filter((n) => n.id !== from.id && n.id !== to.id && hits2(arrow, n));
+    if (!others.length) return;
+    const lo = vertical ? Math.min(from.y, to.y) : Math.min(from.x, to.x);
+    const hi = vertical ? Math.max(from.y + from.height, to.y + to.height) : Math.max(from.x + from.width, to.x + to.width);
+    const span = nodeEls.filter((n) => vertical ? n.y + n.height > lo && n.y < hi : n.x + n.width > lo && n.x < hi);
+    const wide = vertical ? { min: Math.min(...span.map((n) => n.x)), max: Math.max(...span.map((n) => n.x + n.width)) } : { min: Math.min(...span.map((n) => n.y)), max: Math.max(...span.map((n) => n.y + n.height)) };
+    moved.set(arrow.id, routeAround(arrow, from, to, vertical, wide));
+  });
   if (!moved.size) return els;
   const labels = /* @__PURE__ */ new Map();
   const out = els.map((el) => {
@@ -39907,20 +40087,25 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
     return mid ? { ...el, x: mid.x - el.width / 2, y: mid.y - el.height / 2 } : el;
   });
 }
-function routeAround(arrow, from, to, vertical) {
+function routeAround(arrow, from, to, vertical, wide = null) {
   const cf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
   const ct = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
   if (arrow.elbowed) {
-    const low = vertical ? cf.x <= ct.x : cf.y <= ct.y;
+    const mean = vertical ? (cf.x + ct.x) / 2 : (cf.y + ct.y) / 2;
+    const low = wide ? mean - wide.min <= wide.max - mean : vertical ? cf.x <= ct.x : cf.y <= ct.y;
     const fp = vertical ? [low ? 0 : 1, 0.5] : [0.5, low ? 0 : 1];
-    const side = (el) => vertical ? { x: low ? el.x : el.x + el.width, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y : el.y + el.height };
+    const off = (el) => el.type === "diamond" ? BIND_GAP3 - tipInset(el, vertical) : 0;
+    const side = (el) => {
+      const o = off(el);
+      return vertical ? { x: low ? el.x - o : el.x + el.width + o, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y - o : el.y + el.height + o };
+    };
     const s = side(from);
     const t = side(to);
     const pts = vertical ? (() => {
-      const X = low ? Math.min(s.x, t.x) - LOOP_GAP : Math.max(s.x, t.x) + LOOP_GAP;
+      const X = low ? Math.min(s.x, t.x, wide ? wide.min : Infinity) - LOOP_GAP : Math.max(s.x, t.x, wide ? wide.max : -Infinity) + LOOP_GAP;
       return [s, { x: X, y: s.y }, { x: X, y: t.y }, t];
     })() : (() => {
-      const Y = low ? Math.min(s.y, t.y) - LOOP_GAP : Math.max(s.y, t.y) + LOOP_GAP;
+      const Y = low ? Math.min(s.y, t.y, wide ? wide.min : Infinity) - LOOP_GAP : Math.max(s.y, t.y, wide ? wide.max : -Infinity) + LOOP_GAP;
       return [s, { x: s.x, y: Y }, { x: t.x, y: Y }, t];
     })();
     return {
@@ -43174,6 +43359,7 @@ var LOOK_PIXELS = 1e6;
 var LOOK_PIXELS_MAX = 2e6;
 var LOOK_BASE64_MAX = 12e5;
 var REVEAL_ZOOM = { min: 0.3, max: 1.2 };
+var REVEAL_INSET = 72;
 var REVEALS = /* @__PURE__ */ new Set(["fit", "ifOffscreen", "none"]);
 var SAVE_STEP_MS = 100;
 var NAME_MAX3 = 100;
@@ -43416,6 +43602,41 @@ function createAgentTools({
     }
     return readable2 ? "pending" : "unknown";
   }
+  async function moveOffExisting(ed, live6, before) {
+    const union2 = (els) => {
+      let box2 = null;
+      for (const el of els) {
+        const b = elementBounds(el);
+        if (!b || !b.every(Number.isFinite)) continue;
+        box2 = box2 ? [Math.min(box2[0], b[0]), Math.min(box2[1], b[1]), Math.max(box2[2], b[2]), Math.max(box2[3], b[3])] : b;
+      }
+      return box2;
+    };
+    const fresh2 = live6.filter((el) => !before.has(el.id));
+    const old = live6.filter((el) => before.has(el.id));
+    const a = union2(fresh2);
+    const o = union2(old);
+    if (!a || !o) return null;
+    const overlaps5 = old.some((el) => {
+      const b = elementBounds(el);
+      return b && fresh2.some((n) => {
+        const c = elementBounds(n);
+        return c && c[0] < b[2] && c[2] > b[0] && c[1] < b[3] && c[3] > b[1];
+      });
+    });
+    if (!overlaps5) return null;
+    const dx = Math.round(o[2] + GRAPH_GAP - a[0]);
+    const dy = Math.round(o[1] - a[1]);
+    const freshFrames = new Set(fresh2.filter((el) => el.type === "frame").map((el) => el.id));
+    const ops = fresh2.filter((el) => !el.containerId && !(el.frameId && freshFrames.has(el.frameId))).map((el) => ({ op: "move", id: el.id, dx, dy }));
+    if (!ops.length) return null;
+    try {
+      const res = await writeOps(ed, { ops, label: "Agent place", requestId: null });
+      return res?.ok === false ? null : { dx, dy };
+    } catch {
+      return null;
+    }
+  }
   function revealAfter(app, reveal, addedIds) {
     if (reveal !== "fit" && reveal !== "ifOffscreen") return;
     try {
@@ -43432,7 +43653,8 @@ function createAgentTools({
       const st = app.state;
       const zoom = typeof st?.zoom === "object" ? st.zoom?.value : st?.zoom;
       if (!added.length || !(st?.width > 0) || !(st?.height > 0) || !(zoom > 0)) return;
-      const view2 = { x0: -st.scrollX, y0: -st.scrollY, x1: -st.scrollX + st.width / zoom, y1: -st.scrollY + st.height / zoom };
+      const inset = REVEAL_INSET / zoom;
+      const view2 = { x0: -st.scrollX + inset, y0: -st.scrollY + inset, x1: -st.scrollX + st.width / zoom - inset, y1: -st.scrollY + st.height / zoom - inset };
       const inside2 = added.every((el) => {
         const b = elementBounds(el);
         return b && b[0] >= view2.x0 && b[1] >= view2.y0 && b[2] <= view2.x1 && b[3] <= view2.y1;
@@ -43505,7 +43727,8 @@ function createAgentTools({
     const after = all(ed.app);
     const addedIds = plan.created.map((c) => c.id);
     lastAdded.set(ed.uid, addedIds);
-    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", addedIds);
+    const placed = (prep.ops ?? []).filter((o) => o && typeof o.id === "string" && (o.op === "move" || o.op === "update" && (o.set?.x !== void 0 || o.set?.y !== void 0))).map((o) => o.id);
+    revealAfter(ed.app, REVEALS.has(reveal) ? reveal : "none", [...made ?? addedIds, ...placed]);
     const saved = await savedState(ed.uid, after);
     return {
       ok: true,
@@ -43814,9 +44037,23 @@ function createAgentTools({
       if (!publicApi?.run) return coded3("UNAVAILABLE", "Commands are unavailable");
       const ed = liveTarget(uid);
       if (ed.error) return coded3("NOT_OPEN", "not-open", { message: ed.error });
+      const liveIds = (app) => all(app).filter((el) => el && !el.isDeleted).map((el) => el.id);
+      const before = new Set(liveIds(ed.app));
       const result = await publicApi.run(want, { answers: Array.isArray(answers) ? answers : [] });
       const out = result && result.ok === false ? withCode(result, codeForRun(result)) : result;
-      return isPlain8(out) ? { uid: ed.uid, ...out } : out;
+      if (!isPlain8(out)) return out;
+      let revealed = "none";
+      let moved = null;
+      if (out.ok !== false) {
+        const live6 = all(ed.app).filter((el) => el && !el.isDeleted);
+        const added = live6.filter((el) => !el.containerId && !before.has(el.id)).map((el) => el.id);
+        if (added.length && before.size) moved = await moveOffExisting(ed, live6, before);
+        if (added.length) {
+          revealed = before.size ? "ifOffscreen" : "fit";
+          revealAfter(ed.app, revealed, added);
+        }
+      }
+      return { uid: ed.uid, ...out, revealed, ...moved ? { moved } : {} };
     }
   };
   const exportImage = {
@@ -44214,7 +44451,7 @@ function createAgentTools({
         try {
           const made2 = build2(all(ed.app));
           if (!made2.ok) return coded3("BAD_INPUT", "invalid", { errors: made2.errors, message: "Nothing was drawn." });
-          const written = await writeOps(ed, { ops: [], base: made2.elements, expectedRevision, label: "Agent graph", requestId });
+          const written = await writeOps(ed, { ops: [], base: made2.elements, expectedRevision, label: "Agent graph", requestId, reveal: "ifOffscreen" });
           if (!written.ok) return written;
           const out = finish3(made2, written, { uid: ed.uid, created: false, applied: true });
           remember3(out);
@@ -44300,7 +44537,7 @@ function createAgentTools({
         blockUid: { type: "string", description: "Root block uid; its children become the branches." },
         page: { type: "string", description: "Page title; the title is the root and its top-level blocks the branches." },
         pageUid: { type: "string", description: "Page uid, same as page." },
-        layout: { type: "string", enum: MINDMAP_LAYOUTS, description: "Map layout (default right)." },
+        layout: { type: "string", enum: MINDMAP_LAYOUTS, description: "Map layout (default right; both for an outline over 45 blocks)." },
         place: {
           type: "object",
           description: "Where the drawing block goes: {page} (title) or {parentUid}. Default: next to the root block, or last on the page.",
@@ -57473,7 +57710,7 @@ function rotateAttr(el, cx, cy) {
   if (!angle) return null;
   return `rotate(${f12(angle * 180 / Math.PI)} ${f12(cx)} ${f12(cy)})`;
 }
-function cornerRadius2(el) {
+function cornerRadius3(el) {
   if (!el.roundness) return 0;
   const minDim = Math.min(Math.abs(num23(el.width)), Math.abs(num23(el.height)));
   if (minDim <= 0) return 0;
@@ -57574,7 +57811,7 @@ function renderElement(el) {
   const dash = strokeDash(el.strokeStyle, sw);
   const opacity = opacityAttr(el);
   if (el.type === "rectangle" || el.type === "frame" || el.type === "magicframe" || el.type === "image") {
-    const rx = cornerRadius2(el);
+    const rx = cornerRadius3(el);
     const transform = rotateAttr(el, x + w / 2, y + h / 2);
     return `<rect${attrsToString({
       x: f12(x),
@@ -81191,7 +81428,7 @@ function ellipseRing(cx, cy, rx, ry, count = 48) {
   }
   return out;
 }
-function cornerRadius3(el) {
+function cornerRadius4(el) {
   const r = el?.roundness;
   if (!r) return 0;
   const side = Math.min(Math.abs(el.width || 0), Math.abs(el.height || 0));
@@ -81221,7 +81458,7 @@ function elementToRing(el) {
   const x = el.x || 0;
   const y = el.y || 0;
   let ring = null;
-  if (el.type === "rectangle") ring = roundedRectRing(x, y, w, h, cornerRadius3(el));
+  if (el.type === "rectangle") ring = roundedRectRing(x, y, w, h, cornerRadius4(el));
   else if (el.type === "diamond") ring = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
   else if (el.type === "ellipse") ring = ellipseRing(x + w / 2, y + h / 2, w / 2, h / 2, 48);
   else if (isClosedLine(el)) {
@@ -98823,10 +99060,12 @@ function layout(elements, appState, { enabled: enabled2 = true, cache } = {}) {
     viewport: toPortal(fit3, bounds3, view2.x0, view2.y0, view2.x1, view2.y1)
   };
 }
+var CORNER_CLEAR = 52;
 function minimapTop(containerTop, island) {
+  const below = containerTop + CORNER_CLEAR;
   const bottom = Number(island?.bottom);
-  if (Number.isFinite(bottom) && Number(island?.width) > 0 && Number(island?.height) > 0) return bottom + 8;
-  return containerTop + 12;
+  if (Number.isFinite(bottom) && Number(island?.width) > 0 && Number(island?.height) > 0) return Math.max(below, bottom + 8);
+  return below;
 }
 function place2(node, outer, zIndex) {
   const rect = outer?.getBoundingClientRect?.();
@@ -98987,7 +99226,8 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
 // src/host/fs-sidebar.js
 var FS_RIGHT_VAR = "--plexus-fs-right";
 var FS_ATTR = "data-plexus-fs-room";
-function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true } = {}) {
+function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true, onChange = () => {
+} } = {}) {
   if (typeof outer?.style?.setProperty !== "function" || typeof outer.style.removeProperty !== "function") return { refresh() {
   }, stop() {
   } };
@@ -99034,7 +99274,10 @@ function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true 
       rect = null;
     }
     const inset = sidebarInset({ enabled: !!getEnabled(), rect, viewportWidth: win.innerWidth });
-    if (inset === applied) return;
+    if (inset === applied) {
+      notify();
+      return;
+    }
     applied = inset;
     if (inset > 0) {
       outer.style.setProperty(FS_RIGHT_VAR, `${inset}px`);
@@ -99048,6 +99291,14 @@ function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true 
     try {
       win.dispatchEvent?.(new win.Event("resize"));
     } catch {
+    }
+    notify();
+  }
+  function notify() {
+    try {
+      onChange();
+    } catch (error) {
+      console.warn("[plexus] sidebar onChange failed", error);
     }
   }
   if (typeof win.MutationObserver === "function" && doc?.body) {
@@ -99080,6 +99331,70 @@ function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true 
       win.removeEventListener?.("resize", refresh);
       clear();
       sidebar = null;
+    }
+  };
+}
+
+// src/host/fs-corner.js
+var OPEN_TITLE = "Close the right sidebar";
+var CLOSED_TITLE = "Open the right sidebar (drag blocks onto the drawing)";
+function mountFsCorner({ doc, outer, isOpen = () => false, open: open6 = () => {
+}, close: close2 = () => {
+}, onChange = () => {
+} } = {}) {
+  if (!doc?.createElement || typeof outer?.appendChild !== "function") return { refresh() {
+  }, dispose() {
+  } };
+  const wrap = doc.createElement("div");
+  wrap.className = "plexus-fs-corner";
+  const btn = doc.createElement("button");
+  btn.type = "button";
+  wrap.appendChild(btn);
+  outer.appendChild(wrap);
+  const sidebarOpen = () => {
+    try {
+      return !!isOpen();
+    } catch {
+      return false;
+    }
+  };
+  const refresh = () => {
+    const on2 = sidebarOpen();
+    const title = on2 ? OPEN_TITLE : CLOSED_TITLE;
+    btn.className = `plexus-fs-sidebar-btn bp3-icon-standard ${on2 ? "bp3-icon-menu-closed" : "bp3-icon-menu-open"}`;
+    btn.setAttribute("aria-label", title);
+    btn.setAttribute("title", title);
+  };
+  const stop2 = (event) => event.stopPropagation();
+  const onClick = (event) => {
+    event.stopPropagation?.();
+    try {
+      if (sidebarOpen()) close2();
+      else open6();
+    } catch (error) {
+      console.warn("[plexus] sidebar toggle failed", error);
+    }
+    refresh();
+    try {
+      onChange(sidebarOpen());
+    } catch (error) {
+      console.warn("[plexus] sidebar toggle onChange failed", error);
+    }
+  };
+  btn.addEventListener("pointerdown", stop2);
+  btn.addEventListener("mousedown", stop2);
+  btn.addEventListener("click", onClick);
+  refresh();
+  return {
+    refresh,
+    dispose() {
+      btn.removeEventListener("pointerdown", stop2);
+      btn.removeEventListener("mousedown", stop2);
+      btn.removeEventListener("click", onClick);
+      try {
+        wrap.remove();
+      } catch {
+      }
     }
   };
 }
@@ -106008,7 +106323,16 @@ function createActions({
     if (!opened || disposed) return { ok: false, code: "NOT_OPEN", error: "The drawing was created but could not be opened", drawingUid, toast: null };
     const ok2 = await mindmap.showOutline({ app: opened.app, rootUid });
     if (!ok2) return { ok: false, code: "WRITE_FAILED", error: "Could not build the mind map", drawingUid, toast: disposed ? null : "Could not build the mind map" };
-    const chosen = layout2 && layout2 !== "right" && mindmap.setLayout?.(opened.app, layout2) ? layout2 : "right";
+    const want = layout2 ?? (info.total > MAP_BUDGET ? "both" : null);
+    const chosen = want && want !== "right" && mindmap.setLayout?.(opened.app, want) ? want : "right";
+    if (chosen !== "right") {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      try {
+        if (!disposed) opened.app?.scrollToContent?.(void 0, { fitToContent: true, animate: false, maxZoom: 1 });
+      } catch (error) {
+        console.warn("[plexus] mind map refit failed", error);
+      }
+    }
     return { ok: true, drawingUid, rootUid, nodes: info.visible, layout: chosen };
   }
   async function mindMapFromOutlineOnce(blockUid) {
@@ -115073,8 +115397,64 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           }
           if (outer?.classList?.contains("full-screen")) {
             try {
-              const room = startFsSidebar({ doc, win: doc.defaultView ?? globalThis, outer, getEnabled: () => getSettings().fsSidebarRoom !== false });
+              let forced = false;
+              let forcedSeen = false;
+              let corner2 = null;
+              const sidebarIsOpen = () => {
+                const sidebarEl = doc.querySelector(SIDEBAR_SELECTOR);
+                return !!sidebarEl && (sidebarEl.getBoundingClientRect?.().width ?? 0) > 0;
+              };
+              const room = startFsSidebar({
+                doc,
+                win: doc.defaultView ?? globalThis,
+                outer,
+                getEnabled: () => getSettings().fsSidebarRoom !== false || forced,
+                onChange: () => {
+                  if (forced) {
+                    if (sidebarIsOpen()) forcedSeen = true;
+                    else if (forcedSeen) {
+                      forced = false;
+                      forcedSeen = false;
+                    }
+                  }
+                  corner2?.refresh();
+                }
+              });
+              const settle = () => {
+                room.refresh();
+                corner2?.refresh();
+                setTimeout(() => {
+                  room.refresh();
+                  corner2?.refresh();
+                }, 50);
+              };
+              const sidebarCall = (name) => {
+                try {
+                  const result = window.roamAlphaAPI.ui.rightSidebar[name]();
+                  if (typeof result?.then === "function") return result.catch((error) => console.warn(`[plexus] sidebar ${name} failed`, error));
+                } catch (error) {
+                  console.warn(`[plexus] sidebar ${name} failed`, error);
+                }
+                return void 0;
+              };
+              corner2 = mountFsCorner({
+                doc,
+                outer,
+                isOpen: sidebarIsOpen,
+                open: () => {
+                  forced = true;
+                  forcedSeen = false;
+                  Promise.resolve(sidebarCall("open")).then(settle);
+                },
+                close: () => {
+                  forced = false;
+                  forcedSeen = false;
+                  Promise.resolve(sidebarCall("close")).then(settle);
+                },
+                onChange: settle
+              });
               mounted.disposers.push(() => room.stop());
+              mounted.disposers.push(() => corner2.dispose());
             } catch (error) {
               console.warn("[plexus] sidebar room failed", error);
             }
