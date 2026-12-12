@@ -52,7 +52,7 @@ import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
-import { mountFsCorner } from "./host/fs-corner.js";
+import { mountFsCorner, createSidebarRestore } from "./host/fs-corner.js";
 import { inRightSidebar, SIDEBAR_SELECTOR } from "./model/fs-sidebar.js";
 import { installRegionLanding } from "./view/landing.js";
 import { auditOpenTarget, openAuditDialog } from "./view/audit-dialog.js";
@@ -1573,13 +1573,19 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                 } catch (error) { console.warn(`[plexus] sidebar ${name} failed`, error); }
                 return undefined;
               };
-              corner = mountFsCorner({
-                doc, outer,
+              const restore = createSidebarRestore({
                 isOpen: sidebarIsOpen,
                 open: () => { forced = true; forcedSeen = false; Promise.resolve(sidebarCall("open")).then(settle); },
                 close: () => { forced = false; forcedSeen = false; Promise.resolve(sidebarCall("close")).then(settle); },
+              });
+              corner = mountFsCorner({
+                doc, outer,
+                isOpen: sidebarIsOpen,
+                open: () => restore.open(),
+                close: () => restore.close(),
                 onChange: settle,
               });
+              mounted.disposers.push(() => { restore.restore(); });
               mounted.disposers.push(() => room.stop());
               mounted.disposers.push(() => corner.dispose());
             } catch (error) { console.warn("[plexus] sidebar room failed", error); }

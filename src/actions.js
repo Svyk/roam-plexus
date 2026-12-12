@@ -5392,7 +5392,7 @@ export function createActions({
     // showOutline fitted the view to the first layout; fit again to the one chosen.
     if (chosen !== "right") {
       await new Promise((resolve) => setTimeout(resolve, 60));
-      try { if (!disposed) opened.app?.scrollToContent?.(undefined, { fitToContent: true, animate: false, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
+      try { if (!disposed) mindmap.fitMap({ app: opened.app, rootUid, maxZoom: 1 }); } catch (error) { console.warn("[plexus] mind map refit failed", error); }
     }
     const shown = mindmap.shownCount?.({ app: opened.app, rootUid }) || info.visible;
     return { ok: true, drawingUid, rootUid, nodes: shown, total: info.total, hidden: Math.max(0, info.total - shown), layout: chosen };
