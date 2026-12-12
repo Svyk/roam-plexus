@@ -221,7 +221,9 @@ export function embedCardLabel(text, settings, { isPage = false } = {}) {
   const opts = embedTextOptions(settings);
   const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
   const stripComments = settings?.embedStripComments !== false && settings?.embedStripComments !== "false";
-  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(text) : text, { ...opts, stripComments, isPage });
+  // A region block reads as its caption: the {{[[plexus-region]]: ...}} macro is data, not words.
+  const words = String(text ?? "").replace(/^\s*\{\{\[\[plexus-region\]\]:[^}]*\}\}\s*/, "");
+  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(words) : words, { ...opts, stripComments, isPage });
   const maxChars = isPage ? (opts.limit > 0 ? Math.max(LABEL_MAX, opts.limit + 1) : 2000) : LABEL_MAX;
   return { label, wrapAt, maxChars };
 }

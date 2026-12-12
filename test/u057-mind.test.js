@@ -187,3 +187,10 @@ test("the setting exists, defaults on and reads back", () => {
   assert.equal(readSettings({ settings: { get: () => undefined } }).embedStripComments, true);
   assert.equal(readSettings({ settings: { get: (id) => (id === "embed-strip-comments" ? false : undefined) } }).embedStripComments, false);
 });
+
+test("u057: an embed card of a region block is labelled with its caption, not the region macro", async () => {
+  const { embedCardLabel } = await import("../src/model/embeds.js");
+  assert.equal(embedCardLabel("{{[[plexus-region]]: k=frame d=pTy9QYhUd fr=Zh9_BLfetCyyOcbtUFDbE pad=10}} Frame 1", {}).label, "Frame 1");
+  assert.equal(embedCardLabel("{{[[plexus-region]]: k=area d=abc ids=x1}}", {}).label, "");
+  assert.equal(embedCardLabel("plain words {{[[plexus-region]]: k=area d=abc}}", {}).label, "plain words {{[[plexus-region]]: k=area d=abc}}");
+});
