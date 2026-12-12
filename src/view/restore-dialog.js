@@ -1,3 +1,5 @@
+import { FORM_MIN_Z_INDEX } from "./form-prompt.js";
+
 const STOP_EVENTS = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
 const open = new WeakMap();
 
@@ -34,7 +36,7 @@ export function openRestoreDialog({ doc, zIndex = 100000, session = [], loadSave
   root.setAttribute?.("aria-modal", "true");
   root.setAttribute?.("aria-label", "Restore an earlier version");
   root.setAttribute?.("tabindex", "-1");
-  root.style.zIndex = String(Number(zIndex) + 2);
+  root.style.zIndex = String(Math.max(Number(zIndex) + 2, FORM_MIN_Z_INDEX));
 
   const previous = doc.activeElement ?? null;
   let closed = false;

@@ -842,6 +842,23 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         });
         return compareHandle;
       };
+      // The conflict banner's Compare: my copy before the other window's save against what is there now.
+      compareConflict = ({ mine, theirs, drawingUid }) => {
+        const editor = openEditor();
+        if (!editor || editor.drawingUid !== drawingUid) return null;
+        closeDialogs();
+        compareHandle = openVersionDiff({
+          doc, container: editor.el?.closest?.(".excalidraw-outer-container") ?? editor.el, zIndex: zIndexFor(editor.el),
+          versions: [{ title: "Your copy and the other window's save" }], index: 0, current: theirs,
+          load: async () => mine, labels: { then: "Mine", now: "Theirs" }, actions: [],
+          onFind: (id) => {
+            const scene = scenes.sceneOf(drawingUid);
+            try { scene?.zoomTo([id]); scene?.select([id]); } catch (error) { console.warn("[plexus] compare find failed", error); }
+          },
+          onClose: () => { compareHandle = null; refocus(editor.el); },
+        });
+        return compareHandle;
+      };
       const chartDialog = () => {
         const editor = openEditor();
         if (!editor) return null;

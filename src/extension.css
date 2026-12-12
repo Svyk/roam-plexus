@@ -3358,7 +3358,10 @@ body.bt-theme-dark .plexus-flip-badges .plexus-flip-peek {
 /* == u055:conflict == */
 .plexus-portal.plexus-conflict {
   position: absolute;
-  top: 52px;
+  top: 96px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
   left: 50%;
   transform: translateX(-50%);
   display: flex;

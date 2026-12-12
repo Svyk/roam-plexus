@@ -168,7 +168,7 @@ test("banner texts, singular and plural, update and close", () => {
   const calls = [];
   const b = openConflictBanner({ doc, count: 1, onBringBack: () => calls.push("back"), onKeep: () => calls.push("keep") });
   const root = doc.body.children[0];
-  assert.equal(root.children[0].textContent, "Another window saved over 1 of your change");
+  assert.equal(root.children[0].textContent, "Another window saved over 1 of your changes");
   b.update(3);
   assert.equal(root.children[0].textContent, "Another window saved over 3 of your changes");
   assert.deepEqual(buttons(root).map((x) => x.textContent), ["Bring mine back", "Keep theirs"]);
@@ -290,4 +290,13 @@ test("observing 5,000 elements 200 times stays cheap", () => {
   const ms = performance.now() - start;
   console.log(`# conflict observe 5000x200: ${ms.toFixed(1)} ms`);
   assert.ok(ms < 150, `took ${ms}ms`);
+});
+
+test("the banner keeps its buttons on one line below the drawing tabs", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8");
+  const rule = css.slice(css.indexOf(".plexus-portal.plexus-conflict {"), css.indexOf("}", css.indexOf(".plexus-portal.plexus-conflict {")));
+  assert.match(rule, /width:\s*max-content/);
+  assert.match(rule, /white-space:\s*nowrap/);
+  assert.match(rule, /top:\s*96px/);
 });

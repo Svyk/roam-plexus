@@ -178,7 +178,7 @@ const svgOf = (root) => flat(root).find((n) => n.attrs?.class === "plexus-vdiff-
 
 test("overlay: header counts, Then/Now statuses, hint", async () => {
   const { root, handle } = mount();
-  assert.equal(root.style.zIndex, "12");
+  assert.equal(root.style.zIndex, "100003");
   await handle.ready;
   const title = byClass(root, "plexus-vdiff-title").text;
   assert.match(title, /^14:05 · 1 changed · 0 removed · 1 added$/);
@@ -324,4 +324,10 @@ test("context menu has Compare with an earlier version, enabled with tools.compa
   const off = plexusCanvasItems({ app: {}, native: { selectedElementIds: () => [] }, actions: {}, openSettings() {}, drawingUid: "drw000001", mac: false, tools: {} });
   assert.equal(off.find((i) => i.id === "compare-version").enabled, false);
   assert.equal(COMMAND_ICONS.compareVersion, "history");
+});
+
+test("the compare overlay opens above the tools dock even when the editor layer is low", () => {
+  const { root, handle } = mount();
+  assert.equal(root.style.zIndex, "100003");
+  handle.close();
 });

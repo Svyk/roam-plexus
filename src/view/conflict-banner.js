@@ -1,6 +1,6 @@
 // Banner inside the editor when another window saved over edits made here. Esc does not close it: a stray key
 // would drop the choice. A button (Compare leaves it open) or the editor unmounting closes it.
-const plural = (n) => `${n} of your change${n === 1 ? "" : "s"}`;
+const plural = (n) => `${n} of your changes`;
 
 export function openConflictBanner({ doc, container, zIndex = 1000, count = 1, onBringBack, onKeep, onCompare } = {}) {
   const el = (tag, className, text) => {
