@@ -313,6 +313,15 @@ export function createResourceTab(spec, deps) {
         let text = null;
         try { text = spec.dragText?.(group) || null; } catch (error) { warn("drag text", error); }
         try { if (e.dataTransfer) { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData?.("text/plain", text ?? rec.item.name); } } catch { /* read-only transfer */ }
+        if (group.length > 1) {
+          try {
+            const chip = mk("div", "plexus-rb-dragchip", `${group.length} items`);
+            deps.doc.body.append(chip);
+            e.dataTransfer?.setDragImage?.(chip, 0, 0);
+            const timer = setTimeout(() => { try { chip.remove(); } catch { /* gone */ } }, 0);
+            timer?.unref?.();
+          } catch { /* no drag image */ }
+        }
         if (!text && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group, point));
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
