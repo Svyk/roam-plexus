@@ -33,7 +33,7 @@ export function createEditorEvents() {
 export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
-  setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions,
+  setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions, getFlip,
 } = {}) {
   // Core commands toast through the same toaster, so an error shown during a scripted run is caught here, whoever shows it.
   if (toaster && typeof toaster.show === "function" && !toaster.show.plexusScriptCapture) {
@@ -67,6 +67,10 @@ export function createPackEnv({
       if (got && typeof got === "object") return got;
     } catch { /* fall through to the window */ }
     try { return doc?.defaultView?.RoamPlexus ?? null; } catch { return null; }
+  };
+  // { flipSelection(), layer } for turning cards over (the flip layer of the open drawing), or null.
+  const flip = () => {
+    try { return getFlip?.() ?? null; } catch { return null; }
   };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const live = (app) => all(app).filter((el) => !el.isDeleted);
@@ -289,7 +293,7 @@ export function createPackEnv({
     doc, host, api, win: doc?.defaultView ?? null,
     plexus,
     settings: () => getSettings?.() ?? {},
-    editor, need, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
+    editor, need, flip, all, live, selectedIds, selected, needSelection, apply, insert, toast, form, pick,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),
