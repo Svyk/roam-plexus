@@ -1,4 +1,4 @@
-/* Plexus v0.51.0 | MIT | generated; edit src/ */
+/* Plexus v0.52.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -2509,6 +2509,29 @@ function frameRows(elements, limit = FRAME_CAP) {
   });
 }
 
+// src/model/task-glyphs.js
+var GLYPH_TODO = "☐";
+var GLYPH_DONE = "☑";
+var MACRO_RE = /\{\{(?:\[\[)?(TODO|DONE)(?:\]\])?\}\}/g;
+var CODE_RE = /```[\s\S]*?```|`[^`\n]*`/g;
+var glyphOf = (state) => state === "DONE" ? GLYPH_DONE : GLYPH_TODO;
+function taskGlyphs(text) {
+  const s = typeof text === "string" ? text : "";
+  if (!s.includes("{{")) return s;
+  let out = "";
+  let at = 0;
+  const swap = (part) => part.replace(MACRO_RE, (_, state) => glyphOf(state));
+  for (const m of s.matchAll(CODE_RE)) {
+    out += swap(s.slice(at, m.index)) + m[0];
+    at = m.index + m[0].length;
+  }
+  return out + swap(s.slice(at));
+}
+function stripTaskGlyph(text) {
+  const s = typeof text === "string" ? text : "";
+  return s.startsWith(GLYPH_TODO) || s.startsWith(GLYPH_DONE) ? s.slice(1).replace(/^ /, "") : s;
+}
+
 // src/model/embeds.js
 var EXPORT_MARK = "{{[[plexus-export]]}}";
 var REF_RE = /^\(\(([A-Za-z0-9_-]{9})\)\)$/;
@@ -2708,7 +2731,8 @@ function exportSourceUid({ imageString, parentString, grandparentString, grandpa
 }
 function embedCardLabel(text, settings, { isPage = false } = {}) {
   const opts = embedTextOptions(settings);
-  const { text: label, wrapAt } = formatEmbedText(text, { ...opts, isPage });
+  const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
+  const { text: label, wrapAt } = formatEmbedText(glyphs ? taskGlyphs(text) : text, { ...opts, isPage });
   const maxChars = isPage ? opts.limit > 0 ? Math.max(LABEL_MAX, opts.limit + 1) : 2e3 : LABEL_MAX;
   return { label, wrapAt, maxChars };
 }
@@ -8470,8 +8494,8 @@ function dropComponents(s) {
 }
 var plain = (s) => s.replace(MD_LINK_RE, "$1").replace(MARKERS_RE, "");
 var ALIAS_RE = /^\[([^[\]\n]*)\]\(/;
-function blockWords(string, { brackets = "show", lookup: lookup2 = null, depth = 0, max = WORDS_MAX } = {}) {
-  const src = dropComponents(String(string ?? ""));
+function blockWords(string, { brackets = "show", lookup: lookup2 = null, depth = 0, max = WORDS_MAX, glyphs = false } = {}) {
+  const src = dropComponents(glyphs ? taskGlyphs(String(string ?? "")) : String(string ?? ""));
   if (!src) return "";
   const hide = brackets === "hide";
   let out = "";
@@ -8492,7 +8516,7 @@ function blockWords(string, { brackets = "show", lookup: lookup2 = null, depth =
         } catch {
           s = null;
         }
-        if (typeof s === "string") nested = blockWords(s, { brackets, lookup: lookup2, depth: depth + 1, max });
+        if (typeof s === "string") nested = blockWords(s, { brackets, lookup: lookup2, depth: depth + 1, max, glyphs });
       }
       out += nested ?? raw;
     } else if (raw.startsWith("#[[")) out += hide ? `#${t.title}` : raw;
@@ -8519,10 +8543,11 @@ function createWordCache({ pull: pull2 } = {}) {
     return e;
   };
   const fresh2 = (deps) => deps.every(([uid, time]) => (entry(uid)?.time ?? -1) === time);
-  const words = (uid, brackets = "show") => {
+  const words = (uid, brackets = "show", glyphs = false) => {
     const e = entry(uid);
     if (!e) return null;
-    const hit = e.words.get(brackets);
+    const key = glyphs ? `${brackets}+glyphs` : brackets;
+    const hit = e.words.get(key);
     if (hit && fresh2(hit.deps)) return hit.text;
     const deps = [];
     const lookup2 = (inner2) => {
@@ -8530,8 +8555,8 @@ function createWordCache({ pull: pull2 } = {}) {
       deps.push([inner2, n?.time ?? -1]);
       return n ? n.string : null;
     };
-    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup: lookup2 }) : blockWords(e.string, { brackets });
-    e.words.set(brackets, { text, deps });
+    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup: lookup2, glyphs }) : blockWords(e.string, { brackets, glyphs });
+    e.words.set(key, { text, deps });
     return text;
   };
   return {
@@ -8715,10 +8740,10 @@ function transcludeUid(el) {
   const ref = parseEmbedRef(rawText(el).trim()) || parseEmbedRef(String(el.originalText ?? "").trim()) || parseEmbedRef(String(el.text ?? "").trim());
   return ref?.kind === "block" ? ref.uid : null;
 }
-function transcludePatch(el, blockString, { brackets = "show" } = {}) {
+function transcludePatch(el, blockString, { brackets = "show", glyphs = false } = {}) {
   const uid = transcludeUid(el);
   if (!uid) return null;
-  const text = blockWords(blockString, { brackets }) || NESTED_MARK;
+  const text = blockWords(blockString, { brackets, glyphs }) || NESTED_MARK;
   const current19 = el.text === text && el.originalText === text;
   if (current19 && el.customData?.[RAW_KEY] === `((${uid}))` && el.customData?.[REFS_KEY]?.[uid] === text) return null;
   return {
@@ -8734,7 +8759,7 @@ function transcludePatch(el, blockString, { brackets = "show" } = {}) {
     }
   };
 }
-function refreshTransclusions(elements, stringOf) {
+function refreshTransclusions(elements, stringOf, opts = {}) {
   let changed = false;
   const next = (elements || []).map((el) => {
     const uid = transcludeUid(el);
@@ -8746,7 +8771,7 @@ function refreshTransclusions(elements, stringOf) {
       return el;
     }
     if (typeof raw !== "string") return el;
-    const patch = transcludePatch(el, raw);
+    const patch = transcludePatch(el, raw, opts);
     if (!patch) return el;
     changed = true;
     return patch;
@@ -8837,6 +8862,7 @@ var SETTING_IDS = Object.freeze({
   pasteRefs: "paste-refs",
   cardHome: "card-home",
   drawingName: "drawing-name",
+  defaultTemplate: "default-template",
   dockWidth: "dock-width",
   printSize: "print-size",
   printMargin: "print-margin",
@@ -8865,6 +8891,7 @@ var SETTING_IDS = Object.freeze({
   embedWrap: "embed-wrap",
   embedLimit: "embed-limit",
   embedStripQuote: "embed-strip-quote",
+  embedTaskGlyphs: "embed-task-glyphs",
   linkCtrlClick: "link-ctrl-click",
   linkDblClick: "link-dbl-click",
   linkLongPress: "link-long-press",
@@ -8933,6 +8960,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.pasteRefs]: "text",
   [SETTING_IDS.cardHome]: "drawing",
   [SETTING_IDS.drawingName]: "Drawing {date}",
+  [SETTING_IDS.defaultTemplate]: "",
   [SETTING_IDS.dockWidth]: "320",
   [SETTING_IDS.printSize]: "letter",
   [SETTING_IDS.printMargin]: "10",
@@ -8961,6 +8989,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.embedWrap]: "0",
   [SETTING_IDS.embedLimit]: "200",
   [SETTING_IDS.embedStripQuote]: false,
+  [SETTING_IDS.embedTaskGlyphs]: true,
   [SETTING_IDS.linkCtrlClick]: true,
   [SETTING_IDS.linkDblClick]: true,
   [SETTING_IDS.linkLongPress]: true,
@@ -9118,6 +9147,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.regionLanding, name: "Open region links in the drawing", description: "Opening a region's own page link (for example from a shared URL) opens the drawing zoomed to that region.", action: { type: "switch" } },
       { id: SETTING_IDS.pasteRefs, name: "Paste refs as", description: "What pasting a single ((block)) or [[page]] ref onto the canvas does. text: Excalidraw's normal paste. embed: a live embed. link: a text node linked to the ref. Shift+Ctrl+V always pastes plain text.", action: wrap({ type: "select", items: ["text", "embed", "link"] }) },
       { id: SETTING_IDS.cardHome, name: "New note cards go", description: "Where the block behind a new note card is created. drawing: a collapsed container under the drawing. page: the last block of the drawing's page. daily: today's daily page.", action: { type: "select", items: ["drawing", "page", "daily"] } },
+      { id: SETTING_IDS.defaultTemplate, name: "Default template for new drawings", description: "A template name from Plexus/Templates, or a starter name. Blank makes a blank drawing.", action: { type: "input", placeholder: "" } },
       { id: SETTING_IDS.drawingName, name: "New drawing page name", description: "Title of a page made by New drawing on a page, after Drawings/. Tokens: {date}, {page}, {n}.", action: { type: "input", placeholder: DEFAULT_DRAWING_NAME } },
       { id: SETTING_IDS.mmTagColors, name: "Mind map tag colors", description: "Node fill by #tag, for example urgent=#ffc9c9, done=#b2f2bb. The first matching tag in a node's text sets its color. Applies at each map's next redraw.", action: { type: "input", placeholder: "urgent=#ffc9c9, done=#b2f2bb" } },
       { id: SETTING_IDS.themeFollow, name: "Canvas theme follows Roam", description: "A full-screen drawing opens dark when Roam is dark, and light when Roam is light.", action: wrap({ type: "switch" }) },
@@ -9155,6 +9185,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.embedWrap, name: "Wrap embedded text at (characters)", description: "0 keeps each line as written.", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.embedLimit, name: "Page embed length (characters)", description: "How much of a page an embed shows before it is cut.", action: { type: "input", placeholder: "200" } },
       { id: SETTING_IDS.embedStripQuote, name: "Remove leading > from embedded text", description: "Drops the quote sign at the start of an embedded line.", action: { type: "switch" } },
+      { id: SETTING_IDS.embedTaskGlyphs, name: "Show TODO and DONE as checkboxes", description: "Shows a task as a checkbox glyph in canvas text and embedded text. The block keeps its task.", action: { type: "switch" } },
       { id: SETTING_IDS.embedHoverBar, name: "Hover bar on drawing embeds", description: "A small bar of actions (Show, Lens, Quick look, Open) over a drawing or region embed on hover. Alt+scroll still opens the lens.", action: { type: "switch" } },
       { id: SETTING_IDS.thumbRename, name: "Renaming a thumbnail frame", description: "always: the thumbnail follows the new name. ask: prompt first. never: keep the old thumbnail.", action: { type: "select", items: ["always", "ask", "never"] } },
       { id: SETTING_IDS.laserLength, name: "Laser trail length", description: "How long the presenter laser trail is.", action: { type: "select", items: ["short", "medium", "long"] } },
@@ -9259,6 +9290,7 @@ function readSettings(extensionAPI) {
     pasteRefs: oneOf(get(SETTING_IDS.pasteRefs), PASTE_REFS, "text"),
     cardHome: oneOf(get(SETTING_IDS.cardHome), CARD_HOMES, "drawing"),
     drawingName: drawingNameOf(get(SETTING_IDS.drawingName)),
+    defaultTemplate: String(get(SETTING_IDS.defaultTemplate) ?? "").trim().slice(0, 120),
     dockWidth: clampNumber(get(SETTING_IDS.dockWidth), 320, 240, 640),
     printSize: oneOf(get(SETTING_IDS.printSize), PRINT_SIZES, "letter"),
     printMargin: clampNumber(get(SETTING_IDS.printMargin), 10, 0, 30),
@@ -9287,6 +9319,7 @@ function readSettings(extensionAPI) {
     embedWrap: String(clampNumber(get(SETTING_IDS.embedWrap), 0, 0, 500)),
     embedLimit: String(clampNumber(get(SETTING_IDS.embedLimit), 200, 1, 2e3)),
     embedStripQuote: onlyTrue(get(SETTING_IDS.embedStripQuote)),
+    embedTaskGlyphs: on(get(SETTING_IDS.embedTaskGlyphs)),
     linkCtrlClick: on(get(SETTING_IDS.linkCtrlClick)),
     linkDblClick: on(get(SETTING_IDS.linkDblClick)),
     linkLongPress: on(get(SETTING_IDS.linkLongPress)),
@@ -18580,7 +18613,35 @@ function paintCovers(ctx, width, height, covers, color = "#ffffff") {
     if (w > 0 && h > 0) ctx.fillRect(b.x * width, b.y * height, w, h);
   }
 }
-function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers } = {}) {
+function paintLabels(ctx, labels) {
+  for (const l of labels ?? []) {
+    if (!l?.text) continue;
+    const size = l.size ?? 14;
+    ctx.save?.();
+    ctx.font = `${size}px Assistant, Helvetica, Arial, sans-serif`;
+    ctx.textBaseline = "bottom";
+    let text = String(l.text);
+    const width = (t) => {
+      const w = typeof ctx.measureText === "function" ? ctx.measureText(t)?.width : null;
+      return Number.isFinite(w) ? w : t.length * size * 0.6;
+    };
+    while (l.maxW > 0 && text.length > 1 && width(text) > l.maxW) text = `${text.slice(0, -2)}…`;
+    ctx.fillStyle = l.bg ?? "#ffffff";
+    ctx.fillRect(l.x, l.y - size * 1.4, width(text) + 2, size * 1.4 + 2);
+    ctx.fillStyle = l.color ?? "#999999";
+    ctx.fillText(text, l.x, l.y);
+    ctx.restore?.();
+  }
+}
+function backgroundOf(canvas) {
+  try {
+    const d = canvas.getContext("2d").getImageData(0, 0, 1, 1).data;
+    if (d && d[3] > 0) return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+  } catch {
+  }
+  return "#ffffff";
+}
+function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers, labels, background } = {}) {
   const out = doc.createElement("canvas");
   out.width = sw;
   out.height = sh;
@@ -18593,7 +18654,8 @@ function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, 
     ctx.clip();
   }
   ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
-  paintCovers(ctx, sw, sh, covers);
+  paintCovers(ctx, sw, sh, covers, background);
+  paintLabels(ctx, labels);
   return new Promise((resolve, reject) => {
     out.toBlob((blob) => blob ? resolve(blob) : reject(new Error("[plexus] toBlob failed")), "image/png");
   });
@@ -18624,7 +18686,7 @@ function clearImageMemo() {
 
 // src/host/cold-render.js
 var DEFAULT_SETTLE_MS = 150;
-function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.document, timeoutMs = 8e3 } = {}) {
+function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.document, timeoutMs = 8e3, getDrawing = null, webImages = null } = {}) {
   const pending2 = /* @__PURE__ */ new Map();
   const wanted = /* @__PURE__ */ new Map();
   let tail = Promise.resolve();
@@ -18716,6 +18778,14 @@ function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.do
       canvas.width = naturalWidth;
       canvas.height = naturalHeight;
       canvas.getContext("2d").drawImage(img, 0, 0);
+      if (webImages && getDrawing) {
+        try {
+          const d = getDrawing(drawingUid);
+          if (d) await webImages.paint(canvas, d, { doc });
+        } catch (error) {
+          console.warn("[plexus] web images failed", error);
+        }
+      }
       return { canvas, naturalWidth, naturalHeight, settled };
     } catch (error) {
       console.warn("[plexus] cold render failed", error);
@@ -18754,8 +18824,126 @@ function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.do
     }
   };
 }
-function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers } = {}) {
-  return cropToBlob(canvas, rect, { doc, poly, covers });
+function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers, labels, background } = {}) {
+  return cropToBlob(canvas, rect, { doc, poly, covers, labels, background });
+}
+
+// src/host/web-images.js
+var ROAM_HOSTED = /firebasestorage|firebaseapp|roamresearch/i;
+var MAX_CACHED = 24;
+var MAX_BYTES = 12 * 1024 * 1024;
+function webImageUrl(el) {
+  if (!el || el.isDeleted || el.type !== "image") return null;
+  const url = el.customData?.firebaseUrl;
+  if (typeof url !== "string" || !/^https?:\/\/[^\s/]+/i.test(url) || ROAM_HOSTED.test(url)) return null;
+  return url;
+}
+var hostOf = (url) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return String(url).slice(0, 40);
+  }
+};
+var readBlobAsDataURL = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result));
+  r.onerror = () => reject(r.error ?? new Error("read failed"));
+  r.readAsDataURL(blob);
+});
+function createWebImages({ fetchFn = (...a) => globalThis.fetch(...a), readDataURL = readBlobAsDataURL, cap = MAX_CACHED, warn: warn16 = (...a) => console.warn(...a), loadImage = null } = {}) {
+  const cache = /* @__PURE__ */ new Map();
+  const warned = /* @__PURE__ */ new Set();
+  function fetchOne(url) {
+    const hit = cache.get(url);
+    if (hit) {
+      cache.delete(url);
+      cache.set(url, hit);
+      return hit;
+    }
+    const p = (async () => {
+      try {
+        const res = await fetchFn(url, { mode: "cors" });
+        if (!res || res.ok === false) throw new Error(`status ${res?.status}`);
+        const blob = await res.blob();
+        if (!blob || !/^image\//i.test(blob.type || "") || blob.size > MAX_BYTES) throw new Error("not an image");
+        return { dataURL: await readDataURL(blob), mimeType: blob.type };
+      } catch (error) {
+        if (!warned.has(url)) {
+          warned.add(url);
+          warn16("[plexus] web image not loaded", hostOf(url), error?.message ?? error);
+        }
+        return null;
+      }
+    })();
+    cache.set(url, p);
+    while (cache.size > cap) cache.delete(cache.keys().next().value);
+    return p;
+  }
+  async function resolveFiles(elements, files = {}) {
+    const out = { ...files };
+    const failed = [];
+    for (const el of elements ?? []) {
+      const url = webImageUrl(el);
+      if (!url || !el.fileId || out[el.fileId]?.dataURL) continue;
+      const got = await fetchOne(url);
+      if (got) out[el.fileId] = { id: el.fileId, dataURL: got.dataURL, mimeType: got.mimeType, created: 0 };
+      else failed.push({ id: el.id, host: hostOf(url) });
+    }
+    return { files: out, failed };
+  }
+  const defaultLoad = (doc, src) => new Promise((resolve, reject) => {
+    const img = doc.createElement("img");
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("decode failed"));
+    img.src = src;
+  });
+  async function paint(canvas, drawing, { doc = globalThis.document } = {}) {
+    const els = (drawing?.elements ?? []).filter((el) => webImageUrl(el));
+    if (!els.length) return 0;
+    const { files, failed } = await resolveFiles(els, drawing.files ?? {});
+    const bad = new Map(failed.map((f) => [f.id, f.host]));
+    const ctx = canvas.getContext("2d");
+    const bg = backgroundOf(canvas);
+    let drawn2 = 0;
+    for (const el of els) {
+      const crop = viewPngCropRect({ elements: drawing.elements, appState: drawing.appState, bbox: [el.x, el.y, el.x + el.width, el.y + el.height], naturalWidth: canvas.width, naturalHeight: canvas.height });
+      if (crop.error) continue;
+      const { sx: x, sy: y, sw: w, sh: h } = crop;
+      ctx.save?.();
+      if (el.angle) {
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(el.angle);
+        ctx.translate(-(x + w / 2), -(y + h / 2));
+      }
+      if (!el.angle) {
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, y, w, h);
+      }
+      if (bad.has(el.id)) {
+        ctx.fillStyle = "#f1f3f5";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#ced4da";
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.fillStyle = "#868e96";
+        ctx.font = "14px Helvetica, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(bad.get(el.id), x + w / 2, y + h / 2, Math.max(10, w - 8));
+      } else {
+        try {
+          const img = await (loadImage ? loadImage(files[el.fileId].dataURL) : defaultLoad(doc, files[el.fileId].dataURL));
+          ctx.drawImage(img, x, y, w, h);
+          drawn2 += 1;
+        } catch (error) {
+          warn16("[plexus] web image decode failed", error?.message ?? error);
+        }
+      }
+      ctx.restore?.();
+    }
+    return drawn2;
+  }
+  return { resolveFiles, paint, size: () => cache.size };
 }
 
 // src/view/toast.js
@@ -26759,6 +26947,52 @@ function clipCovers(elements, frameId2, bbox) {
   const ids = outsiders.filter((o) => !memberBoxes.some((m) => m.index > o.index && touches2(m.box, o.box))).map((o) => o.id);
   return ids.length ? coverBoxes(live6, ids, bbox, { pad: false }) : [];
 }
+function bandCoverBoxes(live6, ids, bbox, fb) {
+  const bw = bbox[2] - bbox[0];
+  const bh = bbox[3] - bbox[1];
+  const out = [];
+  for (const id61 of ids) {
+    const el = live6.find((e) => e.id === id61);
+    const [cover] = coverBoxes(live6, [id61], bbox, { pad: true });
+    if (!cover) continue;
+    if (Array.isArray(cover.poly)) {
+      out.push(cover);
+      continue;
+    }
+    const box2 = elementBounds(el);
+    let { x, y } = cover;
+    let x2 = x + cover.w;
+    let y2 = y + cover.h;
+    if (box2[3] <= fb[1]) y2 = Math.min(y2, (fb[1] - bbox[1]) / bh);
+    if (box2[1] >= fb[3]) y = Math.max(y, (fb[3] - bbox[1]) / bh);
+    if (box2[2] <= fb[0]) x2 = Math.min(x2, (fb[0] - bbox[0]) / bw);
+    if (box2[0] >= fb[2]) x = Math.max(x, (fb[2] - bbox[0]) / bw);
+    if (x2 > x && y2 > y) out.push({ x, y, w: x2 - x, h: y2 - y });
+  }
+  return out;
+}
+function frameBandCovers(elements, frameId2, bbox) {
+  const none2 = { covers: [], label: null };
+  if (!Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(Number.isFinite)) return none2;
+  const live6 = liveElements(elements);
+  const frame2 = live6.find((el) => el.id === frameId2);
+  if (!isFrameElement(frame2)) return none2;
+  const members = frameMemberIds(elements, frameId2);
+  const fb = elementBounds(frame2);
+  const ids = [];
+  for (const el of live6) {
+    if (members.has(el.id)) continue;
+    const box2 = elementBounds(el);
+    if (!box2.every(Number.isFinite) || !touches2(box2, bbox) || touches2(box2, fb)) continue;
+    ids.push(el.id);
+  }
+  if (!ids.length) return none2;
+  const name = typeof frame2.name === "string" ? frame2.name.trim() : "";
+  return {
+    covers: bandCoverBoxes(live6, ids, bbox, fb),
+    label: name ? { text: name, dx: fb[0] - bbox[0], dy: fb[1] - bbox[1], maxW: fb[2] - fb[0] } : null
+  };
+}
 
 // src/model/viewer-tools.js
 var ZOOM_MIN = 0.25;
@@ -28454,6 +28688,14 @@ async function renderRegionCrop({ region, target, cold, doc, api, settleMs, load
     const clip3 = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
     if (clip3.length) covers = [...covers ?? [], ...clip3];
   }
+  let labels;
+  let band = null;
+  if (region.kind === "frame") {
+    band = frameBandCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
+    if (band.covers.length) {
+      covers = [...covers ?? [], ...band.covers];
+    }
+  }
   const hasImage = drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
   const rendered = await cold.renderDrawing(region.drawingUid, { settleMs: settleMs ?? (hasImage ? IMAGE_SETTLE_MS : PLAIN_SETTLE_MS) });
   if (!rendered) return { error: "no-render" };
@@ -28472,7 +28714,15 @@ async function renderRegionCrop({ region, target, cold, doc, api, settleMs, load
     if (!p) return { error: "outside-crop" };
     poly = polyToLocal(p, polyBBox(p));
   }
-  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers });
+  let background;
+  if (band?.covers.length) {
+    background = backgroundOf(rendered.canvas);
+    if (band.label) {
+      const k = crop.sw / (sceneBox.bbox[2] - sceneBox.bbox[0]);
+      labels = [{ text: band.label.text, x: band.label.dx * k, y: (band.label.dy - 3) * k, size: 14 * k, maxW: band.label.maxW * k, bg: background }];
+    }
+  }
+  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers, labels, background });
   return { blob, w: crop.sw, h: crop.sh, settled: rendered.settled !== false };
 }
 var GLYPH = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -30571,9 +30821,10 @@ function restoreRefs(body, text, lookup2) {
 }
 function planWriteBack(currentBlockString, newCanvasText, { lookup: lookup2 = null } = {}) {
   const cur = String(currentBlockString ?? "");
-  const clean3 = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
-  if (clean3 === bindLabel(cur, { lookup: lookup2 })) return { changed: false, string: cur };
   const tp = taskParts(cur);
+  const typed = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
+  const clean3 = tp.state ? stripTaskGlyph(typed) : typed;
+  if (clean3 === bindLabel(cur, { lookup: lookup2 })) return { changed: false, string: cur };
   const body = tp.rest;
   if (LOSSY_RE.test(body)) return { changed: false, string: cur, refused: true };
   const words = restoreRefs(body, clean3, lookup2);
@@ -38472,6 +38723,9 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt("light", "Light"), opt("dark", "Dark"), opt("follow", "Same as the drawing")] },
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
+    { key: "fixedW", type: "number", label: "Fixed width (px)", value: v.fixedW ?? "", min: FIXED_MIN, max: FIXED_MAX, step: 1 },
+    { key: "fixedH", type: "number", label: "Fixed height (px)", value: v.fixedH ?? "", min: FIXED_MIN, max: FIXED_MAX, step: 1 },
+    { key: "fixedFit", type: "select", label: "Fit", value: v.fixedFit === "fill" ? "fill" : "inside", options: [opt("inside", "Fit inside"), opt("fill", "Fill")] },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
     { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved }
@@ -38506,6 +38760,13 @@ function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], 
     remember: raw.remember === true || raw.remember === "yes"
   };
   if (raw.backs === true || raw.backs === "yes") choice.backs = true;
+  const fw2 = raw.fixedW === "" || raw.fixedW == null ? NaN : Number(raw.fixedW);
+  const fh = raw.fixedH === "" || raw.fixedH == null ? NaN : Number(raw.fixedH);
+  if (Number.isFinite(fw2) || Number.isFinite(fh)) {
+    if (!Number.isFinite(fw2) || !Number.isFinite(fh)) return { error: "Give both a width and a height, or neither" };
+    if (fw2 < FIXED_MIN || fh < FIXED_MIN || fw2 > FIXED_MAX || fh > FIXED_MAX) return { error: `Size must be ${FIXED_MIN} to ${FIXED_MAX} px` };
+    choice.fixed = { w: Math.round(fw2), h: Math.round(fh), fit: raw.fixedFit === "fill" ? "fill" : "inside" };
+  }
   if (area4 === "frame") {
     const id61 = String(raw.frameId ?? "");
     choice.frameId = frameList2.some((f) => f.id === id61) ? id61 : frameList2[0].id;
@@ -38671,6 +38932,33 @@ function svgSize2(svg) {
     h = Number(vb[2]);
   }
   return w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h) ? { w, h } : null;
+}
+var FIXED_MIN = 1;
+var FIXED_MAX = 8192;
+function fixedSizePlan(size, fixed) {
+  if (!size || !(size.w > 0) || !(size.h > 0) || !fixed) return null;
+  const W = Math.round(Number(fixed.w));
+  const H = Math.round(Number(fixed.h));
+  if (!(W >= FIXED_MIN) || !(H >= FIXED_MIN) || W > FIXED_MAX || H > FIXED_MAX) return null;
+  const k = fixed.fit === "fill" ? Math.max(W / size.w, H / size.h) : Math.min(W / size.w, H / size.h);
+  const w = size.w * k;
+  const h = size.h * k;
+  return { W, H, k, x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+function fixedSizeSvg(svg, fixed, background = null) {
+  const text = String(svg ?? "");
+  const size = svgSize2(text);
+  const plan = fixedSizePlan(size, fixed);
+  const at = text.search(/<svg\b/);
+  if (!plan || at < 0) return text;
+  const body = text.slice(at);
+  const tag = /^<svg\b[^>]*>/.exec(body)[0];
+  const strip3 = (name, t) => t.replace(new RegExp(`\\s${name}\\s*=\\s*(?:"[^"]*"|'[^']*')`, "g"), "");
+  let inner2 = ["width", "height", "x", "y"].reduce((t, n) => strip3(n, t), tag);
+  if (!/\sviewBox\s*=/.test(inner2)) inner2 = inner2.replace(/^<svg\b/, `<svg viewBox="0 0 ${fmt4(size.w)} ${fmt4(size.h)}"`);
+  inner2 = inner2.replace(/^<svg\b/, `<svg x="${fmt4(plan.x)}" y="${fmt4(plan.y)}" width="${fmt4(plan.w)}" height="${fmt4(plan.h)}"`);
+  const bg = background && background !== "transparent" ? `<rect width="${plan.W}" height="${plan.H}" fill="${String(background).replace(/"/g, "")}"/>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${plan.W}" height="${plan.H}" viewBox="0 0 ${plan.W} ${plan.H}">${bg}${inner2}${body.slice(tag.length)}</svg>`;
 }
 var PNG_MAX_SIDE = 8192;
 function pngScale(size, scale) {
@@ -44130,7 +44418,7 @@ var checkGraphLayout = (elements) => checkLayout(elements);
 // src/model/library-tools.js
 var LIBRARY_TYPE = "excalidrawlib";
 var MAX_ITEMS = 2e3;
-var MAX_BYTES = 5 * 1024 * 1024;
+var MAX_BYTES2 = 5 * 1024 * 1024;
 var NAME_LIMIT = 40;
 var finite12 = (n) => typeof n === "number" && Number.isFinite(n);
 var randomId2 = () => `plx${Math.random().toString(36).slice(2, 12)}`;
@@ -44202,7 +44490,7 @@ function sanitizeElement(el) {
 }
 function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
   if (typeof text !== "string" || !text.trim()) return { items: [], error: "The file is empty" };
-  if (text.length > MAX_BYTES) return { items: [], error: "The library file is too large (5 MB limit)" };
+  if (text.length > MAX_BYTES2) return { items: [], error: "The library file is too large (5 MB limit)" };
   let data;
   try {
     data = JSON.parse(text);
@@ -44259,7 +44547,7 @@ var fin8 = (v) => typeof v === "number" && Number.isFinite(v);
 var r13 = (v) => Math.round(v * 10) / 10;
 function inspectLibrary(text) {
   if (typeof text !== "string" || !text.trim()) return { ok: false, reason: "bad-input", error: "text must be the library file's contents" };
-  if (text.length > MAX_BYTES) return { ok: false, reason: "too-large", error: "The library text is over the 5 MB limit" };
+  if (text.length > MAX_BYTES2) return { ok: false, reason: "too-large", error: "The library text is over the 5 MB limit" };
   let data;
   try {
     data = JSON.parse(text);
@@ -49747,7 +50035,7 @@ function createPackEnv({
       if (!handle) resolve(null);
     });
   };
-  const pick4 = ({ title, items = [] } = {}) => {
+  const pick4 = ({ title, items = [], match } = {}) => {
     if (script) {
       const answer = script.queue.shift();
       if (typeof answer === "number") return Promise.resolve(Number.isInteger(answer) ? items[answer] ?? null : null);
@@ -49767,7 +50055,7 @@ function createPackEnv({
         finish3(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands62, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => {
+        const handle = openList({ doc, commands: commands62, ctx: {}, zIndex: zIndex(), title, recents: false, ...typeof match === "function" ? { match } : {}, onClose: () => {
           setTimeout(() => finish3(chosen), 20);
         } });
         if (!handle) finish3(null);
@@ -51102,13 +51390,14 @@ async function runExport(env, ed, choice) {
     return null;
   }
   if (choice.backs) svg = withBacks(env, ed, svg, choice, { ids, rect, live: live6 });
+  if (choice.fixed) svg = fixedSizeSvg(svg, choice.fixed, choice.background === "transparent" ? null : exportAppState(choice, { dark: st.theme === "dark" }).exportWithDarkMode ? "#121212" : "#ffffff");
   const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live6, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
   let blob;
   const name = fileName2(choice);
   if (choice.format === "svg") {
     blob = new win.Blob([json ? svgWithScene(svg, json) : svg], { type: "image/svg+xml" });
   } else {
-    const png = await svgToPngBlob(win, svg, choice.scale);
+    const png = await svgToPngBlob(win, svg, choice.fixed ? 1 : choice.scale);
     if (!png) {
       env.toast("Could not export", { kind: "error" });
       return null;
@@ -54010,6 +54299,36 @@ function codeBlockElements({ text, center = { x: 0, y: 0 }, newId } = {}) {
     label: { text: body, dx: CODE_PAD, dy: CODE_PAD, width: textW, height: textH, fontSize: CODE_FONT_SIZE, fontFamily: CODE_FONT_FAMILY, textAlign: "left", verticalAlign: "top" }
   });
   return { elements: [rect, t], cut: cut3 };
+}
+var CODE_IMAGE_KEY = "plexusCode";
+var IMG_FONT = 14;
+var IMG_CHAR = 8.4;
+var IMG_LINE = 20;
+var IMG_PAD = 16;
+var xmlEscape = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function codeImageSvg(text) {
+  const { text: body, cut: cut3 } = cleanCode(text);
+  if (!body.trim()) throw new PasteError("Nothing to paste");
+  const lines = body.split("\n");
+  if (cut3) lines.push("…");
+  const width = Math.ceil(Math.max(...lines.map((l) => [...l].length)) * IMG_CHAR) + IMG_PAD * 2;
+  const height = lines.length * IMG_LINE + IMG_PAD * 2;
+  const rows2 = lines.map((l, i) => `<text x="${IMG_PAD}" y="${IMG_PAD + i * IMG_LINE + 15}" xml:space="preserve">${xmlEscape(l)}</text>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="6" fill="#f8f9fa" stroke="#dee2e6"/><g font-family="Menlo, Consolas, 'Courier New', monospace" font-size="${IMG_FONT}" fill="#212529">${rows2}</g></svg>`;
+  return { svg, width, height, body, cut: cut3 };
+}
+function codeImageElement({ id: id61, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
+  if (!id61 || !fileId || !isNum9(width) || !isNum9(height)) return null;
+  const el = placedImage({ elementId: id61, fileId, url: "x", x: num23(center.x) - width / 2, y: num23(center.y) - height / 2, width, height });
+  el.crop = null;
+  el.index = null;
+  el.customData = { [CODE_IMAGE_KEY]: { source: String(source ?? "") } };
+  return el;
+}
+function codeImageSource(el) {
+  if (!el || el.type !== "image" || el.isDeleted) return null;
+  const src = el.customData?.[CODE_IMAGE_KEY]?.source;
+  return typeof src === "string" && src ? src : null;
 }
 function parseHttpUrl(value) {
   const s = String(value ?? "").trim();
@@ -61625,7 +61944,7 @@ async function fetchLibraryFromUrl(rawUrl, { fetchFn = globalThis.fetch } = {}) 
       networkError: true
     };
   }
-  if (text.length > MAX_BYTES) {
+  if (text.length > MAX_BYTES2) {
     return { ok: false, error: "The library file is too large (5 MB limit).", networkError: false };
   }
   const parsed = parseImportedLibrary(text);
@@ -61804,7 +62123,7 @@ function openLibraryImportDialog({
   const loadFile = async (file) => {
     if (!file || busy2) return;
     errorLine.textContent = "";
-    if (file.size > MAX_BYTES) {
+    if (file.size > MAX_BYTES2) {
       errorLine.textContent = "The library file is too large (5 MB limit).";
       return;
     }
@@ -67494,7 +67813,7 @@ function controller3(env) {
       return 0;
     }
   };
-  const hostOf = (ed) => ed?.outer ?? null;
+  const hostOf2 = (ed) => ed?.outer ?? null;
   const focusCanvas2 = () => {
     const el = env.editor()?.el;
     if (!el?.focus) return false;
@@ -67524,7 +67843,7 @@ function controller3(env) {
     const existing = sidePanelHandle();
     if (existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main") existing.close();
     if (!(sidePanelHandle()?.isOpen() && sidePanelHandle().doc === env.doc)) openToken += 1;
-    const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas: focusCanvas2, onTab: rememberTab, onClose: panelClosed });
+    const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf2(ed), rightOffset: dockOffset(), focusCanvas: focusCanvas2, onTab: rememberTab, onClose: panelClosed });
     syncPanelTheme(handle, ed);
     if (handle && origin !== "main") origin = "drawing";
     return handle;
@@ -67685,7 +68004,7 @@ function controller3(env) {
       return;
     }
     syncPanelTheme(handle, ed);
-    handle.setHost(hostOf(ed), dockOffset());
+    handle.setHost(hostOf2(ed), dockOffset());
     handle.refresh();
   };
   const onKey = (e) => {
@@ -77249,6 +77568,41 @@ __export(frames_exports, {
   group: () => group26,
   id: () => id26
 });
+
+// src/model/fuzzy.js
+var isWordChar2 = (ch) => /[a-z0-9]/i.test(ch);
+function fuzzyScore(query, label) {
+  const q = String(query ?? "").toLowerCase().replace(/\s+/g, "");
+  const text = String(label ?? "");
+  if (!q) return 0;
+  const lower2 = text.toLowerCase();
+  const n = lower2.length;
+  if (q.length > n) return null;
+  const startBonus = (i) => i === 0 ? 6 : !isWordChar2(text[i - 1]) && isWordChar2(text[i]) ? 5 : text[i] !== lower2[i] && text[i - 1] === lower2[i - 1] && isWordChar2(text[i - 1]) ? 3 : 0;
+  let prev = null;
+  for (let j = 0; j < q.length; j++) {
+    const row = new Array(n).fill(-Infinity);
+    let bestBefore = -Infinity;
+    for (let i = 0; i < n; i++) {
+      if (lower2[i] === q[j]) {
+        let from = -Infinity;
+        if (j === 0) from = 0;
+        else if (prev) {
+          if (i >= 2) from = bestBefore;
+          if (i >= 1 && prev[i - 1] > -Infinity) from = Math.max(from, prev[i - 1] + 4);
+        }
+        if (from > -Infinity) row[i] = from + 1 + startBonus(i) - (j === 0 ? i * 0.05 : 0);
+      }
+      if (prev && i >= 1 && prev[i - 1] > bestBefore) bestBefore = prev[i - 1];
+    }
+    prev = row;
+  }
+  const best = Math.max(...prev);
+  if (!(best > -Infinity)) return null;
+  return best - n * 0.01;
+}
+
+// src/packs/frames.js
 var id26 = "frames";
 var group26 = "Frames";
 var last7 = /* @__PURE__ */ new Map();
@@ -77306,7 +77660,7 @@ function commands26(env) {
         if (!ed) return;
         const choices = frameChoices2(frames(ed));
         if (!choices.length) return noFrames();
-        const item = await env.pick({ title: "Go to frame", items: choices.map((c) => ({ id: c.id, label: c.label })) });
+        const item = await env.pick({ title: "Go to frame", items: choices.map((c) => ({ id: c.id, label: c.label })), match: fuzzyScore });
         const hit = item && choices.find((c) => c.id === item.id);
         if (hit) show(ed, hit.frame);
       }
@@ -84366,6 +84720,13 @@ function bracketMode(env) {
     return "show";
   }
 }
+function glyphsOn(env) {
+  try {
+    return env.settings?.()?.embedTaskGlyphs !== false;
+  } catch {
+    return true;
+  }
+}
 function fontMeasure(doc) {
   const measure3 = createFontMeasurer({ doc });
   return (text, fontSize, el) => measure3(text, fontFor({ fontSize, fontFamily: el?.fontFamily }));
@@ -84410,10 +84771,10 @@ function sceneBlockUids(elements, { cap = WATCH_CAP2 } = {}) {
   }
   return [...out];
 }
-function wordsFor(cache, mode) {
+function wordsFor(cache, mode, glyphs = false) {
   if (!cache) return null;
   return (uid) => {
-    const w = cache.words(uid, mode);
+    const w = cache.words(uid, mode, glyphs);
     return typeof w === "string" ? w || NESTED_MARK : null;
   };
 }
@@ -84581,7 +84942,7 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
     if (mode === lastMode && next === sig) return;
     lastMode = mode;
     sig = next;
-    syncBrackets(env, ed, { measure: measureFn, mode, words: wordsFor(cache, mode) });
+    syncBrackets(env, ed, { measure: measureFn, mode, words: wordsFor(cache, mode, glyphsOn(env)) });
     const elements = env.all(app);
     rewatch(elements);
     refs = drawingCarrierRefs(elements);
@@ -92058,6 +92419,10 @@ function commands47(env, deps = {}) {
       report3(env, error);
     }
   };
+  const writeClipboard = deps.writeClipboard ?? (async (text) => {
+    await env.win?.navigator?.clipboard?.writeText?.(text);
+    return true;
+  });
   const textField = (value, hint) => ({ key: "text", label: "Text", type: "textarea", value, hint });
   return [
     {
@@ -92072,6 +92437,52 @@ function commands47(env, deps = {}) {
         (v, ed) => codeBlockElements({ text: v.text, center: centerOf4(env, ed.app), newId: env.newId }),
         (text) => [textField(text, `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]
       )
+    },
+    {
+      id: "code-image",
+      label: "Paste code as image",
+      keywords: ["code", "picture", "monospace", "snippet", "clipboard", "image", "svg"],
+      when: "any",
+      hint: "Pastes clipboard code as a picture that keeps its text",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const v = await ask2("code-image", "Paste code as image", [textField(await clip3(), `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]);
+        if (!v) return;
+        try {
+          const img = codeImageSvg(v.text);
+          if (img.cut) env.toast("Pasted text was cut to the limit");
+          const fileId = env.newId();
+          if (!env.addFiles(editor, [{ id: fileId, dataURL: svgDataURLFromText(img.svg), mimeType: "image/svg+xml", created: Date.now() }])) return env.toast("Could not add the picture");
+          const el = codeImageElement({ id: env.newId(), fileId, center: centerOf4(env, editor.app), width: img.width, height: img.height, source: img.body });
+          if (!el) return env.toast("Could not build that");
+          env.insert(editor, "Paste code as image", [el]);
+        } catch (error) {
+          report3(env, error);
+        }
+      }
+    },
+    {
+      id: "edit-code-image",
+      label: "Edit code image",
+      keywords: ["code", "picture", "text", "copy", "source", "image"],
+      when: { min: 1, max: 1, types: ["image"], match: (el) => !!codeImageSource(el) },
+      hint: "Copies the code text of a code picture to the clipboard",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selectedIds?.(editor.app) ?? [];
+        const ids = new Set(Array.isArray(sel) ? sel : sel instanceof Set ? [...sel] : Object.keys(sel));
+        if (!ids.size) return;
+        const el = env.all(editor.app).find((x) => ids.has(x.id) && codeImageSource(x));
+        if (!el) return env.toast("Select a code image first");
+        try {
+          await writeClipboard(codeImageSource(el));
+          env.toast("Code copied. Paste it as a code block");
+        } catch {
+          env.toast("Could not copy the code");
+        }
+      }
     },
     {
       id: "url-card",
@@ -99519,7 +99930,7 @@ function dockVisible(mode, pinCount, state) {
 }
 var nextDockMode = (mode, pinCount) => dockVisible(mode, pinCount, null) ? "off" : "always";
 var lettersOf2 = (text) => String(text ?? "").replace(/[….]+$/u, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-function glyphOf(row) {
+function glyphOf2(row) {
   const icon2 = typeof row?.icon === "string" ? row.icon.trim() : "";
   if (icon2) return icon2.slice(0, 2);
   const words = lettersOf2(row?.label);
@@ -99645,7 +100056,7 @@ function buildPanelSections({ pins, commands: commands61, selection, iconOf, tra
     return {
       id: row.id,
       icon: icon2,
-      glyph: icon2 ? "" : glyphOf(row),
+      glyph: icon2 ? "" : glyphOf2(row),
       transform: transformOf?.(row.id) ?? "",
       title: pinTitle(row, st),
       dim: st.dim,
@@ -102683,6 +103094,66 @@ function createTemplateActions({
       }
     });
   }
+  async function populate(made, source) {
+    const editor = made.opened ? native.activeEditor(doc) : null;
+    if (!editor || editor.drawingUid !== made.uid) {
+      toast("Drawing created; insert the template from its menu");
+      return;
+    }
+    if (!await native.waitNotLoading(editor.app, LOADING_MS, { doc }) || disposed) {
+      toast("Drawing created; insert the template from its menu");
+      return;
+    }
+    const wrote = await insertInto(editor.app, made.uid, source.elements, { bulk: false });
+    if (!wrote || disposed) return;
+    const style = pickCurrentItem(source.appState);
+    if (Object.keys(style).length) {
+      try {
+        editor.app.updateScene({ appState: style });
+      } catch (error) {
+        console.warn("[plexus] template style failed", error);
+      }
+    }
+    if (wrote.bounds) {
+      try {
+        native.zoomTo(editor.app, wrote.bounds);
+      } catch (error) {
+        console.warn("[plexus] template zoom failed", error);
+      }
+    }
+  }
+  const warnedNames = /* @__PURE__ */ new Set();
+  function findByName(name) {
+    const lower2 = String(name).trim().toLowerCase();
+    const row = templateRows().find((r) => r.name.trim().toLowerCase() === lower2);
+    if (row) {
+      let drawingUid = null;
+      try {
+        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE7.test(k.string))?.uid ?? null;
+      } catch {
+        drawingUid = null;
+      }
+      if (drawingUid) return { kind: "user", drawingUid, name: row.name };
+    }
+    const starter = STARTERS.find((s) => s.name.toLowerCase() === lower2 || s.id === lower2);
+    return starter ? { kind: "starter", id: starter.id } : null;
+  }
+  async function applyDefault({ uid, editor, name } = {}) {
+    const wanted = String(name ?? "").trim();
+    if (disposed || !wanted || !uid || !editor) return false;
+    const item = findByName(wanted);
+    if (!item) {
+      if (!warnedNames.has(wanted)) {
+        warnedNames.add(wanted);
+        fail4(`Template not found: ${wanted}`);
+      }
+      return false;
+    }
+    const source = sourceOf(item);
+    if (!source) return false;
+    await populate({ uid, opened: true }, source);
+    return true;
+  }
   function newFromTemplate(ctx = {}) {
     if (disposed) return null;
     if (native.activeEditor(doc)) {
@@ -102697,32 +103168,7 @@ function createTemplateActions({
         if (!source) return;
         const made = await newDrawing(focused ? { where: "below", uid: focused, fresh: true } : { where: "today", fresh: true });
         if (!made || disposed) return;
-        const editor = made.opened ? native.activeEditor(doc) : null;
-        if (!editor || editor.drawingUid !== made.uid) {
-          toast("Drawing created; insert the template from its menu");
-          return;
-        }
-        if (!await native.waitNotLoading(editor.app, LOADING_MS, { doc }) || disposed) {
-          toast("Drawing created; insert the template from its menu");
-          return;
-        }
-        const wrote = await insertInto(editor.app, made.uid, source.elements, { bulk: false });
-        if (!wrote || disposed) return;
-        const style = pickCurrentItem(source.appState);
-        if (Object.keys(style).length) {
-          try {
-            editor.app.updateScene({ appState: style });
-          } catch (error) {
-            console.warn("[plexus] template style failed", error);
-          }
-        }
-        if (wrote.bounds) {
-          try {
-            native.zoomTo(editor.app, wrote.bounds);
-          } catch (error) {
-            console.warn("[plexus] template zoom failed", error);
-          }
-        }
+        await populate(made, source);
       } catch (error) {
         console.warn("[plexus] new drawing from template failed", error);
         fail4("Could not create the drawing from the template");
@@ -102909,6 +103355,7 @@ function createTemplateActions({
   return {
     insertTemplate,
     newFromTemplate,
+    applyDefault,
     saveSelectionAsTemplate,
     closeDialogs: closeDialogs2,
     dispose() {
@@ -105359,7 +105806,7 @@ function readEdn(text, start = 0) {
 }
 
 // src/model/legacy.js
-var MACRO_RE = /^\{\{\s*(?:\[\[roam\/render\]\]|roam\/render)\s*:\s*\(\(ExcalDATA\)\)\s*/;
+var MACRO_RE2 = /^\{\{\s*(?:\[\[roam\/render\]\]|roam\/render)\s*:\s*\(\(ExcalDATA\)\)\s*/;
 var START_RE = /^\{\{\s*(?:\[\[roam\/render\]\]|roam\/render)\s*:\s*\(\(ExcalDATA\)\)\s*(?:\{|\}\})/;
 var COMPONENT_PAGE = "roam/excalidraw";
 var LINEAR2 = /* @__PURE__ */ new Set(["line", "arrow", "draw", "freedraw"]);
@@ -105388,7 +105835,7 @@ function isLegacyDrawingString(s) {
 function parseLegacyDrawing(s) {
   if (!isLegacyDrawingString(s)) return { error: "not a legacy drawing" };
   const t = s.trim();
-  const at = MACRO_RE.exec(t)[0].length;
+  const at = MACRO_RE2.exec(t)[0].length;
   if (t.startsWith("}}", at)) {
     const out2 = { elements: [], appState: null, version: null };
     if (t.slice(at + 2).trim()) out2.trailing = true;
@@ -107105,6 +107552,7 @@ function createActions({
     return elements.find((el) => !el.containerId)?.id ?? elements[0].id;
   }
   let crumbHooks = null;
+  let newDrawingHook = null;
   function readCrumb(uid) {
     const info = host.blockInfo?.(uid);
     if (!info) {
@@ -107357,6 +107805,10 @@ function createActions({
       const editor = disposed ? null : await openDrawingOnce(result.uid, { reuseIcon: true, placeholder: true, quiet: true });
       opened = !!editor;
       if (!editor && !disposed && !fresh2) toaster2.show("Drawing created; open it from the outline");
+      const defaultTemplate = editor && !fresh2 && !result.reused && newDrawingHook ? String(safe3(() => settingsNow().defaultTemplate) ?? "").trim() : "";
+      if (defaultTemplate) {
+        Promise.resolve().then(() => newDrawingHook({ uid: result.uid, editor, name: defaultTemplate })).catch((error) => console.warn("[plexus] default template failed", error));
+      }
     }
     return fresh2 ? { uid: result.uid, reused: !!result.reused, opened } : result.uid;
   }
@@ -109637,6 +110089,9 @@ function createActions({
     setCrumbHooks(hooks) {
       crumbHooks = hooks || null;
     },
+    setNewDrawingHook(fn) {
+      newDrawingHook = typeof fn === "function" ? fn : null;
+    },
     drawingTitle(uid) {
       return safe3(() => readCrumb(uid))?.name || "Drawing";
     },
@@ -109719,7 +110174,7 @@ function createActions({
       const next = refreshTransclusions(current19, (uid) => {
         const info = host.blockInfo?.(uid);
         return info ? String(info.string ?? "") : null;
-      });
+      }, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!next) return 0;
       const ok2 = guard2.guardedWrite(editor.app, {
         drawingUid: editor.drawingUid,
@@ -109747,7 +110202,7 @@ function createActions({
         toaster2.show("Block not found");
         return null;
       }
-      const patch = transcludePatch(selected[0], info.string);
+      const patch = transcludePatch(selected[0], info.string, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!patch) {
         toaster2.show("Already current");
         return uid;
@@ -111095,7 +111550,10 @@ function createActions({
         content = null;
       }
       if (!content || typeof content.then === "function") continue;
-      const card = embedCardLabel(taskLabel(content.string || "") || content.string || content.title, settingsNow(), { isPage: parsed.kind === "page" });
+      const settings = settingsNow();
+      const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
+      const source = glyphs ? content.string || content.title : taskLabel(content.string || "") || content.string || content.title;
+      const card = embedCardLabel(source, settings, { isPage: parsed.kind === "page" });
       const label = embedLabel(card.label, card.maxChars);
       if (!label || label === (text.originalText ?? text.text)) continue;
       const laid = layoutAnchorLabel({
@@ -114506,6 +114964,7 @@ var FIELDS2 = [
   { section: "Embeds", id: SETTING_IDS.embedWrap, label: "Wrap embedded text at (characters)", type: "number", fallback: 0, min: 0, max: 500, help: "0 keeps each line as written." },
   { section: "Embeds", id: SETTING_IDS.embedLimit, label: "Page embed length (characters)", type: "number", fallback: 200, min: 1, max: 2e3, help: "How much of a page an embed shows before it is cut." },
   { section: "Embeds", id: SETTING_IDS.embedStripQuote, label: "Remove leading > from embedded text", type: "checkbox", fallback: false, help: "Drops the quote sign at the start of a line." },
+  { section: "Embeds", id: SETTING_IDS.embedTaskGlyphs, label: "Show TODO and DONE as checkboxes", type: "checkbox", fallback: true, help: "Shows a task as a checkbox in canvas text. The block keeps its task." },
   { section: "Embeds", id: SETTING_IDS.embedHoverBar, label: "Hover bar on drawing embeds", type: "checkbox", fallback: true, help: "Show, Lens, Quick look and Open over an embed on hover." },
   { section: "Embeds", id: SETTING_IDS.thumbRename, label: "Renaming a thumbnail frame", type: "select", options: [["always", "Rename the thumbnail too"], ["ask", "Ask first"], ["never", "Keep the old thumbnail"]], help: "What happens to a thumbnail when its frame is renamed." },
   { section: "Presenting", id: SETTING_IDS.printSize, label: "Print page size", type: "select", options: [["letter", "Letter"], ["a4", "A4"], ["16:9", "16:9 slide"]], help: "Page size used when printing slides." },
@@ -114514,6 +114973,7 @@ var FIELDS2 = [
   { section: "Presenting", id: SETTING_IDS.laserDecay, label: "Laser fade (ms)", type: "number", fallback: 1e3, min: 300, max: 3e3, help: "How long the pointer mark takes to disappear." },
   { section: "Presenting", id: SETTING_IDS.laserLength, label: "Laser trail length", type: "select", defaultIndex: 1, options: [["short", "Short"], ["medium", "Medium"], ["long", "Long"]], help: "How long the pointer's tail is." },
   { section: "New drawings", id: SETTING_IDS.drawingName, label: "New drawing page name", type: "text", fallback: DEFAULT_DRAWING_NAME, help: "Title after Drawings/. Tokens: {date}, {page}, {n}." },
+  { section: "New drawings", id: SETTING_IDS.defaultTemplate, label: "Default template for new drawings", type: "freetext", fallback: "", placeholder: "Blank", help: "A name from Plexus/Templates or a starter. Blank makes a blank drawing." },
   { section: "New drawings", id: SETTING_IDS.openMode, label: "Open drawings in", type: "select", options: [["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]], help: "Edit, view only, or no toolbar." },
   { section: "New drawings", id: SETTING_IDS.penOnOpen, label: "Pen mode on open", type: "select", options: [["never", "Never"], ["touch", "On touch or pen devices"], ["always", "Always"]], help: "Starts a drawing with pen mode on. Your drawing is not changed." },
   { section: "New drawings", id: SETTING_IDS.offerFrameworks, label: "Offer frameworks on blank drawings", type: "checkbox", fallback: true, help: "A blank drawing offers a starting layout." },
@@ -114887,6 +115347,7 @@ function openCommandList({
   onPin,
   sections: wantSections,
   groupOrder = [],
+  match = null,
   setTimeout: setT = (...a) => globalThis.setTimeout(...a)
 } = {}) {
   const existing = open5.get(doc);
@@ -115025,9 +115486,19 @@ function openCommandList({
     const filtering = q !== "";
     let starts = [];
     if (filtering) {
-      const out = search(prepared, q, { sel, recentIds: recentList });
-      fallback = out.fallback;
-      for (const row of out.rows) push(row, "");
+      if (typeof match === "function") {
+        const scored = [];
+        for (const row of prepared) {
+          const score = match(q, row.cmd.label);
+          if (typeof score === "number" && Number.isFinite(score)) scored.push({ row, score });
+        }
+        scored.sort((x, y) => y.score - x.score || x.row.idx - y.row.idx);
+        for (const s of scored) push(s.row, "");
+      } else {
+        const out = search(prepared, q, { sel, recentIds: recentList });
+        fallback = out.fallback;
+        for (const row of out.rows) push(row, "");
+      }
     } else if (useSections || grouped) {
       const list2 = sections(prepared, {
         sel: useSections ? sel : void 0,
@@ -120172,7 +120643,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         generation: generationState.generation
       });
       lifecycle.add(() => cache.dispose());
-      const cold = createColdRenderer({ api, doc });
+      const cold = createColdRenderer({ api, doc, getDrawing: (uid) => host.drawing(uid), webImages: createWebImages() });
       lifecycle.add(() => cold.dispose());
       const toaster2 = createToaster({ doc });
       lifecycle.add(() => toaster2.dispose());
@@ -120494,6 +120965,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         zIndexFor: (editor) => editor ? zIndexFor(editor.el) + 2 : 1e3
       });
       lifecycle.add(() => templates.dispose());
+      actions.setNewDrawingHook(({ uid, editor, name }) => templates.applyDefault({ uid, editor, name }));
       const arrange2 = createArrangeActions({ doc, native: native_exports, toaster: toaster2, guardedWrite: guard2.guardedWrite, beforeBulk: (app, uid, label) => scenes.beforeBulk(app, uid, label) });
       lifecycle.add(installCanvasPaste({
         win: doc.defaultView,
