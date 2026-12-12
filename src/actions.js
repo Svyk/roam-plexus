@@ -3249,7 +3249,7 @@ export function createActions({
       const next = refreshTransclusions(current, (uid) => {
         const info = host.blockInfo?.(uid);
         return info ? String(info.string ?? "") : null;
-      });
+      }, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!next) return 0;
       const ok = guard.guardedWrite(editor.app, {
         drawingUid: editor.drawingUid,
@@ -3278,7 +3278,7 @@ export function createActions({
         toaster.show("Block not found");
         return null;
       }
-      const patch = transcludePatch(selected[0], info.string);
+      const patch = transcludePatch(selected[0], info.string, { glyphs: settingsNow().embedTaskGlyphs !== false });
       if (!patch) {
         toaster.show("Already current");
         return uid;

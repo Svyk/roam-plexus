@@ -4,6 +4,7 @@
 // image reads its alt text, a nested ((ref)) shows that block's words one level deep and "…" below that, and
 // `Name:: value` stays as written. Pure apart from the injected pull.
 import { findTokens } from "./tokens.js";
+import { taskGlyphs } from "./task-glyphs.js";
 
 export const WORDS_MAX = 1000;
 export const NESTED_MARK = "…";
@@ -41,8 +42,9 @@ const plain = (s) => s.replace(MD_LINK_RE, "$1").replace(MARKERS_RE, "");
 const ALIAS_RE = /^\[([^[\]\n]*)\]\(/;
 
 // lookup(uid) -> the block's string or null. depth 0 is the referenced block's own string.
-export function blockWords(string, { brackets = "show", lookup = null, depth = 0, max = WORDS_MAX } = {}) {
-  const src = dropComponents(String(string ?? ""));
+// glyphs true shows {{[[TODO]]}} / {{[[DONE]]}} as a checkbox glyph instead of dropping it.
+export function blockWords(string, { brackets = "show", lookup = null, depth = 0, max = WORDS_MAX, glyphs = false } = {}) {
+  const src = dropComponents(glyphs ? taskGlyphs(String(string ?? "")) : String(string ?? ""));
   if (!src) return "";
   const hide = brackets === "hide";
   let out = "";
@@ -59,7 +61,7 @@ export function blockWords(string, { brackets = "show", lookup = null, depth = 0
       else {
         let s = null;
         try { s = typeof lookup === "function" ? lookup(t.uid) : null; } catch { s = null; }
-        if (typeof s === "string") nested = blockWords(s, { brackets, lookup, depth: depth + 1, max });
+        if (typeof s === "string") nested = blockWords(s, { brackets, lookup, depth: depth + 1, max, glyphs });
       }
       out += nested ?? raw;
     } else if (raw.startsWith("#[[")) out += hide ? `#${t.title}` : raw;
@@ -86,10 +88,11 @@ export function createWordCache({ pull } = {}) {
   };
   const fresh = (deps) => deps.every(([uid, time]) => (entry(uid)?.time ?? -1) === time);
   // Words of `uid` for a mode, or null when the block is missing.
-  const words = (uid, brackets = "show") => {
+  const words = (uid, brackets = "show", glyphs = false) => {
     const e = entry(uid);
     if (!e) return null;
-    const hit = e.words.get(brackets);
+    const key = glyphs ? `${brackets}+glyphs` : brackets;
+    const hit = e.words.get(key);
     if (hit && fresh(hit.deps)) return hit.text;
     const deps = [];
     const lookup = (inner) => {
@@ -97,8 +100,8 @@ export function createWordCache({ pull } = {}) {
       deps.push([inner, n?.time ?? -1]);
       return n ? n.string : null;
     };
-    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup }) : blockWords(e.string, { brackets });
-    e.words.set(brackets, { text, deps });
+    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup, glyphs }) : blockWords(e.string, { brackets, glyphs });
+    e.words.set(key, { text, deps });
     return text;
   };
   return {

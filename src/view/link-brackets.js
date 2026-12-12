@@ -30,6 +30,10 @@ export function bracketMode(env) {
   try { return env.settings?.()?.linkBrackets === "hide" ? "hide" : "show"; } catch { return "show"; }
 }
 
+export function glyphsOn(env) {
+  try { return env.settings?.()?.embedTaskGlyphs !== false; } catch { return true; }
+}
+
 // measure(text, fontSize, element) -> width, through the canvas measurer with the element's font.
 export function fontMeasure(doc) {
   const measure = createFontMeasurer({ doc });
@@ -76,10 +80,10 @@ export function sceneBlockUids(elements, { cap = WATCH_CAP } = {}) {
 }
 
 // words(uid) for a mode from a word cache: the block's words ("…" for an empty block), or null for a missing block.
-export function wordsFor(cache, mode) {
+export function wordsFor(cache, mode, glyphs = false) {
   if (!cache) return null;
   return (uid) => {
-    const w = cache.words(uid, mode);
+    const w = cache.words(uid, mode, glyphs);
     return typeof w === "string" ? (w || NESTED_MARK) : null;
   };
 }
@@ -222,7 +226,7 @@ export function installLinkBrackets(env, { measure, carrier = {} } = {}) {
     if (mode === lastMode && next === sig) return;
     lastMode = mode;
     sig = next;
-    syncBrackets(env, ed, { measure: measureFn, mode, words: wordsFor(cache, mode) });
+    syncBrackets(env, ed, { measure: measureFn, mode, words: wordsFor(cache, mode, glyphsOn(env)) });
     const elements = env.all(app);
     rewatch(elements);
     refs = drawingCarrierRefs(elements);
