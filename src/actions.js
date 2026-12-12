@@ -634,6 +634,7 @@ export function createActions({
 
   // The full-screen breadcrumb bar's history (host/crumb-nav.js). Set once the editor wiring exists.
   let crumbHooks = null;
+  let newDrawingHook = null;
 
   function readCrumb(uid) {
     const info = host.blockInfo?.(uid);
@@ -887,6 +888,10 @@ export function createActions({
       const editor = disposed ? null : await openDrawingOnce(result.uid, { reuseIcon: true, placeholder: true, quiet: true });
       opened = !!editor;
       if (!editor && !disposed && !fresh) toaster.show("Drawing created; open it from the outline");
+      const defaultTemplate = editor && !fresh && !result.reused && newDrawingHook ? String(safe(() => settingsNow().defaultTemplate) ?? "").trim() : "";
+      if (defaultTemplate) {
+        Promise.resolve().then(() => newDrawingHook({ uid: result.uid, editor, name: defaultTemplate })).catch((error) => console.warn("[plexus] default template failed", error));
+      }
     }
     return fresh ? { uid: result.uid, reused: !!result.reused, opened } : result.uid;
   }
@@ -3168,6 +3173,7 @@ export function createActions({
     },
 
     setCrumbHooks(hooks) { crumbHooks = hooks || null; },
+    setNewDrawingHook(fn) { newDrawingHook = typeof fn === "function" ? fn : null; },
 
     drawingTitle(uid) { return safe(() => readCrumb(uid))?.name || "Drawing"; },
 

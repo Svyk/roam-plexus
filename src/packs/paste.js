@@ -2,12 +2,13 @@
 // whose text field is prefilled from the clipboard when it can be read. Pure logic lives in model/paste-tools.js.
 // setup(env) adds one capture listener: a single web address pasted on the canvas follows the pasteUrl setting.
 import {
-  CARDS_MAX, CODE_MAX_CHARS, CODE_MAX_LINES, TABLE_MAX_COLS, TABLE_MAX_ROWS, cardsGrid, clampColumns, codeBlockElements,
+  CARDS_MAX, CODE_MAX_CHARS, CODE_MAX_LINES, TABLE_MAX_COLS, TABLE_MAX_ROWS, cardsGrid, clampColumns, codeBlockElements, codeImageElement, codeImageSource, codeImageSvg,
   parseHttpUrl, swapCardForElement, tableElements, urlCardElements, urlPasteMode,
 } from "../model/paste-tools.js";
 import { linkedTextElement } from "../model/behaviour-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { vetoed } from "../host/script-hooks.js";
+import { svgDataURLFromText } from "../model/image-tools.js";
 
 export const id = "paste";
 export const group = "Paste";
@@ -61,6 +62,7 @@ export function commands(env, deps = {}) {
       env.insert(editor, title, out.elements);
     } catch (error) { report(env, error); }
   };
+  const writeClipboard = deps.writeClipboard ?? (async (text) => { await env.win?.navigator?.clipboard?.writeText?.(text); return true; });
   const textField = (value, hint) => ({ key: "text", label: "Text", type: "textarea", value, hint });
 
   return [
@@ -73,6 +75,48 @@ export function commands(env, deps = {}) {
       run: () => run("code", "Paste as code block",
         (v, ed) => codeBlockElements({ text: v.text, center: centerOf(env, ed.app), newId: env.newId }),
         (text) => [textField(text, `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]),
+    },
+    {
+      id: "code-image",
+      label: "Paste code as image",
+      keywords: ["code", "picture", "monospace", "snippet", "clipboard", "image", "svg"],
+      when: "any",
+      hint: "Pastes clipboard code as a picture that keeps its text",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const v = await ask("code-image", "Paste code as image", [textField(await clip(), `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]);
+        if (!v) return;
+        try {
+          const img = codeImageSvg(v.text);
+          if (img.cut) env.toast("Pasted text was cut to the limit");
+          const fileId = env.newId();
+          if (!env.addFiles(editor, [{ id: fileId, dataURL: svgDataURLFromText(img.svg), mimeType: "image/svg+xml", created: Date.now() }])) return env.toast("Could not add the picture");
+          const el = codeImageElement({ id: env.newId(), fileId, center: centerOf(env, editor.app), width: img.width, height: img.height, source: img.body });
+          if (!el) return env.toast("Could not build that");
+          env.insert(editor, "Paste code as image", [el]);
+        } catch (error) { report(env, error); }
+      },
+    },
+    {
+      id: "edit-code-image",
+      label: "Edit code image",
+      keywords: ["code", "picture", "text", "copy", "source", "image"],
+      when: { min: 1, max: 1, types: ["image"], match: (el) => !!codeImageSource(el) },
+      hint: "Copies the code text of a code picture to the clipboard",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selectedIds?.(editor.app) ?? [];
+        const ids = new Set(Array.isArray(sel) ? sel : sel instanceof Set ? [...sel] : Object.keys(sel));
+        if (!ids.size) return;
+        const el = env.all(editor.app).find((x) => ids.has(x.id) && codeImageSource(x));
+        if (!el) return env.toast("Select a code image first");
+        try {
+          await writeClipboard(codeImageSource(el));
+          env.toast("Code copied. Paste it as a code block");
+        } catch { env.toast("Could not copy the code"); }
+      },
     },
     {
       id: "url-card",

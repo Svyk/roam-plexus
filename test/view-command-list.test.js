@@ -776,3 +776,15 @@ test("icons: 400 commands with icons open and re-render on a key within the same
   let i = 0;
   assert.ok(best(() => s.type(queries[i++ % queries.length])) < budget(8));
 });
+
+test("a match function replaces the word search: its scores filter and order the rows (u052)", () => {
+  const s = setup();
+  const scores = { "New drawing here": 1, "Audit regions in graph": 9 };
+  s.open({ match: (q, label) => (q === "zzz" ? (scores[label] ?? null) : null) });
+  s.type("zzz");
+  assert.deepEqual(s.labels(), ["Audit regions in graph", "New drawing here"]);
+  s.type("crop");
+  assert.equal(s.rowNodes().length, 0);
+  s.type("");
+  assert.equal(s.labels().length, 3);
+});

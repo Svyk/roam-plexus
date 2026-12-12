@@ -1,6 +1,7 @@
 // Frame commands: jump between frames, name and number them, fit them to their contents, lay them out in a grid.
 // Pure logic lives in src/model/frame-tools.js.
 import { replaceById } from "../model/elements.js";
+import { fuzzyScore } from "../model/fuzzy.js";
 import {
   emptyFrames, fitPatches, frameChoices, liveFrames, numberedNames, readingOrder, renamePatches, stepFrame, stepStart,
   tidyPatches, zoomPatch,
@@ -59,7 +60,7 @@ export function commands(env) {
         if (!ed) return;
         const choices = frameChoices(frames(ed));
         if (!choices.length) return noFrames();
-        const item = await env.pick({ title: "Go to frame", items: choices.map((c) => ({ id: c.id, label: c.label })) });
+        const item = await env.pick({ title: "Go to frame", items: choices.map((c) => ({ id: c.id, label: c.label })), match: fuzzyScore });
         const hit = item && choices.find((c) => c.id === item.id);
         if (hit) show(ed, hit.frame);
       },
