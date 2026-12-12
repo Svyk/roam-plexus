@@ -20,6 +20,7 @@ export function createRegionGalleryRenderer({
   cropOf,
   onOpen,
   onOpenComments = (uid, info) => host?.openBlockComments?.(uid, info),
+  onPresent = null,
   subscribeChange = null,
   refreshMs = REFRESH_MS,
   now = () => Date.now(),
@@ -154,7 +155,23 @@ export function createRegionGalleryRenderer({
     forgetTiles(info);
     const root = info.root;
     root.textContent = "";
-    root.append(el("div", "plexus-gallery-header", galleryHeader(total, uids.length)));
+    if (typeof onPresent === "function" && uids.length) {
+      const header = el("div", "plexus-gallery-header plexus-gallery-header--bar");
+      header.append(el("span", "plexus-gallery-header-text", galleryHeader(total, uids.length)));
+      const presentBtn = el("button", "plexus-gallery-present", "Present");
+      presentBtn.type = "button";
+      presentBtn.title = "Present these regions as slides";
+      presentBtn.addEventListener("mousedown", (e) => { e.stopPropagation?.(); });
+      presentBtn.addEventListener("click", (e) => {
+        e.stopPropagation?.();
+        e.preventDefault?.();
+        try { onPresent([...uids], { filterText: info.filterText }); } catch (error) { console.warn("[plexus] gallery present failed", error); }
+      });
+      header.append(presentBtn);
+      root.append(header);
+    } else {
+      root.append(el("div", "plexus-gallery-header", galleryHeader(total, uids.length)));
+    }
     if (!uids.length) return;
     const grid = el("div", "plexus-gallery-grid");
     const jobs = [];
