@@ -4,6 +4,9 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+- In a full-screen drawing, Roam's minimize button (and the maximize button on a drawing in the page) moves in from the screen corner and is bigger, so it is easy to hit.
+- A new full-screen button opens and closes Roam's right sidebar, so blocks can be dragged from the sidebar onto the drawing. The drawing makes room for the sidebar when it is opened this way, even if the setting for that room is off.
+
 ## [0.47.0]
 
 - A full-screen drawing now stops at Roam's right sidebar while it is open, so the AI chat stays visible and usable beside it (setting: Full screen leaves room for the right sidebar). Keys typed in the sidebar no longer trigger Plexus shortcuts. The tools panel, the selection bar, the Plexus side panel and its Library tab stay inside the drawing too.

@@ -4,7 +4,7 @@ export const FS_RIGHT_VAR = "--plexus-fs-right";
 export const FS_ATTR = "data-plexus-fs-room";
 
 // Keeps a full-screen drawing clear of Roam's right sidebar while it is open. Returns { refresh, stop }.
-export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true } = {}) {
+export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () => true, onChange = () => {} } = {}) {
   if (typeof outer?.style?.setProperty !== "function" || typeof outer.style.removeProperty !== "function") return { refresh() {}, stop() {} };
   let applied = 0;
   let stopped = false;
@@ -39,7 +39,7 @@ export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () =
     let rect = null;
     try { rect = el?.getBoundingClientRect?.() ?? null; } catch { rect = null; }
     const inset = sidebarInset({ enabled: !!getEnabled(), rect, viewportWidth: win.innerWidth });
-    if (inset === applied) return;
+    if (inset === applied) { notify(); return; }
     applied = inset;
     if (inset > 0) {
       outer.style.setProperty(FS_RIGHT_VAR, `${inset}px`);
@@ -47,6 +47,11 @@ export function startFsSidebar({ doc, win = globalThis, outer, getEnabled = () =
       try { body?.style?.setProperty?.(FS_RIGHT_VAR, `${inset}px`); body?.setAttribute?.(FS_ATTR, ""); } catch { /* detached */ }
     } else clear();
     try { win.dispatchEvent?.(new win.Event("resize")); } catch { /* no Event constructor */ }
+    notify();
+  }
+
+  function notify() {
+    try { onChange(); } catch (error) { console.warn("[plexus] sidebar onChange failed", error); }
   }
 
   if (typeof win.MutationObserver === "function" && doc?.body) {

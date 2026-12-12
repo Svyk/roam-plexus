@@ -52,7 +52,8 @@ import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
-import { inRightSidebar } from "./model/fs-sidebar.js";
+import { mountFsCorner } from "./host/fs-corner.js";
+import { inRightSidebar, SIDEBAR_SELECTOR } from "./model/fs-sidebar.js";
 import { installRegionLanding } from "./view/landing.js";
 import { auditOpenTarget, openAuditDialog } from "./view/audit-dialog.js";
 import { createMeasurer } from "./host/measure.js";
@@ -1524,8 +1525,45 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           }
           if (outer?.classList?.contains("full-screen")) {
             try {
-              const room = startFsSidebar({ doc, win: doc.defaultView ?? globalThis, outer, getEnabled: () => getSettings().fsSidebarRoom !== false });
+              let forced = false;
+              let forcedSeen = false;
+              let corner = null;
+              const sidebarIsOpen = () => {
+                const sidebarEl = doc.querySelector(SIDEBAR_SELECTOR);
+                return !!sidebarEl && (sidebarEl.getBoundingClientRect?.().width ?? 0) > 0;
+              };
+              const room = startFsSidebar({
+                doc, win: doc.defaultView ?? globalThis, outer,
+                getEnabled: () => getSettings().fsSidebarRoom !== false || forced,
+                onChange: () => {
+                  if (forced) {
+                    if (sidebarIsOpen()) forcedSeen = true;
+                    else if (forcedSeen) { forced = false; forcedSeen = false; }
+                  }
+                  corner?.refresh();
+                },
+              });
+              const settle = () => {
+                room.refresh();
+                corner?.refresh();
+                setTimeout(() => { room.refresh(); corner?.refresh(); }, 50);
+              };
+              const sidebarCall = (name) => {
+                try {
+                  const result = window.roamAlphaAPI.ui.rightSidebar[name]();
+                  if (typeof result?.then === "function") return result.catch((error) => console.warn(`[plexus] sidebar ${name} failed`, error));
+                } catch (error) { console.warn(`[plexus] sidebar ${name} failed`, error); }
+                return undefined;
+              };
+              corner = mountFsCorner({
+                doc, outer,
+                isOpen: sidebarIsOpen,
+                open: () => { forced = true; forcedSeen = false; Promise.resolve(sidebarCall("open")).then(settle); },
+                close: () => { forced = false; forcedSeen = false; Promise.resolve(sidebarCall("close")).then(settle); },
+                onChange: settle,
+              });
               mounted.disposers.push(() => room.stop());
+              mounted.disposers.push(() => corner.dispose());
             } catch (error) { console.warn("[plexus] sidebar room failed", error); }
           }
           mounted.disposers.push(installBackKey({ containerEl: el, app, canBack: () => history.size() > 0, onBack: () => goBack(), getOverrides: getCustomKeys }));

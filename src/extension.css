@@ -2528,3 +2528,60 @@ body.bt-theme-dark .plexus-portal.plexus-review-popover {
 body[data-plexus-fs-room] > .plexus-portal.plexus-sp:not(.plexus-sp--main) {
   right: calc(var(--plexus-fs-right) + var(--plexus-sp-offset, 0px)) !important;
 }
+
+/* Roam's minimize / maximize button sits in the extreme corner and only shows on hover; move it in and make it bigger. */
+.excalidraw-outer-container.full-screen > .hoverparent > .hoveronly {
+  top: 10px;
+  right: 12px !important;
+  opacity: 1;
+}
+.excalidraw-outer-container:not(.full-screen) > .hoverparent > .hoveronly {
+  top: 6px;
+  right: 6px !important;
+}
+.excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button,
+.plexus-fs-corner .plexus-fs-sidebar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid rgba(16, 22, 26, 0.2);
+  border-radius: 6px;
+  color: #182026;
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+.excalidraw-outer-container.full-screen > .hoverparent > .hoveronly .bp3-button,
+.plexus-fs-corner .plexus-fs-sidebar-btn {
+  min-width: 32px;
+  min-height: 32px;
+}
+.excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button:hover,
+.plexus-fs-corner .plexus-fs-sidebar-btn:hover,
+.plexus-fs-corner .plexus-fs-sidebar-btn:focus-visible {
+  background: #fff;
+  border-color: #1971c2;
+}
+:root.bp3-dark .excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button,
+body.bt-theme-dark .excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button,
+:root.bp3-dark .plexus-fs-corner .plexus-fs-sidebar-btn,
+body.bt-theme-dark .plexus-fs-corner .plexus-fs-sidebar-btn {
+  color: #f6f7f9;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(37, 42, 49, 0.92);
+}
+:root.bp3-dark .excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button:hover,
+body.bt-theme-dark .excalidraw-outer-container > .hoverparent > .hoveronly .bp3-button:hover,
+:root.bp3-dark .plexus-fs-corner .plexus-fs-sidebar-btn:hover,
+body.bt-theme-dark .plexus-fs-corner .plexus-fs-sidebar-btn:hover {
+  background: #252a31;
+  border-color: #74c0fc;
+}
+.plexus-fs-corner {
+  position: absolute;
+  top: 10px;
+  right: 52px;
+  z-index: 10;
+}
