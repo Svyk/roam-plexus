@@ -2,6 +2,9 @@
 // page ranges), and a "Printable layout" that lays page-sized frames over the content. The browser's print dialog does the
 // printing, and "Save as PDF" there gives the PDF. Pure logic lives in src/model/print-tools.js.
 import { baseElement } from "../model/embeds.js";
+import { backsPageHtml, paginateBacks } from "../model/back-export.js";
+import { exportBacks } from "../model/back-text.js";
+import { flipBackOf } from "../model/flip-draw.js";
 import { commonBounds } from "../model/scene.js";
 import { liveFrames, unitIds } from "../model/frame-tools.js";
 import { orderFrames, presentFrames } from "../model/slides.js";
@@ -41,6 +44,21 @@ export function commands(env) {
   };
 
   const scene = (ed) => env.plexus?.()?.scene?.(ed.drawingUid) ?? null;
+
+  // The notes pages of an "Include backs" print: the drawing's Notes back, then each numbered card. Nothing when empty.
+  const backPages = (ed, items, used, page, margin) => {
+    try {
+      const ids = new Set(used.flatMap((i) => items[i]?.ids ?? []));
+      const elements = env.live(ed.app).filter((el) => ids.has(el.id));
+      const pull = (uid) => env.host?.pullBlock?.(uid) ?? null;
+      const backs = exportBacks({ elements, drawingUid: ed.drawingUid, pull, mode: flipBackOf(env.settings?.()?.flipBack) });
+      if (!backs.any) return [];
+      return paginateBacks(backs, { w: page.w, h: page.h, margin }).map((rows) => ({ orient: page.orient, w: page.w, h: page.h, html: backsPageHtml(rows, { margin }) }));
+    } catch (error) {
+      console.warn("[plexus] print backs failed", error);
+      return [];
+    }
+  };
 
   // What can be printed, built once per command run. Items are in scene pixels; ids are what the export takes.
   const sources = (ed) => {
@@ -177,7 +195,8 @@ export function commands(env) {
       if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
       const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels });
+      const extra = choice.backs ? backPages(ed, items, order, printable[0], Math.min(20, Math.max(8, choice.margin))) : [];
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra });
       active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
       await active.done;
       return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
@@ -199,6 +218,7 @@ export function commands(env) {
       range: "",
     };
     if (preset?.what) initial.what = preset.what;
+    initial.backs = env.settings?.()?.exportBacks === true;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
     const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
     if (env.scripted?.()) {
