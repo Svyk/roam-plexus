@@ -37,7 +37,24 @@ export function paintCovers(ctx, width, height, covers, color = "#ffffff") {
   }
 }
 
-export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers } = {}) {
+// Text drawn after the covers (a frame's name that a cover would otherwise have erased). { text, x, y, size, color, maxW }.
+export function paintLabels(ctx, labels) {
+  for (const l of labels ?? []) {
+    if (!l?.text) continue;
+    ctx.save?.();
+    ctx.fillStyle = l.color ?? "#999999";
+    ctx.font = `${l.size ?? 14}px Assistant, Helvetica, Arial, sans-serif`;
+    ctx.textBaseline = "alphabetic";
+    let text = String(l.text);
+    if (l.maxW > 0 && typeof ctx.measureText === "function") {
+      while (text.length > 1 && ctx.measureText(text)?.width > l.maxW) text = `${text.slice(0, -2)}\u2026`;
+    }
+    ctx.fillText(text, l.x, l.y);
+    ctx.restore?.();
+  }
+}
+
+export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers, labels } = {}) {
   const out = doc.createElement("canvas");
   out.width = sw;
   out.height = sh;
@@ -51,6 +68,7 @@ export function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.doc
   }
   ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
   paintCovers(ctx, sw, sh, covers);
+  paintLabels(ctx, labels);
   return new Promise((resolve, reject) => {
     out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("[plexus] toBlob failed"))), "image/png");
   });
