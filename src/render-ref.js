@@ -1,6 +1,7 @@
 // RoamPlexus.renderRef(ref, opts): one picture of a region, a frame or a whole drawing, as SVG or PNG.
 // An open drawing renders from its live scene (SVG is vector, PNG honours scale and theme). A closed drawing renders
-// from Roam's own picture of it, as PNG only. Reads only; nothing is written to the graph.
+// from Roam's own picture of it: PNG, or SVG that wraps that picture ({ raster: true }), because Excalidraw's own SVG
+// export is only reachable through an open editor. Reads only; nothing is written to the graph.
 import { DEFAULT_PAD, isId, parseRegion } from "./model/region.js";
 import { liveElements, regionSceneBBox } from "./model/scene.js";
 import { withoutMarkerIds } from "./model/marker-tools.js";
@@ -11,7 +12,6 @@ const DRAWING_RE = /^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/;
 const BARE_UID = /^[A-Za-z0-9_-]{9}$/;
 const WRAPPED_UID = /^\(\(([A-Za-z0-9_-]+)\)\)$/;
 const DEFAULT_SCALE = 2;
-const NEEDS_OPEN_TEXT = "SVG needs the drawing open; call RoamPlexus.whenOpen(uid) first or ask for png";
 
 const fail = (code, error) => ({ ok: false, code, error });
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
@@ -43,6 +43,17 @@ function svgSize(svg) {
   return box ? { width: Math.round(Number(box[1])), height: Math.round(Number(box[2])) } : { width: 0, height: 0 };
 }
 
+function wrapPngAsSvg(dataUrl, width, height) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${dataUrl}" xlink:href="${dataUrl}"/></svg>`;
+}
+
+async function blobToDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return `data:${blob.type || "image/png"};base64,${globalThis.btoa(binary)}`;
+}
+
 async function blobSize(blob, win) {
   try {
     if (typeof win?.createImageBitmap === "function") {
@@ -59,7 +70,7 @@ async function blobSize(blob, win) {
 // The rest are seams for tests.
 export function createRenderRef({
   host, scenes, cold, doc = globalThis.document, api = globalThis.roamAlphaAPI, win = globalThis.window ?? globalThis,
-  cropRegion = renderRegionCrop, resolveTarget = resolveRegionTarget, canvasToBlob = cropCanvasToBlob, measureBlob = (blob) => blobSize(blob, win),
+  cropRegion = renderRegionCrop, resolveTarget = resolveRegionTarget, canvasToBlob = cropCanvasToBlob, measureBlob = (blob) => blobSize(blob, win), toDataUrl = blobToDataUrl,
 } = {}) {
   const openScene = (uid) => { try { return scenes?.sceneOf?.(uid) ?? null; } catch { return null; } };
 
@@ -126,11 +137,21 @@ export function createRenderRef({
     }
   }
 
-  async function renderClosed(job, { format, padding }) {
-    if (format === "svg") {
-      if (job.region && isImageKind(job.region.kind)) return fail("UNSUPPORTED", "SVG is only available for drawing regions");
-      return fail("NEEDS_OPEN", NEEDS_OPEN_TEXT);
-    }
+  async function renderClosed(job, args) {
+    if (args.format !== "svg") return renderClosedPng(job, args);
+    if (job.region && isImageKind(job.region.kind)) return fail("UNSUPPORTED", "SVG is only available for drawing regions");
+    const png = await renderClosedPng(job, args);
+    if (!png.ok) return png;
+    let width = png.width;
+    let height = png.height;
+    if (!width || !height) ({ width, height } = await measureBlob(png.blob));
+    let dataUrl;
+    try { dataUrl = await toDataUrl(png.blob); } catch (error) { return fail("EXPORT_FAILED", String(error?.message ?? error)); }
+    return { ok: true, format: "svg", mime: "image/svg+xml", width, height, svg: wrapPngAsSvg(dataUrl, width, height), raster: true, uid: png.uid, kind: png.kind, open: false };
+  }
+
+  async function renderClosedPng(job, { padding }) {
+    const format = "png";
     if (job.region) {
       let region = job.region;
       if (finite(padding) && (region.kind === "area" || region.kind === "frame" || region.kind === "group")) region = { ...region, pad: padding };

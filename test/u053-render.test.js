@@ -157,11 +157,8 @@ test("closed drawing: the whole drawing is the cold render as a PNG", async () =
   assert.equal(calls.crop.length, 0);
 });
 
-test("closed drawing: svg is NEEDS_OPEN, a gone drawing is NOT_FOUND, a failed crop is EXPORT_FAILED", async () => {
+test("closed drawing: a gone drawing is NOT_FOUND, a failed crop is EXPORT_FAILED (svg of a closed drawing: u057-svg)", async () => {
   const closed = setup({ open: false });
-  const needs = await closed.renderRef(REG, { format: "svg" });
-  assert.equal(needs.code, "NEEDS_OPEN");
-  assert.match(needs.error, /whenOpen/);
   assert.equal((await closed.renderRef("gonereg01")).code, "NOT_FOUND");
   assert.equal((await closed.renderRef({ drawing: "nothere01", frame: "f" })).code, "NOT_FOUND");
   const bad = setup({ open: false, cropResult: { error: "no-render" } });
@@ -199,7 +196,6 @@ test("px_render_ref: a PNG round trip on a mocked scene, a coded failure, and ba
   assert.equal(bad.ok, false);
   assert.equal(bad.errorDetail.code, "BAD_INPUT");
   assert.equal((await tool.execute({ ref: REG, scale: 9 })).errorDetail.code, "BAD_INPUT");
-  const closed = setup({ open: false });
-  const t2 = createAgentTools({ host: { pullBlock: () => null }, publicApi: { renderRef: closed.renderRef }, api: {}, scenes: {}, guard: {}, native: {} }).find((t) => t.name === "px_render_ref");
+  const t2 = createAgentTools({ host: { pullBlock: () => null }, publicApi: { renderRef: async () => ({ ok: false, code: "NEEDS_OPEN", error: "x" }) }, api: {}, scenes: {}, guard: {}, native: {} }).find((t) => t.name === "px_render_ref");
   assert.equal((await t2.execute({ ref: REG, format: "svg" })).errorDetail.code, "NOT_OPEN");
 });

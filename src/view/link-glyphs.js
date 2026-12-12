@@ -3,7 +3,7 @@
 // moves and removes the nodes. The icons are trusted constants (src/model/ui-icons.js), never user text.
 import { uiIconSvg } from "../model/ui-icons.js";
 import { inHole } from "./ui-holes.js";
-import { GLYPH_ICONS, GLYPH_SIZE, GLYPH_WORDS } from "../model/link-marks.js";
+import { GLYPH_ICONS, GLYPH_SIZE, GLYPH_WORDS, LOCAL_ICON } from "../model/link-marks.js";
 
 const ICON_PX = GLYPH_SIZE - 2;
 
@@ -33,7 +33,17 @@ export function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
     return { node, kind: null, spot: "" };
   };
 
-  const kindOf = (entry, kind) => {
+  const kindOf = (entry, kind, title) => {
+    if (kind === "local") {
+      if (entry.kind !== kind) {
+        entry.kind = kind;
+        entry.node.className = "plexus-linkmark plexus-linkmark--local";
+        entry.node.innerHTML = uiIconSvg(LOCAL_ICON, { size: ICON_PX, strokeWidth: 2 });
+        entry.node.setAttribute?.("aria-label", "Copy link");
+      }
+      if (entry.title !== title) { entry.title = title; entry.node.title = title ? `${title}\nClick to copy` : "Copy link"; }
+      return;
+    }
     if (entry.kind === kind) return;
     entry.kind = kind;
     entry.node.className = `plexus-linkmark plexus-linkmark--${kind}`;
@@ -64,7 +74,7 @@ export function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
         keep.add(spot.id);
         let entry = nodes.get(spot.id);
         if (!entry) { entry = make(spot.id); nodes.set(spot.id, entry); }
-        kindOf(entry, spot.kind);
+        kindOf(entry, spot.kind, spot.title);
         const at = `${Math.round(spot.left)}|${Math.round(spot.top)}`;
         if (at !== entry.spot) {
           entry.spot = at;

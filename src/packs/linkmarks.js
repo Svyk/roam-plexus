@@ -38,6 +38,12 @@ function sceneSignature(app) {
 // is minimised first, so its close work runs), or the sidebar with Shift. A web address opens in a new tab.
 export function openMark(env, ref, { sidebar = false } = {}) {
   if (!ref || env.scripted?.()) return false;
+  if (ref.kind === "local") {
+    const clip = env.win?.navigator?.clipboard;
+    if (typeof clip?.writeText !== "function" || !ref.url) { env.toast("Could not copy the link", { kind: "error" }); return false; }
+    Promise.resolve().then(() => clip.writeText(ref.url)).then(() => env.toast("Link copied"), () => env.toast("Could not copy the link", { kind: "error" }));
+    return true;
+  }
   let containerEl = null;
   try { containerEl = env.editor?.()?.el ?? null; } catch { containerEl = null; }
   const out = openLinkRef(env, ref, { sidebar: ref.kind === "url" ? false : sidebar, containerEl });
