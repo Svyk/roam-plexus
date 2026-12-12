@@ -29,6 +29,17 @@ function arrowHead(el, pts) {
   return `<polygon points="${n2(tx)},${n2(ty)} ${p(0.4)} ${p(-0.4)}" fill="currentColor" stroke="none"/>`;
 }
 
+// The middle point of an arrow's path in scene coordinates, or null when it has no usable points.
+function arrowMidpoint(arrow) {
+  const pts = (Array.isArray(arrow.points) ? arrow.points : []).filter((p) => Array.isArray(p) && p.length >= 2);
+  if (pts.length < 2) return null;
+  const ax = Number(arrow.x) || 0;
+  const ay = Number(arrow.y) || 0;
+  const m = pts.length >> 1;
+  const [px, py] = pts.length % 2 ? pts[m] : [(pts[m - 1][0] + pts[m][0]) / 2, (pts[m - 1][1] + pts[m][1]) / 2];
+  return [ax + px, ay + py];
+}
+
 function textNode(el, x, y, w, attrs) {
   const size = Number(el.fontSize) > 0 ? Number(el.fontSize) : 20;
   const lh = size * 1.25;
@@ -81,7 +92,15 @@ export function schematicMarkup(elements, { status = new Map() } = {}) {
       const box = el.containerId ? byId.get(el.containerId) : null;
       const color = hot ?? strokeOf(el.strokeColor);
       const attrs = ` ${common} fill="${color}" stroke="none" opacity="${hot ? 1 : 0.75}"`;
-      if (box) {
+      const mid = box?.type === "arrow" ? arrowMidpoint(box) : null;
+      if (mid) {
+        const size = Number(el.fontSize) > 0 ? Number(el.fontSize) : 20;
+        const lines = String(el.text ?? "").split("\n");
+        const tw = Math.max(...lines.map((l) => l.length), 1) * size * 0.6;
+        const th = lines.length * size * 1.25;
+        const bg = `<rect class="plexus-vdiff-labelbg" data-for="${esc(el.id)}" x="${n2(mid[0] - tw / 2 - 3)}" y="${n2(mid[1] - th / 2 - 2)}" width="${n2(tw + 6)}" height="${n2(th + 4)}" rx="3" fill="#fff" stroke="none"/>`;
+        out.push(bg + textNode({ ...el, textAlign: "center" }, mid[0] - tw / 2, mid[1] - th / 2, tw, attrs));
+      } else if (box) {
         const [bx1, by1, bx2, by2] = elementBounds(box);
         const lines = String(el.text ?? "").split("\n").length;
         const size = Number(el.fontSize) > 0 ? Number(el.fontSize) : 20;

@@ -87,12 +87,57 @@ export function plainCaption(caption, resolveBlock) {
   return collapseSeparators(stripMarkup(withRefs));
 }
 
+const MAX_MEMBER_TEXTS = 6;
+
+// What a region's own scene elements say: the frame's name and the text inside it, bound text first, then free
+// text in reading order. Pure; pass the result to regionLabel as { frameName, memberText }.
+export function regionContext(elements, region) {
+  try {
+    const live = (Array.isArray(elements) ? elements : []).filter((e) => e && !e.isDeleted);
+    const frameId = region?.frameId ?? region?.fr;
+    const groupId = region?.groupId ?? region?.g;
+    const ids = new Set(Array.isArray(region?.ids) ? region.ids : []);
+    let frameName = "";
+    let members;
+    if (region?.kind === "frame" || region?.kind === "cframe") {
+      frameName = live.find((e) => e.id === frameId && e.type === "frame")?.name || "";
+      members = live.filter((e) => e.frameId === frameId);
+    } else if (region?.kind === "group") {
+      members = live.filter((e) => Array.isArray(e.groupIds) && e.groupIds.includes(groupId));
+    } else if (ids.size) {
+      members = live.filter((e) => ids.has(e.id));
+    } else {
+      members = [];
+    }
+    const memberIds = new Set(members.map((e) => e.id));
+    const reading = (a, b) => (a.y - b.y) || (a.x - b.x);
+    const textOf = (e) => (typeof e.text === "string" ? e.text : "");
+    const bound = live.filter((e) => e.type === "text" && e.containerId && memberIds.has(e.containerId)).sort(reading);
+    const free = members.filter((e) => e.type === "text" && !e.containerId).sort(reading);
+    const memberText = [...bound, ...free].map(textOf).filter((t) => t.trim());
+    return { frameName, memberText };
+  } catch {
+    return { frameName: "", memberText: [] };
+  }
+}
+
 export function regionLabel(input) {
   try {
-    const { kind, caption, drawingTitle, imageAlt, resolveBlock } = input || {};
+    const { kind, caption, drawingTitle, imageAlt, resolveBlock, frameName, memberText } = input || {};
     const own = plainCaption(caption, resolveBlock);
     if (own && own !== PLACEHOLDER_REGION) return cut(own, MAX_LABEL);
     const image = isImageKind(kind);
+    if (!image) {
+      if (kind === "frame" || kind === "cframe") {
+        const name = collapseSeparators(stripMarkup(frameName));
+        if (name) return cut(name, MAX_LABEL);
+      }
+      const texts = (Array.isArray(memberText) ? memberText : memberText ? [memberText] : [])
+        .slice(0, MAX_MEMBER_TEXTS)
+        .map((t) => collapseSeparators(stripMarkup(t)))
+        .filter(Boolean);
+      if (texts.length) return cut(texts.join(" · "), MAX_LABEL);
+    }
     if (image) {
       const alt = collapseSeparators(stripMarkup(imageAlt));
       if (alt) return cut(alt, MAX_LABEL);
