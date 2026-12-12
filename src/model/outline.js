@@ -102,7 +102,7 @@ function buildBucket(items, edges) {
     emitted.add(pick.id);
     topo.push(pick.id);
   }
-  const nodes = new Map(topo.map((id) => [id, { string: byId.get(id).string, heading: 0, children: [] }]));
+  const nodes = new Map(topo.map((id) => [id, { string: byId.get(id).string, heading: 0, children: byId.get(id).back ? [{ string: `((${byId.get(id).back}))`, heading: 0, children: [] }] : [] }]));
   const roots = [];
   for (const id of topo) {
     const srcs = kept.get(id);
@@ -118,8 +118,9 @@ const countNodes = (nodes) => nodes.reduce((n, node) => n + 1 + countNodes(node.
 // outline to those elements (a bound text maps to its container, a frame brings its children); null means all.
 // Returns { nodes: [{ string, heading, children }], count }; count includes headings.
 // notes: a Map of frame id to outline nodes; they are written as the last children of that frame's heading.
+// backs: a Map of element id to the uid of its back block; that card's block gets a child ((uid)), a live ref.
 // Frames are written in slide order (orderFrames).
-export function elementsToOutline(elements, { selection = null, today, notes = null } = {}) {
+export function elementsToOutline(elements, { selection = null, today, notes = null, backs = null } = {}) {
   const live = liveElements(elements);
   const frames = orderFrames(live);
   const frameIds = new Set(frames.map((f) => f.id));
@@ -171,7 +172,7 @@ export function elementsToOutline(elements, { selection = null, today, notes = n
     if (allowed && !allowed.has(el.id)) continue;
     const textOf = (e) => (boundText.get(e.id) ? rawText(boundText.get(e.id)) : e.type === "text" ? rawText(e) : "");
     const string = itemString(el, textOf, today);
-    if (string) items.push(makeItem(el, string));
+    if (string) items.push(makeItem(el, string, backs instanceof Map ? backs.get(el.id) : null));
   }
 
   const frameOf = (item) => (frameIds.has(item.frameId) ? item.frameId : null);
@@ -208,10 +209,10 @@ export function elementsToOutline(elements, { selection = null, today, notes = n
   return { nodes, count: countNodes(nodes) };
 }
 
-function makeItem(el, string) {
+function makeItem(el, string, back = null) {
   const x = Number(el.x) || 0, y = Number(el.y) || 0;
   const w = Number(el.width) || 0, h = Number(el.height) || 0;
-  return { id: el.id, frameId: el.frameId ?? null, string, x, y, w, h, cy: y + h / 2 };
+  return { id: el.id, frameId: el.frameId ?? null, string, x, y, w, h, cy: y + h / 2, back: typeof back === "string" && back ? back : null };
 }
 
 // Roam markdown: "- " bullets, two spaces per level, "- ## Name" for frame headings. A multi-line item continues on

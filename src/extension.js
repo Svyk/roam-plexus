@@ -34,6 +34,8 @@ import { API_EVENTS, createPublicApi, createSceneRegistry, installPublicApi, cre
 import { createPlexusExtensionTools, installPlexusExtensionTools } from "./extension-tools.js";
 import { createMindMap } from "./view/mindmap.js";
 import { createMmWriter } from "./host/mmwrites.js";
+import { roamTexOf } from "./host/roam-katex.js";
+import { latexEngine } from "./model/latex-api.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { exportWithOptions } from "./packs/options.js";
@@ -299,7 +301,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let refreshAll = () => {};
     let settingsNotifier = null;
     let minimapRefresh = () => {};
+    let flipRefresh = () => {};
     const scheduleRefresh = () => {
+      try { flipRefresh(); } catch (error) { console.warn("[plexus] flip refresh failed", error); }
       try { minimapRefresh(); } catch (error) { console.warn("[plexus] minimap refresh failed", error); }
       if (refreshTimer != null) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
@@ -573,13 +577,15 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => presenter.dispose());
       const mmWriter = createMmWriter({ api, graph: host.graphName() });
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
-      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
+      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
       lifecycle.add(() => mindmap.dispose());
       const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
+      const getFlipLayer = () => mounted?.flip ?? null;
       actions = createActions({
         host,
         native,
         flipCard,
+        getFlipLayer,
         cache,
         cold,
         toaster,
@@ -731,7 +737,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
 
       // Phase 12 dialogs and their commands. Each handle is closed on editor unmount and on unload.
       const mac = /mac|iphone|ipad/i.test(String(doc.defaultView?.navigator?.platform ?? ""));
-      const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc });
+      const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc, getSettings });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
       let chartHandle = null;
@@ -1575,9 +1581,21 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
               toast: (message) => toaster.show(message, { kind: "error" }),
               onOpenFull: ({ uid }) => { void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error)); },
+              drawingUid: mountUid,
+              onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
+              onFlipBadge: (id) => actions?.flipElement(id),
+              getAttrName: () => getSettings().cardAttribute,
+              onOpenPage: (title, { sidebar = false } = {}) => {
+                const pageUid = host.pageUidByTitle(title);
+                if (!pageUid) return;
+                const opened = sidebar ? host.openBlock(pageUid, { sidebar: true, page: true }) : api.ui.mainWindow.openPage({ page: { uid: pageUid } });
+                Promise.resolve(opened).catch((error) => console.warn("[plexus] open page failed", error));
+              },
             });
             mounted.flip = flip;
-            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; flip.dispose(); });
+            const refreshFlip = () => flip.refresh();
+            flipRefresh = refreshFlip;
+            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; if (flipRefresh === refreshFlip) flipRefresh = () => {}; flip.dispose(); });
           } catch (error) { console.warn("[plexus] flip layer failed", error); }
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
           mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid), canEdit: () => actions.canQuickEditEmbed(), edit: () => actions.editEmbed() }));
@@ -2120,6 +2138,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
       { id: "flipShape", group: "Cards", when: { min: 1 }, hint: "Turns the shape or card over to show its note", keywords: ["back", "turn", "note", "card", "reverse"], label: "Flip shape", run: () => (actions ? Promise.resolve(actions.flipSelection()).catch((error) => console.warn("[plexus] flip failed", error)) : unavailable("flipShape")) },
+      { id: "flipAll", group: "Cards", when: "any", hint: "Turns over every card in view that has a block back, the nearest first", keywords: ["cards", "backs", "all", "show"], label: "Flip all", run: () => (actions ? Promise.resolve(actions.flipAll()).catch((error) => console.warn("[plexus] flip all failed", error)) : unavailable("flipAll")) },
+      { id: "flipAllBack", group: "Cards", when: "any", hint: "Turns every flipped card back to its front", keywords: ["cards", "backs", "front", "hide"], label: "Flip all back", run: () => (actions ? Promise.resolve(actions.flipBackAll()).catch((error) => console.warn("[plexus] flip back failed", error)) : unavailable("flipAllBack")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
@@ -2130,6 +2150,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
       openCommands: () => openCommandList(),
+      getFlip: () => (actions ? { flipSelection: () => actions.flipSelection(), layer: actions.flipLayer?.() ?? null } : null),
     });
     toolbarPens = penControls(packEnv);
     // A drawing that was already open got its toolbar before the pens existed; tell it to add the pen slots now.
@@ -2139,7 +2160,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
-    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
+    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), openBack: (row) => actions?.openElement(row.drawingUid, row.elementId, { flip: true }), openNotes: (row, uid) => actions?.openNotesBlock(uid), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
     lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });

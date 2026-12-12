@@ -10,6 +10,9 @@ import {
 import { exportBounds, sceneToViewport, viewportToScene } from "../model/scene.js";
 import { importElements } from "../model/import-scene.js";
 import { sceneDocument } from "../model/carry.js";
+import { markerPoints, sceneMap, svgWithBacks, wrapPlain } from "../model/back-export.js";
+import { exportBacks } from "../model/back-text.js";
+import { flipBackOf } from "../model/flip-draw.js";
 import { withoutMarkerIds } from "../model/marker-tools.js";
 import { createExportDialog } from "../view/export-dialog.js";
 import { downloadBlob, pickImageFile, svgToPngBlob } from "../view/export-render.js";
@@ -224,6 +227,38 @@ export function setup(env) {
   };
 }
 
+// The exported svg with numbered markers on the cards that have a back and a Notes panel below. Any failure leaves the svg as it was.
+export function withBacks(env, ed, svg, choice, { ids, rect = null, live }) {
+  try {
+    const idSet = new Set(ids);
+    const elements = live.filter((el) => idSet.has(el.id));
+    const st = ed.app.state ?? {};
+    const backs = exportBacks({
+      elements, drawingUid: ed.drawingUid, mode: flipBackOf(env.settings?.()?.flipBack),
+      pull: (uid) => env.host?.pullBlock?.(uid) ?? null,
+    });
+    if (!backs.any) return svg;
+    const pad = Number.isFinite(choice.padding) ? choice.padding : 10;
+    let map = null;
+    if (rect) map = sceneMap(svg, { x: rect.x - pad, y: rect.y - pad }, rect.width + 2 * pad);
+    else {
+      const b = exportBounds(elements, st);
+      if (b) map = sceneMap(svg, { x: b[0] - pad, y: b[1] - pad }, b[2] - b[0] + 2 * pad);
+    }
+    const api = env.plexus?.();
+    const wrap = typeof api?.wrapText === "function"
+      ? (text, w, size) => {
+        try { return String(api.wrapText(text, Math.max(40, w * 0.92), { fontSize: size, fontFamily: 2 })).split("\n"); } catch { return wrapPlain(text, Math.max(8, Math.floor(w / (size * 0.55)))); }
+      }
+      : null;
+    const dark = choice.theme === "dark" || (choice.theme === "follow" && st.theme === "dark");
+    return svgWithBacks(svg, backs, { markers: markerPoints(backs.cards, elements, ids), map, dark, wrap });
+  } catch (error) {
+    console.warn("[plexus] export backs failed", error);
+    return svg;
+  }
+}
+
 const fileName = (choice) => `drawing.${choice.format === "svg" ? "svg" : "png"}`;
 
 // One export, start to finish. choice comes from readChoice (or the quick commands).
@@ -260,6 +295,7 @@ export async function runExport(env, ed, choice) {
   finally { env.setAppState(ed, prev); }
   if (!svg && /^Nothing in that area/.test(String(failure?.message ?? ""))) { env.toast("Nothing in that area"); return null; }
   if (!svg) { env.toast("Could not export", { kind: "error" }); return null; }
+  if (choice.backs) svg = withBacks(env, ed, svg, choice, { ids, rect, live });
   const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
   let blob;
   const name = fileName(choice);
@@ -340,6 +376,7 @@ const quickChoice = (env, ed, state, format, output) => ({
   format,
   output,
   remember: false,
+  ...(env.settings?.()?.exportBacks === true ? { backs: true } : {}),
 });
 
 const needDrawing = (env) => {
@@ -395,6 +432,7 @@ export async function exportWithOptions(env, { draft = null, box = null } = {}) 
   let area = merged.area;
   if (hasSelection && area !== "frame" && area !== "box") area = "selection";
   const initial = draft ? { ...merged, ...draft } : { ...merged, area, scope: area === "selection" ? "selection" : "all" };
+  if (initial.backs === undefined) initial.backs = env.settings?.()?.exportBacks === true;
   const dpr = Number(env.win?.devicePixelRatio) || 1;
   const hadSaved = hasSavedExport(state.options);
   if (env.scripted()) {

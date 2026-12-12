@@ -1,4 +1,4 @@
-/* Plexus v0.50.0 | MIT | generated; edit src/ */
+/* Plexus v0.51.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -53,14 +53,14 @@ function createLifecycle() {
       return listener;
     },
     interval(callback, delay, ...args) {
-      const id60 = globalThis.setInterval(callback, delay, ...args);
-      add(() => globalThis.clearInterval(id60));
-      return id60;
+      const id61 = globalThis.setInterval(callback, delay, ...args);
+      add(() => globalThis.clearInterval(id61));
+      return id61;
     },
     timeout(callback, delay, ...args) {
-      const id60 = globalThis.setTimeout(callback, delay, ...args);
-      add(() => globalThis.clearTimeout(id60));
-      return id60;
+      const id61 = globalThis.setTimeout(callback, delay, ...args);
+      add(() => globalThis.clearTimeout(id61));
+      return id61;
     },
     observer(observer, target, options) {
       observer.observe(target, options);
@@ -508,15 +508,15 @@ function parseCustomKeys(raw) {
   let count = 0;
   for (const [rawId, val] of Object.entries(obj)) {
     if (typeof rawId !== "string" || !rawId.trim()) continue;
-    const id60 = DEFAULT_BY_COMMAND.get(rawId)?.id ?? rawId;
+    const id61 = DEFAULT_BY_COMMAND.get(rawId)?.id ?? rawId;
     if (val === "") {
-      out[id60] = "";
+      out[id61] = "";
       count += 1;
       continue;
     }
     const norm3 = normalizeSpec(val);
     if (norm3 !== null) {
-      out[id60] = norm3;
+      out[id61] = norm3;
       count += 1;
     }
   }
@@ -530,18 +530,18 @@ function serializeCustomKeys(overrides2) {
   for (const [rawId, val] of Object.entries(overrides2)) {
     if (typeof rawId !== "string" || !rawId.trim()) continue;
     const def = DEFAULT_BY_ID.get(rawId) ?? DEFAULT_BY_COMMAND.get(rawId) ?? null;
-    const id60 = def ? def.id : rawId;
+    const id61 = def ? def.id : rawId;
     const defaultSpec = def ? def.spec : "";
     const norm3 = val === "" ? "" : normalizeSpec(val);
     if (norm3 === null) continue;
     if (norm3 === defaultSpec) continue;
-    clean3[id60] = norm3;
+    clean3[id61] = norm3;
   }
   return JSON.stringify(clean3);
 }
-function resolveKey(id60, overrides2) {
-  const def = DEFAULT_BY_ID.get(id60) ?? DEFAULT_BY_COMMAND.get(id60) ?? null;
-  const keyId = def ? def.id : id60;
+function resolveKey(id61, overrides2) {
+  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
+  const keyId = def ? def.id : id61;
   if (overrides2 && typeof overrides2 === "object") {
     if (Object.hasOwn(overrides2, keyId)) return overrides2[keyId];
     if (def && Object.hasOwn(overrides2, def.command)) return overrides2[def.command];
@@ -584,10 +584,10 @@ function scopeForCommand(cmd) {
   if ((cmd.pack === "mindmap" || cmd.group === "Mind map") && !MINDMAP_NON_NODE_IDS.has(cmd.id)) return "mindmap";
   return "canvas";
 }
-function buildKeymapEntries(commands60 = [], overrides2 = null) {
+function buildKeymapEntries(commands61 = [], overrides2 = null) {
   const ov = overrides2 && typeof overrides2 === "object" ? overrides2 : EMPTY_OVERRIDES;
   const cmdById = /* @__PURE__ */ new Map();
-  for (const c of Array.isArray(commands60) ? commands60 : []) {
+  for (const c of Array.isArray(commands61) ? commands61 : []) {
     if (c?.id) cmdById.set(c.id, c);
   }
   const seenCommands = /* @__PURE__ */ new Set();
@@ -609,7 +609,7 @@ function buildKeymapEntries(commands60 = [], overrides2 = null) {
       disabled: spec === ""
     });
   }
-  for (const cmd of Array.isArray(commands60) ? commands60 : []) {
+  for (const cmd of Array.isArray(commands61) ? commands61 : []) {
     if (!cmd?.id || seenCommands.has(cmd.id)) continue;
     seenCommands.add(cmd.id);
     const spec = resolveKey(cmd.id, ov);
@@ -641,12 +641,12 @@ function specsCollide(a, b) {
   if (bPrimary === "mod" && (aPrimary === "ctrl" || aPrimary === "meta")) return true;
   return false;
 }
-function findConflicts({ id: id60, spec, scope, entries: entries2 = [] } = {}) {
+function findConflicts({ id: id61, spec, scope, entries: entries2 = [] } = {}) {
   const norm3 = normalizeSpec(spec);
   if (!norm3) return { plexus: [], host: null };
   const plexus = [];
   for (const entry of entries2) {
-    if (!entry || entry.id === id60 || entry.scope !== scope || !entry.spec) continue;
+    if (!entry || entry.id === id61 || entry.scope !== scope || !entry.spec) continue;
     if (specsCollide(norm3, entry.spec)) plexus.push(entry);
   }
   let host = null;
@@ -667,10 +667,10 @@ function findConflicts({ id: id60, spec, scope, entries: entries2 = [] } = {}) {
   }
   return { plexus, host };
 }
-function applyKeyOverride(overrides2, id60, spec, { entries: entries2 = [], removeConflicts = false } = {}) {
+function applyKeyOverride(overrides2, id61, spec, { entries: entries2 = [], removeConflicts = false } = {}) {
   const next = { ...overrides2 && typeof overrides2 === "object" ? overrides2 : {} };
-  const def = DEFAULT_BY_ID.get(id60) ?? DEFAULT_BY_COMMAND.get(id60) ?? null;
-  const keyId = def ? def.id : id60;
+  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
+  const keyId = def ? def.id : id61;
   const defaultSpec = def ? def.spec : "";
   const norm3 = spec === "" ? "" : normalizeSpec(spec);
   if (norm3 === null) return next;
@@ -686,10 +686,10 @@ function applyKeyOverride(overrides2, id60, spec, { entries: entries2 = [], remo
   else next[keyId] = norm3;
   return next;
 }
-function resetKeyOverride(overrides2, id60) {
+function resetKeyOverride(overrides2, id61) {
   const next = { ...overrides2 && typeof overrides2 === "object" ? overrides2 : {} };
-  const def = DEFAULT_BY_ID.get(id60) ?? DEFAULT_BY_COMMAND.get(id60) ?? null;
-  delete next[id60];
+  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
+  delete next[id61];
   if (def) {
     delete next[def.id];
     delete next[def.command];
@@ -717,10 +717,10 @@ function filterKeymapEntries(entries2, query, { mac = false } = {}) {
     return words.every((w) => hay.includes(w));
   });
 }
-function applyHotkeysToCommands(commands60, overrides2, { mac = false } = {}) {
-  if (!Array.isArray(commands60) || !overrides2 || !Object.keys(overrides2).length) return commands60;
+function applyHotkeysToCommands(commands61, overrides2, { mac = false } = {}) {
+  if (!Array.isArray(commands61) || !overrides2 || !Object.keys(overrides2).length) return commands61;
   let changed = false;
-  const out = commands60.map((cmd) => {
+  const out = commands61.map((cmd) => {
     if (!cmd?.id) return cmd;
     const def = DEFAULT_BY_COMMAND.get(cmd.id);
     const keyId = def ? def.id : cmd.id;
@@ -737,20 +737,20 @@ function applyHotkeysToCommands(commands60, overrides2, { mac = false } = {}) {
     }
     return { ...cmd, hotkey: nextHotkey };
   });
-  return changed ? out : commands60;
+  return changed ? out : commands61;
 }
-function extraCommandBindings(commands60, overrides2) {
+function extraCommandBindings(commands61, overrides2) {
   if (!overrides2 || !Object.keys(overrides2).length) return [];
   const cmdById = /* @__PURE__ */ new Map();
-  for (const c of Array.isArray(commands60) ? commands60 : []) {
+  for (const c of Array.isArray(commands61) ? commands61 : []) {
     if (c?.id) cmdById.set(c.id, c);
   }
   const out = [];
-  for (const [id60, spec] of Object.entries(overrides2)) {
-    if (!spec || DEFAULT_BY_ID.has(id60) || DEFAULT_BY_COMMAND.has(id60)) continue;
-    const cmd = cmdById.get(id60);
+  for (const [id61, spec] of Object.entries(overrides2)) {
+    if (!spec || DEFAULT_BY_ID.has(id61) || DEFAULT_BY_COMMAND.has(id61)) continue;
+    const cmd = cmdById.get(id61);
     if (!cmd) continue;
-    out.push({ id: id60, command: cmd.id, spec, scope: scopeForCommand(cmd) });
+    out.push({ id: id61, command: cmd.id, spec, scope: scopeForCommand(cmd) });
   }
   return out;
 }
@@ -1054,7 +1054,7 @@ function parseRegion(blockString) {
   if (kind === "area") {
     if (!args.has("ids")) return fail4("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id60) => !ID_RE.test(id60))) return fail4("bad ids");
+    if (!ids.length || ids.some((id61) => !ID_RE.test(id61))) return fail4("bad ids");
     const pad3 = parsePad();
     if (pad3 === null) return fail4("bad pad");
     region.ids = ids;
@@ -1110,7 +1110,7 @@ function serializeRegion(region) {
   need(typeof drawingUid === "string" && ID_RE.test(drawingUid), "bad drawingUid");
   const tokens2 = [`k=${kind}`, `d=${drawingUid}`];
   if (kind === "area") {
-    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id60) => typeof id60 === "string" && ID_RE.test(id60)), "bad ids");
+    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id61) => typeof id61 === "string" && ID_RE.test(id61)), "bad ids");
     const pad3 = region.pad ?? DEFAULT_PAD;
     need(Number.isInteger(pad3) && pad3 >= 0 && pad3 <= 200, "bad pad");
     tokens2.push(`ids=${region.ids.join(",")}`, `pad=${pad3}`);
@@ -1121,9 +1121,9 @@ function serializeRegion(region) {
     tokens2.push(`el=${region.el}`, `f=${f.join(",")}`);
   } else if (kind === "group" || kind === "frame" || kind === "cframe") {
     const isGroup = kind === "group";
-    const id60 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
-    need(typeof id60 === "string" && ID_RE.test(id60), isGroup ? "bad groupId" : "bad frameId");
-    tokens2.push(`${isGroup ? "g" : "fr"}=${id60}`);
+    const id61 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
+    need(typeof id61 === "string" && ID_RE.test(id61), isGroup ? "bad groupId" : "bad frameId");
+    tokens2.push(`${isGroup ? "g" : "fr"}=${id61}`);
     if (kind !== "cframe") {
       const pad3 = region.pad ?? DEFAULT_PAD;
       need(Number.isInteger(pad3) && pad3 >= 0 && pad3 <= 200, "bad pad");
@@ -1347,11 +1347,11 @@ function clipSvgToPolygon(svgString, localPoints) {
   if (!(w > 0) || !(h > 0)) throw new TypeError("clipSvgToPolygon: no size");
   const coords = [];
   for (let i = 0; i < pts.length; i += 2) coords.push(`${num(minX + pts[i] * w)},${num(minY + pts[i + 1] * h)}`);
-  const attr = coords.join(" ");
-  const id60 = `plexus-clip-${fnv1a(attr)}`;
+  const attr2 = coords.join(" ");
+  const id61 = `plexus-clip-${fnv1a(attr2)}`;
   const head2 = svgString.slice(0, open6.index + tag.length);
   const body = svgString.slice(open6.index + tag.length, closeIdx);
-  return `${head2}<defs><clipPath id="${id60}"><polygon points="${attr}"/></clipPath></defs><g clip-path="url(#${id60})">${body}</g>${svgString.slice(closeIdx)}`;
+  return `${head2}<defs><clipPath id="${id61}"><polygon points="${attr2}"/></clipPath></defs><g clip-path="url(#${id61})">${body}</g>${svgString.slice(closeIdx)}`;
 }
 function thumbnailSize({ width, height, maxWidth }) {
   if (!(width > 0) || !(height > 0)) return { width: 1, height: 1 };
@@ -1370,14 +1370,14 @@ function isMarker(el) {
 }
 var isMarkerTitle = (el) => !!el && !el.isDeleted && el.type === "text" && typeof plexusOf(el).markerTitle === "string";
 var markersOf = (elements) => (Array.isArray(elements) ? elements : []).filter(isMarker);
-function titleOf(elements, marker2) {
-  if (!marker2) return null;
+function titleOf(elements, marker3) {
+  if (!marker3) return null;
   const live6 = liveElements(elements);
-  const tagged = live6.find((el) => el.type === "text" && plexusOf(el).markerTitle === marker2.id);
+  const tagged = live6.find((el) => el.type === "text" && plexusOf(el).markerTitle === marker3.id);
   if (tagged) return tagged;
-  const group60 = marker2.groupIds?.[0];
-  if (!group60 || marker2.customData?.plexusMarker !== true) return null;
-  return live6.find((el) => el.type === "text" && !el.containerId && el.groupIds?.includes(group60) && el.id !== marker2.id) ?? null;
+  const group61 = marker3.groupIds?.[0];
+  if (!group61 || marker3.customData?.plexusMarker !== true) return null;
+  return live6.find((el) => el.type === "text" && !el.containerId && el.groupIds?.includes(group61) && el.id !== marker3.id) ?? null;
 }
 var titleText = (title) => String(title?.originalText ?? title?.text ?? "").split("\n")[0].trim();
 function titleIds(elements) {
@@ -1401,21 +1401,21 @@ function withoutMarkerIds(elements, ids) {
   const hide = /* @__PURE__ */ new Set();
   for (const el of liveElements(elements)) if (isMarker(el)) hide.add(el.id);
   if (!hide.size) return [...list2];
-  for (const id60 of titleIds(elements)) hide.add(id60);
-  return list2.filter((id60) => !hide.has(id60));
+  for (const id61 of titleIds(elements)) hide.add(id61);
+  return list2.filter((id61) => !hide.has(id61));
 }
-function markerMembers(elements, marker2, titles = null) {
-  if (!marker2 || ![marker2.x, marker2.y, marker2.width, marker2.height].every(finite)) return [];
+function markerMembers(elements, marker3, titles = null) {
+  if (!marker3 || ![marker3.x, marker3.y, marker3.width, marker3.height].every(finite)) return [];
   const live6 = liveElements(elements);
   if (!titles) titles = titleIds(live6);
-  const x1 = marker2.x;
-  const y1 = marker2.y;
-  const x2 = marker2.x + marker2.width;
-  const y2 = marker2.y + marker2.height;
+  const x1 = marker3.x;
+  const y1 = marker3.y;
+  const x2 = marker3.x + marker3.width;
+  const y2 = marker3.y + marker3.height;
   const members = /* @__PURE__ */ new Set();
   const out = [];
   for (const el of live6) {
-    if (el.id === marker2.id || isMarker(el) || titles.has(el.id) || el.containerId) continue;
+    if (el.id === marker3.id || isMarker(el) || titles.has(el.id) || el.containerId) continue;
     const b = elementBounds(el);
     if (!b.every(finite)) continue;
     const cx = (b[0] + b[2]) / 2;
@@ -1428,7 +1428,7 @@ function markerMembers(elements, marker2, titles = null) {
   for (const el of live6) if (el.containerId && members.has(el.containerId) && !titles.has(el.id)) out.push(el);
   return out;
 }
-var asFrameLike = (marker2, title) => ({ ...marker2, type: "frame", name: titleText(title) });
+var asFrameLike = (marker3, title) => ({ ...marker3, type: "frame", name: titleText(title) });
 function orderedMarkers(elements) {
   return markersOf(liveElements(elements)).sort((a, b) => {
     const oa = finite(plexusOf(a).order) ? plexusOf(a).order : null;
@@ -1463,13 +1463,13 @@ function tagMarker([rect, text]) {
     { ...text, customData: { plexus: { markerTitle: rect.id } } }
   ];
 }
-function newTitle(marker2, text, { newId, measure: measure3 }) {
+function newTitle(marker3, text, { newId, measure: measure3 }) {
   const width = Number(measure3?.(text, MARKER_LOOK.fontSize));
   const height = MARKER_LOOK.fontSize * MARKER_LOOK.lineHeight;
   if (!finite(width)) return null;
   return newElement("text", {
-    x: marker2.x,
-    y: marker2.y - height - MARKER_LOOK.gap,
+    x: marker3.x,
+    y: marker3.y - height - MARKER_LOOK.gap,
     width,
     height,
     text,
@@ -1478,9 +1478,9 @@ function newTitle(marker2, text, { newId, measure: measure3 }) {
     strokeColor: MARKER_LOOK.color,
     textAlign: "left",
     verticalAlign: "top",
-    groupIds: marker2.groupIds ?? [],
+    groupIds: marker3.groupIds ?? [],
     lineHeight: MARKER_LOOK.lineHeight,
-    customData: { plexus: { markerTitle: marker2.id } }
+    customData: { plexus: { markerTitle: marker3.id } }
   }, { newId });
 }
 function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
@@ -1491,7 +1491,7 @@ function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
     if (!frame2 || frame2.isDeleted || frame2.locked || frame2.type !== "frame") continue;
     if (![frame2.x, frame2.y, frame2.width, frame2.height].every(finite)) continue;
     const name = String(frame2.name ?? "").trim() || "Marker";
-    const group60 = String(newId());
+    const group61 = String(newId());
     const { name: _name, ...rest } = frame2;
     const base3 = frame2.customData && typeof frame2.customData === "object" ? frame2.customData : {};
     const rect = bump(rest, {
@@ -1502,7 +1502,7 @@ function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
       backgroundColor: "transparent",
       roughness: 0,
       roundness: null,
-      groupIds: [group60],
+      groupIds: [group61],
       customData: { ...base3, plexus: { ...plexusOf(frame2), marker: true } }
     });
     const title = newTitle(rect, name, { newId, measure: measure3 });
@@ -1517,20 +1517,20 @@ function markersToFrames(elements, markers) {
   const live6 = liveElements(elements);
   const patches = /* @__PURE__ */ new Map();
   const taken = /* @__PURE__ */ new Set();
-  for (const marker2 of Array.isArray(markers) ? markers : []) {
-    if (!isMarker(marker2) || marker2.locked) continue;
-    if (![marker2.x, marker2.y, marker2.width, marker2.height].every(finite)) continue;
-    const title = titleOf(live6, marker2);
+  for (const marker3 of Array.isArray(markers) ? markers : []) {
+    if (!isMarker(marker3) || marker3.locked) continue;
+    if (![marker3.x, marker3.y, marker3.width, marker3.height].every(finite)) continue;
+    const title = titleOf(live6, marker3);
     const name = titleText(title);
-    const { plexus: _p, plexusMarker: _l, ...restData } = marker2.customData ?? {};
-    const keep = { ...plexusOf(marker2) };
+    const { plexus: _p, plexusMarker: _l, ...restData } = marker3.customData ?? {};
+    const keep = { ...plexusOf(marker3) };
     delete keep.marker;
     const wasHidden = !!keep.hiddenFor;
     const shownOpacity = keep.shownOpacity;
     delete keep.hiddenFor;
     delete keep.shownOpacity;
     const customData = { ...restData, ...Object.keys(keep).length ? { plexus: keep } : {} };
-    patches.set(marker2.id, bump(marker2, {
+    patches.set(marker3.id, bump(marker3, {
       type: "frame",
       name: name || null,
       strokeColor: "#bbb",
@@ -1541,10 +1541,10 @@ function markersToFrames(elements, markers) {
       roundness: null,
       groupIds: [],
       customData,
-      opacity: wasHidden ? finite(shownOpacity) && shownOpacity > 0 ? shownOpacity : 100 : marker2.opacity ?? 100
+      opacity: wasHidden ? finite(shownOpacity) && shownOpacity > 0 ? shownOpacity : 100 : marker3.opacity ?? 100
     }));
     if (title) patches.set(title.id, bump(title, { isDeleted: true }));
-    for (const el of wholeInside(live6, marker2, taken)) patches.set(el.id, bump(el, { frameId: marker2.id }));
+    for (const el of wholeInside(live6, marker3, taken)) patches.set(el.id, bump(el, { frameId: marker3.id }));
   }
   return patches.size ? { patches } : null;
 }
@@ -1900,15 +1900,15 @@ function boxSceneBBox(region) {
 function regionSceneBBox(region, elements, appState, index) {
   if (region?.kind === "box") return boxSceneBBox(region);
   const live6 = index?.live ?? liveElements(elements);
-  const lookup = (id60) => index?.byId ? index.byId.get(id60) : live6.find((e) => e.id === id60);
+  const lookup2 = (id61) => index?.byId ? index.byId.get(id61) : live6.find((e) => e.id === id61);
   if (!region || !live6.length) return { error: "no-elements" };
   if (region.kind === "area") {
     const byId = index?.byId ?? new Map(live6.map((el) => [el.id, el]));
     const found = [];
     const missing = [];
-    for (const id60 of region.ids ?? []) {
-      if (byId.has(id60)) found.push(byId.get(id60));
-      else missing.push(id60);
+    for (const id61 of region.ids ?? []) {
+      if (byId.has(id61)) found.push(byId.get(id61));
+      else missing.push(id61);
     }
     if (!found.length) return { error: "no-elements" };
     const b = commonBounds(found);
@@ -1916,7 +1916,7 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad3, b[1] - pad3, b[2] + pad3, b[3] + pad3], missing };
   }
   if (region.kind === "rect" || region.kind === "poly") {
-    const el = lookup(region.el);
+    const el = lookup2(region.el);
     if (!el) return { error: "no-elements" };
     if (el.type !== "image") return { error: "not-image" };
     const [rx, ry, rw, rh] = region.kind === "rect" ? region.f : polyBBox(region.p) ?? [0, 0, 0, 0];
@@ -1967,15 +1967,15 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad3, b[1] - pad3, b[2] + pad3, b[3] + pad3], missing: [] };
   }
   if (region.kind === "frame" || region.kind === "cframe") {
-    const id60 = region.frameId ?? region.fr;
-    const frame2 = lookup(id60);
+    const id61 = region.frameId ?? region.fr;
+    const frame2 = lookup2(id61);
     if (!frame2) return { error: "no-elements" };
-    const marker2 = isMarker(frame2);
-    if (frame2.type !== "frame" && frame2.type !== "magicframe" && !marker2) return { error: "not-frame" };
+    const marker3 = isMarker(frame2);
+    if (frame2.type !== "frame" && frame2.type !== "magicframe" && !marker3) return { error: "not-frame" };
     const b = elementBounds(frame2);
     const pad3 = region.kind === "cframe" ? 0 : region.pad ?? 10;
     let top = b[1] - pad3;
-    if (region.kind === "frame" && !marker2 && showsFrameLabel(appState)) top = b[1] - pad3 - FRAME_LABEL_HEIGHT;
+    if (region.kind === "frame" && !marker3 && showsFrameLabel(appState)) top = b[1] - pad3 - FRAME_LABEL_HEIGHT;
     return { bbox: [b[0] - pad3, top, b[2] + pad3, b[3] + pad3], missing: [] };
   }
   return { error: "unsupported-kind" };
@@ -2225,8 +2225,8 @@ function visibleAt(el, byId, build2) {
 function frameMembers(elements, frameId2) {
   if (!frameId2) return [];
   const live6 = liveElements(elements);
-  const marker2 = live6.find((el) => el.id === frameId2 && isMarker(el));
-  if (marker2) return markerMembers(live6, marker2);
+  const marker3 = live6.find((el) => el.id === frameId2 && isMarker(el));
+  if (marker3) return markerMembers(live6, marker3);
   return live6.filter((el) => el.frameId === frameId2 && el.id !== frameId2);
 }
 function maxBuild(elements, frame2) {
@@ -2283,7 +2283,7 @@ function occluderIds(elements, regionUid) {
 function idsWithoutOccluders(ids, elements, regionUid) {
   const drop = new Set(occluderIds(elements, regionUid));
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
-  return (ids || []).filter((id60) => !drop.has(id60));
+  return (ids || []).filter((id61) => !drop.has(id61));
 }
 function coverBoxes(elements, ids, bbox, { pad: pad3 = true } = {}) {
   if (!bbox) return [];
@@ -2390,11 +2390,11 @@ function framesIn(elements) {
 }
 var frameId = () => `plexus-frame-${Math.random().toString(36).slice(2, 12)}`;
 var presetSize = (preset) => FRAME_PRESETS[preset] ?? null;
-function presetFrame({ preset = DEFAULT_PRESET, x = 0, y = 0, order = null, name = null, id: id60 = frameId() } = {}) {
+function presetFrame({ preset = DEFAULT_PRESET, x = 0, y = 0, order = null, name = null, id: id61 = frameId() } = {}) {
   const size = presetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id60, "frame", x, y, size.width, size.height),
+    ...baseElement(id61, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order } }
   };
@@ -2411,13 +2411,13 @@ function layoutFrames({ kind = "grid", preset = DEFAULT_PRESET, centre = { x: 0,
   const size = presetSize(preset);
   const shape = LAYOUTS[kind];
   if (!size || !shape) return [];
-  const { cols, rows } = shape;
+  const { cols, rows: rows2 } = shape;
   const totalW = cols * size.width + (cols - 1) * gap;
-  const totalH = rows * size.height + (rows - 1) * gap;
+  const totalH = rows2 * size.height + (rows2 - 1) * gap;
   const x0 = centre.x - totalW / 2;
   const y0 = centre.y - totalH / 2;
   const out = [];
-  for (let i = 0; i < cols * rows; i++) {
+  for (let i = 0; i < cols * rows2; i++) {
     out.push({ x: x0 + i % cols * (size.width + gap), y: y0 + Math.floor(i / cols) * (size.height + gap), width: size.width, height: size.height });
   }
   return out;
@@ -2457,7 +2457,7 @@ function childrenOutside(elements, frame2, rect) {
 }
 function selectedFrameOf(elements, ids) {
   const live6 = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const picked = (ids || []).map((id60) => live6.get(id60)).filter(Boolean);
+  const picked = (ids || []).map((id61) => live6.get(id61)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter(isFrameLike);
   if (frames.length === 1 && picked.length === 1) return frames[0].id;
@@ -2540,9 +2540,9 @@ function mergePlexusData(customData, patch) {
 }
 var rnd2 = () => Math.floor(Math.random() * 2 ** 31);
 var rid = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 12)}`;
-function baseElement(id60, type, x, y, width, height) {
+function baseElement(id61, type, x, y, width, height) {
   return {
-    id: id60,
+    id: id61,
     type,
     x,
     y,
@@ -2687,10 +2687,10 @@ function viewKey({ show, frame: frame2, vpad } = {}) {
   if (show !== "whole" && show !== "frame" && !(Number.isInteger(vpad) && vpad >= 0)) return "";
   return `|view:${show ?? "region"}:${show === "frame" ? frame2 : ""}:${Number.isInteger(vpad) ? vpad : ""}`;
 }
-function latestDrawings(rows, n = 5) {
+function latestDrawings(rows2, n = 5) {
   const seen = /* @__PURE__ */ new Set();
   const list2 = [];
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const uid = Array.isArray(row) ? row[0] : row?.uid;
     const time = Number(Array.isArray(row) ? row[1] : row?.time);
     if (typeof uid !== "string" || !uid || seen.has(uid)) continue;
@@ -2829,7 +2829,7 @@ function arrangeUnits(elements, selectionIds2) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const order = new Map(live6.map((el, i) => [el.id, i]));
-  return unitsOf(live6, byId, order, boundTextsOf(live6), (selectionIds2 || []).map((id60) => byId.get(id60)).filter(Boolean), true);
+  return unitsOf(live6, byId, order, boundTextsOf(live6), (selectionIds2 || []).map((id61) => byId.get(id61)).filter(Boolean), true);
 }
 function unitsOf(live6, byId, order, texts, picked, withFrames) {
   let mapSkipped = 0;
@@ -2901,19 +2901,19 @@ function readingOrder(units) {
   const hs = units.map((u) => u.bounds[3] - u.bounds[1]).sort((a, b) => a - b);
   const tol = (hs[Math.floor(hs.length / 2)] || 0) / 2;
   const byTop = [...units].sort((a, b) => a.bounds[1] - b.bounds[1] || a.bounds[0] - b.bounds[0]);
-  const rows = [];
+  const rows2 = [];
   for (const u of byTop) {
-    const row = rows[rows.length - 1];
+    const row = rows2[rows2.length - 1];
     if (row && u.bounds[1] - row.top <= tol) row.items.push(u);
-    else rows.push({ top: u.bounds[1], items: [u] });
+    else rows2.push({ top: u.bounds[1], items: [u] });
   }
-  return rows.flatMap((r) => r.items.sort((a, b) => a.bounds[0] - b.bounds[0]));
+  return rows2.flatMap((r) => r.items.sort((a, b) => a.bounds[0] - b.bounds[0]));
 }
 var selBounds = (units) => commonBounds(units.flatMap((u) => u.members));
 function gridPlan(sorted, cols, left2, top, sizeOf = (u) => [u.bounds[2] - u.bounds[0], u.bounds[3] - u.bounds[1]]) {
-  const rows = Math.ceil(sorted.length / cols);
+  const rows2 = Math.ceil(sorted.length / cols);
   const colW = new Array(cols).fill(0);
-  const rowH = new Array(rows).fill(0);
+  const rowH = new Array(rows2).fill(0);
   sorted.forEach((u, i) => {
     const [w, h] = sizeOf(u);
     colW[i % cols] = Math.max(colW[i % cols], w);
@@ -2927,7 +2927,7 @@ function gridPlan(sorted, cols, left2, top, sizeOf = (u) => [u.bounds[2] - u.bou
   }
   const rowY = [];
   let y = top;
-  for (let r = 0; r < rows; r++) {
+  for (let r = 0; r < rows2; r++) {
     rowY.push(y);
     y += rowH[r] + ARRANGE_GAP;
   }
@@ -2971,7 +2971,7 @@ function untangleDeltas(units, arrows) {
   const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
   const owner = /* @__PURE__ */ new Map();
   units.forEach((u, i) => {
-    for (const id60 of u.ids) owner.set(id60, i);
+    for (const id61 of u.ids) owner.set(id61, i);
   });
   const seen = /* @__PURE__ */ new Set();
   const edges = [];
@@ -3165,26 +3165,26 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       for (const t of texts.get(a.id) || []) ownIds.add(t.id);
     }
     const b = selBounds(units);
-    const id60 = opts.newId ? opts.newId() : frameId();
+    const id61 = opts.newId ? opts.newId() : frameId();
     const { rewrite: rewrite2, orders } = planOrders(elements, 1);
     insertFrame = {
       ids: ownIds,
       el: {
-        ...baseElement(id60, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
+        ...baseElement(id61, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
         name: "Group",
         customData: { plexus: { order: orders[0] } }
       },
       rewrite: rewrite2
     };
-    for (const id210 of ownIds) extra.set(id210, { frameId: id60 });
+    for (const id210 of ownIds) extra.set(id210, { frameId: id61 });
   }
   const patches = /* @__PURE__ */ new Map();
-  const put = (id60, patch) => patches.set(id60, { ...patches.get(id60) || {}, ...patch });
+  const put = (id61, patch) => patches.set(id61, { ...patches.get(id61) || {}, ...patch });
   const curRect = (el) => moves.get(el.id) ?? rectOf(el);
-  for (const [id60, r] of moves) {
-    const el = byId.get(id60);
+  for (const [id61, r] of moves) {
+    const el = byId.get(id61);
     const o = rectOf(el);
-    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id60, r);
+    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id61, r);
   }
   if (membership) {
     for (const u of moved) {
@@ -3199,7 +3199,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       }
     }
   }
-  for (const [id60, p] of extra) put(id60, p);
+  for (const [id61, p] of extra) put(id61, p);
   let bent = 0;
   const changed = (el) => {
     const r = moves.get(el.id);
@@ -3285,11 +3285,11 @@ function expandSelection(elements, ids, { groups = true, boundText: boundText2 =
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const out = /* @__PURE__ */ new Set();
-  for (const id60 of ids || []) if (byId.has(id60)) out.add(id60);
+  for (const id61 of ids || []) if (byId.has(id61)) out.add(id61);
   if (groups) {
     const wanted = /* @__PURE__ */ new Set();
-    for (const id60 of [...out]) {
-      const g = outerGroup(byId.get(id60));
+    for (const id61 of [...out]) {
+      const g = outerGroup(byId.get(id61));
       if (g) wanted.add(g);
     }
     if (wanted.size) {
@@ -3349,9 +3349,9 @@ function moveUnit2(elements, unit3, dx, dy) {
   const ids = new Set(unit3.ids);
   for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
   const out = /* @__PURE__ */ new Map();
-  for (const id60 of ids) {
-    const el = byId.get(id60);
-    if (el) out.set(id60, translate(el, dx, dy));
+  for (const id61 of ids) {
+    const el = byId.get(id61);
+    if (el) out.set(id61, translate(el, dx, dy));
   }
   return out;
 }
@@ -3817,7 +3817,7 @@ function elementsAtPoint(elements, point, tolerance = 8) {
   const list2 = (elements ?? []).filter(live);
   const byId = new Map(list2.map((el) => [el.id, el]));
   const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 8;
-  const collect2 = (test) => {
+  const collect3 = (test) => {
     const out = [];
     const seen = /* @__PURE__ */ new Set();
     for (let i = list2.length - 1; i >= 0; i--) {
@@ -3830,9 +3830,9 @@ function elementsAtPoint(elements, point, tolerance = 8) {
     }
     return out;
   };
-  const strict = collect2((el) => isBoundText(el) ? inBoundingBox(el, point, 0) : strictHit(el, point, tol));
+  const strict = collect3((el) => isBoundText(el) ? inBoundingBox(el, point, 0) : strictHit(el, point, tol));
   if (strict.length) return strict;
-  return collect2((el) => inBoundingBox(el, point, isLinearLike(el) ? tol : 0));
+  return collect3((el) => inBoundingBox(el, point, isLinearLike(el) ? tol : 0));
 }
 var unitKey = (el) => el.groupIds?.length ? `g:${el.groupIds[el.groupIds.length - 1]}` : `e:${el.id}`;
 function cycleTarget(elements, hits2, selectedIds) {
@@ -4337,8 +4337,8 @@ var LINK_BEND = 0.2;
 var LINK_BEND_MAX = 160;
 var ID_RE2 = /^[A-Za-z0-9]{4,12}$/;
 var UID_RE3 = /^[A-Za-z0-9_-]{4,40}$/;
-var xlinkId = (root, id60) => `pmm-${root}-lnk-${id60}`;
-var xlabelId = (root, id60) => `${xlinkId(root, id60)}-t`;
+var xlinkId = (root, id61) => `pmm-${root}-lnk-${id61}`;
+var xlabelId = (root, id61) => `${xlinkId(root, id61)}-t`;
 function newLinkId(rnd8 = Math.random) {
   let out = "";
   for (let i = 0; i < 6; i++) out += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(rnd8() * 36) % 36];
@@ -4363,7 +4363,7 @@ function sanitizeLinks(raw) {
   return out;
 }
 var findLink = (links, a, b) => links.find((l) => l.from === a && l.to === b || l.from === b && l.to === a) ?? null;
-function addLink(links, { from, to, label, note, id: id60 } = {}) {
+function addLink(links, { from, to, label, note, id: id61 } = {}) {
   const list2 = sanitizeLinks(links);
   if (!UID_RE3.test(String(from)) || !UID_RE3.test(String(to))) return { error: "missing" };
   if (from === to) return { error: "same" };
@@ -4377,14 +4377,14 @@ function addLink(links, { from, to, label, note, id: id60 } = {}) {
     return { links: list2.map((l) => l === had ? next : l), link: next, created: false };
   }
   if (list2.length >= MAX_LINKS) return { error: "cap" };
-  const link = { id: ID_RE2.test(String(id60)) ? id60 : newLinkId(), from, to };
+  const link = { id: ID_RE2.test(String(id61)) ? id61 : newLinkId(), from, to };
   if (text) link.label = text;
   if (typeof note === "string" && UID_RE3.test(note)) link.note = note;
   return { links: [...list2, link], link, created: true };
 }
-function relabelLink(links, id60, label, note) {
+function relabelLink(links, id61, label, note) {
   return sanitizeLinks(links).map((l) => {
-    if (l.id !== id60) return l;
+    if (l.id !== id61) return l;
     const next = { id: l.id, from: l.from, to: l.to };
     const text = cleanLabel(label);
     if (text) next.label = text;
@@ -4456,9 +4456,9 @@ function linkNoteString(toUid, label) {
 }
 var isLinkNote = (s) => typeof s === "string" && NOTE_RE.test(s);
 var rnd3 = () => Math.floor(Math.random() * 2147483646) + 1;
-function base(id60, type, x, y, width, height, extra) {
+function base(id61, type, x, y, width, height, extra) {
   return {
-    id: id60,
+    id: id61,
     type,
     x,
     y,
@@ -5783,7 +5783,7 @@ function applyPlan(current19, { changed = /* @__PURE__ */ new Map(), added = [],
     }
     out.push(changed.get(el.id) ?? el);
   }
-  for (const [id60, list2] of before) if (!used.has(id60) && !ids.has(id60)) for (const p of list2) out.push(fresh2(p));
+  for (const [id61, list2] of before) if (!used.has(id61) && !ids.has(id61)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
   const removed = /* @__PURE__ */ new Set();
   for (const el of current19) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
@@ -5867,13 +5867,13 @@ function splitTextLines(texts, { newId, measure: measure3 }) {
   for (const el of texts.filter(isFreeText)) {
     const drawn2 = rawLines(el);
     const lines = drawn2 ? drawn2.map((l) => l.raw) : String(el.text ?? "").split("\n");
-    const rows = lines.map((raw, i) => ({ line: raw.trim(), i })).filter((r) => r.line);
-    if (rows.length < 2) continue;
+    const rows2 = lines.map((raw, i) => ({ line: raw.trim(), i })).filter((r) => r.line);
+    if (rows2.length < 2) continue;
     const fs = fontSizeOf(el);
     const pitch = fs * lineHeightOf(el);
     const [cx, cy] = centerOf(el);
     const ids = [];
-    for (const { line, i } of rows) {
+    for (const { line, i } of rows2) {
       const w = Math.ceil(meas(measure3, line, fs));
       const ux = fin(el.x) + (el.textAlign === "center" ? (fin(el.width) - w) / 2 : el.textAlign === "right" ? fin(el.width) - w : 0);
       const uy = fin(el.y) + i * pitch;
@@ -5978,15 +5978,15 @@ function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measu
   const opts = cleanGridOptions({ columns, gap });
   const list2 = texts.filter(isFreeText).sort(byPosition);
   if (!opts || !list2.length) return null;
-  const rows = [];
+  const rows2 = [];
   for (const t of list2) {
     for (const raw of String(t.text ?? "").split("\n")) {
       const line = raw.trim();
-      if (line) rows.push({ line, fs: fontSizeOf(t), lh: lineHeightOf(t), family: t.fontFamily ?? 5 });
+      if (line) rows2.push({ line, fs: fontSizeOf(t), lh: lineHeightOf(t), family: t.fontFamily ?? 5 });
     }
   }
-  if (!rows.length) return null;
-  const used = rows.slice(0, MAX_NOTES);
+  if (!rows2.length) return null;
+  const used = rows2.slice(0, MAX_NOTES);
   const sizes = used.map((r) => stickyMetrics(r.line, r.fs, r.lh, measure3));
   const W = Math.max(...sizes.map((s) => s.boxW));
   const H = Math.max(...sizes.map((s) => s.boxH));
@@ -6044,8 +6044,8 @@ function repeatUnits(selection, scene) {
   }
   return units;
 }
-function freshCopy(el, id60) {
-  return { ...structuredClone(el), id: id60, version: 1, versionNonce: nonce(), seed: nonce(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
+function freshCopy(el, id61) {
+  return { ...structuredClone(el), id: id61, version: 1, versionNonce: nonce(), seed: nonce(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
 }
 function repeatTexts(units, count, { newId, measure: measure3 }) {
   const n = Math.round(Number(count));
@@ -6576,9 +6576,9 @@ function toDisplay(el, { mode = "hide", measure: measure3, container = null, wor
   const m = matchOf(el);
   const raw = m ? m.raw : shownText(el);
   const shown = shownText(el);
-  const lookup = typeof words === "function" ? words : m?.words ?? null;
+  const lookup2 = typeof words === "function" ? words : m?.words ?? null;
   const used = {};
-  const display = hideText(raw, { hide: mode === "hide", words: lookup, used });
+  const display = hideText(raw, { hide: mode === "hide", words: lookup2, used });
   const snap = Object.keys(used).length ? used : null;
   const carries = !!el.customData && (Object.hasOwn(el.customData, RAW_KEY) || Object.hasOwn(el.customData, REFS_KEY));
   if (display === raw) {
@@ -6688,9 +6688,9 @@ function cardLink(node) {
 function zoneOf(zone) {
   return Object.hasOwn(FILLS, zone) ? zone : "siblings";
 }
-function shell(id60, type, x, y, width, height, groupId) {
+function shell(id61, type, x, y, width, height, groupId) {
   return {
-    id: id60,
+    id: id61,
     type,
     x,
     y,
@@ -6986,18 +6986,18 @@ function chainElements(entries2, { origin = { x: 0, y: 0 }, measure: measure3, n
     const w = measure3 ? measure3(line, FONT) : line.length * FONT * 0.6;
     return Math.max(1, Math.ceil(num4(w, line.length * FONT * 0.6)));
   };
-  const rows = entries2.map((entry) => {
+  const rows2 = entries2.map((entry) => {
     const lines = String(entry.title).split("\n");
     const tw = Math.max(1, ...lines.map(width));
     const th = Math.ceil(lines.length * FONT * LINE);
     return { entry, text: lines.join("\n"), tw, th, w: tw + PAD_X3 * 2, h: th + PAD_Y3 * 2 };
   });
-  const total = rows.reduce((s, r) => s + r.w, 0) + GAP2 * (rows.length - 1);
+  const total = rows2.reduce((s, r) => s + r.w, 0) + GAP2 * (rows2.length - 1);
   let x = num4(origin.x) - total / 2;
   const cy = num4(origin.y);
   const out = [];
   const boxes = [];
-  for (const r of rows) {
+  for (const r of rows2) {
     const y = cy - r.h / 2;
     const rect = mk("rectangle", { x, y, width: r.w, height: r.h, link: linkOf(r.entry), strokeWidth: 2, roughness: 1 });
     const text = mk("text", {
@@ -7164,7 +7164,7 @@ function cardIndex(elements) {
 function areConnected(elements, aId, bId) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const idOf = (id60) => byId.has(id60) ? holderOf(byId.get(id60), byId).id : id60;
+  const idOf = (id61) => byId.has(id61) ? holderOf(byId.get(id61), byId).id : id61;
   for (const el of live6) {
     if (el.type !== "arrow" || !el.startBinding?.elementId || !el.endBinding?.elementId) continue;
     const s = idOf(el.startBinding.elementId);
@@ -7271,7 +7271,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
     }, opts);
     const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure3, newId }) : null;
     arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...labelled?.added ?? []);
-    for (const id60 of [centreCard.id, other.id]) entries2.set(id60, [...entries2.get(id60) ?? [], { id: arrow.id, type: "arrow" }]);
+    for (const id61 of [centreCard.id, other.id]) entries2.set(id61, [...entries2.get(id61) ?? [], { id: arrow.id, type: "arrow" }]);
   };
   const planned = Object.fromEntries(ZONES.map((zone) => [zone, []]));
   let existing = 0;
@@ -7307,10 +7307,10 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
   if (!cards.length && !arrowCount) return none2;
   const fresh2 = new Set([...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text])].map((el) => el.id));
   const changed = /* @__PURE__ */ new Map();
-  for (const [id60, list2] of entries2) {
-    if (fresh2.has(id60)) continue;
-    const el = id60 === centreCard.id ? centreCard : byId.get(id60);
-    if (el) changed.set(id60, bump(el, { boundElements: [...el.boundElements || [], ...list2] }));
+  for (const [id61, list2] of entries2) {
+    if (fresh2.has(id61)) continue;
+    const el = id61 === centreCard.id ? centreCard : byId.get(id61);
+    if (el) changed.set(id61, bump(el, { boundElements: [...el.boundElements || [], ...list2] }));
   }
   for (const el of [...madeCentre ?? [], ...cards.map((card) => card.rect)]) {
     if (el.type === "rectangle") el.boundElements = [...el.boundElements || [], ...entries2.get(el.id) ?? []];
@@ -7387,8 +7387,8 @@ function invertIds(elements, selected) {
   const sel = new Set(selected ?? []);
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  for (const id60 of [...sel]) {
-    const el = byId.get(id60);
+  for (const id61 of [...sel]) {
+    const el = byId.get(id61);
     if (el?.type === "text" && el.containerId) sel.add(el.containerId);
   }
   return pickable2(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
@@ -7400,20 +7400,20 @@ function connectedIds(elements, startIds) {
   const arrows = live6.filter((el) => el.type === "arrow" || el.type === "line");
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const visit = (id60) => {
-    const el = byId.get(id60);
-    if (!el || seen.has(id60)) return;
+  const visit = (id61) => {
+    const el = byId.get(id61);
+    if (!el || seen.has(id61)) return;
     if (el.type === "text" && el.containerId) return visit(el.containerId);
-    seen.add(id60);
+    seen.add(id61);
     queue.push(el);
   };
-  for (const id60 of startIds ?? []) visit(id60);
+  for (const id61 of startIds ?? []) visit(id61);
   while (queue.length) {
     const el = queue.shift();
     if (el.type === "arrow" || el.type === "line") bindingIds(el).forEach(visit);
     else for (const a of arrows) if (bindingIds(a).includes(el.id)) visit(a.id);
   }
-  return [...seen].filter((id60) => !byId.get(id60).locked);
+  return [...seen].filter((id61) => !byId.get(id61).locked);
 }
 function frameChildIds(elements, frameIds) {
   const wanted = new Set(frameIds ?? []);
@@ -7641,14 +7641,14 @@ function carriersByLink(elements, linked2) {
 }
 var readingOrder2 = (a, b) => num6(a.y) - num6(b.y) || num6(a.x) - num6(b.x) || String(a.id).localeCompare(String(b.id));
 function listRows(elements) {
-  const rows = [];
+  const rows2 = [];
   for (const el of liveElements(elements).filter((e) => !e.locked && canCarry(e) && hasLink(e)).sort(readingOrder2)) {
     const ref = classifyLink(el.link);
     const text = textOfShape(elements, el);
-    rows.push({ id: el.id, label: text && text !== ref.ref ? `${ref.ref} · ${text}` : ref.ref, el });
-    if (rows.length >= LIST_CAP) break;
+    rows2.push({ id: el.id, label: text && text !== ref.ref ? `${ref.ref} · ${text}` : ref.ref, el });
+    if (rows2.length >= LIST_CAP) break;
   }
-  return rows;
+  return rows2;
 }
 function revealPatch(el, state, margin = 80) {
   const w = num6(el?.width);
@@ -7833,7 +7833,7 @@ function rebindScene(elements, fromIds, toEl) {
     const have = new Set(existing.map((b) => b.id));
     toEl.boundElements = [
       ...existing,
-      ...arrowIds.filter((id60) => !have.has(id60)).map((id60) => ({ id: id60, type: "arrow" }))
+      ...arrowIds.filter((id61) => !have.has(id61)).map((id61) => ({ id: id61, type: "arrow" }))
     ];
   }
   return next;
@@ -8047,7 +8047,7 @@ function cloneSelection(picked, { newId, dx = 0, dy = 0, now = Date.now() } = {}
   const make = typeof newId === "function" ? newId : () => `plx${Math.random().toString(36).slice(2, 12)}`;
   const idMap2 = new Map(src.map((el) => [el.id, String(make())]));
   const groupMap = /* @__PURE__ */ new Map();
-  const group60 = (g) => {
+  const group61 = (g) => {
     if (!groupMap.has(g)) groupMap.set(g, `${String(make())}g`);
     return groupMap.get(g);
   };
@@ -8057,7 +8057,7 @@ function cloneSelection(picked, { newId, dx = 0, dy = 0, now = Date.now() } = {}
     copy2.id = idMap2.get(el.id);
     copy2.x = num7(el.x) + dx;
     copy2.y = num7(el.y) + dy;
-    copy2.groupIds = (el.groupIds ?? []).map(group60);
+    copy2.groupIds = (el.groupIds ?? []).map(group61);
     copy2.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
     if ("containerId" in copy2) copy2.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
     if (Array.isArray(el.boundElements)) {
@@ -8082,10 +8082,10 @@ function filesFor(picked, files) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const el of live2(picked)) {
-    const id60 = el.type === "image" ? el.fileId : null;
-    if (!id60 || seen.has(id60) || !map[id60]) continue;
-    seen.add(id60);
-    out.push({ ...map[id60], id: id60 });
+    const id61 = el.type === "image" ? el.fileId : null;
+    if (!id61 || seen.has(id61) || !map[id61]) continue;
+    seen.add(id61);
+    out.push({ ...map[id61], id: id61 });
   }
   return out;
 }
@@ -8333,8 +8333,8 @@ function thumbnailValue(frame2, frames) {
   return same3.length > 1 ? frame2.id : name;
 }
 var thumbMemory = /* @__PURE__ */ new Map();
-var rememberThumbnail = (uid, value, id60) => {
-  if (uid && value && id60) thumbMemory.set(uid, { value, id: id60 });
+var rememberThumbnail = (uid, value, id61) => {
+  if (uid && value && id61) thumbMemory.set(uid, { value, id: id61 });
 };
 function resolveThumbnail(value, frames, remembered3 = null) {
   const text = String(value ?? "").trim();
@@ -8470,7 +8470,7 @@ function dropComponents(s) {
 }
 var plain = (s) => s.replace(MD_LINK_RE, "$1").replace(MARKERS_RE, "");
 var ALIAS_RE = /^\[([^[\]\n]*)\]\(/;
-function blockWords(string, { brackets = "show", lookup = null, depth = 0, max = WORDS_MAX } = {}) {
+function blockWords(string, { brackets = "show", lookup: lookup2 = null, depth = 0, max = WORDS_MAX } = {}) {
   const src = dropComponents(String(string ?? ""));
   if (!src) return "";
   const hide = brackets === "hide";
@@ -8488,11 +8488,11 @@ function blockWords(string, { brackets = "show", lookup = null, depth = 0, max =
       else {
         let s = null;
         try {
-          s = typeof lookup === "function" ? lookup(t.uid) : null;
+          s = typeof lookup2 === "function" ? lookup2(t.uid) : null;
         } catch {
           s = null;
         }
-        if (typeof s === "string") nested = blockWords(s, { brackets, lookup, depth: depth + 1, max });
+        if (typeof s === "string") nested = blockWords(s, { brackets, lookup: lookup2, depth: depth + 1, max });
       }
       out += nested ?? raw;
     } else if (raw.startsWith("#[[")) out += hide ? `#${t.title}` : raw;
@@ -8525,12 +8525,12 @@ function createWordCache({ pull: pull2 } = {}) {
     const hit = e.words.get(brackets);
     if (hit && fresh2(hit.deps)) return hit.text;
     const deps = [];
-    const lookup = (inner2) => {
+    const lookup2 = (inner2) => {
       const n = entry(inner2);
       deps.push([inner2, n?.time ?? -1]);
       return n ? n.string : null;
     };
-    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup }) : blockWords(e.string, { brackets });
+    const text = BLOCK_TOKEN_RE.test(e.string) ? blockWords(e.string, { brackets, lookup: lookup2 }) : blockWords(e.string, { brackets });
     e.words.set(brackets, { text, deps });
     return text;
   };
@@ -8907,7 +8907,9 @@ var SETTING_IDS = Object.freeze({
   exportDefaults: "export-defaults",
   exportPair: "export-pair",
   exportFormat: "export-format",
-  flipBack: "flip-back"
+  flipBack: "flip-back",
+  exportBacks: "export-backs",
+  cardAttribute: "card-attribute"
 });
 var DEFAULTS = Object.freeze({
   [SETTING_IDS.openInSidebar]: false,
@@ -9001,7 +9003,9 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.exportDefaults]: "{}",
   [SETTING_IDS.exportPair]: false,
   [SETTING_IDS.exportFormat]: "png",
-  [SETTING_IDS.flipBack]: "Notes block"
+  [SETTING_IDS.flipBack]: "Notes block",
+  [SETTING_IDS.exportBacks]: false,
+  [SETTING_IDS.cardAttribute]: ""
 });
 var CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
 var PIN_SIZES = Object.freeze([4, 8, 12]);
@@ -9060,23 +9064,23 @@ function formatHotkey(spec, { mac = false } = {}) {
   mods.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return [...new Set(mods), key].filter(Boolean).join("+");
 }
-function hotkeyFor(id60, opts) {
+function hotkeyFor(id61, opts) {
   const overrides2 = opts?.overrides ?? (opts?.customKeys !== void 0 ? parseCustomKeys(opts.customKeys) : null);
   if (overrides2) {
-    const spec2 = resolveKey(id60, overrides2);
+    const spec2 = resolveKey(id61, overrides2);
     return spec2 ? formatHotkey(spec2, opts) : "";
   }
-  const spec = resolveKey(id60, null);
+  const spec = resolveKey(id61, null);
   if (spec) return formatHotkey(spec, opts);
-  const h = HOTKEYS.find((x) => x.id === id60);
+  const h = HOTKEYS.find((x) => x.id === id61);
   return h ? formatHotkey(h.spec, opts) : "";
 }
 var customKeysOf = (value) => serializeCustomKeys(parseCustomKeys(value));
 var TOOLBAR_LABELS_MIGRATED = "toolbar-labels-under-v1";
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
-  for (const [id60, value] of Object.entries(DEFAULTS)) {
-    if (extensionAPI.settings.get(id60) == null) await extensionAPI.settings.set(id60, value);
+  for (const [id61, value] of Object.entries(DEFAULTS)) {
+    if (extensionAPI.settings.get(id61) == null) await extensionAPI.settings.set(id61, value);
   }
   if (extensionAPI.settings.get(TOOLBAR_LABELS_MIGRATED) == null) {
     if (extensionAPI.settings.get(SETTING_IDS.toolbarLabels) === "icons") await extensionAPI.settings.set(SETTING_IDS.toolbarLabels, "under");
@@ -9131,6 +9135,8 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
       { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: { type: "select", items: [...FLIP_BACK_LABELS] } },
+      { id: SETTING_IDS.exportBacks, name: "Include backs in exports", description: "Numbers each card that has a back and adds a Notes section after the picture, the printed pages and the outline. The export and print dialogs start from this and can change it for one export.", action: { type: "switch" } },
+      { id: SETTING_IDS.cardAttribute, name: "Card attribute", description: "An attribute name, for example Status. A card whose back has that attribute shows its first value in a small chip at the bottom left. Empty: no chip.", action: { type: "input", placeholder: "Status" } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
@@ -9227,9 +9233,9 @@ function memoOverrides(raw) {
   return value;
 }
 function readSettings(extensionAPI) {
-  const get = (id60) => {
-    const value = extensionAPI.settings.get(id60);
-    return value == null ? DEFAULTS[id60] : value;
+  const get = (id61) => {
+    const value = extensionAPI.settings.get(id61);
+    return value == null ? DEFAULTS[id61] : value;
   };
   return {
     openInSidebar: !!get(SETTING_IDS.openInSidebar),
@@ -9323,14 +9329,16 @@ function readSettings(extensionAPI) {
     exportDefaults: typeof get(SETTING_IDS.exportDefaults) === "string" ? get(SETTING_IDS.exportDefaults) : "{}",
     exportPair: onlyTrue(get(SETTING_IDS.exportPair)),
     exportFormat: oneOf(get(SETTING_IDS.exportFormat), ["png", "svg", "both"], "png"),
-    flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0])
+    flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0]),
+    exportBacks: onlyTrue(get(SETTING_IDS.exportBacks)),
+    cardAttribute: typeof get(SETTING_IDS.cardAttribute) === "string" ? get(SETTING_IDS.cardAttribute).trim() : ""
   };
 }
-async function writeSetting(extensionAPI, id60, value) {
+async function writeSetting(extensionAPI, id61, value) {
   try {
-    await extensionAPI.settings.set(id60, value);
+    await extensionAPI.settings.set(id61, value);
   } catch (error) {
-    console.warn("[plexus] settings write failed", id60, error);
+    console.warn("[plexus] settings write failed", id61, error);
   }
 }
 var overrideQueues = /* @__PURE__ */ new WeakMap();
@@ -9394,7 +9402,7 @@ var STOP_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cu
 var openDialogs = /* @__PURE__ */ new WeakMap();
 function openShortcutsDialog({
   doc,
-  commands: commands60 = [],
+  commands: commands61 = [],
   getOverrides = () => ({}),
   onSave = () => {
   },
@@ -9450,7 +9458,7 @@ function openShortcutsDialog({
   closeBtn.setAttribute?.("data-action", "close");
   footer.append(resetAllBtn, closeBtn);
   d.append(footer);
-  const currentEntries = () => buildKeymapEntries(typeof commands60 === "function" ? commands60() : commands60, overrides2);
+  const currentEntries = () => buildKeymapEntries(typeof commands61 === "function" ? commands61() : commands61, overrides2);
   const persist2 = (next) => {
     overrides2 = { ...parseCustomKeys(next) };
     const serialized = serializeCustomKeys(overrides2);
@@ -9462,23 +9470,23 @@ function openShortcutsDialog({
     }
     render();
   };
-  const applySpec = (id60, spec, { removeConflicts = false } = {}) => {
+  const applySpec = (id61, spec, { removeConflicts = false } = {}) => {
     const entries2 = currentEntries();
-    const next = applyKeyOverride(overrides2, id60, spec, { entries: entries2, removeConflicts });
+    const next = applyKeyOverride(overrides2, id61, spec, { entries: entries2, removeConflicts });
     recordingId = null;
     conflict = null;
     persist2(next);
   };
-  const tryRecordSpec = (id60, scope, spec) => {
+  const tryRecordSpec = (id61, scope, spec) => {
     const entries2 = currentEntries();
-    const found = findConflicts({ id: id60, spec, scope, entries: entries2 });
+    const found = findConflicts({ id: id61, spec, scope, entries: entries2 });
     if (found.plexus.length || found.host) {
       recordingId = null;
-      conflict = { id: id60, spec, scope, plexus: found.plexus, host: found.host };
+      conflict = { id: id61, spec, scope, plexus: found.plexus, host: found.host };
       render();
       return;
     }
-    applySpec(id60, spec);
+    applySpec(id61, spec);
   };
   const onRecordKey = (e) => {
     if (!recordingId || closed) return;
@@ -9507,9 +9515,9 @@ function openShortcutsDialog({
     tryRecordSpec(entry.id, entry.scope, spec);
   };
   d.addEventListener("keydown", onRecordKey, true);
-  const sortScopeEntries = (rows) => [
-    ...rows.filter((r) => r.defaultSpec || r.spec),
-    ...rows.filter((r) => !r.defaultSpec && !r.spec)
+  const sortScopeEntries = (rows2) => [
+    ...rows2.filter((r) => r.defaultSpec || r.spec),
+    ...rows2.filter((r) => !r.defaultSpec && !r.spec)
   ];
   function renderConflictBox(entry) {
     if (!conflict || conflict.id !== entry.id) return null;
@@ -9618,13 +9626,13 @@ function openShortcutsDialog({
     const filtered = filterKeymapEntries(all, search2.value, { mac: isMac });
     let shown = 0;
     for (const scope of SCOPES) {
-      const rows = sortScopeEntries(filtered.filter((e) => e.scope === scope));
-      if (!rows.length) continue;
-      shown += rows.length;
+      const rows2 = sortScopeEntries(filtered.filter((e) => e.scope === scope));
+      if (!rows2.length) continue;
+      shown += rows2.length;
       const sec = el("div", "plexus-sc-section");
       sec.setAttribute?.("data-scope", scope);
       sec.append(el("div", "plexus-sc-sechead", SCOPE_LABELS[scope] ?? scope));
-      for (const entry of rows) sec.append(renderRow(entry));
+      for (const entry of rows2) sec.append(renderRow(entry));
       list2.append(sec);
     }
     if (!shown) list2.append(el("div", "plexus-sc-empty", "No shortcuts match"));
@@ -9852,19 +9860,19 @@ function parseColours(text, cap = MAX_PALETTE) {
   return out;
 }
 var customKey = (colours) => `custom:${colours.join(",")}`;
-function customColours(id60) {
-  if (typeof id60 !== "string" || !id60.startsWith("custom:")) return null;
-  const list2 = parseColours(id60.slice(7));
+function customColours(id61) {
+  if (typeof id61 !== "string" || !id61.startsWith("custom:")) return null;
+  const list2 = parseColours(id61.slice(7));
   return list2.length ? list2 : null;
 }
-function paletteFill(id60, depth, branchIndex) {
-  const custom = customColours(id60);
+function paletteFill(id61, depth, branchIndex) {
+  const custom = customColours(id61);
   if (custom) {
     if (depth === 0) return ROOT_COLOR;
     const j = Number.isFinite(branchIndex) ? branchIndex : 0;
     return custom[(j % custom.length + custom.length) % custom.length];
   }
-  const pal = PALETTES[id60];
+  const pal = PALETTES[id61];
   if (!pal) return null;
   if (depth === 0) return pal.root;
   const i = Number.isFinite(branchIndex) ? branchIndex : 0;
@@ -9997,7 +10005,7 @@ var BUILT_IN_LOOKS = Object.freeze([
   Object.freeze({ id: "org", name: "Org chart", look: Object.freeze({ layout: "org", spacing: Object.freeze({ sib: 36, level: 60, pad: 10, curve: "elbow" }) }) })
 ]);
 var LOOK_LAYOUTS = /* @__PURE__ */ new Set([...LAYOUTS2, ...EXTRA_LAYOUTS, ...CAUSE_LAYOUTS]);
-var validPalette = (id60) => id60 === "ink" || id60 === "leaf" || customColours(id60) !== null;
+var validPalette = (id61) => id61 === "ink" || id61 === "leaf" || customColours(id61) !== null;
 function sanitizeLook(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
@@ -10583,6 +10591,240 @@ function carryFields(mm3) {
   return out;
 }
 
+// src/model/image-insert.js
+var IMAGE_RE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+function imageParts(string) {
+  const match = IMAGE_RE.exec(String(string ?? "").trim());
+  if (!match) return null;
+  return { alt: match[1].trim(), url: match[2] };
+}
+function filterInsertRows(rows2, query) {
+  const list2 = Array.isArray(rows2) ? rows2 : [];
+  const q = String(query ?? "").trim().toLowerCase();
+  if (!q) return list2.slice();
+  return list2.filter((row) => {
+    const label = String(row?.label ?? "").toLowerCase();
+    const kind = String(row?.kind ?? "").toLowerCase();
+    return label.includes(q) || kind.includes(q);
+  });
+}
+function fitSize(width, height, full = false) {
+  const w = Math.max(1, Math.round(Number(width) || 1));
+  const h = Math.max(1, Math.round(Number(height) || 1));
+  if (full) return { width: w, height: h };
+  const scale = Math.min(480 / w, 360 / h, 1);
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+function cappedBounds(elements) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const el of elements || []) {
+    if (!el || el.isDeleted) continue;
+    const x = Number(el.x) || 0;
+    const y = Number(el.y) || 0;
+    const w = Number(el.width) || 0;
+    const h = Number(el.height) || 0;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  }
+  if (!Number.isFinite(minX)) return null;
+  return {
+    width: Math.max(80, Math.min(1200, Math.round(maxX - minX))),
+    height: Math.max(40, Math.min(900, Math.round(maxY - minY)))
+  };
+}
+function reuseFileId(uid) {
+  const clean3 = String(uid ?? "").replace(/[^A-Za-z0-9]/g, "");
+  if (!clean3) return null;
+  return `plx${clean3.slice(0, 16)}`;
+}
+function stageReusedFile(app, { fileId, dataURL, mimeType = "image/png", created = Date.now() } = {}) {
+  if (!app || !fileId || !dataURL) return false;
+  if (!app.files || typeof app.files !== "object") app.files = {};
+  app.files[fileId] = { id: fileId, mimeType, dataURL, created };
+  return true;
+}
+function placedImage({ elementId, fileId, url, link = null, x = 0, y = 0, width = 480, height = 360 } = {}) {
+  if (!elementId || !fileId || !url) return null;
+  return {
+    id: elementId,
+    type: "image",
+    x,
+    y,
+    width,
+    height,
+    angle: 0,
+    strokeColor: "transparent",
+    backgroundColor: "transparent",
+    fillStyle: "solid",
+    strokeWidth: 1,
+    strokeStyle: "solid",
+    roughness: 0,
+    opacity: 100,
+    groupIds: [],
+    frameId: null,
+    roundness: null,
+    seed: Math.floor(Math.random() * 2147483647),
+    version: 1,
+    versionNonce: Math.floor(Math.random() * 2147483647),
+    isDeleted: false,
+    boundElements: null,
+    updated: Date.now(),
+    link: link || null,
+    locked: false,
+    status: "saved",
+    scale: [1, 1],
+    fileId,
+    customData: { firebaseUrl: url }
+  };
+}
+
+// src/model/extras-tex.js
+var TEX_SIZE = Object.freeze({ min: 8, max: 200, value: 20 });
+var MAX_TEX = 5e3;
+var COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+var DEFAULT_COLOR = "#1e1e1e";
+var finite3 = (n) => Number.isFinite(n) && n > 0;
+function svgSize(svg) {
+  const open6 = /<svg\b[^>]*>/i.exec(String(svg ?? ""))?.[0] ?? "";
+  const read = (name) => {
+    const m = new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)\\s*(?:px)?\\s*["']`, "i").exec(open6);
+    return m ? Number(m[1]) : NaN;
+  };
+  const width = read("width");
+  const height = read("height");
+  return finite3(width) && finite3(height) ? { width, height } : null;
+}
+function texColor(value) {
+  const c = String(value ?? "").trim();
+  return COLOR.test(c) ? c.toLowerCase() : DEFAULT_COLOR;
+}
+function readTexForm(values = {}) {
+  const tex = String(values.tex ?? "").trim();
+  if (!tex) return { error: "Type a formula first" };
+  if (tex.length > MAX_TEX) return { error: "That formula is too long" };
+  const n = Number(values.fontSize);
+  if (!Number.isFinite(n)) return { error: "Size needs a number" };
+  const fontSize = Math.min(TEX_SIZE.max, Math.max(TEX_SIZE.min, Math.round(n)));
+  return { tex, display: values.display !== false && values.display !== "false", fontSize, color: texColor(values.color) };
+}
+var RENDERERS = /* @__PURE__ */ new Set(["roam", "extras"]);
+function texOf(el) {
+  if (el?.type !== "image" || el.isDeleted) return null;
+  const t = el.customData?.plexusTex;
+  if (!t || typeof t !== "object" || typeof t.tex !== "string" || !t.tex.trim()) return null;
+  const fontSize = Number(t.fontSize);
+  return {
+    tex: t.tex,
+    display: t.display !== false,
+    fontSize: Number.isFinite(fontSize) ? Math.min(TEX_SIZE.max, Math.max(TEX_SIZE.min, fontSize)) : TEX_SIZE.value,
+    color: texColor(t.color),
+    width: finite3(Number(t.width)) ? Number(t.width) : null,
+    height: finite3(Number(t.height)) ? Number(t.height) : null,
+    renderer: RENDERERS.has(t.renderer) ? t.renderer : null
+  };
+}
+var record = ({ tex, display, fontSize, color }, size, renderer = null) => {
+  const out = { tex, display: !!display, fontSize, color: texColor(color), width: size.width, height: size.height };
+  if (RENDERERS.has(renderer)) out.renderer = renderer;
+  return out;
+};
+function texImageElement({ id: id61, fileId, center = { x: 0, y: 0 }, size, form, url = null, renderer = null }) {
+  if (!id61 || !fileId || !size || !finite3(size.width) || !finite3(size.height)) return null;
+  const cx = Number.isFinite(center?.x) ? center.x : 0;
+  const cy = Number.isFinite(center?.y) ? center.y : 0;
+  const el = placedImage({
+    elementId: id61,
+    fileId,
+    url: url || "x",
+    x: cx - size.width / 2,
+    y: cy - size.height / 2,
+    width: size.width,
+    height: size.height
+  });
+  el.crop = null;
+  el.index = null;
+  el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size, renderer) } : { plexusTex: record(form, size, renderer) };
+  return el;
+}
+function editTexPatch(el, { fileId, size, form, url = null, renderer = null }) {
+  if (!el || !fileId || !size || !finite3(size.width) || !finite3(size.height)) return null;
+  const old = texOf(el);
+  const w = Number(el.width);
+  const scale = old?.width && finite3(w) ? w / old.width : 1;
+  const k = finite3(scale) ? scale : 1;
+  const { firebaseUrl: _old, plexusTex: _tex, ...rest } = el.customData && typeof el.customData === "object" ? el.customData : {};
+  return {
+    fileId,
+    width: size.width * k,
+    height: size.height * k,
+    crop: null,
+    customData: { ...rest, ...url ? { firebaseUrl: url } : {}, plexusTex: record(form, size, renderer) }
+  };
+}
+function selectedFormula(elements) {
+  const live6 = (elements ?? []).filter((el2) => el2 && !el2.isDeleted);
+  if (live6.length !== 1) return null;
+  const el = live6[0];
+  return texOf(el) && !el.locked ? el : null;
+}
+
+// src/model/mm-math.js
+var MATH_MAX_TEX = 2e3;
+var MATH_MAX_W = 600;
+var MATH_COLOR = "#1e1e1e";
+var MATH_BAD_STROKE = "#e03131";
+var mathId = (root, uid) => `pmm-${root}-${uid}-x`;
+var mathFileId = (tex, size) => `pmmtex${fnv1a(`${size}\0${tex}`)}`;
+var WHOLE = /^\s*\$\$((?:(?!\$\$)[\s\S])+)\$\$\s*$/;
+function formulaOf(string) {
+  const m = WHOLE.exec(String(string ?? ""));
+  if (!m) return null;
+  const tex = m[1].trim();
+  return tex && tex.length <= MATH_MAX_TEX ? { tex } : null;
+}
+function fitPicture(drawn2) {
+  const k = drawn2.width > MATH_MAX_W ? MATH_MAX_W / drawn2.width : 1;
+  return { width: drawn2.width * k, height: drawn2.height * k };
+}
+var marker2 = (el) => el && el.customData && el.customData.plexus && el.customData.plexus.mm || void 0;
+function isResettable(el) {
+  if (!el || el.isDeleted) return false;
+  if (texOf(el)) return true;
+  const mm3 = marker2(el);
+  return !!mm3 && (mm3.math === true || typeof mm3.mathOf === "string" && Number(mm3.w) > 0 && Number(mm3.h) > 0);
+}
+function naturalSize(el) {
+  const t = texOf(el);
+  if (t && t.width && t.height) return { width: t.width, height: t.height };
+  const mm3 = marker2(el);
+  if (mm3 && typeof mm3.mathOf === "string" && Number(mm3.w) > 0 && Number(mm3.h) > 0) return { width: Number(mm3.w), height: Number(mm3.h) };
+  return null;
+}
+function resetSizePatches(selected, all) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const el of all ?? []) if (el && typeof el.id === "string") byId.set(el.id, el);
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const el of selected ?? []) {
+    if (!el || el.isDeleted) continue;
+    let target = el;
+    const mm3 = marker2(el);
+    if (!texOf(el) && mm3 && mm3.math === true && typeof mm3.uid === "string" && typeof mm3.map === "string") target = byId.get(mathId(mm3.map, mm3.uid)) ?? null;
+    if (!target || target.isDeleted || seen.has(target.id)) continue;
+    const natural = naturalSize(target);
+    if (!natural) continue;
+    if (texOf(target) && target.locked) continue;
+    seen.add(target.id);
+    if (Math.abs(target.width - natural.width) > 0.5 || Math.abs(target.height - natural.height) > 0.5) out.push({ id: target.id, patch: { width: natural.width, height: natural.height } });
+  }
+  return out;
+}
+
 // src/model/mmsync.js
 var FONT_FAMILY = 5;
 var BOUNDARY_PAD = 12;
@@ -10647,9 +10889,9 @@ function patchMarker(el, mmPatch) {
   for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
   return bump3(el, { customData: withMM(el.customData, next) });
 }
-function base2(id60, type, x, y, width, height, extra) {
+function base2(id61, type, x, y, width, height, extra) {
   return {
-    id: id60,
+    id: id61,
     type,
     x,
     y,
@@ -10707,9 +10949,9 @@ function buildText({ map, uid, x, y, width, height, text, originalText, fontSize
     lineHeight: LINE_HEIGHT3
   });
 }
-function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id60, mm: mm3, arrow = false, dashed = false, round: round6 = false }) {
+function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id61, mm: mm3, arrow = false, dashed = false, round: round6 = false }) {
   const [dx, dy] = points[points.length - 1];
-  return base2(id60 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
+  return base2(id61 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
     ...round6 ? { roundness: { type: 2 } } : {},
     ...dashed ? { strokeStyle: "dashed" } : {},
@@ -10833,6 +11075,18 @@ function buildDeco({ map, uid, deco, rect }) {
     autoResize: false,
     lineHeight: LINE_HEIGHT3,
     customData: withMM(null, { decoOf: uid, map })
+  });
+}
+function buildMathImage({ map, uid, rect, fileId, mm: mm3, opacity }) {
+  return base2(mathId(map, uid), "image", rect.x, rect.y, rect.width, rect.height, {
+    strokeColor: "transparent",
+    fileId,
+    status: "saved",
+    scale: [1, 1],
+    crop: null,
+    locked: true,
+    ...opacity !== void 0 ? { opacity } : {},
+    customData: withMM(null, mm3)
   });
 }
 function buildBadge({ map, uid, x, y, width, height, text, color }) {
@@ -10962,7 +11216,7 @@ function fullSize(s, text, fs) {
   if (out.height === void 0) out.height = out.textHeight + 2 * PAD_Y;
   return out;
 }
-function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange = false }) {
+function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf }) {
   const root = tree.uid;
   const pre = idPrefix(root);
   const byId = /* @__PURE__ */ new Map();
@@ -10998,6 +11252,7 @@ function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: tex
   const sizeMap = {};
   const pinned = {};
   const labels = /* @__PURE__ */ new Map();
+  const pendingMath2 = /* @__PURE__ */ new Map();
   const tags = tagColors instanceof Map ? tagColors : /* @__PURE__ */ new Map();
   for (const v of nodes) {
     const n = v.node;
@@ -11017,6 +11272,24 @@ function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: tex
     const look = mm3 || carried || void 0;
     const deco = flow ? null : sanitizeDeco(look?.deco);
     const shape = flow ? st.type === "decision" ? "diamond" : st.type === "root" || st.type === "end" ? "ellipse" : "rectangle" : mapShape;
+    let math = null;
+    let mathBad = false;
+    if (typeof mathOf === "function" && family === "branch" && !isFolded(n)) {
+      const f = formulaOf(n.string);
+      const got = f ? mathOf(f.tex, fs) : null;
+      if (got && got.error) mathBad = true;
+      else if (got) {
+        const pic = fitPicture(got);
+        math = { tex: f.tex, fs, ...pic, fileId: mathFileId(f.tex, fs), natural: { width: got.width, height: got.height } };
+        const py = Number.isFinite(spacing.pad) ? spacing.pad : PAD_Y;
+        s.lines = [text];
+        s.text = text;
+        s.textWidth = pic.width;
+        s.textHeight = pic.height;
+        s.width = pic.width + 2 * (py + PAD_X - PAD_Y);
+        s.height = pic.height + 2 * py;
+      } else if (f) pendingMath2.set(`${fs}\0${f.tex}`, { tex: f.tex, display: true, size: fs });
+    }
     if (shape !== "rectangle") {
       s.width = containerDimension(s.textWidth + 4, shape);
       s.height = containerDimension(s.textHeight + 4, shape);
@@ -11037,6 +11310,8 @@ function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: tex
       carried,
       deco,
       shape,
+      math,
+      mathBad,
       badge: flow ? null : taskBadge(n.string),
       tag: tagColor(n.string, tags),
       done: taskState(n.string) === "DONE",
@@ -11107,12 +11382,13 @@ function planMap({ elements, tree, sizes, layout: layout2 = "right", textOf: tex
   const storedLinks = sanitizeLinks(rootMM.links);
   const keptLinks = tree.truncated ? storedLinks : storedLinks.filter((l) => uids.has(l.from) && uids.has(l.to));
   const links = flow ? [] : keptLinks.filter((l) => info.has(l.from) && info.has(l.to));
-  return { root, dir, family, oldScheme, bounds: bounds3, hulls, nodes, info, links, keptLinks, autoLayout, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
+  return { root, dir, family, oldScheme, bounds: bounds3, hulls, nodes, info, pendingMath: [...pendingMath2.values()], links, keptLinks, autoLayout, positions, byId, textByContainer, vtree, labels, labelSize, spine, slotX, attrEdges, flow: flowInfo, style };
 }
-function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange = false }) {
+function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange = false, mathOf }) {
   const ops = { add: [], update: [], remove: [] };
   if (!tree) return ops;
-  const plan = planMap({ elements, tree, sizes, layout: layout2, textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange });
+  const plan = planMap({ elements, tree, sizes, layout: layout2, textOf: textOf2, rootPos, tagColors, rootDefaults, carry, rearrange, mathOf });
+  if (plan.pendingMath.length) ops.pendingMath = plan.pendingMath;
   const { root, dir, family, oldScheme, bounds: bounds3, hulls, nodes, info, positions, byId, textByContainer, labels, labelSize, spine, slotX, style, links, keptLinks } = plan;
   const flow = plan.flow;
   const fishbone2 = dir === "fishbone";
@@ -11121,9 +11397,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
   const desiredIds = /* @__PURE__ */ new Set();
   const desiredFrame = /* @__PURE__ */ new Map();
   const patches = /* @__PURE__ */ new Map();
-  const patchOf = (id60) => {
-    if (!patches.has(id60)) patches.set(id60, {});
-    return patches.get(id60);
+  const patchOf = (id61) => {
+    if (!patches.has(id61)) patches.set(id61, {});
+    return patches.get(id61);
   };
   for (const el of elements || []) {
     const mm3 = mmOf(el);
@@ -11141,6 +11417,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     else if (typeof mm3.xlabel === "string") canon = xlabelId(root, mm3.xlabel);
     else if (typeof mm3.decoOf === "string") canon = decoId(root, mm3.decoOf, el.type === "image" ? "icon" : "emoji");
     else if (typeof mm3.badgeOf === "string") canon = badgeId(root, mm3.badgeOf);
+    else if (typeof mm3.mathOf === "string") canon = mathId(root, mm3.mathOf);
     else if (mm3.uid) canon = nodeId(root, mm3.uid);
     if (canon !== null && el.id !== canon) patchOf(el.id).customData = withoutMM(el.customData);
   }
@@ -11257,7 +11534,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       desiredFrame.set(tid, frameWant);
     }
     const ownBound = [{ id: tid, type: "text" }];
-    if (flow) for (const id60 of flow.arrows.get(uid) || []) ownBound.push({ id: id60, type: "arrow" });
+    if (flow) for (const id61 of flow.arrows.get(uid) || []) ownBound.push({ id: id61, type: "arrow" });
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
@@ -11277,7 +11554,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     const palFill = style.palette ? paletteFill(style.palette, v.depth, v.branchIndex) : null;
     const fill = i.tag || palFill || schemeFill(v, family);
     fillOf.set(uid, fill);
-    const ink = typeof curMM.textColor === "string" && curMM.textColor ? curMM.textColor : style.contrast ? inkFor(fill) : null;
+    const ink = i.math ? "transparent" : typeof curMM.textColor === "string" && curMM.textColor ? curMM.textColor : style.contrast ? inkFor(fill) : null;
     const wantMM = isRoot ? { ...curMM, uid, map: root, root: true, layout: curMM.layout || dir, bounds: bounds3, ...curMM.hulls !== void 0 ? { hulls } : {} } : { ...curMM, uid, map: root, ...branch !== void 0 ? { branch } : {} };
     if (isRoot) {
       if (keptLinks.length) wantMM.links = keptLinks;
@@ -11297,6 +11574,10 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     else delete wantMM.done;
     if (i.dash) wantMM.dash = true;
     else delete wantMM.dash;
+    if (i.math) wantMM.math = true;
+    else delete wantMM.math;
+    if (i.mathBad) wantMM.bad = true;
+    else delete wantMM.bad;
     if (i.shape !== "rectangle") wantMM.shape = i.shape;
     else delete wantMM.shape;
     delete wantMM.fillFrom;
@@ -11321,10 +11602,11 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
         mm: wantMM,
         boundElements: ownBound,
         opacity: i.done ? 50 : void 0,
-        strokeStyle: i.dash ? "dashed" : void 0,
+        strokeStyle: i.dash || i.mathBad ? "dashed" : void 0,
         type: i.shape,
         frameId: frameWant
       });
+      if (i.mathBad) built = { ...built, strokeColor: MATH_BAD_STROKE };
       if (i.carried) {
         if (BORDERS[curMM.border]) built = { ...built, ...BORDERS[curMM.border] };
         if (curMM.unboxed === true) built = { ...built, backgroundColor: "transparent", strokeColor: "transparent" };
@@ -11355,6 +11637,13 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       }
       if (i.done && curMM.done !== true) p.opacity = 50;
       else if (!i.done && curMM.done === true && el.opacity === 50) p.opacity = 100;
+      if (i.mathBad && curMM.bad !== true) {
+        p.strokeStyle = "dashed";
+        p.strokeColor = MATH_BAD_STROKE;
+      } else if (!i.mathBad && curMM.bad === true) {
+        if (el.strokeStyle === "dashed" && !i.dash) p.strokeStyle = "solid";
+        if (el.strokeColor === MATH_BAD_STROKE) p.strokeColor = "#1e1e1e";
+      }
       if (i.dash && curMM.dash !== true) p.strokeStyle = "dashed";
       else if (!i.dash && curMM.dash === true && el.strokeStyle === "dashed") p.strokeStyle = "solid";
       const embedOff = ownsEmbed && hadEmbed !== embedRef;
@@ -11385,6 +11674,21 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       }
     }
     if (!flow) {
+      if (i.math) {
+        const mid = mathId(root, uid);
+        desiredIds.add(mid);
+        const wantM = { mathOf: uid, map: root, tex: i.math.tex, fs: i.math.fs, w: i.math.natural.width, h: i.math.natural.height };
+        const mr = { x: tr.x, y: tr.y, width: i.math.width, height: i.math.height };
+        const me = byId.get(mid);
+        if (!me) addDecos.push(buildMathImage({ map: root, uid, rect: mr, fileId: i.math.fileId, mm: wantM, opacity: i.done ? 50 : void 0 }));
+        else {
+          const mp = patchOf(mid);
+          if (me.isDeleted) mp.isDeleted = false;
+          for (const k of ["x", "y", "width", "height"]) if (!close(me[k], mr[k])) mp[k] = mr[k];
+          if (me.fileId !== i.math.fileId) mp.fileId = i.math.fileId;
+          if (!same(mmOf(me) || null, wantM)) mp.customData = withMM(me.customData, wantM);
+        }
+      }
       if (i.deco && !embedRef) {
         const kind = i.deco.k === "icon" ? "icon" : "emoji";
         const did = decoId(root, uid, kind);
@@ -11503,14 +11807,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
   const addLanes = [];
   if (flow) {
     for (const f of flow.frames) {
-      const id60 = laneId(root, f.name);
-      desiredIds.add(id60);
-      const e = byId.get(id60);
+      const id61 = laneId(root, f.name);
+      desiredIds.add(id61);
+      const e = byId.get(id61);
       if (!e) {
         addLanes.push(buildLane({ map: root, ...f }));
         continue;
       }
-      const p = patchOf(id60);
+      const p = patchOf(id61);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], f[k])) p[k] = f[k];
       if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -11617,14 +11921,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     const b = bb.get(uid);
     if (!b) continue;
     const want = { x: b.x1 - BOUNDARY_PAD, y: b.y1 - BOUNDARY_PAD, width: b.x2 - b.x1 + 2 * BOUNDARY_PAD, height: b.y2 - b.y1 + 2 * BOUNDARY_PAD };
-    const id60 = boundaryId(root, uid);
-    desiredIds.add(id60);
-    const e = byId.get(id60);
+    const id61 = boundaryId(root, uid);
+    desiredIds.add(id61);
+    const e = byId.get(id61);
     if (!e) {
       addBoundaries.push(buildBoundary({ map: root, uid, ...want }));
       continue;
     }
-    const p = patchOf(id60);
+    const p = patchOf(id61);
     if (e.isDeleted) p.isDeleted = false;
     for (const k of ["x", "y", "width", "height"]) if (!close(e[k], want[k])) p[k] = want[k];
     if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -11643,14 +11947,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       const outline = hullOutline(rects, BOUNDARY_PAD + 6);
       if (!outline) continue;
       const fill = fillOf.get(uid) ?? ROOT_COLOR;
-      const id60 = hullId(root, uid);
-      desiredIds.add(id60);
-      const e = byId.get(id60);
+      const id61 = hullId(root, uid);
+      desiredIds.add(id61);
+      const e = byId.get(id61);
       if (!e) {
         addHulls.push(buildHull({ map: root, uid, outline, fill }));
         continue;
       }
-      const p = patchOf(id60);
+      const p = patchOf(id61);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], outline[k])) p[k] = outline[k];
       const ep = Array.isArray(e.points) ? e.points : [];
@@ -11684,9 +11988,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     const want = desiredFrame.get(el.id) ?? null;
     if (el.frameId !== want) patchOf(el.id).frameId = want;
   }
-  for (const [id60, patch] of patches) {
-    if (removed.has(id60) || Object.keys(patch).length === 0) continue;
-    ops.update.push({ id: id60, patch });
+  for (const [id61, patch] of patches) {
+    if (removed.has(id61) || Object.keys(patch).length === 0) continue;
+    ops.update.push({ id: id61, patch });
   }
   return ops;
 }
@@ -11778,9 +12082,9 @@ function applyNodeStyle(elements, root, uids, { textColor, border } = {}) {
 }
 var isUnboxed = (el) => mmOf(el)?.unboxed === true;
 function setBoxed(elements, root, uid, boxed) {
-  const id60 = nodeId(root, uid);
+  const id61 = nodeId(root, uid);
   return elements.map((el) => {
-    if (!el || el.id !== id60 || el.isDeleted) return el;
+    if (!el || el.id !== id61 || el.isDeleted) return el;
     const mm3 = mmOf(el) || {};
     if (boxed) {
       if (mm3.unboxed !== true) return el;
@@ -12018,7 +12322,7 @@ var current2 = null;
 var tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function openFormPrompt({ doc, zIndex = 1e3, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {
 }, onClose = () => {
-}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id60) => clearTimeout(id60) } = {}) {
+}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61) } = {}) {
   if (current2) current2.close();
   const handle = { done: false, listeners: [], busy: false };
   const mk = (tag, className, text) => {
@@ -12674,7 +12978,7 @@ function parsePathData(d) {
     SEP.exec(s);
     i = SEP.lastIndex;
   };
-  const num34 = () => {
+  const num36 = () => {
     skip();
     NUMBER.lastIndex = i;
     const m = NUMBER.exec(s);
@@ -12731,7 +13035,7 @@ function parsePathData(d) {
     }
     const vals = [];
     for (let k = 0; k < ARGS[up]; k++) {
-      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num34();
+      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num36();
       if (v == null || !Number.isFinite(v)) {
         error = `Bad ${cmd} arguments`;
         break;
@@ -12972,7 +13276,7 @@ function parseStyle(str6) {
 }
 
 // src/model/svg-to-elements.js
-var DEFAULT_COLOR = "#1e1e1e";
+var DEFAULT_COLOR2 = "#1e1e1e";
 var MAX_ELEMENTS = 1500;
 var MAX_VISITS = 25e3;
 var MAX_POINTS = 6e4;
@@ -13014,9 +13318,9 @@ function arcToCubics(x0, y0, rx, ry, rotDeg, large, sweep, x, y) {
     rx *= k2;
     ry *= k2;
   }
-  const num34 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const num36 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
   const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num34 / den));
+  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num36 / den));
   if (!!large === !!sweep) coef = -coef;
   const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
   const cx = cos * cxp - sin * cyp + (x0 + x) / 2;
@@ -13183,30 +13487,30 @@ function collect(root) {
   const using = /* @__PURE__ */ new Set();
   const shape = (node, m, style) => {
     const a = node.attrs;
-    const num34 = (k, d = 0) => parseLength(a[k], d);
+    const num36 = (k, d = 0) => parseLength(a[k], d);
     const name = localName(node.name);
     if (name === "path") {
       const parsed = parsePathData(a.d);
       if (parsed.error) stats.skipped += parsed.subpaths.length ? 0 : 1;
       if (parsed.subpaths.length) items.push({ kind: "path", subpaths: normalise(parsed.subpaths), m, style });
     } else if (name === "line") {
-      items.push({ kind: "path", subpaths: [{ start: [num34("x1"), num34("y1")], segs: [["L", num34("x2"), num34("y2")]], closed: false }], m, style, open: true });
+      items.push({ kind: "path", subpaths: [{ start: [num36("x1"), num36("y1")], segs: [["L", num36("x2"), num36("y2")]], closed: false }], m, style, open: true });
     } else if (name === "polyline" || name === "polygon") {
       const pts = parsePoints(a.points);
       if (pts.length >= 2) items.push({ kind: "path", subpaths: [{ start: pts[0], segs: pts.slice(1).map((p) => ["L", p[0], p[1]]), closed: name === "polygon" }], m, style });
     } else if (name === "rect") {
-      const w = num34("width"), h = num34("height");
+      const w = num36("width"), h = num36("height");
       if (!(w > 0 && h > 0)) return;
       let rx = parseLength(a.rx, null), ry = parseLength(a.ry, null);
       if (rx == null) rx = ry ?? 0;
       if (ry == null) ry = rx;
-      items.push({ kind: "rect", x: num34("x"), y: num34("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
+      items.push({ kind: "rect", x: num36("x"), y: num36("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
     } else if (name === "circle") {
-      const r = num34("r");
-      if (r > 0) items.push({ kind: "ellipse", cx: num34("cx"), cy: num34("cy"), rx: r, ry: r, m, style });
+      const r = num36("r");
+      if (r > 0) items.push({ kind: "ellipse", cx: num36("cx"), cy: num36("cy"), rx: r, ry: r, m, style });
     } else if (name === "ellipse") {
-      const rx = num34("rx"), ry = num34("ry");
-      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num34("cx"), cy: num34("cy"), rx, ry, m, style });
+      const rx = num36("rx"), ry = num36("ry");
+      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num36("cx"), cy: num36("cy"), rx, ry, m, style });
     }
   };
   let visits = 0;
@@ -13235,13 +13539,13 @@ function collect(root) {
       for (const c of node.children) walk3(c, mm3, style, depth + 1);
     } else if (name === "use") {
       const href = node.attrs.href ?? node.attrs["xlink:href"] ?? "";
-      const id60 = href.startsWith("#") ? href.slice(1) : null;
-      const target = id60 ? ids.get(id60) : null;
-      if (!target || using.has(id60) || using.size >= 8) {
+      const id61 = href.startsWith("#") ? href.slice(1) : null;
+      const target = id61 ? ids.get(id61) : null;
+      if (!target || using.has(id61) || using.size >= 8) {
         stats.skipped++;
         return;
       }
-      using.add(id60);
+      using.add(id61);
       mm3 = multiply(mm3, translateMatrix(parseLength(node.attrs.x, 0), parseLength(node.attrs.y, 0)));
       if (localName(target.name) === "symbol") {
         const sStyle = inherit(style, target);
@@ -13251,7 +13555,7 @@ function collect(root) {
       } else {
         walk3(target, mm3, style, depth + 1);
       }
-      using.delete(id60);
+      using.delete(id61);
     } else if (SHAPES.has(name)) {
       if (style.visibility === "hidden" || style.visibility === "collapse") return;
       shape(node, mm3, style);
@@ -13352,7 +13656,7 @@ function svgToElements(source, opts = {}) {
   if (collected.error) return { error: collected.error };
   const { items, skipped: skipped2 } = collected;
   const stats = { skipped: skipped2 };
-  const current19 = opts.currentColor || DEFAULT_COLOR;
+  const current19 = opts.currentColor || DEFAULT_COLOR2;
   const title = root.children.find((c) => localName(c.name) === "title")?.text?.trim() || null;
   if (!items.length) return { error: "The SVG has no shapes Plexus can import" };
   const frame2 = frameOf2(root, items);
@@ -13492,6 +13796,203 @@ function svgToDataURL(svg) {
   return `data:image/svg+xml;base64,${btoa(bin)}`;
 }
 
+// src/model/md-math.js
+var MATH_CACHE_CAP = 500;
+var mathKey = (tex, display, size, color) => `${display ? 1 : 0}\0${size}\0${color}\0${tex}`;
+function createMathCache({ cap = MATH_CACHE_CAP } = {}) {
+  const map = /* @__PURE__ */ new Map();
+  return {
+    get: (key) => map.get(key),
+    has: (key) => map.has(key),
+    set(key, value) {
+      if (map.size >= cap && !map.has(key)) map.delete(map.keys().next().value);
+      map.set(key, value);
+    },
+    clear: () => map.clear(),
+    get size() {
+      return map.size;
+    }
+  };
+}
+var mathLookup = (cache, color) => (tex, { display, size }) => {
+  const hit = cache.get(mathKey(tex, display, size, color));
+  return hit && !hit.error ? hit : null;
+};
+var pendingMath = (formulas, cache, color) => (formulas ?? []).filter((f) => !cache.has(mathKey(f.tex, f.display, f.size, color)));
+async function renderMath(renderer, formulas, cache, color) {
+  const todo = pendingMath(formulas, cache, color);
+  await Promise.all(todo.map(async (f) => {
+    const key = mathKey(f.tex, f.display, f.size, color);
+    try {
+      const svg = await renderer.tex2svg(f.tex, { display: !!f.display, color, fontSize: f.size });
+      const size = svgSize(svg);
+      cache.set(key, size ? { svg: String(svg), width: size.width, height: size.height } : { error: "size" });
+    } catch (error) {
+      cache.set(key, { error: String(error?.message || error || "failed") });
+    }
+  }));
+  return todo.length;
+}
+function mathMark(formulas, cache, color, available) {
+  if (!formulas?.length) return "";
+  return available && !pendingMath(formulas, cache, color).length ? "m" : "-";
+}
+
+// src/model/image-tools.js
+var COPY_OFFSET = 24;
+var FRAME_PADDING = 16;
+var MAX_REPLACE_BYTES = 4 * 1024 * 1024;
+var num9 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var positive = (v) => Number.isFinite(v) && v > 0;
+var isEditableImage = (el) => el?.type === "image" && !el.locked && !el.isDeleted;
+function naturalSizeOf(el, loaded) {
+  const c = el?.crop;
+  if (c && positive(c.width) && positive(c.height)) return { width: c.width, height: c.height };
+  if (loaded && positive(loaded.width) && positive(loaded.height)) return { width: loaded.width, height: loaded.height };
+  return null;
+}
+function resizedAroundCentre(el, width, height) {
+  const cx = num9(el.x) + num9(el.width) / 2;
+  const cy = num9(el.y) + num9(el.height) / 2;
+  return { x: cx - width / 2, y: cy - height / 2, width, height };
+}
+function originalSizePatch(el, loaded) {
+  const nat = naturalSizeOf(el, loaded);
+  if (!nat) return null;
+  return resizedAroundCentre(el, nat.width, nat.height);
+}
+function restoreRatioPatch(el, loaded) {
+  const nat = naturalSizeOf(el, loaded);
+  const width = num9(el?.width);
+  if (!nat || !positive(width)) return null;
+  return resizedAroundCentre(el, width, width * nat.height / nat.width);
+}
+function duplicateImage(el, { id: id61, fileId, now = Date.now(), seed = Math.floor(Math.random() * 2 ** 31), nonce: nonce7 = Math.floor(Math.random() * 2 ** 31) }) {
+  return {
+    ...el,
+    id: id61,
+    fileId,
+    x: num9(el.x) + COPY_OFFSET,
+    y: num9(el.y) + COPY_OFFSET,
+    boundElements: null,
+    isDeleted: false,
+    version: 1,
+    versionNonce: nonce7,
+    seed,
+    updated: now,
+    index: null
+  };
+}
+function fitIntoFramePatch(el, frame2, padding = FRAME_PADDING) {
+  const w = num9(el?.width);
+  const h = num9(el?.height);
+  const availW = num9(frame2?.width) - padding * 2;
+  const availH = num9(frame2?.height) - padding * 2;
+  if (!positive(w) || !positive(h) || !positive(availW) || !positive(availH)) return null;
+  const cos = Math.abs(Math.cos(num9(el.angle)));
+  const sin = Math.abs(Math.sin(num9(el.angle)));
+  const boxW = w * cos + h * sin;
+  const boxH = w * sin + h * cos;
+  if (!positive(boxW) || !positive(boxH)) return null;
+  const scale = Math.min(availW / boxW, availH / boxH);
+  const width = w * scale;
+  const height = h * scale;
+  const cx = num9(frame2.x) + num9(frame2.width) / 2;
+  const cy = num9(frame2.y) + num9(frame2.height) / 2;
+  return { x: cx - width / 2, y: cy - height / 2, width, height };
+}
+function replacePatch(el, { fileId, width, height }) {
+  if (!positive(width) || !positive(height) || !positive(el?.width)) return null;
+  return { ...resizedAroundCentre(el, el.width, el.width * height / width), fileId, crop: null };
+}
+function invertPixels(data) {
+  const out = Uint8ClampedArray.from(data ?? []);
+  for (let i = 0; i + 3 < out.length; i += 4) {
+    out[i] = 255 - out[i];
+    out[i + 1] = 255 - out[i + 1];
+    out[i + 2] = 255 - out[i + 2];
+  }
+  return out;
+}
+var INVERT_MATRIX = "-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0";
+var INVERT_DEFS = `<defs><filter id="plexus-invert" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${INVERT_MATRIX}"/></filter></defs>`;
+var INVERT_OPEN = '<g id="plexus-invert-wrap" filter="url(#plexus-invert)">';
+var INVERT_CLOSE = "</g>";
+var isInvertedSvg = (text) => typeof text === "string" && text.includes(INVERT_OPEN);
+function toggleSvgInvert(text) {
+  if (typeof text !== "string") return null;
+  const end = text.lastIndexOf("</svg>");
+  const open6 = /<svg\b[^>]*[^/>]>|<svg>/i.exec(text);
+  if (end < 0 || !open6 || open6.index + open6[0].length > end) return null;
+  if (!isInvertedSvg(text)) {
+    const at = open6.index + open6[0].length;
+    return `${text.slice(0, at)}${INVERT_DEFS}${INVERT_OPEN}${text.slice(at, end)}${INVERT_CLOSE}${text.slice(end)}`;
+  }
+  const head2 = text.indexOf(INVERT_DEFS + INVERT_OPEN);
+  const before = text.slice(0, end);
+  if (head2 < 0 || !before.endsWith(INVERT_CLOSE)) return null;
+  const inner2 = before.slice(0, before.length - INVERT_CLOSE.length);
+  return `${inner2.slice(0, head2)}${inner2.slice(head2 + INVERT_DEFS.length + INVERT_OPEN.length)}${text.slice(end)}`;
+}
+var SVG_URL = /^data:image\/svg\+xml((?:;[^,;]*)*),(.*)$/is;
+var isSvgDataURL = (dataURL) => typeof dataURL === "string" && /^data:image\/svg\+xml[;,]/i.test(dataURL);
+function svgTextFromDataURL(dataURL) {
+  const m = typeof dataURL === "string" ? SVG_URL.exec(dataURL) : null;
+  if (!m) return null;
+  try {
+    if (/;base64/i.test(m[1])) {
+      const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    return decodeURIComponent(m[2]);
+  } catch {
+    return null;
+  }
+}
+function svgDataURLFromText(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return `data:image/svg+xml;base64,${btoa(bin)}`;
+}
+var MIME_BY_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
+var IMAGE_MIMES = new Set(Object.values(MIME_BY_EXT));
+function imageMimeOf(file) {
+  const type = String(file?.type ?? "").toLowerCase();
+  if (IMAGE_MIMES.has(type)) return type;
+  const ext = /\.([a-z0-9]+)$/i.exec(String(file?.name ?? ""))?.[1]?.toLowerCase();
+  return MIME_BY_EXT[ext] ?? null;
+}
+function invertDarkOf(el) {
+  const flag3 = el?.customData?.plexus?.invertDark;
+  return flag3 && typeof flag3.base === "string" && typeof flag3.inv === "string" ? flag3 : null;
+}
+function withInvertDark(el, flag3) {
+  const data = el?.customData && typeof el.customData === "object" ? el.customData : {};
+  const plexus = { ...data.plexus ?? {} };
+  if (flag3) plexus.invertDark = { base: flag3.base, inv: flag3.inv };
+  else delete plexus.invertDark;
+  return { ...data, plexus };
+}
+function invertDarkPlan(elements, dark, haveFile = () => true) {
+  const patches = /* @__PURE__ */ new Map();
+  const missing = [];
+  for (const el of elements ?? []) {
+    if (!isEditableImage(el)) continue;
+    const flag3 = invertDarkOf(el);
+    if (!flag3) continue;
+    const want = dark ? flag3.inv : flag3.base;
+    if (el.fileId === want) continue;
+    if (haveFile(want)) patches.set(el.id, { fileId: want });
+    else missing.push(el.id);
+  }
+  return { patches, missing };
+}
+function liveTargets(current19, ids) {
+  const want = new Set(ids);
+  return current19.filter((el) => want.has(el.id) && isEditableImage(el));
+}
+
 // src/view/mindmap.js
 var NODE_CAP = 500;
 var DELETE_WINDOW_MS = 3e3;
@@ -13524,6 +14025,7 @@ var GESTURE_FIELDS = ["editingTextElement", "newElement", "resizingElement", "mu
 var INPUT_ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", ArrowUp: "up" };
 var CARRY_CAP = 400;
+var MATH_BATCH = 10;
 var LINK_DRAG_PX = 6;
 var DOORS = /* @__PURE__ */ new WeakMap();
 var mindMapDoor = (app) => app && typeof app === "object" ? DOORS.get(app) ?? null : null;
@@ -13533,7 +14035,7 @@ var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
   app.updateScene({ elements: typeof next === "function" ? next(current19) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
-var defaultCaf = (id60) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id60) : clearTimeout(id60);
+var defaultCaf = (id61) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id61) : clearTimeout(id61);
 function findNode(tree, uid) {
   if (!tree) return null;
   const stack2 = [{ node: tree, parent: null }];
@@ -13552,7 +14054,7 @@ function rawWalk(raw, fn) {
     for (const c of n[":block/children"] || []) stack2.push(c);
   }
 }
-function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: measurer2, native, toaster: toaster2, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1e3, guardedWrite = defaultGuardedWrite, getTagColors = () => /* @__PURE__ */ new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null }) {
+function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: measurer2, native, toaster: toaster2, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1e3, guardedWrite = defaultGuardedWrite, getTagColors = () => /* @__PURE__ */ new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null }) {
   const sessions = /* @__PURE__ */ new Map();
   let clip3 = null;
   const carry = /* @__PURE__ */ new Map();
@@ -13585,6 +14087,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
   }
   const textOf2 = (uid, node) => plainText(taskDisplayString(node.string), blockString);
   const sizer = makeSizer((text, size) => measurer2.measure(text, size));
+  const MATH2 = createMathCache();
+  const mathOf = (tex, size) => MATH2.get(mathKey(tex, true, size, MATH_COLOR)) ?? null;
   const tagColors = () => {
     try {
       return getTagColors() || /* @__PURE__ */ new Map();
@@ -13636,6 +14140,10 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     const rootPos = /* @__PURE__ */ new Map();
     const pendingRefresh = /* @__PURE__ */ new Set();
     const pendingFinished = /* @__PURE__ */ new Set();
+    const mathQueued = /* @__PURE__ */ new Set();
+    const mathRoots = /* @__PURE__ */ new Set();
+    const mathWork = [];
+    let mathBusy = false;
     const idleRefresh = /* @__PURE__ */ new Set();
     const lastRoot = /* @__PURE__ */ new Map();
     const truncatedToast = /* @__PURE__ */ new Set();
@@ -13753,6 +14261,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         const tree = trees.get(root);
         if (!tree) continue;
         const ops = reconcile({ elements: next, tree, sizes: sizer, textOf: textOf2, rootPos: rootPos.get(root), ...mapOpts(root) });
+        if (ops.pendingMath) queueMath(root, ops.pendingMath);
         if (!isEmptyOps(ops)) {
           for (const a of ops.add) if (isLaneFrame(a)) laneIds.add(a.id);
           for (const u of ops.update) if (u.patch?.isDeleted === false && typeof u.id === "string" && LANE_ID_RE.test(u.id)) laneIds.add(u.id);
@@ -13799,7 +14308,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     function mapOpts(root) {
       const defaults = rootDefaults.get(root);
       const waiting = carryOf(root);
-      return { tagColors: tagColors(), ...defaults ? { rootDefaults: defaults } : {}, ...waiting ? { carry: waiting } : {}, ...rearranging.has(root) ? { rearrange: true } : {} };
+      return { tagColors: tagColors(), mathOf, ...defaults ? { rootDefaults: defaults } : {}, ...waiting ? { carry: waiting } : {}, ...rearranging.has(root) ? { rearrange: true } : {} };
     }
     function setCarry(root, uid, mm3) {
       const fields = carryFields(mm3);
@@ -13814,7 +14323,16 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       const seen = /* @__PURE__ */ new Set();
       for (const el of list2) {
         if (!el || el.isDeleted || el.type !== "image" || typeof el.id !== "string" || !el.id.startsWith("pmm-")) continue;
-        const name = mmOf(el)?.ico;
+        const mm3 = mmOf(el);
+        if (typeof mm3?.mathOf === "string") {
+          const drawn2 = have[el.fileId] || seen.has(el.fileId) ? null : MATH2.get(mathKey(mm3.tex, true, mm3.fs, MATH_COLOR));
+          if (drawn2 && drawn2.svg) {
+            seen.add(el.fileId);
+            add.push({ id: el.fileId, dataURL: svgDataURLFromText(drawn2.svg), mimeType: "image/svg+xml", created: now() });
+          }
+          continue;
+        }
+        const name = mm3?.ico;
         const icon2 = typeof name === "string" ? iconByName(name) : null;
         if (!icon2 || have[el.fileId] || seen.has(el.fileId)) continue;
         seen.add(el.fileId);
@@ -13826,6 +14344,44 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         } catch (error) {
           warn16("icon files", error);
         }
+      }
+    }
+    function queueMath(root, list2) {
+      let engine = null;
+      try {
+        engine = getMathEngine();
+      } catch (error) {
+        warn16("formula renderer", error);
+      }
+      if (!engine || !engine.available()) return;
+      for (const f of list2) {
+        const key = mathKey(f.tex, true, f.size, MATH_COLOR);
+        if (MATH2.has(key) || mathQueued.has(key)) continue;
+        mathQueued.add(key);
+        mathWork.push(f);
+      }
+      if (mathWork.length) mathRoots.add(root);
+      if (mathBusy || !mathWork.length) return;
+      mathBusy = true;
+      drainMath(engine);
+    }
+    async function drainMath(engine) {
+      try {
+        while (alive && mathWork.length) {
+          const batch = mathWork.splice(0, MATH_BATCH);
+          await renderMath(engine, batch, MATH2, MATH_COLOR);
+          for (const f of batch) mathQueued.delete(mathKey(f.tex, true, f.size, MATH_COLOR));
+          if (!alive) break;
+          commit(null, [...mathRoots].filter((r) => trees.has(r)));
+          if (mathWork.length) await new Promise((resolve) => raf(resolve));
+        }
+      } catch (error) {
+        warn16("formulas", error);
+      } finally {
+        mathBusy = false;
+        mathWork.length = 0;
+        mathQueued.clear();
+        mathRoots.clear();
       }
     }
     function afterApply(roots) {
@@ -14100,9 +14656,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       found.parent.children = found.parent.children.filter((c) => c !== found.node);
       target.node.children = [...list2.slice(0, at), found.node, ...list2.slice(at)];
       if (target.node !== found.parent) target.node.open = true;
-      const id60 = nodeId(root, uid);
-      const pinned = mmOf(els().find((e) => e.id === id60))?.pinned === true;
-      commit(pinned ? (l) => l.map((e) => e.id === id60 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
+      const id61 = nodeId(root, uid);
+      const pinned = mmOf(els().find((e) => e.id === id61))?.pinned === true;
+      commit(pinned ? (l) => l.map((e) => e.id === id61 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
       Promise.resolve(writer.moveTo(root, uid, spec)).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "inside-source") toast(SELF_MOVE);
@@ -14267,7 +14823,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       const refreshRoots = [...pendingRefresh];
       pendingRefresh.clear();
       try {
-        for (const id60 of finishedIds) nativeTextEdit(id60);
+        for (const id61 of finishedIds) nativeTextEdit(id61);
         handleDrop();
         nativeChanges();
       } catch (error) {
@@ -14608,8 +15164,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         e.stopImmediatePropagation();
       };
       const overrides2 = typeof getOverrides === "function" ? getOverrides() : null;
-      for (const [id60, run, opts] of MM_KEY_ACTIONS) {
-        const spec = resolveKey(id60, overrides2);
+      for (const [id61, run, opts] of MM_KEY_ACTIONS) {
+        const spec = resolveKey(id61, overrides2);
         if (!spec || !matchesSpec(e, spec)) continue;
         swallow4();
         if (e.repeat && !opts.repeatSafe) return;
@@ -15087,8 +15643,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     }
     function selectedNodes() {
       const out = [];
-      for (const id60 of native.selectedElementIds(app)) {
-        const el = els().find((e) => e.id === id60);
+      for (const id61 of native.selectedElementIds(app)) {
+        const el = els().find((e) => e.id === id61);
         const mm3 = mmOf(el);
         if (!el || el.isDeleted || !mm3 || !mm3.uid || mm3.edge || mm3.boundary || el.id !== nodeId(mm3.map, mm3.uid)) continue;
         const tree = trees.get(mm3.map);
@@ -15156,12 +15712,12 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       return createLink(a.root, a.uid, b.uid, label);
     }
-    function setLinkLabel(root, id60, label) {
-      const link = linksOf(root).find((l) => l.id === id60);
+    function setLinkLabel(root, id61, label) {
+      const link = linksOf(root).find((l) => l.id === id61);
       if (!link) return false;
-      const next = relabelLink([link], id60, label)[0];
+      const next = relabelLink([link], id61, label)[0];
       if ((next.label ?? "") === (link.label ?? "")) return false;
-      const done2 = setLinks(root, linksOf(root).map((l) => l.id === id60 ? next : l));
+      const done2 = setLinks(root, linksOf(root).map((l) => l.id === id61 ? next : l));
       if (link.note) {
         Promise.resolve(writer.updateString?.(root, link.note, linkNoteString(link.to, next.label ?? ""), linkNoteString(link.to, link.label ?? ""))).catch((error) => warn16("link note", error));
       }
@@ -15176,9 +15732,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       return true;
     }
-    function relabelFromText(root, id60, txt) {
+    function relabelFromText(root, id61, txt) {
       const raw = txt.isDeleted ? "" : typeof txt.originalText === "string" ? txt.originalText : String(txt.text ?? "");
-      setLinkLabel(root, id60, raw);
+      setLinkLabel(root, id61, raw);
     }
     function nodeAtPoint(point) {
       let best = null;
@@ -15498,7 +16054,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       if (dry.grouped) {
         const gid = `pmm-${target.root}-${target.uid}-g`;
         const ids = els().filter((e) => !e.isDeleted && Array.isArray(e.groupIds) && e.groupIds.includes(gid)).map((e) => e.id);
-        app.updateScene({ appState: { selectedElementIds: Object.fromEntries(ids.map((id60) => [id60, true])), selectedGroupIds: { [gid]: true } }, captureUpdate: "NEVER" });
+        app.updateScene({ appState: { selectedElementIds: Object.fromEntries(ids.map((id61) => [id61, true])), selectedGroupIds: { [gid]: true } }, captureUpdate: "NEVER" });
       } else select(target.root, target.uid);
       return dry.grouped ? "grouped" : "ungrouped";
     }
@@ -15665,8 +16221,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         if (isExcludedString(n[":block/string"] ?? "")) excluded = true;
       });
       let referenced = false;
-      for (const id60 of uids) {
-        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id60]);
+      for (const id61 of uids) {
+        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
         if ((r?.[":block/_refs"] || []).some((x) => !uids.has(x[":block/uid"]))) {
           referenced = true;
           break;
@@ -16357,8 +16913,8 @@ function synonymsFor(text) {
   }
   return [...out].join(" ");
 }
-function prepare(commands60) {
-  return (commands60 ?? []).map((cmd, idx) => {
+function prepare(commands61) {
+  return (commands61 ?? []).map((cmd, idx) => {
     const label = String(cmd?.label ?? "").toLowerCase();
     const base3 = `${label} ${String(cmd?.group ?? "").toLowerCase()} ${(cmd?.keywords ?? []).join(" ").toLowerCase()}`;
     return { cmd, idx, label, hay: `${base3} ${synonymsFor(base3)}` };
@@ -16392,8 +16948,8 @@ function search(prepared, query, { sel, recentIds } = {}) {
   if (!tokens2.length) return { rows: [...prepared], fallback: false };
   const text = tokens2.join(" ");
   const recentAt = /* @__PURE__ */ new Map();
-  (recentIds ?? []).forEach((id60, i) => {
-    if (!recentAt.has(id60)) recentAt.set(id60, i);
+  (recentIds ?? []).forEach((id61, i) => {
+    if (!recentAt.has(id61)) recentAt.set(id61, i);
   });
   const scored = [];
   for (const row of prepared) {
@@ -16447,12 +17003,12 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
   for (const row of prepared) if (row.cmd.id !== void 0 && !byId.has(row.cmd.id)) byId.set(row.cmd.id, row);
   const used = /* @__PURE__ */ new Set();
   const out = [];
-  const take = (title, rows) => {
-    if (!rows.length) return;
-    for (const r of rows) used.add(r);
-    out.push({ title, rows });
+  const take = (title, rows2) => {
+    if (!rows2.length) return;
+    for (const r of rows2) used.add(r);
+    out.push({ title, rows: rows2 });
   };
-  const recentRows2 = recentIds.map((id60) => byId.get(id60)).filter(Boolean);
+  const recentRows2 = recentIds.map((id61) => byId.get(id61)).filter(Boolean);
   if (sel?.count > 0) {
     const yes = prepared.filter((r) => applies(r.cmd.when, sel) === "yes");
     const yesSet = new Set(yes);
@@ -16462,8 +17018,8 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
     const exact = scored.filter((x) => x.score >= PERFECT_FIT).map((x) => x.r);
     for (const r of exact) seen.add(r);
     const lead = [];
-    for (const id60 of leadIds ?? []) {
-      const row = byId.get(id60);
+    for (const id61 of leadIds ?? []) {
+      const row = byId.get(id61);
       if (row && yesSet.has(row) && !seen.has(row)) {
         seen.add(row);
         lead.push(row);
@@ -16474,8 +17030,8 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
     take("For this selection", ordered.slice(0, SELECTION_CAP));
   }
   const pinned = [];
-  for (const id60 of pinnedIds) {
-    const row = byId.get(id60);
+  for (const id61 of pinnedIds) {
+    const row = byId.get(id61);
     if (row && !used.has(row) && !pinned.includes(row)) pinned.push(row);
     if (pinned.length >= PINNED_CAP) break;
   }
@@ -16618,10 +17174,10 @@ function parsePins(raw) {
   }
   if (!Array.isArray(list2)) return [];
   const out = [];
-  for (const id60 of list2) if (typeof id60 === "string" && id60 && !out.includes(id60)) out.push(id60);
+  for (const id61 of list2) if (typeof id61 === "string" && id61 && !out.includes(id61)) out.push(id61);
   return out.slice(-PIN_CAP);
 }
-function chooseActions({ provided = [], pinned = [], commands: commands60 = [], selection, run, max = MAX_BUTTONS } = {}) {
+function chooseActions({ provided = [], pinned = [], commands: commands61 = [], selection, run, max = MAX_BUTTONS } = {}) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (action) => {
@@ -16633,15 +17189,15 @@ function chooseActions({ provided = [], pinned = [], commands: commands60 = [], 
     if (!a || typeof a.id !== "string" || typeof a.run !== "function") continue;
     push({ id: a.id, label: fit(String(a.label ?? a.id)), title: String(a.title ?? a.label ?? a.id), run: a.run });
   }
-  const byId = new Map((commands60 ?? []).map((c) => [c.id, c]));
+  const byId = new Map((commands61 ?? []).map((c) => [c.id, c]));
   const asAction = (row) => ({ id: row.id, label: shortLabel(row), title: titleOf2(row), run: () => run?.(row) });
-  for (const id60 of pinned) {
-    const row = byId.get(id60);
+  for (const id61 of pinned) {
+    const row = byId.get(id61);
     if (row && applies(row.when, selection) === "yes") push(asAction(row));
   }
   const kind = kindOf(selection);
-  for (const id60 of kind && DEFAULT_ACTIONS[kind] || []) {
-    const row = byId.get(id60);
+  for (const id61 of kind && DEFAULT_ACTIONS[kind] || []) {
+    const row = byId.get(id61);
     if (row && applies(row.when, selection) !== "no") push(asAction(row));
   }
   return out;
@@ -16686,7 +17242,7 @@ function stateKey(state, sig) {
   return `${sig?.count ?? 0}|${sig?.hash ?? 0}|${tool}|${flags}`;
 }
 var MARGIN = 8;
-var finite3 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var finite4 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 function spotBox(spot, size) {
   const left2 = spot.x - size.width / 2;
   const top = spot.above ? spot.y - size.height : spot.y;
@@ -16710,9 +17266,9 @@ function chooseSpot({ spot, bounds: bounds3, state, size, win = {}, obstacles = 
   const today = clampSpot(spot, size?.width, state, win);
   const list2 = (obstacles ?? []).filter((o) => o && o.right > o.left && o.bottom > o.top);
   if (!list2.length || !bounds3 || !(size?.width > 0) || !(size?.height > 0)) return today;
-  const z = finite3(state?.zoom?.value, 1) || 1;
-  const top = finite3(state?.offsetTop);
-  const sy = finite3(state?.scrollY);
+  const z = finite4(state?.zoom?.value, 1) || 1;
+  const top = finite4(state?.offsetTop);
+  const sy = finite4(state?.scrollY);
   const y1 = (bounds3.minY + sy) * z + top;
   const y2 = (bounds3.maxY + sy) * z + top;
   const above = { x: today.x, y: Math.round(y1 - MARGIN), above: true };
@@ -16917,8 +17473,8 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   const REGION_ROWS_QUERY2 = `[:find ?u ?s ?cu :where [?c :block/string "${CONTAINER_STRING}"] [?c :block/uid ?cu] [?c :block/children ?b] [?b :block/uid ?u] [?b :block/string ?s]]`;
   function allRegionBlocks() {
-    const rows = api.data.q(REGION_ROWS_QUERY2) || [];
-    return rows.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), containerUid: r[2] })).sort((a, b) => a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
+    const rows2 = api.data.q(REGION_ROWS_QUERY2) || [];
+    return rows2.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), containerUid: r[2] })).sort((a, b) => a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
   }
   async function ensureRegionContainer(drawingUid) {
     const existing = findContainer(pullBlock(drawingUid));
@@ -17008,12 +17564,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
     return (Array.isArray(page) ? page[0] : page)?.[":block/uid"] ?? null;
   }
   function regionBlocksForAudit({ pageUid } = {}) {
-    const rows = (pageUid ? api.data.q(AUDIT_REGION_QUERY(true), pageUid) : api.data.q(AUDIT_REGION_QUERY(false))) || [];
-    return rows.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), parentUid: r[2], parentString: String(r[3] ?? ""), pageTitle: r[4] ?? null })).sort(byUid);
+    const rows2 = (pageUid ? api.data.q(AUDIT_REGION_QUERY(true), pageUid) : api.data.q(AUDIT_REGION_QUERY(false))) || [];
+    return rows2.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), parentUid: r[2], parentString: String(r[3] ?? ""), pageTitle: r[4] ?? null })).sort(byUid);
   }
   function containersForAudit({ pageUid } = {}) {
-    const rows = (pageUid ? api.data.q(AUDIT_CONTAINER_QUERY(true), pageUid) : api.data.q(AUDIT_CONTAINER_QUERY(false))) || [];
-    return rows.map((r) => ({ uid: r[0], ownerUid: r[1], ownerString: String(r[2] ?? ""), pageTitle: r[3] ?? null })).sort(byUid);
+    const rows2 = (pageUid ? api.data.q(AUDIT_CONTAINER_QUERY(true), pageUid) : api.data.q(AUDIT_CONTAINER_QUERY(false))) || [];
+    return rows2.map((r) => ({ uid: r[0], ownerUid: r[1], ownerString: String(r[2] ?? ""), pageTitle: r[3] ?? null })).sort(byUid);
   }
   function pageUidByTitle2(title) {
     const raw = api.data.pull("[:block/uid]", [":node/title", title]);
@@ -17149,12 +17705,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   async function createBlock({ parentUid, order = "last", string = "", uid, open: open6 } = {}) {
     if (!parentUid) throw new Error("[plexus] createBlock needs parentUid");
-    const id60 = uid || api.util.generateUID();
+    const id61 = uid || api.util.generateUID();
     await api.data.block.create({
       location: { "parent-uid": parentUid, order },
-      block: { uid: id60, string, ...open6 === void 0 ? {} : { open: open6 } }
+      block: { uid: id61, string, ...open6 === void 0 ? {} : { open: open6 } }
     });
-    return id60;
+    return id61;
   }
   async function deleteBlock(uid) {
     await api.data.block.delete({ block: { uid } });
@@ -17199,8 +17755,8 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   function drawingsOn(pageUid) {
     if (!pageUid) return [];
-    const rows = api.data.q(DRAWINGS_QUERY3, pageUid) || [];
-    return rows.filter((r) => DRAWING_START.test(String(r[1]))).sort((a, b) => (a[2] ?? 0) - (b[2] ?? 0)).slice(0, DRAWINGS_CAP).map((r) => r[0]);
+    const rows2 = api.data.q(DRAWINGS_QUERY3, pageUid) || [];
+    return rows2.filter((r) => DRAWING_START.test(String(r[1]))).sort((a, b) => (a[2] ?? 0) - (b[2] ?? 0)).slice(0, DRAWINGS_CAP).map((r) => r[0]);
   }
   async function openBlock(uid, { sidebar = false, page = false } = {}) {
     if (sidebar) {
@@ -17349,6 +17905,7 @@ __export(native_exports, {
   captureSelectionSvg: () => captureSelectionSvg,
   clipboardBusy: () => clipboardBusy,
   findApp: () => findApp,
+  focusCanvas: () => focusCanvas,
   insertElements: () => insertElements,
   looksLikeSvg: () => looksLikeSvg,
   readClipboardText: () => readClipboardText,
@@ -17381,10 +17938,27 @@ function activeEditor(doc = globalThis.document) {
   const block = outer?.closest?.('[id^="block-input-"]');
   return { el, app, outer, drawingUid: block?.id ? block.id.slice(-9) : null };
 }
+function focusCanvas(doc, container) {
+  if (!container || typeof container.focus !== "function") return false;
+  const active2 = doc?.activeElement ?? null;
+  if (active2 && container.contains?.(active2)) return false;
+  if (active2 && active2 !== doc?.body) {
+    try {
+      active2.blur?.();
+    } catch {
+    }
+  }
+  try {
+    container.focus({ preventScroll: true });
+  } catch {
+    return false;
+  }
+  return true;
+}
 function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));
-  return Object.keys(sel).filter((id60) => sel[id60] && !deleted.has(id60));
+  return Object.keys(sel).filter((id61) => sel[id61] && !deleted.has(id61));
 }
 var captureTail = Promise.resolve();
 var capturing = 0;
@@ -17467,7 +18041,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   let wrapped = false;
   try {
     const selection = {};
-    for (const id60 of ids) selection[id60] = true;
+    for (const id61 of ids) selection[id61] = true;
     app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
     await new Promise((resolve) => typeof raf === "function" ? raf(() => resolve()) : setTimeout(resolve, 16));
     let settle;
@@ -17582,7 +18156,7 @@ async function capturePngOnce(app, ids, { scale = 2, dark = false, padding = nul
   };
   try {
     const selection = {};
-    for (const id60 of ids) selection[id60] = true;
+    for (const id61 of ids) selection[id61] = true;
     app.updateScene({ appState: {
       selectedElementIds: selection,
       selectedGroupIds: {},
@@ -17841,7 +18415,7 @@ function createCropCache({ graph, persist: persist2 = true, limitBytes = 100 * 2
   async function evictDb(db) {
     const tx = db.transaction(STORE, "readwrite");
     const store = tx.objectStore(STORE);
-    const rows = [];
+    const rows2 = [];
     await new Promise((resolve, reject) => {
       const cursorReq = store.index("ts").openCursor();
       cursorReq.onerror = () => reject(cursorReq.error);
@@ -17852,14 +18426,14 @@ function createCropCache({ graph, persist: persist2 = true, limitBytes = 100 * 2
           return;
         }
         const v = cursor.value;
-        if (typeof v.key === "string" && v.key.startsWith(prefix)) rows.push({ key: v.key, size: v.size || 0 });
+        if (typeof v.key === "string" && v.key.startsWith(prefix)) rows2.push({ key: v.key, size: v.size || 0 });
         cursor.continue();
       };
     });
-    let total = rows.reduce((n, r) => n + r.size, 0);
+    let total = rows2.reduce((n, r) => n + r.size, 0);
     scanned = true;
     knownBytes = total;
-    for (const row of rows) {
+    for (const row of rows2) {
       if (total <= limitBytes) break;
       store.delete(row.key);
       total -= row.size;
@@ -18428,7 +19002,7 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
     fn();
     return 0;
   });
-  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id60) => nativeCancel.call(view2, id60) : () => {
+  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id61) => nativeCancel.call(view2, id61) : () => {
   });
   const node = doc.createElement("div");
   node.className = "plexus-portal plexus-minimap";
@@ -18764,7 +19338,7 @@ var SHORT_BUILTINS = Object.freeze({
   pencil: "Pencil",
   highlighter: "Highlight"
 });
-var num9 = (v, lo, hi, fallback) => {
+var num10 = (v, lo, hi, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 };
@@ -18774,17 +19348,17 @@ var dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 var strokeStyleOf = (v) => STROKE_STYLES.includes(v) ? v : "solid";
 var taperOf = (v) => TAPER_PROFILES.includes(v) ? v : "none";
 var smoothOf = (v) => SMOOTH_MODES.includes(v) ? v : "off";
-var isBuiltinPen = (id60) => BUILTIN_IDS.has(id60);
+var isBuiltinPen = (id61) => BUILTIN_IDS.has(id61);
 function cleanPreset(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const id60 = typeof raw.id === "string" ? raw.id.trim() : "";
+  const id61 = typeof raw.id === "string" ? raw.id.trim() : "";
   const label = typeof raw.label === "string" ? raw.label.trim().slice(0, 30) : "";
-  if (!id60 || !label) return null;
+  if (!id61 || !label) return null;
   const out = {
-    id: id60.slice(0, 60),
+    id: id61.slice(0, 60),
     label,
-    strokeWidth: num9(raw.strokeWidth, 0.5, 40, 2),
-    opacity: num9(raw.opacity, 0, 100, 100),
+    strokeWidth: num10(raw.strokeWidth, 0.5, 40, 2),
+    opacity: num10(raw.opacity, 0, 100, 100),
     color: colour2(raw.color)
   };
   const strokeStyle = strokeStyleOf(raw.strokeStyle);
@@ -18803,7 +19377,7 @@ function allPens(custom = [], overrides2 = null) {
   }) : BUILTIN_PENS;
   return [...builtins2, ...Array.isArray(custom) ? custom : []];
 }
-var findPen = (id60, custom = [], overrides2 = null) => allPens(custom, overrides2).find((p) => p.id === id60) ?? null;
+var findPen = (id61, custom = [], overrides2 = null) => allPens(custom, overrides2).find((p) => p.id === id61) ?? null;
 function appStatePatch(preset, stash = null) {
   if (!preset) return null;
   const patch = {
@@ -18845,8 +19419,8 @@ function presetFromState(state, name) {
   const out = {
     id: `custom-${s}`,
     label,
-    strokeWidth: num9(state?.currentItemStrokeWidth, 0.5, 40, 2),
-    opacity: num9(state?.currentItemOpacity, 0, 100, 100),
+    strokeWidth: num10(state?.currentItemStrokeWidth, 0.5, 40, 2),
+    opacity: num10(state?.currentItemOpacity, 0, 100, 100),
     color: colour2(state?.currentItemStrokeColor)
   };
   const style = strokeStyleOf(state?.currentItemStrokeStyle);
@@ -18858,7 +19432,7 @@ function mergeCustom2(list2, preset) {
   const base3 = (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== clean3?.id);
   return (clean3 ? [...base3, clean3] : base3).slice(-MAX_CUSTOM);
 }
-var removeCustom = (list2, id60) => (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== id60);
+var removeCustom = (list2, id61) => (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== id61);
 function clashesBuiltin(label, excludeId = null) {
   const l = String(label ?? "").trim().toLowerCase();
   return BUILTIN_PENS.some((p) => p.id !== excludeId && p.label.toLowerCase() === l);
@@ -18891,11 +19465,11 @@ function parseOverrides2(text) {
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return {};
   const out = {};
-  for (const [id60, raw] of Object.entries(data)) {
-    if (!BUILTIN_IDS.has(id60)) continue;
-    const base3 = BUILTIN_PENS.find((b) => b.id === id60);
-    const clean3 = cleanPreset({ ...base3, ...raw, id: id60 });
-    if (clean3) out[id60] = clean3;
+  for (const [id61, raw] of Object.entries(data)) {
+    if (!BUILTIN_IDS.has(id61)) continue;
+    const base3 = BUILTIN_PENS.find((b) => b.id === id61);
+    const clean3 = cleanPreset({ ...base3, ...raw, id: id61 });
+    if (clean3) out[id61] = clean3;
   }
   return out;
 }
@@ -18907,9 +19481,9 @@ function mergeOverride(map, preset) {
   if (clean3) base3[clean3.id] = clean3;
   return base3;
 }
-function clearOverride(map, id60) {
+function clearOverride(map, id61) {
   const base3 = map && typeof map === "object" && !Array.isArray(map) ? { ...map } : {};
-  delete base3[id60];
+  delete base3[id61];
   return base3;
 }
 var PEN_OPEN_MODES = Object.freeze(["never", "touch", "always"]);
@@ -19097,8 +19671,8 @@ function previewStrokeSvg(pen, { width = 240, height = 56 } = {}) {
   const d = `${outline.map((pt2, i) => `${i === 0 ? "M" : "L"}${fmt3(pt2[0])} ${fmt3(pt2[1])}`).join(" ")} Z`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><path d="${d}" fill="${color}" opacity="${fmt3(opacity)}" /></svg>`;
 }
-function shortPenName(label, id60 = "") {
-  if (id60 && SHORT_BUILTINS[id60]) return SHORT_BUILTINS[id60];
+function shortPenName(label, id61 = "") {
+  if (id61 && SHORT_BUILTINS[id61]) return SHORT_BUILTINS[id61];
   const clean3 = String(label ?? "").trim();
   if (!clean3) return "Pen";
   if (clean3.length <= 10) return clean3;
@@ -19111,10 +19685,10 @@ function parseToolbarPens(raw, max = MAX_TOOLBAR_PENS) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const part of list2) {
-    const id60 = String(part ?? "").trim();
-    if (!id60 || seen.has(id60)) continue;
-    seen.add(id60);
-    out.push(id60);
+    const id61 = String(part ?? "").trim();
+    if (!id61 || seen.has(id61)) continue;
+    seen.add(id61);
+    out.push(id61);
     if (out.length >= max) break;
   }
   return out;
@@ -19137,8 +19711,8 @@ function planToolbarPens(settingRaw, pens = BUILTIN_PENS, { max = MAX_TOOLBAR_PE
   const ids = parseToolbarPens(settingRaw, max);
   const byId = new Map((Array.isArray(pens) ? pens : []).map((p) => [p.id, p]));
   const out = [];
-  for (const id60 of ids) {
-    const pen = byId.get(id60);
+  for (const id61 of ids) {
+    const pen = byId.get(id61);
     if (!pen) continue;
     out.push({
       id: pen.id,
@@ -19169,7 +19743,7 @@ function addToolbarPen(ids, penId, max = MAX_TOOLBAR_PENS) {
 }
 function removeToolbarPen(ids, penId) {
   const list2 = parseToolbarPens(ids);
-  return list2.filter((id60) => id60 !== penId);
+  return list2.filter((id61) => id61 !== penId);
 }
 function replaceToolbarPen(ids, oldId, newId, max = MAX_TOOLBAR_PENS) {
   const list2 = parseToolbarPens(ids, max);
@@ -19177,7 +19751,7 @@ function replaceToolbarPen(ids, oldId, newId, max = MAX_TOOLBAR_PENS) {
   if (!clean3) return list2;
   const at = list2.indexOf(oldId);
   if (at < 0) return list2;
-  const next = list2.filter((id60, i) => i === at || id60 !== clean3);
+  const next = list2.filter((id61, i) => i === at || id61 !== clean3);
   const target = next.indexOf(oldId);
   next[target] = clean3;
   return next.slice(0, max);
@@ -19192,7 +19766,7 @@ function createFastTipState({
   delay = TIP_DELAY_MS,
   warm = TIP_WARM_MS,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id60) => clearTimeout(id60),
+  clearTimer = (id61) => clearTimeout(id61),
   onShow = () => {
   },
   onHide = () => {
@@ -19513,7 +20087,7 @@ function createFastTip({
     delay,
     warm,
     setTimer: setTimer ?? ((fn, ms) => (view2?.setTimeout ?? setTimeout)(fn, ms)),
-    clearTimer: clearTimer ?? ((id60) => (view2?.clearTimeout ?? clearTimeout)(id60)),
+    clearTimer: clearTimer ?? ((id61) => (view2?.clearTimeout ?? clearTimeout)(id61)),
     onShow: showDom,
     onHide: hideDom
   });
@@ -19967,9 +20541,9 @@ var GROUP_ICONS = Object.freeze({
   Text: "type"
 });
 var own = (table, key) => typeof key === "string" && Object.hasOwn(table, key) ? table[key] : null;
-var groupIcon = (group60) => own(GROUP_ICONS, group60);
-var commandIcon = (id60, group60) => own(COMMAND_ICONS, id60) ?? groupIcon(group60);
-var iconTransform = (id60) => own(ICON_TRANSFORMS, id60) ?? "";
+var groupIcon = (group61) => own(GROUP_ICONS, group61);
+var commandIcon = (id61, group61) => own(COMMAND_ICONS, id61) ?? groupIcon(group61);
+var iconTransform = (id61) => own(ICON_TRANSFORMS, id61) ?? "";
 var ICON_ONLY_FROM = 14;
 function barButtonShape(label, icon2) {
   if (!icon2) return "text";
@@ -19989,11 +20563,11 @@ function iconMarkup(name, size = 16) {
   }
   return html;
 }
-function fillCommandIcon(node, id60, group60, size = 16) {
-  const html = iconMarkup(commandIcon(id60, group60), size);
+function fillCommandIcon(node, id61, group61, size = 16) {
+  const html = iconMarkup(commandIcon(id61, group61), size);
   if (!html) return false;
   node.innerHTML = html;
-  const transform = iconTransform(id60);
+  const transform = iconTransform(id61);
   if (transform) node.style.transform = transform;
   return true;
 }
@@ -20104,10 +20678,10 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     e.preventDefault?.();
     onMinimise?.();
   });
-  const section = (s, heading) => {
+  const section = (s, heading2) => {
     const box2 = mk("div", "plexus-dock-section");
     box2.setAttribute?.("data-section", s.id);
-    if (heading) box2.append(mk("div", "plexus-dock-heading", s.title));
+    if (heading2) box2.append(mk("div", "plexus-dock-heading", s.title));
     const grid = mk("div", "plexus-dock-grid");
     for (const p of s.buttons) {
       const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.title, {
@@ -20186,8 +20760,8 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
     setPressed(penId) {
       const walk3 = (node) => {
-        const id60 = node.getAttribute?.("data-pen");
-        if (id60) node.setAttribute?.("aria-pressed", id60 === penId ? "true" : "false");
+        const id61 = node.getAttribute?.("data-pen");
+        if (id61) node.setAttribute?.("aria-pressed", id61 === penId ? "true" : "false");
         for (const child of Array.from(node.children ?? [])) walk3(child);
       };
       walk3(root);
@@ -20242,7 +20816,7 @@ var FRAME_PRESETS2 = Object.freeze([
   Object.freeze({ id: "mobile", label: "Mobile" })
 ]);
 var DEFAULT_PRESET2 = "16:9";
-var presetLabel = (id60) => (FRAME_PRESETS2.find((p) => p.id === id60) ?? FRAME_PRESETS2[2]).label;
+var presetLabel = (id61) => (FRAME_PRESETS2.find((p) => p.id === id61) ?? FRAME_PRESETS2[2]).label;
 var POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 var EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 var ITEM_BY_KEY = new Map(ITEMS.map((item) => [item.key, item]));
@@ -20313,13 +20887,13 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
       return;
     }
     if (e?.key !== "ArrowDown" && e?.key !== "ArrowUp") return;
-    const rows = menuRows();
-    if (!rows.length) return;
+    const rows2 = menuRows();
+    if (!rows2.length) return;
     e.preventDefault?.();
     e.stopPropagation?.();
-    const at = rows.indexOf(doc.activeElement);
-    const next = e.key === "ArrowDown" ? (at + 1) % rows.length : at <= 0 ? rows.length - 1 : at - 1;
-    rows[next]?.focus?.();
+    const at = rows2.indexOf(doc.activeElement);
+    const next = e.key === "ArrowDown" ? (at + 1) % rows2.length : at <= 0 ? rows2.length - 1 : at - 1;
+    rows2[next]?.focus?.();
   };
   function closePopover({ refocus: refocus2 = false } = {}) {
     if (!popover) return;
@@ -20498,12 +21072,12 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     return b;
   };
   const openPenMenu = (anchor, slot) => {
-    const rows = [
+    const rows2 = [
       menuRow("Change pen…", () => onPenChange?.(slot.id)),
       menuRow("Edit pen…", () => onPenEdit?.(slot.id)),
       menuRow("Remove from toolbar", () => onPenRemove?.(slot.id))
     ];
-    showPopover(anchor, rows);
+    showPopover(anchor, rows2);
   };
   const iconButton2 = ({ icon: icon2, ariaLabel, extraClass = "", chevron = false, text = "", tipSpec = null }) => {
     const b = doc.createElement("button");
@@ -20526,14 +21100,14 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   const run = (handler, what) => {
     Promise.resolve().then(handler).catch((error) => console.warn(`[plexus] toolbar ${what} failed`, error));
   };
-  const showPopover = (anchor, rows) => {
+  const showPopover = (anchor, rows2) => {
     const pop = doc.createElement("div");
     pop.className = "plexus-portal plexus-frames-popover";
     pop.setAttribute?.("role", "menu");
     pop.style.zIndex = String((Number.parseInt(bar?.style?.zIndex, 10) || 1e3) + 1);
     for (const type of POPOVER_STOP) pop.addEventListener(type, (e) => e?.stopPropagation?.());
     pop.addEventListener("mousedown", (e) => e?.preventDefault?.());
-    pop.append(...rows);
+    pop.append(...rows2);
     doc.body.append(pop);
     popover = pop;
     popoverButton = anchor;
@@ -20585,7 +21159,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     });
     return b;
   };
-  const heading = (text) => {
+  const heading2 = (text) => {
     const h = doc.createElement("div");
     h.className = "plexus-frames-heading";
     h.textContent = text;
@@ -20593,8 +21167,8 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   };
   const openFrames = (anchor) => {
     const row = (label, runRow, opts) => menuRow(label, runRow, opts);
-    const rows = [heading("Add frame")];
-    for (const p of FRAME_PRESETS2) rows.push(row(p.label, () => {
+    const rows2 = [heading2("Add frame")];
+    for (const p of FRAME_PRESETS2) rows2.push(row(p.label, () => {
       lastPreset = p.id;
       return onAddFrame?.(p.id);
     }));
@@ -20605,24 +21179,24 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
       } catch {
         can = false;
       }
-      rows.push(heading("Reformat selected frame"));
-      for (const p of FRAME_PRESETS2) rows.push(row(p.label, () => {
+      rows2.push(heading2("Reformat selected frame"));
+      for (const p of FRAME_PRESETS2) rows2.push(row(p.label, () => {
         lastPreset = p.id;
         return onReformatFrame(p.id);
       }, { disabled: !can }));
     }
-    if (onMakeSlide || onLayout) rows.push(heading("Slides"));
-    if (onMakeSlide) rows.push(row("Slide", () => onMakeSlide()));
+    if (onMakeSlide || onLayout) rows2.push(heading2("Slides"));
+    if (onMakeSlide) rows2.push(row("Slide", () => onMakeSlide()));
     if (onLayout) {
       const name = presetLabel(lastPreset);
       const preset = lastPreset;
-      rows.push(row(`2x2 · ${name}`, () => onLayout("2x2", preset)));
-      rows.push(row(`Strip · ${name}`, () => onLayout("strip", preset)));
+      rows2.push(row(`2x2 · ${name}`, () => onLayout("2x2", preset)));
+      rows2.push(row(`Strip · ${name}`, () => onLayout("strip", preset)));
     }
-    showPopover(anchor, rows);
+    showPopover(anchor, rows2);
   };
   const openMore = () => {
-    const rows = overflowed.map((it) => {
+    const rows2 = overflowed.map((it) => {
       let can = true;
       if (it.can) {
         try {
@@ -20650,15 +21224,15 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
         tipSpec: () => ({ name: it.label, shortcut: shortcutFor(it.def), side: "right" })
       });
     });
-    showPopover(moreButton, rows);
+    showPopover(moreButton, rows2);
   };
   const entries2 = () => {
     const out = [];
     const add = (key, extra) => out.push({ def: ITEM_BY_KEY.get(key), ...extra });
-    const exists = (id60) => {
+    const exists = (id61) => {
       if (typeof runCommand !== "function") return false;
       try {
-        return typeof hasCommand === "function" ? !!hasCommand(id60) : true;
+        return typeof hasCommand === "function" ? !!hasCommand(id61) : true;
       } catch {
         return false;
       }
@@ -20671,8 +21245,8 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     if (onNote) add("note", { run: onNote });
     if (onMindMap) add("mindmap", { run: onMindMap });
     for (const key of ["snip", "fill", "pick"]) {
-      const id60 = ITEM_BY_KEY.get(key).command;
-      if (exists(id60)) add(key, { run: () => runCommand(id60) });
+      const id61 = ITEM_BY_KEY.get(key).command;
+      if (exists(id61)) add(key, { run: () => runCommand(id61) });
     }
     if (typeof penSlots === "function") {
       let slots = [];
@@ -20912,7 +21486,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
 }
 var hasSelection = (app) => {
   const sel = app?.state?.selectedElementIds;
-  return !!sel && Object.keys(sel).some((id60) => sel[id60]);
+  return !!sel && Object.keys(sel).some((id61) => sel[id61]);
 };
 function installBackKey({ containerEl, app, canBack, onBack, getOverrides } = {}) {
   if (!containerEl?.addEventListener) return () => {
@@ -20937,6 +21511,111 @@ function installBackKey({ containerEl, app, canBack, onBack, getOverrides } = {}
   return function dispose() {
     containerEl.removeEventListener?.("keydown", onKeyDown, true);
   };
+}
+
+// src/view/ui-holes.js
+var EXCALIDRAW_HOLES = [
+  ".App-toolbar",
+  ".App-menu_top__left",
+  ".layer-ui__wrapper__top-right",
+  ".App-menu_top > .Island",
+  ".App-menu_top > button",
+  ".zoom-actions",
+  ".undo-redo-buttons",
+  ".help-icon",
+  ".App-menu__left",
+  ".layer-ui__wrapper .Island"
+];
+var PLEXUS_HOLES = [".plexus-toolbar", ".plexus-minimap", ".plexus-crumbs-nav", ".plexus-crumbs", ".plexus-flip-toggle", ".plexus-study-bar"];
+function visibleRect(win, el) {
+  let r;
+  try {
+    r = el.getBoundingClientRect();
+  } catch {
+    return null;
+  }
+  if (!r) return null;
+  const w = r.right - r.left;
+  const h = r.bottom - r.top;
+  if (!(w > 0) || !(h > 0)) return null;
+  try {
+    const cs = win?.getComputedStyle?.(el);
+    if (cs && (cs.display === "none" || cs.visibility === "hidden")) return null;
+  } catch {
+  }
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+}
+function collect2(root, selectors, win, out, seen) {
+  if (!root?.querySelectorAll) return;
+  for (const sel of selectors) {
+    let list2;
+    try {
+      list2 = root.querySelectorAll(sel);
+    } catch {
+      continue;
+    }
+    for (const el of list2 || []) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const r = visibleRect(win, el);
+      if (r) out.push(r);
+    }
+  }
+}
+function uiHoles(doc, outer) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const win = doc?.defaultView;
+  collect2(outer, EXCALIDRAW_HOLES, win, out, seen);
+  collect2(doc, PLEXUS_HOLES, win, out, seen);
+  return out;
+}
+function inHole(rect, holes) {
+  if (!rect || !holes?.length) return false;
+  for (const h of holes) {
+    if (rect.right > h.left && rect.left < h.right && rect.bottom > h.top && rect.top < h.bottom) return true;
+  }
+  return false;
+}
+var num11 = (v) => Math.round(v * 100) / 100;
+function holeClip(rect, holes, zoom = 1, inset = [0, 0, 0, 0]) {
+  if (!rect || !holes?.length) return null;
+  const z = zoom > 0 ? zoom : 1;
+  const w = rect.width / z;
+  const h = rect.height / z;
+  const [it, ir, ib, il] = inset;
+  const vis = { l: il, t: it, r: w - ir, b: h - ib };
+  if (!(vis.r > vis.l) || !(vis.b > vis.t)) return null;
+  const cuts = [];
+  for (const hole of holes) {
+    const l = Math.max(vis.l, (hole.left - rect.left) / z);
+    const t = Math.max(vis.t, (hole.top - rect.top) / z);
+    const r = Math.min(vis.r, (hole.right - rect.left) / z);
+    const b = Math.min(vis.b, (hole.bottom - rect.top) / z);
+    if (r > l && b > t) cuts.push({ l, t, r, b });
+  }
+  if (!cuts.length) return null;
+  const xs = [.../* @__PURE__ */ new Set([vis.l, vis.r, ...cuts.flatMap((c) => [c.l, c.r])])].sort((a, b) => a - b);
+  const ys = [.../* @__PURE__ */ new Set([vis.t, vis.b, ...cuts.flatMap((c) => [c.t, c.b])])].sort((a, b) => a - b);
+  const covered = (x0, x1, y0, y1) => cuts.some((c) => c.l <= x0 && c.r >= x1 && c.t <= y0 && c.b >= y1);
+  const strips = [];
+  for (let i = 0; i < ys.length - 1; i += 1) {
+    const runs = [];
+    for (let k = 0; k < xs.length - 1; k += 1) {
+      if (covered(xs[k], xs[k + 1], ys[i], ys[i + 1])) continue;
+      const last22 = runs[runs.length - 1];
+      if (last22 && last22[1] === xs[k]) last22[1] = xs[k + 1];
+      else runs.push([xs[k], xs[k + 1]]);
+    }
+    for (const [l, r] of runs) {
+      const above = strips.find((s) => s.b === ys[i] && s.l === l && s.r === r);
+      if (above) above.b = ys[i + 1];
+      else strips.push({ l, r, t: ys[i], b: ys[i + 1] });
+    }
+  }
+  if (!strips.length) return 'path("M0 0H0V0Z")';
+  const sub = (c) => `M${num11(c.l)} ${num11(c.t)}H${num11(c.r)}V${num11(c.b)}H${num11(c.l)}Z`;
+  return `path("${strips.map(sub).join("")}")`;
 }
 
 // src/model/page-card.js
@@ -20964,20 +21643,20 @@ function chosenAttrs(text) {
 }
 function attrRows(children, names) {
   const list2 = Array.isArray(children) ? children : [];
-  const rows = [];
+  const rows2 = [];
   for (const name of names || []) {
     if (typeof name !== "string" || !name) continue;
     const hit = list2.find((child) => parseAttr(child?.string)?.name === name) || null;
     const parsed = hit ? parseAttr(hit.string) : null;
     const bt = name.startsWith("BT_attr") || !!parsed?.bt;
-    rows.push({
+    rows2.push({
       name,
       value: parsed?.value || "",
       uid: typeof hit?.uid === "string" ? hit.uid : null,
       editable: !bt
     });
   }
-  return rows;
+  return rows2;
 }
 function attrWrite(name, value) {
   if (typeof name !== "string" || !name || name.startsWith("BT_attr")) return { action: "none" };
@@ -21193,13 +21872,14 @@ function embedPlacement(el, appState, containerRect) {
   const transform = `translate(${p.x}px, ${p.y}px) scale(${zoom}) rotate(${angle}rad)`;
   let clip3 = null;
   let hidden = false;
+  let inset = null;
   if (!angle && containerRect) {
     const right = p.x + el.width * zoom;
     const bottom = p.y + el.height * zoom;
     if (right <= containerRect.left || bottom <= containerRect.top || p.x >= containerRect.right || p.y >= containerRect.bottom) {
       hidden = true;
     } else {
-      const inset = [
+      inset = [
         (containerRect.top - p.y) / zoom,
         (right - containerRect.right) / zoom,
         (bottom - containerRect.bottom) / zoom,
@@ -21208,7 +21888,7 @@ function embedPlacement(el, appState, containerRect) {
       if (inset.some((v) => v > 0)) clip3 = `inset(${inset.map((v) => `${v}px`).join(" ")})`;
     }
   }
-  return { transform, clip: clip3, hidden, width: el.width, height: el.height };
+  return { transform, clip: clip3, hidden, width: el.width, height: el.height, left: p.x, top: p.y, zoom, inset, rotated: !!angle };
 }
 function embedNearView(el, appState, containerRect, margin = NEAR_MARGIN) {
   if (!containerRect || !el) return true;
@@ -21234,6 +21914,9 @@ function embedNearView(el, appState, containerRect, margin = NEAR_MARGIN) {
   const my = (bottom - top) * margin;
   return !(x1 < left2 - mx || x0 > right + mx || y1 < top - my || y0 > bottom + my);
 }
+var OPEN_TOP = 4;
+var OPEN_RIGHT = 6;
+var OPEN_SIZE = 20;
 function createEmbedOverlay({
   doc,
   api = globalThis.roamAlphaAPI,
@@ -21277,7 +21960,7 @@ function createEmbedOverlay({
   let queryCapLogged = false;
   let queryWatchCount = 0;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60);
+  const cancelFrame = (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61);
   const unmountHosts = (portal) => {
     for (const el of portal.hosts) {
       try {
@@ -21822,18 +22505,18 @@ function createEmbedOverlay({
     paintIdle(portal);
     return portal;
   };
-  const remove = (id60) => {
-    const portal = portals.get(id60);
+  const remove = (id61) => {
+    const portal = portals.get(id61);
     if (!portal) return;
     if (portal.session) {
       if (portal.removing) return;
       portal.removing = true;
       void leave2("removed").then(() => {
-        if (portals.get(id60) === portal) remove(id60);
+        if (portals.get(id61) === portal) remove(id61);
       });
       return;
     }
-    portals.delete(id60);
+    portals.delete(id61);
     portal.dead = true;
     dirty.delete(portal);
     releaseWatch(portal);
@@ -21851,7 +22534,7 @@ function createEmbedOverlay({
     lastNonce = nonce7;
     const anchors = embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []);
     const ids = new Set(anchors.map((el) => el.id));
-    for (const id60 of [...portals.keys()]) if (!ids.has(id60)) remove(id60);
+    for (const id61 of [...portals.keys()]) if (!ids.has(id61)) remove(id61);
     if (!anchors.length) {
       armMidnight();
       return;
@@ -21859,6 +22542,7 @@ function createEmbedOverlay({
     const containerRect = containerEl.getBoundingClientRect();
     let activations = ACTIVATE_PER_FRAME;
     let waiting = false;
+    let holes = null;
     for (const el of anchors) {
       let portal = portals.get(el.id);
       const ref = el.customData.plexus.embed;
@@ -21917,8 +22601,22 @@ function createEmbedOverlay({
       s.width = `${place3.width}px`;
       s.height = `${place3.height}px`;
       s.transform = place3.transform;
-      s.clipPath = place3.clip || "";
+      let clip3 = place3.clip || "";
+      if (!place3.hidden && !place3.rotated) {
+        if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+        clip3 = holeClip({ left: place3.left, top: place3.top, width: place3.width * place3.zoom, height: place3.height * place3.zoom }, holes, place3.zoom, place3.inset || [0, 0, 0, 0]) || clip3;
+      }
+      s.clipPath = clip3;
       s.display = place3.hidden ? "none" : "";
+      let openHidden = false;
+      if (!place3.hidden && !place3.rotated && holes?.length) {
+        const z = place3.zoom || 1;
+        const bl = place3.left + (place3.width - OPEN_RIGHT - OPEN_SIZE) * z;
+        const bt = place3.top + OPEN_TOP * z;
+        openHidden = inHole({ left: bl, top: bt, right: bl + OPEN_SIZE * z, bottom: bt + OPEN_SIZE * z }, holes);
+      }
+      const want = openHidden ? "hidden" : "";
+      if (portal.open.style.visibility !== want) portal.open.style.visibility = want;
       applyTheme(portal);
     }
     armMidnight();
@@ -21948,7 +22646,7 @@ function createEmbedOverlay({
       console.warn("[plexus] state listener failed", error);
     }
   };
-  const anchorOf = (id60) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id60) ?? null;
+  const anchorOf = (id61) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id61) ?? null;
   const updateSelection = (ids, groups) => {
     try {
       app.updateScene({ appState: { selectedElementIds: ids, selectedGroupIds: groups } });
@@ -22206,16 +22904,16 @@ function createEmbedOverlay({
     await (waitQuiet ?? defaultQuiet)(s.inner);
     if (s.phase === "active" || s.phase === "entering") await focusRoot(s, "active");
   }
-  async function edit(id60, { onLeave = null } = {}) {
+  async function edit(id61, { onLeave = null } = {}) {
     if (disposed) return false;
     if (session3) {
       if (session3.phase !== "leaving") return false;
       await session3.leavePromise;
       if (disposed || session3) return false;
     }
-    const portal = portals.get(id60);
+    const portal = portals.get(id61);
     const target = portal && !portal.dead ? parseEmbedRef(portal.ref) : null;
-    const anchor = target?.kind === "block" || target?.kind === "page" ? anchorOf(id60) : null;
+    const anchor = target?.kind === "block" || target?.kind === "page" ? anchorOf(id61) : null;
     if (!anchor) return false;
     const isPage = target.kind === "page";
     let pageContent = null;
@@ -22225,7 +22923,7 @@ function createEmbedOverlay({
     }
     const kids2 = isPage ? (pageContent.children || []).map((c) => c?.uid).filter((u) => typeof u === "string" && u).slice(0, EMBED_BLOCK_CAP) : [];
     const s = {
-      id: id60,
+      id: id61,
       portal,
       uid: isPage ? kids2[0] ?? null : target.uid,
       uids: isPage ? kids2 : [target.uid],
@@ -22397,14 +23095,14 @@ function createEmbedOverlay({
       const live6 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
       const now2 = app.state || {};
       const untouched = !Object.keys(now2.selectedElementIds || {}).length && !Object.keys(now2.selectedGroupIds || {}).length;
-      if (untouched && Object.keys(s.prev.ids).every((id60) => live6.has(id60))) updateSelection(s.prev.ids, s.prev.groups);
+      if (untouched && Object.keys(s.prev.ids).every((id61) => live6.has(id61))) updateSelection(s.prev.ids, s.prev.groups);
     }
     notify();
   }
   unsubscribe2 = subscribe2(app, schedule);
   schedule();
-  const measure3 = (id60) => {
-    const portal = portals.get(id60);
+  const measure3 = (id61) => {
+    const portal = portals.get(id61);
     if (!portal || portal.dead || portal.editing || !portal.painted) return null;
     const st = portal.root.style;
     const kept = st.height;
@@ -22426,7 +23124,7 @@ function createEmbedOverlay({
     isEditing: () => !!session3,
     editState: () => session3?.phase ?? "idle",
     editingId: () => session3?.id ?? null,
-    hasPortal: (id60) => !!portals.get(id60) && !portals.get(id60).dead,
+    hasPortal: (id61) => !!portals.get(id61) && !portals.get(id61).dead,
     edit,
     leave: leave2,
     dispose() {
@@ -22450,7 +23148,7 @@ function createEmbedOverlay({
       }
       unsubscribe2 = null;
       const finish3 = () => {
-        for (const id60 of [...portals.keys()]) remove(id60);
+        for (const id61 of [...portals.keys()]) remove(id61);
         for (const entry of [...watches.values()]) {
           try {
             entry.dispose?.();
@@ -22629,7 +23327,7 @@ function singleText(elements, bbox) {
   return hits2.length === 1 ? hits2[0] : null;
 }
 function syncRows({ regions, elements, appState }) {
-  const rows = [];
+  const rows2 = [];
   for (const row of regions || []) {
     const region = row?.region;
     if (!region || region.supported === false) continue;
@@ -22642,15 +23340,15 @@ function syncRows({ regions, elements, appState }) {
     if (!box2?.bbox) continue;
     const text = singleText(elements, box2.bbox);
     if (!text) continue;
-    rows.push({
+    rows2.push({
       regionUid: row.uid,
       caption: region.caption || "",
       text: rawText(text),
       elementId: text.id
     });
-    if (rows.length >= SYNC_CAP) break;
+    if (rows2.length >= SYNC_CAP) break;
   }
-  return rows;
+  return rows2;
 }
 function stepSync(prev, row) {
   if (!row || row.editing) return { action: "none", next: prev || null };
@@ -22707,11 +23405,11 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       }
     };
   };
-  const paint = (id60, text) => {
+  const paint = (id61, text) => {
     const elements = app.getSceneElementsIncludingDeleted?.() || [];
     let changed = false;
     const next = elements.map((el) => {
-      if (!el || el.id !== id60 || el.isDeleted) return el;
+      if (!el || el.id !== id61 || el.isDeleted) return el;
       const current19 = rawText(el);
       if (current19 === text && el.text === text) return el;
       changed = true;
@@ -22739,8 +23437,8 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       regions = [];
     }
     const elements = app.scene?.getNonDeletedElements?.() || [];
-    const rows = syncRows({ regions, elements, appState: st });
-    const live6 = new Set(rows.map((r) => r.regionUid));
+    const rows2 = syncRows({ regions, elements, appState: st });
+    const live6 = new Set(rows2.map((r) => r.regionUid));
     for (const [uid, off] of watches) {
       if (live6.has(uid)) continue;
       try {
@@ -22750,7 +23448,7 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       watches.delete(uid);
       state.delete(uid);
     }
-    for (const row of rows) {
+    for (const row of rows2) {
       if (!watches.has(row.regionUid)) watches.set(row.regionUid, watch(row.regionUid));
       const prev = state.get(row.regionUid) || null;
       const step = stepSync(prev, { ...row, editing: editingId === row.elementId });
@@ -22933,7 +23631,7 @@ function createCanvasBacklinks({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60));
+  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
   const layer = doc.createElement("div");
   layer.className = "plexus-portal plexus-backlinks";
   layer.style.zIndex = String(zIndex + 1);
@@ -22955,24 +23653,24 @@ function createCanvasBacklinks({
   let popover = null;
   const warn16 = (message, error) => console.warn("[plexus]", message, error);
   const excludedUids = () => /* @__PURE__ */ new Set([drawingUid, ...regions.map((r) => r.uid)]);
-  function loadRefs(lookup) {
+  function loadRefs(lookup2) {
     let raw;
     try {
-      raw = api.data.pull(REFS_PATTERN2, lookup);
+      raw = api.data.pull(REFS_PATTERN2, lookup2);
     } catch (error) {
       warn16("backlinks pull failed", error);
       return [];
     }
     const excluded = excludedUids();
-    const rows = [];
+    const rows2 = [];
     for (const r of raw?.[":block/_refs"] ?? []) {
       const refUid = r?.[":block/uid"];
       if (!refUid || excluded.has(refUid)) continue;
       const string = r[":block/string"] ?? "";
       if (isContainerString(string)) continue;
-      rows.push({ uid: refUid, string, page: r[":block/page"]?.[":node/title"] ?? "" });
+      rows2.push({ uid: refUid, string, page: r[":block/page"]?.[":node/title"] ?? "" });
     }
-    return rows;
+    return rows2;
   }
   function fetchRegions() {
     try {
@@ -22995,7 +23693,7 @@ function createCanvasBacklinks({
   }
   function regionNodeUid(region, live6, byId) {
     let members = [];
-    if (region.kind === "area") members = (region.ids ?? []).map((id60) => byId.get(id60)).filter(Boolean);
+    if (region.kind === "area") members = (region.ids ?? []).map((id61) => byId.get(id61)).filter(Boolean);
     else if (region.kind === "group") {
       const g = region.groupId ?? region.g;
       members = live6.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
@@ -23080,9 +23778,9 @@ function createCanvasBacklinks({
     }
     return specs;
   }
-  function storeRefs(spec, rows) {
-    if (spec.kind === "page") refsByTitle.set(spec.refKey, rows);
-    else refsByUid.set(spec.refKey, rows);
+  function storeRefs(spec, rows2) {
+    if (spec.kind === "page") refsByTitle.set(spec.refKey, rows2);
+    else refsByUid.set(spec.refKey, rows2);
   }
   function syncWatches(specs) {
     const wanted = new Set(specs.map((spec) => spec.key));
@@ -23140,15 +23838,15 @@ function createCanvasBacklinks({
   }
   function refsOf(uids) {
     const seen = /* @__PURE__ */ new Set();
-    const rows = [];
+    const rows2 = [];
     for (const uid of uids) {
       for (const row of refsByUid.get(uid) ?? []) {
         if (seen.has(row.uid)) continue;
         seen.add(row.uid);
-        rows.push(row);
+        rows2.push(row);
       }
     }
-    return rows;
+    return rows2;
   }
   function makeBadge(key) {
     const el = doc.createElement("button");
@@ -23460,15 +24158,15 @@ function createCanvasBacklinks({
   function selectionIds2(value) {
     if (typeof value === "string") return value ? [value] : [];
     if (!Array.isArray(value)) return [];
-    return value.filter((id60) => typeof id60 === "string" && id60);
+    return value.filter((id61) => typeof id61 === "string" && id61);
   }
-  function regionCovers(region, id60, el) {
+  function regionCovers(region, id61, el) {
     if (!region || IMAGE_KINDS.has(region.kind)) return false;
-    if (Array.isArray(region.ids) && region.ids.includes(id60)) return true;
+    if (Array.isArray(region.ids) && region.ids.includes(id61)) return true;
     const frame2 = region.frameId ?? region.fr;
-    if (frame2 && id60 === frame2) return true;
-    const group60 = region.groupId ?? region.g;
-    if (group60 && (id60 === group60 || Array.isArray(el?.groupIds) && el.groupIds.includes(group60))) return true;
+    if (frame2 && id61 === frame2) return true;
+    const group61 = region.groupId ?? region.g;
+    if (group61 && (id61 === group61 || Array.isArray(el?.groupIds) && el.groupIds.includes(group61))) return true;
     return false;
   }
   function cite(elementIds) {
@@ -23478,10 +24176,10 @@ function createCanvasBacklinks({
     const live6 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
     const byId = new Map(live6.map((el) => [el.id, el]));
     const list2 = [...badges.values()];
-    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id60) => {
-      const uid = byId.get(id60)?.customData?.plexus?.mm?.uid;
+    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id61) => {
+      const uid = byId.get(id61)?.customData?.plexus?.mm?.uid;
       return !!uid && b.uids.includes(uid);
-    })) ?? list2.find((b) => ids.some((id60) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id60, byId.get(id60)))));
+    })) ?? list2.find((b) => ids.some((id61) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id61, byId.get(id61)))));
     if (!hit) return false;
     openPopover(hit.key);
     return true;
@@ -23706,44 +24404,44 @@ function slideMasks(elements, frame2, hiddenIds3 = null) {
   }));
 }
 function createMaskRevealState(maskIds = []) {
-  const ids = (Array.isArray(maskIds) ? maskIds : []).filter((id60) => typeof id60 === "string" && id60);
+  const ids = (Array.isArray(maskIds) ? maskIds : []).filter((id61) => typeof id61 === "string" && id61);
   const idSet = new Set(ids);
   const revealed = /* @__PURE__ */ new Set();
-  const isRevealed = (id60) => revealed.has(id60);
-  const revealedIds = () => ids.filter((id60) => revealed.has(id60));
-  const unrevealedIds = () => ids.filter((id60) => !revealed.has(id60));
-  const nextUnrevealed = () => ids.find((id60) => !revealed.has(id60)) ?? null;
-  const toggle = (id60) => {
-    if (!idSet.has(id60)) return { changed: false, id: id60, revealed: false };
-    if (revealed.has(id60)) {
-      revealed.delete(id60);
-      return { changed: true, id: id60, revealed: false };
+  const isRevealed = (id61) => revealed.has(id61);
+  const revealedIds = () => ids.filter((id61) => revealed.has(id61));
+  const unrevealedIds = () => ids.filter((id61) => !revealed.has(id61));
+  const nextUnrevealed = () => ids.find((id61) => !revealed.has(id61)) ?? null;
+  const toggle = (id61) => {
+    if (!idSet.has(id61)) return { changed: false, id: id61, revealed: false };
+    if (revealed.has(id61)) {
+      revealed.delete(id61);
+      return { changed: true, id: id61, revealed: false };
     }
-    revealed.add(id60);
-    return { changed: true, id: id60, revealed: true };
+    revealed.add(id61);
+    return { changed: true, id: id61, revealed: true };
   };
   const revealNext = () => {
-    const id60 = nextUnrevealed();
-    if (!id60) return { changed: false, id: null };
-    revealed.add(id60);
-    return { changed: true, id: id60 };
+    const id61 = nextUnrevealed();
+    if (!id61) return { changed: false, id: null };
+    revealed.add(id61);
+    return { changed: true, id: id61 };
   };
   const revealAll = () => {
     const changed = [];
-    for (const id60 of ids) {
-      if (!revealed.has(id60)) {
-        revealed.add(id60);
-        changed.push(id60);
+    for (const id61 of ids) {
+      if (!revealed.has(id61)) {
+        revealed.add(id61);
+        changed.push(id61);
       }
     }
     return { changed };
   };
   const hideAll = () => {
     const changed = [];
-    for (const id60 of ids) {
-      if (revealed.has(id60)) {
-        revealed.delete(id60);
-        changed.push(id60);
+    for (const id61 of ids) {
+      if (revealed.has(id61)) {
+        revealed.delete(id61);
+        changed.push(id61);
       }
     }
     return { changed };
@@ -23808,7 +24506,7 @@ var SLIDE_PATH_COLOR = "#2d72d2";
 var MIN_SECONDS = 1;
 var MAX_SECONDS = 3600;
 var LINK_BOX_CAP = 200;
-var num10 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num12 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var patched = (el, patch) => ({ ...patchPlexus(el, patch), updated: Date.now() });
 var sceneOf = (elements) => {
   const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
@@ -23829,20 +24527,20 @@ function renumberPatches(elements, sequence) {
   const real = sceneOf(elements);
   const out = /* @__PURE__ */ new Map();
   let n = 0;
-  for (const id60 of sequence) {
-    const frame2 = byId.get(id60);
+  for (const id61 of sequence) {
+    const frame2 = byId.get(id61);
     if (!frame2) continue;
     n += 1;
-    if (frame2.customData?.plexus?.order !== n) out.set(id60, patched(real(frame2), { order: n }));
+    if (frame2.customData?.plexus?.order !== n) out.set(id61, patched(real(frame2), { order: n }));
   }
   return out;
 }
-function moveSlide(elements, id60, to) {
+function moveSlide(elements, id61, to) {
   const seq2 = orderFrames(elements).map((f) => f.id);
-  const from = seq2.indexOf(id60);
+  const from = seq2.indexOf(id61);
   if (from < 0 || !Number.isFinite(Number(to))) return /* @__PURE__ */ new Map();
   seq2.splice(from, 1);
-  seq2.splice(Math.min(seq2.length, Math.max(0, Math.round(Number(to)))), 0, id60);
+  seq2.splice(Math.min(seq2.length, Math.max(0, Math.round(Number(to)))), 0, id61);
   return renumberPatches(elements, seq2);
 }
 function toggleSkip(elements, ids) {
@@ -23873,11 +24571,11 @@ function setAdvance(elements, ids, seconds) {
   for (const f of orderFrames(elements)) if (want.has(f.id) && advanceOf(f) !== value) out.set(f.id, patched(real(f), { advance: value }));
   return out;
 }
-function renameSlide(elements, id60, name) {
-  const frame2 = orderFrames(elements).find((f) => f.id === id60);
+function renameSlide(elements, id61, name) {
+  const frame2 = orderFrames(elements).find((f) => f.id === id61);
   const next = String(name ?? "").trim();
   if (!frame2 || isMarker(sceneOf(elements)(frame2)) || next === String(frame2.name ?? "").trim()) return /* @__PURE__ */ new Map();
-  return /* @__PURE__ */ new Map([[id60, bump(frame2, { name: next || null })]]);
+  return /* @__PURE__ */ new Map([[id61, bump(frame2, { name: next || null })]]);
 }
 function pathOrder(elements, line) {
   const frames = orderFrames(elements);
@@ -23896,20 +24594,20 @@ function pathPatches(elements, lines) {
   const seq2 = [];
   const seen = /* @__PURE__ */ new Set();
   for (const line of lines ?? []) {
-    for (const id60 of pathOrder(elements, line)) if (!seen.has(id60)) {
-      seen.add(id60);
-      seq2.push(id60);
+    for (const id61 of pathOrder(elements, line)) if (!seen.has(id61)) {
+      seen.add(id61);
+      seq2.push(id61);
     }
   }
   if (seq2.length < 2) return null;
-  const rest = orderFrames(elements).map((f) => f.id).filter((id60) => !seen.has(id60));
+  const rest = orderFrames(elements).map((f) => f.id).filter((id61) => !seen.has(id61));
   return { patches: renumberPatches(elements, [...seq2, ...rest]), count: seq2.length };
 }
 var isSlidePath = (el) => !!el && !el.isDeleted && el.customData?.plexus?.slidePath === true;
 function slidePathProps(elements) {
   const frames = presentFrames(elements);
   if (frames.length < 2) return null;
-  const centres = frames.map((f) => [num10(f.x) + num10(f.width) / 2, num10(f.y) + num10(f.height) / 2]);
+  const centres = frames.map((f) => [num12(f.x) + num12(f.width) / 2, num12(f.y) + num12(f.height) / 2]);
   const [x0, y0] = centres[0];
   return {
     x: x0,
@@ -24127,7 +24825,7 @@ function easeInOut(t) {
   const x = clamp012(t);
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
-var ptXY = (p) => Array.isArray(p) ? [num10(p[0]), num10(p[1])] : [num10(p?.x), num10(p?.y)];
+var ptXY = (p) => Array.isArray(p) ? [num12(p[0]), num12(p[1])] : [num12(p?.x), num12(p?.y)];
 function pointAtFraction(points, u) {
   if (!Array.isArray(points) || !points.length) return null;
   const [sx, sy] = ptXY(points[0]);
@@ -24165,12 +24863,12 @@ function pathPosition(points, t, { ease: ease2 = easeInOut } = {}) {
 }
 function stepAnimDurationMs(slide, { transitionMs = 0, reduced = false } = {}) {
   if (reduced || !slide) return 0;
-  if (!(slide.build > 0)) return Math.max(0, num10(transitionMs, 0));
+  if (!(slide.build > 0)) return Math.max(0, num12(transitionMs, 0));
   let max = 0;
-  if (slide.effect && slide.effect !== "appear") max = Math.max(max, Math.max(0, num10(slide.ms, STEP_DURATIONS.normal)));
-  if (slide.exit && slide.exit.effect && slide.exit.effect !== "disappear") max = Math.max(max, Math.max(0, num10(slide.exit.ms, STEP_DURATIONS.normal)));
+  if (slide.effect && slide.effect !== "appear") max = Math.max(max, Math.max(0, num12(slide.ms, STEP_DURATIONS.normal)));
+  if (slide.exit && slide.exit.effect && slide.exit.effect !== "disappear") max = Math.max(max, Math.max(0, num12(slide.exit.ms, STEP_DURATIONS.normal)));
   for (const m of Array.isArray(slide.motions) ? slide.motions : []) {
-    if (m?.state === "moving") max = Math.max(max, Math.max(0, num10(m.ms, STEP_DURATIONS.normal)));
+    if (m?.state === "moving") max = Math.max(max, Math.max(0, num12(m.ms, STEP_DURATIONS.normal)));
   }
   return max;
 }
@@ -24271,13 +24969,13 @@ function motionsAt(frame2, members, byId, build2) {
       points: pts,
       w: Math.max(0, (ex2 - ex1) / fw2),
       h: Math.max(0, (ey2 - ey1) / fh),
-      angle: num10(el.angle, 0),
+      angle: num12(el.angle, 0),
       hidePath: m.hidePath,
       style: {
         type: el.type,
         backgroundColor: el.backgroundColor ?? "transparent",
         strokeColor: el.strokeColor ?? "#1e1e1e",
-        strokeWidth: num10(el.strokeWidth, 2)
+        strokeWidth: num12(el.strokeWidth, 2)
       }
     });
   }
@@ -24465,7 +25163,7 @@ function sorterRows(elements) {
   const add = (key, el) => {
     const s = sums.get(key) ?? { n: 0, v: 0 };
     s.n += 1;
-    s.v += num10(el.version);
+    s.v += num12(el.version);
     sums.set(key, s);
   };
   for (const el of live6) {
@@ -24473,8 +25171,8 @@ function sorterRows(elements) {
     if (isMarker(el)) for (const m of frameMembers(live6, el.id)) add(el.id, m);
   }
   return deckRows(elements).map((row) => {
-    const w = num10(row.frame.width);
-    const h = num10(row.frame.height);
+    const w = num12(row.frame.width);
+    const h = num12(row.frame.height);
     const s = sums.get(row.id) ?? { n: 0, v: 0 };
     return {
       id: row.id,
@@ -24494,7 +25192,7 @@ var PREV_KEYS = /* @__PURE__ */ new Set(["ArrowLeft", "PageUp", "Backspace"]);
 var NOTES_CHILD_CAP = 30;
 var NOTES_DEPTH = 2;
 var NOTICE_MS = 4e3;
-var DEFAULT_COLOR2 = "#e03131";
+var DEFAULT_COLOR3 = "#e03131";
 var DEFAULT_DECAY_MS = 1e3;
 var PEN_WIDTH = 3;
 var LASER_WIDTH = 5;
@@ -24529,11 +25227,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   let current19 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60));
+  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
   const clock = now ?? (() => globalThis.performance?.now?.() ?? Date.now());
   const ratio = dpr ?? (() => Number(view2?.devicePixelRatio) || 1);
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-  const unlater = clearTimer ?? ((id60) => clearTimeout(id60));
+  const unlater = clearTimer ?? ((id61) => clearTimeout(id61));
   const close2 = () => {
     const state = current19;
     if (!state) return;
@@ -24606,7 +25304,7 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         masks: Array.isArray(s.masks) && s.masks.length ? s.masks : null,
         motions: Array.isArray(s.motions) && s.motions.length ? s.motions : null
       }));
-      const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR2;
+      const color = /^#[0-9a-f]{6}$/i.test(laser?.color ?? "") ? laser.color : DEFAULT_COLOR3;
       const decay = (Number(laser?.decay) > 0 ? Number(laser.decay) : DEFAULT_DECAY_MS) * laserScale(laser?.length);
       const dialog2 = doc.createElement("dialog");
       dialog2.className = "plexus-portal plexus-present";
@@ -25156,8 +25854,8 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         }
         return st;
       };
-      const paintMaskNode = (id60, revealed, animate = true) => {
-        const entry = maskNodes.get(id60);
+      const paintMaskNode = (id61, revealed, animate = true) => {
+        const entry = maskNodes.get(id61);
         if (!entry) return;
         const { node, mask } = entry;
         const targetOpacity = revealed ? 0 : Number(mask.opacity) > 0 ? Number(mask.opacity) : 1;
@@ -25173,11 +25871,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         }
         node.style.opacity = String(targetOpacity);
       };
-      const toggleMask = (id60) => {
+      const toggleMask = (id61) => {
         const st = maskStateFor(at);
         if (!st) return false;
-        const res = st.toggle(id60);
-        if (res.changed) paintMaskNode(id60, res.revealed, true);
+        const res = st.toggle(id61);
+        if (res.changed) paintMaskNode(id61, res.revealed, true);
         return res.changed;
       };
       const renderMasks = () => {
@@ -25473,8 +26171,8 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
             advance();
           } else if (plain3 && st && (k === "r" || k === "h")) {
             const act = st.handleKey(k, { enabled: true });
-            if (act.action === "reveal-all") for (const id60 of act.changed) paintMaskNode(id60, true, true);
-            else if (act.action === "hide-all") for (const id60 of act.changed) paintMaskNode(id60, false, true);
+            if (act.action === "reveal-all") for (const id61 of act.changed) paintMaskNode(id61, true, true);
+            else if (act.action === "hide-all") for (const id61 of act.changed) paintMaskNode(id61, false, true);
           } else if (NEXT_KEYS.has(e.key)) go(at + 1);
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
@@ -25621,15 +26319,15 @@ function isLink(link) {
 }
 function readingOrder3(els) {
   const sorted = els.slice().sort((a, b) => (Number(a.y) || 0) - (Number(b.y) || 0));
-  const rows = [];
+  const rows2 = [];
   for (const el of sorted) {
-    const row = rows[rows.length - 1];
+    const row = rows2[rows2.length - 1];
     const head2 = row?.[0];
     const smaller = head2 ? Math.min(Math.abs(Number(head2.height) || 0), Math.abs(Number(el.height) || 0)) : 0;
     if (head2 && Math.abs(centerY(head2) - centerY(el)) < smaller / 2) row.push(el);
-    else rows.push([el]);
+    else rows2.push([el]);
   }
-  return rows.flatMap((row) => row.sort((a, b) => (Number(a.x) || 0) - (Number(b.x) || 0)));
+  return rows2.flatMap((row) => row.sort((a, b) => (Number(a.x) || 0) - (Number(b.x) || 0)));
 }
 function excalidrawClipboardToText(json) {
   let data = json;
@@ -25673,8 +26371,8 @@ function isBlockInput(t) {
   return cls || String(t.id ?? "").startsWith("block-input-");
 }
 function uidFromNode(ta) {
-  const id60 = String(ta?.id ?? "");
-  return id60.startsWith("block-input-") && id60.length >= 9 ? id60.slice(-9) : null;
+  const id61 = String(ta?.id ?? "");
+  return id61.startsWith("block-input-") && id61.length >= 9 ? id61.slice(-9) : null;
 }
 function defaultInsert(doc, win) {
   return (ta, text) => {
@@ -25767,10 +26465,10 @@ var SNAP_PX = 6;
 var SNAP_MARGIN = 4;
 var CAPTION_MAX = 60;
 var SNIP_WORD = "Snip";
-var finite4 = (n) => Number.isFinite(n);
+var finite5 = (n) => Number.isFinite(n);
 var regionBBox = regionSceneBBox;
 function boxFromCorners(a, b) {
-  if (!a || !b || ![a.x, a.y, b.x, b.y].every(finite4)) return null;
+  if (!a || !b || ![a.x, a.y, b.x, b.y].every(finite5)) return null;
   const x1 = Math.round(Math.min(a.x, b.x));
   const y1 = Math.round(Math.min(a.y, b.y));
   const x2 = Math.round(Math.max(a.x, b.x));
@@ -25794,7 +26492,7 @@ function snapTargets(elements, { margin = SNAP_MARGIN } = {}) {
   for (const el of Array.isArray(elements) ? elements : []) {
     if (!el || el.isDeleted) continue;
     const b = elementBounds(el);
-    if (!b || !b.every(finite4)) continue;
+    if (!b || !b.every(finite5)) continue;
     xs.push(b[0] - margin, b[2] + margin);
     ys.push(b[1] - margin, b[3] + margin);
   }
@@ -25803,7 +26501,7 @@ function snapTargets(elements, { margin = SNAP_MARGIN } = {}) {
   return { xs, ys };
 }
 function nearest(sorted, v, tol) {
-  if (!Array.isArray(sorted) || !sorted.length || !finite4(v)) return null;
+  if (!Array.isArray(sorted) || !sorted.length || !finite5(v)) return null;
   let lo = 0;
   let hi = sorted.length - 1;
   while (lo < hi) {
@@ -25873,15 +26571,15 @@ function snipCaption(elements, bbox, n = 1) {
     }
   }
   hits2.sort((a, b) => a.y - b.y || a.x - b.x);
-  const rows = [];
+  const rows2 = [];
   for (const h of hits2) {
-    const row = rows[rows.length - 1];
+    const row = rows2[rows2.length - 1];
     if (row && h.cy >= row.top && h.cy <= row.bottom) {
       row.items.push(h);
       row.bottom = Math.max(row.bottom, h.bottom);
-    } else rows.push({ top: h.y, bottom: h.bottom, items: [h] });
+    } else rows2.push({ top: h.y, bottom: h.bottom, items: [h] });
   }
-  const ordered = rows.flatMap((row) => row.items.sort((a, b) => a.x - b.x));
+  const ordered = rows2.flatMap((row) => row.items.sort((a, b) => a.x - b.x));
   const text = cutCaption(ordered.map((h) => h.words).join(" "));
   return text || `${SNIP_WORD} ${Math.max(1, Math.floor(Number(n) || 1))}`;
 }
@@ -25908,7 +26606,7 @@ function snipString({ drawingUid, box: box2, caption }) {
 }
 function pictureSceneRect({ elements, appState, bbox = null, padding = VIEW_EXPORT_PADDING } = {}) {
   const cb = exportBounds(elements, appState);
-  if (!cb) return bbox && bbox.every(finite4) ? [...bbox] : null;
+  if (!cb) return bbox && bbox.every(finite5) ? [...bbox] : null;
   const ox = cb[0] - padding;
   const oy = cb[1] - padding;
   const ew = Math.round(cb[2] - cb[0] + 2 * padding);
@@ -25969,7 +26667,7 @@ function snipMeta(el) {
 }
 var isSnipPicture = (el) => !!el && !el.isDeleted && el.type === "image" && !!snipMeta(el);
 function pictureSize(w, h, max = PICTURE_MAX) {
-  if (!(w > 0) || !(h > 0) || !finite4(w) || !finite4(h)) return null;
+  if (!(w > 0) || !(h > 0) || !finite5(w) || !finite5(h)) return null;
   const k = Math.min(1, max / Math.max(w, h));
   return { width: Math.round(w * k * 100) / 100, height: Math.round(h * k * 100) / 100 };
 }
@@ -26070,41 +26768,41 @@ var LONG_PRESS_MS = 500;
 var LONG_PRESS_SLOP = 10;
 var FIT_MARGIN = 24;
 var PAN_STEP = 60;
-var finite5 = (n, d = 0) => Number.isFinite(n) ? n : d;
+var finite6 = (n, d = 0) => Number.isFinite(n) ? n : d;
 function clampZoom2(scale, min = ZOOM_MIN, max = ZOOM_MAX) {
-  const s = finite5(Number(scale), 1);
+  const s = finite6(Number(scale), 1);
   return Math.max(min, Math.min(max, s));
 }
 function zoomFloor(fitScale2) {
   return Math.min(ZOOM_MIN, clampZoom2(fitScale2, 1e-3, ZOOM_MAX));
 }
 function fitView2(box2, img, margin = FIT_MARGIN) {
-  const bw = Math.max(1, finite5(box2?.w, 1));
-  const bh = Math.max(1, finite5(box2?.h, 1));
-  const iw = Math.max(1, finite5(img?.w, 1));
-  const ih = Math.max(1, finite5(img?.h, 1));
+  const bw = Math.max(1, finite6(box2?.w, 1));
+  const bh = Math.max(1, finite6(box2?.h, 1));
+  const iw = Math.max(1, finite6(img?.w, 1));
+  const ih = Math.max(1, finite6(img?.h, 1));
   const scale = clampZoom2(Math.min(Math.max(1, bw - 2 * margin) / iw, Math.max(1, bh - 2 * margin) / ih), 1e-3, ZOOM_MAX);
   return { scale, tx: (bw - iw * scale) / 2, ty: (bh - ih * scale) / 2 };
 }
 function actualView(box2, img) {
-  const bw = Math.max(1, finite5(box2?.w, 1));
-  const bh = Math.max(1, finite5(box2?.h, 1));
-  const iw = Math.max(1, finite5(img?.w, 1));
-  const ih = Math.max(1, finite5(img?.h, 1));
+  const bw = Math.max(1, finite6(box2?.w, 1));
+  const bh = Math.max(1, finite6(box2?.h, 1));
+  const iw = Math.max(1, finite6(img?.w, 1));
+  const ih = Math.max(1, finite6(img?.h, 1));
   return { scale: 1, tx: (bw - iw) / 2, ty: (bh - ih) / 2 };
 }
 function zoomAt(view2, factor, px3, py, floor = ZOOM_MIN) {
-  const f = finite5(factor, 1);
+  const f = finite6(factor, 1);
   const from = clampZoom2(view2.scale, 1e-3, ZOOM_MAX);
   const to = clampZoom2(from * (f > 0 ? f : 1), floor, ZOOM_MAX);
   const k = to / from;
-  return { scale: to, tx: finite5(px3) - (finite5(px3) - view2.tx) * k, ty: finite5(py) - (finite5(py) - view2.ty) * k };
+  return { scale: to, tx: finite6(px3) - (finite6(px3) - view2.tx) * k, ty: finite6(py) - (finite6(py) - view2.ty) * k };
 }
 function panBy(view2, dx, dy) {
-  return { scale: view2.scale, tx: view2.tx + finite5(dx), ty: view2.ty + finite5(dy) };
+  return { scale: view2.scale, tx: view2.tx + finite6(dx), ty: view2.ty + finite6(dy) };
 }
 function wheelFactor(deltaY, deltaMode = 0, ctrl = false) {
-  const dy = finite5(deltaY) * (deltaMode === 1 ? 16 : deltaMode === 2 ? 100 : 1);
+  const dy = finite6(deltaY) * (deltaMode === 1 ? 16 : deltaMode === 2 ? 100 : 1);
   return Math.exp(-dy * (ctrl ? 0.01 : 2e-3));
 }
 function pinchState(a, b) {
@@ -26138,7 +26836,7 @@ function viewerKey(key, { shift: shift2 = false } = {}) {
   }
 }
 function wantsSharp(scale, alreadySharp = false) {
-  return !alreadySharp && finite5(scale) > SHARP_ABOVE;
+  return !alreadySharp && finite6(scale) > SHARP_ABOVE;
 }
 function pngSize(bytes, scale = 1) {
   if (!bytes || bytes.length < 24) return null;
@@ -26152,7 +26850,7 @@ function pngSize(bytes, scale = 1) {
 function dragWidth(startWidth, dx) {
   const start = Number(startWidth);
   if (!Number.isFinite(start) || start <= 0) return null;
-  return clampWidth(start + finite5(Number(dx)));
+  return clampWidth(start + finite6(Number(dx)));
 }
 function keyWidth(startWidth, key, { shift: shift2 = false } = {}) {
   const start = Number(startWidth);
@@ -26162,7 +26860,7 @@ function keyWidth(startWidth, key, { shift: shift2 = false } = {}) {
   const next = clampWidth(start + step);
   return next === Math.round(start) ? null : next;
 }
-function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, setT = (...a) => setTimeout(...a), clearT = (id60) => clearTimeout(id60) } = {}) {
+function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, setT = (...a) => setTimeout(...a), clearT = (id61) => clearTimeout(id61) } = {}) {
   let timer = null;
   let origin = null;
   let fired = false;
@@ -26175,7 +26873,7 @@ function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, s
     start(x, y) {
       cancel();
       fired = false;
-      origin = { x: finite5(x), y: finite5(y) };
+      origin = { x: finite6(x), y: finite6(y) };
       timer = setT(() => {
         timer = null;
         origin = null;
@@ -26185,7 +26883,7 @@ function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, s
     },
     move(x, y) {
       if (!origin) return;
-      if (Math.hypot(finite5(x) - origin.x, finite5(y) - origin.y) > slop) cancel();
+      if (Math.hypot(finite6(x) - origin.x, finite6(y) - origin.y) > slop) cancel();
     },
     end() {
       cancel();
@@ -26867,7 +27565,7 @@ function navigateToTarget({ api, containerEl, target, sidebar = false }) {
   navigate(api, containerEl, target, sidebar, window2);
   return true;
 }
-function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, getMods, compassOn, openCompass, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id60) => clearTimeout(id60), linkWaitMs = 300 } = {}) {
+function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, getMods, compassOn, openCompass, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {
   };
   let down = null;
@@ -27001,8 +27699,8 @@ function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaA
 // src/model/embed-lens.js
 var LENS_STEP = 0.1;
 var PAD_KINDS = /* @__PURE__ */ new Set(["area", "group", "frame"]);
-var finite6 = (v, d = 0) => Number.isFinite(v) ? v : d;
-var clampT = (t) => Math.min(1, Math.max(0, finite6(Number(t))));
+var finite7 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var clampT = (t) => Math.min(1, Math.max(0, finite7(Number(t))));
 function lensGeometry({ elements, appState, bbox, naturalWidth, naturalHeight, padding = VIEW_EXPORT_PADDING } = {}) {
   const cb = exportBounds(elements ?? [], appState);
   if (!cb || !Array.isArray(bbox) || !(naturalWidth > 0) || !(naturalHeight > 0)) return null;
@@ -27062,7 +27760,7 @@ function mapLayout({ whole: whole2, view: view2, maxW = 96, maxH = 72 } = {}) {
 }
 function mapPointToCenter({ whole: whole2, k, mx, my } = {}) {
   if (!whole2 || !(k > 0)) return null;
-  return [whole2.x + finite6(mx) / k, whole2.y + finite6(my) / k];
+  return [whole2.x + finite7(mx) / k, whole2.y + finite7(my) / k];
 }
 function linkMarks(elements, origin, { cap = 200 } = {}) {
   const out = [];
@@ -27095,16 +27793,16 @@ function keepPadding({ region, whole: whole2, t, kind, basePad = 10 } = {}) {
   return { vpad: Math.min(VIEW_PAD_MAX, Math.max(0, Math.round(base3 + grow))) };
 }
 function viewChoices({ frames = [], regions = [], current: current19 = "region", cap = 200 } = {}) {
-  const rows = [{ value: "region", label: "This region" }, { value: "whole", label: "Whole drawing" }];
+  const rows2 = [{ value: "region", label: "This region" }, { value: "whole", label: "Whole drawing" }];
   for (const f of frames) {
-    if (rows.length >= cap) break;
-    rows.push({ value: `frame:${f.id}`, label: `Frame: ${f.name}` });
+    if (rows2.length >= cap) break;
+    rows2.push({ value: `frame:${f.id}`, label: `Frame: ${f.name}` });
   }
   for (const r of regions) {
-    if (rows.length >= cap) break;
-    rows.push({ value: `ref:${r.uid}`, label: `Region: ${r.label}` });
+    if (rows2.length >= cap) break;
+    rows2.push({ value: `ref:${r.uid}`, label: `Region: ${r.label}` });
   }
-  return rows.map((row) => ({ ...row, current: row.value === current19 }));
+  return rows2.map((row) => ({ ...row, current: row.value === current19 }));
 }
 function rovingIndex(index, n, key) {
   if (!(n > 0)) return null;
@@ -27117,7 +27815,7 @@ function rovingIndex(index, n, key) {
 
 // src/view/embed-bar.js
 var BAR_DELAY_MS = 250;
-function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id60) => clearTimeout(id60) } = {}) {
+function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61) } = {}) {
   let bar = null;
   let owner = null;
   let getCtx = null;
@@ -27196,10 +27894,10 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
     el.className = "plexus-embedbar-menu";
     el.setAttribute("role", "menu");
     el.setAttribute("aria-label", spec.label);
-    const rows = [];
+    const rows2 = [];
     const items = (typeof spec.items === "function" ? spec.items() : spec.items) || [];
     let active2 = Math.max(0, items.findIndex((it) => it.current));
-    const paint = () => rows.forEach((row, k) => {
+    const paint = () => rows2.forEach((row, k) => {
       if (k === active2) row.classList.add("plexus-embedbar-item--active");
       else row.classList.remove("plexus-embedbar-item--active");
     });
@@ -27229,7 +27927,7 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
         paint();
       });
       el.append(row);
-      rows.push(row);
+      rows2.push(row);
     });
     el.addEventListener("keydown", (ev) => {
       ev.stopPropagation?.();
@@ -27243,22 +27941,22 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
         if (items[active2]) choose(items[active2]);
         return;
       }
-      const next = rovingIndex(active2, rows.length, ev.key);
+      const next = rovingIndex(active2, rows2.length, ev.key);
       if (next == null || ev.key === "ArrowLeft" || ev.key === "ArrowRight") return;
       ev.preventDefault?.();
       active2 = next;
       paint();
       try {
-        rows[active2]?.focus?.({ preventScroll: true });
+        rows2[active2]?.focus?.({ preventScroll: true });
       } catch {
       }
     });
     bar.append(el);
     btn.setAttribute?.("aria-expanded", "true");
-    menu = { el, btn, rows };
+    menu = { el, btn, rows: rows2 };
     paint();
     try {
-      rows[active2]?.focus?.({ preventScroll: true });
+      rows2[active2]?.focus?.({ preventScroll: true });
     } catch {
     }
   }
@@ -27780,7 +28478,7 @@ async function renderRegionCrop({ region, target, cold, doc, api, settleMs, load
 var GLYPH = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 var isDarkTier = (key) => typeof key === "string" && key.endsWith("|png2x-dark");
 var isSvgTier = (key) => typeof key === "string" && key.endsWith("|svg");
-var num11 = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
+var num13 = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
 var overlaps2 = (bbox, el) => el.x < bbox[2] && el.x + el.width > bbox[0] && el.y < bbox[3] && el.y + el.height > bbox[1];
 var UI_SEL = ".plexus-embedbar, .plexus-lens-ui, .plexus-lens-map, .plexus-lens-mark";
 var TOOL_SEL = `.plexus-resize, ${UI_SEL}`;
@@ -27834,9 +28532,9 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
       root.style.position = "fixed";
       root.style.zIndex = "4000";
     }
-    const rows = [];
+    const rows2 = [];
     let active2 = 0;
-    const paint2 = () => rows.forEach((row, k) => {
+    const paint2 = () => rows2.forEach((row, k) => {
       if (row.style) row.style.backgroundColor = k === active2 ? "rgb(213, 218, 223)" : "";
     });
     const labelOf3 = (link) => {
@@ -27877,7 +28575,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
         paint2();
       });
       root.append?.(row);
-      rows.push(row);
+      rows2.push(row);
     });
     root.addEventListener?.("keydown", (ev) => {
       ev.stopPropagation?.();
@@ -27886,11 +28584,11 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
         closeChooser();
       } else if (ev.key === "ArrowDown") {
         ev.preventDefault?.();
-        active2 = (active2 + 1) % rows.length;
+        active2 = (active2 + 1) % rows2.length;
         paint2();
       } else if (ev.key === "ArrowUp") {
         ev.preventDefault?.();
-        active2 = (active2 - 1 + rows.length) % rows.length;
+        active2 = (active2 - 1 + rows2.length) % rows2.length;
         paint2();
       } else if (ev.key === "Enter") {
         ev.preventDefault?.();
@@ -27937,8 +28635,8 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
   const settings = () => {
     const s = getSettings() || {};
     return {
-      figureHeight: num11(s.figureHeight, 280),
-      thumbHeight: num11(s.thumbHeight, 72),
+      figureHeight: num13(s.figureHeight, 280),
+      thumbHeight: num13(s.thumbHeight, 72),
       inlineDisplay: s.inlineDisplay === "link" ? "link" : "thumbnail",
       captionDisplay: s.captionDisplay === "always" || s.captionDisplay === "never" ? s.captionDisplay : "written",
       refOverrides: mergedOverrides(s.refOverrides),
@@ -28237,8 +28935,8 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     return { containerUid, children, at: children.findIndex((c) => c.uid === regionUid) };
   }
   const referencedBy = (uid) => {
-    const rows = api.data.q("[:find ?u :in $ ?t :where [?r :block/uid ?t] [?b :block/refs ?r] [?b :block/uid ?u]]", uid);
-    return Array.isArray(rows) && rows.length > 0;
+    const rows2 = api.data.q("[:find ?u :in $ ?t :where [?r :block/uid ?t] [?b :block/refs ?r] [?b :block/uid ?u]]", uid);
+    return Array.isArray(rows2) && rows2.length > 0;
   };
   async function keepAsRegion(info, ctx, vpad) {
     const { blockUid, refUid } = info;
@@ -28580,10 +29278,10 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     sup.className = "plexus-count";
     sup.textContent = String(meta.count);
     place3(sup);
-    for (const attr of meta.attrs) {
+    for (const attr2 of meta.attrs) {
       const span = doc.createElement("span");
       span.className = "plexus-attr";
-      span.textContent = typeof attr === "string" ? attr : String(attr?.string ?? "");
+      span.textContent = typeof attr2 === "string" ? attr2 : String(attr2?.string ?? "");
       place3(span);
     }
   };
@@ -29488,7 +30186,7 @@ function classifyPreviews(node) {
 function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEditorUnmount, onScan, onPreview, MutationObserverImpl = globalThis.MutationObserver }) {
   let trackedEditor = null;
   let disposed = false;
-  const safe2 = (fn, arg) => {
+  const safe3 = (fn, arg) => {
     try {
       fn?.(arg);
     } catch (error) {
@@ -29498,11 +30196,11 @@ function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEdito
   const mountEditor = (el) => {
     if (trackedEditor === el) return;
     trackedEditor = el;
-    safe2(onEditorMount, el);
+    safe3(onEditorMount, el);
   };
   const handle = ({ regionButtons, editors, aliases = [] }) => {
-    for (const btn of regionButtons) safe2(onRegionButton, btn);
-    for (const a of aliases) safe2(onAlias, a);
+    for (const btn of regionButtons) safe3(onRegionButton, btn);
+    for (const a of aliases) safe3(onAlias, a);
     for (const el of editors) mountEditor(el);
   };
   const observer = new MutationObserverImpl((records) => {
@@ -29511,18 +30209,18 @@ function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEdito
       for (const record2 of records) {
         for (const node of record2.addedNodes) {
           handle(classifyAddedNode(node));
-          if (onPreview) for (const outer of classifyPreviews(node)) safe2(onPreview, outer);
+          if (onPreview) for (const outer of classifyPreviews(node)) safe3(onPreview, outer);
         }
         if (trackedEditor && record2.removedNodes.length && !trackedEditor.isConnected) {
           const gone = trackedEditor;
           trackedEditor = null;
-          safe2(onEditorUnmount, gone);
+          safe3(onEditorUnmount, gone);
         }
       }
     } catch (error) {
       console.warn("[plexus] discovery failed", error);
     }
-    safe2(onScan);
+    safe3(onScan);
   });
   observer.observe(root, { childList: true, subtree: true });
   return {
@@ -29534,10 +30232,10 @@ function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEdito
         handle({ regionButtons, editors, aliases });
         if (onPreview) {
           for (const outer of Array.from(root.querySelectorAll(`.${OUTER_CLASS}:not(.full-screen)`))) {
-            if (!skipped(outer) && !outer.closest?.(DOCK_SELECTOR)) safe2(onPreview, outer);
+            if (!skipped(outer) && !outer.closest?.(DOCK_SELECTOR)) safe3(onPreview, outer);
           }
         }
-        safe2(onScan);
+        safe3(onScan);
       } catch (error) {
         console.warn("[plexus] scanExisting failed", error);
       }
@@ -29550,7 +30248,1259 @@ function createDiscovery({ root, onRegionButton, onAlias, onEditorMount, onEdito
   };
 }
 
+// src/model/bind-tools.js
+var BIND_KEY = "plexusBind";
+var DEFAULT_ATTR = "Status";
+var STATUS_COLOURS_OPTION = "Status colours";
+var BIND_WATCH_PATTERN = "[:block/uid :block/string :edit/time {:block/children [:block/uid :block/string :block/order]}]";
+var BIND_WATCH_CAP = 200;
+var BIND_DOT_SIZE = 14;
+var BIND_DOT_GAP = 2;
+var BIND_DOT_CAP = 400;
+var BIND_MANY_CAP = 100;
+var ECHO_TTL_MS = 5e3;
+var UID_RE8 = /^[A-Za-z0-9_-]{9}$/;
+var HEX6_RE = /^#?([0-9a-f]{6})$/i;
+var HEX_PAIR_RE = /^#?([0-9a-f]{6})\s*\/\s*#?([0-9a-f]{6})$/i;
+var PAGE_REF_RE = /^#?\[\[([^[\]\n]+)\]\]$/;
+var ALIAS_PAGE_RE = /^\[[^[\]\n]*\]\(\[\[([^[\]\n]+)\]\]\)$/;
+var TAG_RE = /^#([^\s#[\]()]+)$/;
+var ATTR_FORBIDDEN_RE = /[[\]{}#`::\r\n]/;
+var BIND_TONES = Object.freeze({
+  green: Object.freeze({ fill: "#b2f2bb", stroke: "#2f9e44", name: "green" }),
+  yellow: Object.freeze({ fill: "#fff3bf", stroke: "#f08c00", name: "yellow" }),
+  red: Object.freeze({ fill: "#ffc9c9", stroke: "#e03131", name: "red" }),
+  grey: Object.freeze({ fill: "#e9ecef", stroke: "#868e96", name: "grey" }),
+  gray: Object.freeze({ fill: "#e9ecef", stroke: "#868e96", name: "grey" }),
+  blue: Object.freeze({ fill: "#a5d8ff", stroke: "#1971c2", name: "blue" }),
+  purple: Object.freeze({ fill: "#d0bfff", stroke: "#6741d9", name: "purple" }),
+  orange: Object.freeze({ fill: "#ffd8a8", stroke: "#e8590c", name: "orange" }),
+  teal: Object.freeze({ fill: "#c3fae8", stroke: "#099268", name: "teal" }),
+  pink: Object.freeze({ fill: "#fcc2d7", stroke: "#c2255c", name: "pink" })
+});
+var DEFAULT_COLOUR_ENTRIES = Object.freeze([
+  Object.freeze(["Done", "green"]),
+  Object.freeze(["Complete", "green"]),
+  Object.freeze(["Yes", "green"]),
+  Object.freeze(["In progress", "yellow"]),
+  Object.freeze(["Doing", "yellow"]),
+  Object.freeze(["Blocked", "red"]),
+  Object.freeze(["No", "red"]),
+  Object.freeze(["Todo", "grey"]),
+  Object.freeze(["Not started", "grey"])
+]);
+var isValidUid = (uid) => typeof uid === "string" && UID_RE8.test(uid);
+function cleanAttrName(name) {
+  if (name == null) return null;
+  const s = String(name).trim();
+  if (!s || s.length > 60 || ATTR_FORBIDDEN_RE.test(s) || s.includes("::")) return null;
+  return s;
+}
+function readBind(el) {
+  if (!el || el.isDeleted) return null;
+  const raw = el.customData?.[BIND_KEY];
+  if (!raw || typeof raw !== "object" || !isValidUid(raw.uid)) return null;
+  return {
+    uid: raw.uid,
+    label: raw.label === "none" ? "none" : "text",
+    colour: raw.colour === null ? null : cleanAttrName(raw.colour)
+  };
+}
+var isBound = (el) => !!readBind(el);
+function bindTargets(elements, selection, { requireBound = false } = {}) {
+  const list2 = Array.isArray(elements) ? elements : [];
+  const targets = [];
+  const seen = /* @__PURE__ */ new Set();
+  let locked = 0;
+  for (const el of Array.isArray(selection) ? selection : []) {
+    if (!el || el.isDeleted) continue;
+    const shape = el.type === "text" && el.containerId ? containerOf(list2, el) : el;
+    if (!shape || shape.isDeleted || seen.has(shape.id)) continue;
+    if (shape.type !== "rectangle" && shape.type !== "ellipse" && shape.type !== "diamond") continue;
+    if (requireBound && !isBound(shape)) continue;
+    seen.add(shape.id);
+    if (shape.locked) {
+      locked += 1;
+      continue;
+    }
+    targets.push(shape);
+  }
+  return { targets, locked };
+}
+function withBind(el, { uid, label = "text", colour: colour4 = DEFAULT_ATTR } = {}) {
+  if (!el || !isValidUid(uid)) return null;
+  const nextBind = {
+    uid,
+    label: label === "none" ? "none" : "text",
+    colour: colour4 === null ? null : cleanAttrName(colour4)
+  };
+  const customData = { ...el.customData && typeof el.customData === "object" ? el.customData : {}, [BIND_KEY]: nextBind };
+  return bump(el, { customData });
+}
+function withoutBind(el) {
+  if (!el || !Object.hasOwn(el.customData ?? {}, BIND_KEY)) return null;
+  const rest = { ...el.customData };
+  delete rest[BIND_KEY];
+  return bump(el, { customData: Object.keys(rest).length ? rest : void 0 });
+}
+function boundShapes(elements) {
+  return (Array.isArray(elements) ? elements : []).filter((el) => isBound(el));
+}
+function boundUids(elements, { cap = BIND_WATCH_CAP } = {}) {
+  const out = /* @__PURE__ */ new Set();
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (out.size >= cap) break;
+    const bind = readBind(el);
+    if (bind) out.add(bind.uid);
+  }
+  return [...out];
+}
+function shapeText(elements, shape) {
+  if (!shape) return "";
+  const t = boundTextOf(elements, shape);
+  return t ? rawText(t).trim() : "";
+}
+function bindLabel(string, { lookup: lookup2 = null, brackets = "hide" } = {}) {
+  return blockWords(string, { brackets, lookup: lookup2 });
+}
+var normKey = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+function resolveTone(spec) {
+  const s = String(spec ?? "").trim();
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low === "none" || low === "unchanged" || low === "clear") return null;
+  if (Object.hasOwn(BIND_TONES, low)) return BIND_TONES[low];
+  const pair = HEX_PAIR_RE.exec(s);
+  if (pair) {
+    const fill = `#${pair[1].toLowerCase()}`;
+    const stroke = `#${pair[2].toLowerCase()}`;
+    return { fill, stroke, name: `${pair[1].toLowerCase()}/${pair[2].toLowerCase()}` };
+  }
+  const one2 = HEX6_RE.exec(s);
+  if (one2) {
+    const hex = one2[1].toLowerCase();
+    return { fill: `#${hex}`, stroke: "#1e1e1e", name: hex };
+  }
+  return null;
+}
+function parseColourMap(raw) {
+  const out = [];
+  if (typeof raw !== "string" || !raw.trim()) return out;
+  for (const part of raw.split(/[,;\n]/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    const sep = eq > 0 ? eq : trimmed.indexOf(":");
+    if (sep <= 0 || trimmed.slice(sep, sep + 2) === "::") continue;
+    const label = trimmed.slice(0, sep).trim().replace(/\s+/g, " ");
+    const rhs = trimmed.slice(sep + 1).trim();
+    if (!label || !rhs) continue;
+    const lowRhs = rhs.toLowerCase();
+    const removed = lowRhs === "none" || lowRhs === "unchanged" || lowRhs === "clear";
+    const tone = removed ? null : resolveTone(rhs);
+    if (!removed && !tone) continue;
+    out.push({ label, key: normKey(label), tone, removed });
+  }
+  return out;
+}
+function formatColourMap(entries2) {
+  const parts = [];
+  for (const e of Array.isArray(entries2) ? entries2 : []) {
+    if (!e?.label || !e?.tone?.name) continue;
+    parts.push(`${e.label}=${String(e.tone.name).replace(/#/g, "")}`);
+  }
+  return parts.join(", ");
+}
+function effectiveColourMap(rawOption = null) {
+  const list2 = DEFAULT_COLOUR_ENTRIES.map(([label, toneName]) => ({
+    label,
+    key: normKey(label),
+    tone: BIND_TONES[toneName]
+  }));
+  for (const item of parseColourMap(rawOption)) {
+    const idx = list2.findIndex((e) => e.key === item.key);
+    if (item.removed) {
+      if (idx >= 0) list2.splice(idx, 1);
+      continue;
+    }
+    if (idx >= 0) list2[idx] = { label: item.label, key: item.key, tone: item.tone };
+    else list2.push({ label: item.label, key: item.key, tone: item.tone });
+  }
+  const byKey = new Map(list2.map((e) => [e.key, e]));
+  return {
+    entries: list2,
+    byKey,
+    lookup(value) {
+      const k = normKey(value);
+      return k ? byKey.get(k)?.tone ?? null : null;
+    }
+  };
+}
+function colourForValue(value, colourMap = effectiveColourMap()) {
+  if (value == null) return null;
+  if (typeof colourMap?.lookup === "function") return colourMap.lookup(value);
+  return effectiveColourMap(typeof colourMap === "string" ? colourMap : null).lookup(value);
+}
+function statusMenuItems(colourMap, currentValue = null) {
+  const map = typeof colourMap?.lookup === "function" ? colourMap : effectiveColourMap(typeof colourMap === "string" ? colourMap : null);
+  const curKey = normKey(currentValue);
+  return map.entries.map((entry) => ({
+    id: entry.label,
+    label: curKey && entry.key === curKey ? `${entry.label} (current)` : entry.label,
+    detail: entry.tone.name
+  }));
+}
+var STATUS_OPT_RE = /^\s*status\s+colours\s*::\s*([\s\S]*?)\s*$/i;
+function readStatusColoursOption(pullBlock, drawingUid, { nested = false } = {}) {
+  const block = pullBlock?.(drawingUid);
+  const flag3 = (list2) => nested && Array.isArray(list2) ? list2.map((c) => STATUS_OPT_RE.test(String(c?.string ?? "")) && c.hasChildren === void 0 ? { ...c, hasChildren: (pullBlock?.(c.uid)?.children?.length ?? 0) > 0 } : c) : list2;
+  const children = flag3(block?.children ?? []);
+  const meta = children.find((c) => isMetaString(c.string)) ?? null;
+  const metaChildren = meta ? flag3(pullBlock?.(meta.uid)?.children ?? []) : null;
+  const found = [];
+  let value = null;
+  let uid = null;
+  const walk3 = (list2) => {
+    for (const child of Array.isArray(list2) ? list2 : []) {
+      const m = STATUS_OPT_RE.exec(String(child?.string ?? ""));
+      if (!m) continue;
+      const hasChildren = !!child.hasChildren || Array.isArray(child.children) && child.children.length > 0;
+      found.push({ uid: child.uid, string: String(child.string ?? ""), hasChildren });
+      if (value == null && safeText(m[1])) {
+        value = m[1].trim();
+        uid = child.uid;
+      }
+    }
+  };
+  walk3(children);
+  walk3(metaChildren);
+  return { value, uid, found, children, metaChildren, metaUid: meta?.uid ?? null };
+}
+function planStatusColoursOption(state, rawValue2) {
+  const found = state?.found ?? [];
+  const clear = rawValue2 == null || !String(rawValue2).trim();
+  if (clear) {
+    if (!found.length) return { action: "none" };
+    if (found.some((f) => f.hasChildren)) {
+      return { action: "refuse", reason: `${STATUS_COLOURS_OPTION} has blocks nested under it. Move them out first.`, nested: true };
+    }
+    const uids = found.map((f) => f.uid);
+    const meta = state?.metaUid && Array.isArray(state?.metaChildren) ? state.metaChildren : null;
+    const emptied = !!meta && meta.length > 0 && meta.every((c) => uids.includes(c.uid));
+    return { action: "delete", uids, ...emptied ? { deleteMeta: state.metaUid } : {} };
+  }
+  const text = String(rawValue2).trim();
+  if (!safeText(text)) return { action: "refuse", reason: `Not a valid value for ${STATUS_COLOURS_OPTION}` };
+  const string = `${STATUS_COLOURS_OPTION}:: ${text}`;
+  if (found.length) {
+    if (state.value === text && state.uid === found[0].uid) return { action: "none" };
+    return { action: "update", uid: found[0].uid, string };
+  }
+  if (state?.metaUid) return { action: "create", parentUid: state.metaUid, string };
+  return { action: "create-meta", string: META_STRING, child: string };
+}
+function extractAttrValue(tail) {
+  const s = String(tail ?? "").trim();
+  if (!s) return null;
+  const task = taskParts(s);
+  if (task.state && !task.rest.trim()) return task.state === "DONE" ? "Done" : "Todo";
+  const alias = ALIAS_PAGE_RE.exec(s);
+  if (alias) return alias[1].trim() || null;
+  const page = PAGE_REF_RE.exec(s);
+  if (page) return page[1].trim() || null;
+  const tag = TAG_RE.exec(s);
+  if (tag) return tag[1].trim() || null;
+  return s;
+}
+var isPageRefTail = (tail) => PAGE_REF_RE.test(String(tail ?? "").trim());
+function readOutlineAttribute(block, attrName2 = DEFAULT_ATTR) {
+  if (!block || typeof block !== "object") return null;
+  const target = cleanAttrName(attrName2);
+  if (!target) return null;
+  const wantLow = target.toLowerCase();
+  const btWant = `bt_attr${wantLow.replace(/\s+/g, "")}`;
+  const isStatus = wantLow === "status";
+  const children = Array.isArray(block.children) ? [...block.children].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
+  let btHit = null;
+  let completedHit = null;
+  for (const child of children) {
+    const parsed = parseAttr(child?.string);
+    if (!parsed) continue;
+    const nameLow = parsed.name.toLowerCase();
+    const val = extractAttrValue(parsed.value);
+    if (!val) continue;
+    if (nameLow === wantLow) {
+      return { value: val, source: "attr", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
+    }
+    if (!btHit && nameLow === btWant) {
+      btHit = { value: val, source: "bt", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
+    }
+    if (isStatus && !completedHit && nameLow === "bt_attrcompleted") {
+      completedHit = { value: "Done", source: "bt", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
+    }
+  }
+  if (btHit) return btHit;
+  if (isStatus) {
+    const tp = taskParts(String(block.string ?? ""));
+    if (tp.state === "DONE") return { value: "Done", source: "task", childUid: null, rawName: null, isPageRef: false };
+    if (tp.state === "TODO") return { value: "Todo", source: "task", childUid: null, rawName: null, isPageRef: false };
+    if (completedHit) return completedHit;
+  }
+  return null;
+}
+var LOSSY_RE = /\{\{|\*\*|__|\^\^|~~|`|!?\[[^\]\n]*\]\((?:https?:\/\/|www\.)/;
+var isWordChar = (ch) => !!ch && /[\p{L}\p{N}_]/u.test(ch);
+function restoreRefs(body, text, lookup2) {
+  let out = "";
+  let rest = text;
+  for (const t of findTokens(body)) {
+    const raw = body.slice(t.start, t.end);
+    const shown = blockWords(raw, { brackets: "hide", lookup: lookup2 });
+    if (!shown || shown === raw) continue;
+    let from = 0;
+    let at = -1;
+    while ((at = rest.indexOf(shown, from)) >= 0) {
+      if (!isWordChar(rest[at - 1]) && !isWordChar(rest[at + shown.length])) break;
+      from = at + 1;
+    }
+    if (at < 0) continue;
+    out += rest.slice(0, at) + raw;
+    rest = rest.slice(at + shown.length);
+  }
+  return out + rest;
+}
+function planWriteBack(currentBlockString, newCanvasText, { lookup: lookup2 = null } = {}) {
+  const cur = String(currentBlockString ?? "");
+  const clean3 = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
+  if (clean3 === bindLabel(cur, { lookup: lookup2 })) return { changed: false, string: cur };
+  const tp = taskParts(cur);
+  const body = tp.rest;
+  if (LOSSY_RE.test(body)) return { changed: false, string: cur, refused: true };
+  const words = restoreRefs(body, clean3, lookup2);
+  let next;
+  if (tp.state) {
+    if (taskParts(words).state) next = words;
+    else next = words ? `{{[[${tp.state}]]}} ${words}` : `{{[[${tp.state}]]}}`;
+  } else {
+    next = words;
+  }
+  return { changed: next !== cur, string: next };
+}
+function planStatusWrite(children, attrName2, value) {
+  const target = cleanAttrName(attrName2) || DEFAULT_ATTR;
+  const cleanVal = String(value ?? "").trim();
+  if (!cleanVal) return { action: "none" };
+  const wantLow = target.toLowerCase();
+  const list2 = Array.isArray(children) ? [...children].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
+  for (const child of list2) {
+    const parsed = parseAttr(child?.string);
+    if (!parsed || parsed.bt) continue;
+    if (parsed.name.toLowerCase() !== wantLow) continue;
+    const formatted = isPageRefTail(parsed.value) ? `[[${cleanVal}]]` : cleanVal;
+    const string = `${parsed.name}:: ${formatted}`;
+    if (String(child.string ?? "").trim() === string) return { action: "none", uid: child.uid ?? null, string };
+    return { action: "update", uid: child.uid, string };
+  }
+  return { action: "create", string: `${target}:: ${cleanVal}` };
+}
+function createEchoFence({ ttlMs = ECHO_TTL_MS, now = () => Date.now() } = {}) {
+  const textWrites = /* @__PURE__ */ new Map();
+  const attrWrites = /* @__PURE__ */ new Map();
+  const attrKey = (uid, attrName2) => `${uid}\0${normKey(attrName2 || DEFAULT_ATTR)}`;
+  const fresh2 = (entry) => !!entry && now() - entry.at <= ttlMs;
+  return {
+    markText(uid, string) {
+      if (!uid) return;
+      textWrites.set(uid, { string: String(string ?? ""), at: now() });
+    },
+    markAttr(uid, attrName2, value) {
+      if (!uid) return;
+      attrWrites.set(attrKey(uid, attrName2), { value: normKey(value), at: now() });
+    },
+    isTextEcho(uid, string) {
+      const entry = textWrites.get(uid);
+      if (!entry) return false;
+      if (!fresh2(entry) || entry.string !== String(string ?? "")) {
+        textWrites.delete(uid);
+        return false;
+      }
+      return true;
+    },
+    isAttrEcho(uid, attrName2, value) {
+      const key = attrKey(uid, attrName2);
+      const entry = attrWrites.get(key);
+      if (!entry) return false;
+      if (!fresh2(entry) || entry.value !== normKey(value)) {
+        attrWrites.delete(key);
+        return false;
+      }
+      return true;
+    },
+    clear(uid = null) {
+      if (!uid) {
+        textWrites.clear();
+        attrWrites.clear();
+        return;
+      }
+      textWrites.delete(uid);
+      const prefix = `${uid}\0`;
+      for (const k of [...attrWrites.keys()]) if (k.startsWith(prefix)) attrWrites.delete(k);
+    },
+    size: () => textWrites.size + attrWrites.size
+  };
+}
+var clearRawKeys = (customData) => {
+  if (!customData || !Object.hasOwn(customData, RAW_KEY) && !Object.hasOwn(customData, REFS_KEY)) return customData;
+  const rest = { ...customData };
+  delete rest[RAW_KEY];
+  delete rest[REFS_KEY];
+  return Object.keys(rest).length ? rest : void 0;
+};
+function planBindSync(elements, blockMap, {
+  colourMap = effectiveColourMap(),
+  measure: measure3,
+  newId,
+  skipTextId = null,
+  onlyUids = null,
+  ignoreTextUids = null,
+  ignoreColourUids = null,
+  lookup: lookup2 = null
+} = {}) {
+  const changed = /* @__PURE__ */ new Map();
+  const added = [];
+  if (!Array.isArray(elements) || !blockMap) return { changed, added, hasChanges: false };
+  const meas3 = typeof measure3 === "function" ? measure3 : (s, f) => String(s).length * (f || 20) * 0.6;
+  const makeId2 = typeof newId === "function" ? newId : () => `plxbind${Math.random().toString(36).slice(2, 10)}`;
+  for (const shape of elements) {
+    const bind = readBind(shape);
+    if (!bind || shape.locked) continue;
+    if (onlyUids && !onlyUids.has(bind.uid)) continue;
+    const block = blockMap.get(bind.uid);
+    if (!block) continue;
+    let shapePatch2 = null;
+    const patchShape = (p) => {
+      shapePatch2 = { ...shapePatch2 ?? {}, ...p };
+    };
+    if (bind.colour && !ignoreColourUids?.has(bind.uid)) {
+      const attr2 = readOutlineAttribute(block, bind.colour);
+      const col = attr2 ? colourForValue(attr2.value, colourMap) : null;
+      if (col && (shape.backgroundColor !== col.fill || shape.strokeColor !== col.stroke)) {
+        patchShape({ backgroundColor: col.fill, strokeColor: col.stroke });
+      }
+    }
+    if (bind.label !== "none" && !ignoreTextUids?.has(bind.uid)) {
+      const label = bindLabel(block.string, { lookup: lookup2 });
+      const existing = boundTextOf(elements, shape);
+      if (existing) {
+        if (existing.id !== skipTextId && !existing.locked) {
+          const curShown = shownText(existing);
+          const hasRaw = Object.hasOwn(existing.customData ?? {}, RAW_KEY) || Object.hasOwn(existing.customData ?? {}, REFS_KEY);
+          if (curShown !== label || hasRaw) {
+            const laid = relayoutText(existing, label, (s, f) => meas3(s, f, existing), { container: shape });
+            delete laid.fontSize;
+            const pos3 = placeBound(shape, { ...existing, ...laid });
+            const patch = { ...laid, ...pos3 };
+            if (hasRaw) patch.customData = clearRawKeys(existing.customData);
+            changed.set(existing.id, bump(existing, patch));
+          }
+        }
+      } else if (label) {
+        const fontSize = 20;
+        const lineHeight = 1.25;
+        const draft = newElement("text", {
+          containerId: shape.id,
+          fontSize,
+          fontFamily: 1,
+          lineHeight,
+          textAlign: "center",
+          verticalAlign: "middle",
+          strokeColor: "#1e1e1e",
+          text: label,
+          originalText: label,
+          groupIds: [...shape.groupIds ?? []],
+          frameId: shape.frameId ?? null
+        }, { newId: makeId2 });
+        const laid = relayoutText(draft, label, (s, f) => meas3(s, f, draft), { container: shape, fontSize });
+        const pos3 = placeBound(shape, { ...draft, ...laid });
+        const textEl = { ...draft, ...laid, ...pos3 };
+        added.push(textEl);
+        const bound = Array.isArray(shape.boundElements) ? [...shape.boundElements] : [];
+        if (!bound.some((b) => b?.id === textEl.id)) bound.push({ id: textEl.id, type: "text" });
+        patchShape({ boundElements: bound });
+      }
+    }
+    if (shapePatch2) changed.set(shape.id, bump(shape, shapePatch2));
+  }
+  return { changed, added, hasChanges: changed.size > 0 || added.length > 0 };
+}
+function applyBindSync(elements, plan) {
+  if (!plan?.hasChanges) return elements;
+  const out = elements.map((el) => plan.changed.get(el?.id) ?? el);
+  for (const el of plan.added) out.push(el);
+  return out;
+}
+function safeBindLine(text, fallback = "Shape") {
+  const clean3 = String(text ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().replace(/\{\{/g, "{ {");
+  return clean3 || fallback;
+}
+function formatBindBlocksMarkdown(entries2) {
+  return (Array.isArray(entries2) ? entries2 : []).map((entry, i) => `- ${safeBindLine(entry?.text, entry?.fallback ?? `Shape ${i + 1}`)}`).join("\n");
+}
+function boundDotItems(elements) {
+  const out = [];
+  for (const el of Array.isArray(elements) ? elements : []) {
+    const bind = readBind(el);
+    if (!bind || el.opacity === 0) continue;
+    const [, y1, x2] = elementBounds(el);
+    if (!Number.isFinite(x2) || !Number.isFinite(y1)) continue;
+    out.push({ id: el.id, uid: bind.uid, colour: bind.colour, x: x2, y: y1 });
+  }
+  return out;
+}
+var zoomOf2 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
+function placeBindDots(items, state, { size = BIND_DOT_SIZE, gap = BIND_DOT_GAP, cap = BIND_DOT_CAP } = {}) {
+  const out = [];
+  if (!Array.isArray(items) || !items.length) return out;
+  const zoom = zoomOf2(state);
+  const sx = Number(state?.scrollX) || 0;
+  const sy = Number(state?.scrollY) || 0;
+  const width = Number(state?.width) || 0;
+  const height = Number(state?.height) || 0;
+  for (const item of items) {
+    const left2 = (item.x + sx) * zoom + gap;
+    const top = (item.y + sy) * zoom - size - gap;
+    if (!Number.isFinite(left2) || !Number.isFinite(top)) continue;
+    if (left2 > width || top > height || left2 < -size || top < -size) continue;
+    out.push({ id: item.id, uid: item.uid, colour: item.colour, left: left2, top });
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+function normalizePulledBlock(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const uid = raw[":block/uid"] ?? raw.uid;
+  if (!isValidUid(uid)) return null;
+  const string = typeof raw[":block/string"] === "string" ? raw[":block/string"] : typeof raw.string === "string" ? raw.string : "";
+  const time = Number(raw[":edit/time"] ?? raw.editTime ?? raw.time) || 0;
+  const rawKids = raw[":block/children"] ?? raw.children ?? [];
+  const children = (Array.isArray(rawKids) ? rawKids : []).map((c) => ({
+    uid: c?.[":block/uid"] ?? c?.uid ?? "",
+    string: typeof c?.[":block/string"] === "string" ? c[":block/string"] : typeof c?.string === "string" ? c.string : "",
+    order: Number(c?.[":block/order"] ?? c?.order) || 0
+  })).sort((a, b) => a.order - b.order);
+  return { uid, string, time, children };
+}
+
+// src/model/flip-card.js
+var FLIP_CHILD_CAP = 30;
+var FLIP_REF_CAP = 30;
+var BACK_MIN_WIDTH = 220;
+var BACK_SCREEN_CAP = 480;
+var BADGE_TTL_MS = 3e4;
+var outerGroup2 = (el) => el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
+var area = (el) => Math.abs(Number(el.width) || 0) * Math.abs(Number(el.height) || 0);
+var isInternalString = (string) => typeof string === "string" && string.trimStart().startsWith("{{[[plexus-");
+var isRegionBlock = (block) => isInternalString(block?.string);
+function isRegionLink(uid, pull2) {
+  if (typeof pull2 !== "function") return false;
+  try {
+    return isInternalString(pull2(uid)?.string);
+  } catch {
+    return false;
+  }
+}
+function backOf(elements, el, { pull: pull2 = null } = {}) {
+  if (!el) return null;
+  const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
+  if (embed) {
+    if (embed.kind === "block") return { kind: "children", uid: embed.uid };
+    if (embed.kind === "page") return { kind: "refs", title: embed.title };
+    return { kind: "none" };
+  }
+  const own3 = classifyLink(el.link);
+  if (own3?.kind === "block") return isRegionLink(own3.uid, pull2) ? { kind: "region" } : { kind: "note", uid: own3.uid };
+  const bind = readBind(el);
+  if (bind) return { kind: "note", uid: bind.uid };
+  if (own3) return { kind: "blocked" };
+  if (el.type === "text") return null;
+  const text = (Array.isArray(elements) ? elements : []).find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id);
+  const inner2 = text ? classifyLink(text.link) : null;
+  if (inner2?.kind === "block") return isRegionLink(inner2.uid, pull2) ? { kind: "region" } : { kind: "note", uid: inner2.uid };
+  return null;
+}
+function flipUnits(elements, selectedIds, { pull: pull2 = null } = {}) {
+  const all = Array.isArray(elements) ? elements : [];
+  const live6 = liveElements(all);
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const units = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id61 of selectedIds ?? []) {
+    let el = byId.get(id61);
+    if (!el) continue;
+    if (el.type === "text" && el.containerId) el = containerOf(live6, el) ?? null;
+    if (!el || !canCarry(el)) continue;
+    const group61 = outerGroup2(el);
+    let main = el;
+    if (group61) {
+      const members = live6.filter((m) => m.groupIds?.includes(group61) && canCarry(m) && !(m.type === "text" && m.containerId));
+      main = members.find((m) => {
+        const back = backOf(all, m, { pull: pull2 });
+        return back && back.kind !== "blocked" && back.kind !== "region";
+      }) ?? members.reduce((best, m) => area(m) > area(best) ? m : best, members[0] ?? el);
+    }
+    const key = group61 ? `g:${group61}` : main.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    units.push({ id: main.id, el: main, group: group61, back: backOf(all, main, { pull: pull2 }) });
+  }
+  return units;
+}
+var BACK_CONTENT_MIN = 120;
+var BACK_CONTENT_ROOM = 200;
+function backBox(el, zoom, containerWidth = Infinity, headerHeight = null) {
+  const z = Number(zoom) > 0 ? Number(zoom) : 1;
+  const w = Math.abs(Number(el?.width) || 0) * z;
+  const h = Math.abs(Number(el?.height) || 0) * z;
+  const width = Math.min(Math.max(w, BACK_MIN_WIDTH), containerWidth > 0 ? containerWidth : Infinity);
+  const head2 = Number(headerHeight);
+  if (Number.isFinite(head2) && head2 > 0) {
+    const minHeight2 = Math.max(h, head2 + BACK_CONTENT_MIN);
+    const maxHeight2 = Math.max(minHeight2, Math.min(BACK_SCREEN_CAP, Math.max(2 * h, head2 + BACK_CONTENT_ROOM)));
+    return { width, minHeight: minHeight2, maxHeight: maxHeight2 };
+  }
+  const minHeight = h;
+  const maxHeight = Math.max(minHeight, Math.min(2 * h, BACK_SCREEN_CAP));
+  return { width, minHeight, maxHeight };
+}
+function badgeCandidates(elements, { pages = false, pull: pull2 = null } = {}) {
+  const all = Array.isArray(elements) ? elements : [];
+  const out = [];
+  for (const el of all) {
+    if (!el || el.isDeleted || !canCarry(el) || el.type === "text" && el.containerId) continue;
+    const back = backOf(all, el, { pull: pull2 });
+    if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
+    else if (pages && back?.kind === "refs") out.push({ id: el.id, title: back.title, kind: "refs" });
+  }
+  return out;
+}
+function hasBackContent(block, kind) {
+  if (!block) return false;
+  const kids2 = Array.isArray(block.children) ? block.children.length : 0;
+  if (kind === "children") return kids2 > 0;
+  return String(block.string ?? "").trim() !== "" || kids2 > 0;
+}
+var PEEK_DELAY_MS = 350;
+var PEEK_LINES = 8;
+var PEEK_LINE_CHARS = 140;
+var FLIP_ALL_CAP = 12;
+var USES_SHOWN = 2;
+function facesOf(back) {
+  if (!back) return [];
+  if (back.kind === "note") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
+  if (back.kind === "children") return [{ key: "children", label: "Children" }, { key: "refs", label: "References" }];
+  if (back.kind === "refs") return [{ key: "refs", label: "References" }];
+  return [];
+}
+function nextFace(faces, index) {
+  const n = Array.isArray(faces) ? faces.length : 0;
+  return index + 1 < n ? index + 1 : -1;
+}
+var faceLabel = (face, count) => face.key === "refs" && count > 0 ? `${face.label} ${count}` : face.label;
+function zoomBackBox(el, screen, toScene) {
+  if (!el || !screen || typeof toScene !== "function") return null;
+  const a = toScene({ x: screen.left, y: screen.top });
+  const b = toScene({ x: screen.left + screen.width, y: screen.top + screen.height });
+  const x0 = Math.min(el.x, el.x + el.width, a.x, b.x);
+  const y0 = Math.min(el.y, el.y + el.height, a.y, b.y);
+  const x1 = Math.max(el.x, el.x + el.width, a.x, b.x);
+  const y1 = Math.max(el.y, el.y + el.height, a.y, b.y);
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
+  return { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+}
+var ZOOM_BACK_MARGIN = 24;
+var ZOOM_BACK_MAX = 2;
+function zoomBackView(bounds3, state, { margin = ZOOM_BACK_MARGIN, maxZoom = ZOOM_BACK_MAX } = {}) {
+  const w = Number(state?.width);
+  const h = Number(state?.height);
+  if (!bounds3 || ![bounds3.minX, bounds3.minY, bounds3.maxX, bounds3.maxY, w, h].every(Number.isFinite) || !(w > 0) || !(h > 0)) return null;
+  const cur = Number(state?.zoom?.value) > 0 ? Number(state.zoom.value) : 1;
+  const bw = Math.max(0, bounds3.maxX - bounds3.minX);
+  const bh = Math.max(0, bounds3.maxY - bounds3.minY);
+  const availW = Math.max(1, w - 2 * margin);
+  const availH = Math.max(1, h - 2 * margin);
+  const centreOnly = bw * cur <= availW && bh * cur <= availH;
+  const fit3 = Math.min(bw > 0 ? availW / bw : Infinity, bh > 0 ? availH / bh : Infinity);
+  const zoom = centreOnly ? cur : Math.max(0.1, Math.min(fit3, maxZoom));
+  const cx = (bounds3.minX + bounds3.maxX) / 2;
+  const cy = (bounds3.minY + bounds3.maxY) / 2;
+  return { zoom, scrollX: w / 2 / zoom - cx, scrollY: h / 2 / zoom - cy, centreOnly, factor: Math.min(availW / w, availH / h) };
+}
+function alsoOn(rows2, { drawingUid = null, elementId = null, shown = USES_SHOWN } = {}) {
+  const seen = /* @__PURE__ */ new Set();
+  const list2 = [];
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
+    if (!row || row.role === "notes" || !row.drawingUid || !row.elementId) continue;
+    if (row.drawingUid === drawingUid && row.elementId === elementId) continue;
+    if (seen.has(row.drawingUid)) continue;
+    seen.add(row.drawingUid);
+    list2.push({ drawingUid: row.drawingUid, drawingName: String(row.drawingName || "Untitled"), elementId: row.elementId });
+  }
+  return { rows: list2.slice(0, shown), more: Math.max(0, list2.length - shown) };
+}
+var plainLine = (text, resolve) => {
+  let s = String(text ?? "");
+  s = s.replace(/\(\(([A-Za-z0-9_-]{9})\)\)/g, (_m, uid) => {
+    let got = "";
+    try {
+      got = String(resolve?.(uid) ?? "");
+    } catch {
+      got = "";
+    }
+    return got.replace(/\(\([A-Za-z0-9_-]{9}\)\)/g, "");
+  });
+  s = s.replace(/\[\[([^\]]*)\]\]/g, "$1").replace(/\s+/g, " ").trim();
+  return s.length > PEEK_LINE_CHARS ? `${s.slice(0, PEEK_LINE_CHARS - 1)}…` : s;
+};
+function peekLines(block, kind, resolve, cap = PEEK_LINES) {
+  if (!block) return [];
+  const out = [];
+  if (kind !== "children") out.push(plainLine(block.string, resolve));
+  for (const child of Array.isArray(block.children) ? block.children : []) out.push(plainLine(child?.string, resolve));
+  return out.filter(Boolean).slice(0, cap);
+}
+function nearestFirst(units, centre, cap = FLIP_ALL_CAP) {
+  const dist6 = (u) => Math.hypot(u.el.x + u.el.width / 2 - centre.x, u.el.y + u.el.height / 2 - centre.y);
+  const sorted = units.map((u, i) => ({ u, i, d: dist6(u) })).sort((a, b) => a.d - b.d || a.i - b.i).map((x) => x.u);
+  return { picked: sorted.slice(0, cap), total: sorted.length };
+}
+
+// src/model/frame-tools.js
+var collator2 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+var num14 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var isFrame3 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
+var nameOf = (el) => String(el?.name ?? "").trim();
+var liveFrames = (elements) => liveElements(elements).filter(isFrame3);
+var byPosition2 = (a, b) => num14(a.y) - num14(b.y) || num14(a.x) - num14(b.x) || String(a.id).localeCompare(String(b.id));
+function readingOrder4(frames) {
+  const list2 = (Array.isArray(frames) ? frames : []).filter(isFrame3);
+  if (!list2.length) return [];
+  if (list2.every((f) => nameOf(f))) {
+    return [...list2].sort((a, b) => collator2.compare(nameOf(a), nameOf(b)) || byPosition2(a, b));
+  }
+  const rows2 = [];
+  for (const f of [...list2].sort(byPosition2)) {
+    const top = num14(f.y);
+    const height = Math.max(0, num14(f.height));
+    const bottom = top + height;
+    const row = rows2.find((r) => {
+      const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
+      const smaller = Math.min(height, r.bottom - r.top);
+      return overlap > 0 && (smaller <= 0 || overlap >= smaller / 2);
+    });
+    if (row) row.items.push(f);
+    else rows2.push({ top, bottom, items: [f] });
+  }
+  return rows2.flatMap((r) => r.items.sort((a, b) => num14(a.x) - num14(b.x) || byPosition2(a, b)));
+}
+function frameChoices2(frames) {
+  return readingOrder4(frames).map((frame2, i) => ({ id: frame2.id, label: nameOf(frame2) || `Frame ${i + 1}`, frame: frame2 }));
+}
+var childrenOf = (elements, frame2) => liveElements(elements).filter((el) => el.frameId === frame2.id && el.id !== frame2.id);
+function unitIds(elements, frame2) {
+  const ids = new Set(childrenOf(elements, frame2).map((el) => el.id));
+  for (const el of liveElements(elements)) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
+  return ids;
+}
+var emptyFrames = (elements) => liveFrames(elements).filter((f) => !childrenOf(elements, f).length);
+function viewCentre(state) {
+  const zoom = num14(state?.zoom?.value, 1) || 1;
+  return { x: num14(state?.width) / 2 / zoom - num14(state?.scrollX), y: num14(state?.height) / 2 / zoom - num14(state?.scrollY) };
+}
+function zoomPatch(frame2, state, margin = 48) {
+  const [minX, minY, maxX, maxY] = elementBounds(frame2);
+  const view2 = fitView({ minX, minY, maxX, maxY }, state, margin);
+  if (!view2 || ![view2.zoom, view2.scrollX, view2.scrollY].every(Number.isFinite)) return null;
+  return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
+}
+function stepStart(ordered, selectedIds, state, dir) {
+  const sel = ordered.filter((f) => selectedIds.has(f.id));
+  if (sel.length) return dir < 0 ? sel[0] : sel[sel.length - 1];
+  return nearestFrame(ordered, viewCentre(state)) ?? ordered[0] ?? null;
+}
+function stepFrame(ordered, start, dir) {
+  if (!ordered.length) return null;
+  const at = ordered.findIndex((f) => f.id === start?.id);
+  if (at < 0) return ordered[dir < 0 ? ordered.length - 1 : 0];
+  return ordered[(at + (dir < 0 ? -1 : 1) + ordered.length) % ordered.length];
+}
+function numberedNames(ordered, prefix = "", start = 1) {
+  const first = Math.trunc(num14(start, 1));
+  const p = String(prefix ?? "").trim();
+  return new Map(ordered.map((f, i) => [f.id, p ? `${p} ${first + i}` : `${first + i}`]));
+}
+function renamePatches(elements, names) {
+  const out = /* @__PURE__ */ new Map();
+  for (const f of liveFrames(elements)) {
+    if (f.locked || !names.has(f.id)) continue;
+    const name = names.get(f.id);
+    if ((f.name ?? null) === name) continue;
+    out.set(f.id, bump(f, { name }));
+  }
+  return out;
+}
+function fitPatches(elements, frames, padding = 24) {
+  const pad3 = Math.max(0, num14(padding, 24));
+  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
+  const changed = /* @__PURE__ */ new Map();
+  let skipped2 = 0;
+  for (const f of frames) {
+    const current19 = byId.get(f.id);
+    if (!current19 || !isFrame3(current19) || current19.locked) continue;
+    const box2 = boundsOf3([...unitIds(elements, current19)].map((id61) => byId.get(id61)).filter(Boolean));
+    if (!box2) {
+      skipped2 += 1;
+      continue;
+    }
+    const rect = { x: box2.minX - pad3, y: box2.minY - pad3, width: box2.maxX - box2.minX + 2 * pad3, height: box2.maxY - box2.minY + 2 * pad3 };
+    if (!Object.values(rect).every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) {
+      skipped2 += 1;
+      continue;
+    }
+    changed.set(current19.id, bump(current19, rect));
+  }
+  return { changed, skipped: skipped2 };
+}
+function gridSlots(ordered, columns = 3, gap = 80) {
+  if (!ordered.length) return /* @__PURE__ */ new Map();
+  const cols = Math.min(Math.max(1, Math.trunc(num14(columns, 3))), ordered.length);
+  const g = Math.max(0, num14(gap, 80));
+  const colW = Array(cols).fill(0);
+  const rowH = [];
+  ordered.forEach((f, i) => {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    colW[c] = Math.max(colW[c], Math.max(0, num14(f.width)));
+    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num14(f.height)));
+  });
+  const x0 = Math.min(...ordered.map((f) => num14(f.x)));
+  const y0 = Math.min(...ordered.map((f) => num14(f.y)));
+  const colX = colW.map((_, c) => x0 + colW.slice(0, c).reduce((s, w) => s + w + g, 0));
+  const rowY = rowH.map((_, r) => y0 + rowH.slice(0, r).reduce((s, h) => s + h + g, 0));
+  return new Map(ordered.map((f, i) => [f.id, { x: colX[i % cols], y: rowY[Math.floor(i / cols)] }]));
+}
+function tidyPatches(elements, ordered, columns = 3, gap = 80) {
+  const slots = gridSlots(ordered, columns, gap);
+  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
+  const out = /* @__PURE__ */ new Map();
+  for (const f of ordered) {
+    if (f.locked) continue;
+    const slot = slots.get(f.id);
+    const dx = slot.x - num14(f.x);
+    const dy = slot.y - num14(f.y);
+    if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx === 0 && dy === 0) continue;
+    out.set(f.id, translate(f, dx, dy));
+    for (const id61 of unitIds(elements, f)) {
+      const el = byId.get(id61);
+      if (el && !el.locked && !out.has(id61)) out.set(id61, translate(el, dx, dy));
+    }
+  }
+  return out;
+}
+
+// src/model/back-attrs.js
+var ATTR_CHIP_CHARS = 18;
+var ATTR_HEADER_CAP = 6;
+var ATTR_VALUE_CAP = 4;
+var UID = "[A-Za-z0-9_-]{9}";
+var CLASS_TAG = /#\.[^\s[\]]+|#\[\[\.[^\]]*\]\]/g;
+var REF_TOKEN = /\[\[([^\]]+)\]\]|#\[\[([^\]]+)\]\]|#([^\s[\]#.,]+)|\(\((UID)\)\)/g;
+var refToken = () => new RegExp(REF_TOKEN.source.replace("UID", UID), "g");
+var stripClass = (text) => String(text ?? "").replace(CLASS_TAG, " ").replace(/\s+/g, " ").trim();
+function loneRef(string) {
+  const text = String(string ?? "").trim();
+  let m = /^\[\[([^\]]+)\]\]$/.exec(text);
+  if (m && !m[1].includes("[[")) return { kind: "page", title: m[1] };
+  m = /^#\[\[([^\]]+)\]\]$/.exec(text);
+  if (m && !m[1].startsWith(".")) return { kind: "page", title: m[1] };
+  m = /^#([^\s[\]#.,][^\s[\]#,]*)$/.exec(text);
+  if (m) return { kind: "page", title: m[1] };
+  m = new RegExp(`^\\(\\((${UID})\\)\\)$`).exec(text);
+  if (m) return { kind: "block", uid: m[1] };
+  return null;
+}
+function backEntity(block) {
+  const ref = loneRef(block?.string);
+  if (ref) return ref;
+  return { kind: "self", uid: block?.uid ?? null, title: block?.title ?? null };
+}
+function parseAttr2(string) {
+  const text = String(string ?? "");
+  const m0 = /::(?=\s|$)/.exec(text);
+  const at = m0 ? m0.index : -1;
+  if (at <= 0) return null;
+  let name = text.slice(0, at).trim();
+  if (!name || /\n/.test(name)) return null;
+  const m = /^\[\[([\s\S]+)\]\]$/.exec(name);
+  if (m) {
+    const inner2 = m[1];
+    const nested = inner2.indexOf("[[");
+    name = (nested > 0 ? inner2.slice(0, nested) : inner2.replace(/\[\[([^\]]+)\]\][\s\S]*$/, "$1")).trim();
+  } else if (name.includes("[[")) {
+    name = name.replace(/\[\[([^\]]+)\]\]/g, "$1").trim();
+  }
+  if (!name) return null;
+  return { name, tail: text.slice(at + 2) };
+}
+var isMeta = (name, proxies) => {
+  const key = String(name).trim().toLowerCase();
+  return key === "roam/meta" || proxies instanceof Set && proxies.has(key);
+};
+function valuesOf(text, { uid = null, resolve = null } = {}) {
+  const clean3 = stripClass(text);
+  if (!clean3) return [];
+  const re = refToken();
+  const refs = [];
+  let m;
+  while (m = re.exec(clean3)) {
+    if (m[1] != null) refs.push({ text: m[1], title: m[1] });
+    else if (m[2] != null) refs.push({ text: m[2], title: m[2] });
+    else if (m[3] != null) refs.push({ text: m[3], title: m[3] });
+    else if (m[4] != null) {
+      let got = "";
+      try {
+        got = String(resolve?.(m[4]) ?? "");
+      } catch {
+        got = "";
+      }
+      refs.push({ text: got.trim() || `((${m[4]}))`, uid: m[4] });
+    }
+  }
+  const rest = clean3.replace(refToken(), "").replace(/[\s,]+/g, "");
+  if (refs.length && !rest) return refs;
+  return [uid ? { text: clean3, uid } : { text: clean3 }];
+}
+var byOrder2 = (a, b) => (a?.order ?? 0) - (b?.order ?? 0);
+var kidsOf = (node) => Array.isArray(node?.children) ? [...node.children].sort(byOrder2) : [];
+function attrPlain(string) {
+  const attr2 = parseAttr2(string);
+  if (!attr2) return String(string ?? "");
+  const tail = stripClass(attr2.tail);
+  return tail ? `${attr2.name}: ${tail}` : `${attr2.name}:`;
+}
+function outlineAttrs(block, { proxies = null, resolve = null, depth = 0 } = {}) {
+  const out = [];
+  if (depth > 4) return out;
+  for (const child of kidsOf(block)) {
+    const attr2 = parseAttr2(child?.string);
+    if (!attr2) continue;
+    if (isMeta(attr2.name, proxies)) {
+      out.push(...outlineAttrs(child, { proxies, resolve, depth: depth + 1 }));
+      continue;
+    }
+    let values = valuesOf(attr2.tail, { resolve });
+    if (!values.length) {
+      values = [];
+      for (const kid of kidsOf(child)) {
+        if (parseAttr2(kid?.string)) continue;
+        values.push(...valuesOf(kid?.string, { uid: kid?.uid ?? null, resolve }));
+      }
+    }
+    out.push({ name: attr2.name, values });
+  }
+  return out;
+}
+var HARC_PATTERN = "{:harc/_e [{:harc/a [:node/title]} {:harc/v [:block/uid :node/title :block/string :harc/v-string]}]}";
+var KID = ":block/uid :block/string :block/order";
+var TREE_PATTERN = `[:block/uid :block/string :node/title {:block/children [${KID} {:block/children [${KID} {:block/children [${KID} {:block/children [${KID}]}]}]}]} ${HARC_PATTERN}]`;
+var many = (v) => Array.isArray(v) ? v : v ? [v] : [];
+function normTree(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const kid = (n) => ({
+    uid: n[":block/uid"] ?? null,
+    string: n[":block/string"] ?? "",
+    order: n[":block/order"] ?? 0,
+    children: many(n[":block/children"]).map(kid)
+  });
+  return {
+    uid: raw[":block/uid"] ?? null,
+    string: raw[":block/string"] ?? "",
+    title: raw[":node/title"] ?? null,
+    children: many(raw[":block/children"]).map(kid),
+    harcs: many(raw[":harc/_e"])
+  };
+}
+function harcAttrs(rows2) {
+  const out = [];
+  for (const row of many(rows2)) {
+    const a = many(row?.[":harc/a"])[0];
+    const name = a?.[":node/title"];
+    if (!name) continue;
+    const values = [];
+    for (const v of many(row[":harc/v"])) {
+      if (v == null) continue;
+      if (v[":harc/v-string"] != null) values.push({ text: String(v[":harc/v-string"]) });
+      else if (v[":node/title"] != null) values.push({ text: String(v[":node/title"]), title: String(v[":node/title"]) });
+      else if (v[":block/string"] != null) values.push({ text: String(v[":block/string"]), uid: v[":block/uid"] ?? null });
+    }
+    out.push({ name, values });
+  }
+  return out;
+}
+var lookupOf = (target) => target?.title != null ? [":node/title", target.title] : [":block/uid", target?.uid];
+function createAttrReader({ pull: pull2, q = null } = {}) {
+  let proxies = null;
+  const proxyNames = () => {
+    if (proxies) return proxies;
+    proxies = /* @__PURE__ */ new Set();
+    try {
+      const rows2 = q?.("[:find ?t :where [?p :attr/proxy true] [?p :node/title ?t]]") ?? [];
+      for (const r of rows2) if (typeof r?.[0] === "string") proxies.add(r[0].trim().toLowerCase());
+    } catch {
+    }
+    return proxies;
+  };
+  const resolve = (uid) => {
+    try {
+      return pull2("[:block/string]", [":block/uid", uid])?.[":block/string"] ?? "";
+    } catch {
+      return "";
+    }
+  };
+  const treeOf = (target) => {
+    try {
+      return normTree(pull2(TREE_PATTERN, lookupOf(target)));
+    } catch {
+      return null;
+    }
+  };
+  const readFull = (target) => {
+    if (!target || typeof pull2 !== "function" || target.uid == null && target.title == null) return { attrs: [], block: null };
+    const first = treeOf(target);
+    if (!first) return { attrs: [], block: null };
+    let root = first;
+    const entity = backEntity(first);
+    if (entity.kind !== "self") {
+      root = treeOf(entity.kind === "page" ? { title: entity.title } : { uid: entity.uid });
+      if (!root) return { attrs: [], block: first };
+    }
+    const fromHarcs = harcAttrs(root.harcs);
+    return { attrs: fromHarcs.length ? fromHarcs : outlineAttrs(root, { proxies: proxyNames(), resolve }), block: first };
+  };
+  return { readFull, read: (target) => readFull(target).attrs };
+}
+function pickAttr(attrs, name) {
+  const key = String(name ?? "").trim().toLowerCase();
+  if (!key) return null;
+  return (Array.isArray(attrs) ? attrs : []).find((a) => String(a?.name ?? "").trim().toLowerCase() === key) ?? null;
+}
+function chipText(attrs, name, max = ATTR_CHIP_CHARS) {
+  const first = pickAttr(attrs, name)?.values?.[0]?.text;
+  const text = String(first ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  return text.length > max ? `${text.slice(0, Math.max(1, max - 1))}…` : text;
+}
+function attrMatches(attrs, name, value) {
+  const attr2 = pickAttr(attrs, name);
+  if (!attr2) return false;
+  const want = String(value ?? "").trim().toLowerCase();
+  if (!want) return true;
+  return attr2.values.some((v) => String(v.text ?? "").trim().toLowerCase() === want || String(v.title ?? "").trim().toLowerCase() === want);
+}
+function filterByAttr(cards, { name = "", value = "" } = {}, readAttrs) {
+  if (!String(name ?? "").trim()) return cards;
+  return cards.filter((card) => {
+    let attrs = [];
+    try {
+      attrs = readAttrs(card) ?? [];
+    } catch {
+      attrs = [];
+    }
+    return attrMatches(attrs, name, value);
+  });
+}
+function headerRows(attrs, cap = ATTR_HEADER_CAP) {
+  return (Array.isArray(attrs) ? attrs : []).slice(0, cap).map((a) => ({
+    name: a.name,
+    values: a.values.slice(0, ATTR_VALUE_CAP),
+    more: Math.max(0, a.values.length - ATTR_VALUE_CAP)
+  }));
+}
+
+// src/model/back-text.js
+var BACK_MAX_DEPTH = 3;
+var BACK_LINE_CAP = 40;
+var BACK_CARD_CAP = 50;
+var safe2 = (pull2, uid) => {
+  try {
+    return pull2(uid) ?? null;
+  } catch {
+    return null;
+  }
+};
+function strip(text, ref) {
+  let t = String(text ?? "");
+  t = t.replace(/\(\(([^()\s]+)\)\)/g, (_m, uid) => ref(uid));
+  for (let i = 0; i < 3; i++) t = t.replace(/\{\{[^{}]*\}\}/g, "");
+  return t.replace(/\[([^\]]*)\]\((?:[^)]*)\)/g, "$1").replace(/#?\[\[([^\]]*)\]\]/g, "$1").replace(/(\*\*|__|\^\^|~~)/g, "").replace(/[ \t]+/g, " ").trim();
+}
+function cleanBackString(string, pull2) {
+  const ref = (uid) => strip(safe2(pull2, uid)?.string ?? "", () => "");
+  return strip(string, ref);
+}
+function backLines(root, pull2, { self = true, maxDepth = BACK_MAX_DEPTH, cap = BACK_LINE_CAP, skip = null } = {}) {
+  const out = [];
+  let cut3 = false;
+  const seen = /* @__PURE__ */ new Set();
+  const push = (depth, text) => {
+    if (out.length >= cap) {
+      cut3 = true;
+      return false;
+    }
+    out.push(`${"  ".repeat(depth)}${text}`);
+    return true;
+  };
+  const walk3 = (node, depth, own3) => {
+    if (!node || cut3) return;
+    if (skip && node.uid && skip.has(node.uid)) return;
+    if (own3) {
+      const text = cleanBackString(attrPlain(node.string), pull2);
+      if (text && !push(depth, text)) return;
+    }
+    if (depth >= maxDepth || !node.uid || seen.has(node.uid)) return;
+    seen.add(node.uid);
+    const kids2 = Array.isArray(node.children) ? node.children : safe2(pull2, node.uid)?.children ?? [];
+    for (const kid of kids2) {
+      if (cut3) return;
+      walk3(kid, own3 ? depth + 1 : depth, true);
+    }
+  };
+  if (root) {
+    if (!root.children && root.uid) walk3({ ...root, children: safe2(pull2, root.uid)?.children ?? [] }, 0, self);
+    else walk3(root, 0, self);
+  }
+  if (cut3) out.push("…");
+  return out;
+}
+function exportBacks({ elements, drawingUid = null, pull: pull2, mode = "notes", cardCap = BACK_CARD_CAP, lineCap = BACK_LINE_CAP } = {}) {
+  const read = typeof pull2 === "function" ? pull2 : () => null;
+  const all = Array.isArray(elements) ? elements : [];
+  const found = [];
+  for (const card of cardOrder(all, { pull: read })) {
+    const back = backOf(all, card.el, { pull: read });
+    if (!back?.uid) continue;
+    const head2 = safe2(read, back.uid);
+    if (!head2) continue;
+    const lines = backLines({ uid: back.uid, string: head2.string }, read, { self: back.kind === "note", cap: lineCap });
+    if (lines.length) found.push({ id: card.id, label: card.label, lines, uid: back.uid, kind: back.kind });
+  }
+  const cards = found.slice(0, cardCap).map((c, i) => ({ n: i + 1, ...c }));
+  const more = Math.max(0, found.length - cards.length);
+  let notes = null;
+  if (drawingUid) {
+    const skip = new Set(cards.map((c) => c.uid));
+    const kids2 = safe2(read, drawingUid)?.children ?? [];
+    const lines = [];
+    for (const b of backBlocks(kids2, mode)) {
+      if (lines.length >= lineCap) break;
+      lines.push(...backLines({ uid: b.uid, string: b.string }, read, { self: mode === "all", cap: lineCap - lines.length, skip }));
+    }
+    if (lines.some((l) => l.trim() && l !== "…")) notes = lines;
+  }
+  return { notes, cards, more, any: !!notes || cards.length > 0 };
+}
+function backRows(backs) {
+  const rows2 = [];
+  if (backs?.notes?.length) {
+    rows2.push({ kind: "head", text: "Notes", depth: 0 });
+    for (const l of backs.notes) rows2.push({ kind: "line", text: l.trimStart(), depth: (l.length - l.trimStart().length) / 2 });
+  }
+  for (const c of backs?.cards ?? []) {
+    rows2.push({ kind: "head", text: `${c.n}. ${c.label}`, depth: 0 });
+    for (const l of c.lines) rows2.push({ kind: "line", text: l.trimStart(), depth: (l.length - l.trimStart().length) / 2 });
+  }
+  if (backs?.more > 0) rows2.push({ kind: "more", text: `and ${backs.more} more`, depth: 0 });
+  return rows2;
+}
+
+// src/model/card-order.js
+var num15 = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+function rows(items) {
+  const byTop = [...items].sort((a, b) => num15(a.el.y) - num15(b.el.y) || num15(a.el.x) - num15(b.el.x) || String(a.id).localeCompare(String(b.id)));
+  const out = [];
+  let row = [];
+  let anchor = null;
+  const cy = (el) => num15(el.y) + Math.abs(num15(el.height)) / 2;
+  const h = (el) => Math.abs(num15(el.height));
+  const flush = () => {
+    row.sort((a, b) => num15(a.el.x) - num15(b.el.x) || num15(a.el.y) - num15(b.el.y));
+    out.push(...row);
+    row = [];
+  };
+  for (const it of byTop) {
+    if (anchor && Math.abs(cy(it.el) - cy(anchor.el)) <= 0.5 * Math.min(h(it.el), h(anchor.el))) {
+      row.push(it);
+      continue;
+    }
+    flush();
+    anchor = it;
+    row.push(it);
+  }
+  flush();
+  return out;
+}
+function frontLabel(elements, el, max = 60, { pull: pull2 = null } = {}) {
+  if (!el) return "";
+  const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
+  const text = el.type === "text" ? el.text : boundTextOf(Array.isArray(elements) ? elements : [], el)?.text;
+  let label = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!label && embed) {
+    label = embed.kind === "page" ? embed.title : embed.ref ?? "";
+    if (embed.kind === "block" && typeof pull2 === "function") {
+      let got = "";
+      try {
+        got = cleanBackString(attrPlain(pull2(embed.uid)?.string), pull2).replace(/\s+/g, " ").trim();
+      } catch {
+        got = "";
+      }
+      if (got) label = got;
+    }
+  }
+  if (!label) label = el.type === "image" ? "Image" : el.type === "frame" ? String(el.name ?? "Frame") : "Shape";
+  return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+}
+function cardOrder(elements, { withRefs = false, pull: pull2 = null } = {}) {
+  const all = Array.isArray(elements) ? elements : [];
+  const live6 = liveElements(all);
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const picked = /* @__PURE__ */ new Map();
+  for (const c of badgeCandidates(all, { pull: pull2 })) {
+    const el = byId.get(c.id);
+    if (el) picked.set(el.id, { id: el.id, el, back: backOf(all, el, { pull: pull2 }) });
+  }
+  if (withRefs) {
+    for (const el of live6) {
+      if (picked.has(el.id)) continue;
+      const back = backOf(all, el, { pull: pull2 });
+      if (back?.kind === "refs") picked.set(el.id, { id: el.id, el, back });
+    }
+  }
+  const items = [...picked.values()];
+  const frames = readingOrder4(live6.filter((el) => el.type === "frame" || el.type === "magicframe"));
+  const out = [];
+  const used = /* @__PURE__ */ new Set();
+  for (const frame2 of frames) {
+    const inside2 = items.filter((it) => it.el.frameId === frame2.id && !used.has(it.id));
+    for (const it of rows(inside2)) {
+      used.add(it.id);
+      out.push(it);
+    }
+  }
+  out.push(...rows(items.filter((it) => !used.has(it.id))));
+  return out.map((it, i) => ({ ...it, label: frontLabel(all, it.el, 60, { pull: pull2 }), n: i + 1 }));
+}
+
 // src/model/embed-index.js
+var NOTES_UID_CAP = 500;
 var CHUNK = 8;
 var TTL_MS = 6e4;
 function embedsInScene(elements) {
@@ -29564,11 +31514,46 @@ function embedsInScene(elements) {
   }
   return out;
 }
+function backsInScene(elements, { pull: pull2 = null } = {}) {
+  const all = Array.isArray(elements) ? elements : [];
+  const out = [];
+  for (const el of all) {
+    if (!el || el.isDeleted || !canCarry(el) || el.type === "text" && el.containerId) continue;
+    const back = backOf(all, el, { pull: pull2 });
+    if (back?.kind === "note" && typeof back.uid === "string" && back.uid) out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el) });
+  }
+  return out;
+}
+function notesUidsOf(host, drawingUid, cap = NOTES_UID_CAP) {
+  const out = [];
+  let top = null;
+  try {
+    top = notesBlockOf(host.pullBlock(drawingUid)?.children ?? []);
+  } catch {
+    top = null;
+  }
+  if (!top?.uid) return out;
+  const queue = [top.uid];
+  for (let i = 0; i < queue.length && out.length < cap; i += 1) {
+    const uid = queue[i];
+    out.push(uid);
+    let kids2 = [];
+    try {
+      kids2 = host.pullBlock(uid)?.children ?? [];
+    } catch {
+      kids2 = [];
+    }
+    for (const k of kids2) if (k?.uid && queue.length < cap * 2) queue.push(k.uid);
+  }
+  return out;
+}
 var lower = (title) => String(title ?? "").trim().toLowerCase();
 function createEmbedIndex({
   host,
   listDrawings,
   parseScene = embedsInScene,
+  parseBacks = backsInScene,
+  readNotes = (h, uid) => notesUidsOf(h, uid),
   now = () => Date.now(),
   wait = () => Promise.resolve(),
   ttlMs = TTL_MS,
@@ -29577,6 +31562,8 @@ function createEmbedIndex({
   const cache = /* @__PURE__ */ new Map();
   let byUid = /* @__PURE__ */ new Map();
   let byTitle = /* @__PURE__ */ new Map();
+  let byBack = /* @__PURE__ */ new Map();
+  let byNotes = /* @__PURE__ */ new Map();
   let lastAt = -Infinity;
   let running2 = null;
   let again = false;
@@ -29604,10 +31591,14 @@ function createEmbedIndex({
       if (list2) list2.push(row);
       else map.set(key, [row]);
     };
+    const backs = /* @__PURE__ */ new Map();
+    const notes = /* @__PURE__ */ new Map();
     const resolved = /* @__PURE__ */ new Map();
     for (const [drawingUid, item] of cache) {
+      for (const b of item.backs ?? []) add(backs, b.uid, { drawingUid, elementId: b.elementId, drawingName: item.name, role: "back", label: b.label ?? "" });
+      for (const uid of item.notes ?? []) add(notes, uid, { drawingUid, elementId: null, drawingName: item.name, role: "notes", label: "" });
       for (const e of item.entries) {
-        const row = { drawingUid, elementId: e.elementId, drawingName: item.name };
+        const row = { drawingUid, elementId: e.elementId, drawingName: item.name, role: "card", label: e.label ?? "" };
         if (e.uid) {
           add(uids, e.uid, row);
           continue;
@@ -29621,6 +31612,8 @@ function createEmbedIndex({
     }
     byUid = uids;
     byTitle = titles;
+    byBack = backs;
+    byNotes = notes;
   };
   const pass = async () => {
     let list2 = [];
@@ -29649,14 +31642,33 @@ function createEmbedIndex({
         continue;
       }
       let entries2 = [];
+      let backs = [];
+      let notes = [];
       if (d && Array.isArray(d.elements)) {
         try {
           entries2 = parseScene(d.elements);
         } catch {
           entries2 = [];
         }
+        try {
+          backs = parseBacks(d.elements, { pull: (uid) => host.pullBlock(uid) });
+        } catch {
+          backs = [];
+        }
+        if (entries2.length) {
+          try {
+            const byId = new Map(d.elements.map((el) => [el?.id, el]));
+            entries2 = entries2.map((e) => ({ ...e, label: frontLabel(d.elements, byId.get(e.elementId)) }));
+          } catch {
+          }
+        }
       }
-      cache.set(row.uid, { hash, name, entries: entries2 });
+      try {
+        notes = d ? readNotes(host, row.uid) : [];
+      } catch {
+        notes = [];
+      }
+      cache.set(row.uid, { hash, name, entries: entries2, backs, notes });
     }
     for (const uid of [...cache.keys()]) if (!seen.has(uid)) cache.delete(uid);
     rebuild();
@@ -29699,7 +31711,12 @@ function createEmbedIndex({
     },
     lookup: (uid) => byUid.get(uid) ?? [],
     lookupTitle: (title) => byTitle.get(lower(title)) ?? [],
-    size: () => byUid.size + byTitle.size,
+    // The shapes whose back is this block, and the drawing whose Notes tree holds it.
+    lookupBack: (uid) => byBack.get(uid) ?? [],
+    lookupNotes: (uid) => byNotes.get(uid) ?? [],
+    // Every place a block shows up: cards, backs, notes. What the flip layer's "Used in" list reads.
+    lookupAll: (uid) => [...byUid.get(uid) ?? [], ...byBack.get(uid) ?? [], ...byNotes.get(uid) ?? []],
+    size: () => byUid.size + byTitle.size + byBack.size + byNotes.size,
     onChange(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
@@ -29710,34 +31727,78 @@ function createEmbedIndex({
       cache.clear();
       byUid = /* @__PURE__ */ new Map();
       byTitle = /* @__PURE__ */ new Map();
+      byBack = /* @__PURE__ */ new Map();
+      byNotes = /* @__PURE__ */ new Map();
     }
   };
 }
-function byDrawing(rows) {
+function byDrawing(rows2) {
   const seen = /* @__PURE__ */ new Map();
-  for (const row of rows ?? []) if (!seen.has(row.drawingUid)) seen.set(row.drawingUid, row);
+  for (const row of rows2 ?? []) if (!seen.has(row.drawingUid)) seen.set(row.drawingUid, row);
   return [...seen.values()];
 }
 var DRAWINGS_QUERY = `[:find ?u ?pt :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?pt]]`;
 function drawingLister(api) {
   return () => {
-    const rows = api?.data?.q?.(DRAWINGS_QUERY) ?? [];
-    return rows.map((r) => ({ uid: r[0], pageTitle: r[1] ?? "" }));
+    const rows2 = api?.data?.q?.(DRAWINGS_QUERY) ?? [];
+    return rows2.map((r) => ({ uid: r[0], pageTitle: r[1] ?? "" }));
   };
+}
+
+// src/model/back-uses.js
+var lookup = null;
+function setBackUses(fn) {
+  lookup = typeof fn === "function" ? fn : null;
+  return () => {
+    if (lookup === fn) lookup = null;
+  };
+}
+function backUses(uid) {
+  if (!lookup || typeof uid !== "string" || !uid) return [];
+  try {
+    const rows2 = lookup(uid);
+    return Array.isArray(rows2) ? rows2 : [];
+  } catch {
+    return [];
+  }
+}
+var opener = null;
+function setBackOpener(fn) {
+  opener = typeof fn === "function" ? fn : null;
+  return () => {
+    if (opener === fn) opener = null;
+  };
+}
+function openOnDrawing(uid) {
+  if (!opener || typeof uid !== "string" || !uid) return null;
+  try {
+    return opener(uid) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // src/view/outline-marks.js
 var MARK = "data-px-omark";
+var KIND = "data-px-okind";
 var SIG = "data-px-osig";
 var ROOTS = [".roam-body-main", "#right-sidebar"];
+var PORTAL = ".plexus-portal";
 var PASS_CAP = 400;
 var SWEEP_CAP = 600;
 var plural = (n) => n === 1 ? "1 drawing" : `${n} drawings`;
+var backTitle = (rows2) => rows2.length === 1 ? `Back of "${rows2[0].label || "Shape"}" in ${rows2[0].drawingName}` : `Back of ${rows2.length} shapes`;
+var notesTitle = (rows2) => {
+  const list2 = byDrawing(rows2);
+  return list2.length === 1 ? `Notes of ${list2[0].drawingName}` : `Notes of ${list2.length} drawings`;
+};
 function installOutlineMarks({
   doc,
   host,
   index,
   onOpen,
+  onOpenBack,
+  onOpenNotes,
   enabled: enabled2 = () => true,
   idle,
   MutationObserverImpl = globalThis.MutationObserver
@@ -29746,11 +31807,11 @@ function installOutlineMarks({
   const later = idle ?? ((fn) => {
     const ric = win?.requestIdleCallback;
     if (typeof ric === "function") {
-      const id61 = ric.call(win, fn, { timeout: 1500 });
-      return () => win.cancelIdleCallback?.(id61);
+      const id62 = ric.call(win, fn, { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id62);
     }
-    const id60 = typeof win?.setTimeout === "function" ? win.setTimeout(fn, 50) : globalThis.setTimeout(fn, 50);
-    return () => typeof win?.clearTimeout === "function" ? win.clearTimeout(id60) : globalThis.clearTimeout(id60);
+    const id61 = typeof win?.setTimeout === "function" ? win.setTimeout(fn, 50) : globalThis.setTimeout(fn, 50);
+    return () => typeof win?.clearTimeout === "function" ? win.clearTimeout(id61) : globalThis.clearTimeout(id61);
   });
   const marks = /* @__PURE__ */ new Set();
   let observer = null;
@@ -29768,12 +31829,12 @@ function installOutlineMarks({
     stopMenu?.();
     stopMenu = null;
   };
-  const choose = (rows, anchor) => {
+  const choose = (rows2, anchor, { each = false, open: open6 = (row) => onOpen?.(row), text = (row) => row.drawingName } = {}) => {
     closeMenu();
-    const list2 = byDrawing(rows);
+    const list2 = each ? rows2 : byDrawing(rows2);
     if (!list2.length) return;
     if (list2.length === 1) {
-      onOpen?.(list2[0]);
+      open6(list2[0]);
       return;
     }
     const box2 = doc.createElement("div");
@@ -29784,12 +31845,12 @@ function installOutlineMarks({
       item.type = "button";
       item.className = "px-omark-item";
       item.setAttribute("role", "menuitem");
-      item.textContent = row.drawingName;
+      item.textContent = text(row);
       item.addEventListener("click", (event) => {
         event.preventDefault?.();
         event.stopPropagation?.();
         closeMenu();
-        onOpen?.(row);
+        open6(row);
       });
       box2.append(item);
     }
@@ -29813,30 +31874,30 @@ function installOutlineMarks({
       doc.removeEventListener("keydown", key, true);
     };
   };
-  const build2 = (rows, key) => {
-    const list2 = byDrawing(rows);
+  const shell3 = ({ kind, rows: rows2, key, icon: icon2, title, count, activate, extra = "" }) => {
     const el = doc.createElement("span");
-    el.className = "px-omark";
+    el.className = `px-omark${extra ? ` ${extra}` : ""}`;
     el.setAttribute(MARK, key);
-    el.setAttribute(SIG, sigOf(rows));
+    el.setAttribute(KIND, kind);
+    el.setAttribute(SIG, sigOf(rows2));
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.setAttribute("contenteditable", "false");
-    el.setAttribute("title", `In ${plural(list2.length)}: ${list2.map((r) => r.drawingName).join(", ")}`);
-    const icon2 = doc.createElement("span");
-    icon2.className = "px-omark-icon";
-    icon2.innerHTML = iconMarkup("square-pen", 12);
-    el.append(icon2);
-    if (list2.length > 1) {
+    el.setAttribute("title", title);
+    const glyph = doc.createElement("span");
+    glyph.className = "px-omark-icon";
+    glyph.innerHTML = iconMarkup(icon2, 12);
+    el.append(glyph);
+    if (count > 1) {
       const n = doc.createElement("span");
       n.className = "px-omark-count";
-      n.textContent = String(list2.length);
+      n.textContent = String(count);
       el.append(n);
     }
     const open6 = (event) => {
       event.preventDefault?.();
       event.stopPropagation?.();
-      choose(rows, el);
+      activate(el);
     };
     el.addEventListener("mousedown", (event) => {
       event.stopPropagation?.();
@@ -29847,30 +31908,62 @@ function installOutlineMarks({
     });
     return el;
   };
-  const sigOf = (rows) => rows.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}`).join("|");
+  const build2 = (rows2, key) => {
+    const list2 = byDrawing(rows2);
+    return shell3({
+      kind: "card",
+      rows: rows2,
+      key,
+      icon: "square-pen",
+      count: list2.length,
+      title: `In ${plural(list2.length)}: ${list2.map((r) => r.drawingName).join(", ")}`,
+      activate: (el) => choose(rows2, el)
+    });
+  };
+  const buildBack = (rows2, key) => shell3({
+    kind: "back",
+    rows: rows2,
+    key,
+    icon: "sticky-note",
+    count: rows2.length,
+    extra: "px-omark-back",
+    title: backTitle(rows2),
+    activate: (el) => choose(rows2, el, { each: true, open: (row) => onOpenBack?.(row), text: (row) => `${row.label || "Shape"} in ${row.drawingName}` })
+  });
+  const buildNotes = (rows2, key) => shell3({
+    kind: "notes",
+    rows: rows2,
+    key,
+    icon: "file-text",
+    count: byDrawing(rows2).length,
+    extra: "px-omark-back px-omark-notes",
+    title: notesTitle(rows2),
+    activate: (el) => choose(rows2, el, { open: (row) => onOpenNotes?.(row, key) })
+  });
+  const sigOf = (rows2) => rows2.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}:${r.label ?? ""}`).join("|");
   const own3 = (parent, selector) => {
     for (const child of parent?.children ?? []) if (child.matches?.(selector)) return child;
     return null;
   };
-  const markIn = (parent) => {
-    for (const child of parent?.children ?? []) if (child.getAttribute?.(MARK) != null) return child;
+  const markIn = (parent, kind) => {
+    for (const child of parent?.children ?? []) if (child.getAttribute?.(MARK) != null && (child.getAttribute(KIND) ?? "card") === kind) return child;
     return null;
   };
-  const sync = (parent, rows, key) => {
-    const existing = markIn(parent);
-    if (!rows.length) {
+  const sync = (parent, rows2, key, kind = "card") => {
+    const existing = markIn(parent, kind);
+    if (!rows2.length) {
       if (existing) {
         marks.delete(existing);
         existing.remove();
       }
       return;
     }
-    if (existing && existing.getAttribute(SIG) === sigOf(rows)) return;
+    if (existing && existing.getAttribute(SIG) === sigOf(rows2)) return;
     if (existing) {
       marks.delete(existing);
       existing.remove();
     }
-    const el = build2(rows, key);
+    const el = kind === "back" ? buildBack(rows2, key) : kind === "notes" ? buildNotes(rows2, key) : build2(rows2, key);
     parent.append(el);
     marks.add(el);
     stats.marks += 1;
@@ -29879,42 +31972,56 @@ function installOutlineMarks({
     const area4 = main.querySelector?.("textarea");
     return !!area4 && area4 === doc.activeElement;
   };
+  const uidOf2 = (container) => {
+    const input = own3(container, ".rm-block-main")?.querySelector?.(".roam-block");
+    try {
+      return input ? host?.blockUidFromNode?.(input) ?? null : null;
+    } catch {
+      return null;
+    }
+  };
+  const topNotes = (container, uid) => {
+    const rows2 = index.lookupNotes?.(uid) ?? [];
+    if (!rows2.length) return rows2;
+    const above = container.parentElement?.closest?.(".roam-block-container");
+    const upUid = above ? uidOf2(above) : null;
+    if (!upUid) return rows2;
+    const inside2 = new Set((index.lookupNotes?.(upUid) ?? []).map((r) => r.drawingUid));
+    return rows2.filter((r) => !inside2.has(r.drawingUid));
+  };
   const markBlock = (container) => {
     const main = own3(container, ".rm-block-main");
     if (!main) return;
-    const input = main.querySelector?.(".roam-block");
-    let uid = null;
-    try {
-      uid = input ? host?.blockUidFromNode?.(input) ?? null : null;
-    } catch {
-      uid = null;
-    }
+    const uid = uidOf2(container);
     if (!uid) return;
-    if (editing2(main)) {
-      sync(main, [], uid);
+    if (editing2(main) || container.closest?.(PORTAL)) {
+      for (const kind of ["card", "back", "notes"]) sync(main, [], uid, kind);
       return;
     }
+    const backs = index.lookupBack?.(uid) ?? [];
     sync(main, index.lookup(uid), uid);
+    sync(main, backs, uid, "back");
+    sync(main, backs.length ? [] : topNotes(container, uid), uid, "notes");
   };
   const markTitle = (box2) => {
     const h1 = box2.querySelector?.("h1");
     const title = String(h1?.textContent ?? "").trim();
     if (!title) return;
-    let rows = index.lookupTitle(title);
-    if (!rows.length) {
+    let rows2 = index.lookupTitle(title);
+    if (!rows2.length) {
       let pageUid = null;
       try {
         pageUid = host?.pageUidByTitle?.(title) ?? null;
       } catch {
         pageUid = null;
       }
-      rows = pageUid ? index.lookup(pageUid) : [];
+      rows2 = pageUid ? index.lookup(pageUid) : [];
     }
-    if (doc.activeElement && h1.contains?.(doc.activeElement)) {
+    if (doc.activeElement && h1.contains?.(doc.activeElement) || box2.closest?.(PORTAL)) {
       sync(box2, [], title);
       return;
     }
-    sync(box2, rows, title);
+    sync(box2, rows2, title);
   };
   const containersIn = (node) => {
     const out = [];
@@ -30042,6 +32149,8 @@ function startOutlineMarks({
   api,
   getSettings,
   openAt,
+  openBack,
+  openNotes,
   onEditorClose,
   onSettingChange,
   idle,
@@ -30053,9 +32162,9 @@ function startOutlineMarks({
   const view2 = doc?.defaultView ?? null;
   const win = {
     setTimeout: (fn, ms) => typeof view2?.setTimeout === "function" ? view2.setTimeout(fn, ms) : globalThis.setTimeout(fn, ms),
-    clearTimeout: (id60) => typeof view2?.clearTimeout === "function" ? view2.clearTimeout(id60) : globalThis.clearTimeout(id60),
+    clearTimeout: (id61) => typeof view2?.clearTimeout === "function" ? view2.clearTimeout(id61) : globalThis.clearTimeout(id61),
     setInterval: (fn, ms) => typeof view2?.setInterval === "function" ? view2.setInterval(fn, ms) : globalThis.setInterval(fn, ms),
-    clearInterval: (id60) => typeof view2?.clearInterval === "function" ? view2.clearInterval(id60) : globalThis.clearInterval(id60)
+    clearInterval: (id61) => typeof view2?.clearInterval === "function" ? view2.clearInterval(id61) : globalThis.clearInterval(id61)
   };
   const wait = () => new Promise((resolve) => {
     const ric = view2?.requestIdleCallback;
@@ -30064,7 +32173,26 @@ function startOutlineMarks({
   });
   const index = makeIndex({ host, listDrawings: drawingLister(api), wait });
   const on2 = () => getSettings?.()?.outlineMarks !== false;
-  const marks = installOutlineMarks({ doc, host, index, onOpen: openAt, enabled: on2, idle, ...MutationObserverImpl ? { MutationObserverImpl } : {} });
+  const marks = installOutlineMarks({ doc, host, index, onOpen: openAt, onOpenBack: openBack, onOpenNotes: openNotes, enabled: on2, idle, ...MutationObserverImpl ? { MutationObserverImpl } : {} });
+  const offUses = setBackUses((uid) => index.lookupAll(uid));
+  const offOpener = setBackOpener((uid) => {
+    const backs = index.lookupBack(uid);
+    if (backs.length) {
+      openBack?.(backs[0]);
+      return "back";
+    }
+    const notes = index.lookupNotes(uid);
+    if (notes.length) {
+      openNotes?.(notes[0], uid);
+      return "notes";
+    }
+    const cards = index.lookup(uid);
+    if (cards.length) {
+      openAt?.(cards[0]);
+      return "card";
+    }
+    return null;
+  });
   let settle = null;
   let timer = null;
   const refresh = () => {
@@ -30101,6 +32229,8 @@ function startOutlineMarks({
     }
     if (settle != null) win.clearTimeout(settle);
     if (timer != null) win.clearInterval(timer);
+    offUses?.();
+    offOpener?.();
     marks.dispose();
     index.dispose();
   };
@@ -30117,7 +32247,7 @@ function directChildren(block) {
   }
   return null;
 }
-function childrenOf(input) {
+function childrenOf2(input) {
   const block = input?.closest?.(".rm-block");
   if (!block) return null;
   return directChildren(block) || block.querySelector?.(".rm-block-children") || null;
@@ -30128,8 +32258,8 @@ function uidOfMarked(el) {
   const inputs = block.querySelectorAll('[id^="block-input-"]');
   for (const input of inputs) {
     if (typeof el.contains === "function" && el.contains(input)) continue;
-    const id60 = typeof input?.id === "string" ? input.id : "";
-    if (id60.startsWith("block-input-")) return id60.slice(-9);
+    const id61 = typeof input?.id === "string" ? input.id : "";
+    if (id61.startsWith("block-input-")) return id61.slice(-9);
   }
   return "";
 }
@@ -30140,7 +32270,7 @@ function applyRegionGalleries(doc, uids) {
   if (list2.length && typeof doc.querySelector === "function") {
     for (const uid of list2) {
       const input = doc.querySelector(`[id^="block-input-"][id$="-${uid}"]`);
-      const children = input ? childrenOf(input) : null;
+      const children = input ? childrenOf2(input) : null;
       children?.classList?.add?.(GALLERY_CLASS);
     }
   }
@@ -30181,8 +32311,8 @@ function createSettingsNotifier({ read, notify }) {
     return out;
   };
 }
-var KEY_OF = new Map(Object.entries(SETTING_IDS).map(([key, id60]) => [id60, key]));
-var settingKey = (id60) => KEY_OF.get(id60) ?? id60;
+var KEY_OF = new Map(Object.entries(SETTING_IDS).map(([key, id61]) => [id61, key]));
+var settingKey = (id61) => KEY_OF.get(id61) ?? id61;
 
 // src/view/spotlight.js
 function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
@@ -30210,7 +32340,7 @@ function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
 function selectedList(selectedIds) {
   if (Array.isArray(selectedIds)) return selectedIds;
   if (selectedIds instanceof Set) return [...selectedIds];
-  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id60) => selectedIds[id60]);
+  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id61) => selectedIds[id61]);
   return [];
 }
 function indexElements(elements) {
@@ -30266,19 +32396,19 @@ function focusKeptIds(elements, selectedIds, depth) {
   const kept = [];
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const enqueue = (id60, dist6) => {
-    if (typeof id60 !== "string" || seen.has(id60)) return;
-    if (!isLive(byId.get(id60))) return;
-    seen.add(id60);
-    kept.push(id60);
+  const enqueue = (id61, dist6) => {
+    if (typeof id61 !== "string" || seen.has(id61)) return;
+    if (!isLive(byId.get(id61))) return;
+    seen.add(id61);
+    kept.push(id61);
     queue.push(dist6);
   };
-  for (const id60 of selectedList(selectedIds)) enqueue(id60, 0);
+  for (const id61 of selectedList(selectedIds)) enqueue(id61, 0);
   for (let i = 0; i < queue.length; i++) {
     if (queue[i] >= max) continue;
     const el = byId.get(kept[i]);
     if (!el) continue;
-    for (const id60 of hopTargets(el, byId)) enqueue(id60, queue[i] + 1);
+    for (const id61 of hopTargets(el, byId)) enqueue(id61, queue[i] + 1);
   }
   appendBoundText(kept, seen, byId);
   return kept;
@@ -30322,7 +32452,7 @@ function near2(a, b) {
 function gridUnion(rects) {
   const xs = [...new Set(rects.flatMap((r) => [r.x, r.x + r.w]))].sort((a, b) => a - b);
   const ys = [...new Set(rects.flatMap((r) => [r.y, r.y + r.h]))].sort((a, b) => a - b);
-  const rows = [];
+  const rows2 = [];
   for (let j = 0; j < ys.length - 1; j++) {
     const y = ys[j];
     const h = ys[j + 1] - y;
@@ -30345,11 +32475,11 @@ function gridUnion(rects) {
       else run = { x, y, w, h };
     }
     if (run) row.push(run);
-    if (row.length) rows.push(row);
+    if (row.length) rows2.push(row);
   }
   const out = [];
   let prev = [];
-  for (const row of rows) {
+  for (const row of rows2) {
     const next = [];
     const used = new Array(row.length).fill(false);
     for (const seg of prev) {
@@ -30429,8 +32559,8 @@ function showFocusVeil({ doc, getHoles, subscribe: subscribe2 }) {
 function showTodoVeil({ doc, elements, textOf: textOf2, rectOf: rectOf3, subscribe: subscribe2 }) {
   const getHoles = () => {
     const holes = [];
-    for (const id60 of todoKeptIds(elements, textOf2)) {
-      const rect = typeof rectOf3 === "function" ? rectOf3(id60) : null;
+    for (const id61 of todoKeptIds(elements, textOf2)) {
+      const rect = typeof rectOf3 === "function" ? rectOf3(id61) : null;
       if (rect) holes.push(rect);
     }
     return holes;
@@ -30502,11 +32632,11 @@ function layCards(picked, sourceUid, origin, settings) {
   }
   return out;
 }
-function cardsFromRows(rows, readUid, sourceUid, existing, origin, settings) {
+function cardsFromRows(rows2, readUid, sourceUid, existing, origin, settings) {
   const taken = takenUids(existing);
   const room = Math.max(0, CAP - sourceCount(existing, sourceUid));
   const picked = [];
-  const list2 = Array.isArray(rows) ? rows : [];
+  const list2 = Array.isArray(rows2) ? rows2 : [];
   for (const row of list2) {
     if (picked.length >= room) break;
     const uid = readUid(row);
@@ -30903,9 +33033,9 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     const added = /* @__PURE__ */ new Set();
     for (const entry of entries2) {
       for (const old of entry.before) before.set(old.id, old);
-      for (const id60 of entry.added) added.add(id60);
+      for (const id61 of entry.added) added.add(id61);
     }
-    for (const id60 of added) before.delete(id60);
+    for (const id61 of added) before.delete(id61);
     const current19 = app.getSceneElementsIncludingDeleted?.() ?? [];
     const byId = new Map(current19.map((e) => [e?.id, e]));
     const stamp4 = Date.now();
@@ -30957,15 +33087,15 @@ var GALLERY_CAP2 = 40;
 var THUMB_MAX = 160;
 var DRAWING_GALLERY_QUERY = `[:find ?uid ?t ?page :where [?b :block/uid ?uid] [?b :block/string ?s] [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [?b :edit/time ?t] [?b :block/page ?p] [?p :node/title ?page]]`;
 function readDrawingRows(api) {
-  const rows = api.q(DRAWING_GALLERY_QUERY) || [];
-  return rows.map((row) => ({
+  const rows2 = api.q(DRAWING_GALLERY_QUERY) || [];
+  return rows2.map((row) => ({
     uid: String(row?.[0] ?? ""),
     editTime: Number(row?.[1]) || 0,
     pageTitle: row?.[2] == null ? "" : String(row[2])
   }));
 }
-function galleryRows(rows, limit = GALLERY_CAP2) {
-  const sorted = [...rows || []].sort((a, b) => {
+function galleryRows(rows2, limit = GALLERY_CAP2) {
+  const sorted = [...rows2 || []].sort((a, b) => {
     const dt = (Number(b?.editTime) || 0) - (Number(a?.editTime) || 0);
     if (dt !== 0) return dt;
     return String(a?.uid ?? "").localeCompare(String(b?.uid ?? ""));
@@ -30984,8 +33114,8 @@ function galleryRows(rows, limit = GALLERY_CAP2) {
     return { uid: String(row?.uid ?? ""), editTime: Number(row?.editTime) || 0, pageTitle: title, label };
   });
 }
-function withHashes(rows, hashOf) {
-  return (rows || []).map((row) => {
+function withHashes(rows2, hashOf) {
+  return (rows2 || []).map((row) => {
     let hash = "";
     try {
       hash = (typeof hashOf === "function" ? hashOf(row.uid) : "") || "";
@@ -30995,9 +33125,9 @@ function withHashes(rows, hashOf) {
     return { ...row, hash: String(hash) };
   });
 }
-async function attachThumbs(rows, { lookup, maxWidth = THUMB_MAX } = {}) {
+async function attachThumbs(rows2, { lookup: lookup2, maxWidth = THUMB_MAX } = {}) {
   const out = [];
-  for (const row of rows || []) {
+  for (const row of rows2 || []) {
     if (!row?.hash) {
       out.push({ ...row, thumb: null });
       continue;
@@ -31005,7 +33135,7 @@ async function attachThumbs(rows, { lookup, maxWidth = THUMB_MAX } = {}) {
     const key = thumbKey({ uid: row.uid, hash: row.hash, maxWidth });
     let hit = null;
     try {
-      hit = await lookup?.(key);
+      hit = await lookup2?.(key);
     } catch {
       hit = null;
     }
@@ -31024,9 +33154,9 @@ var MAX_FAVOURITES = 2e3;
 var MAX_COLLECTIONS = 50;
 var MAX_KEYS = 2e3;
 var TAB_IDS = Object.freeze(["all", "drawings", "frames", "images", "icons", "library"]);
-var finite7 = (n) => typeof n === "number" && Number.isFinite(n);
-var num12 = (n, d = 0) => finite7(Number(n)) ? Number(n) : d;
-var itemKey = (kind, id60) => `${kind}:${id60}`;
+var finite8 = (n) => typeof n === "number" && Number.isFinite(n);
+var num16 = (n, d = 0) => finite8(Number(n)) ? Number(n) : d;
+var itemKey = (kind, id61) => `${kind}:${id61}`;
 var wordsOf = (query) => String(query ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
 function matchesWords(item, words) {
   if (!words.length) return true;
@@ -31042,10 +33172,10 @@ function filterItems(items, { query = "", favouritesOnly = false, favourites = n
 function sortItems(items, mode = "recent") {
   const list2 = [...items ?? []];
   if (mode === "name") return list2.sort((a, b) => String(a.name).localeCompare(String(b.name), void 0, { numeric: true, sensitivity: "base" }) || (a.key < b.key ? -1 : 1));
-  return list2.sort((a, b) => num12(b.editTime) - num12(a.editTime) || (a.key < b.key ? -1 : 1));
+  return list2.sort((a, b) => num16(b.editTime) - num16(a.editTime) || (a.key < b.key ? -1 : 1));
 }
 function windowSlice(list2, shown = LIST_CAP3) {
-  const n = Math.max(0, Math.floor(num12(shown, LIST_CAP3)));
+  const n = Math.max(0, Math.floor(num16(shown, LIST_CAP3)));
   return { rows: list2.slice(0, n), more: Math.max(0, list2.length - n) };
 }
 var emptyStore = () => ({ v: 1, favourites: [], collections: [] });
@@ -31181,19 +33311,19 @@ function discoveryQuery({ rule = "graph", pageUid = null, tag = "" } = {}) {
   }
   return { error: "Unknown rule" };
 }
-function mapDrawingRows(rows) {
+function mapDrawingRows(rows2) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const uid = String(row?.[0] ?? "");
     if (!uid || seen.has(uid)) continue;
     seen.add(uid);
-    out.push({ uid, editTime: num12(row?.[1]), pageTitle: row?.[2] == null ? "" : String(row[2]) });
+    out.push({ uid, editTime: num16(row?.[1]), pageTitle: row?.[2] == null ? "" : String(row[2]) });
   }
   return out;
 }
-function drawingItems(rows) {
-  return galleryRows(rows, Infinity).map((row) => ({
+function drawingItems(rows2) {
+  return galleryRows(rows2, Infinity).map((row) => ({
     kind: "drawing",
     id: row.uid,
     key: itemKey("drawing", row.uid),
@@ -31204,7 +33334,7 @@ function drawingItems(rows) {
     search: `${row.label} ${row.pageTitle}`.toLowerCase()
   }));
 }
-var round3 = (n) => Math.round(num12(n));
+var round3 = (n) => Math.round(num16(n));
 function frameItems(elements) {
   const live6 = liveElements(Array.isArray(elements) ? elements : []);
   const children = /* @__PURE__ */ new Map();
@@ -31217,7 +33347,7 @@ function frameItems(elements) {
   return orderFrames(live6).map((frame2, i) => {
     const kids2 = children.get(frame2.id) ?? [];
     const name = String(frame2.name ?? "").trim() || `Frame ${i + 1}`;
-    const rev2 = kids2.reduce((sum3, k) => sum3 + num12(k.version), num12(frame2.version)) + kids2.length * 31;
+    const rev2 = kids2.reduce((sum3, k) => sum3 + num16(k.version), num16(frame2.version)) + kids2.length * 31;
     return {
       kind: "frame",
       id: frame2.id,
@@ -31226,7 +33356,7 @@ function frameItems(elements) {
       meta: `${round3(frame2.width)} × ${round3(frame2.height)}`,
       search: name.toLowerCase(),
       rev: String(rev2),
-      bbox: [num12(frame2.x), num12(frame2.y), num12(frame2.x) + num12(frame2.width), num12(frame2.y) + num12(frame2.height)],
+      bbox: [num16(frame2.x), num16(frame2.y), num16(frame2.x) + num16(frame2.width), num16(frame2.y) + num16(frame2.height)],
       frame: frame2,
       children: kids2
     };
@@ -31245,8 +33375,8 @@ function imageItems(elements, files) {
       name,
       meta: `${round3(el.width)} × ${round3(el.height)}`,
       search: `${name} image`.toLowerCase(),
-      rev: `${el.fileId ?? ""}|${num12(el.version)}`,
-      bbox: [num12(el.x), num12(el.y), num12(el.x) + num12(el.width), num12(el.y) + num12(el.height)],
+      rev: `${el.fileId ?? ""}|${num16(el.version)}`,
+      bbox: [num16(el.x), num16(el.y), num16(el.x) + num16(el.width), num16(el.y) + num16(el.height)],
       dataURL: typeof file?.dataURL === "string" ? file.dataURL : null
     });
   }
@@ -31278,7 +33408,7 @@ function libraryRows(libraryItems2) {
       name,
       meta: `${n} ${n === 1 ? "element" : "elements"}`,
       search: name.toLowerCase(),
-      rev: `${num12(item.created, i)}|${name}`,
+      rev: `${num16(item.created, i)}|${name}`,
       elements: item.elements,
       source: "library",
       libId: item.id ?? null,
@@ -31303,7 +33433,7 @@ function pageShapeRows(library, shapes2) {
       name,
       meta: "",
       search: `${name} ${library}${kwText}`.toLowerCase(),
-      rev: `${num12(s.editTime)}|${name}`,
+      rev: `${num16(s.editTime)}|${name}`,
       source: "page",
       library,
       uid,
@@ -31313,12 +33443,12 @@ function pageShapeRows(library, shapes2) {
       format,
       category,
       keywords,
-      editTime: num12(s.editTime)
+      editTime: num16(s.editTime)
     };
   });
 }
 function builtinShapeRows(lib) {
-  const id60 = String(lib?.id ?? "");
+  const id61 = String(lib?.id ?? "");
   const name = String(lib?.name ?? "");
   const version = String(lib?.version ?? "1");
   const useIndex = typeof lib?.getIndex === "function";
@@ -31329,7 +33459,7 @@ function builtinShapeRows(lib) {
     const shapeId = item.id != null ? String(item.id) : String(i);
     const hasElements = Array.isArray(item.elements) && item.elements.length > 0;
     const n = hasElements ? item.elements.length : 0;
-    const rowId = `bi-${id60}-${shapeId}`;
+    const rowId = `bi-${id61}-${shapeId}`;
     const keywords = Array.isArray(item.keywords) ? item.keywords : [];
     const category = item.category ?? null;
     const kwText = keywords.length ? ` ${keywords.join(" ")}` : "";
@@ -31340,10 +33470,10 @@ function builtinShapeRows(lib) {
       name: label,
       meta: hasElements ? `${n} ${n === 1 ? "element" : "elements"}` : "",
       search: `${label} ${name}${kwText}`.toLowerCase(),
-      rev: `${version}|${num12(item.created, i)}|${label}`,
+      rev: `${version}|${num16(item.created, i)}|${label}`,
       elements: hasElements ? item.elements : null,
       source: "builtin",
-      builtinId: id60,
+      builtinId: id61,
       builtinVersion: version,
       shapeId,
       category,
@@ -31384,10 +33514,10 @@ function miniShapes(elements, { width = 96, height = 64, pad: pad3 = 4, limit = 
   const Y = (y) => y * s + oy;
   const shapes2 = [];
   for (const el of picked) {
-    const x = num12(el.x);
-    const y = num12(el.y);
-    const w = num12(el.width);
-    const h = num12(el.height);
+    const x = num16(el.x);
+    const y = num16(el.y);
+    const w = num16(el.width);
+    const h = num16(el.height);
     const fill = typeof el.backgroundColor === "string" && el.backgroundColor !== "transparent" ? el.backgroundColor : null;
     const common = { ...fill ? { fill, "fill-opacity": "0.45" } : {}, ...el.angle ? { transform: `rotate(${f1(el.angle * 180 / Math.PI)} ${f1(X(x + w / 2))} ${f1(Y(y + h / 2))})` } : {} };
     if (el.type === "ellipse") {
@@ -31417,7 +33547,7 @@ function miniShapes(elements, { width = 96, height = 64, pad: pad3 = 4, limit = 
 }
 function placeInRow(groups, centre, gap = 40) {
   const boxes = (groups ?? []).map((g) => ({ g, b: commonBounds(g) })).filter((x) => x.b);
-  if (!boxes.length || !finite7(centre?.x) || !finite7(centre?.y)) return [];
+  if (!boxes.length || !finite8(centre?.x) || !finite8(centre?.y)) return [];
   const total = boxes.reduce((sum3, { b }) => sum3 + (b[2] - b[0]), 0) + gap * (boxes.length - 1);
   let cursor = centre.x - total / 2;
   const out = [];
@@ -31425,18 +33555,18 @@ function placeInRow(groups, centre, gap = 40) {
     const dx = cursor - b[0];
     const dy = centre.y - (b[1] + b[3]) / 2;
     cursor += b[2] - b[0] + gap;
-    for (const el of g) out.push({ ...el, x: num12(el.x) + dx, y: num12(el.y) + dy });
+    for (const el of g) out.push({ ...el, x: num16(el.x) + dx, y: num16(el.y) + dy });
   }
   return out;
 }
 var unionBBox = (boxes) => {
-  const list2 = (boxes ?? []).filter((b) => Array.isArray(b) && b.length === 4 && b.every(finite7));
+  const list2 = (boxes ?? []).filter((b) => Array.isArray(b) && b.length === 4 && b.every(finite8));
   if (!list2.length) return null;
   return [Math.min(...list2.map((b) => b[0])), Math.min(...list2.map((b) => b[1])), Math.max(...list2.map((b) => b[2])), Math.max(...list2.map((b) => b[3]))];
 };
 function viewPatch(state, bbox, { mode = "fit" } = {}) {
-  const vw = num12(state?.width);
-  const vh = num12(state?.height);
+  const vw = num16(state?.width);
+  const vh = num16(state?.height);
   if (!bbox || vw <= 0 || vh <= 0) return null;
   if (mode === "keep") {
     const z = (typeof state.zoom === "number" ? state.zoom : state.zoom?.value) || 1;
@@ -31546,16 +33676,16 @@ function mergeResults(parts, { query = "", kinds = null, cap = MERGE_CAP, filter
   return { items, more };
 }
 function dropScenePoint(state, rect, clientX, clientY) {
-  if (!finite7(clientX) || !finite7(clientY)) return null;
-  const p = viewportToScene({ x: clientX, y: clientY, appState: { ...state ?? {}, offsetLeft: num12(rect?.left), offsetTop: num12(rect?.top) } });
-  return finite7(p.x) && finite7(p.y) ? p : null;
+  if (!finite8(clientX) || !finite8(clientY)) return null;
+  const p = viewportToScene({ x: clientX, y: clientY, appState: { ...state ?? {}, offsetLeft: num16(rect?.left), offsetTop: num16(rect?.top) } });
+  return finite8(p.x) && finite8(p.y) ? p : null;
 }
-function renameLibraryItem(items, id60, rawName) {
+function renameLibraryItem(items, id61, rawName) {
   const name = cleanName(rawName);
-  if (!name || id60 == null || !Array.isArray(items)) return null;
+  if (!name || id61 == null || !Array.isArray(items)) return null;
   let hit = false;
   const next = items.map((item) => {
-    if (item?.id !== id60) return item;
+    if (item?.id !== id61) return item;
     hit = true;
     return { ...item, name };
   });
@@ -31570,30 +33700,30 @@ var PALETTE_LABEL = "Plexus: Browse drawings";
 var DRAWING_START2 = "{{[[excalidraw]]}}";
 var REGION_ROWS_QUERY = `[:find ?ru ?rs ?du ?page ?t :where [?c :block/string "${CONTAINER_STRING}"] [?d :block/children ?c] [?d :block/uid ?du] [?d :edit/time ?t] [?d :block/page ?p] [?p :node/title ?page] [?c :block/children ?r] [?r :block/uid ?ru] [?r :block/string ?rs]]`;
 var USES_QUERY = `[:find ?u (count ?r) :where (or-join [?b] (and [?b :block/string ?s] [(clojure.string/starts-with? ?s "${DRAWING_START2}")]) (and [?c :block/string "${CONTAINER_STRING}"] [?c :block/children ?b])) [?b :block/uid ?u] [?r :block/refs ?b]]`;
-var finite8 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite9 = (n) => typeof n === "number" && Number.isFinite(n);
 var str = (v) => v == null ? "" : String(v);
 var fold = (s) => str(s).replace(/\s+/g, " ").trim();
-function usesMap(rows) {
+function usesMap(rows2) {
   const out = /* @__PURE__ */ new Map();
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const uid = str(row?.[0]);
     const n = Number(row?.[1]);
-    if (uid && finite8(n) && n >= 0) out.set(uid, Math.round(n));
+    if (uid && finite9(n) && n >= 0) out.set(uid, Math.round(n));
   }
   return out;
 }
 function usesNote(n) {
-  if (!finite8(n) || n <= 0) return "";
+  if (!finite9(n) || n <= 0) return "";
   return `Used in ${n} ${n === 1 ? "block" : "blocks"}`;
 }
 var joinNote = (...parts) => parts.filter((p) => typeof p === "string" && p).join(" · ");
 var KIND_NAME = { frame: "Frame", cframe: "Frame", area: "Area", group: "Group", rect: "Image crop", poly: "Shape", imgrect: "Image crop", imgpoly: "Image crop", box: "Snip" };
 var REGION_INFO = Object.freeze({ label: "Regions", icon: "scan" });
 var DFRAME_INFO = Object.freeze({ label: "Frames", icon: "square-dashed" });
-function regionItems(rows, uses = /* @__PURE__ */ new Map()) {
+function regionItems(rows2, uses = /* @__PURE__ */ new Map()) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const uid = str(row?.[0]);
     if (!isId(uid) || seen.has(uid)) continue;
     const region = parseRegion(str(row?.[1]));
@@ -31699,18 +33829,18 @@ function spliceAt(string, start, end, text) {
   const next = `${before}${lead}${add}${trail}${after}`;
   return { string: next, caret: before.length + lead.length + add.length };
 }
-function parseInputId(id60) {
-  const m = /^block-input-(.+)-([A-Za-z0-9_-]{9})$/.exec(str(id60));
+function parseInputId(id61) {
+  const m = /^block-input-(.+)-([A-Za-z0-9_-]{9})$/.exec(str(id61));
   return m ? { windowId: m[1], uid: m[2] } : null;
 }
 function mainPlacement(rect, viewport = {}) {
-  const vw = finite8(viewport.width) && viewport.width > 0 ? viewport.width : 1200;
-  const vh = finite8(viewport.height) && viewport.height > 0 ? viewport.height : 800;
-  if (!rect || !finite8(rect.right) || !finite8(rect.top)) return { top: 0, right: 0, bottom: 0, room: vw };
+  const vw = finite9(viewport.width) && viewport.width > 0 ? viewport.width : 1200;
+  const vh = finite9(viewport.height) && viewport.height > 0 ? viewport.height : 800;
+  if (!rect || !finite9(rect.right) || !finite9(rect.top)) return { top: 0, right: 0, bottom: 0, room: vw };
   const right = Math.max(0, Math.round(vw - rect.right));
   const top = Math.max(0, Math.round(rect.top));
-  const bottom = finite8(rect.bottom) ? Math.max(0, Math.round(vh - rect.bottom)) : 0;
-  const room = finite8(rect.width) && rect.width > 0 ? rect.width : Math.max(0, rect.right - (finite8(rect.left) ? rect.left : 0));
+  const bottom = finite9(rect.bottom) ? Math.max(0, Math.round(vh - rect.bottom)) : 0;
+  const room = finite9(rect.width) && rect.width > 0 ? rect.width : Math.max(0, rect.right - (finite9(rect.left) ? rect.left : 0));
   return { top, right, bottom, room: room > 0 ? room : vw };
 }
 
@@ -31813,13 +33943,13 @@ var removeClass = (el, c) => {
   } catch {
   }
 };
-function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas = null, onClose = null, onTab = null, place: place3, anchor = null, only } = {}) {
+function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas: focusCanvas2 = null, onClose = null, onTab = null, place: place3, anchor = null, only } = {}) {
   if (!doc?.createElement || !doc.body) return null;
   if (current3 && current3.doc === doc) {
     if (place3 !== void 0) current3.setPlace(place3, { anchor, zIndex });
     if (only !== void 0) current3.setOnly(only);
     current3.setHost(host, rightOffset);
-    if (focusCanvas) current3.setFocusCanvas(focusCanvas);
+    if (focusCanvas2) current3.setFocusCanvas(focusCanvas2);
     if (tab) current3.show(tab);
     current3.focus();
     return current3;
@@ -31836,7 +33966,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
   const tabList = () => {
     const list2 = everyTab().filter((t) => where === "main" || !t.mainOnly);
     if (!onlyIds) return list2;
-    return onlyIds.map((id60) => list2.find((t) => t.id === id60)).filter(Boolean);
+    return onlyIds.map((id61) => list2.find((t) => t.id === id61)).filter(Boolean);
   };
   const panes = /* @__PURE__ */ new Map();
   const buttons = /* @__PURE__ */ new Map();
@@ -31847,7 +33977,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
   let active2 = null;
   let dead2 = false;
   let armed = false;
-  let canvasFocus = focusCanvas;
+  let canvasFocus = focusCanvas2;
   let width = memory.width;
   let collapsed = memory.collapsed;
   const mk = (tag, className, text) => {
@@ -31881,11 +34011,11 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
   const tabBar = mk("div", "plexus-sp-tabs");
   tabBar.setAttribute?.("role", "tablist");
   const body = mk("div", "plexus-sp-body");
-  const strip2 = mk("button", "plexus-sp-strip", "Panel");
-  strip2.type = "button";
-  strip2.setAttribute?.("aria-label", "Open panel");
-  strip2.title = "Open panel";
-  root.append(grip, head2, tabBar, body, strip2);
+  const strip3 = mk("button", "plexus-sp-strip", "Panel");
+  strip3.type = "button";
+  strip3.setAttribute?.("aria-label", "Open panel");
+  strip3.title = "Open panel";
+  root.append(grip, head2, tabBar, body, strip3);
   const viewportWidth = () => Number(view2?.innerWidth) || 1200;
   const spot = () => {
     let rect = null;
@@ -32028,13 +34158,13 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     }
     return pane;
   };
-  const show = (id60) => {
-    const t = tabList().find((x) => x.id === id60);
+  const show = (id61) => {
+    const t = tabList().find((x) => x.id === id61);
     if (!t || dead2) return false;
-    active2 = id60;
+    active2 = id61;
     const pane = renderTab(t);
     for (const [pid, p] of panes) {
-      const on_ = pid === id60;
+      const on_ = pid === id61;
       if (on_) {
         p.removeAttribute?.("hidden");
         removeClass(p, "plexus-sp-pane--off");
@@ -32044,7 +34174,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
       }
     }
     for (const [bid, b] of buttons) {
-      const sel = bid === id60;
+      const sel = bid === id61;
       b.setAttribute?.("aria-selected", sel ? "true" : "false");
       b.setAttribute?.("tabindex", sel ? "0" : "-1");
       if (sel) addClass(b, "is-active");
@@ -32053,10 +34183,10 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     try {
       t.onShow?.(pane);
     } catch (error) {
-      warn2(`tab ${id60} show`, error);
+      warn2(`tab ${id61} show`, error);
     }
     try {
-      onTab?.(id60);
+      onTab?.(id61);
     } catch (error) {
       warn2("tab callback", error);
     }
@@ -32173,7 +34303,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     e.stopPropagation?.();
     setCollapsed(!collapsed);
   });
-  on2(strip2, "click", (e) => {
+  on2(strip3, "click", (e) => {
     e.stopPropagation?.();
     setCollapsed(false);
   });
@@ -32395,11 +34525,11 @@ function markedElements(elements) {
   }
   return out;
 }
-var zoomOf2 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
+var zoomOf3 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 function placeMarks(marks, state, { size = GLYPH_SIZE, gap = GLYPH_GAP, cap = GLYPH_CAP } = {}) {
   const out = [];
   if (!Array.isArray(marks) || !marks.length) return out;
-  const zoom = zoomOf2(state);
+  const zoom = zoomOf3(state);
   const sx = Number(state?.scrollX) || 0;
   const sy = Number(state?.scrollY) || 0;
   const width = Number(state?.width) || 0;
@@ -32459,24 +34589,24 @@ function shownSvg(svg, elements) {
 var BINDING_GAP = 4;
 var TIDY_GAP = 8;
 var EPS3 = 1e-6;
-var num13 = (v) => Number.isFinite(v) ? v : 0;
+var num17 = (v) => Number.isFinite(v) ? v : 0;
 var fin4 = (pt2) => Array.isArray(pt2) && pt2.length >= 2 && Number.isFinite(pt2[0]) && Number.isFinite(pt2[1]);
 var dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 var CONNECTABLE = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond", "image", "frame", "magicframe", "embeddable", "iframe"]);
 var isConnectable = (el) => !!el && !el.isDeleted && (CONNECTABLE.has(el.type) || el.type === "text" && !el.containerId);
-var area = (el) => Math.abs(num13(el.width) * num13(el.height));
+var area2 = (el) => Math.abs(num17(el.width) * num17(el.height));
 function representative(unit3) {
   let best = null;
   for (const el of unit3?.elements ?? []) {
     if (!isConnectable(el) || el.locked) continue;
-    if (!best || area(el) > area(best)) best = el;
+    if (!best || area2(el) > area2(best)) best = el;
   }
   return best;
 }
 function outlinePoint(el, toward2, gap = 0) {
   if (!el || !fin4(toward2)) return null;
   const c = centerOf(el);
-  const angle = num13(el.angle);
+  const angle = num17(el.angle);
   const t = angle ? rotatePoint(toward2, c, -angle) : toward2;
   let dx = t[0] - c[0];
   let dy = t[1] - c[1];
@@ -32488,8 +34618,8 @@ function outlinePoint(el, toward2, gap = 0) {
     dx /= len;
     dy /= len;
   }
-  const a = Math.abs(num13(el.width)) / 2;
-  const b = Math.abs(num13(el.height)) / 2;
+  const a = Math.abs(num17(el.width)) / 2;
+  const b = Math.abs(num17(el.height)) / 2;
   let reach;
   if (a < EPS3 || b < EPS3) reach = 0;
   else if (el.type === "ellipse") reach = 1 / Math.sqrt((dx / a) ** 2 + (dy / b) ** 2);
@@ -32507,7 +34637,7 @@ var SIDES = [
   { side: "top", normal: [0, -1], fixed: [0.5, 0] }
 ];
 var worldNormal = (el, normal) => {
-  const angle = num13(el.angle);
+  const angle = num17(el.angle);
   return angle ? rotatePoint(normal, [0, 0], angle) : normal;
 };
 function sidePoint(el, dir, gap = 0) {
@@ -32518,18 +34648,18 @@ function sidePoint(el, dir, gap = 0) {
     if (!best || score > best.score) best = { ...s, n, score };
   }
   const c = centerOf(el);
-  const local = [num13(el.x) + best.fixed[0] * num13(el.width), num13(el.y) + best.fixed[1] * num13(el.height)];
-  const onEdge = num13(el.angle) ? rotatePoint(local, c, num13(el.angle)) : local;
+  const local = [num17(el.x) + best.fixed[0] * num17(el.width), num17(el.y) + best.fixed[1] * num17(el.height)];
+  const onEdge = num17(el.angle) ? rotatePoint(local, c, num17(el.angle)) : local;
   return { point: [onEdge[0] + best.n[0] * gap, onEdge[1] + best.n[1] * gap], normal: best.n, fixedPoint: [...best.fixed], side: best.side };
 }
 var axisOf = (n) => Math.abs(n[0]) >= Math.abs(n[1]) ? "h" : "v";
 function fixedPointOf(el, point) {
   const c = centerOf(el);
-  const p = num13(el.angle) ? rotatePoint(point, c, -num13(el.angle)) : point;
-  const w = Math.abs(num13(el.width)) || 1;
-  const h = Math.abs(num13(el.height)) || 1;
+  const p = num17(el.angle) ? rotatePoint(point, c, -num17(el.angle)) : point;
+  const w = Math.abs(num17(el.width)) || 1;
+  const h = Math.abs(num17(el.height)) || 1;
   const clamp17 = (v) => Math.min(1, Math.max(0, v));
-  return [clamp17((p[0] - num13(el.x)) / w), clamp17((p[1] - num13(el.y)) / h)];
+  return [clamp17((p[0] - num17(el.x)) / w), clamp17((p[1] - num17(el.y)) / h)];
 }
 function headingAtPoint(el, point) {
   const [fx, fy] = fixedPointOf(el, point);
@@ -32562,7 +34692,7 @@ function orthogonalRoute(p0, ax0, p1, ax1) {
 function styleOf3(el) {
   return {
     strokeColor: el?.strokeColor || "#1e1e1e",
-    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num13(el?.strokeWidth) || 1),
+    strokeWidth: el?.type === "text" ? 1 : Math.max(1, num17(el?.strokeWidth) || 1),
     strokeStyle: el?.strokeStyle || "solid",
     roughness: Number.isFinite(el?.roughness) ? el.roughness : 0,
     opacity: Number.isFinite(el?.opacity) ? el.opacity : 100
@@ -32640,8 +34770,8 @@ function buildConnections(shapes2, pairs, opts, newId) {
 var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
 var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
 function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id60, i) => [id60, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id60) => rank.get(id60) ?? Infinity)) })).filter((it) => it.el);
+  const rank = new Map((selectionIds2 || []).map((id61, i) => [id61, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id61) => rank.get(id61) ?? Infinity)) })).filter((it) => it.el);
   const cx = (el) => centerOf(el)[0];
   const cy = (el) => centerOf(el)[1];
   if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
@@ -32652,11 +34782,11 @@ function orderedShapes(units, { order = "selection", selectionIds: selectionIds2
 }
 function connectionPoint(text, groupId, newId) {
   if (!text || text.type !== "text" || text.containerId || text.locked || !groupId) return null;
-  const size = Math.max(2, num13(text.fontSize) / 2 || 10);
-  const lineH = num13(text.fontSize) * (num13(text.lineHeight) || 1.25);
+  const size = Math.max(2, num17(text.fontSize) / 2 || 10);
+  const lineH = num17(text.fontSize) * (num17(text.lineHeight) || 1.25);
   const tc = centerOf(text);
-  const raw = [num13(text.x) - 10 - size / 2, num13(text.y) + lineH / 2];
-  const c = num13(text.angle) ? rotatePoint(raw, tc, num13(text.angle)) : raw;
+  const raw = [num17(text.x) - 10 - size / 2, num17(text.y) + lineH / 2];
+  const c = num17(text.angle) ? rotatePoint(raw, tc, num17(text.angle)) : raw;
   if (!fin4(c)) return null;
   const groupIds = [groupId, ...text.groupIds ?? []];
   const bullet = newElement("ellipse", {
@@ -32727,7 +34857,7 @@ function curvedPatch(el) {
   return { ...patch, elbowed: false, fixedSegments: null, startBinding: stripFixed(el.startBinding), endBinding: stripFixed(el.endBinding) };
 }
 function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
-  if (!el || el.type !== "arrow" || el.elbowed || num13(el.angle)) return null;
+  if (!el || el.type !== "arrow" || el.elbowed || num17(el.angle)) return null;
   const abs = endpoints(el);
   if (!abs || !multi && abs.length !== 2) return null;
   const n = abs.length;
@@ -32736,7 +34866,7 @@ function reaimArrow(el, byId, { gap = null, multi = false } = {}) {
   const sOk = sShape && isConnectable(sShape);
   const eOk = eShape && isConnectable(eShape);
   if (!sOk && !eOk) return null;
-  const g = (b) => gap == null ? num13(b?.gap) : gap;
+  const g = (b) => gap == null ? num17(b?.gap) : gap;
   const next = abs.map((p) => [p[0], p[1]]);
   const sTarget = n === 2 && eOk ? centerOf(eShape) : abs[1];
   const eTarget = n === 2 && sOk ? centerOf(sShape) : abs[n - 2];
@@ -32787,12 +34917,12 @@ function arrowLabelPosition(arrow, text) {
     }
     left2 -= seg;
   }
-  const pos3 = { x: at[0] - num13(text.width) / 2, y: at[1] - num13(text.height) / 2 };
+  const pos3 = { x: at[0] - num17(text.width) / 2, y: at[1] - num17(text.height) / 2 };
   return fin4([pos3.x, pos3.y]) ? pos3 : null;
 }
 var DIRECTIONS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
 var innerWidth2 = (box2) => {
-  const w = Math.abs(num13(box2.width));
+  const w = Math.abs(num17(box2.width));
   if (box2.type === "ellipse") return Math.max(10, w * Math.SQRT1_2 - 10);
   if (box2.type === "diamond") return Math.max(10, w / 2 - 10);
   return Math.max(10, w - 10);
@@ -32817,14 +34947,14 @@ function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, mea
   if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
   const g = Math.max(0, gap);
   const fontSrc = src.type === "text" ? src : srcText;
-  const fontSize = num13(fontSrc?.fontSize) || 20;
+  const fontSize = num17(fontSrc?.fontSize) || 20;
   const fontFamily = fontSrc?.fontFamily ?? 5;
-  const lineHeight = num13(fontSrc?.lineHeight) || 1.25;
+  const lineHeight = num17(fontSrc?.lineHeight) || 1.25;
   const textColor = fontSrc?.strokeColor || src.strokeColor || "#1e1e1e";
   const container = isContainer(src);
   const style = styleOf3(src);
-  let width = Math.abs(num13(src.width));
-  let height = Math.abs(num13(src.height));
+  let width = Math.abs(num17(src.width));
+  let height = Math.abs(num17(src.height));
   if (src.type === "text") {
     width = Math.max(120, width + 40);
     height = Math.max(60, height + 24);
@@ -32836,14 +34966,14 @@ function nextStep2(src, srcText, { text = "", direction = "right", gap = 80, mea
   let textH = 0;
   if (String(text).trim()) {
     lines = wrapLines3(String(text).trim(), innerWidth2(proto), measure3, fontSize);
-    textW = Math.max(...lines.map((l) => num13(measure3(l, fontSize))));
+    textW = Math.max(...lines.map((l) => num17(measure3(l, fontSize))));
     textH = lines.length * fontSize * lineHeight;
     if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
     if (textH > height - 10) height = textH + 10;
   }
   const sc = centerOf(src);
-  const cx = sc[0] + dir[0] * (Math.abs(num13(src.width)) / 2 + g + width / 2);
-  const cy = sc[1] + dir[1] * (Math.abs(num13(src.height)) / 2 + g + height / 2);
+  const cx = sc[0] + dir[0] * (Math.abs(num17(src.width)) / 2 + g + width / 2);
+  const cy = sc[1] + dir[1] * (Math.abs(num17(src.height)) / 2 + g + height / 2);
   const boxX = (dir[0] ? cx : sc[0]) - width / 2;
   const boxY = (dir[1] ? cy : sc[1]) - height / 2;
   const box2 = newElement(proto.type, {
@@ -32940,8 +35070,8 @@ function branchLines(parent, children, newId) {
 
 // src/model/geometry-api.js
 var isNum = (v) => typeof v === "number" && Number.isFinite(v);
-var area2 = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
-var outerGroup2 = (el) => el?.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
+var area3 = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+var outerGroup3 = (el) => el?.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
 var isFrameEl = (el) => el?.type === "frame" || el?.type === "magicframe";
 function bounds(elements) {
   const b = commonBounds(elements);
@@ -32952,7 +35082,7 @@ function largest(elements) {
   let best = null;
   let bestArea = -1;
   for (const el of liveElements(elements)) {
-    const a = area2(elementBounds(el));
+    const a = area3(elementBounds(el));
     if (a > bestArea) {
       best = el;
       bestArea = a;
@@ -32964,7 +35094,7 @@ function maxGroups(elements) {
   const out = [];
   const index = /* @__PURE__ */ new Map();
   for (const el of liveElements(elements)) {
-    const g = outerGroup2(el);
+    const g = outerGroup3(el);
     if (g === null) {
       out.push([el]);
       continue;
@@ -32986,7 +35116,7 @@ function commonGroup(elements) {
 function sameGroup(element, elements, { includeFrame = false } = {}) {
   if (!element) return [];
   const list2 = liveElements(elements);
-  const g = outerGroup2(element);
+  const g = outerGroup3(element);
   const out = g === null ? [element] : list2.filter((el) => el.groupIds?.includes(g));
   if (includeFrame && isFrameEl(element)) {
     for (const el of list2) if (el.frameId === element.id && !out.includes(el)) out.push(el);
@@ -33147,7 +35277,7 @@ var isNum2 = (v) => typeof v === "number" && Number.isFinite(v);
 var clamp5 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var byte = (v) => Math.round(clamp5(v, 0, 255));
 var round32 = (v) => Math.round(v * 1e3) / 1e3;
-var num14 = (token2, scale = 1) => {
+var num18 = (token2, scale = 1) => {
   const t = String(token2).trim();
   if (!t) return NaN;
   if (t.endsWith("%")) {
@@ -33234,16 +35364,16 @@ function parseColor3(input) {
   if (fn) {
     const parts = fn[2].replace(/[,/]/g, " ").split(/\s+/).filter(Boolean);
     if (parts.length < 3 || parts.length > 4) return null;
-    const a = parts.length === 4 ? clamp5(num14(parts[3], 1), 0, 1) : 1;
+    const a = parts.length === 4 ? clamp5(num18(parts[3], 1), 0, 1) : 1;
     if (!Number.isFinite(a)) return null;
     if (fn[1].startsWith("rgb")) {
-      const [r, g, b] = parts.slice(0, 3).map((p) => num14(p, 255));
+      const [r, g, b] = parts.slice(0, 3).map((p) => num18(p, 255));
       if (![r, g, b].every(Number.isFinite)) return null;
       return { r: byte(r), g: byte(g), b: byte(b), a };
     }
     const h = hueOf(parts[0]);
-    const sat = num14(parts[1], 1);
-    const lig = num14(parts[2], 1);
+    const sat = num18(parts[1], 1);
+    const lig = num18(parts[2], 1);
     if (![h, sat, lig].every(Number.isFinite)) return null;
     const rgb = hslToRgb(h, sat > 1 ? sat / 100 : sat, lig > 1 ? lig / 100 : lig);
     return rgb ? { ...rgb, a } : null;
@@ -33389,7 +35519,7 @@ function palette(kind) {
 }
 
 // src/model/arrow-follow.js
-var num15 = (v) => Number.isFinite(v) ? v : 0;
+var num19 = (v) => Number.isFinite(v) ? v : 0;
 var GEOM = ["x", "y", "width", "height", "angle"];
 var TOL2 = 1e-6;
 function reroute(el, byId, prev, sId, eId) {
@@ -33399,7 +35529,7 @@ function reroute(el, byId, prev, sId, eId) {
   const e = eId ? byId.get(eId) : null;
   const sOk = isConnectable(s);
   const eOk = isConnectable(e);
-  if (abs.length === 2 && sOk && eOk && !num15(el.angle) && !num15(s.angle) && !num15(e.angle)) {
+  if (abs.length === 2 && sOk && eOk && !num19(el.angle) && !num19(s.angle) && !num19(e.angle)) {
     const routed = routeArrow(el, s, e);
     if (routed) return routed;
   }
@@ -33429,9 +35559,9 @@ function followBound(before, after) {
     if (el.isDeleted || el.type === "arrow") continue;
     const old = prev.get(el.id);
     if (!old || old === el) continue;
-    if (!GEOM.some((k) => Math.abs(num15(el[k]) - num15(old[k])) > TOL2)) continue;
-    const pure = Math.abs(num15(el.width) - num15(old.width)) <= TOL2 && Math.abs(num15(el.height) - num15(old.height)) <= TOL2 && Math.abs(num15(el.angle) - num15(old.angle)) <= TOL2;
-    deltas.set(el.id, { dx: num15(el.x) - num15(old.x), dy: num15(el.y) - num15(old.y), pure });
+    if (!GEOM.some((k) => Math.abs(num19(el[k]) - num19(old[k])) > TOL2)) continue;
+    const pure = Math.abs(num19(el.width) - num19(old.width)) <= TOL2 && Math.abs(num19(el.height) - num19(old.height)) <= TOL2 && Math.abs(num19(el.angle) - num19(old.angle)) <= TOL2;
+    deltas.set(el.id, { dx: num19(el.x) - num19(old.x), dy: num19(el.y) - num19(old.y), pure });
   }
   if (!deltas.size) return after;
   const labels = /* @__PURE__ */ new Map();
@@ -33462,105 +35592,13 @@ function followBound(before, after) {
       const arrow = bump(el, patch);
       patches.set(el.id, arrow);
       for (const t of labels.get(el.id) ?? []) {
-        const pos3 = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num15(t.width), num15(t.height));
+        const pos3 = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num19(t.width), num19(t.height));
         if (Number.isFinite(pos3.x) && Number.isFinite(pos3.y)) patches.set(t.id, bump(t, pos3));
       }
     }
   }
   if (!patches.size) return after;
   return after.map((el) => el && patches.has(el.id) ? patches.get(el.id) : el);
-}
-
-// src/model/image-insert.js
-var IMAGE_RE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
-function imageParts(string) {
-  const match = IMAGE_RE.exec(String(string ?? "").trim());
-  if (!match) return null;
-  return { alt: match[1].trim(), url: match[2] };
-}
-function filterInsertRows(rows, query) {
-  const list2 = Array.isArray(rows) ? rows : [];
-  const q = String(query ?? "").trim().toLowerCase();
-  if (!q) return list2.slice();
-  return list2.filter((row) => {
-    const label = String(row?.label ?? "").toLowerCase();
-    const kind = String(row?.kind ?? "").toLowerCase();
-    return label.includes(q) || kind.includes(q);
-  });
-}
-function fitSize(width, height, full = false) {
-  const w = Math.max(1, Math.round(Number(width) || 1));
-  const h = Math.max(1, Math.round(Number(height) || 1));
-  if (full) return { width: w, height: h };
-  const scale = Math.min(480 / w, 360 / h, 1);
-  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
-}
-function cappedBounds(elements) {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const el of elements || []) {
-    if (!el || el.isDeleted) continue;
-    const x = Number(el.x) || 0;
-    const y = Number(el.y) || 0;
-    const w = Number(el.width) || 0;
-    const h = Number(el.height) || 0;
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + w);
-    maxY = Math.max(maxY, y + h);
-  }
-  if (!Number.isFinite(minX)) return null;
-  return {
-    width: Math.max(80, Math.min(1200, Math.round(maxX - minX))),
-    height: Math.max(40, Math.min(900, Math.round(maxY - minY)))
-  };
-}
-function reuseFileId(uid) {
-  const clean3 = String(uid ?? "").replace(/[^A-Za-z0-9]/g, "");
-  if (!clean3) return null;
-  return `plx${clean3.slice(0, 16)}`;
-}
-function stageReusedFile(app, { fileId, dataURL, mimeType = "image/png", created = Date.now() } = {}) {
-  if (!app || !fileId || !dataURL) return false;
-  if (!app.files || typeof app.files !== "object") app.files = {};
-  app.files[fileId] = { id: fileId, mimeType, dataURL, created };
-  return true;
-}
-function placedImage({ elementId, fileId, url, link = null, x = 0, y = 0, width = 480, height = 360 } = {}) {
-  if (!elementId || !fileId || !url) return null;
-  return {
-    id: elementId,
-    type: "image",
-    x,
-    y,
-    width,
-    height,
-    angle: 0,
-    strokeColor: "transparent",
-    backgroundColor: "transparent",
-    fillStyle: "solid",
-    strokeWidth: 1,
-    strokeStyle: "solid",
-    roughness: 0,
-    opacity: 100,
-    groupIds: [],
-    frameId: null,
-    roundness: null,
-    seed: Math.floor(Math.random() * 2147483647),
-    version: 1,
-    versionNonce: Math.floor(Math.random() * 2147483647),
-    isDeleted: false,
-    boundElements: null,
-    updated: Date.now(),
-    link: link || null,
-    locked: false,
-    status: "saved",
-    scale: [1, 1],
-    fileId,
-    customData: { firebaseUrl: url }
-  };
 }
 
 // src/model/agent-images.js
@@ -33628,10 +35666,10 @@ function placedSize({ naturalWidth, naturalHeight, width, height, scale }) {
   if (fin5(scale)) return { width: nw * scale, height: nh * scale };
   return fitSize(nw, nh);
 }
-function imageElement({ id: id60, fileId, x, y, width, height, anchor = "top-left", link = null, customData = null }) {
+function imageElement({ id: id61, fileId, x, y, width, height, anchor = "top-left", link = null, customData = null }) {
   const o = anchoredOrigin(x, y, width, height, anchor);
   return {
-    ...baseElement(id60, "image", o.x, o.y, width, height),
+    ...baseElement(id61, "image", o.x, o.y, width, height),
     strokeColor: "transparent",
     fileId,
     status: "saved",
@@ -33798,8 +35836,8 @@ function expandGroupUnits(live6, unitIds2) {
   let grew = true;
   while (grew) {
     grew = false;
-    for (const id60 of [...units]) {
-      const gids = byId.get(id60)?.groupIds;
+    for (const id61 of [...units]) {
+      const gids = byId.get(id61)?.groupIds;
       const outer = Array.isArray(gids) && gids.length ? gids[gids.length - 1] : null;
       if (!outer || seen.has(outer)) continue;
       seen.add(outer);
@@ -33812,10 +35850,10 @@ function expandGroupUnits(live6, unitIds2) {
     }
   }
   const frames = /* @__PURE__ */ new Set();
-  for (const id60 of units) {
-    const el = byId.get(id60);
+  for (const id61 of units) {
+    const el = byId.get(id61);
     if (isFrameEl2(el)) return { error: "A frame cannot be grouped" };
-    if (!listed.has(id60) && el.locked) return { error: `Element ${id60} is locked and sits in a group with the listed elements` };
+    if (!listed.has(id61) && el.locked) return { error: `Element ${id61} is locked and sits in a group with the listed elements` };
     frames.add(el.frameId ?? null);
   }
   if (frames.size > 1) return { error: "Elements in different frames cannot be grouped" };
@@ -33971,7 +36009,7 @@ function createSceneWatch({ keys, track: track2 }) {
       const changedIds = [];
       if (trackSet && elements !== scanned) {
         const now = versionsOf2(elements);
-        for (const id60 of /* @__PURE__ */ new Set([...now.keys(), ...prevVersions?.keys() ?? []])) if (now.get(id60) !== prevVersions?.get(id60)) changedIds.push(id60);
+        for (const id61 of /* @__PURE__ */ new Set([...now.keys(), ...prevVersions?.keys() ?? []])) if (now.get(id61) !== prevVersions?.get(id61)) changedIds.push(id61);
         prevVersions = now;
         scanned = elements;
       }
@@ -34004,8 +36042,8 @@ function imageBox(natural, { width, height } = {}) {
   if (h) return { width: nat ? h * nat.width / nat.height : h / 0.75, height: h };
   return nat ? fitSize(nat.width, nat.height) : { width: 480, height: 360 };
 }
-function newImageElement({ id: id60, fileId, url = null, center, box: box2 }) {
-  const el = placedImage({ elementId: id60, fileId, url: url || "x", x: center.x - box2.width / 2, y: center.y - box2.height / 2, width: box2.width, height: box2.height });
+function newImageElement({ id: id61, fileId, url = null, center, box: box2 }) {
+  const el = placedImage({ elementId: id61, fileId, url: url || "x", x: center.x - box2.width / 2, y: center.y - box2.height / 2, width: box2.width, height: box2.height });
   if (!url) delete el.customData;
   return el;
 }
@@ -34017,12 +36055,12 @@ function svgNaturalLongSide(text) {
     const h2 = Number(vb[4]);
     if (isNum3(w2) && isNum3(h2) && Math.max(w2, h2) > 0) return Math.max(w2, h2);
   }
-  const num34 = (name) => {
+  const num36 = (name) => {
     const m = new RegExp(`\\b${name}\\s*=\\s*["']\\s*([\\d.]+)\\s*(?:px)?\\s*["']`, "i").exec(open6);
     return m ? Number(m[1]) : null;
   };
-  const w = num34("width");
-  const h = num34("height");
+  const w = num36("width");
+  const h = num36("height");
   const side = Math.max(isNum3(w) ? w : 0, isNum3(h) ? h : 0);
   return side > 0 ? side : null;
 }
@@ -34678,8 +36716,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   const created = [];
   const groups = [];
   let selection = null;
-  const get = (id60) => {
-    const el = work.get(id60);
+  const get = (id61) => {
+    const el = work.get(id61);
     return el && !el.isDeleted ? el : null;
   };
   const resolve = (ref) => typeof ref === "string" ? clientIds.get(ref) ?? ref : null;
@@ -34687,13 +36725,13 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     work.set(el.id, el);
     touched.add(el.id);
   };
-  const edit = (id60, patch) => {
-    const el = work.get(id60);
+  const edit = (id61, patch) => {
+    const el = work.get(id61);
     put({ ...el, ...patch });
-    return work.get(id60);
+    return work.get(id61);
   };
-  const labelOf2 = (id60) => {
-    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id60) return el;
+  const labelOf2 = (id61) => {
+    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id61) return el;
     return null;
   };
   const addBound = (targetId, entry) => {
@@ -34701,10 +36739,10 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const list2 = (t.boundElements || []).filter((b) => b.id !== entry.id);
     edit(targetId, { boundElements: [...list2, entry] });
   };
-  const dropBound = (targetId, id60) => {
+  const dropBound = (targetId, id61) => {
     const t = work.get(targetId);
-    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id60)) return;
-    const list2 = t.boundElements.filter((b) => b.id !== id60);
+    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id61)) return;
+    const list2 = t.boundElements.filter((b) => b.id !== id61);
     edit(targetId, { boundElements: list2.length ? list2 : null });
   };
   const placeLabel = (owner) => {
@@ -34715,8 +36753,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   };
   const frameFor = (ref, fail4) => {
     if (ref === null) return null;
-    const id60 = resolve(ref);
-    const f = id60 && get(id60);
+    const id61 = resolve(ref);
+    const f = id61 && get(id61);
     if (!f || f.type !== "frame") {
       fail4(`frameId ${ref} is not a frame in this drawing`);
       return void 0;
@@ -34934,8 +36972,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: el.id, ...labelEl ? { labelId: labelEl.id } : {} });
   };
   const doUpdate = (op, fail4) => {
-    const id60 = resolve(op.id);
-    const el = id60 && get(id60);
+    const id61 = resolve(op.id);
+    const el = id61 && get(id61);
     if (!el) return fail4(`No element ${op.id}`);
     if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail4("set must be an object with at least one field");
     const set = op.set;
@@ -35019,8 +37057,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doDelete = (op, fail4) => {
-    const id60 = resolve(op.id);
-    const el = id60 && get(id60);
+    const id61 = resolve(op.id);
+    const el = id61 && get(id61);
     if (!el) return fail4(`No element ${op.id}`);
     if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
     const doomed = [el.id];
@@ -35046,8 +37084,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doMove = (op, fail4) => {
-    const id60 = resolve(op.id);
-    const el = id60 && get(id60);
+    const id61 = resolve(op.id);
+    const el = id61 && get(id61);
     if (!el) return fail4(`No element ${op.id}`);
     if (!fin6(op.dx) || !fin6(op.dy)) return fail4("dx and dy must be finite numbers");
     if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
@@ -35099,8 +37137,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     created.push({ ...op.id !== void 0 ? { clientId: op.id } : {}, id: el.id });
   };
   const doImageMeta = (op, fail4) => {
-    const id60 = resolve(op.id);
-    const el = id60 && get(id60);
+    const id61 = resolve(op.id);
+    const el = id61 && get(id61);
     if (!el) return fail4(`No element ${op.id}`);
     if (el.type !== "image") return fail4("imageMeta is for image elements");
     if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
@@ -35111,12 +37149,12 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   };
   const doConnect = (op, fail4) => {
     const a = (() => {
-      const id60 = resolve(op.from);
-      return id60 && get(id60);
+      const id61 = resolve(op.from);
+      return id61 && get(id61);
     })();
     const b = (() => {
-      const id60 = resolve(op.to);
-      return id60 && get(id60);
+      const id61 = resolve(op.to);
+      return id61 && get(id61);
     })();
     if (!a) return fail4(`No element ${op.from}`);
     if (!b) return fail4(`No element ${op.to}`);
@@ -35155,8 +37193,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (!Array.isArray(op.ids) || op.ids.length < 2 || op.ids.length > MAX_READ) return fail4("group needs a list of at least 2 ids");
     const members = /* @__PURE__ */ new Set();
     for (const ref of op.ids) {
-      const id60 = resolve(ref);
-      const el = id60 && get(id60);
+      const id61 = resolve(ref);
+      const el = id61 && get(id61);
       if (!el) return fail4(`No element ${ref}`);
       if (el.type === "text" && el.containerId) return fail4("a label follows its container; group the container");
       if (el.type === "frame" || el.type === "magicframe") return fail4("A frame cannot be grouped");
@@ -35164,14 +37202,14 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       members.add(el.id);
     }
     if (members.size < 2) return fail4("group needs at least 2 different elements");
-    const liveNow = order.map((id60) => work.get(id60)).filter((el) => el && !el.isDeleted);
+    const liveNow = order.map((id61) => work.get(id61)).filter((el) => el && !el.isDeleted);
     const grown = expandGroupUnits(liveNow, members);
     if (grown.error) return fail4(grown.error);
     const groupId = String(makeId2());
-    for (const id60 of grown.members) edit(id60, { groupIds: [...work.get(id60).groupIds || [], groupId] });
-    const placed = gatherMembers(order.map((id60) => work.get(id60)), grown.members);
+    for (const id61 of grown.members) edit(id61, { groupIds: [...work.get(id61).groupIds || [], groupId] });
+    const placed = gatherMembers(order.map((id61) => work.get(id61)), grown.members);
     order.splice(0, order.length, ...placed.elements.map((el) => el.id));
-    for (const id60 of placed.shifted) edit(id60, {});
+    for (const id61 of placed.shifted) edit(id61, {});
     groups.push({ groupId, ids: [...grown.units] });
     selection = [...grown.units];
   };
@@ -35183,8 +37221,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     } else {
       if (!Array.isArray(op.ids) || !op.ids.length || op.ids.length > MAX_READ) return fail4("ungroup needs ids or a groupId");
       for (const ref of op.ids) {
-        const id60 = resolve(ref);
-        const el = id60 && get(id60);
+        const id61 = resolve(ref);
+        const el = id61 && get(id61);
         if (!el) return fail4(`No element ${ref}`);
         if (!Array.isArray(el.groupIds) || !el.groupIds.length) return fail4(`Element ${ref} is not in a group`);
         gids.add(el.groupIds[el.groupIds.length - 1]);
@@ -35197,9 +37235,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       hit.push(el.id);
     }
     if (!hit.length) return fail4("No group with that id in this drawing");
-    for (const id60 of hit) edit(id60, { groupIds: work.get(id60).groupIds.filter((g) => !gids.has(g)) });
-    selection = hit.filter((id60) => {
-      const el = work.get(id60);
+    for (const id61 of hit) edit(id61, { groupIds: work.get(id61).groupIds.filter((g) => !gids.has(g)) });
+    selection = hit.filter((id61) => {
+      const el = work.get(id61);
       return !(el.type === "text" && el.containerId);
     });
   };
@@ -35207,9 +37245,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail4("ids must be a list");
     const out = [];
     for (const ref of op.ids) {
-      const id60 = resolve(ref);
-      if (!id60 || !get(id60)) return fail4(`No element ${ref}`);
-      out.push(id60);
+      const id61 = resolve(ref);
+      if (!id61 || !get(id61)) return fail4(`No element ${ref}`);
+      out.push(id61);
     }
     selection = out;
   };
@@ -35263,19 +37301,19 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   });
   if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
   const now = Date.now();
-  const stamped = order.filter((id60) => !(createdIds.has(id60) && deletedIds.has(id60))).map((id60) => {
-    const el = work.get(id60);
-    if (!touched.has(id60) || createdIds.has(id60)) return el;
-    const old = original.get(id60);
+  const stamped = order.filter((id61) => !(createdIds.has(id61) && deletedIds.has(id61))).map((id61) => {
+    const el = work.get(id61);
+    if (!touched.has(id61) || createdIds.has(id61)) return el;
+    const old = original.get(id61);
     return { ...el, version: (old.version || 0) + 1, versionNonce: nonce4(), updated: now };
   });
   const next = followBound(source, stamped);
   const followed = next === stamped ? [] : next.filter((el, i) => el !== stamped[i]).map((el) => el.id);
-  const gone = (id60) => createdIds.has(id60) && deletedIds.has(id60);
-  const updated = [.../* @__PURE__ */ new Set([...touched, ...followed])].filter((id60) => !createdIds.has(id60) && !deletedIds.has(id60));
-  const deleted = [...deletedIds].filter((id60) => !createdIds.has(id60));
+  const gone = (id61) => createdIds.has(id61) && deletedIds.has(id61);
+  const updated = [.../* @__PURE__ */ new Set([...touched, ...followed])].filter((id61) => !createdIds.has(id61) && !deletedIds.has(id61));
+  const deleted = [...deletedIds].filter((id61) => !createdIds.has(id61));
   const made = created.filter((c) => !gone(c.id));
-  const chosen = selection ? selection.filter((id60) => !deletedIds.has(id60)) : selection;
+  const chosen = selection ? selection.filter((id61) => !deletedIds.has(id61)) : selection;
   return { next, created: made, updated, deleted, selection: chosen, groups, errors: [] };
 }
 var MAX_SELECTION = 500;
@@ -35413,9 +37451,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (sealed) throw new Error(SEALED);
   };
   const uniqueId = () => {
-    const id60 = String(genId());
-    if (byId.has(id60)) throw new Error(`Duplicate id ${id60}`);
-    return id60;
+    const id61 = String(genId());
+    if (byId.has(id61)) throw new Error(`Duplicate id ${id61}`);
+    return id61;
   };
   const measurer2 = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit3(text, fontSize, family, maxWidth) {
@@ -35471,9 +37509,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (o.customData && !container) el.customData = structuredClone(o.customData);
     return el;
   }
-  const resolve = (id60) => {
-    const el = byId.get(id60);
-    if (!el) throw new Error(`Unknown element ${id60}`);
+  const resolve = (id61) => {
+    const el = byId.get(id61);
+    if (!el) throw new Error(`Unknown element ${id61}`);
     return el.type === "text" && el.containerId ? byId.get(el.containerId) : el;
   };
   const bindTo = (container, entry) => {
@@ -35696,8 +37734,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const el = make("frame", x, y, need2(w, "width"), need2(h, "height"), { strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...o });
       el.name = o.name ?? null;
       const children = [];
-      for (const id60 of o.children || []) {
-        const c = resolve(id60);
+      for (const id61 of o.children || []) {
+        const c = resolve(id61);
         if (c.type === "frame") throw new Error("A frame cannot hold a frame");
         if (!children.includes(c.id)) children.push(c.id);
       }
@@ -35716,11 +37754,11 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       return el.id;
     },
     // Adds a label to a line (loose text) or an arrow (bound text) made by this builder. Returns the text id.
-    label(id60, text, o = {}) {
+    label(id61, text, o = {}) {
       open6();
-      const el = byId.get(id60);
+      const el = byId.get(id61);
       if (!el || el.type !== "line" && el.type !== "arrow") throw new Error("label needs the id of a line or an arrow");
-      if (textOf2.has(id60) || labels.some((l) => l.id === id60)) throw new Error("That line already has a label");
+      if (textOf2.has(id61) || labels.some((l) => l.id === id61)) throw new Error("That line already has a label");
       if (text === void 0 || text === null || String(text) === "") throw new Error("label text is empty");
       return addLabel(el, text, o);
     },
@@ -35729,8 +37767,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       open6();
       if (!Array.isArray(ids) || ids.length < 2) throw new Error("group needs at least two ids");
       const members = /* @__PURE__ */ new Set();
-      for (const id60 of ids) {
-        const el = resolve(id60);
+      for (const id61 of ids) {
+        const el = resolve(id61);
         if (el.type === "frame") throw new Error("A frame cannot be grouped");
         members.add(el.id);
         if (textOf2.has(el.id)) members.add(textOf2.get(el.id));
@@ -35857,13 +37895,13 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       arrows.push({ id: el.id, from: from.id, to: to.id });
       return el.id;
     },
-    size(id60) {
-      const el = resolve(id60);
+    size(id61) {
+      const el = resolve(id61);
       return { width: el.width, height: el.height };
     },
-    place(id60, x, y) {
+    place(id61, x, y) {
       open6();
-      const el = resolve(id60);
+      const el = resolve(id61);
       el.x = need2(x, "x");
       el.y = need2(y, "y");
     },
@@ -35872,8 +37910,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       if (!LAYOUT_KINDS.includes(kind)) throw new Error(`Unknown layout ${kind}`);
       if (!Array.isArray(ids)) throw new Error("layout needs an array of ids");
       const items = [];
-      for (const id60 of ids) {
-        const el = resolve(id60);
+      for (const id61 of ids) {
+        const el = resolve(id61);
         if (el.type === "arrow" || el.type === "frame") continue;
         if (!items.includes(el)) items.push(el);
       }
@@ -35913,10 +37951,10 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           hasIn.add(a.to);
         }
         const seen = /* @__PURE__ */ new Set();
-        const grow = (id60) => {
-          seen.add(id60);
-          const node = { uid: id60, children: [] };
-          for (const k of kids2.get(id60)) if (!seen.has(k)) node.children.push(grow(k));
+        const grow = (id61) => {
+          seen.add(id61);
+          const node = { uid: id61, children: [] };
+          for (const k of kids2.get(id61)) if (!seen.has(k)) node.children.push(grow(k));
           return node;
         };
         const roots = [];
@@ -36026,7 +38064,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       return order;
     },
     ids: () => list2.map((e) => e.id),
-    has: (id60) => byId.has(id60),
+    has: (id61) => byId.has(id61),
     seal() {
       sealed = true;
     },
@@ -36085,14 +38123,14 @@ function parseChart(input) {
       skipped2 += 1;
       continue;
     }
-    const id60 = String(n.id);
-    if (known.has(id60)) {
+    const id61 = String(n.id);
+    if (known.has(id61)) {
       skipped2 += 1;
       continue;
     }
-    known.add(id60);
+    known.add(id61);
     const role = Object.hasOwn(CE_ROLE_COLOR, n.role) ? n.role : "neutral";
-    nodes.push({ id: id60, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
+    nodes.push({ id: id61, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
   }
   if (!nodes.length) throw new Error("Chart has no usable nodes");
   const edges = [];
@@ -36138,14 +38176,14 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
   let leaf = 0;
   const forward = [];
   const state = /* @__PURE__ */ new Map();
-  const mark = (id60) => {
-    state.set(id60, 1);
-    for (const k of kids2.get(id60) || []) {
+  const mark = (id61) => {
+    state.set(id61, 1);
+    for (const k of kids2.get(id61) || []) {
       if (state.get(k) === 1) continue;
-      forward.push([id60, k]);
+      forward.push([id61, k]);
       if (!state.has(k)) mark(k);
     }
-    state.set(id60, 2);
+    state.set(id61, 2);
   };
   mark(root);
   depthOf.set(root, 0);
@@ -36161,16 +38199,16 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
     }
     if (!moved) break;
   }
-  const walk3 = (id60) => {
-    if (seen.has(id60)) return rowOf.get(id60);
-    seen.add(id60);
-    const rows = (kids2.get(id60) || []).map((k) => walk3(k)).filter((r) => r !== void 0);
-    if (!rows.length) {
-      rowOf.set(id60, leaf++);
-      return rowOf.get(id60);
+  const walk3 = (id61) => {
+    if (seen.has(id61)) return rowOf.get(id61);
+    seen.add(id61);
+    const rows2 = (kids2.get(id61) || []).map((k) => walk3(k)).filter((r) => r !== void 0);
+    if (!rows2.length) {
+      rowOf.set(id61, leaf++);
+      return rowOf.get(id61);
     }
-    rowOf.set(id60, (rows[0] + rows[rows.length - 1]) / 2);
-    return rowOf.get(id60);
+    rowOf.set(id61, (rows2[0] + rows2[rows2.length - 1]) / 2);
+    return rowOf.get(id61);
   };
   walk3(root);
   for (const n of nodes) if (!seen.has(n.id)) {
@@ -36193,14 +38231,14 @@ function fishboneCentres(nodes, kids2, root, sizes, maxW, maxH) {
   const placed = /* @__PURE__ */ new Set([root]);
   centres.set(root, { x: headX + maxW / 2, y: 0 });
   lines.push({ kind: "spine", from: [0, 0], to: [headX + maxW / 2 - sizes.get(root).width / 2, 0] });
-  const branch = (id60, side, ax2, ay2) => {
-    if (placed.has(id60)) return;
-    placed.add(id60);
+  const branch = (id61, side, ax2, ay2) => {
+    if (placed.has(id61)) return;
+    placed.add(id61);
     const bx = ax2 - (170 + fx);
     const by = ay2 + side * 130 * fy;
-    centres.set(id60, { x: bx + maxW / 2, y: by });
-    lines.push({ kind: "bone", from: [ax2, ay2], to: [bx + maxW / 2 + sizes.get(id60).width / 2, by] });
-    (kids2.get(id60) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
+    centres.set(id61, { x: bx + maxW / 2, y: by });
+    lines.push({ kind: "bone", from: [ax2, ay2], to: [bx + maxW / 2 + sizes.get(id61).width / 2, by] });
+    (kids2.get(id61) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
   };
   majors.forEach((m, i) => branch(m, i % 2 === 0 ? -1 : 1, headX - (i + 1) * headX / (M + 1), 0));
   let extra = 0;
@@ -36435,16 +38473,17 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
+    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved }
   );
   return fields;
 }
 function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], box: box2 = null, dpr = 1 } = {}) {
   const raw = values ?? {};
-  const num34 = (v) => v === "" || v == null ? NaN : Number(v);
-  const pad3 = num34(raw.padding);
+  const num36 = (v) => v === "" || v == null ? NaN : Number(v);
+  const pad3 = num36(raw.padding);
   const scaleIsScreen = raw.scale === "screen" || raw.scale === "match";
-  const scale = scaleIsScreen ? displayScale(dpr) : num34(raw.scale);
+  const scale = scaleIsScreen ? displayScale(dpr) : num36(raw.scale);
   if (!Number.isFinite(pad3)) return { error: "Padding must be a number" };
   if (!Number.isFinite(scale)) return { error: "Scale must be a number" };
   const pick4 = (value, list2, fallback) => list2.includes(String(value)) ? String(value) : fallback;
@@ -36466,9 +38505,10 @@ function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], 
     scene: raw.scene === true || raw.scene === "yes",
     remember: raw.remember === true || raw.remember === "yes"
   };
+  if (raw.backs === true || raw.backs === "yes") choice.backs = true;
   if (area4 === "frame") {
-    const id60 = String(raw.frameId ?? "");
-    choice.frameId = frameList2.some((f) => f.id === id60) ? id60 : frameList2[0].id;
+    const id61 = String(raw.frameId ?? "");
+    choice.frameId = frameList2.some((f) => f.id === id61) ? id61 : frameList2[0].id;
   }
   if (area4 === "box") {
     const b = normalizeBoxRect(raw.box ?? raw.rect ?? box2);
@@ -36615,15 +38655,15 @@ function exportPairNames(base3 = "drawing", ext = "png") {
     darkFile: `${stem}-dark.${cleanExt}`
   };
 }
-function svgSize(svg) {
+function svgSize2(svg) {
   const tag = /<svg\b[^>]*>/.exec(String(svg ?? ""))?.[0];
   if (!tag) return null;
-  const num34 = (name) => {
+  const num36 = (name) => {
     const m = new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)(?:px)?\\s*["']`).exec(tag);
     return m ? Number(m[1]) : NaN;
   };
-  let w = num34("width");
-  let h = num34("height");
+  let w = num36("width");
+  let h = num36("height");
   if (!(w > 0) || !(h > 0)) {
     const vb = /\sviewBox\s*=\s*["']\s*-?[\d.eE+-]+[\s,]+-?[\d.eE+-]+[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/.exec(tag);
     if (!vb) return null;
@@ -36821,7 +38861,7 @@ function blankFrameSvg(frame2, background) {
 // src/view/export-render.js
 async function svgToPngBlob(win, svg, scale = 2) {
   try {
-    const size = svgSize(svg);
+    const size = svgSize2(svg);
     if (!size) return null;
     const k = pngScale(size, scale);
     const img = new win.Image();
@@ -36966,9 +39006,9 @@ function cloneElements(input, { newId = newElementId, now = Date.now(), offset =
   });
 }
 function boundTextFor(elements, target) {
-  const id60 = typeof target === "string" ? target : target?.id;
-  if (!id60 || !Array.isArray(elements)) return null;
-  return elements.find((el) => el && !el.isDeleted && el.type === "text" && el.containerId === id60) ?? null;
+  const id61 = typeof target === "string" ? target : target?.id;
+  if (!id61 || !Array.isArray(elements)) return null;
+  return elements.find((el) => el && !el.isDeleted && el.type === "text" && el.containerId === id61) ?? null;
 }
 var Z_MODES = Object.freeze(["front", "back", "forward", "backward"]);
 function reorderElements(all, ids, how) {
@@ -37015,11 +39055,11 @@ function reorderElements(all, ids, how) {
 // src/model/text-api.js
 var LINE_HEIGHT9 = 1.25;
 var isNum6 = (v) => typeof v === "number" && Number.isFinite(v);
-var positive = (v, fallback) => isNum6(v) && v > 0 ? v : fallback;
+var positive2 = (v, fallback) => isNum6(v) && v > 0 ? v : fallback;
 var measurer = (measure3, fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
 function measureTextBlock(text, { fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT9 } = {}, measure3 = null) {
-  const size = positive(fontSize, 20);
-  const lh = positive(lineHeight, LINE_HEIGHT9);
+  const size = positive2(fontSize, 20);
+  const lh = positive2(lineHeight, LINE_HEIGHT9);
   const m = measurer(measure3, size, fontFamily);
   const lines = String(text ?? "").split("\n");
   let w = 0;
@@ -37028,7 +39068,7 @@ function measureTextBlock(text, { fontSize = 20, fontFamily = 5, lineHeight = LI
   return { width: isNum6(width) ? width : 0, height: lines.length * size * lh, lines };
 }
 function wrapTextTo(text, maxWidth, { fontSize = 20, fontFamily = 5 } = {}, measure3 = null) {
-  const size = positive(fontSize, 20);
+  const size = positive2(fontSize, 20);
   if (!isNum6(maxWidth) || maxWidth <= 0) return String(text ?? "");
   return wrapLines2(String(text ?? ""), maxWidth, measurer(measure3, size, fontFamily)).join("\n");
 }
@@ -37054,18 +39094,18 @@ var ZONE = "#adb5bd";
 function stack(b, ids, cx, y, gap) {
   const out = [];
   let cur = y;
-  for (const id60 of ids) {
-    const { width, height } = b.size(id60);
+  for (const id61 of ids) {
+    const { width, height } = b.size(id61);
     const x = cx - width / 2;
-    b.place(id60, x, cur);
-    out.push({ id: id60, x, y: cur, width, height });
+    b.place(id61, x, cur);
+    out.push({ id: id61, x, y: cur, width, height });
     cur += height + gap;
   }
   return out;
 }
-function centreOn(b, id60, cx, cy) {
-  const { width, height } = b.size(id60);
-  b.place(id60, cx - width / 2, cy - height / 2);
+function centreOn(b, id61, cx, cy) {
+  const { width, height } = b.size(id61);
+  b.place(id61, cx - width / 2, cy - height / 2);
 }
 function haccpFlow(b, { origin }) {
   const cx = origin.x + 220;
@@ -37103,11 +39143,11 @@ function fishbone(b, { origin }) {
   const top = ["Method", "Machine", "Materials"];
   const bottom = ["People", "Measurement", "Environment"];
   const at = (label, i, above) => {
-    const id60 = b.box(label, { minWidth: 130 });
-    const s = b.size(id60);
+    const id61 = b.box(label, { minWidth: 130 });
+    const s = b.size(id61);
     const cx = origin.x + 120 + i * 220;
     const y = above ? spineY - 230 - s.height : spineY + 230;
-    b.place(id60, cx - s.width / 2, y);
+    b.place(id61, cx - s.width / 2, y);
     const from = above ? y + s.height : y;
     b.line(cx, from, [[0, 0], [70, spineY - from]]);
   };
@@ -37120,15 +39160,15 @@ function apolloCauseMap(b, { origin }) {
   const problem = b.box("Problem", { minWidth: 180, backgroundColor: "#ffe3e3" });
   centreOn(b, problem, cx(0), cy(0));
   const causes = [["Cause 1", -110], ["Cause 2", 110]].map(([t, y]) => {
-    const id60 = b.box(t, { minWidth: 160 });
-    centreOn(b, id60, cx(1), cy(y));
-    b.arrow(id60, problem);
-    return id60;
+    const id61 = b.box(t, { minWidth: 160 });
+    centreOn(b, id61, cx(1), cy(y));
+    b.arrow(id61, problem);
+    return id61;
   });
   [["Cause 1a", -170, 0], ["Cause 1b", -50, 0], ["Cause 2a", 110, 1]].forEach(([t, y, parent]) => {
-    const id60 = b.box(t, { minWidth: 160 });
-    centreOn(b, id60, cx(2), cy(y));
-    b.arrow(id60, causes[parent]);
+    const id61 = b.box(t, { minWidth: 160 });
+    centreOn(b, id61, cx(2), cy(y));
+    b.arrow(id61, causes[parent]);
   });
 }
 function sipoc(b, { origin }) {
@@ -37136,8 +39176,8 @@ function sipoc(b, { origin }) {
   const width = 170;
   const gap = 60;
   const headers = names.map((name, i) => {
-    const id60 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
-    return id60;
+    const id61 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
+    return id61;
   });
   names.forEach((_, i) => b.rect(origin.x + i * (width + gap), origin.y + 48 + 24, width, 320, { strokeColor: ZONE, strokeStyle: "dashed" }));
   for (let i = 0; i < headers.length - 1; i++) b.arrow(headers[i], headers[i + 1]);
@@ -37149,9 +39189,9 @@ function swimlane(b, { origin }) {
   lanes.forEach((_, i) => b.rect(origin.x, origin.y + i * laneH, laneW, laneH, { strokeColor: ZONE }));
   lanes.forEach((name, i) => b.text(origin.x + 12, origin.y + i * laneH + 8, name, { fontSize: 16 }));
   const step = (text, col, lane, type) => {
-    const id60 = b.box(text, { type, minWidth: 100 });
-    centreOn(b, id60, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
-    return id60;
+    const id61 = b.box(text, { type, minWidth: 100 });
+    centreOn(b, id61, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
+    return id61;
   };
   const ids = [
     step("Start", 0, 0, "ellipse"),
@@ -37174,8 +39214,8 @@ function swabSiteMap(b, { origin }) {
   for (const [name, x, y] of zones) b.text(ox + x + 12, oy + y + 10, name, { fontSize: 16 });
   const sites = [["S1", 320, 330], ["S2", 520, 330], ["S3", 250, 465], ["S4", 600, 465], ["S5", 420, 535], ["S6", 420, 605]];
   for (const [label, x, y] of sites) {
-    const id60 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
-    centreOn(b, id60, ox + x, oy + y);
+    const id61 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
+    centreOn(b, id61, ox + x, oy + y);
   }
   b.text(ox + 880, oy, "Legend\nS1, S2: Zone 1\nS3, S4: Zone 2\nS5: Zone 3\nS6: Zone 4", { fontSize: 16 });
 }
@@ -37273,11 +39313,11 @@ function selectionToTemplate(elements, selectedIds) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const id60 of selectedIds || []) if (byId.has(id60)) set.add(id60);
-  for (const id60 of [...set]) {
-    const el = byId.get(id60);
+  for (const id61 of selectedIds || []) if (byId.has(id61)) set.add(id61);
+  for (const id61 of [...set]) {
+    const el = byId.get(id61);
     if (isFrameLike4(el)) {
-      for (const child of live6) if (child.frameId === id60 && child.type !== "text") set.add(child.id);
+      for (const child of live6) if (child.frameId === id61 && child.type !== "text") set.add(child.id);
     }
   }
   for (const el of live6) {
@@ -37288,10 +39328,10 @@ function selectionToTemplate(elements, selectedIds) {
     }
   }
   let skippedImages = 0;
-  for (const id60 of [...set]) {
-    const el = byId.get(id60);
+  for (const id61 of [...set]) {
+    const el = byId.get(id61);
     if (isImage(el) && !el.customData?.firebaseUrl) {
-      set.delete(id60);
+      set.delete(id61);
       skippedImages += 1;
     }
   }
@@ -37504,7 +39544,7 @@ var TYPE_CHECKS = {
   array: (v) => Array.isArray(v),
   object: (v) => isPlain3(v),
   function: (v) => typeof v === "function",
-  ids: (v) => typeof v === "string" || Array.isArray(v) && v.every((id60) => typeof id60 === "string"),
+  ids: (v) => typeof v === "string" || Array.isArray(v) && v.every((id61) => typeof id61 === "string"),
   any: () => true
 };
 function validateCall(call) {
@@ -37608,8 +39648,8 @@ function selectedCard(elements, selectedIds) {
   const ids = selectedIds || [];
   if (!ids.length) return null;
   let element = null;
-  for (const id60 of ids) {
-    const resolved = cardElement(byId.get(id60), byId);
+  for (const id61 of ids) {
+    const resolved = cardElement(byId.get(id61), byId);
     if (!resolved) return null;
     if (!element) element = resolved;
     else if (element.id !== resolved.id) return null;
@@ -37635,7 +39675,7 @@ function presentUids(elements, pageUidOf2 = () => null) {
 function neighbourRows(raw, key) {
   const value = raw?.[key];
   const items = Array.isArray(value) ? value : value ? [value] : [];
-  const rows = [];
+  const rows2 = [];
   for (const item of items) {
     if (!item || typeof item !== "object") continue;
     const uid = item[":block/uid"];
@@ -37643,20 +39683,20 @@ function neighbourRows(raw, key) {
     const title = item[":node/title"];
     const string = item[":block/string"] ?? "";
     const named = title != null && String(title).trim() !== "";
-    rows.push({
+    rows2.push({
       uid,
       title: named ? String(title) : null,
       string: String(string),
       label: named ? String(title) : embedLabel(string) || uid
     });
   }
-  return rows;
+  return rows2;
 }
-function chooseNeighbours(rows, present, cap = 12) {
+function chooseNeighbours(rows2, present, cap = 12) {
   const have = present instanceof Set ? present : new Set(present || []);
   const seen = /* @__PURE__ */ new Set();
   const eligible = [];
-  for (const row of rows || []) {
+  for (const row of rows2 || []) {
     const uid = row?.uid;
     if (!uid || have.has(uid) || seen.has(uid)) continue;
     seen.add(uid);
@@ -37665,16 +39705,16 @@ function chooseNeighbours(rows, present, cap = 12) {
   const limit = Number.isFinite(cap) && cap >= 0 ? cap : 12;
   return { picked: eligible.slice(0, limit), total: eligible.length };
 }
-function expandElements({ source, rows, role, newId, settings } = {}) {
-  if (!source?.id || !rows?.length) return [];
+function expandElements({ source, rows: rows2, role, newId, settings } = {}) {
+  if (!source?.id || !rows2?.length) return [];
   const rootUid = source.uid || source.id;
   const tree = {
     uid: rootUid,
     open: true,
-    children: rows.map((row) => ({ uid: row.uid, open: true, children: [] }))
+    children: rows2.map((row) => ({ uid: row.uid, open: true, children: [] }))
   };
   const sizes = { [rootUid]: { width: source.width || CARD_W2, height: source.height || CARD_H2 } };
-  for (const row of rows) sizes[row.uid] = { width: CARD_W2, height: CARD_H2 };
+  for (const row of rows2) sizes[row.uid] = { width: CARD_W2, height: CARD_H2 };
   const pos3 = layoutTree({
     tree,
     sizes,
@@ -37684,7 +39724,7 @@ function expandElements({ source, rows, role, newId, settings } = {}) {
   let n = 0;
   const seq2 = typeof newId === "function" ? newId : () => `plxexp${n++}`;
   const elements = [];
-  for (const row of rows) {
+  for (const row of rows2) {
     const at = pos3[row.uid];
     if (!at) continue;
     const ref = row.title ? `[[${row.title}]]` : `((${row.uid}))`;
@@ -37773,8 +39813,8 @@ var DUMMY_CAP = 2e4;
 var SWEEP_BUDGET = 12e4;
 var SWEEP_MAX = 8;
 var EPS4 = 1e-9;
-var finite9 = (v, d = 0) => Number.isFinite(v) ? v : d;
-var num16 = (v) => Number.isFinite(v) ? v : 0;
+var finite10 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var num20 = (v) => Number.isFinite(v) ? v : 0;
 function parseGap(value) {
   const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
   return Number.isFinite(n) ? Math.min(GAP_MAX, Math.max(0, n)) : null;
@@ -38005,15 +40045,15 @@ function layeredLocal(members, ctx) {
     else if (span > 1 && dummies + span - 1 <= DUMMY_CAP) {
       let prev = u;
       for (let r = rank[u] + 1; r < rank[v]; r += 1) {
-        const id60 = total++;
+        const id61 = total++;
         dummies += 1;
         itemRank.push(r);
         itemKey2.push((u + v) / 2);
         up.push([]);
         down.push([]);
-        layers[r].push(id60);
-        link(prev, id60);
-        prev = id60;
+        layers[r].push(id61);
+        link(prev, id61);
+        prev = id61;
       }
       link(prev, v);
     }
@@ -38182,17 +40222,17 @@ function radialLocal(members, ctx) {
 function gridPlace(items, ctx) {
   const k = items.length;
   const cols = Math.max(1, Math.ceil(Math.sqrt(k)));
-  const rows = Math.ceil(k / cols);
+  const rows2 = Math.ceil(k / cols);
   const colW = new Float64Array(cols);
-  const rowH = new Float64Array(rows);
+  const rowH = new Float64Array(rows2);
   items.forEach((g, j) => {
     colW[j % cols] = Math.max(colW[j % cols], ctx.ls[g]);
     rowH[Math.floor(j / cols)] = Math.max(rowH[Math.floor(j / cols)], ctx.cs[g]);
   });
   const lStart = new Float64Array(cols);
   for (let c = 1; c < cols; c += 1) lStart[c] = lStart[c - 1] + colW[c - 1] + ctx.o.layerGap;
-  const cStart = new Float64Array(rows);
-  for (let r = 1; r < rows; r += 1) cStart[r] = cStart[r - 1] + rowH[r - 1] + ctx.o.nodeGap;
+  const cStart = new Float64Array(rows2);
+  for (let r = 1; r < rows2; r += 1) cStart[r] = cStart[r - 1] + rowH[r - 1] + ctx.o.nodeGap;
   return items.map((g, j) => {
     const c = j % cols;
     const r = Math.floor(j / cols);
@@ -38234,10 +40274,10 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   const n = nodes.length;
   if (!n) return [];
   const horizontal = o.direction === "right" || o.direction === "left";
-  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite9(horizontal ? nd.w : nd.h))));
-  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite9(horizontal ? nd.h : nd.w))));
-  const px3 = nodes.map((nd) => finite9(nd.x));
-  const py = nodes.map((nd) => finite9(nd.y));
+  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite10(horizontal ? nd.w : nd.h))));
+  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite10(horizontal ? nd.h : nd.w))));
+  const px3 = nodes.map((nd) => finite10(nd.x));
+  const py = nodes.map((nd) => finite10(nd.y));
   const order = [...Array(n).keys()].sort((a, b) => (horizontal ? py[a] - py[b] || px3[a] - px3[b] : px3[a] - px3[b] || py[a] - py[b]) || a - b);
   const pos0 = new Int32Array(n);
   order.forEach((i, r) => {
@@ -38261,12 +40301,12 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   const comps = [];
   for (const s of order) {
     if (comp[s] >= 0) continue;
-    const id60 = comps.length;
+    const id61 = comps.length;
     const list2 = [s];
-    comp[s] = id60;
+    comp[s] = id61;
     for (let h = 0; h < list2.length; h += 1) {
       for (const nb of [out[list2[h]], inn[list2[h]]]) for (const v of nb) if (comp[v] < 0) {
-        comp[v] = id60;
+        comp[v] = id61;
         list2.push(v);
       }
     }
@@ -38326,7 +40366,7 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
     else result[i] = { x: C2, y: -(L + ls[i]) };
   }
   if (o.kind === "radial") {
-    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite9(nodes[i].w), h: finite9(nodes[i].h) }));
+    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite10(nodes[i].w), h: finite10(nodes[i].h) }));
     resolveOverlaps(boxes, [], Math.min(o.nodeGap, 16));
     boxes.forEach((b, i) => {
       result[i] = { x: b.x, y: b.y };
@@ -38378,7 +40418,7 @@ function routeConnection(arrow, s, e, direction = "right") {
   return { ...withAbsPoints(arrow, pts), angle: 0, ...flags, startBinding, endBinding };
 }
 var samePoints = (arrow, patch) => {
-  const abs = (arrow.points ?? []).map(([px3, py]) => [num16(arrow.x) + px3, num16(arrow.y) + py]);
+  const abs = (arrow.points ?? []).map(([px3, py]) => [num20(arrow.x) + px3, num20(arrow.y) + py]);
   const next = (patch.points ?? []).map(([px3, py]) => [patch.x + px3, patch.y + py]);
   return abs.length === next.length && abs.every((p, i) => Math.abs(p[0] - next[i][0]) < 0.01 && Math.abs(p[1] - next[i][1]) < 0.01);
 };
@@ -38464,7 +40504,7 @@ function planLayout(elements, ids, raw = {}, { rootId = null } = {}) {
   if (o.route && moved) {
     const labels = /* @__PURE__ */ new Map();
     for (const el of live6) if (el.type === "text" && el.containerId && !labels.has(el.containerId)) labels.set(el.containerId, el);
-    const now = (id60) => changes.get(id60) ?? byId.get(id60);
+    const now = (id61) => changes.get(id61) ?? byId.get(id61);
     for (const { el } of graph.arrows) {
       if (el.locked) continue;
       const s = now(el.startBinding.elementId);
@@ -38529,9 +40569,9 @@ function readNode(s, start) {
   let i = start;
   while (i < s.length && ID_CHAR.test(s[i])) i += 1;
   if (i === start) return null;
-  const id60 = s.slice(start, i);
-  if (id60 === "end") return null;
-  const node = { id: id60, label: null, shape: null };
+  const id61 = s.slice(start, i);
+  if (id61 === "end") return null;
+  const node = { id: id61, label: null, shape: null };
   const shape = SHAPES2.find(([open6]) => s.startsWith(open6, i));
   if (shape) {
     const [open6, closers, kind] = shape;
@@ -38777,15 +40817,15 @@ function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, 
   const minY = Math.min(...spots.map((p) => p.y));
   const boxes = parsed.nodes.map((_, i) => ({ x: origin.x + spots[i].x - minX, y: origin.y + spots[i].y - minY, w: sizes[i].width, h: sizes[i].height }));
   parsed.nodes.forEach((node, i) => builder.place(ids.get(node.id), boxes[i].x, boxes[i].y));
-  for (const group60 of parsed.subgraphs ?? []) {
-    const members = parsed.nodes.filter((node) => node.group === group60.id);
+  for (const group61 of parsed.subgraphs ?? []) {
+    const members = parsed.nodes.filter((node) => node.group === group61.id);
     if (!members.length) continue;
     const mine = members.map((node) => boxes[index.get(node.id)]);
     const x1 = Math.min(...mine.map((b) => b.x)) - FRAME_PAD3;
     const y1 = Math.min(...mine.map((b) => b.y)) - FRAME_PAD3 - 8;
     const x2 = Math.max(...mine.map((b) => b.x + b.w)) + FRAME_PAD3;
     const y2 = Math.max(...mine.map((b) => b.y + b.h)) + FRAME_PAD3;
-    builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group60.title, children: members.map((node) => ids.get(node.id)) });
+    builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group61.title, children: members.map((node) => ids.get(node.id)) });
   }
   const out = builder.elements();
   bendMutualArrows(out, arrows, new Map(parsed.nodes.map((node, i) => [node.id, boxes[i]])), parsed.layout || "down");
@@ -38802,7 +40842,7 @@ function bendMutualArrows(elements, arrows, boxes, layout2) {
     if (!firstOf.has(`${a.from}>${a.to}`)) firstOf.set(`${a.from}>${a.to}`, i);
   });
   const byId = new Map(elements.map((el) => [el.id, el]));
-  const labelOf2 = (id60) => elements.find((child) => child.type === "text" && child.containerId === id60);
+  const labelOf2 = (id61) => elements.find((child) => child.type === "text" && child.containerId === id61);
   arrows.forEach((a, i) => {
     const back = firstOf.get(`${a.to}>${a.from}`);
     if (back === void 0) return;
@@ -38938,161 +40978,6 @@ function flowchartFromCards(elements, selectedIds) {
   return lines.join("\n");
 }
 
-// src/model/image-tools.js
-var COPY_OFFSET = 24;
-var FRAME_PADDING = 16;
-var MAX_REPLACE_BYTES = 4 * 1024 * 1024;
-var num17 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
-var positive2 = (v) => Number.isFinite(v) && v > 0;
-var isEditableImage = (el) => el?.type === "image" && !el.locked && !el.isDeleted;
-function naturalSizeOf(el, loaded) {
-  const c = el?.crop;
-  if (c && positive2(c.width) && positive2(c.height)) return { width: c.width, height: c.height };
-  if (loaded && positive2(loaded.width) && positive2(loaded.height)) return { width: loaded.width, height: loaded.height };
-  return null;
-}
-function resizedAroundCentre(el, width, height) {
-  const cx = num17(el.x) + num17(el.width) / 2;
-  const cy = num17(el.y) + num17(el.height) / 2;
-  return { x: cx - width / 2, y: cy - height / 2, width, height };
-}
-function originalSizePatch(el, loaded) {
-  const nat = naturalSizeOf(el, loaded);
-  if (!nat) return null;
-  return resizedAroundCentre(el, nat.width, nat.height);
-}
-function restoreRatioPatch(el, loaded) {
-  const nat = naturalSizeOf(el, loaded);
-  const width = num17(el?.width);
-  if (!nat || !positive2(width)) return null;
-  return resizedAroundCentre(el, width, width * nat.height / nat.width);
-}
-function duplicateImage(el, { id: id60, fileId, now = Date.now(), seed = Math.floor(Math.random() * 2 ** 31), nonce: nonce7 = Math.floor(Math.random() * 2 ** 31) }) {
-  return {
-    ...el,
-    id: id60,
-    fileId,
-    x: num17(el.x) + COPY_OFFSET,
-    y: num17(el.y) + COPY_OFFSET,
-    boundElements: null,
-    isDeleted: false,
-    version: 1,
-    versionNonce: nonce7,
-    seed,
-    updated: now,
-    index: null
-  };
-}
-function fitIntoFramePatch(el, frame2, padding = FRAME_PADDING) {
-  const w = num17(el?.width);
-  const h = num17(el?.height);
-  const availW = num17(frame2?.width) - padding * 2;
-  const availH = num17(frame2?.height) - padding * 2;
-  if (!positive2(w) || !positive2(h) || !positive2(availW) || !positive2(availH)) return null;
-  const cos = Math.abs(Math.cos(num17(el.angle)));
-  const sin = Math.abs(Math.sin(num17(el.angle)));
-  const boxW = w * cos + h * sin;
-  const boxH = w * sin + h * cos;
-  if (!positive2(boxW) || !positive2(boxH)) return null;
-  const scale = Math.min(availW / boxW, availH / boxH);
-  const width = w * scale;
-  const height = h * scale;
-  const cx = num17(frame2.x) + num17(frame2.width) / 2;
-  const cy = num17(frame2.y) + num17(frame2.height) / 2;
-  return { x: cx - width / 2, y: cy - height / 2, width, height };
-}
-function replacePatch(el, { fileId, width, height }) {
-  if (!positive2(width) || !positive2(height) || !positive2(el?.width)) return null;
-  return { ...resizedAroundCentre(el, el.width, el.width * height / width), fileId, crop: null };
-}
-function invertPixels(data) {
-  const out = Uint8ClampedArray.from(data ?? []);
-  for (let i = 0; i + 3 < out.length; i += 4) {
-    out[i] = 255 - out[i];
-    out[i + 1] = 255 - out[i + 1];
-    out[i + 2] = 255 - out[i + 2];
-  }
-  return out;
-}
-var INVERT_MATRIX = "-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0";
-var INVERT_DEFS = `<defs><filter id="plexus-invert" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${INVERT_MATRIX}"/></filter></defs>`;
-var INVERT_OPEN = '<g id="plexus-invert-wrap" filter="url(#plexus-invert)">';
-var INVERT_CLOSE = "</g>";
-var isInvertedSvg = (text) => typeof text === "string" && text.includes(INVERT_OPEN);
-function toggleSvgInvert(text) {
-  if (typeof text !== "string") return null;
-  const end = text.lastIndexOf("</svg>");
-  const open6 = /<svg\b[^>]*[^/>]>|<svg>/i.exec(text);
-  if (end < 0 || !open6 || open6.index + open6[0].length > end) return null;
-  if (!isInvertedSvg(text)) {
-    const at = open6.index + open6[0].length;
-    return `${text.slice(0, at)}${INVERT_DEFS}${INVERT_OPEN}${text.slice(at, end)}${INVERT_CLOSE}${text.slice(end)}`;
-  }
-  const head2 = text.indexOf(INVERT_DEFS + INVERT_OPEN);
-  const before = text.slice(0, end);
-  if (head2 < 0 || !before.endsWith(INVERT_CLOSE)) return null;
-  const inner2 = before.slice(0, before.length - INVERT_CLOSE.length);
-  return `${inner2.slice(0, head2)}${inner2.slice(head2 + INVERT_DEFS.length + INVERT_OPEN.length)}${text.slice(end)}`;
-}
-var SVG_URL = /^data:image\/svg\+xml((?:;[^,;]*)*),(.*)$/is;
-var isSvgDataURL = (dataURL) => typeof dataURL === "string" && /^data:image\/svg\+xml[;,]/i.test(dataURL);
-function svgTextFromDataURL(dataURL) {
-  const m = typeof dataURL === "string" ? SVG_URL.exec(dataURL) : null;
-  if (!m) return null;
-  try {
-    if (/;base64/i.test(m[1])) {
-      const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
-      return new TextDecoder("utf-8").decode(bytes);
-    }
-    return decodeURIComponent(m[2]);
-  } catch {
-    return null;
-  }
-}
-function svgDataURLFromText(text) {
-  const bytes = new TextEncoder().encode(String(text));
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  return `data:image/svg+xml;base64,${btoa(bin)}`;
-}
-var MIME_BY_EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
-var IMAGE_MIMES = new Set(Object.values(MIME_BY_EXT));
-function imageMimeOf(file) {
-  const type = String(file?.type ?? "").toLowerCase();
-  if (IMAGE_MIMES.has(type)) return type;
-  const ext = /\.([a-z0-9]+)$/i.exec(String(file?.name ?? ""))?.[1]?.toLowerCase();
-  return MIME_BY_EXT[ext] ?? null;
-}
-function invertDarkOf(el) {
-  const flag3 = el?.customData?.plexus?.invertDark;
-  return flag3 && typeof flag3.base === "string" && typeof flag3.inv === "string" ? flag3 : null;
-}
-function withInvertDark(el, flag3) {
-  const data = el?.customData && typeof el.customData === "object" ? el.customData : {};
-  const plexus = { ...data.plexus ?? {} };
-  if (flag3) plexus.invertDark = { base: flag3.base, inv: flag3.inv };
-  else delete plexus.invertDark;
-  return { ...data, plexus };
-}
-function invertDarkPlan(elements, dark, haveFile = () => true) {
-  const patches = /* @__PURE__ */ new Map();
-  const missing = [];
-  for (const el of elements ?? []) {
-    if (!isEditableImage(el)) continue;
-    const flag3 = invertDarkOf(el);
-    if (!flag3) continue;
-    const want = dark ? flag3.inv : flag3.base;
-    if (el.fileId === want) continue;
-    if (haveFile(want)) patches.set(el.id, { fileId: want });
-    else missing.push(el.id);
-  }
-  return { patches, missing };
-}
-function liveTargets(current19, ids) {
-  const want = new Set(ids);
-  return current19.filter((el) => want.has(el.id) && isEditableImage(el));
-}
-
 // src/model/extras-compat.js
 var MIN_EXTRAS = Object.freeze({ api: 1, extras: "0.1.0" });
 var EXTRAS_URL = "https://svyk.github.io/roam-plexus/extras/";
@@ -39175,96 +41060,6 @@ function preambleInfo(globalObj) {
   }
 }
 
-// src/model/extras-tex.js
-var TEX_SIZE = Object.freeze({ min: 8, max: 200, value: 20 });
-var MAX_TEX = 5e3;
-var COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-var DEFAULT_COLOR3 = "#1e1e1e";
-var finite10 = (n) => Number.isFinite(n) && n > 0;
-function svgSize2(svg) {
-  const open6 = /<svg\b[^>]*>/i.exec(String(svg ?? ""))?.[0] ?? "";
-  const read = (name) => {
-    const m = new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)\\s*(?:px)?\\s*["']`, "i").exec(open6);
-    return m ? Number(m[1]) : NaN;
-  };
-  const width = read("width");
-  const height = read("height");
-  return finite10(width) && finite10(height) ? { width, height } : null;
-}
-function texColor(value) {
-  const c = String(value ?? "").trim();
-  return COLOR.test(c) ? c.toLowerCase() : DEFAULT_COLOR3;
-}
-function readTexForm(values = {}) {
-  const tex = String(values.tex ?? "").trim();
-  if (!tex) return { error: "Type a formula first" };
-  if (tex.length > MAX_TEX) return { error: "That formula is too long" };
-  const n = Number(values.fontSize);
-  if (!Number.isFinite(n)) return { error: "Size needs a number" };
-  const fontSize = Math.min(TEX_SIZE.max, Math.max(TEX_SIZE.min, Math.round(n)));
-  return { tex, display: values.display !== false && values.display !== "false", fontSize, color: texColor(values.color) };
-}
-var RENDERERS = /* @__PURE__ */ new Set(["roam", "extras"]);
-function texOf(el) {
-  if (el?.type !== "image" || el.isDeleted) return null;
-  const t = el.customData?.plexusTex;
-  if (!t || typeof t !== "object" || typeof t.tex !== "string" || !t.tex.trim()) return null;
-  const fontSize = Number(t.fontSize);
-  return {
-    tex: t.tex,
-    display: t.display !== false,
-    fontSize: Number.isFinite(fontSize) ? Math.min(TEX_SIZE.max, Math.max(TEX_SIZE.min, fontSize)) : TEX_SIZE.value,
-    color: texColor(t.color),
-    width: finite10(Number(t.width)) ? Number(t.width) : null,
-    height: finite10(Number(t.height)) ? Number(t.height) : null,
-    renderer: RENDERERS.has(t.renderer) ? t.renderer : null
-  };
-}
-var record = ({ tex, display, fontSize, color }, size, renderer = null) => {
-  const out = { tex, display: !!display, fontSize, color: texColor(color), width: size.width, height: size.height };
-  if (RENDERERS.has(renderer)) out.renderer = renderer;
-  return out;
-};
-function texImageElement({ id: id60, fileId, center = { x: 0, y: 0 }, size, form, url = null, renderer = null }) {
-  if (!id60 || !fileId || !size || !finite10(size.width) || !finite10(size.height)) return null;
-  const cx = Number.isFinite(center?.x) ? center.x : 0;
-  const cy = Number.isFinite(center?.y) ? center.y : 0;
-  const el = placedImage({
-    elementId: id60,
-    fileId,
-    url: url || "x",
-    x: cx - size.width / 2,
-    y: cy - size.height / 2,
-    width: size.width,
-    height: size.height
-  });
-  el.crop = null;
-  el.index = null;
-  el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size, renderer) } : { plexusTex: record(form, size, renderer) };
-  return el;
-}
-function editTexPatch(el, { fileId, size, form, url = null, renderer = null }) {
-  if (!el || !fileId || !size || !finite10(size.width) || !finite10(size.height)) return null;
-  const old = texOf(el);
-  const w = Number(el.width);
-  const scale = old?.width && finite10(w) ? w / old.width : 1;
-  const k = finite10(scale) ? scale : 1;
-  const { firebaseUrl: _old, plexusTex: _tex, ...rest } = el.customData && typeof el.customData === "object" ? el.customData : {};
-  return {
-    fileId,
-    width: size.width * k,
-    height: size.height * k,
-    crop: null,
-    customData: { ...rest, ...url ? { firebaseUrl: url } : {}, plexusTex: record(form, size, renderer) }
-  };
-}
-function selectedFormula(elements) {
-  const live6 = (elements ?? []).filter((el2) => el2 && !el2.isDeleted);
-  if (live6.length !== 1) return null;
-  const el = live6[0];
-  return texOf(el) && !el.locked ? el : null;
-}
-
 // src/model/tex-engine.js
 var TEX_CHOICES = Object.freeze(["roam", "extras"]);
 var TEX_CODES = /* @__PURE__ */ new Set(["TEX_ERROR", "PREAMBLE_ERROR"]);
@@ -39313,13 +41108,13 @@ function texEngine({ choice = "roam", roam = null, extras = null, prefer = null 
   const byId = { roam, extras };
   const first = prefer && usable2(byId[prefer]) ? prefer : texChoiceOf(choice);
   const ids = first === "extras" ? ["extras", "roam"] : ["roam", "extras"];
-  const order = ids.filter((id60) => usable2(byId[id60]));
+  const order = ids.filter((id61) => usable2(byId[id61]));
   const render = async (tex, opts = {}) => {
     let failure = null;
-    for (const id60 of order) {
+    for (const id61 of order) {
       try {
-        const svg = await byId[id60].tex2svg(tex, opts);
-        return { svg: String(svg ?? ""), renderer: id60 };
+        const svg = await byId[id61].tex2svg(tex, opts);
+        return { svg: String(svg ?? ""), renderer: id61 };
       } catch (error) {
         if (isTexError(error)) throw error;
         failure = failure ?? error;
@@ -39391,7 +41186,7 @@ async function latexToSvg(win, tex, opts, { roam = null, choice = texChoice() } 
     if (["FEATURE_OFF", "RENDERER_FAILED", DEPENDENCY_UNAVAILABLE].includes(error?.code)) throw coded(DEPENDENCY_UNAVAILABLE, String(error.message || error), { reason: error.code });
     throw coded(error?.code || "RENDER_FAILED", String(error?.message || error || "Could not draw that formula"));
   }
-  const size = svgSize2(got.svg);
+  const size = svgSize(got.svg);
   if (!size) throw coded("RENDER_FAILED", "Could not draw that formula");
   return { svg: got.svg, width: size.width, height: size.height, form, renderer: got.renderer };
 }
@@ -39450,7 +41245,7 @@ function faceKey(family, weight, style) {
   const italic = style === "italic" || style === "oblique";
   return `${family}|${bold ? 700 : 400}|${italic ? "italic" : "normal"}`;
 }
-function facesOf(items) {
+function facesOf2(items) {
   const out = /* @__PURE__ */ new Map();
   for (const it of items ?? []) {
     if (it?.kind !== "text" || !SAFE_FAMILY.test(String(it.family ?? ""))) continue;
@@ -39654,11 +41449,11 @@ function traceKatex(htmlEl, { doc, win, mapColor: mapColor2 = cssColor } = {}) {
     const rect = range.getBoundingClientRect();
     range.detach?.();
     if (!(rect.width > 0)) continue;
-    const marker2 = doc.createElement("span");
-    marker2.style.cssText = "display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline";
-    parent.insertBefore(marker2, node);
-    const baseline = marker2.getBoundingClientRect().top;
-    marker2.remove();
+    const marker3 = doc.createElement("span");
+    marker3.style.cssText = "display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline";
+    parent.insertBefore(marker3, node);
+    const baseline = marker3.getBoundingClientRect().top;
+    marker3.remove();
     items.push({
       kind: "text",
       text: text.replace(/[​‌‍﻿]/g, ""),
@@ -39805,10 +41600,10 @@ function createRoamTex({ doc, api = null, fetchFn = null, waitMs = KATEX_WAIT_MS
       if (err) throw coded2("TEX_ERROR", String(err.getAttribute?.("title") || err.textContent || "Could not read that formula").replace(/^(?:(?:Katex Error|KaTeX parse error|ParseError):\s*)+/i, "").replace(/ at (position \d+|end of input):[\s\S]*$/, (m, where) => where === "end of input" ? " at the end" : ""));
       const html = got.querySelector?.(".katex-html") ?? got;
       const first = traceKatex(html, { doc, win: w });
-      const faces = facesOf(first.items);
+      const faces = facesOf2(first.items);
       if (doc.fonts?.load) await Promise.all(faces.map((f) => doc.fonts.load(`${f.style} ${f.weight} ${size}px "${f.family}"`).catch(() => null)));
       const traced = faces.length ? traceKatex(html, { doc, win: w }) : first;
-      const fonts = await Promise.all(facesOf(traced.items).map(async (f) => {
+      const fonts = await Promise.all(facesOf2(traced.items).map(async (f) => {
         const url = fontUrlFor(doc, f);
         if (!url) throw coded2("RENDER_FAILED", "Could not load the formula fonts");
         return { ...f, url: await fontDataUrl(url, { fetchFn, win: w }) };
@@ -39853,7 +41648,7 @@ var MAX_ASK_BYTES = 25 * 1024 * 1024;
 var MAX_MASK_SIDE = 4096;
 var FALLBACK_SIZE = { width: 480, height: 360 };
 var ANNOTATE_PEN = Object.freeze({ color: "#e03131", strokeWidth: 3, opacity: 100 });
-var num18 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var num21 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive3 = (v) => Number.isFinite(v) && v > 0;
 var EXT_KIND = {
   png: "image",
@@ -39889,7 +41684,7 @@ function fileKindOf(file) {
   return EXT_KIND[ext] ?? "file";
 }
 function formatSize(bytes) {
-  const n = num18(bytes, -1);
+  const n = num21(bytes, -1);
   if (n < 0) return "";
   if (n < 1024) return `${Math.round(n)} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10 * 1024 ? 1 : 0)} KB`;
@@ -39957,12 +41752,12 @@ function buildFileCard({ name, kind = "file", size = null, url, center = [0, 0],
   const title = shortName(name);
   const detail = [KIND_LABEL[kind] ?? KIND_LABEL.file, size == null ? "" : formatSize(size)].filter(Boolean).join(" · ");
   const lines = [title, detail];
-  const textW = Math.max(...lines.map((l) => num18(measureLine(l, CARD_FONT), l.length * CARD_FONT * 0.6)));
+  const textW = Math.max(...lines.map((l) => num21(measureLine(l, CARD_FONT), l.length * CARD_FONT * 0.6)));
   const textH = lines.length * CARD_FONT * 1.25;
   const width = Math.max(MIN_CARD_WIDTH, Math.ceil(textW + CARD_PAD * 2));
   const height = Math.ceil(textH + CARD_PAD * 2);
-  const cx = num18(center[0]);
-  const cy = num18(center[1]);
+  const cx = num21(center[0]);
+  const cy = num21(center[1]);
   const x = cx - width / 2;
   const y = cy - height / 2;
   const rectId = String(newId());
@@ -40039,12 +41834,12 @@ var boundsOfPoints = (pts) => {
   return pts.length ? { x: x1, y: y1, width: x2 - x1, height: y2 - y1 } : null;
 };
 var boxCorners2 = (el) => {
-  const x = num18(el?.x);
-  const y = num18(el?.y);
-  const w = num18(el?.width);
-  const h = num18(el?.height);
+  const x = num21(el?.x);
+  const y = num21(el?.y);
+  const w = num21(el?.width);
+  const h = num21(el?.height);
   const c = [x + w / 2, y + h / 2];
-  return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map((p) => rotatePoint(p, c, num18(el?.angle)));
+  return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map((p) => rotatePoint(p, c, num21(el?.angle)));
 };
 var imageBounds = (el) => el ? boundsOfPoints(boxCorners2(el)) : null;
 var isAnnotateFrame = (el) => el?.type === "frame" && !el.isDeleted && !!el.customData?.plexus?.annotate?.imageId;
@@ -40085,17 +41880,17 @@ function finishAnnotatePlan(elements, { newId, onlyIds = null } = {}) {
 var ELLIPSE_STEPS = 64;
 var CLOSE_TOLERANCE = 0.1;
 var turn = (pts, el) => {
-  const angle = num18(el.angle);
+  const angle = num21(el.angle);
   if (!angle) return pts;
-  const c = [num18(el.x) + num18(el.width) / 2, num18(el.y) + num18(el.height) / 2];
+  const c = [num21(el.x) + num21(el.width) / 2, num21(el.y) + num21(el.height) / 2];
   return pts.map((p) => rotatePoint(p, c, angle));
 };
 function shapeOutline2(el) {
   if (!el || el.isDeleted) return null;
-  const x = num18(el.x);
-  const y = num18(el.y);
-  const w = num18(el.width);
-  const h = num18(el.height);
+  const x = num21(el.x);
+  const y = num21(el.y);
+  const w = num21(el.width);
+  const h = num21(el.height);
   switch (el.type) {
     case "rectangle":
       return positive3(w) && positive3(h) ? turn([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], el) : null;
@@ -40125,7 +41920,7 @@ function shapeOutline2(el) {
       if (gap <= 1e-6) pts = pts.slice(0, -1);
       if (pts.length < 3) return null;
       const c = [box2.x + box2.width / 2, box2.y + box2.height / 2];
-      const angle = num18(el.angle);
+      const angle = num21(el.angle);
       return angle ? pts.map((p) => rotatePoint(p, c, angle)) : pts;
     }
     default:
@@ -40147,10 +41942,10 @@ function maskPlan(image, polygon, natural, { maxSide = MAX_MASK_SIDE } = {}) {
   if (!image || image.type !== "image") return { error: "Select an image" };
   if (!Array.isArray(polygon) || polygon.length < 3) return { error: "Select a closed shape over the image" };
   const box2 = boundsOfPoints(polygon);
-  const iw = num18(image.width);
-  const ih = num18(image.height);
+  const iw = num21(image.width);
+  const ih = num21(image.height);
   const c = image.crop;
-  const src = c && positive3(c.width) && positive3(c.height) ? { x: num18(c.x), y: num18(c.y), width: c.width, height: c.height } : positive3(natural?.width) && positive3(natural?.height) ? { x: 0, y: 0, width: natural.width, height: natural.height } : null;
+  const src = c && positive3(c.width) && positive3(c.height) ? { x: num21(c.x), y: num21(c.y), width: c.width, height: c.height } : positive3(natural?.width) && positive3(natural?.height) ? { x: 0, y: 0, width: natural.width, height: natural.height } : null;
   if (!box2 || !positive3(box2.width) || !positive3(box2.height) || !positive3(iw) || !positive3(ih)) return { error: "Select a closed shape over the image" };
   if (!src) return { error: "Could not read that image" };
   const img = imageBounds(image);
@@ -40162,12 +41957,12 @@ function maskPlan(image, polygon, natural, { maxSide = MAX_MASK_SIDE } = {}) {
   const width = Math.max(1, Math.round(box2.width * k));
   const height = Math.max(1, Math.round(box2.height * k));
   const [sx, sy] = Array.isArray(image.scale) ? [image.scale[0] === -1 ? -1 : 1, image.scale[1] === -1 ? -1 : 1] : [1, 1];
-  const cx = num18(image.x) + iw / 2;
-  const cy = num18(image.y) + ih / 2;
+  const cx = num21(image.x) + iw / 2;
+  const cy = num21(image.y) + ih / 2;
   let matrix = scaleBy(k, k);
   matrix = mul(matrix, move(-box2.x, -box2.y));
   matrix = mul(matrix, move(cx, cy));
-  matrix = mul(matrix, spin(num18(image.angle)));
+  matrix = mul(matrix, spin(num21(image.angle)));
   matrix = mul(matrix, scaleBy(sx, sy));
   matrix = mul(matrix, move(-iw / 2, -ih / 2));
   return {
@@ -40460,7 +42255,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       checkRect(o.rect);
       if (o.margin !== void 0 && !(Number.isFinite(o.margin) && o.margin >= 0)) throw new Error("margin must be 0 or more");
       const inside2 = new Set(inArea(liveElements(all()), o.rect, { margin: o.margin ?? 0 }).map((e) => e.id));
-      const kept = list2.filter((id60) => inside2.has(id60));
+      const kept = list2.filter((id61) => inside2.has(id61));
       if (!kept.length) throw new Error("Nothing in that area");
       return kept;
     }
@@ -40564,7 +42359,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           const k = el.customData?.plexus?.addKey;
           if (!el.isDeleted && Number.isInteger(k) && kept.includes(k) && !byKey.has(k)) byKey.set(k, el.id);
         }
-        const keyOf = new Map([...byKey].map(([k, id60]) => [id60, k]));
+        const keyOf = new Map([...byKey].map(([k, id61]) => [id61, k]));
         const next = all().map((el) => {
           const k = keyOf.get(el.id);
           if (k === void 0) return el;
@@ -40583,15 +42378,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
         }
         writeGuard.guardedWrite(app, { drawingUid: uid, next, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
-        for (const [k, id60] of byKey) ids[k] = id60;
+        for (const [k, id61] of byKey) ids[k] = id61;
         return ids;
       },
-      update(id60, patch) {
+      update(id61, patch) {
         guard2();
         if (!isPlain5(patch)) throw new Error("patch must be an object");
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
-        const el = all().find((e) => e.id === id60);
-        if (!el) throw new Error(`No element ${id60}`);
+        const el = all().find((e) => e.id === id61);
+        if (!el) throw new Error(`No element ${id61}`);
         const unsafe = checkSafeFields(patch);
         if (unsafe) throw new Error(unsafe);
         const extra = { ...patch };
@@ -40602,7 +42397,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         }
         if (typeof patch.text === "string" && patch.originalText === void 0) extra.originalText = patch.text;
         const updated = bump5(el, extra);
-        if (!write2(all().map((e) => e.id === id60 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
+        if (!write2(all().map((e) => e.id === id61 ? updated : e), "Update")) throw new Error("Not applied: update was refused");
         return structuredClone(updated);
       },
       remove(ids, { force = false } = {}) {
@@ -40632,7 +42427,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       select(ids) {
         guard2();
         const selection = {};
-        for (const id60 of ids || []) selection[id60] = true;
+        for (const id61 of ids || []) selection[id61] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
       // Fits the view to the elements (the whole drawing when ids is empty). margin is extra room in scene units; select
@@ -40741,9 +42536,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         guard2();
         return commonGroup(pick4(ids));
       },
-      sameGroup(id60, { includeFrame = false } = {}) {
+      sameGroup(id61, { includeFrame = false } = {}) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id60);
+        const el = liveElements(all()).find((e) => e.id === id61);
         return el ? sameGroup(el, liveElements(all()), { includeFrame }).map((e) => structuredClone(e)) : [];
       },
       inFrame(frameId2, { includeFrame = false } = {}) {
@@ -40751,9 +42546,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         const frame3 = liveElements(all()).find((e) => e.id === frameId2 && (e.type === "frame" || e.type === "magicframe"));
         return frame3 ? inFrame2(frame3, liveElements(all()), { includeFrame }).map((e) => structuredClone(e)) : [];
       },
-      intersectLine(id60, a, b, opts) {
+      intersectLine(id61, a, b, opts) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id60);
+        const el = liveElements(all()).find((e) => e.id === id61);
         return el ? intersectLine(el, a, b, opts) : [];
       },
       inArea(rect, opts) {
@@ -40787,15 +42582,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         return out;
       },
       // Recomputes the size of a text element from its text (wrapped to maxWidth when given); bound text is re-centred.
-      refreshText(id60, { maxWidth } = {}) {
+      refreshText(id61, { maxWidth } = {}) {
         guard2();
         const els = all();
-        const el = els.find((e) => e.id === id60 && !e.isDeleted && e.type === "text");
-        if (!el) throw new Error(`No text element ${id60}`);
+        const el = els.find((e) => e.id === id61 && !e.isDeleted && e.type === "text");
+        if (!el) throw new Error(`No text element ${id61}`);
         const container = el.containerId ? els.find((e) => e.id === el.containerId && !e.isDeleted) ?? null : null;
         const next = refreshTextSize(el, { measure: measure3, maxWidth: container ? void 0 : maxWidth, container });
-        if (!next) throw new Error(`No text element ${id60}`);
-        if (!write2(els.map((e) => e.id === id60 ? next : e), "Refresh text")) throw new Error("Not applied: refresh was refused");
+        if (!next) throw new Error(`No text element ${id61}`);
+        if (!write2(els.map((e) => e.id === id61 ? next : e), "Refresh text")) throw new Error("Not applied: refresh was refused");
         return structuredClone(next);
       },
       // Puts the elements (and the bound text of each) in one new group. Returns the group id.
@@ -40952,27 +42747,27 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         return { id: el.id };
       },
       // Natural pixel size of an image element (its crop when it has one), read from the loaded file.
-      async imageOriginalSize(id60) {
+      async imageOriginalSize(id61) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id60 && e.type === "image");
-        if (!el) throw new Error(`No image ${id60}`);
+        const el = liveElements(all()).find((e) => e.id === id61 && e.type === "image");
+        if (!el) throw new Error(`No image ${id61}`);
         const size = naturalSizeOf(el, el.crop ? null : await loadedSizeOf(el));
         guard2();
         if (!size) throw new Error("The image file is not loaded");
         return { width: size.width, height: size.height };
       },
       // Gives an image its natural proportions: same width and centre, height from the picture.
-      async resetImageRatio(id60) {
+      async resetImageRatio(id61) {
         guard2();
         const els = all();
-        const el = els.find((e) => e.id === id60 && !e.isDeleted && e.type === "image");
-        if (!el) throw new Error(`No image ${id60}`);
+        const el = els.find((e) => e.id === id61 && !e.isDeleted && e.type === "image");
+        if (!el) throw new Error(`No image ${id61}`);
         if (el.locked) throw new Error("The image is locked");
         const patch = restoreRatioPatch(el, el.crop ? null : await loadedSizeOf(el));
         guard2();
         if (!patch) throw new Error("The image file is not loaded");
         const updated = bump5(el, patch);
-        if (!write2(all().map((e) => e.id === id60 ? updated : e), "Reset image ratio")) throw new Error("Not applied: reset was refused");
+        if (!write2(all().map((e) => e.id === id61 ? updated : e), "Reset image ratio")) throw new Error("Not applied: reset was refused");
         return structuredClone(updated);
       },
       // The selected elements; a selected frame brings its children unless frameChildren is false.
@@ -41574,16 +43369,16 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
     },
     // Starter templates and the templates saved on the Plexus/Templates page.
     templates() {
-      const rows = STARTERS.map((s) => ({ id: s.id, name: s.name, kind: "starter" }));
+      const rows2 = STARTERS.map((s) => ({ id: s.id, name: s.name, kind: "starter" }));
       try {
         const pageUid = host.pageUidByTitle?.(TEMPLATES_PAGE);
         if (pageUid) {
-          for (const c of host.pullBlock?.(pageUid)?.children || []) if (rows.length < TEMPLATE_LIST_CAP) rows.push({ id: c.uid, name: plainText(c.string), kind: "saved" });
+          for (const c of host.pullBlock?.(pageUid)?.children || []) if (rows2.length < TEMPLATE_LIST_CAP) rows2.push({ id: c.uid, name: plainText(c.string), kind: "saved" });
         }
       } catch (error) {
         console.warn("[plexus] template list failed", error);
       }
-      return rows;
+      return rows2;
     },
     // The saved elements of a drawing by block uid (it need not be open). null when the block is not a drawing.
     readDrawing(uid) {
@@ -41705,14 +43500,14 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
         return defaultSelectionActions.add(provider);
       }
     }),
-    async run(id60, { answers, timeoutMs } = {}) {
+    async run(id61, { answers, timeoutMs } = {}) {
       let list2 = [];
       try {
         list2 = getCommands?.() ?? [];
       } catch {
         list2 = [];
       }
-      const row = list2.find((c) => c.id === id60);
+      const row = list2.find((c) => c.id === id61);
       if (!row) return { ok: false, error: "Unknown command" };
       if (Array.isArray(answers) && row.interactive) return { ok: false, error: "This command needs a person" };
       try {
@@ -41942,9 +43737,9 @@ function checkLayout(elements) {
     }
     if (isLinear3(el)) {
       for (const end of ["startBinding", "endBinding"]) {
-        const id60 = el[end]?.elementId;
-        if (!id60) continue;
-        const target = byId.get(id60);
+        const id61 = el[end]?.elementId;
+        if (!id61) continue;
+        const target = byId.get(id61);
         if (!target) add("DANGLING_BINDING", [el.id], "An arrow end is bound to a shape that is gone.", "Update the arrow's start or end, or delete it.");
       }
     }
@@ -41965,7 +43760,7 @@ function checkLayout(elements) {
         const a = lines[i];
         const b = lines[j];
         if (a.box[2] + OVERLAP_TOL < b.box[0] || b.box[2] + OVERLAP_TOL < a.box[0] || a.box[3] + OVERLAP_TOL < b.box[1] || b.box[3] + OVERLAP_TOL < a.box[1]) continue;
-        const common = [...a.ends].filter((id60) => b.ends.has(id60)).length;
+        const common = [...a.ends].filter((id61) => b.ends.has(id61)).length;
         const samePair = a.both && b.both && a.ends.size === 2 && b.ends.size === 2 && common === 2;
         if (common > 0 && !samePair) continue;
         let hit = false;
@@ -42070,7 +43865,7 @@ var MIN_WIDTH2 = 120;
 var FRAME_PAD4 = 40;
 var SIZED = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond"]);
 var isPlain6 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
-var nodeKey = (id60) => `n/${id60}`;
+var nodeKey = (id61) => `n/${id61}`;
 function checkGraphInput({ nodes, edges, layout: layout2, at, frame: frame2 } = {}) {
   const errors = [];
   const warnings = [];
@@ -42142,12 +43937,12 @@ function checkGraphInput({ nodes, edges, layout: layout2, at, frame: frame2 } = 
 var nodeOp = (n, x, y, size) => {
   const fill = n.color === void 0 ? void 0 : GRAPH_COLORS[n.color] ?? n.color;
   const style = fill ? { backgroundColor: fill } : {};
-  const id60 = nodeKey(n.id);
-  if (n.shape === "sticky") return { op: "add", element: { id: id60, type: "sticky", x, y, text: n.label, ...style } };
-  if (n.shape === "text") return { op: "add", element: { id: id60, type: "text", x, y, text: n.label, ...style } };
+  const id61 = nodeKey(n.id);
+  if (n.shape === "sticky") return { op: "add", element: { id: id61, type: "sticky", x, y, text: n.label, ...style } };
+  if (n.shape === "text") return { op: "add", element: { id: id61, type: "text", x, y, text: n.label, ...style } };
   const type = n.shape === "ellipse" ? "ellipse" : n.shape === "diamond" ? "diamond" : "rectangle";
   const w = size ? Math.max(MIN_WIDTH2, n.width ?? 0, size.width) : n.width;
-  return { op: "add", element: { id: id60, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
+  return { op: "add", element: { id: id61, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
 };
 var LOOP_GAP = 36;
 var BIND_GAP3 = 4;
@@ -42183,7 +43978,7 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
     if (!arrow || !from || !to || moved.has(arrow.id)) return;
     moved.set(arrow.id, routeAround(arrow, from, to, vertical));
   });
-  const nodeEls = Object.values(ids).map((id60) => byId.get(id60)).filter(Boolean);
+  const nodeEls = Object.values(ids).map((id61) => byId.get(id61)).filter(Boolean);
   const hits2 = (arrow, box2) => {
     const pts = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
     for (let i = 1; i < pts.length; i++) {
@@ -42339,7 +44134,7 @@ var MAX_BYTES = 5 * 1024 * 1024;
 var NAME_LIMIT = 40;
 var finite12 = (n) => typeof n === "number" && Number.isFinite(n);
 var randomId2 = () => `plx${Math.random().toString(36).slice(2, 12)}`;
-var nameOf = (elements) => {
+var nameOf2 = (elements) => {
   const t = elements.find((el) => el.type === "text" && typeof el.text === "string" && el.text.trim());
   return t ? t.text.replace(/\s+/g, " ").trim().slice(0, NAME_LIMIT).trim() : "";
 };
@@ -42388,7 +44183,7 @@ function libraryItems(elements, selectedIds, { newId = randomId2, now = Date.now
       id: String(newId()),
       status: "published",
       created: now,
-      name: nameOf(kept),
+      name: nameOf2(kept),
       elements: cloneElements2(kept, { newId, now })
     });
   }
@@ -42426,11 +44221,11 @@ function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
     if (!list2) continue;
     const elements = list2.filter(validElement).map(sanitizeElement);
     if (!elements.length) continue;
-    let id60 = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
-    if (seen.has(id60)) id60 = String(newId());
-    seen.add(id60);
+    let id61 = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
+    if (seen.has(id61)) id61 = String(newId());
+    seen.add(id61);
     items.push({
-      id: id60,
+      id: id61,
       status: !Array.isArray(entry) && entry.status === "unpublished" ? "unpublished" : "published",
       created: !Array.isArray(entry) && finite12(entry.created) ? entry.created : now,
       name: !Array.isArray(entry) && typeof entry.name === "string" ? entry.name.slice(0, 200) : "",
@@ -42771,7 +44566,7 @@ var SHAPE_CATEGORIES = Object.freeze([
 ].map((c) => Object.freeze(c)));
 var BY_ID = new Map(SHAPE_CATEGORIES.map((c) => [c.id, c]));
 var BY_NAME = new Map(SHAPE_CATEGORIES.map((c) => [c.name.toLowerCase(), c]));
-var categoryById = (id60) => BY_ID.get(String(id60 ?? "")) ?? null;
+var categoryById = (id61) => BY_ID.get(String(id61 ?? "")) ?? null;
 function categoryOf(value) {
   const text = String(value ?? "").trim();
   if (!text) return null;
@@ -43157,10 +44952,10 @@ function checkLibraryName(raw, names = [], { except = null } = {}) {
   return { name, error: null };
 }
 var LIBRARIES_QUERY = `[:find ?t ?u :where [?p :node/title ?t] [?p :block/uid ?u] [(clojure.string/starts-with? ?t "${LIBRARIES_PREFIX}")]]`;
-function mapLibraryRows(rows) {
+function mapLibraryRows(rows2) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const title = String(row?.[0] ?? "");
     const name = libraryNameFromTitle(title);
     if (!name || seen.has(name.toLowerCase())) continue;
@@ -43170,9 +44965,9 @@ function mapLibraryRows(rows) {
   return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
 }
 var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] (not [(clojure.string/includes? ?ns "::")]) [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
-function mapShapeRows(rows) {
+function mapShapeRows(rows2) {
   const byBlock = /* @__PURE__ */ new Map();
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     if (!Array.isArray(row)) continue;
     const uid = String(row[0] ?? "");
     const childUid2 = String(row[3] ?? "");
@@ -43325,26 +45120,26 @@ function moveActionLabel(names = []) {
   return list2.length === 1 ? `Move to ${list2[0]}` : "Move to a library…";
 }
 function newItemIds(before, after) {
-  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id60) => id60 != null));
+  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id61) => id61 != null));
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   for (const it of Array.isArray(after) ? after : []) {
-    const id60 = it?.id;
-    if (id60 == null || had.has(id60) || seen.has(id60)) continue;
-    seen.add(id60);
-    out.push(id60);
+    const id61 = it?.id;
+    if (id61 == null || had.has(id61) || seen.has(id61)) continue;
+    seen.add(id61);
+    out.push(id61);
   }
   return out;
 }
-function deviceChoices(rows) {
-  return (Array.isArray(rows) ? rows : []).map((row, i) => ({ key: `i${i}`, label: `${row.name} (${row.meta || "shape"})`, row }));
+function deviceChoices(rows2) {
+  return (Array.isArray(rows2) ? rows2 : []).map((row, i) => ({ key: `i${i}`, label: `${row.name} (${row.meta || "shape"})`, row }));
 }
 function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }
 var builtins = /* @__PURE__ */ new Map();
-function registerBuiltinLibrary({ id: id60, name, index = null, items = null, version = "1" } = {}) {
-  const key = String(id60 ?? "").trim();
+function registerBuiltinLibrary({ id: id61, name, index = null, items = null, version = "1" } = {}) {
+  const key = String(id61 ?? "").trim();
   const label = String(name ?? "").trim();
   if (!key || !label) throw new Error("A built-in library needs an id and a name");
   const ver = String(version || "1");
@@ -43664,7 +45459,7 @@ function formatSourceLine(source) {
 }
 
 // src/model/library-usage.js
-var UID_RE8 = /^[A-Za-z0-9_-]{9}$/;
+var UID_RE9 = /^[A-Za-z0-9_-]{9}$/;
 var DRAWING_RE5 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 var SHAPE_USAGE_PULL_PATTERN = "[:block/uid {:block/_refs [:block/uid :block/string {:block/page [:block/uid :node/title]}]}]";
 function stampShapeElements(elements, shapeUid) {
@@ -43700,7 +45495,7 @@ function stampedShapeUids(elements) {
   for (const el of Array.isArray(elements) ? elements : []) {
     if (!el || el.isDeleted) continue;
     const uid = el?.customData?.plexusShape?.uid;
-    if (typeof uid !== "string" || !UID_RE8.test(uid) || seen.has(uid)) continue;
+    if (typeof uid !== "string" || !UID_RE9.test(uid) || seen.has(uid)) continue;
     seen.add(uid);
     out.push(uid);
   }
@@ -44016,9 +45811,9 @@ function normalizeShapeElements(elements, { keepStyle = false, newId = null, now
   const genId = typeof newId === "function" ? newId : () => `sh${Date.now().toString(36)}${(++seq2).toString(36)}`;
   const idMap2 = /* @__PURE__ */ new Map();
   const base3 = elements.map((raw) => {
-    const id60 = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : String(genId());
-    if (raw.id) idMap2.set(raw.id, id60);
-    const restored = restoreElement({ ...raw, id: id60 }, { now });
+    const id61 = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : String(genId());
+    if (raw.id) idMap2.set(raw.id, id61);
+    const restored = restoreElement({ ...raw, id: id61 }, { now });
     restored.isDeleted = false;
     restored.locked = false;
     restored.frameId = null;
@@ -44118,7 +45913,7 @@ function prepareLibraryAdd({ library, name, category = null, keywords = [], elem
   };
 }
 function categoryPageTitleList() {
-  return ["book", "layout", "container", "connector", "diagram", "chart", "people", "thinking", "objects", "nature", "tech", "science", "symbols"].map((id60) => `${id60} (${categoryPageTitle(id60).replace(/^Shapes\//, "")})`).join(", ");
+  return ["book", "layout", "container", "connector", "diagram", "chart", "people", "thinking", "objects", "nature", "tech", "science", "symbols"].map((id61) => `${id61} (${categoryPageTitle(id61).replace(/^Shapes\//, "")})`).join(", ");
 }
 
 // src/host/library-watch.js
@@ -44461,22 +46256,22 @@ function libraryPages(env, seams = {}) {
     }
   };
   async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open6 }, { onWait = null } = {}) {
-    const id60 = uid || makeUid();
-    const block = { uid: id60, string, ...open6 === void 0 ? {} : { open: open6 } };
+    const id61 = uid || makeUid();
+    const block = { uid: id61, string, ...open6 === void 0 ? {} : { open: open6 } };
     await limiter.run(
       async () => {
         if (typeof api()?.data?.block?.create === "function") {
           await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
-          return id60;
+          return id61;
         }
-        return await host().createBlock({ parentUid, order, string, uid: id60, open: open6 });
+        return await host().createBlock({ parentUid, order, string, uid: id61, open: open6 });
       },
       {
         onWait,
-        alreadyLanded: () => pullBlockTree(id60) ? { landed: true, value: id60 } : { landed: false }
+        alreadyLanded: () => pullBlockTree(id61) ? { landed: true, value: id61 } : { landed: false }
       }
     );
-    return id60;
+    return id61;
   }
   async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
     if (typeof api()?.data?.block?.update !== "function") return false;
@@ -45523,8 +47318,8 @@ function chooserRows(tokens2, { compass = false } = {}) {
   const show = compass === true;
   return tokens2.map((token2) => ({ token: token2, compass: show }));
 }
-function commandsWithCompass(commands60, compass) {
-  const list2 = Array.isArray(commands60) ? commands60 : [];
+function commandsWithCompass(commands61, compass) {
+  const list2 = Array.isArray(commands61) ? commands61 : [];
   if (compass) return list2;
   return list2.filter((command) => command?.id !== "showInCompass");
 }
@@ -45916,7 +47711,7 @@ function createAgentTools({
         label,
         captureUpdate: "IMMEDIATELY",
         next: plan.next,
-        ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id60) => [id60, true])), selectedGroupIds: {} } } : {}
+        ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id61) => [id61, true])), selectedGroupIds: {} } } : {}
       });
     } catch (error) {
       return coded3("WRITE_FAILED", "write-failed", { message: String(error?.message || error), revision: rev2 });
@@ -45993,13 +47788,13 @@ function createAgentTools({
         });
         return { ok: true, drawings: drawings2, count: drawings2.length, truncated: uids.length > drawings2.length };
       }
-      let rows = [];
+      let rows2 = [];
       try {
-        rows = api?.data?.q?.(DRAWINGS_QUERY2) ?? [];
+        rows2 = api?.data?.q?.(DRAWINGS_QUERY2) ?? [];
       } catch (error) {
         return coded3("INTERNAL", `Query failed: ${String(error?.message || error)}`);
       }
-      const sorted = [...rows].sort((a, b) => (Number(b[3]) || 0) - (Number(a[3]) || 0) || String(a[0]).localeCompare(String(b[0])));
+      const sorted = [...rows2].sort((a, b) => (Number(b[3]) || 0) - (Number(a[3]) || 0) || String(a[0]).localeCompare(String(b[0])));
       const drawings = sorted.slice(0, cap).map((r) => ({ uid: r[0], pageTitle: r[2] ?? null, pageUid: r[1] ?? null, ...Number(r[3]) ? { updated: Number(r[3]) } : {} }));
       return { ok: true, drawings, count: drawings.length, totalCount: sorted.length, truncated: sorted.length > drawings.length };
     }
@@ -46027,7 +47822,7 @@ function createAgentTools({
       const s = sceneOf3(uid);
       if (s.error) return coded3(s.code, s.error);
       if (detail !== "scene" && detail !== "images") return coded3("BAD_INPUT", "detail must be scene or images");
-      if (ids !== void 0 && !(Array.isArray(ids) && ids.length <= 500 && ids.every((id60) => typeof id60 === "string" && id60))) return coded3("BAD_INPUT", "ids must be a list of at most 500 element ids");
+      if (ids !== void 0 && !(Array.isArray(ids) && ids.length <= 500 && ids.every((id61) => typeof id61 === "string" && id61))) return coded3("BAD_INPUT", "ids must be a list of at most 500 element ids");
       if (revision2 !== void 0 && typeof revision2 !== "string") return coded3("BAD_INPUT", "revision must be a string from a previous read");
       if (cursor !== void 0 && (typeof cursor !== "string" || !CURSOR.test(cursor))) return coded3("BAD_INPUT", "cursor must be a nextCursor from a previous page");
       const wantSelected = selectedOnly === true || selectionOnly === true;
@@ -46054,11 +47849,11 @@ function createAgentTools({
       if (ids !== void 0) {
         const live6 = /* @__PURE__ */ new Set();
         for (const el of s.elements) if (el && !el.isDeleted) live6.add(el.id);
-        const wanted = new Set(ids.filter((id60) => live6.has(id60)));
+        const wanted = new Set(ids.filter((id61) => live6.has(id61)));
         for (const el of s.elements) if (el && !el.isDeleted && el.type === "text" && el.containerId && wanted.has(el.containerId)) wanted.add(el.id);
-        const missing = ids.filter((id60) => !live6.has(id60));
+        const missing = ids.filter((id61) => !live6.has(id61));
         if (missing.length) missingIds = missing.slice(0, 50);
-        only = only ? new Set([...wanted].filter((id60) => only.has(id60))) : wanted;
+        only = only ? new Set([...wanted].filter((id61) => only.has(id61))) : wanted;
       }
       const cap = clamp7(limit, 1, READ_MAX, READ_DEFAULT);
       const summary = summarizeScene(s.elements, { includeText: text, max: cap, offset, ...only ? { only } : {} });
@@ -46191,17 +47986,17 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    execute({ query, group: group60, limit } = {}) {
-      let commands60 = [];
+    execute({ query, group: group61, limit } = {}) {
+      let commands61 = [];
       try {
-        commands60 = publicApi?.commands?.() ?? [];
+        commands61 = publicApi?.commands?.() ?? [];
       } catch {
-        commands60 = [];
+        commands61 = [];
       }
-      if (!Array.isArray(commands60)) commands60 = [];
+      if (!Array.isArray(commands61)) commands61 = [];
       const words = clean(query).toLowerCase().split(/\s+/).filter(Boolean);
-      const wantGroup = clean(group60).toLowerCase();
-      const matches = commands60.filter((c) => {
+      const wantGroup = clean(group61).toLowerCase();
+      const matches = commands61.filter((c) => {
         if (wantGroup && String(c?.group ?? "").toLowerCase() !== wantGroup) return false;
         const hay = `${c?.label ?? ""} ${c?.id ?? ""} ${c?.group ?? ""}`.toLowerCase();
         return words.every((w) => hay.includes(w));
@@ -46228,9 +48023,9 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    async execute({ uid, id: id60, answers } = {}) {
+    async execute({ uid, id: id61, answers } = {}) {
       if (!clean(uid)) return coded3("BAD_INPUT", "uid is required; a write never guesses the open drawing", { recover: NEEDS_UID });
-      const want = clean(id60);
+      const want = clean(id61);
       if (!want) return coded3("BAD_INPUT", "id is required");
       if (!publicApi?.run) return coded3("UNAVAILABLE", "Commands are unavailable");
       const ed = liveTarget(uid);
@@ -46281,12 +48076,12 @@ function createAgentTools({
       if (format !== "png" && format !== "svg") return coded3("BAD_INPUT", "format must be png or svg");
       if (images !== "original" && images !== "placeholder" && images !== "none") return coded3("BAD_INPUT", "images must be original, placeholder or none");
       if (maxBytes !== void 0 && !(Number.isInteger(maxBytes) && maxBytes >= 1e3 && maxBytes <= MAX_BYTES_CAP)) return coded3("BAD_INPUT", "maxBytes must be a whole number from 1000 to 33554432");
-      if (originalIds !== void 0 && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id60) => typeof id60 === "string"))) return coded3("BAD_INPUT", "originalIds must be a list of element ids");
+      if (originalIds !== void 0 && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id61) => typeof id61 === "string"))) return coded3("BAD_INPUT", "originalIds must be a list of element ids");
       if (theme !== void 0 && theme !== "light" && theme !== "dark") return coded3("BAD_INPUT", "theme must be light or dark");
       if (padding !== void 0 && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded3("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
       if (maxPixels !== void 0 && !(Number.isInteger(maxPixels) && maxPixels >= 1e3 && maxPixels <= 4e8)) return coded3("BAD_INPUT", "maxPixels must be a whole number from 1000 to 400000000");
       if (maxPixels !== void 0 && format !== "png") return coded3("BAD_INPUT", "maxPixels needs format png");
-      if (selection !== void 0 && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id60) => typeof id60 === "string" && id60))) return coded3("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
+      if (selection !== void 0 && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id61) => typeof id61 === "string" && id61))) return coded3("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
       if (area4 !== void 0 && !checkArea(area4)) return coded3("BAD_INPUT", "area must be {x, y, w, h} with finite numbers and w, h above 0");
       if ((selectionOnly === true ? 1 : 0) + (selection !== void 0 ? 1 : 0) + (area4 !== void 0 ? 1 : 0) > 1) return coded3("BAD_INPUT", "give only one of selectionOnly, selection and area");
       const live6 = theme !== void 0 || padding !== void 0 || selection !== void 0 || area4 !== void 0 || maxPixels !== void 0 || selectionOnly === true;
@@ -46297,7 +48092,7 @@ function createAgentTools({
         }
         if (selection !== void 0) {
           const have = new Set(all(ed2.app).filter((el) => el && !el.isDeleted).map((el) => el.id));
-          return selection.every((id60) => have.has(id60)) ? selection : coded3("NOT_FOUND", "selection names an element that is not in the drawing");
+          return selection.every((id61) => have.has(id61)) ? selection : coded3("NOT_FOUND", "selection names an element that is not in the drawing");
         }
         if (area4 !== void 0) {
           const ids2 = idsInArea(all(ed2.app), area4);
@@ -47127,7 +48922,7 @@ function createAgentTools({
       if (area4 === "selection") args.selectionOnly = true;
       if (area4 === "new") {
         const have = new Set(live6.map((el) => el.id));
-        const ids = (lastAdded.get(ed.uid) ?? []).filter((id60) => have.has(id60));
+        const ids = (lastAdded.get(ed.uid) ?? []).filter((id61) => have.has(id61));
         if (!ids.length) return coded3("BAD_INPUT", "Nothing was added by an earlier px_apply in this session; use area all");
         args.selection = ids;
       }
@@ -47314,9 +49109,9 @@ function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard
                 truncated: entries2.length > slice2.length
               };
             }
-            const rows = host?.allRegionBlocks?.() || [];
+            const rows2 = host?.allRegionBlocks?.() || [];
             const parsed = [];
-            for (const row of rows) {
+            for (const row of rows2) {
               const region = parseRegion(row.string);
               if (!region) continue;
               parsed.push({
@@ -47400,10 +49195,10 @@ function installPlexusExtensionTools(win, registration) {
 }
 
 // src/host/mmwrites.js
-var TREE_PATTERN = "[:block/uid :block/string :node/title :block/open :block/order {:block/children ...}]";
+var TREE_PATTERN2 = "[:block/uid :block/string :node/title :block/open :block/order {:block/children ...}]";
 var COPY_CAP2 = 200;
-var byOrder2 = (a, b) => (a[":block/order"] ?? 0) - (b[":block/order"] ?? 0);
-var kids = (node) => (node?.[":block/children"] || []).slice().sort(byOrder2);
+var byOrder3 = (a, b) => (a[":block/order"] ?? 0) - (b[":block/order"] ?? 0);
+var kids = (node) => (node?.[":block/children"] || []).slice().sort(byOrder3);
 var quote = (uid) => String(uid).replace(/["\\]/g, "");
 function walk2(node, fn) {
   fn(node);
@@ -47433,7 +49228,7 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
     const raw = api.data.pull(pattern, [":block/uid", uid]);
     return raw && raw[":block/uid"] ? raw : null;
   }
-  const pullTree = (rootUid) => pullRaw(TREE_PATTERN, rootUid);
+  const pullTree = (rootUid) => pullRaw(TREE_PATTERN2, rootUid);
   async function underLocks(roots, fn) {
     const sorted = [...new Set(roots)].sort();
     const step = async (i) => {
@@ -47643,8 +49438,8 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (excluded) return { ok: false, reason: "excluded", count: uids.size };
       if (expect.count != null && expect.count !== uids.size) return { ok: false, reason: "changed", count: uids.size };
       if (expect.string != null && expect.string !== (tree[":block/string"] ?? "")) return { ok: false, reason: "changed", count: uids.size };
-      for (const id60 of uids) {
-        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id60]);
+      for (const id61 of uids) {
+        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
         if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return { ok: false, reason: "referenced", count: uids.size };
       }
       await api.data.block.delete({ block: { uid } });
@@ -47701,14 +49496,14 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       drainHooks.set(rootUid, hooks);
     }
     hooks.add(onDrain);
-    api.data.addPullWatch(TREE_PATTERN, ident, handler);
+    api.data.addPullWatch(TREE_PATTERN2, ident, handler);
     return () => {
       if (done2) return;
       done2 = true;
       hooks.delete(onDrain);
       if (!hooks.size) drainHooks.delete(rootUid);
       try {
-        api.data.removePullWatch(TREE_PATTERN, ident, handler);
+        api.data.removePullWatch(TREE_PATTERN2, ident, handler);
       } catch (error) {
         console.warn("[plexus] removePullWatch failed", error);
       }
@@ -47801,7 +49596,8 @@ function createPackEnv({
   setSetting,
   getCommands,
   openCommands,
-  selectionActions = defaultSelectionActions
+  selectionActions = defaultSelectionActions,
+  getFlip
 } = {}) {
   if (toaster2 && typeof toaster2.show === "function" && !toaster2.show.plexusScriptCapture) {
     const show = toaster2.show.bind(toaster2);
@@ -47852,6 +49648,13 @@ function createPackEnv({
       return null;
     }
   };
+  const flip = () => {
+    try {
+      return getFlip?.() ?? null;
+    } catch {
+      return null;
+    }
+  };
   const all = (app) => app?.getSceneElementsIncludingDeleted?.() ?? [];
   const live6 = (app) => all(app).filter((el) => !el.isDeleted);
   const selectedIds = (app) => native.selectedElementIds(app);
@@ -47878,7 +49681,7 @@ function createPackEnv({
   };
   const apply = (ed, label, next, { select: select2, appState, undo = true } = {}) => {
     try {
-      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id60) => [id60, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id61) => [id61, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: undo === false ? "NEVER" : "IMMEDIATELY", next: healed(ed, next), ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -47959,12 +49762,12 @@ function createPackEnv({
           resolve(value);
         }
       };
-      const commands61 = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => {
+      const commands62 = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => {
         chosen = item;
         finish3(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands61, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => {
+        const handle = openList({ doc, commands: commands62, ctx: {}, zIndex: zIndex(), title, recents: false, onClose: () => {
           setTimeout(() => finish3(chosen), 20);
         } });
         if (!handle) finish3(null);
@@ -47978,7 +49781,7 @@ function createPackEnv({
     try {
       const app = ed?.app;
       if (!app || typeof app.updateScene !== "function") return false;
-      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id60) => [id60, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id61) => [id61, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
       return true;
     } catch (error) {
       console.warn("[plexus] pack select failed", error);
@@ -48048,17 +49851,17 @@ function createPackEnv({
   const onEditorOpen = (handler) => {
     if (typeof handler !== "function" || !editorEvents?.onOpen) return () => {
     };
-    const safe2 = safeHandler(handler, "editor-open");
+    const safe3 = safeHandler(handler, "editor-open");
     let off = false;
     const unsub = editorEvents.onOpen(() => {
       const ed = editor();
-      if (ed) safe2(ed);
+      if (ed) safe3(ed);
     });
     if (editor()) {
       setTimeout(() => {
         if (off) return;
         const ed = editor();
-        if (ed) safe2(ed);
+        if (ed) safe3(ed);
       }, 0);
     }
     return () => {
@@ -48072,8 +49875,8 @@ function createPackEnv({
   const onEditorClose = (handler) => {
     if (typeof handler !== "function" || !editorEvents?.onClose) return () => {
     };
-    const safe2 = safeHandler(handler, "editor-close");
-    const unsub = editorEvents.onClose((detail) => safe2({ drawingUid: detail?.drawingUid ?? null }));
+    const safe3 = safeHandler(handler, "editor-close");
+    const unsub = editorEvents.onClose((detail) => safe3({ drawingUid: detail?.drawingUid ?? null }));
     return () => {
       try {
         unsub?.();
@@ -48084,10 +49887,10 @@ function createPackEnv({
   const onEditorClosing = (handler) => {
     if (typeof handler !== "function" || !editorEvents?.onClosing) return () => {
     };
-    const safe2 = safeHandler(handler, "editor-closing");
+    const safe3 = safeHandler(handler, "editor-closing");
     const unsub = editorEvents.onClosing(() => {
       const ed = editor();
-      if (ed) safe2(ed);
+      if (ed) safe3(ed);
     });
     return () => {
       try {
@@ -48098,9 +49901,9 @@ function createPackEnv({
   };
   const storedIds = new Set(Object.values(SETTING_IDS));
   const settingListeners = /* @__PURE__ */ new Set();
-  const writeSetting2 = (id60, value) => {
+  const writeSetting2 = (id61, value) => {
     if (typeof setSetting !== "function") return false;
-    const stored = Object.hasOwn(SETTING_IDS, id60) ? SETTING_IDS[id60] : storedIds.has(id60) ? id60 : null;
+    const stored = Object.hasOwn(SETTING_IDS, id61) ? SETTING_IDS[id61] : storedIds.has(id61) ? id61 : null;
     if (!stored) return false;
     return (async () => {
       try {
@@ -48111,7 +49914,7 @@ function createPackEnv({
       }
       for (const cb of [...settingListeners]) {
         try {
-          cb(id60, value);
+          cb(id61, value);
         } catch (error) {
           console.warn("[plexus] pack setting listener failed", error);
         }
@@ -48127,10 +49930,10 @@ function createPackEnv({
       settingListeners.delete(cb);
     };
   };
-  const commands60 = () => {
+  const commands61 = () => {
     try {
-      const rows = getCommands?.();
-      return Array.isArray(rows) ? rows : [];
+      const rows2 = getCommands?.();
+      return Array.isArray(rows2) ? rows2 : [];
     } catch {
       return [];
     }
@@ -48151,6 +49954,7 @@ function createPackEnv({
     settings: () => getSettings?.() ?? {},
     editor,
     need: need3,
+    flip,
     all,
     live: live6,
     selectedIds,
@@ -48172,7 +49976,7 @@ function createPackEnv({
     onEditorClosing,
     setSetting: writeSetting2,
     onSettingChange,
-    commands: commands60,
+    commands: commands61,
     selectionActions,
     ...typeof openCommands === "function" ? { openCommands: () => {
       try {
@@ -48200,7 +50004,8 @@ __export(options_exports, {
   keepOpenMode: () => keepOpenMode,
   runExport: () => runExport,
   setup: () => setup2,
-  wantedMode: () => wantedMode
+  wantedMode: () => wantedMode,
+  withBacks: () => withBacks
 });
 
 // src/model/import-scene.js
@@ -48238,23 +50043,168 @@ function importElements(json, { newId, center = { x: 0, y: 0 }, now = Date.now()
   const files = [];
   const given = doc.files && typeof doc.files === "object" ? doc.files : {};
   const refused = /* @__PURE__ */ new Set();
-  for (const id60 of wanted) {
-    const f = !UNSAFE_KEYS.has(id60) && Object.hasOwn(given, id60) ? given[id60] : null;
+  for (const id61 of wanted) {
+    const f = !UNSAFE_KEYS.has(id61) && Object.hasOwn(given, id61) ? given[id61] : null;
     if (!f || typeof f.dataURL !== "string") continue;
     const parsed = parseImageDataUrl(f.dataURL);
     if (!parsed || parsed.bytes > MAX_IMAGE_BYTES2) {
-      refused.add(id60);
+      refused.add(id61);
       continue;
     }
-    files.push({ id: id60, dataURL: f.dataURL, mimeType: parsed.mimeType, created: f.created ?? now });
+    files.push({ id: id61, dataURL: f.dataURL, mimeType: parsed.mimeType, created: f.created ?? now });
   }
   const noFile = elements.filter((el) => el.type === "image" && !files.some((f) => f.id === el.fileId) && !refused.has(el.fileId));
   const keep = elements.filter((el) => !noFile.includes(el));
   return { elements: keep, files, skipped: noFile.length, dropped };
 }
 
+// src/model/back-export.js
+var esc2 = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var f2 = (n) => String(Math.round(n * 100) / 100);
+var FONT3 = "Helvetica, Arial, sans-serif";
+var PANEL = Object.freeze({
+  light: { bg: "#ffffff", ink: "#1e1e1e", dim: "#868e96", rule: "#ced4da", dot: "#1971c2", dotInk: "#ffffff" },
+  dark: { bg: "#1e1e1e", ink: "#e9ecef", dim: "#868e96", rule: "#495057", dot: "#a5d8ff", dotInk: "#1e1e1e" }
+});
+var VIEWBOX = /\sviewBox\s*=\s*["']\s*(-?[\d.eE+-]+)[\s,]+(-?[\d.eE+-]+)[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/;
+function wrapPlain(text, maxChars) {
+  const out = [];
+  for (const para of String(text ?? "").split("\n")) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      if (line && line.length + 1 + word.length > maxChars) {
+        out.push(line);
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+      while (line.length > maxChars) {
+        out.push(line.slice(0, maxChars));
+        line = line.slice(maxChars);
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+function markerPoints(cards, elements, ids = null) {
+  const byId = new Map((Array.isArray(elements) ? elements : []).map((el) => [el.id, el]));
+  const allowed = ids ? new Set(ids) : null;
+  const out = [];
+  for (const c of cards ?? []) {
+    const el = byId.get(c.id);
+    if (!el || allowed && !allowed.has(el.id)) continue;
+    const b = elementBounds(el);
+    out.push({ n: c.n, x: b[2], y: b[1] });
+  }
+  return out;
+}
+var rootTag = (svg) => /<svg\b[^>]*>/.exec(svg);
+var attr = (tag, name) => new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`).exec(tag)?.[1];
+var setAttr2 = (tag, name, value) => {
+  const re = new RegExp(`(\\s${name}\\s*=\\s*)(["'])[^"']*\\2`);
+  return re.test(tag) ? tag.replace(re, `$1"${value}"`) : tag.replace(/\s*(\/?)>$/, ` ${name}="${value}"$1>`);
+};
+function notesPanel(backs, { x = 0, y = 0, width, dark = false, wrap = null } = {}) {
+  const rows2 = backRows(backs);
+  if (!rows2.length || !(width > 0)) return { svg: "", height: 0 };
+  const c = dark ? PANEL.dark : PANEL.light;
+  const body = Math.min(28, Math.max(12, width / 90));
+  const head2 = body * 1.15;
+  const lead = 1.35;
+  const pad3 = body * 1.25;
+  const step = body * 1.1;
+  const wrapFn = typeof wrap === "function" ? wrap : (text, w, size) => wrapPlain(text, Math.max(8, Math.floor(w / (size * 0.55))));
+  let cy = y + pad3;
+  const parts = [];
+  rows2.forEach((row, i) => {
+    const size = row.kind === "head" ? head2 : body;
+    const indent = row.kind === "line" ? step * Math.min(3, row.depth) : 0;
+    const lines = wrapFn(row.text, width - 2 * pad3 - indent, size);
+    if (row.kind === "head" && i > 0) cy += body * 0.6;
+    for (const line of lines) {
+      cy += size * lead;
+      const fill = row.kind === "more" ? c.dim : c.ink;
+      const weight = row.kind === "head" ? ' font-weight="bold"' : "";
+      parts.push(`<text x="${f2(x + pad3 + indent)}" y="${f2(cy - size * 0.28)}" font-family="${FONT3}" font-size="${f2(size)}" fill="${fill}"${weight}>${esc2(line)}</text>`);
+    }
+  });
+  cy += pad3;
+  const height = cy - y;
+  const rect = `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(width)}" height="${f2(height)}" fill="${c.bg}"/><line x1="${f2(x)}" y1="${f2(y)}" x2="${f2(x + width)}" y2="${f2(y)}" stroke="${c.rule}"/>`;
+  return { svg: `<g class="plexus-backs">${rect}${parts.join("")}</g>`, height };
+}
+function sceneMap(svg, origin, spanW) {
+  const m = rootTag(String(svg ?? ""));
+  const vb = m ? VIEWBOX.exec(m[0]) : null;
+  if (!vb || !(spanW > 0)) return null;
+  const [vx, vy, vw] = vb.slice(1).map(Number);
+  return { ox: vx, oy: vy, k: vw / spanW, x0: origin.x, y0: origin.y };
+}
+function svgWithBacks(svg, backs, { markers = [], map = null, dark = false, wrap = null } = {}) {
+  const src = String(svg ?? "");
+  const m = rootTag(src);
+  if (!m || !backs?.any) return src;
+  const tag = m[0];
+  const vb = VIEWBOX.exec(tag);
+  if (!vb) return src;
+  const [vx, vy, vw, vh] = vb.slice(1).map(Number);
+  const c = dark ? PANEL.dark : PANEL.light;
+  let dots = "";
+  if (map) {
+    for (const mk of markers) {
+      const px3 = map.ox + (mk.x - map.x0) * map.k;
+      const py = map.oy + (mk.y - map.y0) * map.k;
+      if (px3 < vx || px3 > vx + vw || py < vy || py > vy + vh) continue;
+      const r = 9;
+      const cx = Math.min(vx + vw - r, Math.max(vx + r, px3));
+      const cy = Math.min(vy + vh - r, Math.max(vy + r, py));
+      dots += `<g class="plexus-back-marker"><circle cx="${f2(cx)}" cy="${f2(cy)}" r="${r}" fill="${c.dot}"/><text x="${f2(cx)}" y="${f2(cy + 3.5)}" font-family="${FONT3}" font-size="${mk.n > 9 ? 9 : 11}" font-weight="bold" text-anchor="middle" fill="${c.dotInk}">${mk.n}</text></g>`;
+    }
+  }
+  const panel = notesPanel(backs, { x: vx, y: vy + vh, width: vw, dark, wrap });
+  let next = setAttr2(tag, "viewBox", `${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh + panel.height)}`);
+  const hAttr = /^([\d.]+)(px)?$/.exec(attr(tag, "height") ?? "");
+  if (hAttr && vh > 0) next = setAttr2(next, "height", `${f2(Number(hAttr[1]) * (vh + panel.height) / vh)}${hAttr[2] ?? ""}`);
+  const rest = src.slice(m.index + tag.length);
+  const close2 = rest.lastIndexOf("</svg>");
+  if (close2 < 0) return src;
+  return src.slice(0, m.index) + next + rest.slice(0, close2) + dots + panel.svg + rest.slice(close2);
+}
+var MM_PER_PT = 25.4 / 72;
+function paginateBacks(backs, { w, h, margin = 10, pt: pt2 = 9.5 } = {}) {
+  const rows2 = backRows(backs);
+  const lineMm = pt2 * MM_PER_PT * 1.4;
+  const charMm = pt2 * MM_PER_PT * 0.5;
+  const room = Math.max(lineMm, h - 2 * margin);
+  const across = Math.max(10, Math.floor((w - 2 * margin) / charMm));
+  const pages = [];
+  let page = [];
+  let used = 0;
+  for (const row of rows2) {
+    const size = row.kind === "head" ? 1.15 : 1;
+    const n = Math.max(1, Math.ceil((row.text.length + 4 * row.depth) / across));
+    const cost = n * lineMm * size + (row.kind === "head" && page.length ? lineMm * 0.5 : 0);
+    if (page.length && used + cost > room) {
+      pages.push(page);
+      page = [];
+      used = 0;
+    }
+    page.push(row);
+    used += cost;
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
+function backsPageHtml(rows2, { margin = 10 } = {}) {
+  const body = rows2.map((r) => {
+    if (r.kind === "head") return `<h2>${esc2(r.text)}</h2>`;
+    if (r.kind === "more") return `<p class="mo">${esc2(r.text)}</p>`;
+    return `<p class="d${Math.min(3, Math.round(r.depth))}">${esc2(r.text)}</p>`;
+  }).join("");
+  return `<div class="bk" style="left:${f2(margin)}mm;top:${f2(margin)}mm;right:${f2(margin)}mm;bottom:${f2(margin)}mm">${body}</div>`;
+}
+
 // src/view/export-dialog.js
-var num19 = (value, fallback, min, max) => {
+var num22 = (value, fallback, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -48553,8 +50503,8 @@ function createExportDialog({ doc } = {}) {
       theme.value = initial?.theme === "dark" ? "dark" : "light";
       const read = (output) => ({
         scope: scope.value === "selection" && hasSelection2 ? "selection" : "all",
-        scale: num19(scale.value, 2, 1, 4),
-        padding: num19(padding.value, 10, 0, 80),
+        scale: num22(scale.value, 2, 1, 4),
+        padding: num22(padding.value, 10, 0, 80),
         theme: theme.value === "dark" ? "dark" : "light",
         output
       });
@@ -48898,13 +50848,13 @@ function keepOpenMode(env, ed, state, { onLoaded } = {}) {
   const timer = (fn, ms) => {
     const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
     const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
-    const id60 = set(fn, ms);
-    return () => clear(id60);
+    const id61 = set(fn, ms);
+    return () => clear(id61);
   };
   const frame2 = (fn) => {
     if (win?.requestAnimationFrame) {
-      const id60 = win.requestAnimationFrame(fn);
-      return () => win.cancelAnimationFrame?.(id60);
+      const id61 = win.requestAnimationFrame(fn);
+      return () => win.cancelAnimationFrame?.(id61);
     }
     return timer(fn, 16);
   };
@@ -49061,6 +51011,40 @@ function setup2(env) {
     keeping.clear();
   };
 }
+function withBacks(env, ed, svg, choice, { ids, rect = null, live: live6 }) {
+  try {
+    const idSet = new Set(ids);
+    const elements = live6.filter((el) => idSet.has(el.id));
+    const st = ed.app.state ?? {};
+    const backs = exportBacks({
+      elements,
+      drawingUid: ed.drawingUid,
+      mode: flipBackOf(env.settings?.()?.flipBack),
+      pull: (uid) => env.host?.pullBlock?.(uid) ?? null
+    });
+    if (!backs.any) return svg;
+    const pad3 = Number.isFinite(choice.padding) ? choice.padding : 10;
+    let map = null;
+    if (rect) map = sceneMap(svg, { x: rect.x - pad3, y: rect.y - pad3 }, rect.width + 2 * pad3);
+    else {
+      const b = exportBounds(elements, st);
+      if (b) map = sceneMap(svg, { x: b[0] - pad3, y: b[1] - pad3 }, b[2] - b[0] + 2 * pad3);
+    }
+    const api = env.plexus?.();
+    const wrap = typeof api?.wrapText === "function" ? (text, w, size) => {
+      try {
+        return String(api.wrapText(text, Math.max(40, w * 0.92), { fontSize: size, fontFamily: 2 })).split("\n");
+      } catch {
+        return wrapPlain(text, Math.max(8, Math.floor(w / (size * 0.55))));
+      }
+    } : null;
+    const dark = choice.theme === "dark" || choice.theme === "follow" && st.theme === "dark";
+    return svgWithBacks(svg, backs, { markers: markerPoints(backs.cards, elements, ids), map, dark, wrap });
+  } catch (error) {
+    console.warn("[plexus] export backs failed", error);
+    return svg;
+  }
+}
 var fileName2 = (choice) => `drawing.${choice.format === "svg" ? "svg" : "png"}`;
 async function runExport(env, ed, choice) {
   const win = env.win;
@@ -49117,6 +51101,7 @@ async function runExport(env, ed, choice) {
     env.toast("Could not export", { kind: "error" });
     return null;
   }
+  if (choice.backs) svg = withBacks(env, ed, svg, choice, { ids, rect, live: live6 });
   const json = choice.scene ? JSON.stringify(sceneDocument({ elements: live6, appState: ed.app.state, files: ed.app.files ?? ed.app.getFiles?.() ?? {} })) : null;
   let blob;
   const name = fileName2(choice);
@@ -49212,7 +51197,8 @@ var quickChoice = (env, ed, state, format, output) => ({
   scope: env.selectedIds(ed.app).length ? "selection" : "all",
   format,
   output,
-  remember: false
+  remember: false,
+  ...env.settings?.()?.exportBacks === true ? { backs: true } : {}
 });
 var needDrawing = (env) => {
   const ed = env.need();
@@ -49267,6 +51253,7 @@ async function exportWithOptions(env, { draft = null, box: box2 = null } = {}) {
   let area4 = merged.area;
   if (hasSelection2 && area4 !== "frame" && area4 !== "box") area4 = "selection";
   const initial = draft ? { ...merged, ...draft } : { ...merged, area: area4, scope: area4 === "selection" ? "selection" : "all" };
+  if (initial.backs === void 0) initial.backs = env.settings?.()?.exportBacks === true;
   const dpr = Number(env.win?.devicePixelRatio) || 1;
   const hadSaved = hasSavedExport(state.options);
   if (env.scripted()) {
@@ -49495,14 +51482,14 @@ __export(pens_exports, {
 // src/view/pen-dialog.js
 var ISOLATED6 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var HEX_RE2 = /^#[0-9a-fA-F]{3,8}$/;
-var HEX6_RE = /^#[0-9a-fA-F]{6}$/;
+var HEX6_RE2 = /^#[0-9a-fA-F]{6}$/;
 var STYLE_LABELS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted" };
 var TAPER_LABELS = { none: "None", start: "Start", end: "End", both: "Both ends", "thick-thin-thick": "Thick-thin-thick" };
 var SMOOTH_LABELS = { off: "Off", light: "Light", strong: "Strong" };
 var current4 = null;
 var tagOf2 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function toHex6(color) {
-  if (HEX6_RE.test(String(color ?? ""))) return String(color);
+  if (HEX6_RE2.test(String(color ?? ""))) return String(color);
   if (/^#[0-9a-fA-F]{3}$/.test(String(color ?? ""))) {
     const [, r, g, b] = color;
     return `#${r}${r}${g}${g}${b}${b}`;
@@ -49623,7 +51610,7 @@ function openPenDialog({ doc, zIndex = 100004, pen, isBuiltin = false, onSave, o
   on2(colorText, "input", () => {
     const t = String(colorText.value ?? "").trim();
     useCurrent.checked = !t;
-    if (HEX6_RE.test(t)) colorPicker.value = t;
+    if (HEX6_RE2.test(t)) colorPicker.value = t;
     paintPreview();
   });
   for (const ctrl of [widthInput, opacityInput, styleSelect, taperSelect, smoothSelect]) {
@@ -50542,9 +52529,9 @@ function selectionIds(elements, ids) {
   return movableUnits(elements, ids).flatMap((u) => u.elements.filter((el) => !isBoundText2(el)).map((el) => el.id));
 }
 function finiteOnly(map) {
-  for (const [id60, el] of map) {
+  for (const [id61, el] of map) {
     const nums = [el.x, el.y, el.width, el.height];
-    if (nums.some((v) => !fin10(v)) || Array.isArray(el.points) && el.points.some((p) => !fin10(p[0]) || !fin10(p[1]))) map.delete(id60);
+    if (nums.some((v) => !fin10(v)) || Array.isArray(el.points) && el.points.some((p) => !fin10(p[0]) || !fin10(p[1]))) map.delete(id61);
   }
   return map.size ? map : null;
 }
@@ -50565,7 +52552,7 @@ function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edg
   for (let i = 1; i < sorted.length; i++) {
     const u = sorted[i];
     const d = edges ? prevHi + gap - lo(u.bounds) : prevMid + gap - mid(u.bounds);
-    if (Math.abs(d) > 1e-9) for (const [id60, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id60, el);
+    if (Math.abs(d) > 1e-9) for (const [id61, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id61, el);
     prevHi = hi(u.bounds) + d;
     prevMid = mid(u.bounds) + d;
   }
@@ -50582,7 +52569,7 @@ function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
   const out = /* @__PURE__ */ new Map();
   for (let i = 1; i < units.length; i++) {
     const d = anchor + step * i - pick4(units[i].bounds);
-    if (Math.abs(d) > 1e-9) for (const [id60, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id60, el);
+    if (Math.abs(d) > 1e-9) for (const [id61, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id61, el);
   }
   return finiteOnly(out);
 }
@@ -50703,11 +52690,11 @@ function setBox(elements, ids, want = {}) {
       if (parent && isContainer(parent)) moved.set(el.id, bump(el, repositionBoundText(parent, el)));
       else moved.set(el.id, bump(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
     }
-    for (const [id60, el] of moved) out.set(id60, el);
+    for (const [id61, el] of moved) out.set(id61, el);
   }
-  for (const [id60, el] of [...out]) {
-    const before = elements.find((e) => e.id === id60);
-    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id60);
+  for (const [id61, el] of [...out]) {
+    const before = elements.find((e) => e.id === id61);
+    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id61);
   }
   return finiteOnly(out);
 }
@@ -50762,7 +52749,7 @@ function boxEach(elements, ids, { padding = 24, rounded = true, newId } = {}) {
     const b = u.bounds;
     const groupId = `g${newId()}`;
     added.push(makeBox([b.minX, b.minY, b.maxX, b.maxY], { shape: "rectangle", padding: pad3, rounded, groupIds: [groupId], newId }));
-    for (const [id60, el] of withGroup(u.elements, groupId)) changed.set(id60, el);
+    for (const [id61, el] of withGroup(u.elements, groupId)) changed.set(id61, el);
   }
   if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin10(v)))) return null;
   return { changed, added, ids: units.flatMap((u) => u.ids) };
@@ -50889,7 +52876,7 @@ function commands5(env) {
     env.toast(message);
     return { moved: 0 };
   };
-  const rows = ALIGN.map(([key, label, hint, extra]) => ({
+  const rows2 = ALIGN.map(([key, label, hint, extra]) => ({
     id: key,
     label,
     hint,
@@ -50922,7 +52909,7 @@ function commands5(env) {
     }
   });
   return [
-    ...rows,
+    ...rows2,
     spread("distribute-h", "Distribute horizontally", "Keeps the outer two, equal gaps between all", "horizontal"),
     spread("distribute-v", "Distribute vertically", "Keeps the outer two, equal gaps between all", "vertical"),
     {
@@ -51237,7 +53224,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
     const th = rot * k;
     const idMap2 = new Map(src.map((el) => [el.id, String(newId())]));
     const groups = /* @__PURE__ */ new Map();
-    const group60 = (g) => {
+    const group61 = (g) => {
       if (!groups.has(g)) groups.set(g, String(newId()));
       return groups.get(g);
     };
@@ -51267,7 +53254,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
         Object.assign(patch, { width: w, height: h, x: ncx - w / 2, y: ncy - h / 2 });
       }
       if (el.type === "text") patch.fontSize = Math.max(1, Math.round(el.fontSize * s * 100) / 100);
-      patch.groupIds = (el.groupIds || []).map(group60);
+      patch.groupIds = (el.groupIds || []).map(group61);
       patch.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
       patch.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
       if (el.boundElements) patch.boundElements = el.boundElements.filter((x) => idMap2.has(x.id)).map((x) => ({ ...x, id: idMap2.get(x.id) }));
@@ -51483,16 +53470,16 @@ function tokenize(src) {
       i++;
       continue;
     }
-    const num34 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
-    if (num34) {
-      toks.push({ t: "num", v: Number(num34[0]), pos: i + 1 });
-      i += num34[0].length;
+    const num36 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
+    if (num36) {
+      toks.push({ t: "num", v: Number(num36[0]), pos: i + 1 });
+      i += num36[0].length;
       continue;
     }
-    const id60 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
-    if (id60) {
-      toks.push({ t: "id", v: id60[0].toLowerCase(), pos: i + 1 });
-      i += id60[0].length;
+    const id61 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
+    if (id61) {
+      toks.push({ t: "id", v: id61[0].toLowerCase(), pos: i + 1 });
+      i += id61[0].length;
       continue;
     }
     if ("+-*/^(),".includes(ch)) {
@@ -51553,8 +53540,8 @@ function parseExpression(src) {
     const tok = peek();
     if (tok && tok.t === "-") {
       i++;
-      const f2 = unary();
-      return (x) => -f2(x);
+      const f3 = unary();
+      return (x) => -f3(x);
     }
     if (tok && tok.t === "+") {
       i++;
@@ -51582,10 +53569,10 @@ function parseExpression(src) {
     if (tok.t === "(") {
       if (++depth > 100) fail4("Too many nested parentheses");
       i++;
-      const f2 = expr();
+      const f3 = expr();
       expect(")");
       depth--;
-      return f2;
+      return f3;
     }
     if (tok.t === "id") {
       i++;
@@ -51763,34 +53750,34 @@ function parseTable(text, { header: headerMode = "auto" } = {}) {
   if (!lines.length) throw new GenError("Paste some rows first");
   if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
   const delimiter = detectDelimiter(lines);
-  const rows = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
-  const width = Math.max(...rows.map((r) => r.length));
-  const num34 = (cell2) => toNumber(cell2);
+  const rows2 = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
+  const width = Math.max(...rows2.map((r) => r.length));
+  const num36 = (cell2) => toNumber(cell2);
   let header = false;
-  if (headerMode === "yes" || headerMode === true) header = rows.length > 1;
-  else if (headerMode === "auto" && rows.length > 1) {
-    const first = rows[0];
+  if (headerMode === "yes" || headerMode === true) header = rows2.length > 1;
+  else if (headerMode === "auto" && rows2.length > 1) {
+    const first = rows2[0];
     if (width > 1) {
-      const firstText = first[0].trim() !== "" && num34(first[0]) === null;
-      const laterText = first.slice(1).some((c) => c.trim() !== "" && num34(c) === null);
-      const laterNums = rows.slice(1).some((r) => r.slice(1).some((c) => num34(c) !== null));
+      const firstText = first[0].trim() !== "" && num36(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num36(c) === null);
+      const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num36(c) !== null));
       header = laterNums && firstText && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
     } else {
-      header = num34(first[0]) === null && rows.slice(1).some((r) => num34(r[0]) !== null);
+      header = num36(first[0]) === null && rows2.slice(1).some((r) => num36(r[0]) !== null);
     }
   }
-  const body = header ? rows.slice(1) : rows;
+  const body = header ? rows2.slice(1) : rows2;
   if (!body.length) throw new GenError("No data rows");
   let labels;
   const series = [];
   if (width === 1) {
     labels = body.map((_, i) => String(i + 1));
-    series.push({ name: header ? rows[0][0] || "Values" : "Values", values: body.map((r) => num34(r[0])) });
+    series.push({ name: header ? rows2[0][0] || "Values" : "Values", values: body.map((r) => num36(r[0])) });
   } else {
     labels = body.map((r, i) => r[0] || String(i + 1));
     for (let c = 1; c < width; c++) {
-      const values = body.map((r) => num34(r[c]));
-      if (values.some((v) => v !== null)) series.push({ name: header && rows[0][c] || `Series ${series.length + 1}`, values });
+      const values = body.map((r) => num36(r[c]));
+      if (values.some((v) => v !== null)) series.push({ name: header && rows2[0][c] || `Series ${series.length + 1}`, values });
     }
   }
   if (!series.length || !series.some((s) => s.values.some((v) => v !== null))) throw new GenError("No numbers found");
@@ -51938,7 +53925,7 @@ var CODE_FILL = "#f1f3f5";
 var CODE_STROKE = "#868e96";
 var CELL_MIN_W = 40;
 var isNum9 = Number.isFinite;
-var num20 = (v, d = 0) => isNum9(v) ? v : d;
+var num23 = (v, d = 0) => isNum9(v) ? v : d;
 var PasteError = class extends Error {
   constructor(message) {
     super(message);
@@ -51970,7 +53957,7 @@ function cleanCode(text) {
   }
   return { text: out, cut: cut3 };
 }
-function boundBox({ x, y, width, height, link = null, look, label, group: group60, newId }) {
+function boundBox({ x, y, width, height, link = null, look, label, group: group61, newId }) {
   const rect = newElement("rectangle", {
     x,
     y,
@@ -51983,7 +53970,7 @@ function boundBox({ x, y, width, height, link = null, look, label, group: group6
     ...look.stroke ? { strokeColor: look.stroke } : {},
     ...look.rounded ? {} : { roundness: null },
     link,
-    ...group60 ? { groupIds: [group60] } : {}
+    ...group61 ? { groupIds: [group61] } : {}
   }, { newId });
   if (!label.text) return { rect, text: null };
   const text = newElement("text", {
@@ -52000,7 +53987,7 @@ function boundBox({ x, y, width, height, link = null, look, label, group: group6
     lineHeight: LINE_HEIGHT5,
     containerId: rect.id,
     roughness: 0,
-    ...group60 ? { groupIds: [group60] } : {}
+    ...group61 ? { groupIds: [group61] } : {}
   }, { newId });
   rect.boundElements = [{ id: text.id, type: "text" }];
   return { rect, text };
@@ -52014,8 +54001,8 @@ function codeBlockElements({ text, center = { x: 0, y: 0 }, newId } = {}) {
   const width = textW + CODE_PAD * 2;
   const height = textH + CODE_PAD * 2;
   const { rect, text: t } = boundBox({
-    x: num20(center.x) - width / 2,
-    y: num20(center.y) - height / 2,
+    x: num23(center.x) - width / 2,
+    y: num23(center.y) - height / 2,
     width,
     height,
     newId,
@@ -52072,8 +54059,8 @@ function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure: me
   const elements = cardAt({
     title: shown,
     link: href,
-    x: num20(center.x) - geo.width / 2,
-    y: num20(center.y) - geo.height / 2,
+    x: num23(center.x) - geo.width / 2,
+    y: num23(center.y) - geo.height / 2,
     width: geo.width,
     height: geo.height,
     geo,
@@ -52097,7 +54084,7 @@ function swapCardForElement(current19, ids, build2) {
     if (!el.containerId) box2 = el;
   }
   if (!box2 || gone.size !== want.size) return null;
-  const replacement = build2({ x: num20(box2.x) + num20(box2.width) / 2, y: num20(box2.y) + num20(box2.height) / 2 });
+  const replacement = build2({ x: num23(box2.x) + num23(box2.width) / 2, y: num23(box2.y) + num23(box2.height) / 2 });
   if (!replacement) return null;
   return { next: replaceById(list2, gone, [replacement]), select: [replacement.id] };
 }
@@ -52116,7 +54103,7 @@ function blockCardTitle(string) {
   return chars.length > BLOCK_TEXT_MAX ? `${chars.slice(0, BLOCK_TEXT_MAX - 1).join("").trimEnd()}…` : first;
 }
 function cardRows(text, blockText2 = null) {
-  const rows = [];
+  const rows2 = [];
   for (const line of splitLines(text)) {
     const row = parseCardLine(line);
     if (!row) continue;
@@ -52129,17 +54116,17 @@ function cardRows(text, blockText2 = null) {
       }
       if (shown) row.title = shown;
     }
-    rows.push(row);
+    rows2.push(row);
   }
-  const cut3 = rows.length > CARDS_MAX;
-  return { rows: cut3 ? rows.slice(0, CARDS_MAX) : rows, cut: cut3 };
+  const cut3 = rows2.length > CARDS_MAX;
+  return { rows: cut3 ? rows2.slice(0, CARDS_MAX) : rows2, cut: cut3 };
 }
-var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num20(Number(v), 1)) || 1));
+var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num23(Number(v), 1)) || 1));
 function cardsGrid({ text, columns = 1, center = { x: 0, y: 0 }, measure: measure3, newId, blockText: blockText2 = null } = {}) {
-  const { rows, cut: cut3 } = cardRows(text, blockText2);
-  if (!rows.length) throw new PasteError("Nothing to paste");
-  const cols = Math.min(clampColumns(columns), rows.length);
-  const items = rows.map((r) => ({ ...r, geo: cardGeometry([r.title], measure3) }));
+  const { rows: rows2, cut: cut3 } = cardRows(text, blockText2);
+  if (!rows2.length) throw new PasteError("Nothing to paste");
+  const cols = Math.min(clampColumns(columns), rows2.length);
+  const items = rows2.map((r) => ({ ...r, geo: cardGeometry([r.title], measure3) }));
   const colW = Array.from({ length: cols }, () => 0);
   const rowH = [];
   items.forEach((it, i) => {
@@ -52151,8 +54138,8 @@ function cardsGrid({ text, columns = 1, center = { x: 0, y: 0 }, measure: measur
   const sum3 = (a, n) => a.slice(0, n).reduce((s, v) => s + v, 0);
   const totalW = sum3(colW, cols) + CARD_GAP2 * (cols - 1);
   const totalH = sum3(rowH, rowH.length) + CARD_GAP2 * (rowH.length - 1);
-  const x0 = num20(center.x) - totalW / 2;
-  const y0 = num20(center.y) - totalH / 2;
+  const x0 = num23(center.x) - totalW / 2;
+  const y0 = num23(center.y) - totalH / 2;
   const elements = [];
   items.forEach((it, i) => {
     const c = i % cols;
@@ -52201,10 +54188,10 @@ function parseGrid(text, headerMode = "auto") {
   if (!lines.length) throw new PasteError("Nothing to paste");
   const piped = lines.filter((l) => l.trim().startsWith("|")).length;
   const markdown = piped > 0 && piped >= lines.length - 1;
-  let rows;
+  let rows2;
   let sawSeparator = false;
   if (markdown) {
-    rows = [];
+    rows2 = [];
     for (const l of lines) {
       let t = l.trim();
       if (t.startsWith("|")) t = t.slice(1);
@@ -52214,39 +54201,39 @@ function parseGrid(text, headerMode = "auto") {
         sawSeparator = true;
         continue;
       }
-      rows.push(cells);
+      rows2.push(cells);
     }
   } else {
     const delim = detectDelimiter(lines);
-    rows = lines.map((l) => splitCells(l, delim));
+    rows2 = lines.map((l) => splitCells(l, delim));
   }
-  if (!rows.length) throw new PasteError("Nothing to paste");
-  const width = Math.max(...rows.map((r) => r.length));
-  rows = rows.map((r) => [...r, ...Array(width - r.length).fill("")]);
+  if (!rows2.length) throw new PasteError("Nothing to paste");
+  const width = Math.max(...rows2.map((r) => r.length));
+  rows2 = rows2.map((r) => [...r, ...Array(width - r.length).fill("")]);
   let header = false;
-  if (headerMode === "yes" || headerMode === true) header = rows.length > 1;
-  else if (headerMode === "auto" && rows.length > 1) {
-    const first = rows[0];
+  if (headerMode === "yes" || headerMode === true) header = rows2.length > 1;
+  else if (headerMode === "auto" && rows2.length > 1) {
+    const first = rows2[0];
     const firstText = first.some((c) => c !== "") && first.every((c) => c === "" || !isNumberish(c));
-    const later = rows.slice(1).some((r) => r.some((c) => isNumberish(c)));
+    const later = rows2.slice(1).some((r) => r.some((c) => isNumberish(c)));
     header = sawSeparator || firstText && later;
   }
-  return { rows, header };
+  return { rows: rows2, header };
 }
 function tableElements({ text, header = "auto", center = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
   const parsed = parseGrid(text, header);
   const cut3 = parsed.rows.length > TABLE_MAX_ROWS || parsed.rows[0].length > TABLE_MAX_COLS;
-  const rows = parsed.rows.slice(0, TABLE_MAX_ROWS).map((r) => r.slice(0, TABLE_MAX_COLS));
-  const cols = rows[0].length;
-  const cells = rows.map((r) => r.map((c) => ({ text: c, geo: cardGeometry([c], measure3), empty: c === "" })));
+  const rows2 = parsed.rows.slice(0, TABLE_MAX_ROWS).map((r) => r.slice(0, TABLE_MAX_COLS));
+  const cols = rows2[0].length;
+  const cells = rows2.map((r) => r.map((c) => ({ text: c, geo: cardGeometry([c], measure3), empty: c === "" })));
   const colW = Array.from({ length: cols }, (_, c) => Math.max(CELL_MIN_W, ...cells.map((r) => r[c].empty ? 0 : r[c].geo.width)));
   const rowH = cells.map((r) => Math.max(FONT_SIZE * LINE_HEIGHT5 + PAD_Y2 * 2, ...r.map((cell2) => cell2.empty ? 0 : cell2.geo.height)));
   const totalW = colW.reduce((a, b) => a + b, 0);
   const totalH = rowH.reduce((a, b) => a + b, 0);
-  const x0 = num20(center.x) - totalW / 2;
-  const group60 = String(newId());
+  const x0 = num23(center.x) - totalW / 2;
+  const group61 = String(newId());
   const elements = [];
-  let y = num20(center.y) - totalH / 2;
+  let y = num23(center.y) - totalH / 2;
   cells.forEach((r, ri) => {
     let x = x0;
     r.forEach((cell2, ci) => {
@@ -52256,7 +54243,7 @@ function tableElements({ text, header = "auto", center = { x: 0, y: 0 }, measure
         width: colW[ci],
         height: rowH[ri],
         newId,
-        group: group60,
+        group: group61,
         look: { fill: parsed.header && ri === 0 ? HEADER_FILL : "transparent", strokeWidth: 1, roughness: 0, rounded: false },
         label: { text: cell2.empty ? "" : cell2.text, dx: (colW[ci] - cell2.geo.textW) / 2, dy: (rowH[ri] - cell2.geo.textH) / 2, width: cell2.geo.textW, height: cell2.geo.textH, fontSize: FONT_SIZE, fontFamily: 5, textAlign: "center", verticalAlign: "middle" }
       });
@@ -52266,7 +54253,7 @@ function tableElements({ text, header = "auto", center = { x: 0, y: 0 }, measure
     });
     y += rowH[ri];
   });
-  return { elements, cut: cut3, header: parsed.header, rows: rows.length, cols };
+  return { elements, cut: cut3, header: parsed.header, rows: rows2.length, cols };
 }
 
 // src/model/behaviour-tools.js
@@ -52390,7 +54377,7 @@ function cardinalityMarkers({ arrow, end, kind, newId }) {
   const [ux, uy] = frame2.u;
   const [nx, ny] = [-uy, ux];
   const at = (a, b) => [frame2.tip[0] - ux * a + nx * b, frame2.tip[1] - uy * a + ny * b];
-  const group60 = `card-${arrow.id}-${end}`;
+  const group61 = `card-${arrow.id}-${end}`;
   const style = {
     strokeColor: arrow.strokeColor,
     strokeWidth: sw,
@@ -52399,7 +54386,7 @@ function cardinalityMarkers({ arrow, end, kind, newId }) {
     opacity: fin12(arrow.opacity, 100),
     fillStyle: "solid",
     frameId: arrow.frameId ?? null,
-    groupIds: [group60],
+    groupIds: [group61],
     customData: { plexus: { cardinality: { arrow: arrow.id, end, kind } } }
   };
   return shapes2.map((s) => {
@@ -52446,7 +54433,7 @@ function nextShapeInDirection(elements, fromId, dir) {
   const from = live6.find((el) => el.id === fromId);
   if (!from || SKIP2.has(from.type)) return null;
   const [fx, fy] = centreOf2(from);
-  const group60 = new Set(from.groupIds ?? []);
+  const group61 = new Set(from.groupIds ?? []);
   const joined = /* @__PURE__ */ new Set();
   for (const el of live6) {
     if (el.type !== "arrow") continue;
@@ -52460,7 +54447,7 @@ function nextShapeInDirection(elements, fromId, dir) {
   const cone = Math.SQRT1_2 - 1e-9;
   for (const el of live6) {
     if (el.id === fromId || el.locked || SKIP2.has(el.type) || el.containerId) continue;
-    if (group60.size && el.groupIds?.some((g) => group60.has(g))) continue;
+    if (group61.size && el.groupIds?.some((g) => group61.has(g))) continue;
     const [cx, cy] = centreOf2(el);
     const dx = cx - fx;
     const dy = cy - fy;
@@ -52656,7 +54643,7 @@ var ARROWS2 = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown
 var memory2 = /* @__PURE__ */ new Map();
 var recall = (key, defaults) => ({ ...defaults, ...memory2.get(key) ?? {} });
 var pasteChoice = null;
-var zoomOf3 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
+var zoomOf4 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 var onCanvas2 = (target) => {
   try {
     return !!target?.matches?.(CANVAS3);
@@ -52843,7 +54830,7 @@ function setup4(env) {
       if (!cur || cur.app !== ed.app) return;
       const state = ed.app.state ?? {};
       const p = sceneAt(ed, clientX, clientY);
-      const hit = unlockedUnderPoint(env.all(ed.app), [p.x, p.y], PICK_TOLERANCE_PX / zoomOf3(state));
+      const hit = unlockedUnderPoint(env.all(ed.app), [p.x, p.y], PICK_TOLERANCE_PX / zoomOf4(state));
       if (hit) env.select(ed, [...expandSelection(env.all(ed.app), [hit.id])]);
     }, 0);
   };
@@ -52990,549 +54977,6 @@ __export(bind_exports, {
   setup: () => setup5
 });
 
-// src/model/bind-tools.js
-var BIND_KEY = "plexusBind";
-var DEFAULT_ATTR = "Status";
-var STATUS_COLOURS_OPTION = "Status colours";
-var BIND_WATCH_PATTERN = "[:block/uid :block/string :edit/time {:block/children [:block/uid :block/string :block/order]}]";
-var BIND_WATCH_CAP = 200;
-var BIND_DOT_SIZE = 14;
-var BIND_DOT_GAP = 2;
-var BIND_DOT_CAP = 400;
-var BIND_MANY_CAP = 100;
-var ECHO_TTL_MS = 5e3;
-var UID_RE9 = /^[A-Za-z0-9_-]{9}$/;
-var HEX6_RE2 = /^#?([0-9a-f]{6})$/i;
-var HEX_PAIR_RE = /^#?([0-9a-f]{6})\s*\/\s*#?([0-9a-f]{6})$/i;
-var PAGE_REF_RE = /^#?\[\[([^[\]\n]+)\]\]$/;
-var ALIAS_PAGE_RE = /^\[[^[\]\n]*\]\(\[\[([^[\]\n]+)\]\]\)$/;
-var TAG_RE = /^#([^\s#[\]()]+)$/;
-var ATTR_FORBIDDEN_RE = /[[\]{}#`::\r\n]/;
-var BIND_TONES = Object.freeze({
-  green: Object.freeze({ fill: "#b2f2bb", stroke: "#2f9e44", name: "green" }),
-  yellow: Object.freeze({ fill: "#fff3bf", stroke: "#f08c00", name: "yellow" }),
-  red: Object.freeze({ fill: "#ffc9c9", stroke: "#e03131", name: "red" }),
-  grey: Object.freeze({ fill: "#e9ecef", stroke: "#868e96", name: "grey" }),
-  gray: Object.freeze({ fill: "#e9ecef", stroke: "#868e96", name: "grey" }),
-  blue: Object.freeze({ fill: "#a5d8ff", stroke: "#1971c2", name: "blue" }),
-  purple: Object.freeze({ fill: "#d0bfff", stroke: "#6741d9", name: "purple" }),
-  orange: Object.freeze({ fill: "#ffd8a8", stroke: "#e8590c", name: "orange" }),
-  teal: Object.freeze({ fill: "#c3fae8", stroke: "#099268", name: "teal" }),
-  pink: Object.freeze({ fill: "#fcc2d7", stroke: "#c2255c", name: "pink" })
-});
-var DEFAULT_COLOUR_ENTRIES = Object.freeze([
-  Object.freeze(["Done", "green"]),
-  Object.freeze(["Complete", "green"]),
-  Object.freeze(["Yes", "green"]),
-  Object.freeze(["In progress", "yellow"]),
-  Object.freeze(["Doing", "yellow"]),
-  Object.freeze(["Blocked", "red"]),
-  Object.freeze(["No", "red"]),
-  Object.freeze(["Todo", "grey"]),
-  Object.freeze(["Not started", "grey"])
-]);
-var isValidUid = (uid) => typeof uid === "string" && UID_RE9.test(uid);
-function cleanAttrName(name) {
-  if (name == null) return null;
-  const s = String(name).trim();
-  if (!s || s.length > 60 || ATTR_FORBIDDEN_RE.test(s) || s.includes("::")) return null;
-  return s;
-}
-function readBind(el) {
-  if (!el || el.isDeleted) return null;
-  const raw = el.customData?.[BIND_KEY];
-  if (!raw || typeof raw !== "object" || !isValidUid(raw.uid)) return null;
-  return {
-    uid: raw.uid,
-    label: raw.label === "none" ? "none" : "text",
-    colour: raw.colour === null ? null : cleanAttrName(raw.colour)
-  };
-}
-var isBound = (el) => !!readBind(el);
-function bindTargets(elements, selection, { requireBound = false } = {}) {
-  const list2 = Array.isArray(elements) ? elements : [];
-  const targets = [];
-  const seen = /* @__PURE__ */ new Set();
-  let locked = 0;
-  for (const el of Array.isArray(selection) ? selection : []) {
-    if (!el || el.isDeleted) continue;
-    const shape = el.type === "text" && el.containerId ? containerOf(list2, el) : el;
-    if (!shape || shape.isDeleted || seen.has(shape.id)) continue;
-    if (shape.type !== "rectangle" && shape.type !== "ellipse" && shape.type !== "diamond") continue;
-    if (requireBound && !isBound(shape)) continue;
-    seen.add(shape.id);
-    if (shape.locked) {
-      locked += 1;
-      continue;
-    }
-    targets.push(shape);
-  }
-  return { targets, locked };
-}
-function withBind(el, { uid, label = "text", colour: colour4 = DEFAULT_ATTR } = {}) {
-  if (!el || !isValidUid(uid)) return null;
-  const nextBind = {
-    uid,
-    label: label === "none" ? "none" : "text",
-    colour: colour4 === null ? null : cleanAttrName(colour4)
-  };
-  const customData = { ...el.customData && typeof el.customData === "object" ? el.customData : {}, [BIND_KEY]: nextBind };
-  return bump(el, { customData });
-}
-function withoutBind(el) {
-  if (!el || !Object.hasOwn(el.customData ?? {}, BIND_KEY)) return null;
-  const rest = { ...el.customData };
-  delete rest[BIND_KEY];
-  return bump(el, { customData: Object.keys(rest).length ? rest : void 0 });
-}
-function boundShapes(elements) {
-  return (Array.isArray(elements) ? elements : []).filter((el) => isBound(el));
-}
-function boundUids(elements, { cap = BIND_WATCH_CAP } = {}) {
-  const out = /* @__PURE__ */ new Set();
-  for (const el of Array.isArray(elements) ? elements : []) {
-    if (out.size >= cap) break;
-    const bind = readBind(el);
-    if (bind) out.add(bind.uid);
-  }
-  return [...out];
-}
-function shapeText(elements, shape) {
-  if (!shape) return "";
-  const t = boundTextOf(elements, shape);
-  return t ? rawText(t).trim() : "";
-}
-function bindLabel(string, { lookup = null, brackets = "hide" } = {}) {
-  return blockWords(string, { brackets, lookup });
-}
-var normKey = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-function resolveTone(spec) {
-  const s = String(spec ?? "").trim();
-  if (!s) return null;
-  const low = s.toLowerCase();
-  if (low === "none" || low === "unchanged" || low === "clear") return null;
-  if (Object.hasOwn(BIND_TONES, low)) return BIND_TONES[low];
-  const pair = HEX_PAIR_RE.exec(s);
-  if (pair) {
-    const fill = `#${pair[1].toLowerCase()}`;
-    const stroke = `#${pair[2].toLowerCase()}`;
-    return { fill, stroke, name: `${pair[1].toLowerCase()}/${pair[2].toLowerCase()}` };
-  }
-  const one2 = HEX6_RE2.exec(s);
-  if (one2) {
-    const hex = one2[1].toLowerCase();
-    return { fill: `#${hex}`, stroke: "#1e1e1e", name: hex };
-  }
-  return null;
-}
-function parseColourMap(raw) {
-  const out = [];
-  if (typeof raw !== "string" || !raw.trim()) return out;
-  for (const part of raw.split(/[,;\n]/)) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const eq = trimmed.indexOf("=");
-    const sep = eq > 0 ? eq : trimmed.indexOf(":");
-    if (sep <= 0 || trimmed.slice(sep, sep + 2) === "::") continue;
-    const label = trimmed.slice(0, sep).trim().replace(/\s+/g, " ");
-    const rhs = trimmed.slice(sep + 1).trim();
-    if (!label || !rhs) continue;
-    const lowRhs = rhs.toLowerCase();
-    const removed = lowRhs === "none" || lowRhs === "unchanged" || lowRhs === "clear";
-    const tone = removed ? null : resolveTone(rhs);
-    if (!removed && !tone) continue;
-    out.push({ label, key: normKey(label), tone, removed });
-  }
-  return out;
-}
-function formatColourMap(entries2) {
-  const parts = [];
-  for (const e of Array.isArray(entries2) ? entries2 : []) {
-    if (!e?.label || !e?.tone?.name) continue;
-    parts.push(`${e.label}=${String(e.tone.name).replace(/#/g, "")}`);
-  }
-  return parts.join(", ");
-}
-function effectiveColourMap(rawOption = null) {
-  const list2 = DEFAULT_COLOUR_ENTRIES.map(([label, toneName]) => ({
-    label,
-    key: normKey(label),
-    tone: BIND_TONES[toneName]
-  }));
-  for (const item of parseColourMap(rawOption)) {
-    const idx = list2.findIndex((e) => e.key === item.key);
-    if (item.removed) {
-      if (idx >= 0) list2.splice(idx, 1);
-      continue;
-    }
-    if (idx >= 0) list2[idx] = { label: item.label, key: item.key, tone: item.tone };
-    else list2.push({ label: item.label, key: item.key, tone: item.tone });
-  }
-  const byKey = new Map(list2.map((e) => [e.key, e]));
-  return {
-    entries: list2,
-    byKey,
-    lookup(value) {
-      const k = normKey(value);
-      return k ? byKey.get(k)?.tone ?? null : null;
-    }
-  };
-}
-function colourForValue(value, colourMap = effectiveColourMap()) {
-  if (value == null) return null;
-  if (typeof colourMap?.lookup === "function") return colourMap.lookup(value);
-  return effectiveColourMap(typeof colourMap === "string" ? colourMap : null).lookup(value);
-}
-function statusMenuItems(colourMap, currentValue = null) {
-  const map = typeof colourMap?.lookup === "function" ? colourMap : effectiveColourMap(typeof colourMap === "string" ? colourMap : null);
-  const curKey = normKey(currentValue);
-  return map.entries.map((entry) => ({
-    id: entry.label,
-    label: curKey && entry.key === curKey ? `${entry.label} (current)` : entry.label,
-    detail: entry.tone.name
-  }));
-}
-var STATUS_OPT_RE = /^\s*status\s+colours\s*::\s*([\s\S]*?)\s*$/i;
-function readStatusColoursOption(pullBlock, drawingUid, { nested = false } = {}) {
-  const block = pullBlock?.(drawingUid);
-  const flag3 = (list2) => nested && Array.isArray(list2) ? list2.map((c) => STATUS_OPT_RE.test(String(c?.string ?? "")) && c.hasChildren === void 0 ? { ...c, hasChildren: (pullBlock?.(c.uid)?.children?.length ?? 0) > 0 } : c) : list2;
-  const children = flag3(block?.children ?? []);
-  const meta = children.find((c) => isMetaString(c.string)) ?? null;
-  const metaChildren = meta ? flag3(pullBlock?.(meta.uid)?.children ?? []) : null;
-  const found = [];
-  let value = null;
-  let uid = null;
-  const walk3 = (list2) => {
-    for (const child of Array.isArray(list2) ? list2 : []) {
-      const m = STATUS_OPT_RE.exec(String(child?.string ?? ""));
-      if (!m) continue;
-      const hasChildren = !!child.hasChildren || Array.isArray(child.children) && child.children.length > 0;
-      found.push({ uid: child.uid, string: String(child.string ?? ""), hasChildren });
-      if (value == null && safeText(m[1])) {
-        value = m[1].trim();
-        uid = child.uid;
-      }
-    }
-  };
-  walk3(children);
-  walk3(metaChildren);
-  return { value, uid, found, children, metaChildren, metaUid: meta?.uid ?? null };
-}
-function planStatusColoursOption(state, rawValue2) {
-  const found = state?.found ?? [];
-  const clear = rawValue2 == null || !String(rawValue2).trim();
-  if (clear) {
-    if (!found.length) return { action: "none" };
-    if (found.some((f) => f.hasChildren)) {
-      return { action: "refuse", reason: `${STATUS_COLOURS_OPTION} has blocks nested under it. Move them out first.`, nested: true };
-    }
-    const uids = found.map((f) => f.uid);
-    const meta = state?.metaUid && Array.isArray(state?.metaChildren) ? state.metaChildren : null;
-    const emptied = !!meta && meta.length > 0 && meta.every((c) => uids.includes(c.uid));
-    return { action: "delete", uids, ...emptied ? { deleteMeta: state.metaUid } : {} };
-  }
-  const text = String(rawValue2).trim();
-  if (!safeText(text)) return { action: "refuse", reason: `Not a valid value for ${STATUS_COLOURS_OPTION}` };
-  const string = `${STATUS_COLOURS_OPTION}:: ${text}`;
-  if (found.length) {
-    if (state.value === text && state.uid === found[0].uid) return { action: "none" };
-    return { action: "update", uid: found[0].uid, string };
-  }
-  if (state?.metaUid) return { action: "create", parentUid: state.metaUid, string };
-  return { action: "create-meta", string: META_STRING, child: string };
-}
-function extractAttrValue(tail) {
-  const s = String(tail ?? "").trim();
-  if (!s) return null;
-  const task = taskParts(s);
-  if (task.state && !task.rest.trim()) return task.state === "DONE" ? "Done" : "Todo";
-  const alias = ALIAS_PAGE_RE.exec(s);
-  if (alias) return alias[1].trim() || null;
-  const page = PAGE_REF_RE.exec(s);
-  if (page) return page[1].trim() || null;
-  const tag = TAG_RE.exec(s);
-  if (tag) return tag[1].trim() || null;
-  return s;
-}
-var isPageRefTail = (tail) => PAGE_REF_RE.test(String(tail ?? "").trim());
-function readOutlineAttribute(block, attrName2 = DEFAULT_ATTR) {
-  if (!block || typeof block !== "object") return null;
-  const target = cleanAttrName(attrName2);
-  if (!target) return null;
-  const wantLow = target.toLowerCase();
-  const btWant = `bt_attr${wantLow.replace(/\s+/g, "")}`;
-  const isStatus = wantLow === "status";
-  const children = Array.isArray(block.children) ? [...block.children].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
-  let btHit = null;
-  let completedHit = null;
-  for (const child of children) {
-    const parsed = parseAttr(child?.string);
-    if (!parsed) continue;
-    const nameLow = parsed.name.toLowerCase();
-    const val = extractAttrValue(parsed.value);
-    if (!val) continue;
-    if (nameLow === wantLow) {
-      return { value: val, source: "attr", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
-    }
-    if (!btHit && nameLow === btWant) {
-      btHit = { value: val, source: "bt", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
-    }
-    if (isStatus && !completedHit && nameLow === "bt_attrcompleted") {
-      completedHit = { value: "Done", source: "bt", childUid: child.uid ?? null, rawName: parsed.name, isPageRef: isPageRefTail(parsed.value) };
-    }
-  }
-  if (btHit) return btHit;
-  if (isStatus) {
-    const tp = taskParts(String(block.string ?? ""));
-    if (tp.state === "DONE") return { value: "Done", source: "task", childUid: null, rawName: null, isPageRef: false };
-    if (tp.state === "TODO") return { value: "Todo", source: "task", childUid: null, rawName: null, isPageRef: false };
-    if (completedHit) return completedHit;
-  }
-  return null;
-}
-var LOSSY_RE = /\{\{|\*\*|__|\^\^|~~|`|!?\[[^\]\n]*\]\((?:https?:\/\/|www\.)/;
-var isWordChar = (ch) => !!ch && /[\p{L}\p{N}_]/u.test(ch);
-function restoreRefs(body, text, lookup) {
-  let out = "";
-  let rest = text;
-  for (const t of findTokens(body)) {
-    const raw = body.slice(t.start, t.end);
-    const shown = blockWords(raw, { brackets: "hide", lookup });
-    if (!shown || shown === raw) continue;
-    let from = 0;
-    let at = -1;
-    while ((at = rest.indexOf(shown, from)) >= 0) {
-      if (!isWordChar(rest[at - 1]) && !isWordChar(rest[at + shown.length])) break;
-      from = at + 1;
-    }
-    if (at < 0) continue;
-    out += rest.slice(0, at) + raw;
-    rest = rest.slice(at + shown.length);
-  }
-  return out + rest;
-}
-function planWriteBack(currentBlockString, newCanvasText, { lookup = null } = {}) {
-  const cur = String(currentBlockString ?? "");
-  const clean3 = String(newCanvasText ?? "").replace(/\r\n/g, "\n").trim();
-  if (clean3 === bindLabel(cur, { lookup })) return { changed: false, string: cur };
-  const tp = taskParts(cur);
-  const body = tp.rest;
-  if (LOSSY_RE.test(body)) return { changed: false, string: cur, refused: true };
-  const words = restoreRefs(body, clean3, lookup);
-  let next;
-  if (tp.state) {
-    if (taskParts(words).state) next = words;
-    else next = words ? `{{[[${tp.state}]]}} ${words}` : `{{[[${tp.state}]]}}`;
-  } else {
-    next = words;
-  }
-  return { changed: next !== cur, string: next };
-}
-function planStatusWrite(children, attrName2, value) {
-  const target = cleanAttrName(attrName2) || DEFAULT_ATTR;
-  const cleanVal = String(value ?? "").trim();
-  if (!cleanVal) return { action: "none" };
-  const wantLow = target.toLowerCase();
-  const list2 = Array.isArray(children) ? [...children].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
-  for (const child of list2) {
-    const parsed = parseAttr(child?.string);
-    if (!parsed || parsed.bt) continue;
-    if (parsed.name.toLowerCase() !== wantLow) continue;
-    const formatted = isPageRefTail(parsed.value) ? `[[${cleanVal}]]` : cleanVal;
-    const string = `${parsed.name}:: ${formatted}`;
-    if (String(child.string ?? "").trim() === string) return { action: "none", uid: child.uid ?? null, string };
-    return { action: "update", uid: child.uid, string };
-  }
-  return { action: "create", string: `${target}:: ${cleanVal}` };
-}
-function createEchoFence({ ttlMs = ECHO_TTL_MS, now = () => Date.now() } = {}) {
-  const textWrites = /* @__PURE__ */ new Map();
-  const attrWrites = /* @__PURE__ */ new Map();
-  const attrKey = (uid, attrName2) => `${uid}\0${normKey(attrName2 || DEFAULT_ATTR)}`;
-  const fresh2 = (entry) => !!entry && now() - entry.at <= ttlMs;
-  return {
-    markText(uid, string) {
-      if (!uid) return;
-      textWrites.set(uid, { string: String(string ?? ""), at: now() });
-    },
-    markAttr(uid, attrName2, value) {
-      if (!uid) return;
-      attrWrites.set(attrKey(uid, attrName2), { value: normKey(value), at: now() });
-    },
-    isTextEcho(uid, string) {
-      const entry = textWrites.get(uid);
-      if (!entry) return false;
-      if (!fresh2(entry) || entry.string !== String(string ?? "")) {
-        textWrites.delete(uid);
-        return false;
-      }
-      return true;
-    },
-    isAttrEcho(uid, attrName2, value) {
-      const key = attrKey(uid, attrName2);
-      const entry = attrWrites.get(key);
-      if (!entry) return false;
-      if (!fresh2(entry) || entry.value !== normKey(value)) {
-        attrWrites.delete(key);
-        return false;
-      }
-      return true;
-    },
-    clear(uid = null) {
-      if (!uid) {
-        textWrites.clear();
-        attrWrites.clear();
-        return;
-      }
-      textWrites.delete(uid);
-      const prefix = `${uid}\0`;
-      for (const k of [...attrWrites.keys()]) if (k.startsWith(prefix)) attrWrites.delete(k);
-    },
-    size: () => textWrites.size + attrWrites.size
-  };
-}
-var clearRawKeys = (customData) => {
-  if (!customData || !Object.hasOwn(customData, RAW_KEY) && !Object.hasOwn(customData, REFS_KEY)) return customData;
-  const rest = { ...customData };
-  delete rest[RAW_KEY];
-  delete rest[REFS_KEY];
-  return Object.keys(rest).length ? rest : void 0;
-};
-function planBindSync(elements, blockMap, {
-  colourMap = effectiveColourMap(),
-  measure: measure3,
-  newId,
-  skipTextId = null,
-  onlyUids = null,
-  ignoreTextUids = null,
-  ignoreColourUids = null,
-  lookup = null
-} = {}) {
-  const changed = /* @__PURE__ */ new Map();
-  const added = [];
-  if (!Array.isArray(elements) || !blockMap) return { changed, added, hasChanges: false };
-  const meas3 = typeof measure3 === "function" ? measure3 : (s, f) => String(s).length * (f || 20) * 0.6;
-  const makeId2 = typeof newId === "function" ? newId : () => `plxbind${Math.random().toString(36).slice(2, 10)}`;
-  for (const shape of elements) {
-    const bind = readBind(shape);
-    if (!bind || shape.locked) continue;
-    if (onlyUids && !onlyUids.has(bind.uid)) continue;
-    const block = blockMap.get(bind.uid);
-    if (!block) continue;
-    let shapePatch2 = null;
-    const patchShape = (p) => {
-      shapePatch2 = { ...shapePatch2 ?? {}, ...p };
-    };
-    if (bind.colour && !ignoreColourUids?.has(bind.uid)) {
-      const attr = readOutlineAttribute(block, bind.colour);
-      const col = attr ? colourForValue(attr.value, colourMap) : null;
-      if (col && (shape.backgroundColor !== col.fill || shape.strokeColor !== col.stroke)) {
-        patchShape({ backgroundColor: col.fill, strokeColor: col.stroke });
-      }
-    }
-    if (bind.label !== "none" && !ignoreTextUids?.has(bind.uid)) {
-      const label = bindLabel(block.string, { lookup });
-      const existing = boundTextOf(elements, shape);
-      if (existing) {
-        if (existing.id !== skipTextId && !existing.locked) {
-          const curShown = shownText(existing);
-          const hasRaw = Object.hasOwn(existing.customData ?? {}, RAW_KEY) || Object.hasOwn(existing.customData ?? {}, REFS_KEY);
-          if (curShown !== label || hasRaw) {
-            const laid = relayoutText(existing, label, (s, f) => meas3(s, f, existing), { container: shape });
-            delete laid.fontSize;
-            const pos3 = placeBound(shape, { ...existing, ...laid });
-            const patch = { ...laid, ...pos3 };
-            if (hasRaw) patch.customData = clearRawKeys(existing.customData);
-            changed.set(existing.id, bump(existing, patch));
-          }
-        }
-      } else if (label) {
-        const fontSize = 20;
-        const lineHeight = 1.25;
-        const draft = newElement("text", {
-          containerId: shape.id,
-          fontSize,
-          fontFamily: 1,
-          lineHeight,
-          textAlign: "center",
-          verticalAlign: "middle",
-          strokeColor: "#1e1e1e",
-          text: label,
-          originalText: label,
-          groupIds: [...shape.groupIds ?? []],
-          frameId: shape.frameId ?? null
-        }, { newId: makeId2 });
-        const laid = relayoutText(draft, label, (s, f) => meas3(s, f, draft), { container: shape, fontSize });
-        const pos3 = placeBound(shape, { ...draft, ...laid });
-        const textEl = { ...draft, ...laid, ...pos3 };
-        added.push(textEl);
-        const bound = Array.isArray(shape.boundElements) ? [...shape.boundElements] : [];
-        if (!bound.some((b) => b?.id === textEl.id)) bound.push({ id: textEl.id, type: "text" });
-        patchShape({ boundElements: bound });
-      }
-    }
-    if (shapePatch2) changed.set(shape.id, bump(shape, shapePatch2));
-  }
-  return { changed, added, hasChanges: changed.size > 0 || added.length > 0 };
-}
-function applyBindSync(elements, plan) {
-  if (!plan?.hasChanges) return elements;
-  const out = elements.map((el) => plan.changed.get(el?.id) ?? el);
-  for (const el of plan.added) out.push(el);
-  return out;
-}
-function safeBindLine(text, fallback = "Shape") {
-  const clean3 = String(text ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().replace(/\{\{/g, "{ {");
-  return clean3 || fallback;
-}
-function formatBindBlocksMarkdown(entries2) {
-  return (Array.isArray(entries2) ? entries2 : []).map((entry, i) => `- ${safeBindLine(entry?.text, entry?.fallback ?? `Shape ${i + 1}`)}`).join("\n");
-}
-function boundDotItems(elements) {
-  const out = [];
-  for (const el of Array.isArray(elements) ? elements : []) {
-    const bind = readBind(el);
-    if (!bind || el.opacity === 0) continue;
-    const [, y1, x2] = elementBounds(el);
-    if (!Number.isFinite(x2) || !Number.isFinite(y1)) continue;
-    out.push({ id: el.id, uid: bind.uid, colour: bind.colour, x: x2, y: y1 });
-  }
-  return out;
-}
-var zoomOf4 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
-function placeBindDots(items, state, { size = BIND_DOT_SIZE, gap = BIND_DOT_GAP, cap = BIND_DOT_CAP } = {}) {
-  const out = [];
-  if (!Array.isArray(items) || !items.length) return out;
-  const zoom = zoomOf4(state);
-  const sx = Number(state?.scrollX) || 0;
-  const sy = Number(state?.scrollY) || 0;
-  const width = Number(state?.width) || 0;
-  const height = Number(state?.height) || 0;
-  for (const item of items) {
-    const left2 = (item.x + sx) * zoom + gap;
-    const top = (item.y + sy) * zoom - size - gap;
-    if (!Number.isFinite(left2) || !Number.isFinite(top)) continue;
-    if (left2 > width || top > height || left2 < -size || top < -size) continue;
-    out.push({ id: item.id, uid: item.uid, colour: item.colour, left: left2, top });
-    if (out.length >= cap) break;
-  }
-  return out;
-}
-function normalizePulledBlock(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const uid = raw[":block/uid"] ?? raw.uid;
-  if (!isValidUid(uid)) return null;
-  const string = typeof raw[":block/string"] === "string" ? raw[":block/string"] : typeof raw.string === "string" ? raw.string : "";
-  const time = Number(raw[":edit/time"] ?? raw.editTime ?? raw.time) || 0;
-  const rawKids = raw[":block/children"] ?? raw.children ?? [];
-  const children = (Array.isArray(rawKids) ? rawKids : []).map((c) => ({
-    uid: c?.[":block/uid"] ?? c?.uid ?? "",
-    string: typeof c?.[":block/string"] === "string" ? c[":block/string"] : typeof c?.string === "string" ? c.string : "",
-    order: Number(c?.[":block/order"] ?? c?.order) || 0
-  })).sort((a, b) => a.order - b.order);
-  return { uid, string, time, children };
-}
-
 // src/model/layer-tools.js
 var ROW_H = 28;
 var NAME_MAX4 = 40;
@@ -53660,7 +55104,7 @@ function buildTree(elements) {
       for (const c of n.children) n.ids.push(...c.ids);
       if (n.kind === "element" && text) n.textEl = text;
     }
-    const members = n.ids.map((id60) => byId.get(id60));
+    const members = n.ids.map((id61) => byId.get(id61));
     n.hidden = members.length > 0 && members.every((m) => isHiddenEl(m));
     n.locked = members.length > 0 && members.every((m) => m.locked === true && !isHiddenEl(m));
     n.search = `${n.name}
@@ -53719,8 +55163,8 @@ var containerKeys = (tree) => {
   return out;
 };
 function frameOfSelection(tree, selectedIds) {
-  for (const id60 of selectedIds ?? []) {
-    const n = tree.byKey.get(`e:${id60}`);
+  for (const id61 of selectedIds ?? []) {
+    const n = tree.byKey.get(`e:${id61}`);
     if (!n) continue;
     if (n.kind === "frame") return n.el.id;
     let p = n.parent;
@@ -53734,21 +55178,21 @@ var ancestorKeys = (node) => {
   for (let p = node?.parent; p; p = p.parent) out.push(p.key);
   return out;
 };
-var rowSelected = (node, selected) => node.selectIds.length > 0 && node.selectIds.every((id60) => selected.has(id60));
-function rangeIds(rows, fromKey, toKey) {
-  const a = rows.findIndex((r) => r.key === fromKey);
-  const b = rows.findIndex((r) => r.key === toKey);
+var rowSelected = (node, selected) => node.selectIds.length > 0 && node.selectIds.every((id61) => selected.has(id61));
+function rangeIds(rows2, fromKey, toKey) {
+  const a = rows2.findIndex((r) => r.key === fromKey);
+  const b = rows2.findIndex((r) => r.key === toKey);
   if (b < 0) return [];
   const lo = Math.min(a < 0 ? b : a, b);
   const hi = Math.max(a < 0 ? b : a, b);
   const out = /* @__PURE__ */ new Set();
-  for (let i = lo; i <= hi; i += 1) for (const id60 of rows[i].node.selectIds) out.add(id60);
+  for (let i = lo; i <= hi; i += 1) for (const id61 of rows2[i].node.selectIds) out.add(id61);
   return [...out];
 }
 function toggleIds(current19, node) {
   const set = new Set(current19);
-  if (rowSelected(node, set)) for (const id60 of node.selectIds) set.delete(id60);
-  else for (const id60 of node.selectIds) set.add(id60);
+  if (rowSelected(node, set)) for (const id61 of node.selectIds) set.delete(id61);
+  else for (const id61 of node.selectIds) set.add(id61);
   return [...set];
 }
 var selectionSignature = (ids) => [...ids ?? []].sort().join("|");
@@ -53777,10 +55221,10 @@ function scrollToRow({ index, scrollTop, viewHeight, rowHeight = ROW_H }) {
   if (top + rowHeight > scrollTop + viewHeight) return Math.max(0, top + rowHeight - viewHeight);
   return scrollTop;
 }
-function dropAt(rows, y, { movingKeys = /* @__PURE__ */ new Set(), rowHeight = ROW_H } = {}) {
-  if (!rows.length) return null;
-  const idx = Math.min(rows.length - 1, Math.max(0, Math.floor(y / rowHeight)));
-  const row = rows[idx];
+function dropAt(rows2, y, { movingKeys = /* @__PURE__ */ new Set(), rowHeight = ROW_H } = {}) {
+  if (!rows2.length) return null;
+  const idx = Math.min(rows2.length - 1, Math.max(0, Math.floor(y / rowHeight)));
+  const row = rows2[idx];
   const frac = (y - idx * rowHeight) / rowHeight;
   let place3;
   if (row.node.kind === "frame" && !movingKeys.has(row.key) && frac >= 0.25 && frac <= 0.75) place3 = "inside";
@@ -53868,14 +55312,14 @@ function renameTarget(elements, selectedIds) {
   const stack2 = [...tree.roots];
   while (stack2.length) {
     const n = stack2.pop();
-    if (n.selectIds.length && n.selectIds.every((id60) => picked.has(id60))) {
+    if (n.selectIds.length && n.selectIds.every((id61) => picked.has(id61))) {
       nodes.push(n);
       continue;
     }
     for (const c of n.children) stack2.push(c);
   }
   const covered = new Set(nodes.flatMap((n) => n.selectIds));
-  const loose = [...picked].filter((id60) => !covered.has(id60) && tree.byKey.has(`e:${id60}`));
+  const loose = [...picked].filter((id61) => !covered.has(id61) && tree.byKey.has(`e:${id61}`));
   if (nodes.length !== 1 || loose.length) return null;
   return nodes[0];
 }
@@ -53905,7 +55349,7 @@ function planMove(elements, tree, moveKeys, targetKey, place3) {
   }
   if (movers.some((m) => m.kind === "frame") && place3 === "inside") return none2;
   const moveIds = /* @__PURE__ */ new Set();
-  for (const m of movers) for (const id60 of m.ids) moveIds.add(id60);
+  for (const m of movers) for (const id61 of m.ids) moveIds.add(id61);
   const slots = [];
   arr.forEach((el, i) => {
     if (el && !el.isDeleted) slots.push(i);
@@ -53924,16 +55368,16 @@ function planMove(elements, tree, moveKeys, targetKey, place3) {
   const moving = live6.filter((el) => moveIds.has(el.id));
   const rest = live6.filter((el) => !moveIds.has(el.id));
   const where = new Map(rest.map((el, i) => [el.id, i]));
-  const targetIds = target.ids.filter((id60) => where.has(id60));
+  const targetIds = target.ids.filter((id61) => where.has(id61));
   let at;
   if (place3 === "inside") {
     at = where.has(target.el.id) ? where.get(target.el.id) : rest.length;
   } else if (!targetIds.length) {
     return none2;
   } else if (place3 === "before") {
-    at = Math.max(...targetIds.map((id60) => where.get(id60))) + 1;
+    at = Math.max(...targetIds.map((id61) => where.get(id61))) + 1;
   } else {
-    at = Math.min(...targetIds.map((id60) => where.get(id60)));
+    at = Math.min(...targetIds.map((id61) => where.get(id61)));
   }
   const order = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
   const was = new Map(live6.map((el, i) => [el.id, i]));
@@ -53980,7 +55424,7 @@ function planStep(elements, tree, moveKeys, dir) {
   if (!target) return { elements, moved: 0 };
   return planMove(elements, tree, [...mine], target.key, place3);
 }
-function zoomPatch(state, elements) {
+function zoomPatch2(state, elements) {
   const vw = Number(state?.width);
   const vh = Number(state?.height);
   if (!(vw > 0) || !(vh > 0) || !elements?.length) return null;
@@ -54131,14 +55575,14 @@ function findMatches(elements, query, { limit = 200 } = {}) {
   if (!q) return [];
   const live6 = liveElements(elements ?? []);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const rows = /* @__PURE__ */ new Map();
+  const rows2 = /* @__PURE__ */ new Map();
   const add = (el, kind, snippet, tag) => {
     const owner = el.type === "text" && el.containerId && byId.has(el.containerId) ? byId.get(el.containerId) : el;
-    const row = rows.get(owner.id) ?? { id: owner.id, kinds: [], snippet: "", tag: null };
+    const row = rows2.get(owner.id) ?? { id: owner.id, kinds: [], snippet: "", tag: null };
     if (!row.kinds.includes(kind)) row.kinds.push(kind);
     if (!row.snippet || kind !== "text") row.snippet = snippet;
     if (tag && !row.tag) row.tag = tag;
-    rows.set(owner.id, row);
+    rows2.set(owner.id, row);
   };
   for (const el of live6) {
     if (el.type === "text") {
@@ -54153,7 +55597,7 @@ function findMatches(elements, query, { limit = 200 } = {}) {
     const note = noteOf(el);
     if (note && note.toLowerCase().includes(q)) add(el, "note", clean2(note, 80));
   }
-  return [...rows.values()].slice(0, Math.max(1, limit));
+  return [...rows2.values()].slice(0, Math.max(1, limit));
 }
 
 // src/model/ref-carrier.js
@@ -54238,13 +55682,13 @@ function secondHopTitles(env, queries, cap = 10) {
   const seen = /* @__PURE__ */ new Set();
   for (const q of queries) {
     if (!q) continue;
-    let rows = [];
+    let rows2 = [];
     try {
-      rows = env.api?.data?.q?.(q.query, ...q.args) ?? [];
+      rows2 = env.api?.data?.q?.(q.query, ...q.args) ?? [];
     } catch {
-      rows = [];
+      rows2 = [];
     }
-    for (const row of Array.isArray(rows) ? rows : []) {
+    for (const row of Array.isArray(rows2) ? rows2 : []) {
       const title = String(Array.isArray(row) ? row[0] : row ?? "").trim();
       if (!title || seen.has(title.toLowerCase())) continue;
       seen.add(title.toLowerCase());
@@ -54266,7 +55710,7 @@ function createBindDotLayer({ doc, zIndex = 100001, onOpen } = {}) {
   let boxKey = "";
   let mounted = false;
   let dead2 = false;
-  const make = (id60) => {
+  const make = (id61) => {
     const node = doc.createElement("button");
     node.type = "button";
     node.className = "plexus-binddot";
@@ -54338,9 +55782,9 @@ function createBindDotLayer({ doc, zIndex = 100001, onOpen } = {}) {
           entry.node.style.transform = `translate(${Math.round(spot.left)}px, ${Math.round(spot.top)}px)`;
         }
       }
-      for (const [id60, entry] of [...nodes]) {
-        if (keep.has(id60)) continue;
-        nodes.delete(id60);
+      for (const [id61, entry] of [...nodes]) {
+        if (keep.has(id61)) continue;
+        nodes.delete(id61);
         dropEntry(entry);
       }
     },
@@ -54460,15 +55904,15 @@ function buildPageRows({ query, results = [], dateTitle = "", canCreate = false,
   const abbrevWins = q.length === 3 && ABBREVS.some((n) => n.startsWith(q)) && rest.some((r) => r.title.toLowerCase().startsWith(q));
   const exactRows = exact.filter((r) => !dupe(r));
   const restRows = rest.filter((r) => !dupe(r));
-  const rows = [...exactRows];
-  if (dateRow && !abbrevWins) rows.push(dateRow);
-  rows.push(...restRows);
-  if (dateRow && abbrevWins) rows.push(dateRow);
+  const rows2 = [...exactRows];
+  if (dateRow && !abbrevWins) rows2.push(dateRow);
+  rows2.push(...restRows);
+  if (dateRow && abbrevWins) rows2.push(dateRow);
   const title = normalizeCreateTitle(query);
   if (canCreate && title && !exists && !list2.some((r) => r.title.toLowerCase() === title.toLowerCase()) && !(dateRow && dateLower === title.toLowerCase())) {
-    rows.push({ kind: "create", title });
+    rows2.push({ kind: "create", title });
   }
-  return rows;
+  return rows2;
 }
 var tokensOf = (query) => String(query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
 function ranges(label, tokens2) {
@@ -54559,7 +56003,7 @@ function openEmbedPicker({
   let related = [];
   let query = "";
   let lastMouse = null;
-  let rows = [];
+  let rows2 = [];
   let dead2 = false;
   let retaken = false;
   let picked = false;
@@ -54633,10 +56077,10 @@ function openEmbedPicker({
   const handle = { close: close2 };
   function setActive(i, scrollTo) {
     active2 = i;
-    rows.forEach((r, k) => {
+    rows2.forEach((r, k) => {
       r.style.backgroundColor = k === i ? ACTIVE_BG : "";
     });
-    if (scrollTo) rows[i]?.scrollIntoView?.({ block: "nearest" });
+    if (scrollTo) rows2[i]?.scrollIntoView?.({ block: "nearest" });
   }
   function segs(parent, text) {
     for (const s of matchSegments(text, query)) {
@@ -54649,7 +56093,7 @@ function openEmbedPicker({
   function render() {
     if (dead2) return;
     scroll.replaceChildren?.();
-    rows = [];
+    rows2 = [];
     const message = (text) => {
       const row = doc.createElement("div");
       row.setAttribute("title", text);
@@ -54704,10 +56148,10 @@ function openEmbedPicker({
           commit(item);
         });
         scroll.append(row);
-        rows.push(row);
+        rows2.push(row);
       });
     }
-    setActive(Math.min(active2, Math.max(rows.length - 1, 0)), false);
+    setActive(Math.min(active2, Math.max(rows2.length - 1, 0)), false);
     place3();
   }
   function commit(item) {
@@ -54885,7 +56329,7 @@ function openEmbedPicker({
     } else return;
     e.preventDefault();
     if (move2) {
-      if (rows.length) setActive((active2 + move2 + rows.length) % rows.length, true);
+      if (rows2.length) setActive((active2 + move2 + rows2.length) % rows2.length, true);
     } else if (doCommit) {
       if (status === "loading") return;
       const all = [...items, ...related];
@@ -54941,7 +56385,7 @@ var group8 = "Cards";
 var OVERLAY_KEYS = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 var controllers2 = /* @__PURE__ */ new WeakMap();
 var last = /* @__PURE__ */ new Map();
-var plural3 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural3 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var identOf = (uid) => `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
 function unwrapUid(raw) {
   const s = String(raw ?? "").trim();
@@ -55049,9 +56493,9 @@ function controller(env, deps = {}) {
     }
   };
   const setT = (fn, ms) => win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms);
-  const clearT = (id60) => win?.clearTimeout ? win.clearTimeout(id60) : clearTimeout(id60);
+  const clearT = (id61) => win?.clearTimeout ? win.clearTimeout(id61) : clearTimeout(id61);
   const reqFrame = (fn) => typeof win?.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : setT(fn, 0);
-  const cancelFrame = (id60) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(id60) : clearT(id60);
+  const cancelFrame = (id61) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(id61) : clearT(id61);
   const pullBlock = (uid) => {
     if (!isValidUid(uid)) return null;
     try {
@@ -55272,8 +56716,8 @@ function controller(env, deps = {}) {
     let ignoreColour = false;
     if (colourAttrs.length > 0) {
       ignoreColour = colourAttrs.every((attrName2) => {
-        const attr = readOutlineAttribute(next, attrName2);
-        return attr ? fence.isAttrEcho(uid, attrName2, attr.value) : false;
+        const attr2 = readOutlineAttribute(next, attrName2);
+        return attr2 ? fence.isAttrEcho(uid, attrName2, attr2.value) : false;
       });
     }
     if (ignoreText && (colourAttrs.length === 0 || ignoreColour)) return;
@@ -56179,8 +57623,8 @@ function commands9(env) {
     console.warn(`[plexus] ${what} failed`, error);
     env.toast(`${what} failed: ${error?.message || "unknown error"}`, { kind: "error" });
   };
-  const pickBoard = async (pd, title, rows) => {
-    const list2 = Array.isArray(rows) ? rows.filter((r) => r?.uid) : [];
+  const pickBoard = async (pd, title, rows2) => {
+    const list2 = Array.isArray(rows2) ? rows2.filter((r) => r?.uid) : [];
     if (!list2.length) {
       env.toast("No boards found");
       return null;
@@ -56274,8 +57718,8 @@ function commands9(env) {
           const added = [];
           for (const part of chunk(cards)) {
             const res = await pd.addCards(board.uid, part, { section: section?.uid });
-            const rows = Array.isArray(res?.added) ? res.added : [];
-            part.forEach((_, i) => added.push(rows[i]?.uid ?? null));
+            const rows2 = Array.isArray(res?.added) ? res.added : [];
+            part.forEach((_, i) => added.push(rows2[i]?.uid ?? null));
           }
           const cardOf = /* @__PURE__ */ new Map();
           refs.forEach((row, i) => {
@@ -56428,17 +57872,17 @@ function commands9(env) {
         } catch {
           pageUid = null;
         }
-        let rows = [];
+        let rows2 = [];
         try {
-          if (pageUid && typeof pd.boardsOn === "function") rows = pd.boardsOn(pageUid) ?? [];
+          if (pageUid && typeof pd.boardsOn === "function") rows2 = pd.boardsOn(pageUid) ?? [];
         } catch {
-          rows = [];
+          rows2 = [];
         }
-        if (!rows.length) rows = allBoards(pd);
+        if (!rows2.length) rows2 = allBoards(pd);
         let uid;
-        if (rows.length === 1 && rows[0]?.uid) uid = rows[0].uid;
+        if (rows2.length === 1 && rows2[0]?.uid) uid = rows2[0].uid;
         else {
-          const board = await pickBoard(pd, "Open board", rows);
+          const board = await pickBoard(pd, "Open board", rows2);
           if (!board) return;
           uid = board.uid;
         }
@@ -56677,7 +58121,7 @@ var REGION_MACRO_PREFIX = /^\s*\{\{\s*(?:\[\[plexus-region\]\]|plexus-region)\s*
 var TEXT_HEADER_RE = /\{\{-:\s*Text elements in drawing:\s*/gi;
 var str2 = (v) => v == null ? "" : String(v);
 var foldSpace = (s) => str2(s).replace(/\s+/g, " ").trim();
-var num21 = (v, d = 0) => {
+var num24 = (v, d = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : d;
 };
@@ -56717,20 +58161,20 @@ function extractStoredDrawingText(blockString) {
   }
   return out;
 }
-var byOrder3 = (a, b) => num21(a?.[":block/order"] ?? a?.order) - num21(b?.[":block/order"] ?? b?.order);
+var byOrder4 = (a, b) => num24(a?.[":block/order"] ?? a?.order) - num24(b?.[":block/order"] ?? b?.order);
 function normalizeChildren(rawChildren) {
   if (!Array.isArray(rawChildren)) return [];
-  return [...rawChildren].sort(byOrder3).map((c) => ({
+  return [...rawChildren].sort(byOrder4).map((c) => ({
     uid: str2(c?.[":block/uid"] ?? c?.uid),
     string: str2(c?.[":block/string"] ?? c?.string),
-    order: num21(c?.[":block/order"] ?? c?.order),
+    order: num24(c?.[":block/order"] ?? c?.order),
     children: normalizeChildren(c?.[":block/children"] ?? c?.children)
   }));
 }
 function extractPulledDrawing(pulled, fallback = {}) {
   const p = pulled && typeof pulled === "object" && !Array.isArray(pulled) ? pulled : null;
   const uid = str2(p?.[":block/uid"] ?? fallback.uid ?? fallback.id);
-  const editTime = num21(p?.[":edit/time"] ?? fallback.editTime);
+  const editTime = num24(p?.[":edit/time"] ?? fallback.editTime);
   const page = p?.[":block/page"];
   const pageObj = Array.isArray(page) ? page[0] : page;
   const pageTitle = foldSpace(pageObj?.[":node/title"] ?? fallback.pageTitle ?? fallback.meta);
@@ -56808,7 +58252,7 @@ function addPageTokensFromText(text, addRef) {
 }
 function buildDrawingEntry(raw) {
   const uid = str2(raw?.uid ?? raw?.id);
-  const editTime = num21(raw?.editTime);
+  const editTime = num24(raw?.editTime);
   const pageTitle = foldSpace(raw?.pageTitle ?? raw?.meta);
   const blockString = str2(raw?.string);
   const deep = raw?.deep !== false;
@@ -57087,7 +58531,7 @@ function extractSnippet(text, terms = [], { maxLen = 80 } = {}) {
   const ranges2 = findMatchRanges(clean3, list2);
   let sliceStart = 0;
   let sliceEnd = clean3.length;
-  const budget = Math.max(16, num21(maxLen, 80));
+  const budget = Math.max(16, num24(maxLen, 80));
   if (clean3.length > budget) {
     if (ranges2.length) {
       const first = ranges2[0];
@@ -57302,7 +58746,7 @@ function resolveMatchElements(elements, target) {
     return hit ? [hit] : [];
   }
   if (Array.isArray(target.elementIds) && target.elementIds.length) {
-    const found = target.elementIds.map((id60) => ownerOf(byId.get(id60))).filter(Boolean);
+    const found = target.elementIds.map((id61) => ownerOf(byId.get(id61))).filter(Boolean);
     if (found.length) return found;
   }
   const needle = foldSpace(target.matchText).toLowerCase();
@@ -57346,7 +58790,7 @@ function createDrawingSearchIndex() {
   const cache = /* @__PURE__ */ new Map();
   function has2(uid, editTime) {
     const rec = cache.get(str2(uid));
-    return !!rec && rec.deep && rec.editTime === num21(editTime);
+    return !!rec && rec.deep && rec.editTime === num24(editTime);
   }
   function get(uid) {
     return cache.get(str2(uid)) ?? null;
@@ -57362,12 +58806,12 @@ function createDrawingSearchIndex() {
     cache.set(entry.uid, entry);
     return entry;
   }
-  function seed(rows) {
+  function seed(rows2) {
     let added = 0;
-    for (const row of Array.isArray(rows) ? rows : []) {
+    for (const row of Array.isArray(rows2) ? rows2 : []) {
       const uid = str2(row?.uid ?? row?.id);
       if (!uid) continue;
-      const editTime = num21(row?.editTime);
+      const editTime = num24(row?.editTime);
       const prev = cache.get(uid);
       if (prev && prev.editTime === editTime) continue;
       cache.set(uid, buildDrawingEntry({
@@ -57381,13 +58825,13 @@ function createDrawingSearchIndex() {
     }
     return added;
   }
-  function stale(rows, { forceUids = null } = {}) {
+  function stale(rows2, { forceUids = null } = {}) {
     const force = forceUids ? new Set(forceUids) : null;
     const out = [];
-    for (const row of Array.isArray(rows) ? rows : []) {
+    for (const row of Array.isArray(rows2) ? rows2 : []) {
       const uid = str2(row?.uid ?? row?.id);
       if (!uid) continue;
-      const editTime = num21(row?.editTime);
+      const editTime = num24(row?.editTime);
       const prev = cache.get(uid);
       if (!prev || !prev.deep || prev.editTime !== editTime || force && force.has(uid)) {
         out.push(row);
@@ -57452,7 +58896,7 @@ function createDrawingSearchIndex() {
     search: search2
   };
 }
-async function indexDrawingsInBatches(index, rows, {
+async function indexDrawingsInBatches(index, rows2, {
   batchSize = INDEX_BATCH_SIZE,
   fetchBatch,
   yieldFn = () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -57461,11 +58905,11 @@ async function indexDrawingsInBatches(index, rows, {
   prune: prune2 = false,
   forceUids = null
 } = {}) {
-  const list2 = Array.isArray(rows) ? rows : [];
+  const list2 = Array.isArray(rows2) ? rows2 : [];
   if (prune2) index.prune(list2.map((r) => str2(r?.uid ?? r?.id)).filter(Boolean));
   index.seed(list2);
   const todo = index.stale(list2, { forceUids });
-  const size = Math.max(1, Math.floor(num21(batchSize, INDEX_BATCH_SIZE)));
+  const size = Math.max(1, Math.floor(num24(batchSize, INDEX_BATCH_SIZE)));
   let indexed = 0;
   let batches = 0;
   for (let i = 0; i < todo.length; i += size) {
@@ -57576,8 +59020,8 @@ var GROUPS3 = Object.freeze([
   { id: "strategy", name: "Strategy and business" }
 ]);
 var cell = (title, hint, col, row, extra = {}) => ({ title, hint, col, row, ...extra });
-var list = (rows) => rows.map(([title, hint]) => ({ title, hint }));
-var fw = (id60, group60, name, summary, layout2) => ({ id: id60, group: group60, name, summary, use: USE_WHEN[id60] ?? "", layout: layout2 });
+var list = (rows2) => rows2.map(([title, hint]) => ({ title, hint }));
+var fw = (id61, group61, name, summary, layout2) => ({ id: id61, group: group61, name, summary, use: USE_WHEN[id61] ?? "", layout: layout2 });
 var quad = (axes, cells) => ({ kind: "grid", cols: 2, cellW: 300, cellH: 170, axes, cells });
 var blank3 = (n) => Array.from({ length: n }, () => ({ title: "", hint: "" }));
 var FRAMEWORKS = Object.freeze([
@@ -58510,7 +59954,7 @@ var FRAMEWORKS = Object.freeze([
 function frameworksByGroup() {
   return GROUPS3.map((g) => ({ ...g, items: FRAMEWORKS.filter((f) => f.group === g.id) }));
 }
-var findFramework = (id60) => FRAMEWORKS.find((f) => f.id === id60) ?? null;
+var findFramework = (id61) => FRAMEWORKS.find((f) => f.id === id61) ?? null;
 
 // src/model/framework-layouts.js
 var TITLE_SIZE = 20;
@@ -58524,11 +59968,11 @@ var PAD2 = 12;
 var HEADER_FILL2 = "#e9ecef";
 var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "#e3fafc", "#f8f9fa"];
 var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
-var num22 = (v, d) => Number.isFinite(v) ? v : d;
+var num25 = (v, d) => Number.isFinite(v) ? v : d;
 var sum = (arr) => arr.reduce((a, b) => a + b, 0);
 function wrapWords(text, size, maxW, measure3) {
   const lines = [];
-  const limit = Math.max(size, num22(maxW, 1e9));
+  const limit = Math.max(size, num25(maxW, 1e9));
   for (const para of String(text ?? "").split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
@@ -58671,14 +60115,14 @@ function makeKit2({ measure: measure3, newId }) {
     backgroundColor: o.fill ?? "transparent"
   }, { newId }));
   const finish3 = (origin) => {
-    const ox = num22(origin?.x, 0);
-    const oy = num22(origin?.y, 0);
+    const ox = num25(origin?.x, 0);
+    const oy = num25(origin?.y, 0);
     if (ox || oy) {
       for (const el of els) {
         el.x += ox;
         el.y += oy;
       }
-      for (const [id60, b] of fits) fits.set(id60, [b[0] + ox, b[1] + oy, b[2], b[3]]);
+      for (const [id61, b] of fits) fits.set(id61, [b[0] + ox, b[1] + oy, b[2], b[3]]);
     }
     Object.defineProperty(els, "fits", { value: fits, enumerable: false });
     return els;
@@ -58703,11 +60147,11 @@ function gridLayout(spec, ctx) {
   const gap = spec.gap ?? 12;
   const cols = spec.cols;
   const cells = (spec.cells || []).map((c, i) => ({ colSpan: 1, rowSpan: 1, col: i % cols, row: Math.floor(i / cols), ...c }));
-  const rows = spec.rows ?? Math.max(...cells.map((c) => c.row + c.rowSpan));
+  const rows2 = spec.rows ?? Math.max(...cells.map((c) => c.row + c.rowSpan));
   const colW = Array.from({ length: cols }, (_, i) => spec.colWidths?.[i] ?? spec.cellW ?? 240);
   const minH = spec.cellH ?? 140;
   const spanW = (c) => sum(colW.slice(c.col, c.col + c.colSpan)) + gap * (c.colSpan - 1);
-  const rowH = Array.from({ length: rows }, (_, i) => spec.rowHeights?.[i] ?? minH);
+  const rowH = Array.from({ length: rows2 }, (_, i) => spec.rowHeights?.[i] ?? minH);
   const rowHeaderW = spec.rowHeaders ? spec.rowHeaderW ?? 130 : 0;
   spec.rowHeaders?.forEach((t, r) => {
     rowH[r] = Math.max(rowH[r], k.needH(t, "", rowHeaderW));
@@ -58727,7 +60171,7 @@ function gridLayout(spec, ctx) {
   const y0 = hh ? hh + gap : 0;
   const rowY = rowH.map((_, i) => y0 + sum(rowH.slice(0, i)) + gap * i);
   const gridW = sum(colW) + gap * (cols - 1);
-  const gridH = sum(rowH) + gap * (rows - 1);
+  const gridH = sum(rowH) + gap * (rows2 - 1);
   spec.colHeaders?.forEach((t, i) => {
     if (!t) return;
     k.card(colX[i], 0, colW[i], hh, t, "", { fill: HEADER_FILL2, align: "center", stroke: HEADER_FILL2 });
@@ -59088,15 +60532,15 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
     el.x -= raw[0];
     el.y += shiftY - raw[1];
   }
-  for (const [id60, b] of fits) fits.set(id60, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
+  for (const [id61, b] of fits) fits.set(id61, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box2 = commonBounds(elements);
-  const fx = num22(origin.x, 0);
-  const fy = num22(origin.y, 0);
+  const fx = num25(origin.x, 0);
+  const fy = num25(origin.y, 0);
   const dx = fx + FRAME_PAD5 - box2[0];
   const dy = fy + FRAME_PAD5 - box2[1];
   translateElements2(elements, dx, dy);
-  for (const [id60, b] of fits) fits.set(id60, [b[0] + dx, b[1] + dy, b[2], b[3]]);
+  for (const [id61, b] of fits) fits.set(id61, [b[0] + dx, b[1] + dy, b[2], b[3]]);
   const frame2 = {
     ...baseElement(String(newId()), "frame", fx, fy, Math.ceil(box2[2] - box2[0] + 2 * FRAME_PAD5), Math.ceil(box2[3] - box2[1] + 2 * FRAME_PAD5)),
     name: fw2.name,
@@ -59109,8 +60553,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
 }
 var buildFramework = (fw2, ctx) => buildFrameworkDetailed(fw2, ctx).elements;
 function placeFramework(elements, centre, size, gap = 80) {
-  const cx = num22(centre?.x, 0);
-  const cy = num22(centre?.y, 0);
+  const cx = num25(centre?.x, 0);
+  const cy = num25(centre?.y, 0);
   const y = cy - size.height / 2;
   let x = cx - size.width / 2;
   const boxes = [];
@@ -59141,8 +60585,8 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   const body = lines.join("\n");
   const w = Math.max(...lines.map((l) => measure3(l, 16)));
   return newElement("text", {
-    x: num22(origin.x, 0) - w / 2,
-    y: num22(origin.y, 0) - lines.length * 16 * LH / 2,
+    x: num25(origin.x, 0) - w / 2,
+    y: num25(origin.y, 0) - lines.length * 16 * LH / 2,
     width: w,
     height: lines.length * 16 * LH,
     text: body,
@@ -59406,7 +60850,7 @@ function createShapeThumbCache({
 
 // src/model/shape-svg.js
 var finite18 = (n) => typeof n === "number" && Number.isFinite(n);
-var num23 = (n, d = 0) => finite18(Number(n)) ? Number(n) : d;
+var num26 = (n, d = 0) => finite18(Number(n)) ? Number(n) : d;
 var f12 = (n) => String(Math.round(n * 10) / 10);
 var FONT_FAMILIES2 = Object.freeze({
   1: "Virgil, 'Segoe Print', cursive, sans-serif",
@@ -59443,17 +60887,17 @@ function strokeValue(el) {
   return typeof sc === "string" && sc && sc !== "transparent" ? sc : "none";
 }
 function opacityAttr(el) {
-  const op = num23(el.opacity, 100);
+  const op = num26(el.opacity, 100);
   return op < 100 ? f12(Math.max(0, op) / 100) : null;
 }
 function rotateAttr(el, cx, cy) {
-  const angle = num23(el.angle, 0);
+  const angle = num26(el.angle, 0);
   if (!angle) return null;
   return `rotate(${f12(angle * 180 / Math.PI)} ${f12(cx)} ${f12(cy)})`;
 }
 function cornerRadius3(el) {
   if (!el.roundness) return 0;
-  const minDim = Math.min(Math.abs(num23(el.width)), Math.abs(num23(el.height)));
+  const minDim = Math.min(Math.abs(num26(el.width)), Math.abs(num26(el.height)));
   if (minDim <= 0) return 0;
   const val = finite18(el.roundness.value) ? el.roundness.value : null;
   if (el.roundness.type === 3) {
@@ -59542,13 +60986,13 @@ function renderArrowhead(type, from, tip, { stroke, strokeWidth, opacity, transf
   return `<path${attrsToString({ d, fill: "none", ...common })} />`;
 }
 function renderElement(el) {
-  const x = num23(el.x);
-  const y = num23(el.y);
-  const w = num23(el.width);
-  const h = num23(el.height);
+  const x = num26(el.x);
+  const y = num26(el.y);
+  const w = num26(el.width);
+  const h = num26(el.height);
   const stroke = strokeValue(el);
   const fill = fillValue(el);
-  const sw = Math.max(0.5, num23(el.strokeWidth, 2));
+  const sw = Math.max(0.5, num26(el.strokeWidth, 2));
   const dash = strokeDash(el.strokeStyle, sw);
   const opacity = opacityAttr(el);
   if (el.type === "rectangle" || el.type === "frame" || el.type === "magicframe" || el.type === "image") {
@@ -59668,8 +61112,8 @@ function renderElement(el) {
   if (el.type === "text") {
     const raw = String(el.text ?? "");
     if (!raw.trim()) return "";
-    const fontSize = Math.max(6, num23(el.fontSize, 20));
-    const lineHeight = num23(el.lineHeight, 1.25);
+    const fontSize = Math.max(6, num26(el.fontSize, 20));
+    const lineHeight = num26(el.lineHeight, 1.25);
     const lines = raw.split("\n");
     const align = el.textAlign === "center" ? "middle" : el.textAlign === "right" ? "end" : "start";
     const tx = el.textAlign === "center" ? x + w / 2 : el.textAlign === "right" ? x + w : x;
@@ -59711,7 +61155,7 @@ function shapeSvg(elements, { width = 96, height = 64, pad: pad3 = 6, limit = 40
   if (!bounds3) return { svg: "", viewBox: `0 0 ${width} ${height}`, width, height, empty: true };
   let maxStroke = 2;
   for (const el of picked) {
-    const sw = num23(el.strokeWidth, 2);
+    const sw = num26(el.strokeWidth, 2);
     if (sw > maxStroke) maxStroke = sw;
   }
   const bw = Math.max(bounds3[2] - bounds3[0], 1);
@@ -59779,8 +61223,8 @@ function imageHeader(dataURL) {
         i += 1;
         continue;
       }
-      const marker2 = b[i + 1];
-      if (marker2 >= 192 && marker2 <= 207 && marker2 !== 196 && marker2 !== 200 && marker2 !== 204) return { type: "JPEG", width: u16be(b, i + 7), height: u16be(b, i + 5) };
+      const marker3 = b[i + 1];
+      if (marker3 >= 192 && marker3 <= 207 && marker3 !== 196 && marker3 !== 200 && marker3 !== 204) return { type: "JPEG", width: u16be(b, i + 7), height: u16be(b, i + 5) };
       i += 2 + u16be(b, i + 2);
     }
     return { type: "JPEG", width: null, height: null };
@@ -59802,7 +61246,7 @@ var countRow = (size) => ({ label: "Elements", value: String(size.count) });
 function resourceInfo(item, deps = {}) {
   const name = String(item?.name ?? "").trim() || "Untitled";
   const kind = item?.kind;
-  const rows = [{ label: "Name", value: name }];
+  const rows2 = [{ label: "Name", value: name }];
   let reference = null;
   let open6 = false;
   let elements = null;
@@ -59814,72 +61258,72 @@ function resourceInfo(item, deps = {}) {
   const size = elementsSize(elements);
   const pageLink = (title, uid) => title ? { title, uid: uid ?? null } : null;
   if (kind === "drawing") {
-    rows.push({ label: "Kind", value: KIND_LABEL2.drawing });
+    rows2.push({ label: "Kind", value: KIND_LABEL2.drawing });
     const page = deps.pageOf?.(item) ?? null;
     const title = page?.title || item.meta || "";
-    if (title) rows.push({ label: "Page", value: title, link: pageLink(title, page?.uid) });
+    if (title) rows2.push({ label: "Page", value: title, link: pageLink(title, page?.uid) });
     const edited = formatEditTime(item.editTime);
-    if (edited) rows.push({ label: "Last edit", value: edited });
-    if (elements) rows.push(countRow(size));
+    if (edited) rows2.push({ label: "Last edit", value: edited });
+    if (elements) rows2.push(countRow(size));
     const sz = elements ? sizeRow(size) : null;
-    if (sz) rows.push(sz);
+    if (sz) rows2.push(sz);
     reference = item.id ? `((${item.id}))` : null;
     open6 = !!item.id;
   } else if (kind === "frame") {
-    rows.push({ label: "Kind", value: KIND_LABEL2.frame }, { label: "Where", value: "This drawing" });
+    rows2.push({ label: "Kind", value: KIND_LABEL2.frame }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.frame?.width));
     const h = whole(Number(item.frame?.height));
-    if (finite19(w) && finite19(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
-    rows.push({ label: "Elements", value: String(item.children?.length ?? 0) });
+    if (finite19(w) && finite19(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    rows2.push({ label: "Elements", value: String(item.children?.length ?? 0) });
     open6 = true;
   } else if (kind === "image") {
-    rows.push({ label: "Kind", value: KIND_LABEL2.image }, { label: "Where", value: "This drawing" });
+    rows2.push({ label: "Kind", value: KIND_LABEL2.image }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.bbox?.[2]) - Number(item.bbox?.[0]));
     const h = whole(Number(item.bbox?.[3]) - Number(item.bbox?.[1]));
-    if (finite19(w) && finite19(h)) rows.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite19(w) && finite19(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
     const head2 = imageHeader(item.dataURL);
     if (head2) {
-      if (head2.width && head2.height) rows.push({ label: "Pixels", value: `${head2.width} × ${head2.height}` });
-      rows.push({ label: "Type", value: head2.type });
-    } else rows.push({ label: "Pixels", value: "Not loaded yet" });
+      if (head2.width && head2.height) rows2.push({ label: "Pixels", value: `${head2.width} × ${head2.height}` });
+      rows2.push({ label: "Type", value: head2.type });
+    } else rows2.push({ label: "Pixels", value: "Not loaded yet" });
     open6 = true;
   } else if (kind === "icon") {
-    rows.push({ label: "Kind", value: KIND_LABEL2.icon }, { label: "Where", value: "Plexus icon set (Lucide)" });
+    rows2.push({ label: "Kind", value: KIND_LABEL2.icon }, { label: "Where", value: "Plexus icon set (Lucide)" });
     const sz = elements ? sizeRow(size) : null;
-    if (sz) rows.push(sz);
-    if (elements) rows.push(countRow(size));
+    if (sz) rows2.push(sz);
+    if (elements) rows2.push(countRow(size));
   } else if (kind === "page") {
-    rows.push({ label: "Kind", value: item.daily ? "Daily page" : KIND_LABEL2.page });
+    rows2.push({ label: "Kind", value: item.daily ? "Daily page" : KIND_LABEL2.page });
     const title = String(item.title ?? item.name ?? "");
-    rows.push({ label: "Page", value: title, link: pageLink(title, item.pageUid ?? item.id) });
+    rows2.push({ label: "Page", value: title, link: pageLink(title, item.pageUid ?? item.id) });
     reference = title ? `[[${title}]]` : null;
     open6 = !!title;
   } else if (kind === "library") {
     const framework = item.source === "framework";
-    rows.push({ label: "Kind", value: framework ? "Framework" : "Shape" });
-    if (framework) rows.push({ label: "Where", value: "Built-in frameworks" });
+    rows2.push({ label: "Kind", value: framework ? "Framework" : "Shape" });
+    if (framework) rows2.push({ label: "Where", value: "Built-in frameworks" });
     else if (item.source === "page") {
       const title = libraryTitle(item.library);
-      rows.push({ label: "Library", value: item.library, link: pageLink(title) });
-      rows.push({ label: "Stored", value: SYNCED_NOTE });
+      rows2.push({ label: "Library", value: item.library, link: pageLink(title) });
+      rows2.push({ label: "Stored", value: SYNCED_NOTE });
       const edited = formatEditTime(item.editTime);
-      if (edited) rows.push({ label: "Last edit", value: edited });
+      if (edited) rows2.push({ label: "Last edit", value: edited });
       reference = item.blockUid ? `((${item.blockUid}))` : null;
       open6 = true;
     } else if (item.source === "builtin") {
-      rows.push({ label: "Library", value: item.library || "Built-in" });
-      rows.push({ label: "Stored", value: "Built-in (read-only)" });
+      rows2.push({ label: "Library", value: item.library || "Built-in" });
+      rows2.push({ label: "Stored", value: "Built-in (read-only)" });
     } else {
-      rows.push({ label: "Library", value: item.library || "This device" });
-      rows.push({ label: "Stored", value: DEVICE_NOTE });
+      rows2.push({ label: "Library", value: item.library || "This device" });
+      rows2.push({ label: "Stored", value: DEVICE_NOTE });
     }
     const sz = elements ? sizeRow(size) : null;
-    if (sz) rows.push(sz);
-    if (elements) rows.push(countRow(size));
+    if (sz) rows2.push(sz);
+    if (elements) rows2.push(countRow(size));
   } else {
-    rows.push({ label: "Kind", value: String(kind ?? "Item") });
+    rows2.push({ label: "Kind", value: String(kind ?? "Item") });
   }
-  return { title: name, rows, open: open6, reference };
+  return { title: name, rows: rows2, open: open6, reference };
 }
 
 // src/host/camera.js
@@ -59898,6 +61342,12 @@ function safeUpdate(app, appState) {
   }
 }
 var writeView = (app, v, extra = {}) => safeUpdate(app, { scrollX: v.scrollX, scrollY: v.scrollY, zoom: { value: v.zoom }, ...extra });
+var rectFor = (app, bbox, v) => {
+  const s = app.state || {};
+  const left2 = (bbox[0] + v.scrollX) * v.zoom + (s.offsetLeft || 0);
+  const top = (bbox[1] + v.scrollY) * v.zoom + (s.offsetTop || 0);
+  return { left: left2, top, width: (bbox[2] - bbox[0]) * v.zoom, height: (bbox[3] - bbox[1]) * v.zoom };
+};
 function animateView(app, target, { animate = true, doc = globalThis.document, raf = globalThis.requestAnimationFrame, now = () => Date.now(), duration = 400 } = {}) {
   const token2 = {};
   tokens.set(app, token2);
@@ -59957,6 +61407,28 @@ function animateView(app, target, { animate = true, doc = globalThis.document, r
     };
     raf(step);
   });
+}
+async function animateTo(app, bbox, { maxZoom = 1, animate = true, doc = globalThis.document, ...rest } = {}) {
+  try {
+    const s = app.state || {};
+    const cur = viewOf(s);
+    const fit3 = fitZoom({ bbox, viewportWidth: s.width, viewportHeight: s.height, maxZoom });
+    const target = { scrollX: fit3.scrollX, scrollY: fit3.scrollY, zoom: fit3.zoom };
+    const inside2 = (v) => {
+      const r = rectFor(app, bbox, v);
+      const l = s.offsetLeft || 0;
+      const tp = s.offsetTop || 0;
+      return r.left >= l && r.top >= tp && r.left + r.width <= l + s.width && r.top + r.height <= tp + s.height;
+    };
+    if (inside2(cur) && cur.zoom >= 0.6 * target.zoom && cur.zoom <= 1.25 * target.zoom) {
+      return { moved: false, aborted: false, rect: rectFor(app, bbox, cur) };
+    }
+    const result = await animateView(app, target, { animate, doc, ...rest });
+    return { ...result, rect: rectFor(app, bbox, viewOf(app.state)) };
+  } catch (error) {
+    console.warn("[plexus] animateTo failed", error);
+    return { moved: false, aborted: false, rect: null };
+  }
 }
 function createViewHistory({ cap = 50, onChange } = {}) {
   const stack2 = [];
@@ -60631,7 +62103,7 @@ async function addToLibrary(app, items) {
   }
   return { missing: true };
 }
-var plural4 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural4 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var NO_LIBRARY = "The library is not available here";
 var MAX_DEVICE_ROWS = 200;
 function openLibraryImportFlow(env, { initial = null, onDone = null } = {}) {
@@ -60721,15 +62193,15 @@ function setup6(env) {
       env.toast(NO_LIBRARY);
       return;
     }
-    let rows;
+    let rows2;
     try {
       const have = new Set(ids);
-      rows = libraryRows((await dev.read()).filter((it) => have.has(it?.id)));
+      rows2 = libraryRows((await dev.read()).filter((it) => have.has(it?.id)));
     } catch {
       env.toast("Could not read the library");
       return;
     }
-    if (!rows.length) {
+    if (!rows2.length) {
       env.toast("Those shapes are gone");
       return;
     }
@@ -60750,7 +62222,7 @@ function setup6(env) {
       } else to = picked.id.slice(4);
     }
     env.toast("Writing to the library…");
-    const res = await pages.transfer({ from: DEVICE, to, items: rows, move: true, onProgress: ({ message }) => env.toast(message) });
+    const res = await pages.transfer({ from: DEVICE, to, items: rows2, move: true, onProgress: ({ message }) => env.toast(message) });
     if (!res.count) env.toast(res.error ?? "Nothing was moved", { kind: "error" });
     else env.toast(`${transferMessage({ move: true, count: res.count, to, skipped: res.skipped, failed: res.failed, kept: res.kept })}${res.error ? `. ${res.error}` : ""}`);
   };
@@ -61107,18 +62579,18 @@ function commands10(env) {
           env.toast(NO_LIBRARY);
           return;
         }
-        let rows;
+        let rows2;
         try {
-          rows = libraryRows(await dev.read());
+          rows2 = libraryRows(await dev.read());
         } catch {
           env.toast("Could not read the library");
           return;
         }
-        if (!rows.length) {
+        if (!rows2.length) {
           env.toast("No shapes are saved on this computer");
           return;
         }
-        const choices = deviceChoices(rows.slice(0, MAX_DEVICE_ROWS));
+        const choices = deviceChoices(rows2.slice(0, MAX_DEVICE_ROWS));
         const names = libraryNames();
         const prev = last2.get("moveDevice") ?? {};
         const hold = names.includes(prev.target) ? prev.target : names[0] ?? "new";
@@ -61343,7 +62815,7 @@ var SCALE_MIN2 = 10;
 var SCALE_MAX2 = 1e3;
 var ROW_CAP = 200;
 var TREE_DEPTH = 3;
-var num24 = (v, d = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d;
+var num27 = (v, d = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d;
 var round25 = (n) => Math.round(n * 100) / 100;
 var plexusOf3 = (el) => el?.customData?.plexus && typeof el.customData.plexus === "object" ? el.customData.plexus : {};
 var withPlexus2 = (el, patch) => ({ ...el.customData && typeof el.customData === "object" ? el.customData : {}, plexus: { ...plexusOf3(el), ...patch } });
@@ -61362,11 +62834,11 @@ function zoomOf6(state) {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 function natural100(el, zoom) {
-  if (!el || el.locked || !(num24(el.width) > 0) || !(num24(el.height) > 0)) return null;
+  if (!el || el.locked || !(num27(el.width) > 0) || !(num27(el.height) > 0)) return null;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
   const p = plexusOf3(el);
   const n = p.natural;
-  const fresh2 = n && num24(n.forW) === el.width && num24(n.forH) === el.height && num24(n.w) > 0 && num24(n.h) > 0;
+  const fresh2 = n && num27(n.forW) === el.width && num27(n.forH) === el.height && num27(n.w) > 0 && num27(n.h) > 0;
   const nw = fresh2 ? Number(n.w) : el.width;
   const nh = fresh2 ? Number(n.h) : el.height;
   const width = round25(Math.min(SIZE_MAX, Math.max(1, nw / z)));
@@ -61398,8 +62870,8 @@ function detailsPatch(el, values = {}) {
       if (!plexusOf3(el).narrowedFrom && ref.ref !== plexusOf3(el).embed) plexus.narrowedFrom = plexusOf3(el).embed;
     }
   }
-  const w = num24(values.width, el.width);
-  const h = num24(values.height, el.height);
+  const w = num27(values.width, el.width);
+  const h = num27(values.height, el.height);
   if (!(w >= SIZE_MIN && w <= SIZE_MAX && h >= SIZE_MIN && h <= SIZE_MAX)) return { error: `Size must be between ${SIZE_MIN} and ${SIZE_MAX}` };
   let nw = w;
   let nh = h;
@@ -61421,9 +62893,9 @@ function detailsPatch(el, values = {}) {
     plexus.natural = void 0;
   }
   if (values.scalePct !== void 0 && values.scalePct !== "" && values.scalePct !== null) {
-    const pct = num24(values.scalePct, NaN);
+    const pct = num27(values.scalePct, NaN);
     if (!(pct >= SCALE_MIN2 && pct <= SCALE_MAX2)) return { error: `Content zoom must be between ${SCALE_MIN2} and ${SCALE_MAX2} percent` };
-    if (round25(pct / 100) !== round25(num24(plexusOf3(el).embedScale, 1))) plexus.embedScale = round25(pct / 100);
+    if (round25(pct / 100) !== round25(num27(plexusOf3(el).embedScale, 1))) plexus.embedScale = round25(pct / 100);
   }
   const keys = Object.keys(plexus);
   if (!Object.keys(patch).length && !keys.length) return { patch: null };
@@ -61437,13 +62909,13 @@ function detailsPatch(el, values = {}) {
 function reloadPatch(el) {
   if (isRoamCard(el)) {
     if (el.locked) return null;
-    return { customData: withPlexus2(el, { reloads: num24(plexusOf3(el).reloads, 0) + 1 }), changed: true };
+    return { customData: withPlexus2(el, { reloads: num27(plexusOf3(el).reloads, 0) + 1 }), changed: true };
   }
   if (!isWebEmbed(el) || el.locked) return null;
   const p = plexusOf3(el);
   const link = typeof p.originalLink === "string" && p.originalLink ? p.originalLink : String(el.link ?? "");
   if (!link) return null;
-  return { link, customData: withPlexus2(el, { reloads: num24(p.reloads, 0) + 1 }), changed: link !== el.link };
+  return { link, customData: withPlexus2(el, { reloads: num27(p.reloads, 0) + 1 }), changed: link !== el.link };
 }
 function decodeDataHtml(url) {
   const m = /^data:text\/html([^,]*),([\s\S]*)$/i.exec(String(url ?? "").trim());
@@ -61471,7 +62943,7 @@ function embedSource(el) {
   return { kind: "link", text: link };
 }
 var openableUrl = (el) => isWebEmbed(el) && isHttpUrl3(el.link) ? String(el.link).trim() : null;
-var isHeadingBlock = (b) => num24(b?.heading) > 0 || /^#{1,3}\s/.test(String(b?.string ?? ""));
+var isHeadingBlock = (b) => num27(b?.heading) > 0 || /^#{1,3}\s/.test(String(b?.string ?? ""));
 function treePattern(depth = TREE_DEPTH) {
   const base3 = ":block/uid :block/string :block/heading :block/order";
   if (depth <= 0) return `[${base3}]`;
@@ -61483,31 +62955,31 @@ function readTree(raw) {
   return {
     uid: raw[":block/uid"],
     string: raw[":block/string"] ?? "",
-    heading: num24(raw[":block/heading"], 0),
-    order: num24(raw[":block/order"], 0),
+    heading: num27(raw[":block/heading"], 0),
+    order: num27(raw[":block/order"], 0),
     children: kids2.map(readTree).filter(Boolean).sort((a, b) => a.order - b.order)
   };
 }
 function flattenBlocks(root, { maxDepth = TREE_DEPTH, cap = ROW_CAP, headingsOnly = false } = {}) {
-  const rows = [];
+  const rows2 = [];
   let truncated = false;
   const walk3 = (node, depth) => {
     for (const child of node?.children ?? []) {
-      if (rows.length >= cap) {
+      if (rows2.length >= cap) {
         truncated = true;
         return;
       }
-      if (!headingsOnly || isHeadingBlock(child)) rows.push({ uid: child.uid, string: child.string, depth, heading: isHeadingBlock(child) });
+      if (!headingsOnly || isHeadingBlock(child)) rows2.push({ uid: child.uid, string: child.string, depth, heading: isHeadingBlock(child) });
       if (depth + 1 < maxDepth) walk3(child, depth + 1);
       if (truncated) return;
     }
   };
   walk3(root, 0);
-  return { rows, truncated };
+  return { rows: rows2, truncated };
 }
 function rowLabel(row) {
   const text = embedLabel(String(row?.string ?? "").replace(/^#{1,3}\s+/, ""), 60) || "(empty block)";
-  return `${"  ".repeat(Math.max(0, num24(row?.depth, 0)))}${text}`;
+  return `${"  ".repeat(Math.max(0, num27(row?.depth, 0)))}${text}`;
 }
 function narrowPatch(card, target, text = null, shape = {}) {
   if (!isRoamCard(card) || card.locked || !target?.uid) return null;
@@ -61533,8 +63005,8 @@ function labelPatch(card, text, label, shape = {}) {
     y: card.y,
     width: card.width,
     height: card.height,
-    fontSize: num24(text.fontSize, 16),
-    lineHeight: num24(text.lineHeight, 1.25),
+    fontSize: num27(text.fontSize, 16),
+    lineHeight: num27(text.lineHeight, 1.25),
     wrapAt: shape.wrapAt,
     maxChars
   });
@@ -61551,16 +63023,16 @@ function applyNarrow(elements, card, narrowed) {
 function barPlace(bounds3, state, win = {}) {
   if (!bounds3) return null;
   const z = zoomOf6(state);
-  const left2 = num24(state?.offsetLeft);
-  const top = num24(state?.offsetTop);
-  const sx = num24(state?.scrollX);
-  const sy = num24(state?.scrollY);
+  const left2 = num27(state?.offsetLeft);
+  const top = num27(state?.offsetTop);
+  const sx = num27(state?.scrollX);
+  const sy = num27(state?.scrollY);
   const x1 = (bounds3.minX + sx) * z + left2;
   const x2 = (bounds3.maxX + sx) * z + left2;
   const y1 = (bounds3.minY + sy) * z + top;
   const y2 = (bounds3.maxY + sy) * z + top;
-  const vw = num24(state?.width, num24(win.width));
-  const vh = num24(state?.height, num24(win.height));
+  const vw = num27(state?.width, num27(win.width));
+  const vh = num27(state?.height, num27(win.height));
   if (!Number.isFinite(x1 + x2 + y1 + y2)) return null;
   if (x2 < left2 || y2 < top || vw > 0 && x1 > left2 + vw || vh > 0 && y1 > top + vh) return null;
   const cx = Math.min(Math.max((x1 + x2) / 2, left2 + 96), Math.max(left2 + 96, (win.width || left2 + vw) - 96));
@@ -61597,11 +63069,11 @@ function dailyUid(date) {
   return `${two3(date.getMonth() + 1)}-${two3(date.getDate())}-${date.getFullYear()}`;
 }
 var systemPage = (title) => str3(title).startsWith("roam/");
-function resolveRefs(text, lookup = () => null) {
+function resolveRefs(text, lookup2 = () => null) {
   const once = str3(text).replace(/\(\(([A-Za-z0-9_-]{9})\)\)/g, (whole2, uid) => {
     let found = null;
     try {
-      found = lookup(uid);
+      found = lookup2(uid);
     } catch {
       found = null;
     }
@@ -61611,13 +63083,13 @@ function resolveRefs(text, lookup = () => null) {
 }
 function pageItem({ uid, title, daily = isDailyUid(uid) } = {}) {
   const name = str3(title).trim();
-  const id60 = str3(uid) || `t:${name.toLowerCase()}`;
+  const id61 = str3(uid) || `t:${name.toLowerCase()}`;
   if (!name) return null;
   const kind = daily ? "day" : "page";
   return {
     kind: "page",
-    id: id60,
-    key: `page:${id60}`,
+    id: id61,
+    key: `page:${id61}`,
     name,
     meta: daily ? "Daily page" : "Page",
     search: name.toLowerCase(),
@@ -61630,24 +63102,24 @@ function pageItem({ uid, title, daily = isDailyUid(uid) } = {}) {
     icon: ROW_INFO[kind].icon
   };
 }
-function blockItem({ uid, string, pageTitle = "", path = [], query = "", lookup } = {}) {
-  const id60 = str3(uid);
-  if (!id60) return null;
-  const text = resolveRefs(string, lookup);
-  const crumbs = [str3(pageTitle).trim(), ...(Array.isArray(path) ? path : []).map((p) => blockSnippet(resolveRefs(p, lookup), "", 40))].filter(Boolean);
+function blockItem({ uid, string, pageTitle = "", path = [], query = "", lookup: lookup2 } = {}) {
+  const id61 = str3(uid);
+  if (!id61) return null;
+  const text = resolveRefs(string, lookup2);
+  const crumbs = [str3(pageTitle).trim(), ...(Array.isArray(path) ? path : []).map((p) => blockSnippet(resolveRefs(p, lookup2), "", 40))].filter(Boolean);
   const name = blockSnippet(text, query) || "Empty block";
   return {
     kind: "block",
-    id: id60,
-    key: `block:${id60}`,
+    id: id61,
+    key: `block:${id61}`,
     name,
     meta: crumbs.join(" › "),
     search: `${text} ${crumbs.join(" ")}`.toLowerCase(),
     rev: "1",
-    uid: id60,
+    uid: id61,
     string: str3(string),
     pageTitle: str3(pageTitle),
-    ref: `((${id60}))`,
+    ref: `((${id61}))`,
     kindInfo: ROW_INFO.block,
     icon: ROW_INFO.block.icon
   };
@@ -61695,7 +63167,7 @@ function searchRows({ query = "", pages = [], blocks = [], date = null, kinds, c
   }
   return out;
 }
-function recentRows(rows, { kinds, today = null, cap = RECENT_CAP2 } = {}) {
+function recentRows(rows2, { kinds, today = null, cap = RECENT_CAP2 } = {}) {
   const want = chipSet(kinds);
   const out = [];
   const seen = /* @__PURE__ */ new Set();
@@ -61707,7 +63179,7 @@ function recentRows(rows, { kinds, today = null, cap = RECENT_CAP2 } = {}) {
     }
   }
   if (!want.has("pages") && !want.has("days")) return out;
-  const list2 = (Array.isArray(rows) ? rows : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite20(b[2]) ? b[2] : 0) - (finite20(a[2]) ? a[2] : 0));
+  const list2 = (Array.isArray(rows2) ? rows2 : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite20(b[2]) ? b[2] : 0) - (finite20(a[2]) ? a[2] : 0));
   for (const [title, uid] of list2) {
     if (out.length >= cap) break;
     const item = pageItem({ uid, title });
@@ -61848,10 +63320,10 @@ function componentOnly(title, text) {
   const rest = text.replace(comp, "");
   return !new RegExp(`\\[\\[${t}\\]\\]|#\\[\\[${t}\\]\\]|#${t}(?![\\w/-])|(?:^|\\n)\\s*${t}::`).test(rest);
 }
-function linkedPages(rows, { skip = [] } = {}) {
+function linkedPages(rows2, { skip = [] } = {}) {
   const leave2 = new Set(skip);
   const by = /* @__PURE__ */ new Map();
-  for (const r of Array.isArray(rows) ? rows : []) {
+  for (const r of Array.isArray(rows2) ? rows2 : []) {
     if (!Array.isArray(r)) continue;
     const [title, uid, b] = r;
     if (typeof title !== "string" || !title || typeof uid !== "string" || !uid || leave2.has(uid) || systemPage(title)) continue;
@@ -61953,7 +63425,7 @@ var BROWSE_ID = "pack.browser.browse";
 var controllers3 = /* @__PURE__ */ new WeakMap();
 var session = { strata: false };
 var warn4 = (what, error) => console.warn(`[plexus] pages ${what} failed`, error);
-var plural5 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural5 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 function selectedKeys(root) {
   const out = [];
   const walk3 = (node) => {
@@ -61990,14 +63462,14 @@ function controller2(env) {
   };
   const recentList = (kinds) => {
     if (Date.now() - recent.at > RECENT_TTL_MS) {
-      let rows = [];
+      let rows2 = [];
       try {
-        rows = env.api?.data?.q?.(RECENT_QUERY) ?? [];
+        rows2 = env.api?.data?.q?.(RECENT_QUERY) ?? [];
       } catch (error) {
         warn4("recent pages", error);
-        rows = [];
+        rows2 = [];
       }
-      recent = { at: Date.now(), rows: Array.isArray(rows) ? rows : [] };
+      recent = { at: Date.now(), rows: Array.isArray(rows2) ? rows2 : [] };
     }
     return recentRows(recent.rows, { kinds, today: today() });
   };
@@ -62225,7 +63697,7 @@ function pagesTab(env, deps = {}) {
     view2.rows = new Map(items.map((i) => [i.key, i]));
     return items;
   };
-  const rows = (query) => {
+  const rows2 = (query) => {
     const q = String(query ?? "").trim();
     const state = view2.state;
     if (!q) {
@@ -62266,9 +63738,9 @@ function pagesTab(env, deps = {}) {
     // The loaded list is the current answer, so multi-select, drag and the batch bar see the rows on screen.
     load(state) {
       view2.state = state;
-      return rows(state?.query);
+      return rows2(state?.query);
     },
-    search: (_items, query) => rows(query),
+    search: (_items, query) => rows2(query),
     thumb: iconThumb,
     onActivate: () => void 0,
     onInsert: (items) => c.insert(items),
@@ -62385,18 +63857,18 @@ function linked(env, direction) {
       env.toast("That page is not in the graph yet");
       return;
     }
-    let rows = [];
+    let rows2 = [];
     try {
       const q = (query) => env.api?.data?.q?.(query, uid) ?? [];
-      if (direction === "in") rows = q(LINKS_IN);
-      else if (ref.kind === "page") rows = q(LINKS_OUT_PAGE);
-      else rows = [...q(LINKS_OUT_BLOCK), ...q(LINKS_OUT_CHILDREN)];
+      if (direction === "in") rows2 = q(LINKS_IN);
+      else if (ref.kind === "page") rows2 = q(LINKS_OUT_PAGE);
+      else rows2 = [...q(LINKS_OUT_BLOCK), ...q(LINKS_OUT_CHILDREN)];
     } catch (error) {
       warn4("linked pages", error);
       env.toast("Could not read the links", { kind: "error" });
       return;
     }
-    const ranked = linkedPages(rows, { skip: [uid] });
+    const ranked = linkedPages(rows2, { skip: [uid] });
     if (!ranked.length) {
       env.toast(direction === "in" ? "No pages link here" : "It links to no pages");
       return;
@@ -63182,10 +64654,10 @@ function createResourceTab(spec, deps) {
       main.draggable = true;
       main.setAttribute?.("draggable", "true");
       main.addEventListener("dragstart", (e) => {
-        const group60 = (selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]).filter((i) => spec.canDrop?.(i) ?? true);
+        const group61 = (selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]).filter((i) => spec.canDrop?.(i) ?? true);
         let text2 = null;
         try {
-          text2 = spec.dragText?.(group60) || null;
+          text2 = spec.dragText?.(group61) || null;
         } catch (error) {
           warn5("drag text", error);
         }
@@ -63196,7 +64668,7 @@ function createResourceTab(spec, deps) {
           }
         } catch {
         }
-        if (!text2 && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group60, point));
+        if (!text2 && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group61, point));
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
     }
@@ -63229,11 +64701,11 @@ function createResourceTab(spec, deps) {
         }
         const entries2 = spec.menu ? spec.menu(rec.item) ?? [] : [];
         const menu = [{ id: "collection", label: "Add to collection…" }, ...entries2.map((x) => ({ id: x.id, label: x.label })), { id: "info", label: "Resource information" }];
-        Promise.resolve(deps.openMenu(menu)).then((id60) => {
-          if (!id60 || !alive) return;
-          if (id60 === "collection") deps.askCollection(keys);
-          else if (id60 === "info") showInfo(rec);
-          else entries2.find((x) => x.id === id60)?.run(rec.item, keys.length > 1 ? byKeys(keys) : [rec.item]);
+        Promise.resolve(deps.openMenu(menu)).then((id61) => {
+          if (!id61 || !alive) return;
+          if (id61 === "collection") deps.askCollection(keys);
+          else if (id61 === "info") showInfo(rec);
+          else entries2.find((x) => x.id === id61)?.run(rec.item, keys.length > 1 ? byKeys(keys) : [rec.item]);
         }).catch((error) => warn5("menu", error));
         return;
       }
@@ -63600,7 +65072,7 @@ function createResourceTab(spec, deps) {
         searchMenuBtn.setAttribute?.("aria-expanded", "false");
       };
       renderSearchMenu = () => {
-        const rows = [];
+        const rows2 = [];
         for (const entry of spec.searchMenu) {
           const on_ = !!entry.checked?.();
           const itemBtn = mk("button", "plexus-rb-smenu-item");
@@ -63624,9 +65096,9 @@ function createResourceTab(spec, deps) {
             paint();
             search2.focus?.();
           });
-          rows.push(itemBtn);
+          rows2.push(itemBtn);
         }
-        searchMenuEl.replaceChildren(...rows);
+        searchMenuEl.replaceChildren(...rows2);
       };
       on2(searchMenuBtn, "click", (e) => {
         e.stopPropagation?.();
@@ -63677,7 +65149,7 @@ function createResourceTab(spec, deps) {
     const kindChips = /* @__PURE__ */ new Map();
     let allChip = null;
     const syncKinds = () => {
-      for (const [id60, chip] of kindChips) setPressed(chip, state.kinds.has(id60));
+      for (const [id61, chip] of kindChips) setPressed(chip, state.kinds.has(id61));
       if (allChip) setPressed(allChip, state.kinds.size === KINDS.length);
     };
     if (spec.kinds) {
@@ -64211,7 +65683,7 @@ var decodeChoice = (raw) => {
   if (s === "dev" || s === DEVICE) return { kind: "device" };
   return null;
 };
-var plural6 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural6 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var strokeColor = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
   return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR4;
@@ -64457,7 +65929,7 @@ function controller3(env) {
     });
     return { svg };
   };
-  const thenRows = (rows, fn) => rows && typeof rows.then === "function" ? rows.then(fn) : fn(rows);
+  const thenRows = (rows2, fn) => rows2 && typeof rows2.then === "function" ? rows2.then(fn) : fn(rows2);
   const deviceRows = () => {
     const lib = env.editor()?.app?.library?.getLatestLibrary?.();
     if (!lib || typeof lib.then !== "function") return [];
@@ -64465,7 +65937,7 @@ function controller3(env) {
     const limit = new Promise((resolve) => {
       timer = setTimeout(() => resolve(null), LIBRARY_WAIT_MS);
     });
-    const label = (rows) => rows.map((r) => ({ ...r, library: DEVICE_LABEL }));
+    const label = (rows2) => rows2.map((r) => ({ ...r, library: DEVICE_LABEL }));
     return Promise.race([lib, limit]).then((list2) => label(libraryRows(list2 ?? [])), () => []).finally(() => clearTimeout(timer));
   };
   const isShape = (item) => item?.kind === "library" && (item.source === "library" || item.source === "page");
@@ -64574,8 +66046,8 @@ function controller3(env) {
     if (picked.id === "new") return createNamed();
     return picked.id === "dev" ? DEVICE : picked.id.slice(4);
   };
-  const transferItems = async (group60, move2) => {
-    const shapes2 = (group60 ?? []).filter(isShape);
+  const transferItems = async (group61, move2) => {
+    const shapes2 = (group61 ?? []).filter(isShape);
     if (!shapes2.length) {
       env.toast("Select a shape first");
       return;
@@ -64604,8 +66076,8 @@ function controller3(env) {
     else env.toast(`${transferMessage({ move: move2, count, to, skipped: skipped2, failed })}${error ? `. ${error}` : ""}`);
     refresh();
   };
-  const removeShapes = async (group60) => {
-    const shapes2 = (group60 ?? []).filter(isShape);
+  const removeShapes = async (group61) => {
+    const shapes2 = (group61 ?? []).filter(isShape);
     if (!shapes2.length) return;
     const picked = await env.pick({ title: "Remove from library?", items: [{ id: "yes", label: `Remove ${plural6(shapes2.length, "shape")}` }, { id: "no", label: "Keep it" }] });
     if (picked?.id !== "yes") return;
@@ -64619,21 +66091,21 @@ function controller3(env) {
     env.toast(error && !removed ? error : `Removed ${plural6(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
     refresh();
   };
-  const copyBuiltinItems = (group60) => {
-    const items = (group60 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin").map((i) => ({ name: i.name, category: i.category ?? null, keywords: i.keywords ?? [], elements: builtinElements(i) })).filter((i) => Array.isArray(i.elements) && i.elements.length);
+  const copyBuiltinItems = (group61) => {
+    const items = (group61 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin").map((i) => ({ name: i.name, category: i.category ?? null, keywords: i.keywords ?? [], elements: builtinElements(i) })).filter((i) => Array.isArray(i.elements) && i.elements.length);
     if (!items.length) return;
     openLibraryAdd(items);
   };
   const libraryMenu = (item) => {
     if (item?.kind === "library" && item.source === "builtin") {
-      return [{ id: "copy", label: "Copy to…", run: (it, group60) => copyBuiltinItems(group60) }];
+      return [{ id: "copy", label: "Copy to…", run: (it, group61) => copyBuiltinItems(group61) }];
     }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
     return [
-      { id: "move", label: "Move to library…", run: (it, group60) => transferItems(group60, true) },
-      { id: "copy", label: "Copy to library…", run: (it, group60) => transferItems(group60, false) },
-      { id: "remove", label: "Remove from library", run: (it, group60) => removeShapes(group60) },
+      { id: "move", label: "Move to library…", run: (it, group61) => transferItems(group61, true) },
+      { id: "copy", label: "Copy to library…", run: (it, group61) => transferItems(group61, false) },
+      { id: "remove", label: "Remove from library", run: (it, group61) => removeShapes(group61) },
       { id: "rename", label: "Rename…", run: renameShape }
     ];
   };
@@ -64660,7 +66132,7 @@ function controller3(env) {
       return null;
     }
   };
-  const openPage = (link, { sidebar = false } = {}) => {
+  const openPage2 = (link, { sidebar = false } = {}) => {
     let uid = link?.uid ?? null;
     if (!uid && link?.title) {
       try {
@@ -64692,8 +66164,8 @@ function controller3(env) {
     } else if (item.kind === "frame" || item.kind === "image") {
       const ed = env.need();
       if (ed) goTo(ed, [item], item.kind === "frame" ? "fit" : "keep");
-    } else if (item.kind === "library" && item.source === "page") openPage({ title: libraryTitle(item.library) }, opts);
-    else if (item.kind === "page") openPage({ title: item.title ?? item.name, uid: item.pageUid ?? null }, opts);
+    } else if (item.kind === "library" && item.source === "page") openPage2({ title: libraryTitle(item.library) }, opts);
+    else if (item.kind === "page") openPage2({ title: item.title ?? item.name, uid: item.pageUid ?? null }, opts);
   };
   const copyText2 = (text) => {
     const nav = env.win?.navigator;
@@ -64785,8 +66257,8 @@ function controller3(env) {
     const uid = loc?.["block-uid"] && String(ta.id ?? "").endsWith(loc["block-uid"]) ? loc["block-uid"] : parsed?.uid ?? loc?.["block-uid"] ?? null;
     if (!uid) return false;
     const value = String(ta.value ?? "");
-    const num34 = (n, d) => Number.isInteger(n) ? n : d;
-    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num34(ta.selectionStart, value.length), end: num34(ta.selectionEnd, value.length), value };
+    const num36 = (n, d) => Number.isInteger(n) ? n : d;
+    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num36(ta.selectionStart, value.length), end: num36(ta.selectionEnd, value.length), value };
     return true;
   };
   const startTracking = () => {
@@ -65131,17 +66603,17 @@ function controller3(env) {
     return out;
   };
   const scheduleDrawingIndex = (list2) => {
-    const rows = Array.isArray(list2) ? list2 : [];
-    drawingIndex2.seed(rows);
-    if (!rows.length) return;
+    const rows2 = Array.isArray(list2) ? list2 : [];
+    drawingIndex2.seed(rows2);
+    if (!rows2.length) return;
     const ed = env.editor();
     const forceUids = ed?.drawingUid ? [ed.drawingUid] : null;
-    if (!drawingIndex2.stale(rows, { forceUids }).length) return;
+    if (!drawingIndex2.stale(rows2, { forceUids }).length) return;
     const myRun = ++indexRunId;
     const run = async () => {
       await new Promise((r) => setTimeout(r, 0));
       if (disposed || myRun !== indexRunId) return;
-      await indexDrawingsInBatches(drawingIndex2, rows, {
+      await indexDrawingsInBatches(drawingIndex2, rows2, {
         batchSize: INDEX_BATCH_SIZE,
         prune: where.rule === "graph",
         forceUids,
@@ -65188,9 +66660,9 @@ function controller3(env) {
     return true;
   };
   const openDrawing2 = (item, opts = {}) => {
-    const id60 = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
+    const id61 = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
     const api = env.plexus();
-    if (!id60 || !api?.open) {
+    if (!id61 || !api?.open) {
       env.toast("Could not open that drawing");
       return void 0;
     }
@@ -65201,19 +66673,19 @@ function controller3(env) {
     }
     if (target) {
       const cur = env.editor();
-      if (cur && cur.drawingUid === id60 && !sidebar) {
+      if (cur && cur.drawingUid === id61 && !sidebar) {
         return glideToTarget(cur.app, target, { fromWhole: false }).catch(() => {
         });
       }
-      const ready = !cur && typeof api.whenOpen === "function" ? api.whenOpen(id60, { sidebar }) : api.open(id60, sidebar ? { sidebar: true } : void 0);
+      const ready = !cur && typeof api.whenOpen === "function" ? api.whenOpen(id61, { sidebar }) : api.open(id61, sidebar ? { sidebar: true } : void 0);
       return Promise.resolve(ready).then(async () => {
         const opened = env.editor();
-        if (opened?.app && opened.drawingUid === id60) {
+        if (opened?.app && opened.drawingUid === id61) {
           await glideToTarget(opened.app, target, { fromWhole: true });
         }
       }).catch(() => env.toast("Could not open that drawing"));
     }
-    return Promise.resolve(api.open(id60, sidebar ? { sidebar: true } : void 0)).catch(() => env.toast("Could not open that drawing"));
+    return Promise.resolve(api.open(id61, sidebar ? { sidebar: true } : void 0)).catch(() => env.toast("Could not open that drawing"));
   };
   const syncLibraryUsage = (visibleItems, tileNodeOf) => {
     const graphItems = (Array.isArray(visibleItems) ? visibleItems : []).filter(
@@ -65272,13 +66744,13 @@ function controller3(env) {
     }
   };
   const regionList = () => {
-    let rows = [];
+    let rows2 = [];
     try {
-      rows = env.api?.data?.q?.(REGION_ROWS_QUERY) ?? [];
+      rows2 = env.api?.data?.q?.(REGION_ROWS_QUERY) ?? [];
     } catch (error) {
       console.warn("[plexus] browse regions query failed", error);
     }
-    return regionItems(rows, usesNow());
+    return regionItems(rows2, usesNow());
   };
   const specs = () => [
     {
@@ -65460,9 +66932,9 @@ function controller3(env) {
         const active2 = resolveLibraryChoice(libs, builtins2);
         libraryChoice = active2;
         chooser?.rebuild(libs, builtins2);
-        const finalize = (rows) => {
-          chooser?.rebuildCategories(rows);
-          return rows;
+        const finalize = (rows2) => {
+          chooser?.rebuildCategories(rows2);
+          return rows2;
         };
         if (active2.kind === "all") return thenRows(loadEveryShape(), finalize);
         if (active2.kind === "graph") return finalize(pageShapeRows(active2.name, pages().shapes(active2.name)));
@@ -65694,8 +67166,8 @@ function controller3(env) {
           }
           reload();
         };
-        const rebuildCategories = (rows) => {
-          const counts = countShapeCategories(rows);
+        const rebuildCategories = (rows2) => {
+          const counts = countShapeCategories(rows2);
           if (activeCategory && !counts.has(activeCategory)) activeCategory = null;
           catRow.replaceChildren();
           for (const cat of SHAPE_CATEGORIES) {
@@ -65738,8 +67210,8 @@ function controller3(env) {
             chipRow.append(chip);
           }
           for (const { builtin: b, chip: state } of entries2) {
-            const group60 = doc.createElement("span");
-            group60.className = "plexus-rb-lib-chip-wrap";
+            const group61 = doc.createElement("span");
+            group61.className = "plexus-rb-lib-chip-wrap";
             const chip = doc.createElement("button");
             chip.type = "button";
             chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
@@ -65753,8 +67225,8 @@ function controller3(env) {
             installBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
             installBtn.textContent = state.buttonLabel;
             installBtn.setAttribute?.("data-install-builtin", b.id);
-            group60.append(chip, installBtn);
-            chipRow.append(group60);
+            group61.append(chip, installBtn);
+            chipRow.append(group61);
           }
           const devChip = doc.createElement("button");
           devChip.type = "button";
@@ -65905,7 +67377,7 @@ function controller3(env) {
         if (!groups.has(item.kind)) groups.set(item.kind, []);
         groups.get(item.kind).push(item);
       }
-      return [...groups].map(([kind, group60]) => fn(kindTab[kind], group60)).filter((x) => x !== void 0);
+      return [...groups].map(([kind, group61]) => fn(kindTab[kind], group61)).filter((x) => x !== void 0);
     };
     return {
       id: "all",
@@ -66002,7 +67474,7 @@ function controller3(env) {
       beginDrag,
       endDrag,
       resourceInfo: infoFor,
-      openPage,
+      openPage: openPage2,
       openResource,
       copyText: copyText2
     };
@@ -66023,7 +67495,7 @@ function controller3(env) {
     }
   };
   const hostOf = (ed) => ed?.outer ?? null;
-  const focusCanvas = () => {
+  const focusCanvas2 = () => {
     const el = env.editor()?.el;
     if (!el?.focus) return false;
     el.focus();
@@ -66052,7 +67524,7 @@ function controller3(env) {
     const existing = sidePanelHandle();
     if (existing?.isOpen() && existing.doc === env.doc && existing.place?.() === "main") existing.close();
     if (!(sidePanelHandle()?.isOpen() && sidePanelHandle().doc === env.doc)) openToken += 1;
-    const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas, onTab: rememberTab, onClose: panelClosed });
+    const handle = openSidePanel({ doc: env.doc, tab: want, host: hostOf(ed), rightOffset: dockOffset(), focusCanvas: focusCanvas2, onTab: rememberTab, onClose: panelClosed });
     syncPanelTheme(handle, ed);
     if (handle && origin !== "main") origin = "drawing";
     return handle;
@@ -66202,7 +67674,7 @@ function controller3(env) {
     if (ed && handle.place?.() === "main") {
       handle.setPlace("editor", { zIndex: 100003 });
       handle.setOnly(null);
-      handle.setFocusCanvas(focusCanvas);
+      handle.setFocusCanvas(focusCanvas2);
     } else if (!ed && origin === "main" && handle.place?.() !== "main") {
       handle.setHost(null);
       handle.setPlace("main", { anchor: mainAnchor(), zIndex: MAIN_Z });
@@ -66346,7 +67818,7 @@ function setup8(env) {
   };
 }
 function commands12(env) {
-  const opener = (tab) => () => {
+  const opener2 = (tab) => () => {
     controller3(env).open(tab);
   };
   let mac = false;
@@ -66364,14 +67836,14 @@ function commands12(env) {
       interactive: true,
       hint: "Search drawings, frames, icons and shapes on any page",
       hotkey: mac ? BROWSE_CHORD.macLabel : BROWSE_CHORD.label,
-      run: opener(null)
+      run: opener2(null)
     },
-    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites", "block", "regions"], when: "any", interactive: true, hint: "Lists drawings to put on the canvas or in a block", run: opener("drawings") },
+    { id: "drawings", label: "Browse drawings", keywords: ["panel", "gallery", "find", "insert", "favourites", "block", "regions"], when: "any", interactive: true, hint: "Lists drawings to put on the canvas or in a block", run: opener2("drawings") },
     { id: "search-drawings", label: "Search inside drawings…", icon: "search", keywords: ["find", "search", "text", "frame", "caption", "tag", "drawing", "browse", "panel"], when: "any", interactive: true, hint: "Search text, frames, regions and tags across drawings", run: () => {
       controller3(env).openSearch();
     } },
-    { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
-    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists frames here, or the drawings that have frames", run: opener("frames") },
+    { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener2("icons") },
+    { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists frames here, or the drawings that have frames", run: opener2("frames") },
     {
       id: "close",
       label: "Close panel",
@@ -66401,15 +67873,15 @@ var NATIVE_MIN_ZOOM = 0.1;
 var NATIVE_MAX_ZOOM = 30;
 var TINT_MODES = Object.freeze(["none", "colourful", "grey"]);
 var TINT_VARS = Object.freeze(["--island-bg-color", "--color-surface-lowest", "--color-surface-low", "--color-surface-mid", "--color-surface-high"]);
-var num25 = (v, fallback = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
+var num28 = (v, fallback = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
 var clamp9 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf7 = (state) => {
   const raw = typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value;
   return Number.isFinite(raw) && raw > 0 ? raw : 1;
 };
 function zoomLimits(minPct, maxPct) {
-  const lo = clamp9(num25(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
-  const hi = clamp9(num25(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
+  const lo = clamp9(num28(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
+  const hi = clamp9(num28(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
   return lo <= hi ? { lo, hi } : { lo: NATIVE_MIN_ZOOM, hi: NATIVE_MAX_ZOOM };
 }
 var limitsAreNative = (minPct, maxPct) => {
@@ -66418,8 +67890,8 @@ var limitsAreNative = (minPct, maxPct) => {
 };
 function zoomKeeping(state, next, px3, py) {
   const zoom = zoomOf7(state);
-  const scrollX = num25(state?.scrollX);
-  const scrollY = num25(state?.scrollY);
+  const scrollX = num28(state?.scrollX);
+  const scrollY = num28(state?.scrollY);
   const sceneX = px3 / zoom - scrollX;
   const sceneY = py / zoom - scrollY;
   return { zoom: { value: next }, scrollX: px3 / next - sceneX, scrollY: py / next - sceneY };
@@ -66429,18 +67901,18 @@ function clampZoomPatch(state, minPct, maxPct) {
   const zoom = zoomOf7(state);
   const next = clamp9(zoom, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
-  return zoomKeeping(state, next, num25(state?.width) / 2, num25(state?.height) / 2);
+  return zoomKeeping(state, next, num28(state?.width) / 2, num28(state?.height) / 2);
 }
 function invertedWheelPatch(state, clientX, clientY, deltaY, { minPct = 10, maxPct = 3e3 } = {}) {
-  const delta = clamp9(num25(deltaY), -10, 10);
+  const delta = clamp9(num28(deltaY), -10, 10);
   if (!delta || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const { lo, hi } = zoomLimits(minPct, maxPct);
   const zoom = zoomOf7(state);
   const next = clamp9(zoom + delta / 100, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
-  return zoomKeeping(state, next, clientX - num25(state?.offsetLeft), clientY - num25(state?.offsetTop));
+  return zoomKeeping(state, next, clientX - num28(state?.offsetLeft), clientY - num28(state?.offsetTop));
 }
-var viewOf2 = (state) => ({ scrollX: num25(state?.scrollX), scrollY: num25(state?.scrollY), zoom: zoomOf7(state) });
+var viewOf2 = (state) => ({ scrollX: num28(state?.scrollX), scrollY: num28(state?.scrollY), zoom: zoomOf7(state) });
 function viewMoved(base3, state, eps = 0.5) {
   if (!base3) return true;
   const now = viewOf2(state);
@@ -66501,7 +67973,7 @@ function tintVars(background, mode, { dark = false } = {}) {
   return out;
 }
 var tintModeOf = (value) => TINT_MODES.includes(value) ? value : "none";
-var fitZoomFactor = (value) => clamp9(Math.round(num25(value, 100)), 10, 3e3) / 100;
+var fitZoomFactor = (value) => clamp9(Math.round(num28(value, 100)), 10, 3e3) / 100;
 function themeFlip({ enabled: enabled2, lastDark, nowDark, appTheme }) {
   if (!enabled2 || !!lastDark === !!nowDark) return null;
   const want = nowDark ? "dark" : "light";
@@ -67238,139 +68710,6 @@ function leftMessage(left2) {
   return `Left ${list2} (edited since)`;
 }
 
-// src/model/frame-tools.js
-var collator2 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num26 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
-var isFrame3 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
-var nameOf2 = (el) => String(el?.name ?? "").trim();
-var liveFrames = (elements) => liveElements(elements).filter(isFrame3);
-var byPosition2 = (a, b) => num26(a.y) - num26(b.y) || num26(a.x) - num26(b.x) || String(a.id).localeCompare(String(b.id));
-function readingOrder4(frames) {
-  const list2 = (Array.isArray(frames) ? frames : []).filter(isFrame3);
-  if (!list2.length) return [];
-  if (list2.every((f) => nameOf2(f))) {
-    return [...list2].sort((a, b) => collator2.compare(nameOf2(a), nameOf2(b)) || byPosition2(a, b));
-  }
-  const rows = [];
-  for (const f of [...list2].sort(byPosition2)) {
-    const top = num26(f.y);
-    const height = Math.max(0, num26(f.height));
-    const bottom = top + height;
-    const row = rows.find((r) => {
-      const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
-      const smaller = Math.min(height, r.bottom - r.top);
-      return overlap > 0 && (smaller <= 0 || overlap >= smaller / 2);
-    });
-    if (row) row.items.push(f);
-    else rows.push({ top, bottom, items: [f] });
-  }
-  return rows.flatMap((r) => r.items.sort((a, b) => num26(a.x) - num26(b.x) || byPosition2(a, b)));
-}
-function frameChoices2(frames) {
-  return readingOrder4(frames).map((frame2, i) => ({ id: frame2.id, label: nameOf2(frame2) || `Frame ${i + 1}`, frame: frame2 }));
-}
-var childrenOf2 = (elements, frame2) => liveElements(elements).filter((el) => el.frameId === frame2.id && el.id !== frame2.id);
-function unitIds(elements, frame2) {
-  const ids = new Set(childrenOf2(elements, frame2).map((el) => el.id));
-  for (const el of liveElements(elements)) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
-  return ids;
-}
-var emptyFrames = (elements) => liveFrames(elements).filter((f) => !childrenOf2(elements, f).length);
-function viewCentre(state) {
-  const zoom = num26(state?.zoom?.value, 1) || 1;
-  return { x: num26(state?.width) / 2 / zoom - num26(state?.scrollX), y: num26(state?.height) / 2 / zoom - num26(state?.scrollY) };
-}
-function zoomPatch2(frame2, state, margin = 48) {
-  const [minX, minY, maxX, maxY] = elementBounds(frame2);
-  const view2 = fitView({ minX, minY, maxX, maxY }, state, margin);
-  if (!view2 || ![view2.zoom, view2.scrollX, view2.scrollY].every(Number.isFinite)) return null;
-  return { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY };
-}
-function stepStart(ordered, selectedIds, state, dir) {
-  const sel = ordered.filter((f) => selectedIds.has(f.id));
-  if (sel.length) return dir < 0 ? sel[0] : sel[sel.length - 1];
-  return nearestFrame(ordered, viewCentre(state)) ?? ordered[0] ?? null;
-}
-function stepFrame(ordered, start, dir) {
-  if (!ordered.length) return null;
-  const at = ordered.findIndex((f) => f.id === start?.id);
-  if (at < 0) return ordered[dir < 0 ? ordered.length - 1 : 0];
-  return ordered[(at + (dir < 0 ? -1 : 1) + ordered.length) % ordered.length];
-}
-function numberedNames(ordered, prefix = "", start = 1) {
-  const first = Math.trunc(num26(start, 1));
-  const p = String(prefix ?? "").trim();
-  return new Map(ordered.map((f, i) => [f.id, p ? `${p} ${first + i}` : `${first + i}`]));
-}
-function renamePatches(elements, names) {
-  const out = /* @__PURE__ */ new Map();
-  for (const f of liveFrames(elements)) {
-    if (f.locked || !names.has(f.id)) continue;
-    const name = names.get(f.id);
-    if ((f.name ?? null) === name) continue;
-    out.set(f.id, bump(f, { name }));
-  }
-  return out;
-}
-function fitPatches(elements, frames, padding = 24) {
-  const pad3 = Math.max(0, num26(padding, 24));
-  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const changed = /* @__PURE__ */ new Map();
-  let skipped2 = 0;
-  for (const f of frames) {
-    const current19 = byId.get(f.id);
-    if (!current19 || !isFrame3(current19) || current19.locked) continue;
-    const box2 = boundsOf3([...unitIds(elements, current19)].map((id60) => byId.get(id60)).filter(Boolean));
-    if (!box2) {
-      skipped2 += 1;
-      continue;
-    }
-    const rect = { x: box2.minX - pad3, y: box2.minY - pad3, width: box2.maxX - box2.minX + 2 * pad3, height: box2.maxY - box2.minY + 2 * pad3 };
-    if (!Object.values(rect).every(Number.isFinite) || rect.width <= 0 || rect.height <= 0) {
-      skipped2 += 1;
-      continue;
-    }
-    changed.set(current19.id, bump(current19, rect));
-  }
-  return { changed, skipped: skipped2 };
-}
-function gridSlots(ordered, columns = 3, gap = 80) {
-  if (!ordered.length) return /* @__PURE__ */ new Map();
-  const cols = Math.min(Math.max(1, Math.trunc(num26(columns, 3))), ordered.length);
-  const g = Math.max(0, num26(gap, 80));
-  const colW = Array(cols).fill(0);
-  const rowH = [];
-  ordered.forEach((f, i) => {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    colW[c] = Math.max(colW[c], Math.max(0, num26(f.width)));
-    rowH[r] = Math.max(rowH[r] ?? 0, Math.max(0, num26(f.height)));
-  });
-  const x0 = Math.min(...ordered.map((f) => num26(f.x)));
-  const y0 = Math.min(...ordered.map((f) => num26(f.y)));
-  const colX = colW.map((_, c) => x0 + colW.slice(0, c).reduce((s, w) => s + w + g, 0));
-  const rowY = rowH.map((_, r) => y0 + rowH.slice(0, r).reduce((s, h) => s + h + g, 0));
-  return new Map(ordered.map((f, i) => [f.id, { x: colX[i % cols], y: rowY[Math.floor(i / cols)] }]));
-}
-function tidyPatches(elements, ordered, columns = 3, gap = 80) {
-  const slots = gridSlots(ordered, columns, gap);
-  const byId = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const out = /* @__PURE__ */ new Map();
-  for (const f of ordered) {
-    if (f.locked) continue;
-    const slot = slots.get(f.id);
-    const dx = slot.x - num26(f.x);
-    const dy = slot.y - num26(f.y);
-    if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx === 0 && dy === 0) continue;
-    out.set(f.id, translate(f, dx, dy));
-    for (const id60 of unitIds(elements, f)) {
-      const el = byId.get(id60);
-      if (el && !el.locked && !out.has(id60)) out.set(id60, translate(el, dx, dy));
-    }
-  }
-  return out;
-}
-
 // src/host/capture-writes.js
 var CLOSE_WAIT_MS = 3e3;
 var OPEN_TIMEOUT_MS = 15e3;
@@ -67506,7 +68845,7 @@ function captureWriter(env, seams = {}) {
         if (!frame2 || env.insert(ed, "Capture note", [frame2]) === false) throw new Error("Could not add the frame");
         record2.frame = { drawingUid, frameId: frame2.id, sig: frameSig(frame2), createdDrawing };
         if (!scripted) {
-          const patch = zoomPatch2(frame2, ed.app?.state ?? {}, 64);
+          const patch = zoomPatch(frame2, ed.app?.state ?? {}, 64);
           if (patch) env.setAppState(ed, patch);
           try {
             ed.app?.setActiveTool?.({ type: "text" });
@@ -67688,7 +69027,7 @@ function openCaptureForm({
   root.style.zIndex = String(zIndex);
   root.setAttribute?.("role", "dialog");
   root.setAttribute?.("aria-label", "Capture note");
-  const heading = mk("div", "plexus-form-title", "Capture note");
+  const heading2 = mk("div", "plexus-form-title", "Capture note");
   const targetRow = mk("div", "plexus-form-row");
   const targetLabel = mk("label", "plexus-form-label", "Target page");
   const target = mk("input", "plexus-form-input plexus-capture-target");
@@ -67746,7 +69085,7 @@ function openCaptureForm({
   cancel.title = "Cancel (Escape)";
   const actions = mk("div", "plexus-form-actions");
   actions.append(save2, cancel);
-  root.append(heading, targetRow, kindRow, relRow, titleRow, error, actions);
+  root.append(heading2, targetRow, kindRow, relRow, titleRow, error, actions);
   const paintKind = () => {
     for (const k of kindButtons) {
       const on_ = k.id === state.kind;
@@ -67755,9 +69094,9 @@ function openCaptureForm({
       k.node.tabIndex = on_ ? 0 : -1;
     }
   };
-  const setKind = (id60) => {
-    if (id60 === "visual" || id60 === "outline") {
-      state.kind = id60;
+  const setKind = (id61) => {
+    if (id61 === "visual" || id61 === "outline") {
+      state.kind = id61;
       paintKind();
     }
   };
@@ -68004,13 +69343,13 @@ function controller4(env) {
   };
   const recentList = () => {
     if (Date.now() - recent.at > RECENT_TTL_MS) {
-      let rows = [];
+      let rows2 = [];
       try {
-        rows = env.api?.data?.q?.(RECENT_QUERY) ?? [];
+        rows2 = env.api?.data?.q?.(RECENT_QUERY) ?? [];
       } catch (error) {
         console.warn("[plexus] capture recent pages failed", error);
       }
-      recent = { at: Date.now(), rows: Array.isArray(rows) ? rows : [] };
+      recent = { at: Date.now(), rows: Array.isArray(rows2) ? rows2 : [] };
     }
     return recentRows(recent.rows, { kinds: PAGE_KINDS, today: today(), cap: 8 });
   };
@@ -68234,6 +69573,7 @@ function createNestedWriter({ api, host, sleep: sleep3 = (ms) => new Promise((re
 }
 
 // src/packs/cards.js
+var BLOCK_UID = /^[A-Za-z0-9_-]{9}$/;
 var id15 = "cards";
 var group15 = "Cards";
 var last4 = /* @__PURE__ */ new Map();
@@ -68253,7 +69593,7 @@ function finishEntry(targetUid, entry) {
   staged.delete(targetUid);
   if (!entry.removeIds?.length || !entry.sourceUid) return;
   const waiting = pendingRemoval.get(entry.sourceUid) ?? { ids: /* @__PURE__ */ new Set(), count: 0 };
-  for (const id60 of entry.removeIds) waiting.ids.add(id60);
+  for (const id61 of entry.removeIds) waiting.ids.add(id61);
   waiting.count += entry.removeIds.length;
   pendingRemoval.set(entry.sourceUid, waiting);
 }
@@ -68363,12 +69703,56 @@ function commands15(env, deps = {}) {
     const shapes2 = shapesOf(ed);
     if (!shapes2) return;
     const notes = notesBlockOf(childrenOf3(ed.drawingUid));
-    const rows = notes ? noteRows(childrenOf3(notes.uid)) : [];
-    if (!rows.length) return env.toast("No notes yet. Use Add note behind shape first");
-    const chosen = await env.pick({ title: "Notes of this drawing", items: rows });
+    const rows2 = notes ? noteRows(childrenOf3(notes.uid)) : [];
+    if (!rows2.length) return env.toast("No notes yet. Use Add note behind shape first");
+    const chosen = await env.pick({ title: "Notes of this drawing", items: rows2 });
     if (!chosen) return;
     const ok2 = linkAll(ed, "Link note to shape", shapes2, chosen.id);
     if (ok2 !== false) env.toast(`Linked to “${chosen.label}”`);
+  });
+  const pickAnyBlock = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const shapes2 = shapesOf(ed);
+    if (!shapes2) return;
+    const open6 = typeof env.pickBlock === "function" ? env.pickBlock : openEmbedPicker;
+    const chosen = await new Promise((resolve) => {
+      let done2 = false;
+      const finish3 = (value) => {
+        if (!done2) {
+          done2 = true;
+          resolve(value);
+        }
+      };
+      let rect = { left: 100, top: 100, width: 0 };
+      try {
+        rect = ed.el?.getBoundingClientRect?.() ?? rect;
+      } catch {
+      }
+      const anchorRect = { left: rect.left + Math.max(0, (rect.width - 400) / 2), top: rect.top + 80, bottom: rect.top + 80 };
+      try {
+        const handle = open6({
+          doc: env.doc,
+          api: env.api,
+          anchorRect,
+          zIndex: 0,
+          blocksOnly: true,
+          title: "Pick any block",
+          placeholder: "Search blocks or paste ((uid))",
+          onPick: (got) => finish3(got?.kind === "block" && BLOCK_UID.test(got.uid ?? "") ? { uid: got.uid, title: got.title ?? "" } : null),
+          onClose: ({ picked } = {}) => {
+            if (!picked) finish3(null);
+          }
+        });
+        if (!handle) finish3(null);
+      } catch (error) {
+        console.warn("[plexus] pick block failed", error);
+        finish3(null);
+      }
+    });
+    if (!chosen) return;
+    const ok2 = linkAll(ed, "Link block to shape", shapes2, chosen.uid);
+    if (ok2 !== false) env.toast(chosen.title ? `Linked to “${noteLabel(chosen.title)}”` : "Linked to the block");
   });
   const moveNote = async (ed, uid) => {
     const info = host.blockInfo?.(uid);
@@ -68590,6 +69974,7 @@ function commands15(env, deps = {}) {
     { id: "openNote", label: "Open note behind shape", keywords: ["flip", "back", "sidebar", "image"], when: { min: 1 }, hint: "Opens the linked block in the sidebar", run: openNote(true) },
     { id: "openNoteMain", label: "Open note in main window", keywords: ["flip", "back", "navigate"], when: { min: 1 }, hint: "Opens the linked block in the main window", run: openNote(false) },
     { id: "pickNote", label: "Pick note…", keywords: ["choose", "link", "notes"], when: { min: 1, match: canCarry }, hint: "Links the shape to a block under Notes", run: pickNote },
+    { id: "pickAnyBlock", label: "Pick any block…", keywords: ["choose", "link", "back", "share", "search"], when: { min: 1 }, hint: "Links the shape to any block, so shapes can share one back", run: pickAnyBlock },
     { id: "noteToPage", label: "Move note to its own page…", keywords: ["page", "promote"], when: { min: 1 }, hint: "Moves the note block to a page; references keep working", run: noteToPage },
     { id: "textToBlock", label: "Text to block…", keywords: ["page", "convert", "text"], when: { min: 1, types: ["text"] }, hint: "Turns text into blocks and leaves a card in its place", run: textToBlock },
     { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
@@ -69000,13 +70385,13 @@ function svgOf(files, el, cache) {
   return out;
 }
 function colourInventory(elements, files = {}) {
-  const rows = /* @__PURE__ */ new Map();
+  const rows2 = /* @__PURE__ */ new Map();
   const add = (color, kind, n = 1) => {
     if (!color) return;
-    let row = rows.get(color);
+    let row = rows2.get(color);
     if (!row) {
-      row = { color, count: 0, uses: { stroke: 0, background: 0, text: 0, svg: 0 }, order: rows.size };
-      rows.set(color, row);
+      row = { color, count: 0, uses: { stroke: 0, background: 0, text: 0, svg: 0 }, order: rows2.size };
+      rows2.set(color, row);
     }
     row.count += n;
     row.uses[kind] += n;
@@ -69022,7 +70407,7 @@ function colourInventory(elements, files = {}) {
     add(normHex(el.strokeColor), el.type === "text" ? "text" : "stroke");
     add(normHex(el.backgroundColor), "background");
   }
-  return [...rows.values()].sort((a, b) => b.count - a.count || a.order - b.order).map(({ order, ...row }) => row);
+  return [...rows2.values()].sort((a, b) => b.count - a.count || a.order - b.order).map(({ order, ...row }) => row);
 }
 function canvasPalette(elements, files = {}, limit = 24) {
   return colourInventory(elements, files).slice(0, limit).map((r) => r.color);
@@ -69056,9 +70441,9 @@ function remapPlan(elements, files, mapping, { now = Date.now() } = {}) {
       if (!svg || ![...svg.colours.keys()].some((c) => map.has(c))) continue;
       const text = recolourSvg(svg.text, map);
       if (text === svg.text) continue;
-      const id60 = `svg${fnv1a(text)}${fnv1a(`${text.length}:${text.slice(0, 64)}`)}`;
-      if (!newFiles.has(id60)) newFiles.set(id60, { id: id60, dataURL: encodeSvgUrl(text, svg.file.dataURL), mimeType: svg.file.mimeType, created: now });
-      patches.set(el.id, { fileId: id60 });
+      const id61 = `svg${fnv1a(text)}${fnv1a(`${text.length}:${text.slice(0, 64)}`)}`;
+      if (!newFiles.has(id61)) newFiles.set(id61, { id: id61, dataURL: encodeSvgUrl(text, svg.file.dataURL), mimeType: svg.file.mimeType, created: now });
+      patches.set(el.id, { fileId: id61 });
       pictures += 1;
       continue;
     }
@@ -69072,12 +70457,12 @@ function remapPlan(elements, files, mapping, { now = Date.now() } = {}) {
   }
   return { patches, newFiles: [...newFiles.values()], elements: patches.size - pictures, pictures };
 }
-function canvasSwapMapping(rows, canvas = "#ffffff", { min = 3, light = "#e9ecef", dark = "#1e1e1e" } = {}) {
+function canvasSwapMapping(rows2, canvas = "#ffffff", { min = 3, light = "#e9ecef", dark = "#1e1e1e" } = {}) {
   const out = /* @__PURE__ */ new Map();
   if (!normHex(canvas)) return out;
   const fg = readable(canvas, { light, dark });
   if (!fg) return out;
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const c = typeof row === "string" ? row : row?.color;
     const hex = normHex(c);
     if (!hex || hex === fg) continue;
@@ -69086,7 +70471,7 @@ function canvasSwapMapping(rows, canvas = "#ffffff", { min = 3, light = "#e9ecef
   }
   return out;
 }
-var num27 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
+var num29 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
 var colourOr = (value, mapping) => {
   const hex = normHex(value);
   if (!hex) return "none";
@@ -69118,9 +70503,9 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
   const scale = Math.min((width - pad3 * 2) / Math.max(x2 - x1, 1), (height - pad3 * 2) / Math.max(y2 - y1, 1));
   const ox = (width - (x2 - x1) * scale) / 2 - x1 * scale;
   const oy = (height - (y2 - y1) * scale) / 2 - y1 * scale;
-  const tx = (x) => num27(x * scale + ox);
-  const ty = (y) => num27(y * scale + oy);
-  const sw = (el) => num27(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
+  const tx = (x) => num29(x * scale + ox);
+  const ty = (y) => num29(y * scale + oy);
+  const sw = (el) => num29(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
   let body = "";
   for (const el of els) {
     const stroke = colourOr(el.strokeColor, map);
@@ -69128,14 +70513,14 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
     const style = `fill="${fill}" stroke="${stroke}" stroke-width="${sw(el)}"`;
     const w = Math.abs(el.width) * scale;
     const h = Math.abs(el.height) * scale;
-    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num27(w)}" height="${num27(h)}" ${style}/>`;
-    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num27(w / 2)}" ry="${num27(h / 2)}" ${style}/>`;
+    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num29(w)}" height="${num29(h)}" ${style}/>`;
+    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num29(w / 2)}" ry="${num29(h / 2)}" ${style}/>`;
     else if (el.type === "diamond") body += `<polygon points="${tx(el.x + el.width / 2)},${ty(el.y)} ${tx(el.x + el.width)},${ty(el.y + el.height / 2)} ${tx(el.x + el.width / 2)},${ty(el.y + el.height)} ${tx(el.x)},${ty(el.y + el.height / 2)}" ${style}/>`;
     else if (el.points && el.points.length >= 2) {
       const pts = rotatedAbsPoints(el).slice(0, 120).map(([px3, py]) => `${tx(px3)},${ty(py)}`).join(" ");
       body += `<polyline points="${pts}" fill="${el.type === "freedraw" || el.type === "line" ? fill : "none"}" stroke="${stroke}" stroke-width="${sw(el)}"/>`;
-    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num27(ty(el.y + el.height / 2) - 1)}" width="${num27(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
-    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num27(w)}" height="${num27(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
+    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num29(ty(el.y + el.height / 2) - 1)}" width="${num29(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
+    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num29(w)}" height="${num29(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
   }
   return `${head2}${frame2}${body}</svg>`;
 }
@@ -69629,7 +71014,7 @@ function findFaces(polylines, { tolerance } = {}) {
       for (let dy = -1; dy <= 1; dy += 1) {
         const list2 = grid.get(`${cx + dx}:${cy + dy}`);
         if (!list2) continue;
-        for (const id60 of list2) if (Math.abs(nodes[id60][0] - x) <= eps && Math.abs(nodes[id60][1] - y) <= eps) return id60;
+        for (const id61 of list2) if (Math.abs(nodes[id61][0] - x) <= eps && Math.abs(nodes[id61][1] - y) <= eps) return id61;
       }
     }
     nodes.push([x, y]);
@@ -69652,9 +71037,9 @@ function findFaces(polylines, { tolerance } = {}) {
     const ts = [...new Set(cuts[i].map((t) => Math.round(t * 1e9) / 1e9))].sort((p, q) => p - q);
     let prev = null;
     for (const t of ts) {
-      const id60 = t <= 0 ? nodeAt(s[0], s[1]) : t >= 1 ? nodeAt(s[2], s[3]) : nodeAt(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t);
-      if (prev !== null) link(prev, id60);
-      prev = id60;
+      const id61 = t <= 0 ? nodeAt(s[0], s[1]) : t >= 1 ? nodeAt(s[2], s[3]) : nodeAt(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t);
+      if (prev !== null) link(prev, id61);
+      prev = id61;
     }
   });
   const N = nodes.length;
@@ -70238,8 +71623,8 @@ function insertAt(current19, element, at) {
   out.splice(Math.min(Math.max(0, at), out.length), 0, element);
   return out;
 }
-function patchOne(current19, id60, patch) {
-  return current19.map((el) => el.id === id60 ? bump(el, patch) : el);
+function patchOne(current19, id61, patch) {
+  return current19.map((el) => el.id === id61 ? bump(el, patch) : el);
 }
 function sampleHex(ctx, x, y) {
   try {
@@ -70293,7 +71678,7 @@ function createColoursTab(deps) {
       return () => clearTimeout(h);
     });
     let dead2 = false;
-    let rows = [];
+    let rows2 = [];
     let sig = "";
     let scope = { elements: [], selected: false };
     let pending2 = /* @__PURE__ */ new Map();
@@ -70367,7 +71752,7 @@ function createColoursTab(deps) {
       list2.replaceChildren();
       palette2.replaceChildren();
       if (!ed) {
-        rows = [];
+        rows2 = [];
         empty.hidden = false;
         empty.textContent = "Open a drawing first";
         scopeLabel.textContent = "";
@@ -70384,11 +71769,11 @@ function createColoursTab(deps) {
       } catch {
         scope = { elements: [], selected: false };
       }
-      rows = colourInventory(scope.elements, files);
-      scopeLabel.textContent = `${scope.selected ? "Selection" : "Whole drawing"}: ${rows.length} ${rows.length === 1 ? "colour" : "colours"}`;
-      empty.hidden = rows.length > 0;
+      rows2 = colourInventory(scope.elements, files);
+      scopeLabel.textContent = `${scope.selected ? "Selection" : "Whole drawing"}: ${rows2.length} ${rows2.length === 1 ? "colour" : "colours"}`;
+      empty.hidden = rows2.length > 0;
       empty.textContent = scope.selected ? "The selection has no colours" : "No colours here yet";
-      for (const row of rows) list2.append(makeRow(row));
+      for (const row of rows2) list2.append(makeRow(row));
       applyBtn.hidden = resetBtn.hidden = pendingNow().size === 0;
       paletteBtn.setAttribute("aria-pressed", showPalette ? "true" : "false");
       palette2.hidden = !showPalette;
@@ -70465,7 +71850,7 @@ function createColoursTab(deps) {
     on2(swapBtn, "click", () => {
       const ed = edit();
       if (!ed) return;
-      const proposal = canvasSwapMapping(rows, canvasOf(ed));
+      const proposal = canvasSwapMapping(rows2, canvasOf(ed));
       if (!proposal.size) {
         deps.toast?.("Every colour reads on this canvas");
         return;
@@ -70538,7 +71923,7 @@ function createColoursTab(deps) {
         sig = "";
         refresh();
       },
-      state: () => ({ rows: rows.map((r) => ({ ...r })), pending: [...pending2], armed, showPalette }),
+      state: () => ({ rows: rows2.map((r) => ({ ...r })), pending: [...pending2], armed, showPalette }),
       dispose: () => {
         dead2 = true;
         try {
@@ -71205,16 +72590,16 @@ function commands17(env) {
         const text = String(values.text ?? "").trim();
         if (!text) return;
         lastValues.set("text", text);
-        let rows = [];
+        let rows2 = [];
         try {
-          rows = compass.search(text, 20);
+          rows2 = compass.search(text, 20);
         } catch {
-          rows = [];
+          rows2 = [];
         }
-        rows = (Array.isArray(rows) ? rows : []).filter((r) => r && typeof r.uid === "string" && typeof r.title === "string" && r.title.trim());
-        if (!rows.length) return env.toast("No pages found");
-        const chosen = await env.pick({ title: "Pages", items: rows.map((r) => ({ id: r.uid, label: r.title })) });
-        const row = chosen && rows.find((r) => r.uid === chosen.id);
+        rows2 = (Array.isArray(rows2) ? rows2 : []).filter((r) => r && typeof r.uid === "string" && typeof r.title === "string" && r.title.trim());
+        if (!rows2.length) return env.toast("No pages found");
+        const chosen = await env.pick({ title: "Pages", items: rows2.map((r) => ({ id: r.uid, label: r.title })) });
+        const row = chosen && rows2.find((r) => r.uid === chosen.id);
         if (!row) return;
         const node = { uid: row.uid, kind: "page", title: row.title };
         const here = cardIndex(env.all(editor.app)).get(refKey(nodeRef(node)));
@@ -71619,7 +73004,7 @@ var WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"], match: 
 var WHEN_WEB = { min: 1, types: ["embeddable", "iframe"] };
 var WHEN_CARD = { min: 1, types: ["rectangle"], match: isEmbed };
 var lastAnswers = /* @__PURE__ */ new Map();
-var WHOLE = "__whole";
+var WHOLE2 = "__whole";
 function makeRunners(env) {
   const stateOf3 = (ed) => {
     try {
@@ -71710,22 +73095,22 @@ function makeRunners(env) {
     const ref = parseEmbedRef(card.customData?.plexus?.embed);
     const tree = ref ? treeOf(ref) : null;
     if (!tree) return env.toast("That page or block was not found");
-    const { rows, truncated } = flattenBlocks(tree, { headingsOnly });
+    const { rows: rows2, truncated } = flattenBlocks(tree, { headingsOnly });
     const from = card.customData?.plexus?.narrowedFrom;
-    if (!rows.length && !from) return env.toast(headingsOnly ? "No headings in there" : "No blocks in there");
-    const items = rows.map((row) => ({ id: row.uid, label: rowLabel(row) }));
-    if (from) items.unshift({ id: WHOLE, label: `Whole ${parseEmbedRef(from)?.kind === "page" ? "page" : "block"}` });
+    if (!rows2.length && !from) return env.toast(headingsOnly ? "No headings in there" : "No blocks in there");
+    const items = rows2.map((row) => ({ id: row.uid, label: rowLabel(row) }));
+    if (from) items.unshift({ id: WHOLE2, label: `Whole ${parseEmbedRef(from)?.kind === "page" ? "page" : "block"}` });
     const choice = await env.pick({ title: headingsOnly ? "Narrow to heading" : "Narrow to block", items });
     if (!choice) return;
     const text = env.all(ed.app).find((t) => t.type === "text" && t.containerId === card.id) ?? null;
     let narrowed;
-    if (choice.id === WHOLE) {
+    if (choice.id === WHOLE2) {
       const back = parseEmbedRef(from);
       const title = back?.kind === "page" ? back.title : back?.ref ?? "";
       const shaped2 = embedCardLabel(title, env.settings?.(), { isPage: back?.kind === "page" });
       narrowed = widenPatch(card, shaped2.label, text, shaped2);
     } else {
-      const row = rows.find((r) => r.uid === choice.id);
+      const row = rows2.find((r) => r.uid === choice.id);
       const shaped2 = embedCardLabel(row?.string ?? "", env.settings?.());
       narrowed = narrowPatch(card, { uid: choice.id, string: shaped2.label }, text, shaped2);
     }
@@ -72250,6 +73635,7 @@ function openTexDialog({
 var id21 = "extras";
 var group21 = "Text";
 var HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
+var HINT_RESET = "Puts each selected formula back to its natural size";
 var HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 var HINT_EDIT = "Opens the formula's TeX again";
 var OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
@@ -72317,7 +73703,7 @@ function commands21(env, deps = {}) {
   };
   const prepare3 = async (editor, engine, form) => {
     const { svg, renderer } = await draw2(engine, form);
-    const size = svgSize2(svg);
+    const size = svgSize(svg);
     if (!size) throw new Error("Could not draw that formula");
     const dataURL = svgDataURLFromText(svg);
     const fileId = env.newId();
@@ -72368,6 +73754,23 @@ function commands21(env, deps = {}) {
       else await env.host?.openBlock?.(uid, { sidebar: true });
     }
     return uid;
+  };
+  const runReset = () => {
+    const editor = env.need();
+    if (!editor) return env.scripted?.() ? { ok: false, code: "NOT_OPEN" } : void 0;
+    const picked = env.selected(editor.app, { groups: false, boundText: false }) ?? [];
+    const scene = env.all?.(editor.app) ?? picked;
+    const count = resetSizePatches(picked, scene).length;
+    if (!count) {
+      env.toast(picked.some(isResettable) ? "Already at natural size" : "Select LaTeX formulas first");
+      return env.scripted?.() ? { ok: false, code: "BAD_INPUT" } : void 0;
+    }
+    const ok2 = env.apply(editor, "Reset LaTeX size", (current19) => {
+      const byId = new Map(current19.map((el) => [el.id, el]));
+      return replaceById(current19, new Map(resetSizePatches(picked, current19).map(({ id: id61, patch }) => [id61, bump(byId.get(id61), patch)])));
+    });
+    if (!ok2) return env.scripted?.() ? { ok: false, code: "BAD_INPUT" } : void 0;
+    return env.scripted?.() ? { ok: true, count } : void 0;
   };
   const runPreamble = async () => {
     const check = checkExtras(win());
@@ -72499,6 +73902,14 @@ function commands21(env, deps = {}) {
       run: () => run({ mode: "edit" })
     },
     {
+      id: "latex-reset-size",
+      label: "Reset LaTeX size",
+      keywords: ["tex", "math", "equation", "formula", "size", "scale", "natural", "original", "katex"],
+      when: { min: 1, types: ["image", "rectangle", "ellipse", "diamond"], match: isResettable },
+      hint: HINT_RESET,
+      run: () => runReset()
+    },
+    {
       id: "latex-preamble",
       label: "Edit LaTeX preamble",
       keywords: ["tex", "math", "newcommand", "macro", "macros", "definitions", "preamble", "latex"],
@@ -72579,9 +73990,9 @@ function subscribeThemeChange(doc, callback) {
 var ANNOTATED_ATTR = "Annotated image";
 var IMAGE_CAP = 99;
 var ATTR_RE2 = /^\s*Annotated image::\s*([1-9]\d?)\s*$/i;
-var num28 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num30 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var positive4 = (v) => Number.isFinite(v) && v > 0;
-var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num28(index))) + 1}`;
+var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num30(index))) + 1}`;
 function annotatedIndexOf(string) {
   const match = ATTR_RE2.exec(String(string ?? ""));
   return match ? Number(match[1]) - 1 : null;
@@ -72613,12 +74024,12 @@ function readMetaChildren(pullBlock, drawingUid) {
   const meta = (block?.children ?? []).find((c) => isMetaString(c.string));
   return meta ? pullBlock(meta.uid)?.children ?? [] : [];
 }
-function annotateImageElement({ url, fileId, width, height, id: id60, source = null }) {
-  const w = Math.round(num28(width));
-  const h = Math.round(num28(height));
-  if (!id60 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
+function annotateImageElement({ url, fileId, width, height, id: id61, source = null }) {
+  const w = Math.round(num30(width));
+  const h = Math.round(num30(height));
+  if (!id61 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
   return {
-    ...baseElement(String(id60), "image", 0, 0, w, h),
+    ...baseElement(String(id61), "image", 0, 0, w, h),
     strokeColor: "transparent",
     locked: true,
     status: "saved",
@@ -72630,7 +74041,7 @@ function annotateImageElement({ url, fileId, width, height, id: id60, source = n
 }
 function annotateFileId(blockUid, index) {
   const clean3 = String(blockUid ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
-  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num28(index)))}` : null;
+  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num30(index)))}` : null;
 }
 function badgeFor(list2, index) {
   const hit = annotationFor(list2, index);
@@ -73472,15 +74883,15 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
     }
   };
   register("msContextMenu", "Plexus: Place on drawing", () => true, (arg) => {
-    let rows = Array.isArray(arg?.blocks) ? arg.blocks : null;
-    if (!rows?.length) {
+    let rows2 = Array.isArray(arg?.blocks) ? arg.blocks : null;
+    if (!rows2?.length) {
       try {
-        rows = api.ui.multiselect?.getSelected?.() ?? [];
+        rows2 = api.ui.multiselect?.getSelected?.() ?? [];
       } catch {
-        rows = [];
+        rows2 = [];
       }
     }
-    const uids = [...new Set((rows || []).map((r) => typeof r === "string" ? r : r?.["block-uid"]).filter(Boolean))];
+    const uids = [...new Set((rows2 || []).map((r) => typeof r === "string" ? r : r?.["block-uid"]).filter(Boolean))];
     if (!uids.length) return;
     const memo4 = /* @__PURE__ */ new Map();
     const ordered = inOutlineOrder(topMost(uids, memo4), memo4);
@@ -73537,7 +74948,7 @@ function installAnnotateMenu({ api, run, contextImage = () => null } = {}) {
 function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
-  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id60) => clearTimeout(id60));
+  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id61) => clearTimeout(id61));
   let pending2 = null;
   let disposed = false;
   let point = null;
@@ -73695,7 +75106,7 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
 }
 function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard: guard2, point, tools, mindmap, arrange: arrange2, openPicker, noteAt, toScene, showTag, snip, customKeys, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
   const overrides2 = customKeys !== void 0 ? parseCustomKeys(customKeys) : null;
-  const kbd = (id60) => hotkeyFor(id60, { mac, ...overrides2 ? { overrides: overrides2 } : {} });
+  const kbd = (id61) => hotkeyFor(id61, { mac, ...overrides2 ? { overrides: overrides2 } : {} });
   const can = (fn) => {
     try {
       return !!fn();
@@ -74717,6 +76128,7 @@ __export(flip_exports, {
   commands: () => commands24,
   group: () => group24,
   id: () => id24,
+  pullWatcher: () => pullWatcher,
   setup: () => setup16
 });
 
@@ -74726,6 +76138,9 @@ var POINTER_EVENTS = ["pointerdown", "mousedown", "dblclick", "wheel"];
 var MENU_KEYS2 = /* @__PURE__ */ new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
 var TURN_MS = 200;
 var FOCUS_WAIT_MS2 = 600;
+var FOUND_MS = 2200;
+var WATCH_MS = 250;
+var WATCH_PATTERN3 = "[:block/uid {:block/children [:block/uid :block/order]}]";
 var active = null;
 var activeDrawingFlip = () => active;
 var isText = (el) => {
@@ -74747,7 +76162,9 @@ function createDrawingFlip({
   mode = () => "notes",
   motion = () => true,
   turnMs = TURN_MS,
-  pause = sleep
+  pause = sleep,
+  thumbnail = null,
+  watchChildren = null
 } = {}) {
   const ed = editor?.();
   const outer = ed?.outer ?? null;
@@ -74768,7 +76185,11 @@ function createDrawingFlip({
   let mounts = [];
   let creating = false;
   let leaving = false;
-  const kidsOf = (uid) => {
+  let stopWatch = null;
+  let watchTimer = null;
+  let shownSig = "";
+  let frontUrl = null;
+  const kidsOf2 = (uid) => {
     try {
       return host.pullBlock(uid)?.children ?? [];
     } catch {
@@ -74790,19 +76211,19 @@ function createDrawingFlip({
     }
   };
   async function ensureNotes() {
-    const found = notesBlockOf(kidsOf(drawingUid));
+    const found = notesBlockOf(kidsOf2(drawingUid));
     if (found) return found.uid;
     const res = await withLock(lockName(host.graphName?.() ?? "", drawingUid), async () => {
-      const again = notesBlockOf(kidsOf(drawingUid));
+      const again = notesBlockOf(kidsOf2(drawingUid));
       if (again) return again.uid;
       return host.createBlock({ parentUid: drawingUid, order: "last", string: NOTES_TITLE });
     });
     return res.acquired ? res.value ?? null : null;
   }
   const backTexts = () => {
-    if (mode() === "all") return backBlocks(kidsOf(drawingUid), "all");
-    const notes = notesBlockOf(kidsOf(drawingUid));
-    return notes ? kidsOf(notes.uid) : [];
+    if (mode() === "all") return backBlocks(kidsOf2(drawingUid), "all");
+    const notes = notesBlockOf(kidsOf2(drawingUid));
+    return notes ? kidsOf2(notes.uid) : [];
   };
   function refreshDot() {
     if (!dot) return;
@@ -74964,6 +76385,13 @@ function createDrawingFlip({
         } catch {
         }
         hit.classList?.add?.("plexus-flip-found");
+        const t = setTimeout(() => {
+          try {
+            hit.classList?.remove?.("plexus-flip-found");
+          } catch {
+          }
+        }, FOUND_MS);
+        t?.unref?.();
         return true;
       }
       if (Date.now() >= end) return false;
@@ -75017,15 +76445,99 @@ function createDrawingFlip({
     if (!target) return;
     try {
       if (target.all) {
-        const list2 = backBlocks(kidsOf(drawingUid), "all");
+        const list2 = backBlocks(kidsOf2(drawingUid), "all");
+        shownSig = list2.map((b) => b.uid).join(",");
         if (!list2.length) showPlaceholder(drawingUid);
         for (const b of list2) mountRow(b.uid);
-      } else if (!kidsOf(target.parentUid).length) showPlaceholder(target.parentUid);
+      } else if (!kidsOf2(target.parentUid).length) showPlaceholder(target.parentUid);
       else mountRow(target.parentUid);
     } catch (error) {
       console.warn("[plexus] flip render failed", error);
       toast("Could not open the notes", { kind: "error" });
     }
+  }
+  function startWatch() {
+    stopWatch?.();
+    stopWatch = null;
+    if (typeof watchChildren !== "function") return;
+    const check = () => {
+      watchTimer = null;
+      if (!flipped || disposed || mode() !== "all") return;
+      const sig = backBlocks(kidsOf2(drawingUid), "all").map((b) => b.uid).join(",");
+      if (sig === shownSig) {
+        refreshDot();
+        return;
+      }
+      renderBack({ all: true, parentUid: drawingUid });
+      refreshDot();
+    };
+    const mark = () => {
+      if (watchTimer != null || !flipped || disposed) return;
+      watchTimer = setTimeout(check, WATCH_MS);
+      watchTimer?.unref?.();
+    };
+    try {
+      stopWatch = watchChildren(drawingUid, WATCH_PATTERN3, mark) ?? null;
+    } catch (error) {
+      console.warn("[plexus] flip watch failed", error);
+      stopWatch = null;
+    }
+  }
+  function endWatch() {
+    if (watchTimer != null) {
+      clearTimeout(watchTimer);
+      watchTimer = null;
+    }
+    try {
+      stopWatch?.();
+    } catch {
+    }
+    stopWatch = null;
+  }
+  function showFront(mine) {
+    if (typeof thumbnail !== "function" || !panel) return;
+    const head2 = doc.createElement("div");
+    head2.className = "plexus-flip-front";
+    head2.setAttribute("hidden", "true");
+    panel.append(head2);
+    void (async () => {
+      let blob = null;
+      try {
+        blob = await thumbnail(drawingUid);
+      } catch {
+        blob = null;
+      }
+      if (!blob || panel !== mine || !flipped || disposed) return;
+      let url = null;
+      try {
+        url = (doc.defaultView?.URL ?? globalThis.URL).createObjectURL(blob);
+      } catch {
+        url = null;
+      }
+      if (!url) return;
+      frontUrl = url;
+      const img = doc.createElement("img");
+      img.className = "plexus-flip-front-img";
+      img.setAttribute("src", url);
+      img.setAttribute("alt", "Back to the drawing");
+      img.setAttribute("title", "Back to the drawing");
+      img.setAttribute("role", "button");
+      img.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        void close2();
+      });
+      head2.append(img);
+      head2.removeAttribute("hidden");
+    })();
+  }
+  function dropFront() {
+    if (!frontUrl) return;
+    try {
+      (doc.defaultView?.URL ?? globalThis.URL).revokeObjectURL(frontUrl);
+    } catch {
+    }
+    frontUrl = null;
   }
   async function open6({ scrollTo = null } = {}) {
     if (disposed || flipped || busy2) return false;
@@ -75044,6 +76556,8 @@ function createDrawingFlip({
       panel.setAttribute("aria-label", "Notes about this drawing");
       body = doc.createElement("div");
       body.className = "plexus-flip-body";
+      const mine = panel;
+      showFront(mine);
       panel.append(body);
       installStoppers();
       outer.append(panel);
@@ -75059,6 +76573,7 @@ function createDrawingFlip({
       } catch {
       }
       renderBack(target);
+      if (target.all) startWatch();
       if (scrollTo) void scrollToBlock(scrollTo);
       return true;
     } finally {
@@ -75066,6 +76581,8 @@ function createDrawingFlip({
     }
   }
   function teardown() {
+    endWatch();
+    dropFront();
     unmountRows();
     for (const off of stopOffs) off();
     stopOffs = [];
@@ -75077,6 +76594,7 @@ function createDrawingFlip({
     if (!flipped || leaving) return false;
     leaving = true;
     flipped = false;
+    endWatch();
     keyOff?.();
     keyOff = null;
     syncToggle();
@@ -75134,6 +76652,26 @@ function createDrawingFlip({
 var id24 = "flip";
 var group24 = "Select and view";
 var FLIP_HOTKEY = "Shift+Alt+F";
+var FRONT_WIDTH = 480;
+function pullWatcher(api) {
+  return (uid, pattern, onChange) => {
+    const data = api?.data;
+    if (typeof data?.addPullWatch !== "function") return () => {
+    };
+    const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
+    const handler = () => {
+      onChange();
+    };
+    data.addPullWatch(pattern, ident, handler);
+    return () => {
+      try {
+        data.removePullWatch(pattern, ident, handler);
+      } catch (error) {
+        console.warn("[plexus] flip unwatch failed", error);
+      }
+    };
+  };
+}
 function setup16(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.createElement) return () => {
   };
@@ -75155,7 +76693,9 @@ function setup16(env) {
       editor: () => env.editor(),
       toast: (message, opts) => env.toast(message, opts),
       mode: () => flipBackOf(env.settings?.()?.flipBack),
-      motion: () => motionOk(env.doc, env.settings?.()?.animation)
+      motion: () => motionOk(env.doc, env.settings?.()?.animation),
+      watchChildren: pullWatcher(env.api),
+      thumbnail: (uid) => env.plexus?.()?.thumbnail?.(uid, { maxWidth: FRONT_WIDTH, render: true })
     });
   });
   const offClose = env.onEditorClose(drop);
@@ -75186,6 +76726,518 @@ function commands24(env) {
         if (!flip) return env.toast("Open a drawing full-screen first", { kind: "error" });
         return flip.toggle();
       }
+    },
+    {
+      id: "open-on-drawing",
+      label: "Open on its drawing",
+      keywords: ["back", "front", "card", "drawing", "notes", "find"],
+      when: "any",
+      hint: "Opens this block on the drawing that shows it",
+      run: (ctx) => {
+        let uid = ctx?.focusedUid || null;
+        if (!uid) {
+          try {
+            uid = env.api?.ui?.getFocusedBlock?.()?.["block-uid"] ?? null;
+          } catch {
+            uid = null;
+          }
+        }
+        if (!uid || !openOnDrawing(uid)) return env.toast("This block is not on a drawing");
+        return true;
+      }
+    }
+  ];
+}
+
+// src/packs/flipstudy.js
+var flipstudy_exports = {};
+__export(flipstudy_exports, {
+  commands: () => commands25,
+  group: () => group25,
+  id: () => id25,
+  setup: () => setup17
+});
+
+// src/model/flip-study.js
+var NO_CARDS = "No cards with backs yet";
+var STUDY_BAR_BASE = 16;
+var STUDY_BAR_GAP = 12;
+function studyBarBottom(container, barWidth, obstacles, { base: base3 = STUDY_BAR_BASE, gap = STUDY_BAR_GAP } = {}) {
+  const c = container ?? {};
+  const mid = (Number(c.left) + Number(c.right)) / 2;
+  const half2 = (Number(barWidth) || 0) / 2;
+  const lowest = (Number(c.top) + Number(c.bottom)) / 2;
+  let bottom = base3;
+  for (const o of Array.isArray(obstacles) ? obstacles : []) {
+    if (![o?.left, o?.right, o?.top, o?.bottom].every(Number.isFinite) || !(o.right > o.left) || !(o.bottom > o.top)) continue;
+    if (o.right <= mid - half2 || o.left >= mid + half2) continue;
+    if (o.top < lowest || o.top >= c.bottom) continue;
+    bottom = Math.max(bottom, c.bottom - o.top + gap);
+  }
+  return bottom;
+}
+var OUTLINE_CHUNK = 50;
+function studyDeck(elements, readBlock) {
+  return cardOrder(elements, { pull: readBlock }).filter((card) => {
+    if (card.back?.kind !== "note" && card.back?.kind !== "children") return false;
+    let block = null;
+    try {
+      block = readBlock?.(card.back.uid) ?? null;
+    } catch {
+      block = null;
+    }
+    return hasBackContent(block, card.back.kind);
+  });
+}
+function shuffled(list2, rnd8 = Math.random) {
+  const out = [...list2];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.min(i, Math.floor(rnd8() * (i + 1)));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function barText(index, total) {
+  return `${index + 1} of ${total} · Space flip · → next · ← previous · Esc stop`;
+}
+function studyKey(event, { typing = false } = {}) {
+  if (typing || !event || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
+  if (event.key === " " || event.code === "Space") return "flip";
+  if (event.key === "ArrowRight") return "next";
+  if (event.key === "ArrowLeft") return "prev";
+  if (event.key === "Escape") return "stop";
+  return null;
+}
+function isTextTarget2(el) {
+  if (!el) return false;
+  const tag = String(el.tagName ?? "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return true;
+  if (el.isContentEditable === true) return true;
+  try {
+    return !!el.closest?.("textarea, input, [contenteditable='true'], [contenteditable='']");
+  } catch {
+    return false;
+  }
+}
+var heading = (label) => `**${String(label ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim() || "Card"}**`;
+function outlineEntries(elements, readBlock, { onlyText = true } = {}) {
+  return cardOrder(elements, { withRefs: true, pull: readBlock }).filter((card) => {
+    const back = card.back;
+    if (back?.kind === "refs") return true;
+    if (back?.kind !== "note" && back?.kind !== "children") return false;
+    if (!onlyText) return true;
+    let block = null;
+    try {
+      block = readBlock?.(back.uid) ?? null;
+    } catch {
+      block = null;
+    }
+    return hasBackContent(block, back.kind);
+  });
+}
+function outlineChunks({ notesUid = null, notesUids = null, entries: entries2 = [] } = {}, size = OUTLINE_CHUNK) {
+  const lines = [];
+  if (Array.isArray(notesUids)) for (const uid of notesUids) lines.push([`- {{[[embed]]: ((${uid}))}}`]);
+  else if (notesUid) lines.push([`- {{[[embed]]: ((${notesUid}))}}`]);
+  for (const card of entries2) {
+    if (card.back?.kind === "children") {
+      lines.push([`- {{[[embed]]: ((${card.back.uid}))}}`]);
+      continue;
+    }
+    const child = card.back?.kind === "refs" ? `[[${card.back.title}]]` : `{{[[embed]]: ((${card.back.uid}))}}`;
+    lines.push([`- ${heading(card.label)}`, `  - ${child}`]);
+  }
+  const out = [];
+  for (let i = 0; i < lines.length; i += size) {
+    const part = lines.slice(i, i + size);
+    out.push({ markdown: part.flat().join("\n"), count: part.length });
+  }
+  return out;
+}
+
+// src/view/flip-study.js
+var STUDY_ZOOM_MAX = 1.5;
+var OBSTACLES = ".plexus-portal.plexus-toolbar, .plexus-portal.plexus-minimap, .layer-ui__wrapper__footer";
+function createFlipStudy({
+  doc,
+  editor,
+  flip,
+  toast = () => {
+  },
+  motion = () => true,
+  listen,
+  select,
+  rnd: rnd8 = Math.random,
+  zIndex = () => 1e3
+} = {}) {
+  let run = null;
+  const live6 = (app, id61) => (app?.getSceneElementsIncludingDeleted?.() ?? []).find((el) => el && el.id === id61 && !el.isDeleted) ?? null;
+  const placeBar = () => {
+    const bar = run?.bar;
+    if (!bar?.style) return;
+    try {
+      const box2 = run.canvas?.getBoundingClientRect?.();
+      if (!box2) return;
+      const rects = [];
+      for (const node of Array.from(doc.querySelectorAll?.(OBSTACLES) ?? [])) {
+        if (node === bar || bar.contains?.(node)) continue;
+        const r = node.getBoundingClientRect?.();
+        if (r) rects.push({ left: r.left, top: r.top, right: r.right ?? r.left + r.width, bottom: r.bottom ?? r.top + r.height });
+      }
+      const width = Number(bar.getBoundingClientRect?.().width) || 0;
+      bar.style.bottom = `${Math.round(studyBarBottom({ left: box2.left, top: box2.top, right: box2.right ?? box2.left + box2.width, bottom: box2.bottom ?? box2.top + box2.height }, width, rects))}px`;
+    } catch {
+    }
+  };
+  const paint = () => {
+    if (!run) return;
+    if (run.text) run.text.textContent = run.cards.length ? barText(run.index, run.cards.length) : "";
+    if (run.shuffleBtn) run.shuffleBtn.setAttribute("aria-pressed", run.shuffle ? "true" : "false");
+    placeBar();
+  };
+  const flippedNow = (id61) => !!flip()?.layer?.isFlipped?.(id61);
+  async function backCurrent() {
+    const card = run?.cards[run.index];
+    if (!card || !run.mine.has(card.id)) return;
+    run.mine.delete(card.id);
+    try {
+      if (flippedNow(card.id)) await flip()?.layer?.flipBack?.(card.id);
+    } catch (error) {
+      console.warn("[plexus] study flip back failed", error);
+    }
+  }
+  async function show(index) {
+    if (!run) return;
+    const token2 = ++run.token;
+    await backCurrent();
+    if (!run || token2 !== run.token) return;
+    const ed = editor();
+    if (!ed?.app || ed.app !== run.app) return stop2();
+    let i = index;
+    const n = run.cards.length;
+    for (let tries = 0; tries < n && !live6(ed.app, run.cards[i].id); tries += 1) i = (i + (run.dir || 1) + n) % n;
+    const card = run.cards[i];
+    const el = live6(ed.app, card.id);
+    if (!el) return stop2();
+    run.index = i;
+    try {
+      if (flippedNow(card.id)) await flip()?.layer?.flipBack?.(card.id);
+    } catch {
+    }
+    select?.(ed, [card.id]);
+    paint();
+    const w = Math.abs(Number(el.width) || 0);
+    const h = Math.abs(Number(el.height) || 0);
+    await animateTo(ed.app, [el.x, el.y, el.x + w, el.y + h], { maxZoom: STUDY_ZOOM_MAX, animate: motion(), doc });
+  }
+  function step(delta) {
+    if (!run || !run.cards.length) return;
+    run.dir = delta < 0 ? -1 : 1;
+    const n = run.cards.length;
+    return show((run.index + delta + n) % n);
+  }
+  function turn2() {
+    if (!run) return;
+    const card = run.cards[run.index];
+    const ed = editor();
+    const api = flip();
+    if (!card || !ed?.app || !api) return;
+    if (api.layer?.isFlipped?.(card.id)) {
+      run.mine.delete(card.id);
+      return api.layer.flipBack(card.id);
+    }
+    select?.(ed, [card.id]);
+    run.mine.add(card.id);
+    api.flipSelection();
+  }
+  function stop2() {
+    const current19 = run;
+    if (!current19) return;
+    run = null;
+    current19.token += 1;
+    try {
+      current19.off?.();
+    } catch {
+    }
+    try {
+      current19.offResize?.();
+    } catch {
+    }
+    try {
+      current19.offPlace?.();
+    } catch {
+    }
+    try {
+      current19.bar?.remove?.();
+    } catch {
+    }
+    const layer = flip()?.layer;
+    for (const id61 of current19.mine) {
+      try {
+        if (layer?.isFlipped?.(id61)) void layer.flipBack(id61);
+      } catch {
+      }
+    }
+    const ed = editor();
+    if (ed?.app && ed.app === current19.app) {
+      if (current19.before) {
+        try {
+          animateView(ed.app, current19.before, { animate: false, doc });
+        } catch (error) {
+          console.warn("[plexus] study restore view failed", error);
+        }
+      }
+      select?.(ed, current19.selected);
+    }
+  }
+  function onKey(event) {
+    if (!run) return;
+    const action = studyKey(event, { typing: isTextTarget2(doc.activeElement) || isTextTarget2(event?.target) });
+    if (!action) return;
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (action === "stop") stop2();
+    else if (action === "flip") turn2();
+    else void step(action === "next" ? 1 : -1);
+  }
+  function makeBar(host) {
+    const bar = doc.createElement("div");
+    bar.className = "plexus-study-bar";
+    bar.setAttribute("role", "status");
+    if (bar.style) bar.style.zIndex = String(zIndex());
+    const text = doc.createElement("span");
+    text.className = "plexus-study-text";
+    const shuffleBtn = doc.createElement("button");
+    shuffleBtn.className = "plexus-study-btn";
+    shuffleBtn.textContent = "Shuffle";
+    shuffleBtn.setAttribute("type", "button");
+    shuffleBtn.addEventListener("click", () => toggleShuffle());
+    const stopBtn = doc.createElement("button");
+    stopBtn.className = "plexus-study-btn";
+    stopBtn.textContent = "Stop";
+    stopBtn.setAttribute("type", "button");
+    stopBtn.addEventListener("click", () => stop2());
+    bar.append(text, shuffleBtn, stopBtn);
+    host.append(bar);
+    return { bar, text, shuffleBtn };
+  }
+  function toggleShuffle() {
+    if (!run) return;
+    run.shuffle = !run.shuffle;
+    const current19 = run.cards[run.index];
+    run.cards = run.shuffle ? shuffled(run.ordered, rnd8) : [...run.ordered];
+    run.index = Math.max(0, run.cards.findIndex((c) => c.id === current19?.id));
+    paint();
+  }
+  async function start(cards, { shuffle = false } = {}) {
+    if (run) stop2();
+    const ed = editor();
+    if (!ed?.app || !ed.el || !cards?.length) return false;
+    const view2 = (() => {
+      try {
+        return captureView(ed.app);
+      } catch {
+        return null;
+      }
+    })();
+    const ids = (() => {
+      try {
+        return Object.keys(ed.app.state?.selectedElementIds ?? {}).filter((k) => ed.app.state.selectedElementIds[k]);
+      } catch {
+        return [];
+      }
+    })();
+    const parts = makeBar(ed.el);
+    run = {
+      app: ed.app,
+      ordered: [...cards],
+      cards: shuffle ? shuffled(cards, rnd8) : [...cards],
+      index: 0,
+      dir: 1,
+      token: 0,
+      shuffle,
+      mine: /* @__PURE__ */ new Set(),
+      before: view2 && Number.isFinite(view2.zoom) ? { scrollX: view2.scrollX, scrollY: view2.scrollY, zoom: view2.zoom } : null,
+      selected: ids,
+      ...parts,
+      off: null
+    };
+    run.canvas = ed.el;
+    const win = doc.defaultView;
+    if (typeof win?.addEventListener === "function") {
+      win.addEventListener("resize", placeBar);
+      run.offResize = () => win.removeEventListener?.("resize", placeBar);
+    }
+    const onPanel = () => {
+      const again = () => {
+        if (run) placeBar();
+      };
+      if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(again);
+      else again();
+    };
+    const outer = ed.el.closest?.(".excalidraw") ?? ed.el;
+    doc.addEventListener?.(MINIMAP_MOVE_EVENT, placeBar);
+    outer.addEventListener?.("pointerup", onPanel, true);
+    outer.addEventListener?.("keyup", onPanel, true);
+    run.offPlace = () => {
+      doc.removeEventListener?.(MINIMAP_MOVE_EVENT, placeBar);
+      outer.removeEventListener?.("pointerup", onPanel, true);
+      outer.removeEventListener?.("keyup", onPanel, true);
+    };
+    run.off = listen ? listen(doc, "keydown", onKey, true) : null;
+    await show(0);
+    return true;
+  }
+  return { start, stop: stop2, step, turn: turn2, toggleShuffle, active: () => !!run, current: () => run ? run.cards[run.index] ?? null : null, dispose: stop2 };
+}
+
+// src/packs/flipstudy.js
+var id25 = "flipstudy";
+var group25 = "Cards";
+var lastPage = "";
+var lastAttr = "";
+var lastAttrValue = "";
+async function openPage(env, pageUid) {
+  const main = env.api?.ui?.mainWindow;
+  if (typeof main?.openPage === "function") return main.openPage({ page: { uid: pageUid } });
+  return env.host?.openBlock?.(pageUid);
+}
+var studies = /* @__PURE__ */ new WeakMap();
+var studyOf = (env) => {
+  let study = studies.get(env);
+  if (!study) {
+    study = createFlipStudy({
+      doc: env.doc,
+      editor: () => env.editor(),
+      flip: () => env.flip?.() ?? null,
+      toast: (message, opts) => env.toast(message, opts),
+      motion: () => motionOk(env.doc, env.settings?.()?.animation),
+      listen: (target, type, handler, options) => env.listen(target, type, handler, options),
+      select: (ed, ids) => env.select(ed, ids)
+    });
+    studies.set(env, study);
+  }
+  return study;
+};
+function setup17(env) {
+  if (typeof env.onEditorClose !== "function") return () => {
+  };
+  const offClose = env.onEditorClose(() => {
+    studies.get(env)?.stop();
+  });
+  return () => {
+    try {
+      offClose?.();
+    } catch {
+    }
+    studies.get(env)?.stop();
+    studies.delete(env);
+  };
+}
+function commandsFor(env) {
+  const handle = () => studyOf(env);
+  const readBlock = (uid) => env.host?.pullBlock?.(uid) ?? null;
+  const reader = () => createAttrReader({ pull: (pattern, lookup2) => env.api.data.pull(pattern, lookup2), q: (query) => env.api.data.q(query) });
+  const filtered = (cards, name, value) => {
+    if (!String(name ?? "").trim()) return cards;
+    const read = reader();
+    return filterByAttr(cards, { name, value }, (card) => read.read(card.back?.kind === "refs" ? { title: card.back.title } : { uid: card.back?.uid }));
+  };
+  const attrFields = (name = "", value = "") => [
+    { key: "attr", label: "Only cards where", type: "text", value: name, hint: "An attribute name, for example Status. Empty: all cards" },
+    { key: "attrValue", label: "is", type: "text", value, hint: "Empty: any value" }
+  ];
+  const runStudy = async ({ ask: ask2 = false } = {}) => {
+    const study = handle();
+    if (study.active()) return study.stop();
+    const ed = env.need();
+    if (!ed) return;
+    let deck = studyDeck(env.all(ed.app), readBlock);
+    if (!deck.length) return env.toast(NO_CARDS);
+    if (ask2) {
+      const values = await env.form({ title: "Study cards where", submitLabel: "Study", fields: attrFields(lastAttr, lastAttrValue) });
+      if (!values) return;
+      lastAttr = String(values.attr ?? "").trim();
+      lastAttrValue = String(values.attrValue ?? "").trim();
+      deck = filtered(deck, lastAttr, lastAttrValue);
+      if (!deck.length) return env.toast("No cards match");
+    }
+    await study.start(deck);
+  };
+  const runOutline = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const elements = env.all(ed.app);
+    const kids2 = readBlock(ed.drawingUid)?.children ?? [];
+    const notes = notesBlockOf(kids2);
+    const notesText2 = notes ? hasBackContent(readBlock(notes.uid), "children") : false;
+    if (!outlineEntries(elements, readBlock, { onlyText: false }).length && !notesText2) return env.toast(NO_CARDS);
+    const values = await env.form({
+      title: "Backs to outline",
+      submitLabel: "Write",
+      fields: [
+        { key: "page", label: "Page", type: "page", value: lastPage, hint: "Made if it does not exist" },
+        { key: "onlyText", label: "Only cards with text", type: "checkbox", value: true },
+        ...attrFields(lastAttr, lastAttrValue)
+      ]
+    });
+    if (!values) return;
+    const title = cleanTitle(values.page);
+    if (!title) return env.toast("Pick a page first", { kind: "error" });
+    lastPage = title;
+    lastAttr = String(values.attr ?? "").trim();
+    lastAttrValue = String(values.attrValue ?? "").trim();
+    const entries2 = filtered(outlineEntries(elements, readBlock, { onlyText: values.onlyText !== false }), lastAttr, lastAttrValue);
+    if (!entries2.length && lastAttr) return env.toast("No cards match");
+    const backs = new Set(entries2.map((c) => c.back?.uid).filter(Boolean));
+    const noteKids = notesText2 ? (readBlock(notes.uid)?.children ?? []).map((k) => k?.uid).filter(Boolean) : [];
+    const split = noteKids.some((uid) => backs.has(uid));
+    const chunks = outlineChunks({ notesUid: notesText2 && !split ? notes.uid : null, notesUids: split ? noteKids.filter((uid) => !backs.has(uid)) : null, entries: entries2 });
+    if (!chunks.length) return env.toast(NO_CARDS);
+    let pageUid;
+    try {
+      pageUid = await env.host.ensurePage(title);
+      const limiter = sharedWriteLimiter(env.api);
+      for (const chunk2 of chunks) {
+        await limiter.run(() => env.api.data.block.fromMarkdown({ location: { "parent-uid": pageUid, order: "last" }, "markdown-string": chunk2.markdown }));
+      }
+    } catch (error) {
+      console.warn("[plexus] backs to outline failed", error);
+      return env.toast("Could not write to the graph", { kind: "error" });
+    }
+    env.toast(`Wrote ${entries2.length} ${entries2.length === 1 ? "card" : "cards"} to ${title}`, { action: { label: "Open", run: () => openPage(env, pageUid) } });
+  };
+  return { runStudy, runOutline };
+}
+function commands25(env) {
+  const run = commandsFor(env);
+  return [
+    {
+      id: "study-cards",
+      label: "Study cards",
+      keywords: ["review", "flashcards", "quiz", "cards", "backs"],
+      when: "any",
+      interactive: true,
+      hint: "Steps through the cards, back hidden",
+      run: () => run.runStudy()
+    },
+    {
+      id: "study-cards-where",
+      label: "Study cards where…",
+      keywords: ["review", "flashcards", "quiz", "cards", "backs", "attribute", "status", "filter"],
+      when: "any",
+      interactive: true,
+      hint: "Studies the cards whose back has an attribute",
+      run: () => run.runStudy({ ask: true })
+    },
+    {
+      id: "backs-to-outline",
+      label: "Backs to outline…",
+      keywords: ["article", "draft", "writing", "outline", "export"],
+      when: "any",
+      interactive: true,
+      hint: "Writes the backs to a page as embeds",
+      run: run.runOutline
     }
   ];
 }
@@ -75193,16 +77245,16 @@ function commands24(env) {
 // src/packs/frames.js
 var frames_exports = {};
 __export(frames_exports, {
-  commands: () => commands25,
-  group: () => group25,
-  id: () => id25
+  commands: () => commands26,
+  group: () => group26,
+  id: () => id26
 });
-var id25 = "frames";
-var group25 = "Frames";
+var id26 = "frames";
+var group26 = "Frames";
 var last7 = /* @__PURE__ */ new Map();
 var MAX_COLUMNS = 50;
 var MAX_GAP = 5e3;
-function commands25(env) {
+function commands26(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -75220,7 +77272,7 @@ function commands25(env) {
     return readingOrder4(frames(ed).filter((f) => ids.has(f.id)));
   };
   const show = (ed, frame2) => {
-    const patch = zoomPatch2(frame2, stateOf3(ed));
+    const patch = zoomPatch(frame2, stateOf3(ed));
     if (!patch) return env.toast("The canvas has no size yet");
     env.setAppState(ed, patch);
     env.select(ed, [frame2.id]);
@@ -75396,13 +77448,13 @@ function commands25(env) {
 // src/packs/frameworks.js
 var frameworks_exports = {};
 __export(frameworks_exports, {
-  commands: () => commands26,
-  group: () => group26,
-  id: () => id26,
-  setup: () => setup17
+  commands: () => commands27,
+  group: () => group27,
+  id: () => id27,
+  setup: () => setup18
 });
-var id26 = "frameworks";
-var group26 = "Frameworks";
+var id27 = "frameworks";
+var group27 = "Frameworks";
 function insertFramework(env, editor, fw2) {
   const ctx = { measure: env.measure, newId: env.newId };
   let built;
@@ -75438,7 +77490,7 @@ async function chooseAndInsert(env, title) {
   insertFramework(env, current19?.drawingUid === editor.drawingUid ? current19 : editor, fw2);
   return true;
 }
-function commands26(env) {
+function commands27(env) {
   return [
     {
       id: "framework",
@@ -75473,7 +77525,7 @@ function commands26(env) {
   ];
 }
 var CHIP_TEXT = "Start from a framework…";
-function setup17(env) {
+function setup18(env) {
   let dismissed = false;
   let chip = null;
   let undo = [];
@@ -75559,12 +77611,12 @@ function setup17(env) {
 // src/packs/generate.js
 var generate_exports = {};
 __export(generate_exports, {
-  commands: () => commands27,
-  group: () => group27,
-  id: () => id27
+  commands: () => commands28,
+  group: () => group28,
+  id: () => id28
 });
-var id27 = "generate";
-var group27 = "Generate";
+var id28 = "generate";
+var group28 = "Generate";
 var last8 = /* @__PURE__ */ new Map();
 async function ask(env, key, title, fields, submitLabel) {
   const mem = last8.get(key) ?? {};
@@ -75604,7 +77656,7 @@ function calendar(env, key, title, build2, defaultCell) {
     }
   };
 }
-function commands27(env) {
+function commands28(env) {
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -75786,10 +77838,10 @@ function commands27(env) {
 // src/packs/gestures.js
 var gestures_exports = {};
 __export(gestures_exports, {
-  commands: () => commands29,
-  group: () => group29,
-  id: () => id29,
-  setup: () => setup19
+  commands: () => commands30,
+  group: () => group30,
+  id: () => id30,
+  setup: () => setup20
 });
 
 // src/model/gesture-keys.js
@@ -75798,7 +77850,7 @@ var STEP_MIN = 5;
 var STEP_MAX = 50;
 var FRAME_PAD6 = 16;
 var KEY_IDS = Object.freeze(["find", "wrap", "autoresize"]);
-var num29 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num31 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var clamp12 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf8 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 function parseStep(value) {
@@ -75808,19 +77860,19 @@ function parseStep(value) {
   return Math.round(n * 10) / 10;
 }
 function stepZoomPatch(state, clientX, clientY, deltaY, stepPct, { invert = false, minPct = 10, maxPct = 3e3 } = {}) {
-  const dy = clamp12(num29(deltaY), -10, 10);
+  const dy = clamp12(num31(deltaY), -10, 10);
   if (!dy || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const step = parseStep(stepPct);
   if (step === null) return null;
-  const lo = Math.max(0.1, clamp12(num29(minPct, 10), 10, 100) / 100);
-  const hi = Math.min(30, clamp12(num29(maxPct, 3e3), 100, 3e3) / 100);
+  const lo = Math.max(0.1, clamp12(num31(minPct, 10), 10, 100) / 100);
+  const hi = Math.min(30, clamp12(num31(maxPct, 3e3), 100, 3e3) / 100);
   const zoom = zoomOf8(state);
   const next = clamp12(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
   if (!Number.isFinite(next) || Math.abs(next - zoom) < 1e-9) return null;
-  const px3 = clientX - num29(state?.offsetLeft);
-  const py = clientY - num29(state?.offsetTop);
-  const sceneX = px3 / zoom - num29(state?.scrollX);
-  const sceneY = py / zoom - num29(state?.scrollY);
+  const px3 = clientX - num31(state?.offsetLeft);
+  const py = clientY - num31(state?.offsetTop);
+  const sceneX = px3 / zoom - num31(state?.scrollX);
+  const sceneY = py / zoom - num31(state?.scrollY);
   return { zoom: { value: next }, scrollX: px3 / next - sceneX, scrollY: py / next - sceneY };
 }
 function parseGestureKeys(value) {
@@ -75834,14 +77886,14 @@ function parseGestureKeys(value) {
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out = {};
-  for (const id60 of KEY_IDS) {
-    const v = raw[id60];
-    if (v === true || v === false) out[id60] = v;
-    else if (v === "true" || v === "false") out[id60] = v === "true";
+  for (const id61 of KEY_IDS) {
+    const v = raw[id61];
+    if (v === true || v === false) out[id61] = v;
+    else if (v === "true" || v === "false") out[id61] = v === "true";
   }
   return out;
 }
-var keyOn = (fromSettings, fromSession, id60) => fromSettings?.[id60] ?? fromSession?.[id60] ?? true;
+var keyOn = (fromSettings, fromSession, id61) => fromSettings?.[id61] ?? fromSession?.[id61] ?? true;
 var labelOf = (scene, c) => scene.find((t) => t.type === "text" && !t.isDeleted && t.containerId === c.id);
 var emptyPlan2 = () => ({ changed: /* @__PURE__ */ new Map(), added: [], before: /* @__PURE__ */ new Map(), select: [] });
 function planWrap(selection, scene, { newId } = {}) {
@@ -75878,18 +77930,18 @@ function planWrap(selection, scene, { newId } = {}) {
   for (const t of live6) if (t.type === "text" && t.containerId && members.has(t.containerId) && !members.has(t.id) && !t.locked) members.set(t.id, t);
   const b = commonBounds([...members.values()]);
   if (!b) return { error: "Select a text, a labelled box or two shapes" };
-  const id60 = String(typeof newId === "function" ? newId() : `plx${Math.random().toString(36).slice(2, 12)}`);
+  const id61 = String(typeof newId === "function" ? newId() : `plx${Math.random().toString(36).slice(2, 12)}`);
   const frame2 = {
-    ...baseElement(id60, "frame", b[0] - FRAME_PAD6, b[1] - FRAME_PAD6, b[2] - b[0] + FRAME_PAD6 * 2, b[3] - b[1] + FRAME_PAD6 * 2),
+    ...baseElement(id61, "frame", b[0] - FRAME_PAD6, b[1] - FRAME_PAD6, b[2] - b[0] + FRAME_PAD6 * 2, b[3] - b[1] + FRAME_PAD6 * 2),
     strokeColor: "#bbbbbb",
     strokeWidth: 2,
     roughness: 0,
     name: null
   };
   const plan = emptyPlan2();
-  for (const el of members.values()) plan.changed.set(el.id, bump(el, { frameId: id60 }));
+  for (const el of members.values()) plan.changed.set(el.id, bump(el, { frameId: id61 }));
   plan.added.push(frame2);
-  plan.select = [id60];
+  plan.select = [id61];
   return { kind: "frame", plan };
 }
 function toggleAutoResize(texts, { measure: measure3 }) {
@@ -75898,9 +77950,9 @@ function toggleAutoResize(texts, { measure: measure3 }) {
   const wrap = list2.some((el) => el.autoResize !== false);
   const plan = emptyPlan2();
   for (const el of list2) {
-    const spec = wrap ? { width: clamp12(Math.ceil(num29(el.width, 20)), 20, 5e3) } : { auto: true };
+    const spec = wrap ? { width: clamp12(Math.ceil(num31(el.width, 20)), 20, 5e3) } : { auto: true };
     const one2 = fitTextWidth([el], spec, { measure: measure3 });
-    if (one2) for (const [id60, next] of one2.changed) plan.changed.set(id60, next);
+    if (one2) for (const [id61, next] of one2.changed) plan.changed.set(id61, next);
   }
   return plan.changed.size ? { mode: wrap ? "wrap" : "auto", plan } : null;
 }
@@ -75994,14 +78046,14 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
 // src/packs/tags.js
 var tags_exports = {};
 __export(tags_exports, {
-  commands: () => commands28,
-  group: () => group28,
+  commands: () => commands29,
+  group: () => group29,
   hasAnyTags: () => hasAnyTags,
-  id: () => id28,
+  id: () => id29,
   openTagFindFor: () => openTagFindFor,
   refreshTagCarrier: () => refreshTagCarrier,
   selectByTag: () => selectByTag,
-  setup: () => setup18,
+  setup: () => setup19,
   tagShapes: () => tagShapes
 });
 
@@ -76093,7 +78145,7 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
   list2.setAttribute?.("role", "listbox");
   root.append(input, status, list2);
   doc.body.append(root);
-  let rows = [];
+  let rows2 = [];
   let active2 = -1;
   let done2 = false;
   let tagged = false;
@@ -76102,10 +78154,10 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
     const q = String(input.value ?? "").trim();
     const all = q ? findMatches(elements(), q, { limit: RESULT_CAP + 1 }) : [];
     const more = all.length > RESULT_CAP;
-    rows = all.slice(0, RESULT_CAP);
-    if (active2 >= rows.length) active2 = rows.length - 1;
-    if (active2 < 0 && rows.length) active2 = 0;
-    const nodes = rows.map((r, i) => {
+    rows2 = all.slice(0, RESULT_CAP);
+    if (active2 >= rows2.length) active2 = rows2.length - 1;
+    if (active2 < 0 && rows2.length) active2 = 0;
+    const nodes = rows2.map((r, i) => {
       const row = mk("div", `plexus-tagfind-row${i === active2 ? " is-active" : ""}`);
       row.setAttribute?.("role", "option");
       row.setAttribute?.("aria-selected", i === active2 ? "true" : "false");
@@ -76118,11 +78170,11 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
       return row;
     });
     list2.replaceChildren(...nodes);
-    status.textContent = !q ? "" : rows.length ? `${more ? `${RESULT_CAP}+` : rows.length} found` : "No match";
-    tagged = rows.some((r) => r.kinds.some((k) => k !== "text"));
+    status.textContent = !q ? "" : rows2.length ? `${more ? `${RESULT_CAP}+` : rows2.length} found` : "No match";
+    tagged = rows2.some((r) => r.kinds.some((k) => k !== "text"));
   };
   const go = (i, { keep = true } = {}) => {
-    const r = rows[i];
+    const r = rows2[i];
     if (!r) return;
     active2 = i;
     try {
@@ -76154,17 +78206,17 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
     }
     if (e.key === "Enter") {
       e.preventDefault?.();
-      if (!rows.length) return;
-      const at = e.shiftKey ? (Math.max(active2, 0) - 1 + rows.length) % rows.length : Math.max(active2, 0);
+      if (!rows2.length) return;
+      const at = e.shiftKey ? (Math.max(active2, 0) - 1 + rows2.length) % rows2.length : Math.max(active2, 0);
       go(at, { keep: false });
-      active2 = e.shiftKey ? at : (at + 1) % rows.length;
+      active2 = e.shiftKey ? at : (at + 1) % rows2.length;
       draw2();
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault?.();
-      if (!rows.length) return;
-      active2 = (active2 + (e.key === "ArrowDown" ? 1 : rows.length - 1) + (active2 < 0 ? 1 : 0)) % rows.length;
+      if (!rows2.length) return;
+      active2 = (active2 + (e.key === "ArrowDown" ? 1 : rows2.length - 1) + (active2 < 0 ? 1 : 0)) % rows2.length;
       go(active2);
     }
   });
@@ -76177,9 +78229,9 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
   });
   on2(list2, "click", (e) => {
     for (let n = e.target; n && n !== list2; n = n.parentNode) {
-      const id60 = n.getAttribute?.("data-id");
-      if (id60) {
-        go(rows.findIndex((r) => r.id === id60));
+      const id61 = n.getAttribute?.("data-id");
+      if (id61) {
+        go(rows2.findIndex((r) => r.id === id61));
         try {
           input.focus();
         } catch {
@@ -76217,11 +78269,11 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
 }
 
 // src/packs/tags.js
-var id28 = "tags";
-var group28 = "Select and view";
+var id29 = "tags";
+var group29 = "Select and view";
 var CANVAS6 = "canvas.excalidraw__canvas.interactive";
 var ANY = "\0any";
-var plural9 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural9 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var refocus = (ed) => {
   try {
     const el = ed?.el;
@@ -76320,11 +78372,11 @@ function openTagFindFor(env, ed) {
   const handle = openTagFind({
     doc: env.doc,
     elements: () => env.live(ed.app),
-    select: (id60) => {
-      env.select(ed, [id60]);
+    select: (id61) => {
+      env.select(ed, [id61]);
     },
-    reveal: (id60) => {
-      const el = env.live(ed.app).find((x) => x.id === id60);
+    reveal: (id61) => {
+      const el = env.live(ed.app).find((x) => x.id === id61);
       const patch = el ? revealPatch2(ed.app.state, el) : null;
       if (patch) env.setAppState(ed, patch);
     },
@@ -76461,12 +78513,12 @@ function hoverDot(env) {
     dot.dispose();
   };
 }
-function setup18(env) {
+function setup19(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.body) return () => {
   };
   return hoverDot(env);
 }
-function commands28(env) {
+function commands29(env) {
   return [
     {
       id: "tag-shapes",
@@ -76506,8 +78558,8 @@ function commands28(env) {
 }
 
 // src/packs/gestures.js
-var id29 = "gestures";
-var group29 = "Select and view";
+var id30 = "gestures";
+var group30 = "Select and view";
 var CANVAS7 = "canvas.excalidraw__canvas.interactive";
 var CLICK_SLOP_PX2 = 4;
 var PICK_TOLERANCE_PX3 = 8;
@@ -76653,7 +78705,7 @@ async function persistSetting(env, key, value) {
     return false;
   }
 }
-function commands29(env) {
+function commands30(env) {
   return [
     {
       id: "lasso",
@@ -76787,7 +78839,7 @@ function commands29(env) {
     }
   ];
 }
-function setup19(env) {
+function setup20(env) {
   const doc = env.doc;
   let down = null;
   let pending2 = null;
@@ -76812,7 +78864,7 @@ function setup19(env) {
   dropCache = () => {
     cache = null;
   };
-  const keyEnabled = (id60) => keyOn(prefs().keys, keySession, id60);
+  const keyEnabled = (id61) => keyOn(prefs().keys, keySession, id61);
   const dropOrphanLasso = () => {
     if (activeLasso && !env.editor()) {
       activeLasso.cancel();
@@ -77011,10 +79063,10 @@ __export(habits_exports, {
   PASTE_GUARD_MS: () => PASTE_GUARD_MS,
   SETTLE_DEBOUNCE_MS: () => SETTLE_DEBOUNCE_MS,
   STICKY_DEBOUNCE_MS: () => STICKY_DEBOUNCE_MS,
-  commands: () => commands30,
-  group: () => group30,
-  id: () => id30,
-  setup: () => setup20
+  commands: () => commands31,
+  group: () => group31,
+  id: () => id31,
+  setup: () => setup21
 });
 
 // src/model/habits-tools.js
@@ -77276,8 +79328,8 @@ function selectedStickyBoxes(elements, selectedIds) {
   const byId = new Map(live6.map((el) => [el.id, el]));
   const seen = /* @__PURE__ */ new Set();
   const out = [];
-  for (const id60 of picked) {
-    const el = byId.get(id60);
+  for (const id61 of picked) {
+    const el = byId.get(id61);
     if (!el || el.locked) continue;
     const box2 = isStickyBox(el) ? el : el.containerId && isStickyBox(byId.get(el.containerId)) ? byId.get(el.containerId) : null;
     if (box2 && !box2.locked && !seen.has(box2.id)) {
@@ -77301,8 +79353,8 @@ function planMakeSticky(elements, selectedIds, {
   for (const el of live6) if (isStickyFooter(el)) footers.set(el.customData.plexusStickyFooter, el);
   const rects = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id60 of picked) {
-    const el = byId.get(id60);
+  for (const id61 of picked) {
+    const el = byId.get(id61);
     if (!el || el.locked) continue;
     const rect = el.type === "rectangle" ? el : el.type === "text" && el.containerId ? byId.get(el.containerId) : null;
     if (!rect || rect.type !== "rectangle" || rect.locked || seen.has(rect.id)) continue;
@@ -77435,13 +79487,13 @@ var ROMAN_PAIRS = [
   [1, "I"]
 ];
 function toRoman(n) {
-  let num34 = Math.floor(Number(n));
-  if (!Number.isFinite(num34) || num34 < 1 || num34 > 3999) return null;
+  let num36 = Math.floor(Number(n));
+  if (!Number.isFinite(num36) || num36 < 1 || num36 > 3999) return null;
   let out = "";
   for (const [val, sym] of ROMAN_PAIRS) {
-    while (num34 >= val) {
+    while (num36 >= val) {
       out += sym;
-      num34 -= val;
+      num36 -= val;
     }
   }
   return out;
@@ -77459,14 +79511,14 @@ function fromRoman(str6) {
   return toRoman(total) === s ? total : null;
 }
 function toAlpha(n, upper = false) {
-  let num34 = Math.floor(Number(n));
-  if (!Number.isFinite(num34) || num34 < 1) return null;
+  let num36 = Math.floor(Number(n));
+  if (!Number.isFinite(num36) || num36 < 1) return null;
   let out = "";
   const base3 = upper ? 65 : 97;
-  while (num34 > 0) {
-    num34 -= 1;
-    out = String.fromCharCode(base3 + num34 % 26) + out;
-    num34 = Math.floor(num34 / 26);
+  while (num36 > 0) {
+    num36 -= 1;
+    out = String.fromCharCode(base3 + num36 % 26) + out;
+    num36 = Math.floor(num36 / 26);
   }
   return out;
 }
@@ -77672,10 +79724,10 @@ function planDuplicateNumbering(prevElements, nextElements, { measure: measure3 
   const footers = /* @__PURE__ */ new Set();
   for (const el of nextElements ?? []) if (isStickyFooter(el)) footers.add(el.customData.plexusStickyFooter);
   const changed = /* @__PURE__ */ new Map();
-  for (const group60 of byKind.values()) {
-    group60.sort((a, b) => a.y - b.y || a.x - b.x);
-    const base3 = Math.max(...group60.map((g) => g.parsed.value));
-    group60.forEach((item, idx) => {
+  for (const group61 of byKind.values()) {
+    group61.sort((a, b) => a.y - b.y || a.x - b.x);
+    const base3 = Math.max(...group61.map((g) => g.parsed.value));
+    group61.forEach((item, idx) => {
       const nextRaw = formatListMarker(item.parsed, base3 + 1 + idx);
       if (!nextRaw || nextRaw === item.raw) return;
       const { textEl, container } = item;
@@ -77812,7 +79864,7 @@ function nextFlowTarget(elements, fromId, dir, { excludeIds = null } = {}) {
 function extendSelectionIds(elements, currentIds, nextEl) {
   const out = new Set(Array.isArray(currentIds) ? currentIds : []);
   if (nextEl?.id) {
-    for (const id60 of expandSelection(elements, [nextEl.id])) out.add(id60);
+    for (const id61 of expandSelection(elements, [nextEl.id])) out.add(id61);
   }
   return [...out];
 }
@@ -77839,8 +79891,8 @@ function planCreationStamps(elements, knownIds, now = Date.now(), { skipIds = nu
 }
 
 // src/packs/habits.js
-var id30 = "habits";
-var group30 = "Canvas";
+var id31 = "habits";
+var group31 = "Canvas";
 var STICKY_DEBOUNCE_MS = 80;
 var SETTLE_DEBOUNCE_MS = 40;
 var PASTE_GUARD_MS = 800;
@@ -77875,7 +79927,7 @@ function primaryOfUnit(unit3) {
   if (!unit3?.elements?.length) return null;
   return unit3.elements.find((el) => !el.containerId && !isStickyFooter(el) && el.type !== "arrow" && el.type !== "line" && el.type !== "freedraw") ?? unit3.elements.find((el) => !el.containerId) ?? unit3.elements[0];
 }
-function commands30(env) {
+function commands31(env) {
   return [
     {
       id: "sticky-colour",
@@ -77953,7 +80005,7 @@ function commands30(env) {
     }
   ];
 }
-function setup20(env) {
+function setup21(env) {
   const doc = env.doc;
   const win = env.win ?? globalThis;
   const clock = () => typeof env.now === "function" ? env.now() : Date.now();
@@ -78242,10 +80294,10 @@ function setup20(env) {
 // src/packs/inspect.js
 var inspect_exports = {};
 __export(inspect_exports, {
-  commands: () => commands31,
-  group: () => group31,
-  id: () => id31,
-  setup: () => setup21
+  commands: () => commands32,
+  group: () => group32,
+  id: () => id32,
+  setup: () => setup22
 });
 
 // src/model/inspect-tools.js
@@ -78538,7 +80590,7 @@ function createInspectorTab(deps) {
     const head2 = mk("div", "plexus-ins-head");
     const empty = mk("div", "plexus-ins-empty", "Select a shape to see its size, position and style");
     const grid = mk("div", "plexus-ins-grid");
-    const rows = /* @__PURE__ */ new Map();
+    const rows2 = /* @__PURE__ */ new Map();
     for (const f of FIELDS) {
       const row = mk("div", "plexus-ins-row");
       row.setAttribute("data-field", f.key);
@@ -78567,7 +80619,7 @@ function createInspectorTab(deps) {
       const unit3 = mk("span", "plexus-ins-unit", f.unit ?? "");
       row.append(label, input, unit3);
       grid.append(row);
-      rows.set(f.key, { row, label, input, unit: unit3, field: f });
+      rows2.set(f.key, { row, label, input, unit: unit3, field: f });
     }
     const tagsBox = mk("div", "plexus-ins-box plexus-ins-tags");
     const tagsHead = mk("div", "plexus-ins-box-head");
@@ -78602,7 +80654,7 @@ function createInspectorTab(deps) {
     const pending2 = /* @__PURE__ */ new Map();
     const shownText3 = (r) => r.mixed ? "" : r.value == null ? "" : String(r.value);
     const paintField = (key, r) => {
-      const slot = rows.get(key);
+      const slot = rows2.get(key);
       if (!slot) return;
       if (!r.applies) {
         slot.row.setAttribute("hidden", "");
@@ -78744,7 +80796,7 @@ function createInspectorTab(deps) {
       }
     };
     const commit = (key) => {
-      const slot = rows.get(key);
+      const slot = rows2.get(key);
       if (!slot) return;
       const text = String(slot.input.value ?? "");
       pending2.delete(key);
@@ -78876,7 +80928,7 @@ function createInspectorTab(deps) {
       }
       paint(true);
     }
-    for (const [key, slot] of rows) bindRow(key, slot);
+    for (const [key, slot] of rows2) bindRow(key, slot);
     on2(tagBtn, "click", () => {
       try {
         deps.tagShapes?.();
@@ -78952,7 +81004,7 @@ function createInspectorTab(deps) {
       },
       focusField(key) {
         try {
-          const i = rows.get(key)?.input;
+          const i = rows2.get(key)?.input;
           i?.focus();
           i?.select?.();
         } catch {
@@ -79017,8 +81069,8 @@ function openRoamLink(env, link, { sidebar = false } = {}) {
 }
 
 // src/packs/inspect.js
-var id31 = "inspect";
-var group31 = "Select and view";
+var id32 = "inspect";
+var group32 = "Select and view";
 var controllers6 = /* @__PURE__ */ new WeakMap();
 function controller5(env) {
   const known = controllers6.get(env);
@@ -79145,7 +81197,7 @@ function controller5(env) {
   controllers6.set(env, made);
   return made;
 }
-function setup21(env) {
+function setup22(env) {
   const c = controller5(env);
   c.ensureTab();
   return () => {
@@ -79153,7 +81205,7 @@ function setup21(env) {
     c.dispose();
   };
 }
-function commands31(env) {
+function commands32(env) {
   return [
     {
       id: "inspect",
@@ -79172,10 +81224,10 @@ function commands31(env) {
 // src/packs/layers.js
 var layers_exports = {};
 __export(layers_exports, {
-  commands: () => commands32,
-  group: () => group32,
-  id: () => id32,
-  setup: () => setup22
+  commands: () => commands33,
+  group: () => group33,
+  id: () => id33,
+  setup: () => setup23
 });
 
 // src/model/layer-ops.js
@@ -79235,7 +81287,7 @@ function planUngroup(elements, nodes) {
   const groups = topNodes(nodes).filter((n) => n.kind === "group");
   if (!groups.length) return fail2("Select a group to ungroup");
   const gidOf = /* @__PURE__ */ new Map();
-  for (const g of groups) for (const id60 of g.ids) gidOf.set(id60, g.gid);
+  for (const g of groups) for (const id61 of g.ids) gidOf.set(id61, g.gid);
   const changed = mapLive(elements, [...gidOf.keys()], (el) => {
     const gid = gidOf.get(el.id);
     const ids = Array.isArray(el.groupIds) ? el.groupIds : [];
@@ -79320,7 +81372,7 @@ function planMoveToLayer(elements, tree, nodes, targetKey) {
   const chain = [target.gid, ...groupAncestors(target).map((g) => g.gid)];
   const frameId2 = frameIdOfNode(target);
   const mine = /* @__PURE__ */ new Map();
-  for (const m of movers) for (const id60 of m.ids) mine.set(id60, m);
+  for (const m of movers) for (const id61 of m.ids) mine.set(id61, m);
   const changed = mapLive(elements, [...mine.keys()], (el) => {
     const groupIds = [...innerPrefix(el, mine.get(el.id)), ...chain];
     const same3 = frameOf4(el) === frameId2 && groupIds.length === (el.groupIds ?? []).length && groupIds.every((g, i) => g === el.groupIds[i]);
@@ -79429,7 +81481,7 @@ function createLayersTab(deps) {
       return () => clearTimeout(h);
     });
     let tree = null;
-    let rows = [];
+    let rows2 = [];
     let sig = "";
     let selected = /* @__PURE__ */ new Set();
     let selSig = "";
@@ -79537,14 +81589,14 @@ function createLayersTab(deps) {
     const viewHeight = () => Number(list2.clientHeight) || FALLBACK_HEIGHT;
     const computeRows = () => {
       if (!tree) {
-        rows = [];
+        rows2 = [];
         return;
       }
       const frameId2 = onlyFrame2 ? frameOfSelection(tree, selected) : null;
-      rows = flatten(tree, collapsed, { text: filterText, hideLocked, frameId: frameId2 });
+      rows2 = flatten(tree, collapsed, { text: filterText, hideLocked, frameId: frameId2 });
       version += 1;
     };
-    const rowIndex = (key) => rows.findIndex((r) => r.key === key);
+    const rowIndex = (key) => rows2.findIndex((r) => r.key === key);
     const makeRow = (row, index) => {
       const n = row.node;
       const el = mk("div", "plexus-lp-row");
@@ -79624,7 +81676,7 @@ function createLayersTab(deps) {
         return;
       }
       list2.removeAttribute("hidden");
-      if (!rows.length) {
+      if (!rows2.length) {
         empty.removeAttribute("hidden");
         empty.textContent = "No layers match";
         sizer.replaceChildren();
@@ -79634,8 +81686,8 @@ function createLayersTab(deps) {
         return;
       }
       empty.setAttribute("hidden", "");
-      sizer.style.height = `${rows.length * ROW_H}px`;
-      const range = windowRange({ scrollTop: list2.scrollTop || 0, viewHeight: viewHeight(), total: rows.length });
+      sizer.style.height = `${rows2.length * ROW_H}px`;
+      const range = windowRange({ scrollTop: list2.scrollTop || 0, viewHeight: viewHeight(), total: rows2.length });
       const same3 = lastRange && lastRange.start === range.start && lastRange.end === range.end && drawnVersion === version;
       if (same3 && !force) {
         syncStates();
@@ -79644,7 +81696,7 @@ function createLayersTab(deps) {
       lastRange = range;
       drawnVersion = version;
       const nodes = [];
-      for (let i = range.start; i < range.end; i += 1) nodes.push(makeRow(rows[i], i));
+      for (let i = range.start; i < range.end; i += 1) nodes.push(makeRow(rows2[i], i));
       sizer.replaceChildren(...nodes);
       if (rename) {
         const input = sizer.findAll?.("plexus-lp-rename")?.[0] ?? sizer.querySelector?.(".plexus-lp-rename");
@@ -79661,7 +81713,7 @@ function createLayersTab(deps) {
       syncActions();
     };
     const syncStates = () => {
-      const byKey = new Map(rows.map((r) => [r.key, r]));
+      const byKey = new Map(rows2.map((r) => [r.key, r]));
       for (const el of sizer.children) {
         const row = byKey.get(el.getAttribute("data-key"));
         if (row) stateClasses(el, row);
@@ -79686,11 +81738,11 @@ function createLayersTab(deps) {
       const focus = focusKey ? tree.byKey.get(focusKey) : null;
       return focus ? [focus] : [];
     };
-    const enabledFor = (id60, nodes) => {
+    const enabledFor = (id61, nodes) => {
       const top = topNodes(nodes);
       if (!top.length) return false;
       const level = top.every((n) => n.parent === top[0].parent);
-      switch (id60) {
+      switch (id61) {
         case "group":
           return top.length >= 2 && level && !top.some((n) => n.kind === "frame");
         case "ungroup":
@@ -79708,12 +81760,12 @@ function createLayersTab(deps) {
     let moveSig = "";
     const syncActions = () => {
       const nodes = actionNodes();
-      for (const [id60, b] of actionBtns) {
-        const on3 = enabledFor(id60, nodes);
+      for (const [id61, b] of actionBtns) {
+        const on3 = enabledFor(id61, nodes);
         if (on3) b.removeAttribute("disabled");
         else b.setAttribute("disabled", "");
         b.disabled = !on3;
-        if (id60 === "lock") b.textContent = lockWord(nodes);
+        if (id61 === "lock") b.textContent = lockWord(nodes);
       }
       const targets = nodes.length && tree ? layerTargets(tree, nodes) : [];
       const sig2 = targets.map((t) => t.key + t.label).join("|") + (nodes.length ? "+" : "-");
@@ -79733,11 +81785,11 @@ function createLayersTab(deps) {
       if (moveSelect.disabled) moveSelect.setAttribute("disabled", "");
       else moveSelect.removeAttribute("disabled");
     };
-    const planAction = (id60, elements, keys, targetKey) => {
+    const planAction = (id61, elements, keys, targetKey) => {
       const t = buildTree(elements);
       const nodes = keys.map((k) => t.byKey.get(k)).filter(Boolean);
       if (!nodes.length) return { error: "That layer is gone" };
-      switch (id60) {
+      switch (id61) {
         case "group":
           return planGroup(elements, nodes, deps.newId);
         case "ungroup":
@@ -79752,13 +81804,13 @@ function createLayersTab(deps) {
           return changed.size ? { elements: applyChangedTo(elements, changed), moved: changed.size, select: null, label: locking ? "Lock layers" : "Unlock layers" } : { elements, moved: 0 };
         }
         default:
-          return planOrder(elements, t, nodes, id60);
+          return planOrder(elements, t, nodes, id61);
       }
     };
-    const doAction = (id60, keys, targetKey = null) => {
+    const doAction = (id61, keys, targetKey = null) => {
       const ed = edit();
       if (!ed || !tree || !keys.length) return false;
-      const probe = planAction(id60, sceneNow(ed), keys, targetKey);
+      const probe = planAction(id61, sceneNow(ed), keys, targetKey);
       if (probe.error) {
         try {
           deps.toast?.(probe.error);
@@ -79768,7 +81820,7 @@ function createLayersTab(deps) {
       }
       if (!probe.moved) return false;
       return write2(probe.label, (cur) => {
-        const r = planAction(id60, cur, keys, targetKey);
+        const r = planAction(id61, cur, keys, targetKey);
         return r.error || !r.moved ? null : r.elements;
       }, probe.select);
     };
@@ -79871,7 +81923,7 @@ function createLayersTab(deps) {
       const ed = edit();
       if (!ed) {
         tree = null;
-        rows = [];
+        rows2 = [];
         sig = "";
         selected = /* @__PURE__ */ new Set();
         version += 1;
@@ -79936,15 +81988,15 @@ function createLayersTab(deps) {
       if (onlyFrame2) computeRows();
       const fromCanvas = ownSel === null || sSig !== ownSel;
       if (fromCanvas && !hover && selected.size && tree) {
-        const first = rows.find((r) => rowSelected(r.node, selected)) ?? firstSelectedNode();
+        const first = rows2.find((r) => rowSelected(r.node, selected)) ?? firstSelectedNode();
         if (first) reveal(first.key ?? first.node?.key);
       }
       draw2(true);
     };
     const firstSelectedNode = () => {
       if (!tree) return null;
-      for (const id60 of selected) {
-        const n = tree.byKey.get(`e:${id60}`);
+      for (const id61 of selected) {
+        const n = tree.byKey.get(`e:${id61}`);
         if (n) return n;
       }
       return null;
@@ -79978,7 +82030,7 @@ function createLayersTab(deps) {
       return [node];
     };
     const topSelected = () => {
-      const picked = rows.map((r) => r.node).filter((n) => rowSelected(n, selected));
+      const picked = rows2.map((r) => r.node).filter((n) => rowSelected(n, selected));
       const set = new Set(picked);
       return picked.filter((n) => {
         for (let p = n.parent; p; p = p.parent) if (set.has(p)) return false;
@@ -80015,7 +82067,7 @@ function createLayersTab(deps) {
       const label = nodes.every((n) => n.hidden) ? "Show layers" : "Hide layers";
       const hiding = label === "Hide layers";
       const hiddenSet = new Set(ids);
-      const keep = hiding ? [...selected].filter((id60) => !hiddenSet.has(id60)) : null;
+      const keep = hiding ? [...selected].filter((id61) => !hiddenSet.has(id61)) : null;
       write2(label, (current19) => {
         const { changed } = toggleHidden(current19, ids);
         return changed.size ? applyChangedTo(current19, changed) : null;
@@ -80066,7 +82118,7 @@ function createLayersTab(deps) {
       if (!node || !ed) return;
       const want = new Set(node.selectIds);
       const els = sceneNow(ed).filter((e) => !e.isDeleted && want.has(e.id));
-      const patch = zoomPatch(deps.state?.(ed), els);
+      const patch = zoomPatch2(deps.state?.(ed), els);
       if (patch) deps.setView?.(patch);
     };
     const startRename = (key) => {
@@ -80165,7 +82217,7 @@ function createLayersTab(deps) {
       if (select) {
         const node = tree.byKey.get(key);
         if (extend) {
-          doSelect(rangeIds(rows, anchorKey ?? key, key));
+          doSelect(rangeIds(rows2, anchorKey ?? key, key));
         } else {
           anchorKey = key;
           doSelect(node.selectIds);
@@ -80196,13 +82248,13 @@ function createLayersTab(deps) {
       }
       closeMenu();
       if (act === "twist") {
-        const r = rows[rowIndex(key)];
+        const r = rows2[rowIndex(key)];
         if (r) setCollapsedKey(key, !r.collapsed);
         return;
       }
       const node = tree.byKey.get(key);
       if (!node) return;
-      if (e.shiftKey) doSelect(rangeIds(rows, anchorKey ?? key, key));
+      if (e.shiftKey) doSelect(rangeIds(rows2, anchorKey ?? key, key));
       else if (e.metaKey || e.ctrlKey) {
         anchorKey = key;
         doSelect(toggleIds(selected, node));
@@ -80266,7 +82318,7 @@ function createLayersTab(deps) {
         const h = rect.height || viewHeight();
         if (local < EDGE4) list2.scrollTop = Math.max(0, (list2.scrollTop || 0) - 12);
         else if (local > h - EDGE4) list2.scrollTop = (list2.scrollTop || 0) + 12;
-        const at = dropAt(rows, local + (list2.scrollTop || 0), { movingKeys: new Set(drag.keys) });
+        const at = dropAt(rows2, local + (list2.scrollTop || 0), { movingKeys: new Set(drag.keys) });
         drag.target = at;
         for (const el of sizer.children) setOn(el, "is-drop-into", !!at && at.place === "inside" && el.getAttribute("data-key") === at.key);
         if (at && at.place !== "inside") {
@@ -80289,14 +82341,14 @@ function createLayersTab(deps) {
     });
     on2(list2, "keydown", (e) => {
       if (e.target !== list2 && actionOf(e.target) === "rename") return;
-      if (!tree || !rows.length) {
+      if (!tree || !rows2.length) {
         if (e.key === "Escape") deps.focusCanvas?.();
         return;
       }
       const idx = focusKey ? rowIndex(focusKey) : -1;
-      const cur = idx >= 0 ? rows[idx] : null;
+      const cur = idx >= 0 ? rows2[idx] : null;
       const go = (to, extend) => {
-        const r = rows[Math.min(rows.length - 1, Math.max(0, to))];
+        const r = rows2[Math.min(rows2.length - 1, Math.max(0, to))];
         focusRow(r.key, { select: true, extend });
       };
       const action = !e.ctrlKey && !e.metaKey && !e.altKey ? KEY_ACTIONS[e.key] : null;
@@ -80322,7 +82374,7 @@ function createLayersTab(deps) {
           return;
         case "End":
           e.preventDefault?.();
-          go(rows.length - 1, e.shiftKey);
+          go(rows2.length - 1, e.shiftKey);
           return;
         case "ArrowRight":
           e.preventDefault?.();
@@ -80371,8 +82423,8 @@ function createLayersTab(deps) {
       }
     });
     on2(list2, "focus", () => {
-      if (!focusKey && rows.length) {
-        focusKey = rows.find((r) => rowSelected(r.node, selected))?.key ?? rows[0].key;
+      if (!focusKey && rows2.length) {
+        focusKey = rows2.find((r) => rowSelected(r.node, selected))?.key ?? rows2[0].key;
         draw2(true);
       }
     });
@@ -80389,8 +82441,8 @@ function createLayersTab(deps) {
           list2.focus();
         } catch {
         }
-        if (rows.length && !focusKey) {
-          focusKey = rows[0].key;
+        if (rows2.length && !focusKey) {
+          focusKey = rows2[0].key;
           draw2(true);
         }
       } else if (e.key === "Escape") {
@@ -80471,7 +82523,7 @@ function createLayersTab(deps) {
         } catch {
         }
       },
-      state: () => ({ rows: rows.map((r) => r.key), selected: [...selected], focusKey, collapsed: [...collapsed], subscribed: !!off, renaming: rename?.key ?? null, filter: filterText }),
+      state: () => ({ rows: rows2.map((r) => r.key), selected: [...selected], focusKey, collapsed: [...collapsed], subscribed: !!off, renaming: rename?.key ?? null, filter: filterText }),
       dispose() {
         if (dead2) return;
         dead2 = true;
@@ -80497,10 +82549,10 @@ function createLayersTab(deps) {
 }
 
 // src/packs/layers.js
-var id32 = "layers";
-var group32 = "Select and view";
+var id33 = "layers";
+var group33 = "Select and view";
 var controllers7 = /* @__PURE__ */ new WeakMap();
-var plural10 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural10 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 function controller6(env) {
   const known = controllers7.get(env);
   if (known) return known;
@@ -80594,7 +82646,7 @@ function controller6(env) {
   controllers7.set(env, made);
   return made;
 }
-function setup22(env) {
+function setup23(env) {
   const c = controller6(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
@@ -80675,7 +82727,7 @@ function showAll(env) {
   }) });
   if (shown.size > 1) env.toast(`Showed ${plural10(shown.size, "element")}`);
 }
-function commands32(env) {
+function commands33(env) {
   return [
     {
       id: "layers",
@@ -80718,12 +82770,12 @@ function commands32(env) {
 // src/packs/layout.js
 var layout_exports = {};
 __export(layout_exports, {
-  commands: () => commands33,
-  group: () => group33,
-  id: () => id33
+  commands: () => commands34,
+  group: () => group34,
+  id: () => id34
 });
-var id33 = "layout";
-var group33 = "Arrange";
+var id34 = "layout";
+var group34 = "Arrange";
 var memory3 = /* @__PURE__ */ new Map();
 var last9 = () => ({ ...LAYOUT_DEFAULTS, ...memory3.get("last") ?? {} });
 var MANY2 = "Select two or more shapes first";
@@ -80731,7 +82783,7 @@ var NONE2 = "Select the shapes to lay out first";
 var LOCKED = "Those shapes are locked";
 var WHEN = { min: 2 };
 var DIRECTION_LABELS = { right: "Right", down: "Down", left: "Left", up: "Up" };
-function commands33(env) {
+function commands34(env) {
   const run = async ({ label, kind, direction, ask: ask2 }) => {
     const editor = env.need();
     if (!editor) return;
@@ -80812,12 +82864,12 @@ function commands33(env) {
 // src/packs/lines.js
 var lines_exports = {};
 __export(lines_exports, {
-  commands: () => commands34,
-  group: () => group34,
-  id: () => id34
+  commands: () => commands35,
+  group: () => group35,
+  id: () => id35
 });
-var id34 = "lines";
-var group34 = "Lines";
+var id35 = "lines";
+var group35 = "Lines";
 var last10 = /* @__PURE__ */ new Map();
 var selectOpts = { groups: true, boundText: true };
 var live4 = (el) => el && !el.locked && !el.isDeleted;
@@ -80835,7 +82887,7 @@ function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replac
   }, select ? { select } : {});
 }
 var replaceMap = (pairs) => new Map(pairs.map(([el, added]) => [el.id, replaceWith(el, ...added)]));
-function commands34(env) {
+function commands35(env) {
   return [
     {
       id: "shape-to-line",
@@ -81121,10 +83173,10 @@ function commands34(env) {
 // src/packs/linkcopy.js
 var linkcopy_exports = {};
 __export(linkcopy_exports, {
-  commands: () => commands35,
-  group: () => group35,
-  id: () => id35,
-  setup: () => setup23
+  commands: () => commands36,
+  group: () => group36,
+  id: () => id36,
+  setup: () => setup24
 });
 
 // src/model/link-copy.js
@@ -81151,8 +83203,8 @@ function frameOfSelection2(elements, selection) {
   const live6 = liveElements(selection);
   const direct = live6.find(isFrameLike3);
   if (direct) return direct;
-  const marker2 = live6.find(isMarker);
-  if (marker2) return asFrameLike(marker2, titleOf(elements, marker2));
+  const marker3 = live6.find(isMarker);
+  if (marker3) return asFrameLike(marker3, titleOf(elements, marker3));
   const all = liveElements(elements);
   for (const el of live6) {
     if (!el.frameId) continue;
@@ -81275,25 +83327,25 @@ function hopQuery(item) {
 }
 function chooserItems(links, hops = []) {
   const items = [];
-  const lookup = /* @__PURE__ */ new Map();
+  const lookup2 = /* @__PURE__ */ new Map();
   const listed = /* @__PURE__ */ new Set();
   (Array.isArray(links) ? links : []).forEach((item, i) => {
-    const id60 = `l${i}`;
-    lookup.set(id60, item);
+    const id61 = `l${i}`;
+    lookup2.set(id61, item);
     if (item.title) listed.add(item.title.toLowerCase());
-    items.push({ id: id60, label: item.kind === "url" ? item.url : item.ref });
+    items.push({ id: id61, label: item.kind === "url" ? item.url : item.ref });
   });
   let n = 0;
   for (const raw of Array.isArray(hops) ? hops : []) {
     const title = String(raw ?? "").trim();
     if (!title || listed.has(title.toLowerCase())) continue;
     listed.add(title.toLowerCase());
-    const id60 = `h${n++}`;
-    lookup.set(id60, { kind: "page", title, ref: `[[${title}]]`, source: "hop" });
-    items.push({ id: id60, label: `Linked from there: [[${title}]]` });
+    const id61 = `h${n++}`;
+    lookup2.set(id61, { kind: "page", title, ref: `[[${title}]]`, source: "hop" });
+    items.push({ id: id61, label: `Linked from there: [[${title}]]` });
     if (n >= HOP_CAP) break;
   }
-  return { items, lookup };
+  return { items, lookup: lookup2 };
 }
 function topLinked(hits2, elements) {
   const top = (Array.isArray(hits2) ? hits2 : [])[0];
@@ -81380,8 +83432,8 @@ async function storeRelation(env, drawingUid, title, name) {
 }
 
 // src/packs/linkcopy.js
-var id35 = "linkcopy";
-var group35 = "Links";
+var id36 = "linkcopy";
+var group36 = "Links";
 var CANVAS9 = "canvas.excalidraw__canvas.interactive";
 var PRESS_MS = 500;
 var PRESS_SLOP_PX = 10;
@@ -81400,7 +83452,7 @@ var onCanvas7 = (target) => {
     return false;
   }
 };
-function commands35(env) {
+function commands36(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -81522,7 +83574,7 @@ function commands35(env) {
     { id: "link-details", label: "Link details…", keywords: ["edit link", "remove link", "target", "alias", "relation"], when: { min: 1 }, hint: "Shows, edits or removes the link on a shape", run: details }
   ];
 }
-function setup23(env) {
+function setup24(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -81566,9 +83618,9 @@ function setup23(env) {
     busy2 = true;
     try {
       const hops = secondHopTitles(env, hit.links.map(hopQuery));
-      const { items, lookup } = chooserItems(hit.links, hops);
+      const { items, lookup: lookup2 } = chooserItems(hit.links, hops);
       const chosen = await env.pick({ title: "Open link", items });
-      const ref = chosen ? lookup.get(chosen.id) : null;
+      const ref = chosen ? lookup2.get(chosen.id) : null;
       if (ref) go(ref, mods, containerEl);
     } finally {
       busy2 = false;
@@ -81666,11 +83718,11 @@ function setup23(env) {
 // src/packs/linkmarks.js
 var linkmarks_exports = {};
 __export(linkmarks_exports, {
-  commands: () => commands36,
-  group: () => group36,
-  id: () => id36,
+  commands: () => commands37,
+  group: () => group37,
+  id: () => id37,
   openMark: () => openMark,
-  setup: () => setup24
+  setup: () => setup25
 });
 
 // src/view/link-glyphs.js
@@ -81684,7 +83736,7 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
   let boxKey = "";
   let mounted = false;
   let dead2 = false;
-  const make = (id60) => {
+  const make = (id61) => {
     const node = doc.createElement("button");
     node.type = "button";
     node.setAttribute?.("tabindex", "-1");
@@ -81692,7 +83744,7 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
       e?.preventDefault?.();
       e?.stopPropagation?.();
       try {
-        onOpen?.(id60, { sidebar: !!e?.shiftKey });
+        onOpen?.(id61, { sidebar: !!e?.shiftKey });
       } catch (error) {
         console.warn("[plexus] link mark failed", error);
       }
@@ -81715,7 +83767,8 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
   return {
     root,
     // area: { left, top, width, height } in page pixels; spots: [{ id, kind, left, top }] relative to the area.
-    update(area4, spots) {
+    // readHoles() gives the screen rects of the controls a mark must not cover; it is called at most once per pass.
+    update(area4, spots, readHoles) {
       if (dead2) return;
       if (!mounted) {
         doc.body.append(root);
@@ -81730,6 +83783,7 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
         root.style.height = `${area4.height}px`;
       }
       const keep = /* @__PURE__ */ new Set();
+      let holes = null;
       for (const spot of spots) {
         keep.add(spot.id);
         let entry = nodes.get(spot.id);
@@ -81743,10 +83797,15 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
           entry.spot = at;
           entry.node.style.transform = `translate(${Math.round(spot.left)}px, ${Math.round(spot.top)}px)`;
         }
+        if (!holes) holes = readHoles?.() ?? [];
+        const left2 = area4.left + spot.left;
+        const top = area4.top + spot.top;
+        const want = inHole({ left: left2, top, right: left2 + GLYPH_SIZE, bottom: top + GLYPH_SIZE }, holes) ? "hidden" : "";
+        if (entry.node.style.visibility !== want) entry.node.style.visibility = want;
       }
-      for (const [id60, entry] of [...nodes]) {
-        if (keep.has(id60)) continue;
-        nodes.delete(id60);
+      for (const [id61, entry] of [...nodes]) {
+        if (keep.has(id61)) continue;
+        nodes.delete(id61);
         entry.node.remove();
       }
     },
@@ -81958,7 +84017,7 @@ function installTextLinks({
   measure: measure3,
   now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
-  caf = (id60) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id60),
+  caf = (id61) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id61),
   compassOn = () => false,
   openCompass,
   getMods = () => void 0
@@ -82081,11 +84140,11 @@ function installTextLinks({
     root.style.zIndex = String((zIndex || 0) + 3);
     const scroll = doc.createElement("div");
     scroll.className = "rm-autocomplete__results-scroll";
-    const rows = [];
+    const rows2 = [];
     let active2 = 0;
     const setActive = (i) => {
       active2 = i;
-      rows.forEach((r, k) => {
+      rows2.forEach((r, k) => {
         r.style.backgroundColor = k === i ? "rgb(213, 218, 223)" : "";
       });
     };
@@ -82125,7 +84184,7 @@ function installTextLinks({
         choose(token2, { shift: ev.shiftKey, compass: preferCompass });
       });
       scroll.append(row);
-      rows.push(row);
+      rows2.push(row);
     });
     root.append(scroll);
     const stop2 = (ev) => ev.stopPropagation();
@@ -82143,10 +84202,10 @@ function installTextLinks({
         closeChooser(true);
       } else if (ev.key === "ArrowDown") {
         ev.preventDefault();
-        setActive((active2 + 1) % rows.length);
+        setActive((active2 + 1) % rows2.length);
       } else if (ev.key === "ArrowUp") {
         ev.preventDefault();
-        setActive((active2 - 1 + rows.length) % rows.length);
+        setActive((active2 - 1 + rows2.length) % rows2.length);
       } else if (ev.key === "Enter") {
         ev.preventDefault();
         choose(tokens2[active2], { shift: ev.shiftKey, compass: preferCompass });
@@ -82298,7 +84357,7 @@ var WATCH_CAP2 = 200;
 var CARRIER_DELAY = 1500;
 var CARRIER_WATCH_MS = 1e4;
 var CARRIER_WRITES = 3;
-var WATCH_PATTERN3 = "[:block/string :edit/time]";
+var WATCH_PATTERN4 = "[:block/string :edit/time]";
 var STRING_PATTERN = "[:block/string]";
 function bracketMode(env) {
   try {
@@ -82474,7 +84533,7 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
     watches.delete(uid);
     if (!handler) return;
     try {
-      api.data.removePullWatch(WATCH_PATTERN3, `[:block/uid "${uid}"]`, handler);
+      api.data.removePullWatch(WATCH_PATTERN4, `[:block/uid "${uid}"]`, handler);
     } catch (error) {
       console.warn("[plexus] removePullWatch failed", error);
     }
@@ -82497,7 +84556,7 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
       if (watches.has(uid)) continue;
       const handler = onBlock(uid);
       try {
-        api.data.addPullWatch(WATCH_PATTERN3, `[:block/uid "${uid}"]`, handler);
+        api.data.addPullWatch(WATCH_PATTERN4, `[:block/uid "${uid}"]`, handler);
         watches.set(uid, handler);
       } catch (error) {
         console.warn("[plexus] addPullWatch failed", error);
@@ -82612,8 +84671,8 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
 }
 
 // src/packs/linkmarks.js
-var id36 = "linkmarks";
-var group36 = "Links";
+var id37 = "linkmarks";
+var group37 = "Links";
 var OVERLAY_KEYS2 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 var controllers8 = /* @__PURE__ */ new WeakMap();
 function controller7(env) {
@@ -82647,7 +84706,7 @@ function openMark(env, ref, { sidebar = false } = {}) {
   else env.toast("Could not open that link", { kind: "error" });
   return false;
 }
-function setup24(env) {
+function setup25(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
@@ -82705,7 +84764,7 @@ function setup24(env) {
       return;
     }
     if (!layer) layer = createGlyphLayer({ doc, onOpen: open6 });
-    layer.update(areaOf(state), spots);
+    layer.update(areaOf(state), spots, () => uiHoles(doc, ed.el?.closest?.(".excalidraw") ?? ed.el ?? null));
     layer.setHidden(OVERLAY_KEYS2.some((k) => !!state[k]) || !!state.zenModeEnabled);
   };
   const schedule = () => {
@@ -82783,7 +84842,7 @@ function setup24(env) {
     ctl.refresh = null;
   };
 }
-function commands36(env) {
+function commands37(env) {
   return [
     {
       id: "toggle",
@@ -82804,13 +84863,13 @@ function commands36(env) {
 // src/packs/links.js
 var links_exports = {};
 __export(links_exports, {
-  commands: () => commands37,
-  group: () => group37,
-  id: () => id37,
+  commands: () => commands38,
+  group: () => group38,
+  id: () => id38,
   preferShape: () => preferShape
 });
-var id37 = "links";
-var group37 = "Links";
+var id38 = "links";
+var group38 = "Links";
 var CANVAS10 = "canvas.excalidraw__canvas.interactive";
 var last12 = /* @__PURE__ */ new Map();
 function preferShape(hits2) {
@@ -82821,7 +84880,7 @@ function preferShape(hits2) {
   const area4 = (el) => Math.abs((el.width || 0) * (el.height || 0));
   return pool.reduce((best, el) => area4(el) < area4(best) ? el : best, pool[0]);
 }
-function commands37(env) {
+function commands38(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -82829,7 +84888,7 @@ function commands37(env) {
       return {};
     }
   };
-  const plural17 = (n, one2, many) => `${n} ${n === 1 ? one2 : many}`;
+  const plural17 = (n, one2, many2) => `${n} ${n === 1 ? one2 : many2}`;
   const clipboardText2 = async () => {
     if (env.scripted?.()) return "";
     try {
@@ -82956,7 +85015,7 @@ function commands37(env) {
     } catch (error) {
       console.warn("[plexus] region list failed", error);
     }
-    const rows = [];
+    const rows2 = [];
     for (const row of blocks) {
       const region = parseRegion(row.string);
       if (!region?.supported) continue;
@@ -82972,13 +85031,13 @@ function commands37(env) {
         });
       } catch {
       }
-      rows.push({ id: row.uid, label, detail: row.pageTitle ?? "" });
+      rows2.push({ id: row.uid, label, detail: row.pageTitle ?? "" });
     }
-    if (!rows.length) {
+    if (!rows2.length) {
       env.toast("No regions in this graph");
       return null;
     }
-    return rows;
+    return rows2;
   };
   const linkRegion = async () => {
     const ed = env.need();
@@ -82986,9 +85045,9 @@ function commands37(env) {
     const found = targets(ed);
     if (!found) return;
     if (found.targets.length !== 1) return env.toast("Select one shape");
-    const rows = regionRows();
-    if (!rows) return;
-    const picked = await env.pick({ title: "Link to region", items: rows });
+    const rows2 = regionRows();
+    if (!rows2) return;
+    const picked = await env.pick({ title: "Link to region", items: rows2 });
     if (!picked?.id) return;
     write2(ed, "Link to region", found, `((${picked.id}))`, () => "Linked to region");
   };
@@ -83257,10 +85316,10 @@ function commands37(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
-        const rows = listRows(env.live(ed.app));
-        if (!rows.length) return env.toast("No linked shapes in this drawing");
-        const item = await env.pick({ title: "Links in this drawing", items: rows.map((r) => ({ id: r.id, label: r.label })) });
-        const hit = item && rows.find((r) => r.id === item.id);
+        const rows2 = listRows(env.live(ed.app));
+        if (!rows2.length) return env.toast("No linked shapes in this drawing");
+        const item = await env.pick({ title: "Links in this drawing", items: rows2.map((r) => ({ id: r.id, label: r.label })) });
+        const hit = item && rows2.find((r) => r.id === item.id);
         if (!hit || !canCarry(hit.el)) return;
         const patch = revealPatch(hit.el, stateOf3(ed));
         if (patch) env.setAppState(ed, patch);
@@ -83273,14 +85332,14 @@ function commands37(env) {
 // src/packs/markers.js
 var markers_exports = {};
 __export(markers_exports, {
-  commands: () => commands38,
-  group: () => group38,
-  id: () => id38
+  commands: () => commands39,
+  group: () => group39,
+  id: () => id39
 });
-var id38 = "markers";
-var group38 = "Frames";
+var id39 = "markers";
+var group39 = "Frames";
 var last13 = /* @__PURE__ */ new Map();
-function commands38(env) {
+function commands39(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -83338,9 +85397,9 @@ function commands38(env) {
     if (!ed) return;
     const markers = picked(ed, isMarker);
     if (markers.length !== 1) return env.toast("Select one marker first");
-    const marker2 = markers[0];
+    const marker3 = markers[0];
     const all = env.all(ed.app);
-    const title = titleOf(all, marker2);
+    const title = titleOf(all, marker3);
     const prev = last13.get("title");
     const values = await env.form({
       title: "Marker title",
@@ -83362,7 +85421,7 @@ function commands38(env) {
       version: (el.version || 0) + 1,
       versionNonce: Math.floor(Math.random() * 2 ** 31),
       updated: Date.now()
-    }]))), { select: [marker2.id] });
+    }]))), { select: [marker3.id] });
   };
   const fit3 = async () => {
     const ed = env.need();
@@ -83420,10 +85479,10 @@ function commands38(env) {
 // src/packs/mask.js
 var mask_exports = {};
 __export(mask_exports, {
-  commands: () => commands39,
+  commands: () => commands40,
   fetchFileIn: () => fetchFileIn,
-  group: () => group39,
-  id: () => id39,
+  group: () => group40,
+  id: () => id40,
   loadImageIn: () => loadImageIn,
   renderMaskIn: () => renderMaskIn2
 });
@@ -83530,18 +85589,18 @@ function makeVertices(tol) {
       for (let dj = -1; dj <= 1; dj++) {
         const list3 = cells.get(cellKey(ci + di, cj + dj));
         if (!list3) continue;
-        for (const id61 of list3) {
-          if (Math.abs(pts[id61][0] - x) <= tol && Math.abs(pts[id61][1] - y) <= tol) return id61;
+        for (const id62 of list3) {
+          if (Math.abs(pts[id62][0] - x) <= tol && Math.abs(pts[id62][1] - y) <= tol) return id62;
         }
       }
     }
-    const id60 = pts.length;
+    const id61 = pts.length;
     pts.push([x, y]);
     const key = cellKey(ci, cj);
     const list2 = cells.get(key);
-    if (list2) list2.push(id60);
-    else cells.set(key, [id60]);
-    return id60;
+    if (list2) list2.push(id61);
+    else cells.set(key, [id61]);
+    return id61;
   };
   return { pts, add };
 }
@@ -83578,9 +85637,9 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
     for (const ring of rings2) {
       const ids = [];
       for (const p of ring) {
-        const id60 = verts.add(p[0], p[1]);
-        seen[src].add(id60);
-        if (!ids.length || ids[ids.length - 1] !== id60) ids.push(id60);
+        const id61 = verts.add(p[0], p[1]);
+        seen[src].add(id61);
+        if (!ids.length || ids[ids.length - 1] !== id61) ids.push(id61);
       }
       while (ids.length > 1 && ids[0] === ids[ids.length - 1]) ids.pop();
       for (let i = 0; i < ids.length; i++) {
@@ -83592,7 +85651,7 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
   };
   addRegion(A, 0);
   addRegion(B, 1);
-  for (const id60 of seen[0]) if (seen[1].has(id60)) special.add(id60);
+  for (const id61 of seen[0]) if (seen[1].has(id61)) special.add(id61);
   const split = (seg, t, v) => {
     (seg.splits ?? (seg.splits = [])).push({ t, v });
     special.add(v);
@@ -83701,8 +85760,8 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
   let prev = null;
   for (const e of edges) {
     const key = Math.min(e.u, e.v) * nv + Math.max(e.u, e.v);
-    const group60 = shared2.get(key);
-    const mate = group60.find((o) => o !== e && o.src !== e.src);
+    const group61 = shared2.get(key);
+    const mate = group61.find((o) => o !== e && o.src !== e.src);
     if (mate) {
       const same3 = mate.u === e.u;
       if (e.src === 1) continue;
@@ -83776,7 +85835,7 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
       cur = best.v;
     }
     if (cur !== first.u) continue;
-    const ring = cleanRing(ids.map((id60) => [pts[id60][0], pts[id60][1]]), tol);
+    const ring = cleanRing(ids.map((id61) => [pts[id61][0], pts[id61][1]]), tol);
     if (ring.length >= 3 && Math.abs(signedArea(ring)) >= minArea) rings.push(ring);
   }
   return rings;
@@ -83947,7 +86006,7 @@ var MAX_SIDE2 = 4096;
 var FEATHER_MAX = 8;
 var EPS8 = 1e-9;
 var finite26 = (v) => Number.isFinite(v);
-var num30 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var num32 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive5 = (v) => Number.isFinite(v) && v > 0;
 var isMaskImage = (el) => el?.type === "image" && !el.isDeleted && positive5(el.width) && positive5(el.height);
 function isMaskShape(el) {
@@ -83967,7 +86026,7 @@ function signedArea2(points) {
 function outlineOf2(el) {
   if (!isMaskShape(el)) return null;
   if (el.type === "ellipse") {
-    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num30(el.angle) };
+    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num32(el.angle) };
   }
   const ring = elementToRing(el);
   if (!ring) return null;
@@ -84008,14 +86067,14 @@ function unionBounds(list2) {
 var IDENTITY2 = Object.freeze([1, 0, 0, 1, 0, 0]);
 function matThen(first, second) {
   const [a1, b1, c1, d1, e1, f13] = first;
-  const [a2, b2, c2, d2, e2, f2] = second;
+  const [a2, b2, c2, d2, e2, f22] = second;
   return [
     a2 * a1 + c2 * b1,
     b2 * a1 + d2 * b1,
     a2 * c1 + c2 * d1,
     b2 * c1 + d2 * d1,
     a2 * e1 + c2 * f13 + e2,
-    b2 * e1 + d2 * f13 + f2
+    b2 * e1 + d2 * f13 + f22
   ];
 }
 var matApply = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
@@ -84026,7 +86085,7 @@ function matRotateAbout(angle, [cx, cy]) {
 }
 function shownPixels(image, natural) {
   const c = image?.crop;
-  if (c && positive5(c.width) && positive5(c.height)) return { x: num30(c.x), y: num30(c.y), width: c.width, height: c.height };
+  if (c && positive5(c.width) && positive5(c.height)) return { x: num32(c.x), y: num32(c.y), width: c.width, height: c.height };
   return { x: 0, y: 0, width: natural.width, height: natural.height };
 }
 var flipOf = (image) => [Array.isArray(image?.scale) && image.scale[0] < 0, Array.isArray(image?.scale) && image.scale[1] < 0];
@@ -84040,7 +86099,7 @@ function localToPixel(image, natural) {
   return [(flipX ? -1 : 1) * kx, 0, 0, (flipY ? -1 : 1) * ky, ex, ey];
 }
 function sceneToPixel(image, natural) {
-  const unrotate = matRotateAbout(-num30(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
+  const unrotate = matRotateAbout(-num32(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
   return matThen(unrotate, localToPixel(image, natural));
 }
 function outputSize(region, maxSide = MAX_SIDE2) {
@@ -84062,7 +86121,7 @@ function planMask(image, shapes2, natural, { feather = 0, maxSide = MAX_SIDE2 } 
   if (!isMaskImage(image) || !natural || !positive5(natural.width) || !positive5(natural.height)) return null;
   const outlines = (Array.isArray(shapes2) ? shapes2 : []).map(outlineOf2).filter(Boolean);
   if (!outlines.length) return null;
-  const angle = num30(image.angle);
+  const angle = num32(image.angle);
   const center = [image.x + image.width / 2, image.y + image.height / 2];
   const local = unionBounds(outlines.map((o) => outlineBounds(spin2(o, center, -angle))));
   const box2 = [
@@ -84139,8 +86198,8 @@ function unmaskedImage(image) {
 }
 
 // src/packs/mask.js
-var id39 = "mask";
-var group39 = "Images";
+var id40 = "mask";
+var group40 = "Images";
 var MASK_SHAPE_TYPES = ["rectangle", "ellipse", "diamond", "line", "freedraw"];
 var HINT3 = "Select one image and the shapes that cut it out";
 var UNREADABLE2 = "Could not read that image";
@@ -84227,7 +86286,7 @@ function renderMaskIn2(doc) {
     return canvas.toDataURL("image/png");
   };
 }
-function commands39(env, deps = {}) {
+function commands40(env, deps = {}) {
   const load = deps.load ?? ((dataURL) => loadImageIn(env.win)(dataURL));
   const render = deps.render ?? ((job2) => renderMaskIn2(env.doc)(job2));
   const fetchFile = deps.fetchFile ?? ((url) => fetchFileIn(env)(url));
@@ -84352,12 +86411,12 @@ var mdimage_exports = {};
 __export(mdimage_exports, {
   WATCH_CAP: () => WATCH_CAP3,
   WATCH_DEBOUNCE_MS: () => WATCH_DEBOUNCE_MS2,
-  commands: () => commands41,
+  commands: () => commands42,
   controllerFor: () => controllerFor,
-  group: () => group41,
-  id: () => id41,
+  group: () => group42,
+  id: () => id42,
   refreshScene: () => refreshScene,
-  setup: () => setup26
+  setup: () => setup27
 });
 
 // src/model/md-render.js
@@ -84668,7 +86727,7 @@ function wrapRuns(runs, { width, size = SIZE, bold = false, measure: measure3, f
   lines.push(line);
   return lines;
 }
-var num31 = (v) => String(Math.round(v * 100) / 100);
+var num33 = (v) => String(Math.round(v * 100) / 100);
 var INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
 function escapeXml4(text) {
   return String(text ?? "").replace(INVALID_XML, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -84696,20 +86755,20 @@ var TABLE_COLS = 12;
 var CELL_PAD = 6;
 var isTableBlock = (node) => TABLE_RE.test(String(node?.string ?? "").trim()) && Array.isArray(node?.children) && node.children.length > 0;
 function tableCells(node) {
-  const rows = [];
+  const rows2 = [];
   for (const row of Array.isArray(node?.children) ? node.children : []) {
     const cells = [];
     for (let cell2 = row; cell2 && typeof cell2 === "object" && cells.length < TABLE_COLS; cell2 = Array.isArray(cell2.children) ? cell2.children[0] : null) cells.push(cell2);
-    rows.push(cells);
+    rows2.push(cells);
   }
-  return rows;
+  return rows2;
 }
 function nestFormula(svg, { x, y, w, h, prefix }) {
   let s = String(svg ?? "").replace(/<\?xml[^>]*>/g, "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").trim();
   const open6 = /<svg\b[^>]*>/i.exec(s);
   if (!open6) return "";
   const attrs = open6[0].slice(4, -1).replace(/\/\s*$/, "").replace(/\s(?:width|height|x|y|style)\s*=\s*("[^"]*"|'[^']*')/gi, "");
-  s = `<svg x="${num31(x)}" y="${num31(y)}" width="${num31(w)}" height="${num31(h)}"${attrs}>${s.slice(open6.index + open6[0].length)}`;
+  s = `<svg x="${num33(x)}" y="${num33(y)}" width="${num33(w)}" height="${num33(h)}"${attrs}>${s.slice(open6.index + open6[0].length)}`;
   return s.replace(/\sid="([^"]+)"/g, ` id="${prefix}$1"`).replace(/(href\s*=\s*")#/g, `$1#${prefix}`).replace(/url\(#/g, `url(#${prefix}`);
 }
 function mathIn(tree, { resolveRef, size = SIZE } = {}) {
@@ -84725,15 +86784,15 @@ function mathIn(tree, { resolveRef, size = SIZE } = {}) {
   };
   const walk3 = (node, depth) => {
     if (!node || typeof node !== "object" || depth > MD_TREE_WALK) return;
-    const heading = HEADING[node.heading] ? Number(node.heading) : 0;
-    blockRuns(node.string, { resolveRef, math, size: heading ? headingSize(heading, size) : size });
+    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
+    blockRuns(node.string, { resolveRef, math, size: heading2 ? headingSize(heading2, size) : size });
     for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
   };
   walk3(tree, 0);
   return out;
 }
 var MD_TREE_WALK = 64;
-var headingSize = (heading, base3) => base3 === SIZE ? HEADING[heading] : Math.round(HEADING[heading] * base3 / SIZE);
+var headingSize = (heading2, base3) => base3 === SIZE ? HEADING[heading2] : Math.round(HEADING[heading2] * base3 / SIZE);
 function renderBlockSvg(tree, opts = {}) {
   const width = Math.max(120, Math.round(Number(opts.width) || MD_WIDTH));
   const style = opts.style === "card" ? "card" : "plain";
@@ -84751,7 +86810,7 @@ function renderBlockSvg(tree, opts = {}) {
   const mathFn = typeof opts.math === "function" ? opts.math : null;
   const inline = (size) => ({ resolveRef: opts.resolveRef, math: mathFn ?? void 0, size });
   const cap = MD_LINE_CAP;
-  const rows = [];
+  const rows2 = [];
   let count = 0;
   let capped = false;
   let y = PADDING;
@@ -84783,7 +86842,7 @@ function renderBlockSvg(tree, opts = {}) {
       }
       count += lines;
       const rowH = Math.max(SZ * LINE2, h) + CELL_PAD * 2;
-      rows.push({ kind: "table", x0, top: y, colW, h: rowH, cells: laid, size: SZ, bold: r === 0 });
+      rows2.push({ kind: "table", x0, top: y, colW, h: rowH, cells: laid, size: SZ, bold: r === 0 });
       y += rowH;
     });
   };
@@ -84794,10 +86853,10 @@ function renderBlockSvg(tree, opts = {}) {
       if (!capped) y += BLOCK_GAP;
       return;
     }
-    const heading = HEADING[node.heading] ? Number(node.heading) : 0;
-    const size = heading ? headingSize(heading, SZ) : SZ;
+    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
+    const size = heading2 ? headingSize(heading2, SZ) : SZ;
     const x0 = PADDING + depth * INDENT2;
-    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading, measure: measure3, family });
+    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure3, family });
     lines.forEach((line, k) => {
       if (capped) return;
       if (count >= cap) {
@@ -84805,7 +86864,7 @@ function renderBlockSvg(tree, opts = {}) {
         return;
       }
       const lh = lineH(line, size);
-      rows.push({ line, x0, top: y, size, lh, bold: !!heading, bullet: depth > 0 && k === 0 });
+      rows2.push({ line, x0, top: y, size, lh, bold: !!heading2, bullet: depth > 0 && k === 0 });
       count++;
       y += lh;
     });
@@ -84815,17 +86874,17 @@ function renderBlockSvg(tree, opts = {}) {
   };
   walk3(tree, 0);
   if (capped) {
-    rows.push({ line: { segs: [{ text: "…", st: { muted: true }, x: 0, w: SZ }], w: SZ }, x0: PADDING, top: y, size: SZ, lh: SZ * LINE2, bold: false, bullet: false });
+    rows2.push({ line: { segs: [{ text: "…", st: { muted: true }, x: 0, w: SZ }], w: SZ }, x0: PADDING, top: y, size: SZ, lh: SZ * LINE2, bold: false, bullet: false });
     count++;
     y += SZ * LINE2;
   }
-  const height = Math.max(Math.ceil(y + PADDING - (rows.length && !capped ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
+  const height = Math.max(Math.ceil(y + PADDING - (rows2.length && !capped ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
   const parts = [];
   let formulas = 0;
   const hasBg = pal.bg && pal.bg !== "transparent";
-  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num31(width - 1)}" height="${num31(height - 1)}" rx="${num31(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
-  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num31(width - 1)}" height="${num31(height - 1)}" rx="${num31(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
-  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num31(radius)}"` : ""} fill="${pal.bg}"/>`);
+  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num33(width - 1)}" height="${num33(height - 1)}" rx="${num33(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
+  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num33(width - 1)}" height="${num33(height - 1)}" rx="${num33(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
+  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num33(radius)}"` : ""} fill="${pal.bg}"/>`);
   const drawLine = (line, x0, top, size, lh, bold) => {
     const base3 = top + (lh - size) / 2 + size * 0.82;
     const boxH = size * 1.25;
@@ -84841,25 +86900,25 @@ function renderBlockSvg(tree, opts = {}) {
         continue;
       }
       const fill = st.muted ? pal.muted : st.link ? pal.accent : pal.text;
-      if (st.h) parts.push(`<rect x="${num31(sx)}" y="${num31(boxY)}" width="${num31(seg.w)}" height="${num31(boxH)}" rx="2" fill="${pal.highlight}"/>`);
-      if (st.code) parts.push(`<rect x="${num31(sx - 1)}" y="${num31(boxY)}" width="${num31(seg.w + 2)}" height="${num31(boxH)}" rx="3" fill="${pal.code}"/>`);
-      const attrs = [`x="${num31(sx)}"`];
+      if (st.h) parts.push(`<rect x="${num33(sx)}" y="${num33(boxY)}" width="${num33(seg.w)}" height="${num33(boxH)}" rx="2" fill="${pal.highlight}"/>`);
+      if (st.code) parts.push(`<rect x="${num33(sx - 1)}" y="${num33(boxY)}" width="${num33(seg.w + 2)}" height="${num33(boxH)}" rx="3" fill="${pal.code}"/>`);
+      const attrs = [`x="${num33(sx)}"`];
       if (st.b || bold) attrs.push('font-weight="bold"');
       if (st.i) attrs.push('font-style="italic"');
-      if (st.code) attrs.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num31(Math.round(size * 9) / 10)}"`);
+      if (st.code) attrs.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num33(Math.round(size * 9) / 10)}"`);
       if (fill !== pal.text) attrs.push(`fill="${fill}"`);
       tspans.push(`<tspan ${attrs.join(" ")}>${escapeXml4(seg.text)}</tspan>`);
-      if (st.s) marks.push(`<line x1="${num31(sx)}" y1="${num31(base3 - size * 0.3)}" x2="${num31(sx + seg.w)}" y2="${num31(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
-      if (st.u) marks.push(`<line x1="${num31(sx)}" y1="${num31(base3 + 2)}" x2="${num31(sx + seg.w)}" y2="${num31(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
+      if (st.s) marks.push(`<line x1="${num33(sx)}" y1="${num33(base3 - size * 0.3)}" x2="${num33(sx + seg.w)}" y2="${num33(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
+      if (st.u) marks.push(`<line x1="${num33(sx)}" y1="${num33(base3 + 2)}" x2="${num33(sx + seg.w)}" y2="${num33(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
     }
-    if (tspans.length) parts.push(`<text y="${num31(base3)}" font-family="${escapeXml4(family)}" font-size="${num31(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
+    if (tspans.length) parts.push(`<text y="${num33(base3)}" font-family="${escapeXml4(family)}" font-size="${num33(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
     parts.push(...marks);
   };
-  for (const row of rows) {
+  for (const row of rows2) {
     if (row.kind === "table") {
       row.cells.forEach((lines, c) => {
         const cx = row.x0 + c * row.colW;
-        parts.push(`<rect x="${num31(cx)}" y="${num31(row.top)}" width="${num31(row.colW)}" height="${num31(row.h)}" fill="none" stroke="${pal.border}"/>`);
+        parts.push(`<rect x="${num33(cx)}" y="${num33(row.top)}" width="${num33(row.colW)}" height="${num33(row.h)}" fill="none" stroke="${pal.border}"/>`);
         let top2 = row.top + CELL_PAD;
         for (const { line: line2, lh: lh2 } of lines) {
           drawLine(line2, cx + CELL_PAD, top2, row.size, lh2, row.bold);
@@ -84869,7 +86928,7 @@ function renderBlockSvg(tree, opts = {}) {
       continue;
     }
     const { line, x0, top, size, lh, bold } = row;
-    if (row.bullet) parts.push(`<rect x="${num31(x0 - 11)}" y="${num31(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
+    if (row.bullet) parts.push(`<rect x="${num33(x0 - 11)}" y="${num33(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
     drawLine(line, x0, top, size, lh, bold);
   }
   const clean3 = sanitizeCss(opts.css);
@@ -85053,48 +87112,6 @@ function swapMemo(el) {
   return { width: Number.isFinite(width) && width > 0 ? width : null, look: readLook(memo4.look) };
 }
 
-// src/model/md-math.js
-var MATH_CACHE_CAP = 500;
-var mathKey = (tex, display, size, color) => `${display ? 1 : 0}\0${size}\0${color}\0${tex}`;
-function createMathCache({ cap = MATH_CACHE_CAP } = {}) {
-  const map = /* @__PURE__ */ new Map();
-  return {
-    get: (key) => map.get(key),
-    has: (key) => map.has(key),
-    set(key, value) {
-      if (map.size >= cap && !map.has(key)) map.delete(map.keys().next().value);
-      map.set(key, value);
-    },
-    clear: () => map.clear(),
-    get size() {
-      return map.size;
-    }
-  };
-}
-var mathLookup = (cache, color) => (tex, { display, size }) => {
-  const hit = cache.get(mathKey(tex, display, size, color));
-  return hit && !hit.error ? hit : null;
-};
-var pendingMath = (formulas, cache, color) => (formulas ?? []).filter((f) => !cache.has(mathKey(f.tex, f.display, f.size, color)));
-async function renderMath(renderer, formulas, cache, color) {
-  const todo = pendingMath(formulas, cache, color);
-  await Promise.all(todo.map(async (f) => {
-    const key = mathKey(f.tex, f.display, f.size, color);
-    try {
-      const svg = await renderer.tex2svg(f.tex, { display: !!f.display, color, fontSize: f.size });
-      const size = svgSize2(svg);
-      cache.set(key, size ? { svg: String(svg), width: size.width, height: size.height } : { error: "size" });
-    } catch (error) {
-      cache.set(key, { error: String(error?.message || error || "failed") });
-    }
-  }));
-  return todo.length;
-}
-function mathMark(formulas, cache, color, available) {
-  if (!formulas?.length) return "";
-  return available && !pendingMath(formulas, cache, color).length ? "m" : "-";
-}
-
 // src/view/md-panel.js
 var MD_TAB_ID = "mdimage";
 var BORDER_LABELS = { none: "None", thin: "Thin line", card: "Card" };
@@ -85153,10 +87170,10 @@ function build(pane, deps) {
   let seq2 = 0;
   const row = (label, ...controls) => {
     const r = mk("div", "plexus-mdp-row");
-    const id60 = `plexus-mdp-${++seq2}`;
+    const id61 = `plexus-mdp-${++seq2}`;
     const l = mk("label", "plexus-mdp-label", label);
-    l.setAttribute?.("for", id60);
-    controls[0].id = id60;
+    l.setAttribute?.("for", id61);
+    controls[0].id = id61;
     const box2 = mk("div", "plexus-mdp-controls");
     box2.append(...controls);
     r.append(l, box2);
@@ -85227,15 +87244,15 @@ function build(pane, deps) {
       warn16("style", error);
     }
   };
-  const num34 = (node) => Number(node.value);
+  const num36 = (node) => Number(node.value);
   on2(widthRange, "input", () => {
     widthNum.value = widthRange.value;
-    send({ width: num34(widthRange) }, false);
+    send({ width: num36(widthRange) }, false);
   });
-  on2(widthRange, "change", () => send({ width: num34(widthRange) }, true));
-  on2(widthNum, "change", () => send({ width: num34(widthNum) }, true));
+  on2(widthRange, "change", () => send({ width: num36(widthRange) }, true));
+  on2(widthNum, "change", () => send({ width: num36(widthNum) }, true));
   on2(font, "change", () => send({ look: { font: font.value } }, true));
-  on2(size, "change", () => send({ look: { size: num34(size) } }, true));
+  on2(size, "change", () => send({ look: { size: num36(size) } }, true));
   on2(color, "input", () => send({ look: { color: color.value } }, false));
   on2(color, "change", () => send({ look: { color: color.value } }, true));
   on2(colorAuto, "click", () => send({ look: { color: "" } }, true));
@@ -85243,8 +87260,8 @@ function build(pane, deps) {
   on2(bg, "change", () => send({ look: { background: bg.value } }, true));
   on2(bgNone, "click", () => send({ look: { background: "" } }, true));
   on2(border, "change", () => send({ look: { border: border.value } }, true));
-  on2(padding, "change", () => send({ look: { padding: num34(padding) } }, true));
-  on2(radius, "change", () => send({ look: { radius: num34(radius) } }, true));
+  on2(padding, "change", () => send({ look: { padding: num36(padding) } }, true));
+  on2(radius, "change", () => send({ look: { radius: num36(radius) } }, true));
   on2(css, "input", () => send({ look: { css: css.value } }, false));
   on2(css, "change", () => send({ look: { css: css.value } }, true));
   const click = (node, fn, what) => on2(node, "click", () => {
@@ -85369,12 +87386,12 @@ function build(pane, deps) {
 // src/packs/selectionbar.js
 var selectionbar_exports = {};
 __export(selectionbar_exports, {
-  commands: () => commands40,
-  group: () => group40,
-  id: () => id40,
+  commands: () => commands41,
+  group: () => group41,
+  id: () => id41,
   refocusCanvas: () => refocusCanvas,
   selectionSignal: () => selectionSignal,
-  setup: () => setup25
+  setup: () => setup26
 });
 
 // src/view/selection-bar.js
@@ -85427,18 +87444,18 @@ function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 10
       root.classList?.add("plexus-faded");
     }, FADE_MS);
   };
-  const iconNode = (name, id60) => {
+  const iconNode = (name, id61) => {
     const html = iconMarkup(name);
     if (!html) return null;
     const span = doc.createElement("span");
     span.className = "plexus-sbar-icon";
     span.innerHTML = html;
     span.setAttribute?.("aria-hidden", "true");
-    const transform = iconTransform(id60);
+    const transform = iconTransform(id61);
     if (transform) span.style.transform = transform;
     return span;
   };
-  const button = (label, title, handler, extra = "", icon2 = null, id60 = "", iconOnly = false) => {
+  const button = (label, title, handler, extra = "", icon2 = null, id61 = "", iconOnly = false) => {
     const b = doc.createElement("button");
     b.className = `plexus-sbar-button${extra}`;
     b.type = "button";
@@ -85446,7 +87463,7 @@ function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 10
     const shape = known && iconOnly ? "icon" : barButtonShape(label, known);
     if (shape !== "icon") b.textContent = label;
     if (shape !== "text") {
-      const mark = iconNode(known, id60);
+      const mark = iconNode(known, id61);
       if (typeof b.prepend === "function") b.prepend(mark);
       else b.append(mark);
       if (shape === "icon") b.setAttribute?.("aria-label", label);
@@ -85516,8 +87533,8 @@ function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 10
 }
 
 // src/packs/selectionbar.js
-var id40 = "selectionbar";
-var group40 = "Select and view";
+var id41 = "selectionbar";
+var group41 = "Select and view";
 var DIALOG = '.plexus-portal[role="dialog"], .plexus-portal.plexus-picker, .plexus-portal.plexus-form-prompt';
 var OVERLAYS = `${DIALOG}, .plexus-portal.plexus-picker-input, .plexus-portal.plexus-export, .plexus-portal.plexus-mm-input`;
 function refocusCanvas(env, editor, inside2) {
@@ -85659,7 +87676,7 @@ function selectionSignal(env) {
   signals.set(env, api);
   return api;
 }
-function setup25(env) {
+function setup26(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
@@ -85728,9 +87745,9 @@ function setup25(env) {
       return;
     }
     const editor = snap?.editor ?? null;
-    const rows = env.commands?.() ?? [];
-    const chosen = await env.pick?.({ title: "Commands", items: rows.map((r) => ({ id: r.id, label: r.label })) });
-    const row = chosen ? rows.find((r) => r.id === chosen.id) : null;
+    const rows2 = env.commands?.() ?? [];
+    const chosen = await env.pick?.({ title: "Commands", items: rows2.map((r) => ({ id: r.id, label: r.label })) });
+    const row = chosen ? rows2.find((r) => r.id === chosen.id) : null;
     if (row) {
       try {
         await runRow(row);
@@ -85747,10 +87764,10 @@ function setup25(env) {
     for (const k in state.selectedElementIds ?? {}) if (state.selectedElementIds[k]) ids.add(k);
     const els = env.live(app).filter((el) => ids.has(el.id));
     const selection = selectionSummary(els, ids);
-    const commands60 = env.commands?.() ?? [];
+    const commands61 = env.commands?.() ?? [];
     const pinned = parsePins(env.settings?.()?.toolbarPins);
     const provided = env.selectionActions?.list?.({ selection, elements: els, editor }) ?? [];
-    const actions = chooseActions({ provided, pinned, commands: commands60, selection, run: runRow });
+    const actions = chooseActions({ provided, pinned, commands: commands61, selection, run: runRow });
     return { els, actions, bounds: boundsOf3(els), key: sig.key };
   };
   const place3 = () => {
@@ -85873,7 +87890,7 @@ function setup25(env) {
     snap = null;
   };
 }
-function commands40(env) {
+function commands41(env) {
   return [
     {
       id: "toggle",
@@ -85893,8 +87910,8 @@ function commands40(env) {
 }
 
 // src/packs/mdimage.js
-var id41 = "mdimage";
-var group41 = "Embeds";
+var id42 = "mdimage";
+var group42 = "Embeds";
 var memory4 = /* @__PURE__ */ new Map();
 var STYLE_OPTIONS = [{ value: "plain", label: "Plain" }, { value: "card", label: "Card" }];
 var WHEN_ONE = { min: 1, max: 1, types: ["image"], match: isMdImage };
@@ -85902,7 +87919,7 @@ var WHEN_CARD3 = { min: 1, max: 1, types: ["rectangle"], match: isRoamCard };
 var GONE2 = "The source block is gone";
 var WATCH_DEBOUNCE_MS2 = 150;
 var WATCH_CAP3 = 200;
-var WATCH_PATTERN4 = "[:block/uid :block/string :block/heading :block/order :node/title {:block/children ...}]";
+var WATCH_PATTERN5 = "[:block/uid :block/string :block/heading :block/order :node/title {:block/children ...}]";
 var REF_WATCH_PATTERN = "[:block/uid :block/string :node/title]";
 var MATH = createMathCache();
 var controllers9 = /* @__PURE__ */ new WeakMap();
@@ -86226,7 +88243,7 @@ function controller8(env) {
     for (const key of [...watches.keys()]) {
       if (key.startsWith("b:") ? !wanted.has(key) : !refOwners.has(key.slice(2))) unwatch(key);
     }
-    for (const [key, uid] of wanted) addWatch(key, WATCH_PATTERN4, uid, /* @__PURE__ */ new Set([uid]));
+    for (const [key, uid] of wanted) addWatch(key, WATCH_PATTERN5, uid, /* @__PURE__ */ new Set([uid]));
     for (const [ref, owners] of refOwners) addWatch(`r:${ref}`, REF_WATCH_PATTERN, ref, owners);
   };
   const panelState = () => {
@@ -86508,7 +88525,7 @@ function controller8(env) {
   return made;
 }
 var controllerFor = controller8;
-function commands41(env) {
+function commands42(env) {
   const c = controller8(env);
   const measure3 = c.measure;
   const last22 = () => {
@@ -86681,7 +88698,7 @@ var editable3 = (node) => {
   const tag = String(node?.tagName ?? "").toLowerCase();
   return tag === "input" || tag === "textarea" || tag === "select" || node?.isContentEditable === true;
 };
-function setup26(env) {
+function setup27(env) {
   const c = controller8(env);
   let stopped = false;
   const timers = /* @__PURE__ */ new Set();
@@ -86789,9 +88806,9 @@ function setup26(env) {
 // src/packs/mermaid.js
 var mermaid_exports = {};
 __export(mermaid_exports, {
-  commands: () => commands42,
-  group: () => group42,
-  id: () => id42
+  commands: () => commands43,
+  group: () => group43,
+  id: () => id43
 });
 
 // src/model/mermaid-parse.js
@@ -86956,15 +88973,15 @@ function parseGantt(lines) {
     const tags = /* @__PURE__ */ new Set();
     while (items.length && GANTT_TAGS.has(items[0])) tags.add(items.shift());
     if (!items.length || items.every((s) => !s)) throw new MermaidError(n, "a start, an end or a duration after the colon");
-    let id60 = null;
+    let id61 = null;
     let start = "";
     let end = "";
     const looksDate = (s) => /^\d[\d\-/.: ]*$/.test(s) && !DURATION.test(s);
     const isStart = (s) => looksDate(s) || /^after\s+\S/i.test(s);
-    if (items.length >= 3) [id60, start, end] = items;
+    if (items.length >= 3) [id61, start, end] = items;
     else if (items.length === 2) {
       if (isStart(items[0])) [start, end] = items;
-      else [id60, end] = items;
+      else [id61, end] = items;
     } else [end] = items;
     if (start && !isStart(start)) throw new MermaidError(n, "a start date or `after <id>`");
     if (!(looksDate(end) || DURATION.test(end) || /^until\s+\S/i.test(end))) throw new MermaidError(n, "an end date or a duration such as 3d, 1w or 12h");
@@ -86974,7 +88991,7 @@ function parseGantt(lines) {
     }
     if (raws.length >= MAX_ITEMS2) throw new MermaidError(n, `at most ${MAX_ITEMS2} tasks`);
     cur.tasks.push(raws.length);
-    raws.push({ n, name, id: id60 || null, start, end, tags, section: sections2.length - 1 });
+    raws.push({ n, name, id: id61 || null, start, end, tags, section: sections2.length - 1 });
   }
   if (!raws.length) throw new MermaidError(0, "at least one task, like `Design : 2024-01-01, 5d`");
   const bad = (n, s) => new MermaidError(n, `a date like ${dateFormat} (got "${s}")`);
@@ -87186,25 +89203,25 @@ function parseState(lines) {
   const stack2 = [];
   let rootDir = "TB";
   const scope = () => stack2.length ? stack2[stack2.length - 1] : "";
-  const ensure = (id60, init = {}) => {
-    let node = nodes.get(id60);
+  const ensure = (id61, init = {}) => {
+    let node = nodes.get(id61);
     if (!node) {
       if (nodes.size >= MAX_ITEMS2) throw new MermaidError(0, `at most ${MAX_ITEMS2} states`);
-      node = { id: id60, label: id60, desc: [], kind: "state", parent: scope(), composite: false, dir: "TB" };
-      nodes.set(id60, node);
+      node = { id: id61, label: id61, desc: [], kind: "state", parent: scope(), composite: false, dir: "TB" };
+      nodes.set(id61, node);
     }
     Object.assign(node, init);
     return node;
   };
   const endpoint = (raw, role) => {
     if (raw === "[*]") {
-      const id61 = `[*]:${role}:${scope()}`;
-      ensure(id61, { kind: role, label: "" });
-      return id61;
+      const id62 = `[*]:${role}:${scope()}`;
+      ensure(id62, { kind: role, label: "" });
+      return id62;
     }
-    const id60 = raw.replace(/:::\w+$/, "");
-    ensure(id60);
-    return id60;
+    const id61 = raw.replace(/:::\w+$/, "");
+    ensure(id61);
+    return id61;
   };
   let pendingNote = null;
   for (const { n, text } of lines.slice(1)) {
@@ -87326,8 +89343,8 @@ function parseMindmap(lines) {
     stack2.push(entry);
   }
   if (!root) throw new MermaidError(0, "a root node under `mindmap`");
-  const strip2 = (e) => ({ text: e.text, shape: e.shape, children: e.children.map(strip2) });
-  return { kind: "mindmap", root: strip2(root) };
+  const strip3 = (e) => ({ text: e.text, shape: e.shape, children: e.children.map(strip3) });
+  return { kind: "mindmap", root: strip3(root) };
 }
 function mindmapToMermaid(root) {
   const out = ["mindmap"];
@@ -87338,8 +89355,8 @@ function mindmapToMermaid(root) {
   };
   const visit = (node, depth) => {
     const t = label(node.text);
-    const id60 = `n${n++}`;
-    const body = node.shape === "ellipse" ? `${id60}((${t}))` : node.shape === "diamond" ? `${id60}{{${t}}}` : `${id60}[${t}]`;
+    const id61 = `n${n++}`;
+    const body = node.shape === "ellipse" ? `${id61}((${t}))` : node.shape === "diamond" ? `${id61}{{${t}}}` : `${id61}[${t}]`;
     out.push(`${"  ".repeat(depth + 1)}${body}`);
     for (const c of node.children) visit(c, depth + 1);
   };
@@ -87504,15 +89521,15 @@ var unit2 = (from, to) => {
 };
 function frameAround(elements, name, newId, pad3 = 40) {
   const b = boundsOf7(elements);
-  const id60 = String(newId());
+  const id61 = String(newId());
   const frame2 = {
-    ...baseElement(id60, "frame", b.minX - pad3, b.minY - pad3, b.width + 2 * pad3, b.height + 2 * pad3),
+    ...baseElement(id61, "frame", b.minX - pad3, b.minY - pad3, b.width + 2 * pad3, b.height + 2 * pad3),
     name,
     strokeColor: "#bbb",
     strokeWidth: 2,
     roughness: 0
   };
-  return { elements: [...elements.map((el) => ({ ...el, frameId: id60 })), frame2], frameId: id60 };
+  return { elements: [...elements.map((el) => ({ ...el, frameId: id61 })), frame2], frameId: id61 };
 }
 function layered(nodes, edges, { dir = "TB", gapNode = 40, gapRank = 60 } = {}) {
   const n = nodes.length;
@@ -87573,14 +89590,14 @@ function layered(nodes, edges, { dir = "TB", gapNode = 40, gapRank = 60 } = {}) 
     }
   }
   const R = queue.length ? Math.max(...queue.map((i) => rank[i])) + 1 : 0;
-  const rows = Array.from({ length: R }, () => []);
-  for (const i of queue) rows[rank[i]].push(i);
-  for (const r of rows) r.sort((a, b) => a - b);
+  const rows2 = Array.from({ length: R }, () => []);
+  for (const i of queue) rows2[rank[i]].push(i);
+  for (const r of rows2) r.sort((a, b) => a - b);
   const pos3 = new Float64Array(n);
   const reindex = (r) => r.forEach((i, k) => {
     pos3[i] = k;
   });
-  rows.forEach(reindex);
+  rows2.forEach(reindex);
   const sortBy = (r, neighbours) => {
     const key = new Map(r.map((i) => {
       const list2 = neighbours[i];
@@ -87591,13 +89608,13 @@ function layered(nodes, edges, { dir = "TB", gapNode = 40, gapRank = 60 } = {}) 
   };
   const succs = dag;
   for (let pass = 0; pass < 2; pass++) {
-    for (let r = 1; r < R; r++) sortBy(rows[r], preds);
-    for (let r = R - 2; r >= 0; r--) sortBy(rows[r], succs);
+    for (let r = 1; r < R; r++) sortBy(rows2[r], preds);
+    for (let r = R - 2; r >= 0; r--) sortBy(rows2[r], succs);
   }
   const TBdir = dir !== "LR";
   const depthOf = (i) => TBdir ? nodes[i].h : nodes[i].w;
   const breadthOf = (i) => TBdir ? nodes[i].w : nodes[i].h;
-  const rankDepth = rows.map((r) => Math.max(0, ...r.map(depthOf)));
+  const rankDepth = rows2.map((r) => Math.max(0, ...r.map(depthOf)));
   const gaps = Array.from({ length: Math.max(0, R - 1) }, () => gapRank);
   for (const [a, b, e] of es) {
     const lo = Math.min(rank[a], rank[b]);
@@ -87605,11 +89622,11 @@ function layered(nodes, edges, { dir = "TB", gapNode = 40, gapRank = 60 } = {}) 
     const need3 = (TBdir ? e.labelH : e.labelW) || 0;
     if (need3) gaps[lo] = Math.max(gaps[lo], need3 + 36);
   }
-  const rowBreadth = rows.map((r) => r.reduce((sum3, i) => sum3 + breadthOf(i), 0) + Math.max(0, r.length - 1) * gapNode);
+  const rowBreadth = rows2.map((r) => r.reduce((sum3, i) => sum3 + breadthOf(i), 0) + Math.max(0, r.length - 1) * gapNode);
   const maxB = Math.max(0, ...rowBreadth);
   const out = /* @__PURE__ */ new Map();
   let depthAt = 0;
-  rows.forEach((r, ri) => {
+  rows2.forEach((r, ri) => {
     let b = (maxB - rowBreadth[ri]) / 2;
     for (const i of r) {
       const depthPos = depthAt + (rankDepth[ri] - depthOf(i)) / 2;
@@ -88014,17 +90031,17 @@ function drawState(p, k) {
     if (!notesBy.has(note.target)) notesBy.set(note.target, { left: [], right: [] });
     notesBy.get(note.target)[note.side].push(note);
   }
-  const chain = (id60) => {
+  const chain = (id61) => {
     const out = [];
-    let cur = byId.get(id60);
+    let cur = byId.get(id61);
     while (cur) {
       out.push(cur.parent);
       cur = byId.get(cur.parent);
     }
     return out;
   };
-  const childUnder = (scope, id60) => {
-    let cur = byId.get(id60);
+  const childUnder = (scope, id61) => {
+    let cur = byId.get(id61);
     while (cur && cur.parent !== scope) cur = byId.get(cur.parent);
     return cur?.id ?? null;
   };
@@ -88283,31 +90300,31 @@ function sceneToMindmap(elements, rootId, { maxNodes = 1e3 } = {}) {
     if (!out.has(from)) out.set(from, []);
     out.get(from).push(to);
   }
-  const centre = (id60) => {
-    const s = byId.get(id60);
+  const centre = (id61) => {
+    const s = byId.get(id61);
     return [s.x + s.width / 2, s.y + s.height / 2];
   };
   const seen = /* @__PURE__ */ new Set();
   let count = 0;
-  const build2 = (id60) => {
-    seen.add(id60);
+  const build2 = (id61) => {
+    seen.add(id61);
     count++;
-    const s = byId.get(id60);
-    const kids2 = [...new Set(out.get(id60) ?? [])].filter((c) => !seen.has(c)).sort((a, b) => centre(a)[1] - centre(b)[1] || centre(a)[0] - centre(b)[0]);
+    const s = byId.get(id61);
+    const kids2 = [...new Set(out.get(id61) ?? [])].filter((c) => !seen.has(c)).sort((a, b) => centre(a)[1] - centre(b)[1] || centre(a)[0] - centre(b)[0]);
     const children = [];
     for (const c of kids2) {
       if (seen.has(c) || count >= maxNodes) continue;
       children.push(build2(c));
     }
-    return { text: labels.get(id60) || "Node", shape: s.type, children };
+    return { text: labels.get(id61) || "Node", shape: s.type, children };
   };
   const tree = build2(rootId);
   return { text: mindmapToMermaid(tree), count };
 }
 
 // src/packs/mermaid.js
-var id42 = "mermaid";
-var group42 = "Generate";
+var id43 = "mermaid";
+var group43 = "Generate";
 var SAMPLE = [
   "gantt",
   "  title Launch plan",
@@ -88363,7 +90380,7 @@ function buildDiagram(env, text, center) {
     return null;
   }
 }
-function commands42(env) {
+function commands43(env) {
   return [
     {
       id: "diagram",
@@ -88436,17 +90453,17 @@ function commands42(env) {
 // src/packs/mindmap.js
 var mindmap_exports = {};
 __export(mindmap_exports, {
-  commands: () => commands43,
-  group: () => group43,
-  id: () => id43
+  commands: () => commands44,
+  group: () => group44,
+  id: () => id44
 });
-var id43 = "mindmap";
-var group43 = "Mind map";
+var id44 = "mindmap";
+var group44 = "Mind map";
 var PICK = "Select a mind map node first";
 var FLOW_NO = "Not used by flow maps";
 var WHEN_NODE = { min: 1 };
 var memory5 = /* @__PURE__ */ new Map();
-function commands43(env) {
+function commands44(env) {
   const start = ({ flow = true } = {}) => {
     const editor = env.need();
     if (!editor) return null;
@@ -88962,10 +90979,10 @@ function commands43(env) {
 // src/packs/modes.js
 var modes_exports = {};
 __export(modes_exports, {
-  commands: () => commands44,
-  group: () => group44,
-  id: () => id44,
-  setup: () => setup27
+  commands: () => commands45,
+  group: () => group45,
+  id: () => id45,
+  setup: () => setup28
 });
 
 // src/model/marker-frames.js
@@ -88984,10 +91001,10 @@ function countFrames(elements) {
 var markersShownBySetting = (value) => !(value === false || value === "false");
 
 // src/packs/modes.js
-var id44 = "modes";
-var group44 = "Select and view";
+var id45 = "modes";
+var group45 = "Select and view";
 var markersOverride = null;
-function setup27(env) {
+function setup28(env) {
   const hideAtOpen = (ed) => {
     const want = markersOverride ?? markersShownBySetting(env.settings?.().markerFrames);
     if (want) return;
@@ -89003,7 +91020,7 @@ function setup27(env) {
   return env.onEditorOpen?.(hideAtOpen) ?? (() => {
   });
 }
-function commands44(env) {
+function commands45(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.state ?? {};
@@ -89072,11 +91089,11 @@ function commands44(env) {
 // src/packs/occlusion.js
 var occlusion_exports = {};
 __export(occlusion_exports, {
-  commands: () => commands45,
-  group: () => group45,
-  id: () => id45,
+  commands: () => commands46,
+  group: () => group46,
+  id: () => id46,
   reviewCards: () => reviewCards,
-  setup: () => setup28
+  setup: () => setup29
 });
 
 // src/model/review-schedule.js
@@ -89346,15 +91363,15 @@ function findDueReviewCards(env, { today = /* @__PURE__ */ new Date() } = {}) {
   const q = env?.api?.data?.q;
   const pull2 = env?.host?.pullBlock;
   if (typeof q !== "function" || typeof pull2 !== "function") return [];
-  let rows = [];
+  let rows2 = [];
   try {
-    rows = q.call(env.api.data, REVIEW_CARDS_QUERY) || [];
+    rows2 = q.call(env.api.data, REVIEW_CARDS_QUERY) || [];
   } catch {
-    rows = [];
+    rows2 = [];
   }
   const seen = /* @__PURE__ */ new Set();
   const due = [];
-  for (const row of rows) {
+  for (const row of rows2) {
     const uid = Array.isArray(row) ? row[0] : row;
     if (typeof uid !== "string" || !uid || seen.has(uid)) continue;
     seen.add(uid);
@@ -89667,8 +91684,8 @@ function openReviewPopover({
 }
 
 // src/packs/occlusion.js
-var id45 = "occlusion";
-var group45 = "Study";
+var id46 = "occlusion";
+var group46 = "Study";
 var last15 = /* @__PURE__ */ new Map();
 function cardLabel3(env, elements, mask, drawingUid) {
   const own3 = elements.find((el) => el.type === "text" && el.containerId === mask.id && !el.isDeleted)?.text;
@@ -89693,7 +91710,7 @@ function reviewCards(env, cards, { today = () => /* @__PURE__ */ new Date(), onC
   });
 }
 var idsOf2 = (raw) => Array.isArray(raw) ? raw : raw instanceof Set ? [...raw] : Object.keys(raw ?? {});
-function commands45(env, deps = {}) {
+function commands46(env, deps = {}) {
   const render = deps.render ?? ((svg) => svgToPngBlob(env.win, svg, 2));
   const makeFile = deps.makeFile ?? ((blob, name) => new (env.win?.File ?? globalThis.File)([blob], name, { type: "image/png" }));
   const addMask = () => {
@@ -89948,7 +91965,7 @@ function commands45(env, deps = {}) {
     { id: "remove-cards", label: "Remove flashcards…", keywords: ["occlusion", "cards", "delete", "study"], when: "any", hint: "Deletes only the card blocks made from this drawing", run: removeCards }
   ];
 }
-function setup28(env) {
+function setup29(env) {
   const doc = env.doc;
   if (!doc?.addEventListener || !doc.body) return () => {
   };
@@ -89978,14 +91995,14 @@ function setup28(env) {
 // src/packs/paste.js
 var paste_exports = {};
 __export(paste_exports, {
-  commands: () => commands46,
-  group: () => group46,
-  id: () => id46,
+  commands: () => commands47,
+  group: () => group47,
+  id: () => id47,
   readClipboardIn: () => readClipboardIn,
-  setup: () => setup29
+  setup: () => setup30
 });
-var id46 = "paste";
-var group46 = "Paste";
+var id47 = "paste";
+var group47 = "Paste";
 var last16 = /* @__PURE__ */ new Map();
 function readClipboardIn(win) {
   return async () => {
@@ -90008,7 +92025,7 @@ function report3(env, error) {
     env.toast("Could not build that");
   }
 }
-function commands46(env, deps = {}) {
+function commands47(env, deps = {}) {
   const readClipboard = deps.readClipboard ?? readClipboardIn(env.win);
   const blockText2 = deps.blockText ?? ((uid) => env.host?.blockInfo?.(uid)?.string ?? null);
   const clip3 = async () => {
@@ -90120,7 +92137,7 @@ function editing(doc, target) {
   };
   return hit(target) || hit(doc?.activeElement);
 }
-function setup29(env) {
+function setup30(env) {
   const doc = env.doc;
   const swap = (ed, ids, url) => {
     const cur = env.editor?.();
@@ -90188,11 +92205,11 @@ function setup29(env) {
 // src/packs/print.js
 var print_exports = {};
 __export(print_exports, {
-  commands: () => commands47,
+  commands: () => commands48,
   forgetAnswers: () => forgetAnswers,
-  group: () => group47,
-  id: () => id47,
-  setup: () => setup30
+  group: () => group48,
+  id: () => id48,
+  setup: () => setup31
 });
 
 // src/model/print-tools.js
@@ -90245,16 +92262,16 @@ var MAX_PREVIEW = 12;
 var GRID3 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 var GAP9 = 4;
 var EPS9 = 0.01;
-var num32 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
+var num34 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
 var clamp14 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var pos2 = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
 var oneOf4 = (v, list2, d) => list2.includes(String(v)) ? String(v) : d;
-var esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var mm = (n) => `${Number((Number.isFinite(n) ? n : 0).toFixed(2))}mm`;
 function paperDims(paper, customW, customH) {
   if (paper === "custom") {
-    const w = clamp14(num32(customW, SLIDE_MM[0]), 50, 2e3);
-    const h = clamp14(num32(customH, SLIDE_MM[1]), 50, 2e3);
+    const w = clamp14(num34(customW, SLIDE_MM[0]), 50, 2e3);
+    const h = clamp14(num34(customH, SLIDE_MM[1]), 50, 2e3);
     return [Math.min(w, h), Math.max(w, h)];
   }
   return [...PAPERS[paper] ?? PAPERS.letter];
@@ -90262,10 +92279,10 @@ function paperDims(paper, customW, customH) {
 function orientFor(orientation, w, h) {
   if (orientation === "portrait") return "p";
   if (orientation === "landscape") return "l";
-  return num32(w) > num32(h) ? "l" : "p";
+  return num34(w) > num34(h) ? "l" : "p";
 }
 function parsePageRange(text, total) {
-  const n = Math.max(0, Math.floor(num32(total)));
+  const n = Math.max(0, Math.floor(num34(total)));
   const raw = String(text ?? "").trim();
   if (!raw) return { ok: true, all: true, pages: Array.from({ length: n }, (_, i) => i) };
   const set = /* @__PURE__ */ new Set();
@@ -90297,28 +92314,28 @@ function fitSize2(cw, ch, bw, bh, fit3 = "fit", scale = 100) {
   const w = pos2(cw);
   const h = pos2(ch);
   if (fit3 === "actual") {
-    const k2 = MM_PER_PX * clamp14(num32(scale, 100), 1, 1e4) / 100;
+    const k2 = MM_PER_PX * clamp14(num34(scale, 100), 1, 1e4) / 100;
     return { w: w * k2, h: h * k2 };
   }
   const k = fit3 === "fill" ? Math.max(bw / w, bh / h) : Math.min(bw / w, bh / h);
   return { w: w * k, h: h * k };
 }
 function tileGrid(W, H, bw, bh, overlap = 0, cap = Infinity) {
-  const ov = clamp14(num32(overlap), 0, Math.min(bw, bh) / 2);
+  const ov = clamp14(num34(overlap), 0, Math.min(bw, bh) / 2);
   const stepX = bw - ov;
   const stepY = bh - ov;
   const cols = W <= bw + EPS9 ? 1 : Math.ceil((W - ov) / stepX - 1e-9);
-  const rows = H <= bh + EPS9 ? 1 : Math.ceil((H - ov) / stepY - 1e-9);
+  const rows2 = H <= bh + EPS9 ? 1 : Math.ceil((H - ov) / stepY - 1e-9);
   const tiles = [];
-  if (cols * rows > cap) return { cols, rows, tiles, overlap: ov, tooMany: true };
-  for (let row = 0; row < rows; row++) {
+  if (cols * rows2 > cap) return { cols, rows: rows2, tiles, overlap: ov, tooMany: true };
+  for (let row = 0; row < rows2; row++) {
     for (let col = 0; col < cols; col++) {
       const x = col * stepX;
       const y = row * stepY;
       tiles.push({ col, row, x, y, w: Math.min(bw, W - x), h: Math.min(bh, H - y) });
     }
   }
-  return { cols, rows, tiles, overlap: ov };
+  return { cols, rows: rows2, tiles, overlap: ov };
 }
 function cropMarks(rect, len, thick = 0.2) {
   const L = Math.max(0, len);
@@ -90335,17 +92352,17 @@ function cropMarks(rect, len, thick = 0.2) {
 var place2 = (iw, ih, box2, align) => ({ x: (box2.w - iw) * ax(align), y: (box2.h - ih) * ay(align) });
 function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}) {
   const n = HANDOUT_LAYOUTS.includes(String(count)) ? String(count) : "4";
-  let [cols, rows] = GRID3[n];
-  if (orient === "l" && n !== "1" && n !== "4") [cols, rows] = [rows, cols];
+  let [cols, rows2] = GRID3[n];
+  if (orient === "l" && n !== "1" && n !== "4") [cols, rows2] = [rows2, cols];
   const bx = margin;
   const by = margin;
   const bw = Math.max(10, w - 2 * margin);
   const bh = Math.max(10, h - 2 * margin);
   const cw = (bw - GAP9 * (cols - 1)) / cols;
-  const ch = (bh - GAP9 * (rows - 1)) / rows;
+  const ch = (bh - GAP9 * (rows2 - 1)) / rows2;
   const mode = notes === "none" && n === "3" ? "lines" : notes;
   const out = [];
-  for (let r = 0; r < rows; r++) {
+  for (let r = 0; r < rows2; r++) {
     for (let c = 0; c < cols; c++) {
       const x = bx + c * (cw + GAP9);
       const y = by + r * (ch + GAP9);
@@ -90384,13 +92401,14 @@ var defaultChoice = (over = {}) => ({
   background: "drawn",
   theme: "light",
   range: "",
+  backs: false,
   ...over
 });
 function planPrint(items, choiceIn) {
   const c = { ...defaultChoice(), ...choiceIn };
   const list2 = Array.isArray(items) ? items : [];
   const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const margin = clamp14(num32(c.margin, 10), 0, 50);
+  const margin = clamp14(num34(c.margin, 10), 0, 50);
   const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
   const pages = [];
   const handout = isHandout(c);
@@ -90424,7 +92442,7 @@ function planPrint(items, choiceIn) {
     for (let i = 0; i < list2.length; i++) {
       const item = list2[i];
       const own3 = c.paper === FRAME_PAPER;
-      const orient = own3 ? num32(item.w) > num32(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
+      const orient = own3 ? num34(item.w) > num34(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
       const d = own3 ? (() => {
         const w = clamp14(Math.round(pos2(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
         const h = clamp14(Math.round(pos2(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
@@ -90436,7 +92454,7 @@ function planPrint(items, choiceIn) {
       const size = fitSize2(item.w, item.h, box2.w, box2.h, fitMode, c.scale);
       const tiled = fitMode === "actual" && (size.w > box2.w + EPS9 || size.h > box2.h + EPS9);
       if (tiled) {
-        const g = tileGrid(size.w, size.h, box2.w, box2.h, num32(c.overlap), MAX_TILE_PAGES);
+        const g = tileGrid(size.w, size.h, box2.w, box2.h, num34(c.overlap), MAX_TILE_PAGES);
         if (g.tooMany) {
           return { ok: false, error: `That would take ${g.cols * g.rows} pages. Lower the scale or pick a larger paper.`, pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
         }
@@ -90528,7 +92546,8 @@ function readPrintChoice(values, base3 = {}) {
       align: oneOf4(v.align, ALIGNS2, "mc"),
       background: oneOf4(v.background, ["drawn", "white"], "drawn"),
       theme: oneOf4(v.theme, ["light", "dark", "shown"], "light"),
-      range
+      range,
+      ...v.backs === true || v.backs === "yes" ? { backs: true } : {}
     }
   };
 }
@@ -90567,6 +92586,7 @@ function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames =
     { key: "align", type: "select", label: "Place on the page", value: v.align, show: (x) => !handout(x), options: ALIGNS2.map((k) => opt2(k, ALIGN_LABELS[k])) },
     { key: "background", type: "select", label: "Background", value: v.background, options: [opt2("drawn", "As drawn"), opt2("white", "White")] },
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt2("light", "Light"), opt2("dark", "Dark"), opt2("shown", "As shown")] },
+    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" }
   ];
 }
@@ -90575,8 +92595,8 @@ function cleanRoam(s) {
 }
 function notesLines(children, { max = 60 } = {}) {
   const out = [];
-  const walk3 = (rows, depth) => {
-    for (const row of Array.isArray(rows) ? rows : []) {
+  const walk3 = (rows2, depth) => {
+    for (const row of Array.isArray(rows2) ? rows2 : []) {
       if (out.length >= max) return;
       const text = cleanRoam(row?.string);
       if (text) out.push({ depth, text });
@@ -90597,23 +92617,23 @@ function layoutFrames2(content, { paper = "a4", customW, customH, orientation = 
   const landscape = orientation === "landscape";
   const pw = (landscape ? long : short) / MM_PER_PX;
   const ph = (landscape ? short : long) / MM_PER_PX;
-  const ov = clamp14(num32(overlap), 0, 50) / MM_PER_PX;
+  const ov = clamp14(num34(overlap), 0, 50) / MM_PER_PX;
   const W = Math.max(1, content[2] - content[0]);
   const H = Math.max(1, content[3] - content[1]);
   const stepX = pw - Math.min(ov, pw / 2);
   const stepY = ph - Math.min(ov, ph / 2);
   const cols = W <= pw ? 1 : Math.ceil((W - (pw - stepX)) / stepX - 1e-9);
-  const rows = H <= ph ? 1 : Math.ceil((H - (ph - stepY)) / stepY - 1e-9);
-  if (cols * rows > cap) return { error: `That needs ${cols * rows} pages. Pick a larger paper.` };
+  const rows2 = H <= ph ? 1 : Math.ceil((H - (ph - stepY)) / stepY - 1e-9);
+  if (cols * rows2 > cap) return { error: `That needs ${cols * rows2} pages. Pick a larger paper.` };
   const x0 = content[0] - (cols * stepX + (pw - stepX) - W) / 2;
-  const y0 = content[1] - (rows * stepY + (ph - stepY) - H) / 2;
+  const y0 = content[1] - (rows2 * stepY + (ph - stepY) - H) / 2;
   const frames = [];
-  for (let row = 0; row < rows; row++) {
+  for (let row = 0; row < rows2; row++) {
     for (let col = 0; col < cols; col++) {
       frames.push({ x: Math.round(x0 + col * stepX), y: Math.round(y0 + row * stepY), width: Math.round(pw), height: Math.round(ph), col, row });
     }
   }
-  return { cols, rows, frames };
+  return { cols, rows: rows2, frames };
 }
 function nextPageNumber(names, prefix = "Page") {
   const re = new RegExp(`^${String(prefix).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d+)$`, "i");
@@ -90624,11 +92644,12 @@ function nextPageNumber(names, prefix = "Page") {
   }
   return top + 1;
 }
-function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map() } = {}) {
+function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map(), extra = [] } = {}) {
   const list2 = Array.isArray(pages) ? pages : [];
+  const more = Array.isArray(extra) ? extra : [];
   const rules = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const p of list2) {
+  for (const p of [...list2, ...more]) {
     const key = `${p.orient}${p.w}x${p.h}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -90648,6 +92669,9 @@ function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ 
     ".n{position:absolute;overflow:hidden;font:8.5pt/1.35 Arial,Helvetica,sans-serif;color:#1e1e1e}",
     ".n p{margin:0 0 0.8mm}",
     ".n .d1{padding-left:3mm}.n .d2{padding-left:6mm}",
+    ".bk{position:absolute;overflow:hidden;font:9.5pt/1.4 Arial,Helvetica,sans-serif;color:#1e1e1e}",
+    ".bk h2{margin:2mm 0 0.8mm;font-size:11pt}.bk h2:first-child{margin-top:0}.bk p{margin:0 0 0.8mm}.bk .mo{color:#868e96}",
+    ".bk .d1{padding-left:4mm}.bk .d2{padding-left:8mm}.bk .d3{padding-left:12mm}",
     ".ln{position:absolute;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 7.3mm,#868e96 7.3mm,#868e96 7.5mm)}"
   ].join("\n");
   const body = list2.map((p) => {
@@ -90656,7 +92680,7 @@ function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ 
       const url = urls.get(cell2.item);
       const b = cell2.box;
       const style = `left:${mm(b.x)};top:${mm(b.y)};width:${mm(b.w)};height:${mm(b.h)}`;
-      const img = url ? `<img src="${esc2(url)}" alt="${esc2(names.get(cell2.item) ?? "")}" style="left:${mm(cell2.img.x)};top:${mm(cell2.img.y)};width:${mm(cell2.img.w)};height:${mm(cell2.img.h)}">` : "";
+      const img = url ? `<img src="${esc3(url)}" alt="${esc3(names.get(cell2.item) ?? "")}" style="left:${mm(cell2.img.x)};top:${mm(cell2.img.y)};width:${mm(cell2.img.w)};height:${mm(cell2.img.h)}">` : "";
       let html = `<div class="c${cell2.border ? " b" : ""}" style="${style}">${img}</div>`;
       if (cell2.marks) {
         html += cropMarks(b, cell2.markLen).map((s) => `<div class="m" style="left:${mm(s.x)};top:${mm(s.y)};width:${mm(s.w)};height:${mm(s.h)}"></div>`).join("");
@@ -90665,17 +92689,17 @@ function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ 
       if (n?.mode === "lines") html += `<div class="ln" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}"></div>`;
       else if (n) {
         const lines = texts.get(cell2.item) ?? [];
-        const text = lines.map((l) => `<p class="d${Math.min(2, l.depth)}">${esc2(`${l.depth ? "– " : "• "}${l.text}`)}</p>`).join("");
+        const text = lines.map((l) => `<p class="d${Math.min(2, l.depth)}">${esc3(`${l.depth ? "– " : "• "}${l.text}`)}</p>`).join("");
         html += `<div class="n" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}">${text}</div>`;
       }
       return html;
     }).join("");
     const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
-    const number2 = label ? `<div class="pn">${esc2(label)}</div>` : "";
+    const number2 = label ? `<div class="pn">${esc3(label)}</div>` : "";
     return `<div class="pg k${k}">${cells}${number2}</div>`;
-  }).join("\n");
+  }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc2(title)}</title><style>
+<html><head><meta charset="utf-8"><title>${esc3(title)}</title><style>
 ${css}
 </style></head><body>
 ${body}
@@ -90684,7 +92708,7 @@ ${body}
 function renderScale(item, maxMm) {
   const w = pos2(item.w);
   const h = pos2(item.h);
-  const want = Math.max(1, num32(maxMm, 100)) / 25.4 * 200 / w;
+  const want = Math.max(1, num34(maxMm, 100)) / 25.4 * 200 / w;
   let k = clamp14(Math.round(want * 2) / 2, 1, 4);
   while (k > 1 && w * k * h * k > 6e7) k -= 0.5;
   return Math.max(1, k);
@@ -90702,40 +92726,40 @@ var NUMBERING = Object.freeze(["none", "number", "name"]);
 var MAX_PAGES = 400;
 var SLOT_TRIES = 200;
 var collator3 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num33 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num35 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var isPageFrame = (el) => !!el && !el.isDeleted && el.type === "frame" && el.customData?.plexus?.[PAGE_KEY] === true;
 var pageData = (customData) => mergePlexusData(customData, { [PAGE_KEY]: true });
 function readingPages(frames) {
   const list2 = (Array.isArray(frames) ? frames : []).filter(Boolean);
-  const byPos = (a, b) => num33(a.y) - num33(b.y) || num33(a.x) - num33(b.x) || String(a.id).localeCompare(String(b.id));
-  const rows = [];
+  const byPos = (a, b) => num35(a.y) - num35(b.y) || num35(a.x) - num35(b.x) || String(a.id).localeCompare(String(b.id));
+  const rows2 = [];
   for (const f of [...list2].sort(byPos)) {
-    const top = num33(f.y);
-    const height = Math.max(0, num33(f.height));
+    const top = num35(f.y);
+    const height = Math.max(0, num35(f.height));
     const bottom = top + height;
-    const row = rows.find((r) => {
+    const row = rows2.find((r) => {
       const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
       const smaller = Math.min(height, r.bottom - r.top);
       return overlap > 0 && (smaller <= 0 || overlap >= smaller / 2);
     });
     if (row) row.items.push(f);
-    else rows.push({ top, bottom, items: [f] });
+    else rows2.push({ top, bottom, items: [f] });
   }
-  return rows.flatMap((r) => r.items.sort((a, b) => num33(a.x) - num33(b.x) || byPos(a, b)));
+  return rows2.flatMap((r) => r.items.sort((a, b) => num35(a.x) - num35(b.x) || byPos(a, b)));
 }
 var pageFrames = (elements) => readingPages(liveElements(elements).filter(isPageFrame));
 var overlaps4 = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 function nextSlot(ref, dir, pages) {
-  const w = Math.round(num33(ref?.width));
-  const h = Math.round(num33(ref?.height));
+  const w = Math.round(num35(ref?.width));
+  const h = Math.round(num35(ref?.height));
   if (!(w > 0) || !(h > 0)) return null;
   const others = (Array.isArray(pages) ? pages : []).filter(Boolean);
   const right = dir !== "below";
-  let box2 = { x: Math.round(num33(ref.x)) + (right ? w : 0), y: Math.round(num33(ref.y)) + (right ? 0 : h), width: w, height: h };
+  let box2 = { x: Math.round(num35(ref.x)) + (right ? w : 0), y: Math.round(num35(ref.y)) + (right ? 0 : h), width: w, height: h };
   for (let i = 0; i < SLOT_TRIES; i++) {
     const hit = others.find((p) => overlaps4(box2, p));
     if (!hit) return box2;
-    box2 = right ? { ...box2, x: Math.round(num33(hit.x) + num33(hit.width)) } : { ...box2, y: Math.round(num33(hit.y) + num33(hit.height)) };
+    box2 = right ? { ...box2, x: Math.round(num35(hit.x) + num35(hit.width)) } : { ...box2, y: Math.round(num35(hit.y) + num35(hit.height)) };
   }
   return null;
 }
@@ -90762,8 +92786,8 @@ function makePage(elements, box2, newId) {
   return el;
 }
 function rotatePage(page) {
-  const w = num33(page?.width);
-  const h = num33(page?.height);
+  const w = num35(page?.width);
+  const h = num35(page?.height);
   if (!(w > 0) || !(h > 0)) return null;
   return bump(page, { width: h, height: w });
 }
@@ -90787,15 +92811,15 @@ function pageContents(elements, pages) {
     }
     if (el.frameId) continue;
     const [x1, y1, x2, y2] = elementBounds(el);
-    for (const { id: id60, b } of boxes) {
+    for (const { id: id61, b } of boxes) {
       if (x1 >= b[0] - 0.5 && y1 >= b[1] - 0.5 && x2 <= b[2] + 0.5 && y2 <= b[3] + 0.5) {
-        sets.get(id60).add(el.id);
+        sets.get(id61).add(el.id);
         break;
       }
     }
   }
   for (const t of texts) for (const s of sets.values()) if (s.has(t.containerId)) s.add(t.id);
-  for (const [id60, set] of sets) out.set(id60, [...set]);
+  for (const [id61, set] of sets) out.set(id61, [...set]);
   return out;
 }
 var isEmptyPage = (contents, page) => (contents.get(page?.id)?.length ?? 0) <= 1;
@@ -90832,7 +92856,7 @@ var BLEED_MM = 0.5;
 var PAPER = { letter: [215.9, 279.4], a4: [210, 297] };
 var SLIDE_MM2 = [254, 142.875];
 var warn8 = (msg, error) => console.warn(`[plexus] ${msg}`, error);
-var esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var esc4 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var mm2 = (n) => `${Number(n.toFixed(3))}mm`;
 function buildPrintDocument({ drawing = "", pages = [], size = "letter", margin } = {}) {
   const slide = size === "16:9";
@@ -90860,10 +92884,10 @@ function buildPrintDocument({ drawing = "", pages = [], size = "letter", margin 
   ].join("\n");
   const body = pages.map((p) => {
     const landscape = slide || !(p.width > 0 && p.height > 0) || p.width > p.height;
-    return `<div class="pg ${slide ? "s" : landscape ? "l" : "p"}"><img src="${esc3(p.url)}" alt="${esc3(p.name)}"></div>`;
+    return `<div class="pg ${slide ? "s" : landscape ? "l" : "p"}"><img src="${esc4(p.url)}" alt="${esc4(p.name)}"></div>`;
   }).join("\n");
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc3(`${drawing} frames`)}</title><style>
+<html><head><meta charset="utf-8"><title>${esc4(`${drawing} frames`)}</title><style>
 ${css}
 </style></head><body>
 ${body}
@@ -90878,7 +92902,7 @@ function printPages({
   print,
   html,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id60) => clearTimeout(id60),
+  clearTimer = (id61) => clearTimeout(id61),
   readyMs = READY_MS,
   fallbackMs = FALLBACK_MS
 } = {}) {
@@ -90899,17 +92923,17 @@ function printPages({
   done2.catch(() => {
   });
   const timer = (fn, ms) => {
-    const id60 = setTimer(() => {
-      timers.delete(id60);
+    const id61 = setTimer(() => {
+      timers.delete(id61);
       fn();
     }, ms);
-    timers.add(id60);
-    return id60;
+    timers.add(id61);
+    return id61;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id60 of timers) clearTimer(id60);
+    for (const id61 of timers) clearTimer(id61);
     timers.clear();
     for (const fn of cleanups.splice(0)) {
       try {
@@ -91011,7 +93035,7 @@ function downloadPngs({
   createUrl = (blob) => URL.createObjectURL(blob),
   revokeUrl = (url) => URL.revokeObjectURL(url),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id60) => clearTimeout(id60),
+  clearTimer = (id61) => clearTimeout(id61),
   gapMs = CLICK_GAP_MS,
   revokeMs = REVOKE_MS
 } = {}) {
@@ -91025,11 +93049,11 @@ function downloadPngs({
     settle = resolve;
   });
   const timer = (fn, ms) => {
-    const id60 = setTimer(() => {
-      timers.delete(id60);
+    const id61 = setTimer(() => {
+      timers.delete(id61);
       fn();
     }, ms);
-    timers.add(id60);
+    timers.add(id61);
   };
   const revoke = (url) => {
     if (!urls.delete(url)) return;
@@ -91042,7 +93066,7 @@ function downloadPngs({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id60 of timers) clearTimer(id60);
+    for (const id61 of timers) clearTimer(id61);
     timers.clear();
     for (const url of [...urls]) revoke(url);
     settle(clicked);
@@ -91117,7 +93141,7 @@ function openPrintDialog({
   root.setAttribute?.("role", "dialog");
   root.setAttribute?.("aria-label", title);
   const controls = [];
-  const rows = mk("div", "plexus-print-fields");
+  const rows2 = mk("div", "plexus-print-fields");
   for (const f of fields) {
     const type = f.type ?? "text";
     const row = mk("div", "plexus-form-row");
@@ -91146,12 +93170,12 @@ function openPrintDialog({
     if (type === "checkbox") row.append(input, label);
     else row.append(label, input);
     if (f.hint) row.append(mk("div", "plexus-form-hint", f.hint));
-    rows.append(row);
+    rows2.append(row);
     controls.push({ f, type, input, row });
   }
   const count = mk("div", "plexus-print-count", "");
   count.setAttribute?.("aria-live", "polite");
-  const strip2 = mk("div", "plexus-print-strip");
+  const strip3 = mk("div", "plexus-print-strip");
   const error = mk("div", "plexus-form-error", "");
   const save2 = mk("button", "plexus-toolbar-button", submitLabel);
   save2.type = "button";
@@ -91159,13 +93183,13 @@ function openPrintDialog({
   cancel.type = "button";
   const actions = mk("div", "plexus-form-actions");
   actions.append(save2, cancel);
-  root.append(mk("div", "plexus-form-title", title), rows, count, strip2, error, actions);
+  root.append(mk("div", "plexus-form-title", title), rows2, count, strip3, error, actions);
   const readValues = () => {
     const values = {};
     for (const { f, type, input } of controls) values[f.key] = type === "checkbox" ? !!input.checked : String(input.value ?? "");
     return values;
   };
-  const safe2 = (fn, fallback) => {
+  const safe3 = (fn, fallback) => {
     try {
       return fn();
     } catch (e) {
@@ -91182,7 +93206,7 @@ function openPrintDialog({
   };
   const paintThumb = (item) => {
     const url = urls.get(item);
-    for (const card of strip2.children) {
+    for (const card of strip3.children) {
       if (card.getAttribute?.("data-item") !== String(item)) continue;
       card.setAttribute?.("data-state", url ? "ready" : "failed");
       if (!url || Array.from(card.children).some((c) => tagOf5(c) === "img")) continue;
@@ -91223,14 +93247,14 @@ function openPrintDialog({
     if (state.done) return;
     const values = readValues();
     for (const { f, row } of controls) {
-      const show = f.show ? safe2(() => f.show(values), true) : true;
+      const show = f.show ? safe3(() => f.show(values), true) : true;
       row.hidden = !show;
       row.style.display = show ? "" : "none";
     }
-    const out = safe2(() => plan?.(values), null) ?? { summary: "", preview: { pages: [], more: 0 } };
+    const out = safe3(() => plan?.(values), null) ?? { summary: "", preview: { pages: [], more: 0 } };
     count.textContent = out.summary ?? "";
     error.textContent = out.error ?? "";
-    strip2.replaceChildren?.();
+    strip3.replaceChildren?.();
     const pages = out.preview?.pages ?? [];
     for (const p of pages) {
       const card = mk("div", "plexus-print-page");
@@ -91240,12 +93264,12 @@ function openPrintDialog({
       card.style.width = p.orient === "l" ? "64px" : "46px";
       card.style.aspectRatio = `${p.w} / ${p.h}`;
       card.append(mk("span", "plexus-print-num", p.number));
-      strip2.append(card);
+      strip3.append(card);
       if (urls.has(p.item)) paintThumb(p.item);
       else if (!failed.has(p.item) && !queue.includes(p.item)) queue.push(p.item);
     }
-    if (out.preview?.more > 0) strip2.append(mk("div", "plexus-print-more", `+ ${out.preview.more} more`));
-    strip2.hidden = !pages.length;
+    if (out.preview?.more > 0) strip3.append(mk("div", "plexus-print-more", `+ ${out.preview.more} more`));
+    strip3.hidden = !pages.length;
     if (queue.length) Promise.resolve().then(pump);
   };
   const close2 = () => {
@@ -91352,7 +93376,7 @@ function openPrintStrip({
   onPrint,
   onClose = () => {
   },
-  focusCanvas = null,
+  focusCanvas: focusCanvas2 = null,
   zIndex = 100003
 } = {}) {
   if (!doc?.createElement || !doc.body) return null;
@@ -91397,7 +93421,7 @@ function openPrintStrip({
     b.append(mk("span", "plexus-pstrip-text", label));
     return b;
   };
-  const group60 = (...nodes) => {
+  const group61 = (...nodes) => {
     const g = mk("div", "plexus-pstrip-group");
     g.append(...nodes);
     return g;
@@ -91433,7 +93457,7 @@ function openPrintStrip({
   count.setAttribute("role", "status");
   const print = button("plexus-pstrip-print", "Print", "Print the pages as one PDF, each at its own size", "printer");
   const finish3 = button("plexus-pstrip-done", "Done", "Close the page builder (Esc)");
-  root.append(group60(right, below), group60(rotate3, remove, cover), group60(paper, numbering, emptyLabel), count, group60(print, finish3));
+  root.append(group61(right, below), group61(rotate3, remove, cover), group61(paper, numbering, emptyLabel), count, group61(print, finish3));
   const paint = () => {
     count.textContent = view2.count;
     paper.value = view2.paper;
@@ -91455,7 +93479,7 @@ function openPrintStrip({
     }
     if (current12 === handle) current12 = null;
     call(onClose);
-    if (typeof focusCanvas === "function") call(focusCanvas);
+    if (typeof focusCanvas2 === "function") call(focusCanvas2);
   };
   on2(right, "click", (e) => {
     e.stopPropagation?.();
@@ -91532,17 +93556,17 @@ function openPrintStrip({
 }
 
 // src/packs/print.js
-var id47 = "print";
-var group47 = "Print";
+var id48 = "print";
+var group48 = "Print";
 var MAX_IMAGES = 100;
 var PAD5 = 10;
 var last17 = /* @__PURE__ */ new Map();
 var dialog = null;
 var job = null;
-var strip = null;
+var strip2 = null;
 var MAX_PAGES2 = 400;
 var REFRESH_MS = 150;
-function commands47(env) {
+function commands48(env) {
   const settingsChoice = () => {
     const s = env.settings?.() ?? {};
     const paper = String(s.printSize ?? "letter").toLowerCase();
@@ -91552,6 +93576,19 @@ function commands47(env) {
     return { ...base3, paper: ["a4", "letter"].includes(paper) ? paper : "letter" };
   };
   const scene = (ed) => env.plexus?.()?.scene?.(ed.drawingUid) ?? null;
+  const backPages = (ed, items, used, page, margin) => {
+    try {
+      const ids = new Set(used.flatMap((i) => items[i]?.ids ?? []));
+      const elements = env.live(ed.app).filter((el) => ids.has(el.id));
+      const pull2 = (uid) => env.host?.pullBlock?.(uid) ?? null;
+      const backs = exportBacks({ elements, drawingUid: ed.drawingUid, pull: pull2, mode: flipBackOf(env.settings?.()?.flipBack) });
+      if (!backs.any) return [];
+      return paginateBacks(backs, { w: page.w, h: page.h, margin }).map((rows2) => ({ orient: page.orient, w: page.w, h: page.h, html: backsPageHtml(rows2, { margin }) }));
+    } catch (error) {
+      console.warn("[plexus] print backs failed", error);
+      return [];
+    }
+  };
   const sources = (ed) => {
     const live6 = env.live(ed.app);
     const all = env.all(ed.app);
@@ -91576,7 +93613,7 @@ function commands47(env) {
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
       return [{ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...byFrame.get(f.id) ?? []]), pad: 0, frameId: f.id }];
     });
-    const group60 = (els, pad3) => {
+    const group61 = (els, pad3) => {
       const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
       const kept2 = els.filter((e) => shown.has(e.id));
       const b = commonBounds(kept2);
@@ -91594,7 +93631,7 @@ function commands47(env) {
       items: (what, skipped2) => {
         if (what === "markers") return markerItems;
         const key = what === "frames" ? `frames${skipped2 ? "-kept" : ""}` : what;
-        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames) : group60(what === "selection" ? picked : live6, PAD5));
+        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames) : group61(what === "selection" ? picked : live6, PAD5));
         return cache.get(key);
       }
     };
@@ -91704,7 +93741,8 @@ function commands47(env) {
       if (failed) env.toast(`${failed} item${failed === 1 ? "" : "s"} could not be rendered`, { kind: "error" });
       const texts = choice.what === "frames" && choice.notes !== "none" ? notesFor(ed, items.map((it) => it.frameId)) : /* @__PURE__ */ new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels });
+      const extra = choice.backs ? backPages(ed, items, order, printable[0], Math.min(20, Math.max(8, choice.margin))) : [];
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra });
       active2 = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
       await active2.done;
       return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
@@ -91728,6 +93766,7 @@ function commands47(env) {
       range: ""
     };
     if (preset?.what) initial.what = preset.what;
+    initial.backs = env.settings?.()?.exportBacks === true;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
     const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
     if (env.scripted?.()) {
@@ -91905,7 +93944,7 @@ function commands47(env) {
     const ed = env.need();
     if (!ed) return;
     if (env.scripted?.()) return env.toast("The page builder opens from the command list, not in a scripted run");
-    strip?.close();
+    strip2?.close();
     const paper = settingsChoice().paper;
     const view2 = { numbering: "none", printEmpty: false, paper: PAGE_PAPERS.includes(paper) ? paper : "a4", busy: false };
     const win = env.win;
@@ -91961,7 +94000,7 @@ function commands47(env) {
         } catch {
         }
         off = null;
-        if (strip === handle) strip = null;
+        if (strip2 === handle) strip2 = null;
       },
       focusCanvas: () => {
         try {
@@ -91971,7 +94010,7 @@ function commands47(env) {
       }
     });
     if (!handle) return env.toast("Could not open the page builder", { kind: "error" });
-    strip = handle;
+    strip2 = handle;
     const stop2 = ed.app?.onChangeEmitter?.on?.(later);
     off = typeof stop2 === "function" ? stop2 : null;
     handle.focus();
@@ -92015,10 +94054,10 @@ function commands47(env) {
 function forgetAnswers() {
   last17.clear();
 }
-function setup30(env) {
+function setup31(env) {
   const off = env.onEditorClose?.(() => {
     dialog?.close();
-    strip?.close();
+    strip2?.close();
   });
   return () => {
     try {
@@ -92027,8 +94066,8 @@ function setup30(env) {
     }
     dialog?.close();
     dialog = null;
-    strip?.close();
-    strip = null;
+    strip2?.close();
+    strip2 = null;
     job?.dispose();
     job = null;
   };
@@ -92037,10 +94076,10 @@ function setup30(env) {
 // src/packs/scenedrop.js
 var scenedrop_exports = {};
 __export(scenedrop_exports, {
-  commands: () => commands48,
-  group: () => group48,
-  id: () => id48,
-  setup: () => setup31
+  commands: () => commands49,
+  group: () => group49,
+  id: () => id49,
+  setup: () => setup32
 });
 
 // src/model/scene-drop.js
@@ -92066,15 +94105,15 @@ function planSceneDrop(text, { mode = "add", center, newId } = {}) {
 }
 
 // src/packs/scenedrop.js
-var id48 = "scenedrop";
-var group48 = "Drawing";
+var id49 = "scenedrop";
+var group49 = "Drawing";
 var CHOICES = [
   { id: "add", label: "Add to this drawing" },
   { id: "replace", label: "Replace this drawing" },
   { id: "cancel", label: "Cancel" }
 ];
-var commands48 = () => [];
-function setup31(env) {
+var commands49 = () => [];
+function setup32(env) {
   const doc = env.doc;
   let alive = true;
   const sceneAt = (ed, x, y) => {
@@ -92152,9 +94191,9 @@ function setup31(env) {
 // src/packs/shapes.js
 var shapes_exports = {};
 __export(shapes_exports, {
-  commands: () => commands49,
-  group: () => group49,
-  id: () => id49
+  commands: () => commands50,
+  group: () => group50,
+  id: () => id50
 });
 
 // src/model/callout-tools.js
@@ -92445,8 +94484,8 @@ function reaimBubble(line, oldDots, tip, { newId }) {
 }
 
 // src/packs/shapes.js
-var id49 = "shapes";
-var group49 = "Shapes";
+var id50 = "shapes";
+var group50 = "Shapes";
 var memory6 = /* @__PURE__ */ new Map();
 var OPS = [
   { value: "union", label: "Union: merge into one outline" },
@@ -92476,7 +94515,7 @@ var KIND_OPTIONS2 = [
 var isBubbleLine = (el) => el?.type === "line" && !!el.customData?.plexus?.bubble;
 var isBubbleDot = (el) => !!el?.customData?.plexus?.bubbleDot;
 var clampNum2 = (v, lo, hi) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
-function commands49(env) {
+function commands50(env) {
   const picked = (editor, opts = { groups: true, boundText: false }) => {
     const scene = env.all(editor.app);
     const ids = expandSelection(scene, env.selectedIds(editor.app), opts);
@@ -92705,13 +94744,13 @@ function commands49(env) {
 // src/packs/sketch.js
 var sketch_exports = {};
 __export(sketch_exports, {
-  commands: () => commands50,
-  group: () => group50,
-  id: () => id50,
-  setup: () => setup32
+  commands: () => commands51,
+  group: () => group51,
+  id: () => id51,
+  setup: () => setup33
 });
-var id50 = "sketch";
-var group50 = "Sketch";
+var id51 = "sketch";
+var group51 = "Sketch";
 var CANVAS11 = "canvas.excalidraw__canvas.interactive";
 var SETTLE_MS3 = 300;
 var PEN_WINDOW_MS = 2e3;
@@ -92786,9 +94825,9 @@ function convertNewest(env, st, armed) {
   if (!plan.map.size) return;
   env.apply(editor, "Auto shape", (cur) => expandInPlace(cur, plan.map));
 }
-function setup32(env) {
+function setup33(env) {
   const st = stateFor3(env);
-  const clear = (id60) => (env.win?.clearTimeout ?? clearTimeout)(id60);
+  const clear = (id61) => (env.win?.clearTimeout ?? clearTimeout)(id61);
   const cancel = () => {
     if (st.timer !== null) {
       clear(st.timer);
@@ -92847,9 +94886,9 @@ function setup32(env) {
     setPalm(env, st, false);
   };
 }
-var ok = (n, one2, many) => `${n} ${n === 1 ? one2 : many}`;
+var ok = (n, one2, many2) => `${n} ${n === 1 ? one2 : many2}`;
 var HEX5 = /^#[0-9a-fA-F]{6}$/;
-function commands50(env) {
+function commands51(env) {
   const st = stateFor3(env);
   return [
     {
@@ -92963,10 +95002,10 @@ function commands50(env) {
 // src/packs/slides.js
 var slides_exports = {};
 __export(slides_exports, {
-  commands: () => commands51,
-  group: () => group51,
-  id: () => id51,
-  setup: () => setup33
+  commands: () => commands52,
+  group: () => group52,
+  id: () => id52,
+  setup: () => setup34
 });
 
 // src/view/slide-sorter.js
@@ -92978,7 +95017,7 @@ var current13 = null;
 var tagOf6 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 function openSlideSorter({
   doc,
-  rows,
+  rows: rows2,
   thumb,
   onMove,
   onSkip,
@@ -93035,7 +95074,7 @@ function openSlideSorter({
   root.append(head2, grid, more);
   const list2 = () => {
     try {
-      return rows() ?? [];
+      return rows2() ?? [];
     } catch (error) {
       console.warn("[plexus] sorter rows failed", error);
       return [];
@@ -93099,10 +95138,10 @@ function openSlideSorter({
     const cw = Number(first?.offsetWidth) || 0;
     return w > 0 && cw > 0 ? Math.max(1, Math.floor(w / cw)) : COLUMNS_FALLBACK;
   };
-  const focusCard = (id60) => {
-    state.focus = id60;
-    for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id60 ? "0" : "-1");
-    const entry = cards.get(id60);
+  const focusCard = (id61) => {
+    state.focus = id61;
+    for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id61 ? "0" : "-1");
+    const entry = cards.get(id61);
     entry?.card.focus?.();
     entry?.card.scrollIntoView?.({ block: "nearest" });
   };
@@ -93120,16 +95159,16 @@ function openSlideSorter({
     }
     render(r.id);
   };
-  const startRename = (id60) => {
-    const entry = cards.get(id60);
+  const startRename = (id61) => {
+    const entry = cards.get(id61);
     if (!entry || state.renaming) return;
-    const row = list2().find((r) => r.id === id60);
+    const row = list2().find((r) => r.id === id61);
     if (!row) return;
     const input = mk("input", "plexus-sorter-rename");
     input.type = "text";
     input.value = row.name;
     input.placeholder = `Slide ${row.index + 1}`;
-    state.renaming = { id: id60, input };
+    state.renaming = { id: id61, input };
     entry.label.replaceChildren?.(input);
     const finish3 = (e) => {
       e.stopPropagation?.();
@@ -93278,14 +95317,14 @@ function openSlideSorter({
     if (keep && cards.has(keep)) state.focus = keep;
     else state.focus = shown[0]?.id ?? null;
   }
-  const move2 = (id60, to) => {
+  const move2 = (id61, to) => {
     try {
-      onMove?.(id60, to);
+      onMove?.(id61, to);
     } catch (error) {
       console.warn("[plexus] sorter move failed", error);
     }
-    render(id60);
-    focusCard(id60);
+    render(id61);
+    focusCard(id61);
   };
   const close2 = () => {
     if (state.done) return;
@@ -93412,7 +95451,7 @@ function parseDeck(string) {
   const aspect = hasAspect ? parts[1] : DEFAULT_ASPECT;
   const idText = hasAspect ? parts.slice(2).join(" ") : parts.slice(1).join(" ");
   const ids = [];
-  for (const id60 of idText.split(/\s+/)) if (id60 && ID_RE3.test(id60) && !ids.includes(id60)) ids.push(id60);
+  for (const id61 of idText.split(/\s+/)) if (id61 && ID_RE3.test(id61) && !ids.includes(id61)) ids.push(id61);
   return { name, aspect, ids: ids.slice(0, IDS_LIMIT) };
 }
 function formatDeck(deck) {
@@ -93420,7 +95459,7 @@ function formatDeck(deck) {
   if (!name) return null;
   const aspect = Object.hasOwn(ASPECTS, deck?.aspect) ? deck.aspect : DEFAULT_ASPECT;
   const ids = [];
-  for (const id60 of Array.isArray(deck?.ids) ? deck.ids : []) if (typeof id60 === "string" && ID_RE3.test(id60) && !ids.includes(id60)) ids.push(id60);
+  for (const id61 of Array.isArray(deck?.ids) ? deck.ids : []) if (typeof id61 === "string" && ID_RE3.test(id61) && !ids.includes(id61)) ids.push(id61);
   return `${DECK_ATTR}:: ${name} | ${aspect} | ${ids.slice(0, IDS_LIMIT).join(" ")}`.trimEnd();
 }
 function readDecks(children, metaChildren) {
@@ -93479,20 +95518,20 @@ function deckFrames(elements, deck) {
   const byId = new Map(all.map((f) => [f.id, f]));
   const frames = [];
   let missing = 0;
-  for (const id60 of deck.ids ?? []) {
-    const f = byId.get(id60);
+  for (const id61 of deck.ids ?? []) {
+    const f = byId.get(id61);
     if (f) frames.push(f);
     else missing += 1;
   }
   return { frames, missing };
 }
 var clampIndex = (to, max) => Math.min(max, Math.max(0, Math.round(Number(to))));
-function moveInList(ids, id60, to) {
+function moveInList(ids, id61, to) {
   const list2 = Array.isArray(ids) ? ids : [];
-  const from = list2.indexOf(id60);
+  const from = list2.indexOf(id61);
   if (from < 0 || !Number.isFinite(Number(to))) return list2;
-  const next = list2.filter((x) => x !== id60);
-  next.splice(clampIndex(to, next.length), 0, id60);
+  const next = list2.filter((x) => x !== id61);
+  next.splice(clampIndex(to, next.length), 0, id61);
   return next.every((x, i) => x === list2[i]) ? list2 : next;
 }
 function frameChoices3(elements, deck) {
@@ -93528,19 +95567,19 @@ var PAGE2 = 60;
 var QUIET_MS = 450;
 var COLUMNS = 2;
 var tagOf7 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
-var plural12 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural12 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 function panelRows(elements, deck) {
   const all = sorterRows(elements);
   const counts = stepCounts(elements);
   let list2 = all;
   if (deck) {
     const byId = new Map(all.map((r) => [r.id, r]));
-    list2 = (deck.ids ?? []).map((id60) => byId.get(id60)).filter(Boolean);
+    list2 = (deck.ids ?? []).map((id61) => byId.get(id61)).filter(Boolean);
   }
   return list2.map((r, i) => ({ ...r, index: i, steps: counts.get(r.id) ?? 0 }));
 }
-var rowsSignature = (rows, deckKey = "") => `${deckKey}
-${rows.map((r) => `${r.id}:${r.key}:${r.name}:${r.skip ? 1 : 0}:${r.steps}`).join("|")}`;
+var rowsSignature = (rows2, deckKey = "") => `${deckKey}
+${rows2.map((r) => `${r.id}:${r.key}:${r.name}:${r.skip ? 1 : 0}:${r.steps}`).join("|")}`;
 function createSlidesTab(deps) {
   const doc = deps.doc;
   let ui = null;
@@ -93591,7 +95630,7 @@ function createSlidesTab(deps) {
     };
     const state = { deck: "", focus: null, shown: PAGE2, presenting: null, confirm: false, ask: false };
     let decks = [];
-    let rows = [];
+    let rows2 = [];
     let sig = "";
     let dead2 = false;
     let off = null;
@@ -93795,41 +95834,41 @@ function createSlidesTab(deps) {
         return null;
       }
     };
-    const focusCard = (id60) => {
-      state.focus = id60;
-      for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id60 ? "0" : "-1");
-      const entry = cards.get(id60);
+    const focusCard = (id61) => {
+      state.focus = id61;
+      for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id61 ? "0" : "-1");
+      const entry = cards.get(id61);
       entry?.card.focus?.();
       entry?.card.scrollIntoView?.({ block: "nearest" });
     };
     const paintPresenting = () => {
-      for (const [id60, e] of cards) {
-        if (id60 === state.presenting) e.card.setAttribute?.("data-presenting", "1");
+      for (const [id61, e] of cards) {
+        if (id61 === state.presenting) e.card.setAttribute?.("data-presenting", "1");
         else e.card.removeAttribute?.("data-presenting");
       }
     };
     const present = (from) => act(() => deps.present?.({ deck: state.deck, from }));
-    const select = (id60) => {
-      state.focus = id60;
-      act(() => deps.select?.([id60]));
-      act(() => deps.reveal?.([id60]));
+    const select = (id61) => {
+      state.focus = id61;
+      act(() => deps.select?.([id61]));
+      act(() => deps.reveal?.([id61]));
     };
-    const move2 = (id60, to) => {
-      const ok2 = act(() => deps.move?.(state.deck, id60, to));
+    const move2 = (id61, to) => {
+      const ok2 = act(() => deps.move?.(state.deck, id61, to));
       if (ok2 === false) return;
-      state.focus = id60;
+      state.focus = id61;
       refresh(true);
-      focusCard(id60);
+      focusCard(id61);
     };
-    const shift2 = (id60, delta) => {
-      const at = rows.findIndex((r) => r.id === id60);
+    const shift2 = (id61, delta) => {
+      const at = rows2.findIndex((r) => r.id === id61);
       if (at < 0) return;
-      const to = Math.min(rows.length - 1, Math.max(0, at + delta));
-      if (to !== at) move2(id60, to);
+      const to = Math.min(rows2.length - 1, Math.max(0, at + delta));
+      if (to !== at) move2(id61, to);
     };
-    const fit3 = (id60) => {
+    const fit3 = (id61) => {
       const aspect = ASPECTS[currentDeck()?.aspect ?? DEFAULT_ASPECT];
-      const ok2 = act(() => deps.fit?.(id60, aspect));
+      const ok2 = act(() => deps.fit?.(id61, aspect));
       if (ok2) refresh(true);
     };
     const startNameAsk = async (title, value, then) => {
@@ -93865,7 +95904,7 @@ function createSlidesTab(deps) {
       queue.length = 0;
       pending2.clear();
       list2.replaceChildren?.();
-      const shown = rows.slice(0, state.shown);
+      const shown = rows2.slice(0, state.shown);
       const Observer = view2?.IntersectionObserver;
       if (Observer) {
         observer = new Observer((entries2) => {
@@ -93892,8 +95931,8 @@ function createSlidesTab(deps) {
         const box2 = mk("div", "plexus-slp-thumb");
         box2.style.aspectRatio = String(row.aspect > 0 ? row.aspect : 16 / 9);
         box2.setAttribute?.("data-state", "loading");
-        const num34 = mk("span", "plexus-slp-num", String(i + 1));
-        const chrome = [num34];
+        const num36 = mk("span", "plexus-slp-num", String(i + 1));
+        const chrome = [num36];
         if (row.steps) {
           const steps = mk("span", "plexus-slp-steps", plural12(row.steps, "step"));
           steps.title = `${plural12(row.steps, "build step")}: shapes come in or go away one step at a time`;
@@ -94001,8 +96040,8 @@ function createSlidesTab(deps) {
         });
         if (observer) observer.observe(card);
       });
-      more.hidden = rows.length <= shown.length;
-      more.textContent = `Show more (${rows.length - shown.length} left)`;
+      more.hidden = rows2.length <= shown.length;
+      more.textContent = `Show more (${rows2.length - shown.length} left)`;
       if (!observer) {
         for (const row of shown.slice(0, 12)) {
           wantThumb(row);
@@ -94012,7 +96051,7 @@ function createSlidesTab(deps) {
       }
       if (!state.focus || !cards.has(state.focus)) state.focus = shown[0]?.id ?? null;
       paintPresenting();
-      dropStale(new Set(rows.map((r) => r.key)));
+      dropStale(new Set(rows2.map((r) => r.key)));
     }
     function refresh(force = false) {
       if (dead2) return;
@@ -94020,14 +96059,14 @@ function createSlidesTab(deps) {
       readDecks2();
       const els = ed ? sceneNow(ed) : [];
       const deck = currentDeck();
-      rows = panelRows(els, deck);
+      rows2 = panelRows(els, deck);
       const total = deckFrames(els, null).frames.length;
-      const next = rowsSignature(rows, `${state.deck}|${decks.map((d) => `${d.name}:${d.aspect}`).join(",")}|${state.confirm ? 1 : 0}`);
+      const next = rowsSignature(rows2, `${state.deck}|${decks.map((d) => `${d.name}:${d.aspect}`).join(",")}|${state.confirm ? 1 : 0}`);
       const missing = deck ? deckFrames(els, deck).missing : 0;
       if (!force && next === sig) return;
       sig = next;
       paintDeckBar();
-      info.textContent = deck ? `${plural12(rows.length, "slide")} in this deck${missing ? `, ${plural12(missing, "slide")} no longer in the drawing` : ""}` : plural12(rows.length, "slide");
+      info.textContent = deck ? `${plural12(rows2.length, "slide")} in this deck${missing ? `, ${plural12(missing, "slide")} no longer in the drawing` : ""}` : plural12(rows2.length, "slide");
       empty.hidden = total > 0 || !!deck;
       renderCards();
     }
@@ -94080,7 +96119,7 @@ function createSlidesTab(deps) {
     on2(newBtn, "click", (e) => {
       e.stopPropagation?.();
       startNameAsk("New deck", "", async (name) => {
-        const ids = rows.map((r) => r.id);
+        const ids = rows2.map((r) => r.id);
         const ok2 = await saveDeck({ name, aspect: DEFAULT_ASPECT, ids }, name);
         if (ok2) {
           readDecks2();
@@ -94130,9 +96169,9 @@ function createSlidesTab(deps) {
     on2(addBtn, "click", (e) => {
       e.stopPropagation?.();
       const deck = currentDeck();
-      const id60 = addSel.value;
-      if (!deck || !id60) return;
-      saveDeck({ ...deck, ids: [...deck.ids, id60] }, deck.name);
+      const id61 = addSel.value;
+      if (!deck || !id61) return;
+      saveDeck({ ...deck, ids: [...deck.ids, id61] }, deck.name);
     });
     on2(more, "click", (e) => {
       e.stopPropagation?.();
@@ -94145,7 +96184,7 @@ function createSlidesTab(deps) {
       if (e.isComposing || e.keyCode === 229) return;
       const t = tagOf7(e.target);
       if (t === "textarea" || t === "input" || t === "select") return;
-      const ids = rows.map((r) => r.id);
+      const ids = rows2.map((r) => r.id);
       const at = ids.indexOf(state.focus);
       if (e.key === "Escape") {
         e.preventDefault?.();
@@ -94214,7 +96253,7 @@ function createSlidesTab(deps) {
         const entry = state.presenting ? cards.get(state.presenting) : null;
         entry?.card.scrollIntoView?.({ block: "nearest" });
       },
-      state: () => ({ deck: state.deck, focus: state.focus, presenting: state.presenting, ids: rows.map((r) => r.id), cards: cards.size })
+      state: () => ({ deck: state.deck, focus: state.focus, presenting: state.presenting, ids: rows2.map((r) => r.id), cards: cards.size })
     };
   }
 }
@@ -94331,30 +96370,30 @@ function createPanelDeps(env, { present }) {
     chain = result.then(() => void 0, () => void 0);
     return result;
   };
-  const move2 = (deckName, id60, to) => {
+  const move2 = (deckName, id61, to) => {
     const ed = edOf();
     if (!ed) return false;
     if (!deckName) {
-      if (!moveSlide(env.all(ed.app), id60, to).size) return false;
-      return env.apply(ed, "Reorder slides", (current19) => replaceById(current19, moveSlide(current19, id60, to)), { select: [id60] }) !== false;
+      if (!moveSlide(env.all(ed.app), id61, to).size) return false;
+      return env.apply(ed, "Reorder slides", (current19) => replaceById(current19, moveSlide(current19, id61, to)), { select: [id61] }) !== false;
     }
     const deck = decks().find((d) => d.name === deckName);
     if (!deck) return false;
-    const ids = moveInList(deck.ids, id60, to);
+    const ids = moveInList(deck.ids, id61, to);
     if (ids === deck.ids) return false;
     saveDeck({ ...deck, ids }, deck.name);
     return true;
   };
-  const fit3 = (id60, aspect) => {
+  const fit3 = (id61, aspect) => {
     const ed = edOf();
     if (!ed) return false;
-    const target = env.live(ed.app).find((el) => el.id === id60);
+    const target = env.live(ed.app).find((el) => el.id === id61);
     if (!target) return false;
     if (!fitPatchesToRatio(env.all(ed.app), [target], aspect, "grow").size) {
       env.toast("Already that shape");
       return false;
     }
-    return env.apply(ed, "Fit frame to screen", (current19) => replaceById(current19, fitPatchesToRatio(current19, current19.filter((el) => el.id === id60), aspect, "grow")), { select: [id60] }) !== false;
+    return env.apply(ed, "Fit frame to screen", (current19) => replaceById(current19, fitPatchesToRatio(current19, current19.filter((el) => el.id === id61), aspect, "grow")), { select: [id61] }) !== false;
   };
   const thumb = async (row) => {
     const ed = edOf();
@@ -94468,8 +96507,8 @@ function createPanelDeps(env, { present }) {
 }
 
 // src/packs/slides.js
-var id51 = "slides";
-var group51 = "Present";
+var id52 = "slides";
+var group52 = "Present";
 var last19 = /* @__PURE__ */ new Map();
 var controllers10 = /* @__PURE__ */ new WeakMap();
 var panelTab = null;
@@ -94594,7 +96633,7 @@ function controller9(env) {
   controllers10.set(env, made);
   return made;
 }
-function commands51(env) {
+function commands52(env) {
   const present = async (via) => {
     const plexus = env.plexus?.();
     if (!plexus?.run) {
@@ -94631,8 +96670,8 @@ function commands51(env) {
       const ok2 = env.apply(ed, "Edit slides", (current19) => todo.reduce((els, op) => replaceById(els, op(els)), current19));
       if (ok2 === false) env.toast("Slide changes could not be saved", { kind: "error" });
     };
-    const rows = () => sorterRows(work);
-    const first = rows().find((r) => selected.has(r.id))?.id ?? null;
+    const rows2 = () => sorterRows(work);
+    const first = rows2().find((r) => selected.has(r.id))?.id ?? null;
     const thumb = async (row) => {
       const scene = env.plexus?.()?.scene?.(ed.drawingUid);
       if (!scene?.exportSvg) return null;
@@ -94647,7 +96686,7 @@ function commands51(env) {
     let handle = null;
     handle = openSlideSorter({
       doc: env.doc,
-      rows,
+      rows: rows2,
       thumb,
       focusId: first,
       onMove: (frameId2, to) => edit((els) => moveSlide(els, frameId2, to)),
@@ -94970,7 +97009,7 @@ function commands51(env) {
     }
   ];
 }
-function setup33(env) {
+function setup34(env) {
   const link = (text, { close: close2 } = {}) => {
     const ref = classifyLink(text);
     if (!ref || ref.kind === "other") {
@@ -95124,7 +97163,7 @@ function setup33(env) {
       userSlide?.(info);
     };
     if (scene && fresh2?.deckPick) {
-      const pos3 = new Map(fresh2.deckPick.ids.map((id60, i) => [id60, i]));
+      const pos3 = new Map(fresh2.deckPick.ids.map((id61, i) => [id61, i]));
       const slidesIn = Array.isArray(out.slides) ? out.slides : list2;
       const kept = slidesIn.map((sl, i) => ({ sl, i })).filter(({ sl }) => sl?.drawingUid !== uid || pos3.has(sl?.frameId));
       if (kept.some(({ sl }) => sl?.drawingUid === uid)) {
@@ -95199,12 +97238,12 @@ function setup33(env) {
 var snip_exports = {};
 __export(snip_exports, {
   SNIP_HOTKEY: () => SNIP_HOTKEY,
-  commands: () => commands52,
-  group: () => group52,
-  id: () => id52,
+  commands: () => commands53,
+  group: () => group53,
+  id: () => id53,
   placeRegionPicture: () => placeRegionPicture,
   refreshPictures: () => refreshPictures,
-  setup: () => setup34,
+  setup: () => setup35,
   snipInEditor: () => snipInEditor,
   snipPictureOf: () => snipPictureOf
 });
@@ -95274,8 +97313,8 @@ function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast 
   const clipboard = () => win?.navigator?.clipboard ?? globalThis.navigator?.clipboard ?? null;
   const refsTo = (uid) => {
     try {
-      const rows = api?.data?.q?.(REFS_QUERY, uid) ?? [];
-      return rows.map((r) => Array.isArray(r) ? r[0] : r).filter(Boolean);
+      const rows2 = api?.data?.q?.(REFS_QUERY, uid) ?? [];
+      return rows2.map((r) => Array.isArray(r) ? r[0] : r).filter(Boolean);
     } catch {
       return [];
     }
@@ -95436,8 +97475,8 @@ function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast 
 }
 
 // src/packs/snip.js
-var id52 = "snip";
-var group52 = "Regions";
+var id53 = "snip";
+var group53 = "Regions";
 var SNIP_HOTKEY = "Shift+Alt+S";
 var PREVIEW_SEL = "img.rm-inline-img--excalidraw";
 var SKIP_SEL = ".plexus-offscreen, .plexus-dock, .excalidraw-outer-container.full-screen";
@@ -95665,7 +97704,7 @@ async function refreshPictures(env, ed) {
   env.apply(ed, "Refresh region pictures", (current19) => replaceById(current19, new Map(current19.filter((e) => changed.has(e.id) && isSnipPicture(e)).map((e) => [e.id, bump(e, changed.get(e.id))]))), { undo: false });
   return changed.size;
 }
-function commands52(env) {
+function commands53(env) {
   return [
     {
       id: "snip",
@@ -95681,7 +97720,7 @@ function commands52(env) {
     }
   ];
 }
-function setup34(env) {
+function setup35(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -95918,16 +97957,16 @@ function setup34(env) {
 // src/packs/spacing.js
 var spacing_exports = {};
 __export(spacing_exports, {
-  commands: () => commands53,
-  group: () => group53,
-  id: () => id53
+  commands: () => commands54,
+  group: () => group54,
+  id: () => id54
 });
-var id53 = "spacing";
-var group53 = "Arrange";
+var id54 = "spacing";
+var group54 = "Arrange";
 var memory7 = /* @__PURE__ */ new Map();
 var last20 = (key, fallback) => ({ ...fallback, ...memory7.get(key) ?? {} });
 var MANY3 = "Select two or more shapes or groups first";
-function commands53(env) {
+function commands54(env) {
   const start = () => {
     const editor = env.need();
     return editor ? { editor, app: editor.app } : null;
@@ -96156,9 +98195,9 @@ function commands53(env) {
 // src/packs/style.js
 var style_exports = {};
 __export(style_exports, {
-  commands: () => commands54,
-  group: () => group54,
-  id: () => id54
+  commands: () => commands55,
+  group: () => group55,
+  id: () => id55
 });
 
 // src/model/scheme-tools.js
@@ -96168,7 +98207,7 @@ var MAX_NAME = 40;
 var MAX_SLOTS = 12;
 var TEXT_CONTRAST = 4.5;
 var rev = (list2) => [...list2].reverse();
-var builtin = (id60, label, light, dark = rev(light)) => Object.freeze({ id: id60, label, light: Object.freeze(light), dark: Object.freeze(dark) });
+var builtin = (id61, label, light, dark = rev(light)) => Object.freeze({ id: id61, label, light: Object.freeze(light), dark: Object.freeze(dark) });
 var BUILTIN_SCHEMES = Object.freeze([
   builtin("roam", "Roam default", ["#1e1e1e", "#1971c2", "#2f9e44", "#f08c00", "#e03131", "#9c36b5"], ["#e9ecef", "#74c0fc", "#8ce99a", "#ffd43b", "#ff8787", "#da77f2"]),
   builtin("ink", "Ink", ["#1b1b1f", "#3b4252", "#5e6779", "#8a94a6", "#c3c9d4", "#eceff4"]),
@@ -96317,10 +98356,10 @@ function parseSaved(raw) {
     const light = slotList(item?.light);
     if (!label || !light.length) continue;
     const dark = slotList(item?.dark);
-    const id60 = `saved-${slug2(label)}`;
-    if (seen.has(id60) || clashesBuiltin2(label)) continue;
-    seen.add(id60);
-    out.push({ id: id60, label, light, dark: dark.length ? dark : light });
+    const id61 = `saved-${slug2(label)}`;
+    if (seen.has(id61) || clashesBuiltin2(label)) continue;
+    seen.add(id61);
+    out.push({ id: id61, label, light, dark: dark.length ? dark : light });
     if (out.length >= MAX_SAVED) break;
   }
   return out;
@@ -96330,14 +98369,14 @@ function addSaved(list2, name, colours) {
   const label = cleanName3(name);
   const light = slotList(colours);
   if (!label || !light.length || clashesBuiltin2(label)) return null;
-  const id60 = `saved-${slug2(label)}`;
-  const rest = (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id60);
+  const id61 = `saved-${slug2(label)}`;
+  const rest = (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id61);
   if (rest.length >= MAX_SAVED) return null;
-  return [...rest, { id: id60, label, light, dark: light }];
+  return [...rest, { id: id61, label, light, dark: light }];
 }
-var removeSaved = (list2, id60) => (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id60);
+var removeSaved = (list2, id61) => (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id61);
 var allSchemes = (saved) => [...BUILTIN_SCHEMES, ...Array.isArray(saved) ? saved : []];
-var findScheme = (saved, id60) => allSchemes(saved).find((s) => s.id === id60) ?? null;
+var findScheme = (saved, id61) => allSchemes(saved).find((s) => s.id === id61) ?? null;
 function accentSlots(scheme, dark = false) {
   const slots = schemeSlots(scheme, dark).map(norm2).filter(Boolean);
   return slots.length > 2 ? slots.slice(1) : slots;
@@ -96376,8 +98415,8 @@ function nextAccentPatches(elements, scheme, { canvas = "#ffffff", all = element
 }
 
 // src/packs/style.js
-var id54 = "style";
-var group54 = "Style";
+var id55 = "style";
+var group55 = "Style";
 var memory8 = /* @__PURE__ */ new Map();
 var remembered2 = (cmd, key, fallback) => memory8.has(`${cmd}.${key}`) ? memory8.get(`${cmd}.${key}`) : fallback;
 var remember = (cmd, values) => {
@@ -96449,7 +98488,7 @@ var widthRow = (env, rowId, label, width, keywords, hint) => ({
     if (!writeChanges(env, editor, label, els, (el) => strokeWidthPatch(el, width), { reposition: true })) env.toast("Already that width");
   }
 });
-function commands54(env, deps = {}) {
+function commands55(env, deps = {}) {
   const storage = () => {
     try {
       return deps.storage ?? env.win?.localStorage ?? null;
@@ -96785,24 +98824,24 @@ function commands54(env, deps = {}) {
 var svg_exports = {};
 __export(svg_exports, {
   MAX_FILE_BYTES: () => MAX_FILE_BYTES2,
-  commands: () => commands55,
-  group: () => group55,
-  id: () => id55,
+  commands: () => commands56,
+  group: () => group56,
+  id: () => id56,
   imageToShapes: () => imageToShapes,
   importSummary: () => importSummary,
   pickSvgFile: () => pickSvgFile,
   readFileText: () => readFileText3
 });
-var id55 = "svg";
-var group55 = "Import";
+var id56 = "svg";
+var group56 = "Import";
 var MAX_FILE_BYTES2 = 2 * 1024 * 1024;
 var SIZES = [{ value: "24", label: "Small (24 px)" }, { value: "48", label: "Medium (48 px)" }, { value: "96", label: "Large (96 px)" }];
 var last21 = /* @__PURE__ */ new Map();
 var strokeColor2 = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
-  return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR;
+  return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR2;
 };
-var plural13 = (n, one2, many = `${one2}s`) => `${n} ${n === 1 ? one2 : many}`;
+var plural13 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var centerOf5 = (env, ed) => {
   const c = env.center(ed.app);
   return Number.isFinite(c?.x) && Number.isFinite(c?.y) ? [c.x, c.y] : [0, 0];
@@ -96906,7 +98945,7 @@ async function chooseIcon(env, title) {
   const icon2 = picked.icon ?? matches.find((i) => i.n === picked.id);
   return icon2 ? { icon: icon2, size } : null;
 }
-function commands55(env) {
+function commands56(env) {
   return [
     {
       id: "importSvg",
@@ -97086,12 +99125,12 @@ function commands55(env) {
 // src/packs/text.js
 var text_exports = {};
 __export(text_exports, {
-  commands: () => commands56,
-  group: () => group56,
-  id: () => id56
+  commands: () => commands57,
+  group: () => group57,
+  id: () => id57
 });
-var id56 = "text";
-var group56 = "Text";
+var id57 = "text";
+var group57 = "Text";
 var memory9 = /* @__PURE__ */ new Map();
 var recall2 = (key, defaults) => ({ ...defaults, ...memory9.get(key) ?? {} });
 var remember2 = (key, values) => memory9.set(key, { ...values });
@@ -97102,7 +99141,7 @@ var FONT_WHEN = {
 };
 var FREE2 = { groups: true, boundText: false };
 var ALL2 = { groups: true, boundText: true };
-function commands56(env) {
+function commands57(env) {
   const commit = (editor, label, plan) => env.apply(editor, label, (current19) => applyPlan(current19, plan), plan.select?.length ? { select: plan.select } : void 0);
   const gen = () => ({ newId: env.newId, measure: env.measure });
   const textCommand = (label, hint, build2) => () => {
@@ -97458,10 +99497,10 @@ function commands56(env) {
 // src/packs/toolsdock.js
 var toolsdock_exports = {};
 __export(toolsdock_exports, {
-  commands: () => commands57,
-  group: () => group57,
-  id: () => id57,
-  setup: () => setup35
+  commands: () => commands58,
+  group: () => group58,
+  id: () => id58,
+  setup: () => setup36
 });
 
 // src/model/tools-dock-tools.js
@@ -97490,11 +99529,11 @@ function glyphOf(row) {
   if (use.length === 1) return use[0].charAt(0).toUpperCase() + use[0].charAt(1).toLowerCase();
   return (use[0].charAt(0) + use[1].charAt(0)).toUpperCase();
 }
-function pinRows(pins, commands60) {
-  const byId = new Map((commands60 ?? []).map((c) => [c.id, c]));
+function pinRows(pins, commands61) {
+  const byId = new Map((commands61 ?? []).map((c) => [c.id, c]));
   const out = [];
-  for (const id60 of pins ?? []) {
-    const row = byId.get(id60);
+  for (const id61 of pins ?? []) {
+    const row = byId.get(id61);
     if (row) out.push(row);
   }
   return out;
@@ -97511,16 +99550,16 @@ function pinTitle(row, state) {
   const withKey = key ? `${text} (${key})` : text;
   return state?.dim ? `${withKey}. Needs: ${state.why}` : withKey;
 }
-function unpin(pins, id60) {
+function unpin(pins, id61) {
   const list2 = Array.isArray(pins) ? pins : [];
-  const index = list2.indexOf(id60);
+  const index = list2.indexOf(id61);
   if (index === -1) return { next: [...list2], index: -1 };
-  return { next: list2.filter((x) => x !== id60), index };
+  return { next: list2.filter((x) => x !== id61), index };
 }
-function repin(pins, id60, index, cap = 12) {
-  const list2 = (Array.isArray(pins) ? pins : []).filter((x) => x !== id60);
+function repin(pins, id61, index, cap = 12) {
+  const list2 = (Array.isArray(pins) ? pins : []).filter((x) => x !== id61);
   const at = Math.min(Math.max(0, Number.isInteger(index) ? index : list2.length), list2.length);
-  list2.splice(at, 0, id60);
+  list2.splice(at, 0, id61);
   return list2.slice(0, cap);
 }
 function penClick({ penId, activeId, last: last22, now }) {
@@ -97596,9 +99635,9 @@ var PANEL_SECTIONS = Object.freeze([
   { id: "export", title: "Export", ids: ["exportDrawing", "pack.options.export-svg", "pack.options.export-svg-block", "exportScene", "copyMarkdown", "exportMermaid", "pack.print.print", "keepExport"] },
   { id: "view", title: "View", ids: ["pack.modes.view-mode", "pack.modes.zen-mode", "pack.gestures.find", "pack.view.zoomMenu", "pack.layers.layers", "pack.browser.browse", "focusMode", "present"] }
 ]);
-function buildPanelSections({ pins, commands: commands60, selection, iconOf, transformOf, sections: sections2 = PANEL_SECTIONS }) {
-  const rows = new Map((commands60 ?? []).map((c) => [c.id, c]));
-  const pinned = pinRows(pins, commands60);
+function buildPanelSections({ pins, commands: commands61, selection, iconOf, transformOf, sections: sections2 = PANEL_SECTIONS }) {
+  const rows2 = new Map((commands61 ?? []).map((c) => [c.id, c]));
+  const pinned = pinRows(pins, commands61);
   const pinnedIds = new Set(pinned.map((r) => r.id));
   const made = (row, isPinned) => {
     const st = pinState(row, selection);
@@ -97617,9 +99656,9 @@ function buildPanelSections({ pins, commands: commands60, selection, iconOf, tra
   if (pinned.length) out.push({ id: "pinned", title: "Pinned", buttons: pinned.map((r) => made(r, true)) });
   for (const section of sections2) {
     const buttons = [];
-    for (const id60 of section.ids) {
-      const row = rows.get(id60);
-      if (row && !pinnedIds.has(id60)) buttons.push(made(row, false));
+    for (const id61 of section.ids) {
+      const row = rows2.get(id61);
+      if (row && !pinnedIds.has(id61)) buttons.push(made(row, false));
     }
     if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
   }
@@ -97627,10 +99666,10 @@ function buildPanelSections({ pins, commands: commands60, selection, iconOf, tra
 }
 
 // src/packs/toolsdock.js
-var id57 = "toolsdock";
-var group57 = "Select and view";
+var id58 = "toolsdock";
+var group58 = "Select and view";
 var running = /* @__PURE__ */ new WeakMap();
-function setup35(env) {
+function setup36(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
@@ -97948,7 +99987,7 @@ function setup35(env) {
     snap = null;
   };
 }
-function commands57(env) {
+function commands58(env) {
   return [
     {
       id: "toggle",
@@ -97978,15 +100017,15 @@ function commands57(env) {
 // src/packs/view.js
 var view_exports = {};
 __export(view_exports, {
-  commands: () => commands58,
-  group: () => group58,
-  id: () => id58
+  commands: () => commands59,
+  group: () => group59,
+  id: () => id59
 });
-var id58 = "view";
-var group58 = "Select and view";
+var id59 = "view";
+var group59 = "Select and view";
 var lockedViews = /* @__PURE__ */ new Map();
 var lastSimilar = /* @__PURE__ */ new Map();
-function commands58(env) {
+function commands59(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -98261,15 +100300,15 @@ function commands58(env) {
 // src/packs/viewer.js
 var viewer_exports = {};
 __export(viewer_exports, {
-  commands: () => commands59,
-  group: () => group59,
-  id: () => id59,
-  setup: () => setup36,
+  commands: () => commands60,
+  group: () => group60,
+  id: () => id60,
+  setup: () => setup37,
   sourceOfImageBlock: () => sourceOfImageBlock,
   targetEmbed: () => targetEmbed
 });
-var id59 = "viewer";
-var group59 = "Embeds";
+var id60 = "viewer";
+var group60 = "Embeds";
 var REGION = ".plexus-regionref";
 var LATEST_QUERY = '[:find ?u ?t :where [?b :block/string ?s] [?b :block/uid ?u] [?b :edit/time ?t] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")])]';
 var CHAIN_PATTERN = "[:block/string {:block/_children [:block/uid :block/string {:block/_children [:block/uid :block/string]}]}]";
@@ -98366,7 +100405,7 @@ async function lookAtEditor(env, ed) {
   });
   return true;
 }
-function setup36(env) {
+function setup37(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -98399,7 +100438,7 @@ function setup36(env) {
     editorLook = null;
   };
 }
-function commands59(env) {
+function commands60(env) {
   return [
     {
       id: "quicklook",
@@ -98456,13 +100495,13 @@ function commands59(env) {
       run: async () => {
         const blockUid = focusedBlockUid(env);
         if (!blockUid) return env.toast("Click into a block first");
-        let rows = [];
+        let rows2 = [];
         try {
-          rows = env.api?.data?.q?.(LATEST_QUERY) ?? [];
+          rows2 = env.api?.data?.q?.(LATEST_QUERY) ?? [];
         } catch (error) {
           console.warn("[plexus] latest drawings failed", error);
         }
-        const latest = latestDrawings(rows, LAST);
+        const latest = latestDrawings(rows2, LAST);
         if (!latest.length) return env.toast("No drawings found");
         const options = latest.map((d) => {
           let title = "";
@@ -98533,6 +100572,7 @@ var PACKS = [
   extras_exports,
   files_exports,
   flip_exports,
+  flipstudy_exports,
   frames_exports,
   frameworks_exports,
   generate_exports,
@@ -98607,47 +100647,47 @@ function packCommands(env, { warn: warn16 = console.warn, taken = [], packs = PA
   const ids = /* @__PURE__ */ new Set();
   const out = [];
   for (const pack of packs) {
-    let rows;
+    let rows2;
     try {
-      rows = pack.commands(env);
+      rows2 = pack.commands(env);
     } catch (error) {
       warn16("[plexus] pack", pack.id, "skipped", error);
       continue;
     }
-    if (!Array.isArray(rows)) {
+    if (!Array.isArray(rows2)) {
       warn16("[plexus] pack", pack.id, "skipped: commands() did not return a list");
       continue;
     }
-    for (const row of rows) {
-      const id60 = `pack.${pack.id}.${row?.id}`;
+    for (const row of rows2) {
+      const id61 = `pack.${pack.id}.${row?.id}`;
       if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
-        warn16("[plexus] pack row dropped", id60, "needs an id, a label and a run function");
+        warn16("[plexus] pack row dropped", id61, "needs an id, a label and a run function");
         continue;
       }
       const key = row.label.toLowerCase();
-      if (ids.has(id60)) {
-        warn16("[plexus] pack row dropped", id60, "duplicate id");
+      if (ids.has(id61)) {
+        warn16("[plexus] pack row dropped", id61, "duplicate id");
         continue;
       }
       if (labels.has(key)) {
-        warn16("[plexus] pack row dropped", id60, "duplicate label", row.label);
+        warn16("[plexus] pack row dropped", id61, "duplicate label", row.label);
         continue;
       }
-      ids.add(id60);
+      ids.add(id61);
       labels.add(key);
       const run = (ctx) => {
         try {
           const result = row.run(ctx);
           if (result && typeof result.then === "function") return result.then((v) => v, (error) => {
-            warn16("[plexus]", id60, "failed", error);
+            warn16("[plexus]", id61, "failed", error);
           });
           return result;
         } catch (error) {
-          warn16("[plexus]", id60, "failed", error);
+          warn16("[plexus]", id61, "failed", error);
           return void 0;
         }
       };
-      const entry = { id: id60, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run };
+      const entry = { id: id61, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run };
       const when = cleanWhen(row.when);
       const hint = cleanHint(row.hint);
       if (when !== void 0) entry.when = when;
@@ -98884,8 +100924,8 @@ function createSnapshotStore({
   }
   async function newestRow(db, uid) {
     const tx = db.transaction([META], "readonly");
-    const rows = await request(tx.objectStore(META).getAll(drawingRange(uid)));
-    return rows.reduce((best, r) => !best || r.t > best.t ? r : best, null);
+    const rows2 = await request(tx.objectStore(META).getAll(drawingRange(uid)));
+    return rows2.reduce((best, r) => !best || r.t > best.t ? r : best, null);
   }
   async function doPut(uid, elements) {
     if (!enabled2 || disposed || !uid) return false;
@@ -98947,8 +100987,8 @@ function createSnapshotStore({
       const db = await openDb();
       if (!db || disposed) return [];
       const tx = db.transaction([META], "readonly");
-      const rows = await request(tx.objectStore(META).getAll(drawingRange(drawingUid)));
-      return rows.sort((a, b) => b.t - a.t).map((r) => ({ key: r.key, t: r.t, count: r.count, hash: r.hash, bytes: r.bytes }));
+      const rows2 = await request(tx.objectStore(META).getAll(drawingRange(drawingUid)));
+      return rows2.sort((a, b) => b.t - a.t).map((r) => ({ key: r.key, t: r.t, count: r.count, hash: r.hash, bytes: r.bytes }));
     } catch (error) {
       console.warn("[plexus] snapshot list failed", error);
       return [];
@@ -98965,9 +101005,9 @@ function createSnapshotStore({
       const finished = done(tx);
       finished.catch(() => {
       });
-      const rows = await request(metaStore.getAll(drawingRange(drawingUid)));
-      const newest = rows.reduce((best, r) => !best || r.t > best.t ? r : best, null);
-      const own3 = new Set(rows.filter((r) => r !== newest).map((r) => r.key[2]));
+      const rows2 = await request(metaStore.getAll(drawingRange(drawingUid)));
+      const newest = rows2.reduce((best, r) => !best || r.t > best.t ? r : best, null);
+      const own3 = new Set(rows2.filter((r) => r !== newest).map((r) => r.key[2]));
       let removed = 0;
       for (const key of keys) {
         if (!Array.isArray(key) || key[0] !== graph || key[1] !== drawingUid || !own3.has(key[2])) continue;
@@ -99580,17 +101620,17 @@ function buildBucket(items, edges) {
     emitted.add(pick4.id);
     topo.push(pick4.id);
   }
-  const nodes = new Map(topo.map((id60) => [id60, { string: byId.get(id60).string, heading: 0, children: [] }]));
+  const nodes = new Map(topo.map((id61) => [id61, { string: byId.get(id61).string, heading: 0, children: byId.get(id61).back ? [{ string: `((${byId.get(id61).back}))`, heading: 0, children: [] }] : [] }]));
   const roots = [];
-  for (const id60 of topo) {
-    const srcs = kept.get(id60);
-    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id60));
-    else roots.push(nodes.get(id60));
+  for (const id61 of topo) {
+    const srcs = kept.get(id61);
+    if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id61));
+    else roots.push(nodes.get(id61));
   }
   return roots;
 }
 var countNodes2 = (nodes) => nodes.reduce((n, node) => n + 1 + countNodes2(node.children), 0);
-function elementsToOutline(elements, { selection = null, today, notes = null } = {}) {
+function elementsToOutline(elements, { selection = null, today, notes = null, backs = null } = {}) {
   const live6 = liveElements(elements);
   const frames = orderFrames(live6);
   const frameIds = new Set(frames.map((f) => f.id));
@@ -99600,8 +101640,8 @@ function elementsToOutline(elements, { selection = null, today, notes = null } =
   for (const el of live6) {
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) boundText2.set(el.containerId, el);
   }
-  const itemIdOf = (id60) => {
-    const el = byId.get(id60);
+  const itemIdOf = (id61) => {
+    const el = byId.get(id61);
     if (!el) return null;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) return el.containerId;
     return el.id;
@@ -99611,14 +101651,14 @@ function elementsToOutline(elements, { selection = null, today, notes = null } =
   if (selection != null) {
     allowed = /* @__PURE__ */ new Set();
     const ids = [...selection];
-    for (const id60 of ids) {
-      const el = byId.get(id60);
+    for (const id61 of ids) {
+      const el = byId.get(id61);
       if (!el) continue;
       if (isFrame5(el)) {
         selectedFrames.add(el.id);
         for (const child of live6) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
       } else {
-        allowed.add(itemIdOf(id60));
+        allowed.add(itemIdOf(id61));
       }
     }
   }
@@ -99638,7 +101678,7 @@ function elementsToOutline(elements, { selection = null, today, notes = null } =
     if (allowed && !allowed.has(el.id)) continue;
     const textOf2 = (e) => boundText2.get(e.id) ? rawText(boundText2.get(e.id)) : e.type === "text" ? rawText(e) : "";
     const string = itemString(el, textOf2, today);
-    if (string) items.push(makeItem(el, string));
+    if (string) items.push(makeItem(el, string, backs instanceof Map ? backs.get(el.id) : null));
   }
   const frameOf5 = (item) => frameIds.has(item.frameId) ? item.frameId : null;
   const buckets = /* @__PURE__ */ new Map();
@@ -99670,10 +101710,10 @@ function elementsToOutline(elements, { selection = null, today, notes = null } =
   nodes.push(...buildBucket(buckets.get(null) || [], edgesByBucket.get(null) || []));
   return { nodes, count: countNodes2(nodes) };
 }
-function makeItem(el, string) {
+function makeItem(el, string, back = null) {
   const x = Number(el.x) || 0, y = Number(el.y) || 0;
   const w = Number(el.width) || 0, h = Number(el.height) || 0;
-  return { id: el.id, frameId: el.frameId ?? null, string, x, y, w, h, cy: y + h / 2 };
+  return { id: el.id, frameId: el.frameId ?? null, string, x, y, w, h, cy: y + h / 2, back: typeof back === "string" && back ? back : null };
 }
 function outlineToMarkdown(tree, { multiline = true } = {}) {
   const nodes = Array.isArray(tree) ? tree : tree?.nodes || [];
@@ -99786,12 +101826,12 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
 var OUTLINE_CONTAINER = "{{[[plexus-outline]]}}";
 var OUTLINE_PREVIEW_ABOVE = 50;
 var OUTLINE_MAX = 500;
-var TREE_PATTERN2 = "[:block/uid :block/string :block/heading :block/order {:block/children ...}]";
-var normTree = (raw) => ({
+var TREE_PATTERN3 = "[:block/uid :block/string :block/heading :block/order {:block/children ...}]";
+var normTree2 = (raw) => ({
   uid: raw?.[":block/uid"],
   string: raw?.[":block/string"] ?? "",
   heading: raw?.[":block/heading"] || 0,
-  children: (raw?.[":block/children"] || []).map(normTree).sort((a, b) => a.order - b.order),
+  children: (raw?.[":block/children"] || []).map(normTree2).sort((a, b) => a.order - b.order),
   order: raw?.[":block/order"] ?? 0
 });
 var flatUids = (t) => [t.uid, ...t.children.flatMap(flatUids)];
@@ -99805,7 +101845,8 @@ function createOutlineActions({
   withLockFn = withLock,
   openPreview = openOutlinePreview,
   doc,
-  getApp = null
+  getApp = null,
+  getSettings = null
 } = {}) {
   let preview = null;
   let disposed = false;
@@ -99848,6 +101889,17 @@ function createOutlineActions({
     }
     return out;
   }
+  function backUids(drawingUid, elements) {
+    try {
+      const settings = getSettings?.() ?? {};
+      if (settings.exportBacks !== true) return null;
+      const found = exportBacks({ elements, drawingUid, mode: flipBackOf(settings.flipBack), pull: (uid) => host.pullBlock?.(uid) ?? null });
+      return new Map(found.cards.filter((c) => c.uid && c.kind === "note").map((c) => [c.id, c.uid]));
+    } catch (err) {
+      console.warn("[plexus] outline backs failed", err);
+      return null;
+    }
+  }
   function build2(drawingUid, selection) {
     const editor = app(drawingUid);
     let ids = null;
@@ -99861,7 +101913,7 @@ function createOutlineActions({
     if (editor) elements = editor.getSceneElements?.() ?? editor.getSceneElementsIncludingDeleted?.() ?? [];
     else elements = host.drawing?.(drawingUid)?.elements ?? null;
     if (!Array.isArray(elements)) return { message: "That drawing could not be read" };
-    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements) });
+    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements), backs: backUids(drawingUid, elements) });
     if (!outline.count) return { message: "Nothing to outline" };
     return { outline };
   }
@@ -99880,13 +101932,13 @@ function createOutlineActions({
     return uid;
   }
   const pullTree = (uid) => {
-    const raw = api.data.pull(TREE_PATTERN2, [":block/uid", uid]);
-    return raw && raw[":block/uid"] ? normTree(raw) : null;
+    const raw = api.data.pull(TREE_PATTERN3, [":block/uid", uid]);
+    return raw && raw[":block/uid"] ? normTree2(raw) : null;
   };
   function referencedElsewhere(oldTops) {
     const uids = new Set(oldTops.flatMap(flatUids));
-    for (const id60 of uids) {
-      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id60]);
+    for (const id61 of uids) {
+      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
       if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return true;
     }
     return false;
@@ -100920,89 +102972,16 @@ function createArrangeActions({ doc, native, toaster: toaster2, guardedWrite, be
   return { canRun, run };
 }
 
-// src/model/flip-card.js
-var FLIP_CHILD_CAP = 30;
-var FLIP_REF_CAP = 30;
-var BACK_MIN_WIDTH = 220;
-var BACK_SCREEN_CAP = 480;
-var BADGE_TTL_MS = 3e4;
-var outerGroup3 = (el) => el.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
-var area3 = (el) => Math.abs(Number(el.width) || 0) * Math.abs(Number(el.height) || 0);
-function backOf(elements, el) {
-  if (!el) return null;
-  const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
-  if (embed) {
-    if (embed.kind === "block") return { kind: "children", uid: embed.uid };
-    if (embed.kind === "page") return { kind: "refs", title: embed.title };
-    return { kind: "none" };
-  }
-  const own3 = classifyLink(el.link);
-  if (own3?.kind === "block") return { kind: "note", uid: own3.uid };
-  const bind = readBind(el);
-  if (bind) return { kind: "note", uid: bind.uid };
-  if (own3) return { kind: "blocked" };
-  if (el.type === "text") return null;
-  const text = (Array.isArray(elements) ? elements : []).find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id);
-  const inner2 = text ? classifyLink(text.link) : null;
-  if (inner2?.kind === "block") return { kind: "note", uid: inner2.uid };
-  return null;
-}
-function flipUnits(elements, selectedIds) {
-  const all = Array.isArray(elements) ? elements : [];
-  const live6 = liveElements(all);
-  const byId = new Map(live6.map((el) => [el.id, el]));
-  const units = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const id60 of selectedIds ?? []) {
-    let el = byId.get(id60);
-    if (!el) continue;
-    if (el.type === "text" && el.containerId) el = containerOf(live6, el) ?? null;
-    if (!el || !canCarry(el)) continue;
-    const group60 = outerGroup3(el);
-    let main = el;
-    if (group60) {
-      const members = live6.filter((m) => m.groupIds?.includes(group60) && canCarry(m) && !(m.type === "text" && m.containerId));
-      main = members.find((m) => {
-        const back = backOf(all, m);
-        return back && back.kind !== "blocked";
-      }) ?? members.reduce((best, m) => area3(m) > area3(best) ? m : best, members[0] ?? el);
-    }
-    const key = group60 ? `g:${group60}` : main.id;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    units.push({ id: main.id, el: main, group: group60, back: backOf(all, main) });
-  }
-  return units;
-}
-function backBox(el, zoom, containerWidth = Infinity) {
-  const z = Number(zoom) > 0 ? Number(zoom) : 1;
-  const w = Math.abs(Number(el?.width) || 0) * z;
-  const h = Math.abs(Number(el?.height) || 0) * z;
-  const width = Math.min(Math.max(w, BACK_MIN_WIDTH), containerWidth > 0 ? containerWidth : Infinity);
-  const minHeight = h;
-  const maxHeight = Math.max(minHeight, Math.min(2 * h, BACK_SCREEN_CAP));
-  return { width, minHeight, maxHeight };
-}
-function badgeCandidates(elements) {
-  const all = Array.isArray(elements) ? elements : [];
-  const out = [];
-  for (const el of all) {
-    if (!el || el.isDeleted || !canCarry(el) || el.type === "text" && el.containerId) continue;
-    const back = backOf(all, el);
-    if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
-  }
-  return out;
-}
-function hasBackContent(block, kind) {
-  if (!block) return false;
-  const kids2 = Array.isArray(block.children) ? block.children.length : 0;
-  if (kind === "children") return kids2 > 0;
-  return String(block.string ?? "").trim() !== "" || kids2 > 0;
-}
-
 // src/actions-flip.js
 function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster: toaster2, guard: guard2, getLayer = () => null, withLockFn = withLock } = {}) {
   const making = /* @__PURE__ */ new Set();
+  const pull2 = (uid) => {
+    try {
+      return host?.pullBlock?.(uid) ?? null;
+    } catch {
+      return null;
+    }
+  };
   const toast = (message, opts) => {
     try {
       toaster2?.show?.(message, opts);
@@ -101066,20 +103045,28 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     }
   }
   function flipSelection() {
-    const layer = getLayer?.();
     const editor = native?.activeEditor?.(doc);
-    if (!layer || !editor?.app) return false;
+    if (!getLayer?.() || !editor?.app) return false;
+    if (editor.app.state?.editingTextElement) return false;
+    return flipIds(editor, native.selectedElementIds(editor.app));
+  }
+  function flipElement(id61) {
+    const editor = native?.activeEditor?.(doc);
+    if (!getLayer?.() || !editor?.app || typeof id61 !== "string") return false;
+    return flipIds(editor, [id61]);
+  }
+  function flipIds(editor, ids) {
+    const layer = getLayer?.();
     const app = editor.app;
-    if (app.state?.editingTextElement) return false;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
-    const units = flipUnits(elements, native.selectedElementIds(app));
+    const units = flipUnits(elements, ids, { pull: pull2 });
     if (!units.length) return false;
     if (units.every((u) => layer.isFlipped(u.id) || making.has(u.id))) {
-      for (const u of units) if (layer.isFlipped(u.id)) void layer.flipBack(u.id);
+      for (const u of units) if (layer.isFlipped(u.id)) void (layer.advance ?? layer.flipBack)(u.id);
       return true;
     }
     const need3 = [];
-    const skipped2 = { blocked: 0, none: 0, locked: 0, unsafe: 0 };
+    const skipped2 = { blocked: 0, none: 0, locked: 0, unsafe: 0, region: 0 };
     let flipped = 0;
     for (const unit3 of units) {
       if (layer.isFlipped(unit3.id) || making.has(unit3.id)) continue;
@@ -101087,7 +103074,8 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
       if (!back) {
         if (unit3.el.locked) skipped2.locked += 1;
         else need3.push(unit3);
-      } else if (back.kind === "blocked") skipped2.blocked += 1;
+      } else if (back.kind === "region") skipped2.region += 1;
+      else if (back.kind === "blocked") skipped2.blocked += 1;
       else if (back.kind === "none") skipped2.none += 1;
       else if ((back.kind === "note" || back.kind === "children") && unsafeBack(editor.drawingUid, back.uid)) skipped2.unsafe += 1;
       else if (layer.flip(unit3)) flipped += 1;
@@ -101102,14 +103090,35 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     }
     if (!flipped) {
       if (skipped2.locked) toast("Those shapes are locked");
+      else if (skipped2.region) toast("This shape links to a region");
       else if (skipped2.blocked) toast("This shape already links to a page");
       else if (skipped2.none) toast("This card has no back");
       else if (skipped2.unsafe) toast("This block cannot flip here");
     }
     return true;
   }
+  function flipAll() {
+    const layer = getLayer?.();
+    const editor = native?.activeEditor?.(doc);
+    if (!layer || !editor?.app || typeof layer.isVisible !== "function") return false;
+    const app = editor.app;
+    const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
+    const ids = elements.filter((el) => el && !el.isDeleted && canCarry(el) && !(el.type === "text" && el.containerId) && layer.isVisible(el)).map((el) => el.id);
+    const units = flipUnits(elements, ids, { pull: pull2 }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children") && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid));
+    if (!units.length) {
+      toast("Nothing here has a back");
+      return true;
+    }
+    const { picked, total } = nearestFirst(units, layer.viewCentre(), FLIP_ALL_CAP);
+    let done2 = 0;
+    for (const unit3 of picked) if (layer.flip(unit3)) done2 += 1;
+    if (done2 < total) toast(`Flipped ${done2} of ${total}`);
+    return true;
+  }
   return {
     flipSelection,
+    flipElement,
+    flipAll,
     flipBackAll: () => {
       const layer = getLayer?.();
       return layer ? layer.flipAllBack() : Promise.resolve();
@@ -101141,29 +103150,46 @@ function createFlipLayer({
   sleep: sleep3 = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id60) => clearTimeout(id60),
+  clearTimer = (id61) => clearTimeout(id61),
   menuSelector = ROAM_MENU_SELECTOR,
   reduceMotion = null,
   toast = () => {
   },
-  onOpenFull = null
+  onOpenFull = null,
+  onOpenElement = null,
+  onFlipBadge = null,
+  onOpenPage = null,
+  getAttrName = () => "",
+  drawingUid = null
 }) {
   const view2 = doc.defaultView;
   const entries2 = /* @__PURE__ */ new Map();
   const content = /* @__PURE__ */ new Map();
   const pending2 = /* @__PURE__ */ new Map();
   const badges = /* @__PURE__ */ new Map();
+  const chips = /* @__PURE__ */ new Map();
+  const attrName2 = () => {
+    try {
+      return String(getAttrName?.() ?? "").trim();
+    } catch {
+      return "";
+    }
+  };
+  const attrReader = createAttrReader({ pull: (pattern, lookup2) => api.data.pull(pattern, lookup2), q: (query) => api.data.q(query) });
   let candidates = [];
   let candKey;
   let candArr = null;
+  let candPages = false;
   let raf = null;
   let drainTimer = null;
   let clickTimer = null;
+  let peekTimer = null;
+  let peekNode = null;
   let disposed = false;
   let listening = false;
   let unsubscribe2 = null;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60);
+  const cancelFrame = (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61);
   const still = () => typeof reduceMotion === "function" ? reduceMotion() : view2?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
   const elements = () => app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? [];
   const badgeLayer = doc.createElement("div");
@@ -101230,48 +103256,177 @@ function createFlipLayer({
     row.addEventListener?.("click", start);
     row.addEventListener?.("focus", start);
   };
-  const refUids2 = (title) => {
+  const refsOf = (uid) => {
+    let raw = null;
+    try {
+      raw = api.data.pull(REFS_PATTERN3, [":block/uid", uid]);
+    } catch (error) {
+      console.warn("[plexus] flip refs failed", error);
+    }
+    const list2 = raw?.[":block/_refs"];
+    const rows2 = Array.isArray(list2) ? list2 : list2 ? [list2] : [];
+    return rows2.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u);
+  };
+  const pageRefsOf = (title) => {
     let pageUid = null;
     try {
       pageUid = host.pageUidByTitle?.(title) ?? null;
     } catch {
       pageUid = null;
     }
-    if (!pageUid) return [];
-    let raw = null;
-    try {
-      raw = api.data.pull(REFS_PATTERN3, [":block/uid", pageUid]);
-    } catch (error) {
-      console.warn("[plexus] flip refs failed", error);
-    }
-    const list2 = raw?.[":block/_refs"];
-    const rows = Array.isArray(list2) ? list2 : list2 ? [list2] : [];
-    return rows.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u).slice(0, FLIP_REF_CAP);
+    return pageUid ? refsOf(pageUid) : [];
   };
-  const mountBack = (entry) => {
+  const mountRefs = (entry, uids) => {
+    if (!uids.length) {
+      const empty = doc.createElement("div");
+      empty.className = "plexus-flip-empty";
+      empty.textContent = "No linked references";
+      entry.body.append(empty);
+    }
+    for (const uid of uids.slice(0, FLIP_REF_CAP)) {
+      const el = doc.createElement("div");
+      el.className = "plexus-flip-row";
+      entry.body.append(el);
+      entry.mounts.push(el);
+      api.ui.components.renderString({ el, string: `((${uid}))` });
+    }
+  };
+  const mountFace = (entry) => {
     const { back } = entry;
-    if (back.kind === "note") {
+    const key = entry.faces[entry.face]?.key;
+    if (key === "notes") {
       renderBlockInto(entry, back.uid);
-    } else if (back.kind === "children") {
+    } else if (key === "children") {
       const uids = childUids(back.uid);
       if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
       else showNewRow(entry, back.uid);
     } else {
-      const uids = refUids2(back.title);
-      if (!uids.length) {
-        const empty = doc.createElement("div");
-        empty.className = "plexus-flip-empty";
-        empty.textContent = "No linked references";
-        entry.body.append(empty);
-      }
-      for (const uid of uids) {
-        const el = doc.createElement("div");
-        el.className = "plexus-flip-row";
-        entry.body.append(el);
-        entry.mounts.push(el);
-        api.ui.components.renderString({ el, string: `((${uid}))` });
+      mountRefs(entry, back.kind === "refs" ? pageRefsOf(back.title) : refsOf(back.uid));
+    }
+  };
+  const unmountMounts = (entry) => {
+    for (const el of entry.mounts) {
+      try {
+        api?.ui?.components?.unmountNode?.({ el });
+      } catch (error) {
+        console.warn("[plexus] unmount failed", error);
       }
     }
+    entry.mounts.length = 0;
+  };
+  const paintTabs = (entry) => {
+    entry.tabs.forEach((tab, i) => {
+      const on2 = i === entry.face;
+      tab.className = on2 ? "plexus-flip-tab plexus-flip-tab--on" : "plexus-flip-tab";
+      tab.setAttribute?.("aria-selected", on2 ? "true" : "false");
+    });
+  };
+  const switchFace = async (entry, index) => {
+    if (entry.dead || entry.leaving || entry.switching || index === entry.face || !entry.faces[index]) return;
+    entry.switching = true;
+    try {
+      const active2 = doc.activeElement;
+      if (within5(active2, entry.root)) {
+        try {
+          active2.blur?.();
+        } catch (error) {
+          console.warn("[plexus] blur failed", error);
+        }
+      }
+      if (entry.faces[entry.face]?.key !== "refs") await sleep3(SAVE_WAIT_MS2);
+      if (entry.dead || entry.leaving) return;
+      unmountMounts(entry);
+      for (const child of [...entry.body.children]) child.remove?.();
+      entry.face = index;
+      paintTabs(entry);
+      try {
+        mountFace(entry);
+      } catch (error) {
+        console.warn("[plexus] flip render failed", error);
+        toast("Could not open the back");
+      }
+      mountAttrs(entry);
+    } finally {
+      entry.switching = false;
+    }
+  };
+  const mountAttrs = (entry) => {
+    const box2 = entry.attrsBox;
+    if (!box2) return;
+    entry.headDirty = true;
+    for (const child of [...box2.children]) child.remove?.();
+    const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
+    let attrs = [];
+    try {
+      attrs = attrReader.read(target);
+    } catch (error) {
+      console.warn("[plexus] flip attributes failed", error);
+    }
+    const rows2 = headerRows(attrs);
+    if (!rows2.length) {
+      box2.remove?.();
+      return;
+    }
+    if (!box2.parentNode) {
+      if (typeof entry.root.insertBefore === "function") entry.root.insertBefore(box2, entry.head.nextSibling ?? null);
+      else entry.root.append(box2);
+    }
+    for (const row of rows2) {
+      const line = doc.createElement("div");
+      line.className = "plexus-flip-attr";
+      line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-name", textContent: row.name }));
+      row.values.forEach((value, i) => {
+        if (i) line.append(Object.assign(doc.createElement("span"), { textContent: ", " }));
+        if (value.title != null) {
+          const link = doc.createElement("button");
+          link.className = "plexus-flip-attr-page";
+          link.textContent = value.text;
+          link.setAttribute?.("type", "button");
+          link.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+          link.addEventListener?.("click", (e) => {
+            e.stopPropagation?.();
+            try {
+              onOpenPage?.(value.title, { sidebar: e.shiftKey === true });
+            } catch (error) {
+              console.warn("[plexus] open page failed", error);
+            }
+          });
+          line.append(link);
+        } else {
+          line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-text", textContent: value.text }));
+        }
+      });
+      if (row.more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${row.more}` }));
+      box2.append(line);
+    }
+  };
+  const mountUses = (entry, id61) => {
+    if (!entry.back.uid) return;
+    const { rows: rows2, more } = alsoOn(backUses(entry.back.uid), { drawingUid: typeof drawingUid === "function" ? drawingUid() : drawingUid, elementId: id61 });
+    if (!rows2.length) return;
+    const line = doc.createElement("div");
+    line.className = "plexus-flip-uses";
+    line.append(Object.assign(doc.createElement("span"), { textContent: "Also on: " }));
+    rows2.forEach((row, i) => {
+      if (i) line.append(Object.assign(doc.createElement("span"), { textContent: ", " }));
+      const link = doc.createElement("button");
+      link.className = "plexus-flip-use";
+      link.textContent = row.drawingName;
+      link.setAttribute?.("type", "button");
+      link.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+      link.addEventListener?.("click", (e) => {
+        e.stopPropagation?.();
+        try {
+          onOpenElement?.(row.drawingUid, row.elementId);
+        } catch (error) {
+          console.warn("[plexus] open drawing failed", error);
+        }
+      });
+      line.append(link);
+    });
+    if (more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${more}` }));
+    entry.usesEl = line;
+    entry.root.append(line);
   };
   const installStoppers = (entry) => {
     const root = entry.root;
@@ -101328,16 +103483,29 @@ function createFlipLayer({
       clickTimer = null;
     }
   };
+  const headerHeightOf = (entry, width) => {
+    if (entry.headW === width && entry.headH !== void 0 && !entry.headDirty) return entry.headH;
+    let sum3 = 0;
+    for (const node of [entry.head, entry.attrsBox?.parentNode ? entry.attrsBox : null, entry.usesEl]) {
+      const h = Number(node?.offsetHeight);
+      if (Number.isFinite(h) && h > 0) sum3 += h;
+    }
+    entry.headW = width;
+    entry.headDirty = false;
+    entry.headH = sum3 > 0 ? sum3 : null;
+    return entry.headH;
+  };
   const place3 = (entry, el) => {
     const zoom = app.state?.zoom?.value || 1;
     const rect = containerEl.getBoundingClientRect?.();
     const cw = rect ? rect.width ?? rect.right - rect.left : Infinity;
-    const box2 = backBox(el, zoom, cw);
     const p = sceneToViewport({ x: el.x, y: el.y, appState: app.state });
     const s = entry.root.style;
+    const wide = backBox(el, zoom, cw);
+    if (s.width !== `${wide.width}px`) s.width = `${wide.width}px`;
+    const box2 = backBox(el, zoom, cw, headerHeightOf(entry, wide.width));
     s.left = `${p.x}px`;
     s.top = `${p.y}px`;
-    s.width = `${box2.width}px`;
     s.minHeight = `${box2.minHeight}px`;
     s.maxHeight = `${box2.maxHeight}px`;
     s.display = rect && !embedNearView(el, app.state, rect, 0) ? "none" : "";
@@ -101361,62 +103529,165 @@ function createFlipLayer({
     }
   };
   const rebuildCandidates = () => {
+    const pages = attrName2() !== "";
     const nonce7 = app.scene?.getSceneNonce?.();
-    if (nonce7 !== void 0 && nonce7 === candKey) return;
+    if (pages === candPages && nonce7 !== void 0 && nonce7 === candKey) return;
     const els = elements();
-    if (nonce7 === void 0 && els === candArr) return;
+    if (pages === candPages && nonce7 === void 0 && els === candArr) return;
     candKey = nonce7;
     candArr = els;
-    candidates = badgeCandidates(els).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
+    candPages = pages;
+    candidates = badgeCandidates(els, { pages }).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
   };
   const drain = () => {
     drainTimer = null;
     if (disposed) return;
+    const name = attrName2();
     let n = 0;
-    for (const [uid, kind] of [...pending2]) {
+    for (const [key, spec] of [...pending2]) {
       if (n >= DRAIN_BATCH) break;
       n += 1;
-      pending2.delete(uid);
+      pending2.delete(key);
       let block = null;
-      try {
-        block = host.pullBlock(uid);
-      } catch (error) {
-        console.warn("[plexus] flip badge pull failed", error);
+      let chip = "";
+      if (name) {
+        try {
+          const got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
+          block = got.block;
+          chip = chipText(got.attrs, name);
+        } catch (error) {
+          console.warn("[plexus] flip chip read failed", error);
+        }
       }
-      content.set(uid, { has: hasBackContent(block, kind), at: now() });
+      if (!block && spec.kind !== "refs") {
+        try {
+          block = host.pullBlock(spec.uid);
+        } catch (error) {
+          console.warn("[plexus] flip badge pull failed", error);
+        }
+      }
+      const region = spec.kind === "note" && isRegionBlock(block);
+      content.set(key, { has: spec.kind === "refs" || region ? false : hasBackContent(block, spec.kind), at: now(), chip: region ? "" : chip, name });
     }
     if (pending2.size) drainTimer = setTimer(drain, 0);
     schedule();
   };
-  const queue = (uid, kind) => {
-    if (pending2.has(uid)) return;
-    pending2.set(uid, kind);
+  const queue = (key, spec) => {
+    if (pending2.has(key)) return;
+    pending2.set(key, spec);
     if (drainTimer == null) drainTimer = setTimer(drain, 0);
   };
-  const hideBadge = (id60) => {
-    const node = badges.get(id60);
+  const hideChip = (id61) => {
+    const node = chips.get(id61);
     if (!node) return;
     node.remove?.();
-    badges.delete(id60);
+    chips.delete(id61);
+  };
+  const hideBadge = (id61) => {
+    const node = badges.get(id61);
+    if (!node) return;
+    if (peekNode && peekNode.forId === id61) hidePeek();
+    node.remove?.();
+    badges.delete(id61);
+  };
+  function hidePeek() {
+    if (peekTimer != null) {
+      clearTimer(peekTimer);
+      peekTimer = null;
+    }
+    if (peekNode) {
+      peekNode.remove?.();
+      peekNode = null;
+    }
+  }
+  const showPeek = (id61) => {
+    peekTimer = null;
+    const node = badges.get(id61);
+    const cand = candidates.find((c) => c.id === id61);
+    if (disposed || !node || !cand || entries2.has(id61)) return;
+    let block = null;
+    try {
+      block = host.pullBlock(cand.uid);
+    } catch (error) {
+      console.warn("[plexus] flip peek failed", error);
+    }
+    const resolve = (uid) => host.pullBlock(uid)?.string ?? "";
+    const lines = peekLines(block, cand.kind, resolve);
+    if (!lines.length) return;
+    const box2 = doc.createElement("div");
+    box2.className = "plexus-flip-peek";
+    for (const line of lines) {
+      const row = doc.createElement("div");
+      row.className = "plexus-flip-peek-line";
+      row.textContent = line;
+      box2.append(row);
+    }
+    box2.style.left = `${(parseFloat(node.style.left) || 0) + (parseFloat(node.style.width) || 16) + 6}px`;
+    box2.style.top = node.style.top;
+    box2.forId = id61;
+    badgeLayer.append(box2);
+    peekNode = box2;
+  };
+  const startPeek = (id61) => {
+    hidePeek();
+    peekTimer = setTimer(() => showPeek(id61), PEEK_DELAY_MS);
+    peekTimer?.unref?.();
+  };
+  const makeBadge = (id61) => {
+    const node = doc.createElement("div");
+    node.className = "plexus-flip-badge";
+    node.setAttribute?.("role", "button");
+    node.setAttribute?.("title", "Flip");
+    node.addEventListener?.("pointerenter", () => startPeek(id61));
+    node.addEventListener?.("pointerleave", hidePeek);
+    node.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+    node.addEventListener?.("click", (e) => {
+      e.stopPropagation?.();
+      e.preventDefault?.();
+      hidePeek();
+      try {
+        onFlipBadge?.(id61);
+      } catch (error) {
+        console.warn("[plexus] badge flip failed", error);
+      }
+    });
+    return node;
   };
   const placeBadges = () => {
     rebuildCandidates();
     const state = app.state;
     const rect = containerEl.getBoundingClientRect?.();
     const zoom = state?.zoom?.value || 1;
-    const size = Math.max(10, Math.min(18, 14 * zoom));
+    const size = Math.max(16, Math.min(18, 14 * zoom));
     const shown = /* @__PURE__ */ new Set();
+    const shownChips = /* @__PURE__ */ new Set();
+    let holes = null;
+    const name = attrName2();
     for (const c of candidates) {
       if (!c.el || entries2.has(c.id)) continue;
       if (rect && !embedNearView(c.el, state, rect, 0)) continue;
-      const known = content.get(c.uid);
-      if (!known || now() - known.at > BADGE_TTL_MS) queue(c.uid, c.kind);
-      if (!known?.has) continue;
+      const key = c.kind === "refs" ? `page:${c.title}` : c.uid;
+      const known = content.get(key);
+      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name) queue(key, c);
+      if (name && known?.chip && known.name === name) {
+        shownChips.add(c.id);
+        let chip = chips.get(c.id);
+        if (!chip) {
+          chip = doc.createElement("div");
+          chip.className = "plexus-flip-chip";
+          badgeLayer.append(chip);
+          chips.set(c.id, chip);
+        }
+        if (chip.textContent !== known.chip) chip.textContent = known.chip;
+        const q = sceneToViewport({ x: c.el.x, y: c.el.y + c.el.height, appState: state });
+        chip.style.left = `${q.x + 4}px`;
+        chip.style.top = `${q.y + 3}px`;
+      }
+      if (c.kind === "refs" || !known?.has) continue;
       shown.add(c.id);
       let node = badges.get(c.id);
       if (!node) {
-        node = doc.createElement("div");
-        node.className = "plexus-flip-badge";
+        node = makeBadge(c.id);
         badgeLayer.append(node);
         badges.set(c.id, node);
       }
@@ -101425,8 +103696,13 @@ function createFlipLayer({
       node.style.top = `${p.y}px`;
       node.style.width = `${size}px`;
       node.style.height = `${size}px`;
+      if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+      const under = inHole({ left: p.x - size, top: p.y, right: p.x, bottom: p.y + size }, holes);
+      const want = under ? "hidden" : "";
+      if (node.style.visibility !== want) node.style.visibility = want;
     }
-    for (const id60 of [...badges.keys()]) if (!shown.has(id60)) hideBadge(id60);
+    for (const id61 of [...badges.keys()]) if (!shown.has(id61)) hideBadge(id61);
+    for (const id61 of [...chips.keys()]) if (!shownChips.has(id61)) hideChip(id61);
   };
   function schedule() {
     if (disposed || raf != null) return;
@@ -101443,14 +103719,7 @@ function createFlipLayer({
   }
   const teardown = (entry) => {
     entry.dead = true;
-    for (const el of entry.mounts) {
-      try {
-        api?.ui?.components?.unmountNode?.({ el });
-      } catch (error) {
-        console.warn("[plexus] unmount failed", error);
-      }
-    }
-    entry.mounts.length = 0;
+    unmountMounts(entry);
     entry.root.remove?.();
   };
   const ownsSelection = async (entry) => {
@@ -101485,26 +103754,67 @@ function createFlipLayer({
     head2.className = "plexus-flip-head";
     const body = doc.createElement("div");
     body.className = "plexus-flip-body";
-    root.append(head2, body);
-    const entry = { id: unit3.id, back, root, body, mounts: [], theme: null, dead: false, leaving: null };
-    if (back.kind !== "refs" && back.uid) {
-      const open6 = doc.createElement("button");
-      open6.className = "plexus-flip-open";
-      open6.textContent = "Open as full note";
-      open6.setAttribute?.("type", "button");
-      open6.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
-      open6.addEventListener?.("click", (e) => {
+    const faces = facesOf(back);
+    const attrsBox = doc.createElement("div");
+    attrsBox.className = "plexus-flip-attrs";
+    const entry = { id: unit3.id, back, root, head: head2, body, attrsBox, mounts: [], theme: null, dead: false, leaving: null, faces, face: 0, tabs: [], switching: false };
+    const button = (className, text, title, onClick, icon2 = null) => {
+      const b = doc.createElement("button");
+      b.className = className;
+      if (icon2) b.innerHTML = iconMarkup(icon2, 14);
+      else b.textContent = text;
+      b.setAttribute?.("type", "button");
+      if (title) {
+        b.setAttribute?.("title", title);
+        b.setAttribute?.("aria-label", title);
+      }
+      b.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+      b.addEventListener?.("click", (e) => {
         e.stopPropagation?.();
+        onClick();
+      });
+      return b;
+    };
+    if (faces.length > 1) {
+      const tabs = doc.createElement("div");
+      tabs.className = "plexus-flip-tabs";
+      tabs.setAttribute?.("role", "tablist");
+      const count = back.uid ? refsOf(back.uid).length : 0;
+      faces.forEach((face, i) => {
+        const tab = button("plexus-flip-tab", face.label, null, () => {
+          void switchFace(entry, i);
+        });
+        tab.setAttribute?.("role", "tab");
+        if (face.key === "refs" && count > 0) {
+          tab.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-tab-n", textContent: String(count) }));
+          tab.setAttribute?.("aria-label", faceLabel(face, count));
+        }
+        entry.tabs.push(tab);
+        tabs.append(tab);
+      });
+      paintTabs(entry);
+      head2.append(tabs);
+    }
+    const tools = doc.createElement("div");
+    tools.className = "plexus-flip-tools";
+    tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit3.id), "zoom-in"));
+    if (back.kind !== "refs" && back.uid) {
+      tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
         try {
           onOpenFull?.({ uid: back.uid });
         } catch (error) {
           console.warn("[plexus] open note failed", error);
         }
-      });
-      head2.append(open6);
+      }, "arrow-up-right"));
     }
+    head2.append(tools);
+    root.append(head2);
+    mountAttrs(entry);
+    mountUses(entry, unit3.id);
+    root.append(body);
+    hidePeek();
     try {
-      mountBack(entry);
+      mountFace(entry);
     } catch (error) {
       console.warn("[plexus] flip render failed", error);
       teardown(entry);
@@ -101519,8 +103829,8 @@ function createFlipLayer({
     schedule();
     return true;
   }
-  function flipBack(id60) {
-    const entry = entries2.get(id60);
+  function flipBack(id61) {
+    const entry = entries2.get(id61);
     if (!entry) return Promise.resolve();
     if (entry.leaving) return entry.leaving;
     entry.leaving = (async () => {
@@ -101535,7 +103845,7 @@ function createFlipLayer({
       if (!still()) entry.root.className = `${BASE_CLASS} plexus-flip--out`;
       await sleep3(Math.max(SAVE_WAIT_MS2, TURN_MS2));
       if (!entry.dead) teardown(entry);
-      if (entries2.get(id60) === entry) entries2.delete(id60);
+      if (entries2.get(id61) === entry) entries2.delete(id61);
       if (!entries2.size) unlisten();
       if (entry.back.uid) {
         content.delete(entry.back.uid);
@@ -101552,16 +103862,61 @@ function createFlipLayer({
     })();
     return entry.leaving;
   }
-  const flipAllBack = () => Promise.all([...entries2.keys()].map((id60) => flipBack(id60)));
+  const flipAllBack = () => Promise.all([...entries2.keys()].map((id61) => flipBack(id61)));
+  function advance(id61) {
+    const entry = entries2.get(id61);
+    if (!entry || entry.leaving) return Promise.resolve();
+    const next = nextFace(entry.faces, entry.face);
+    return next < 0 ? flipBack(id61) : switchFace(entry, next);
+  }
+  function zoomToBack(id61) {
+    const entry = entries2.get(id61);
+    if (!entry || entry.leaving) return false;
+    const el = elements().find((e) => e && !e.isDeleted && e.id === id61);
+    if (!el) return false;
+    const rect = entry.root.getBoundingClientRect?.();
+    const box2 = backBox(el, app.state?.zoom?.value || 1);
+    const screen = rect && rect.width > 0 ? { left: rect.left, top: rect.top, width: rect.width, height: Math.max(rect.height ?? 0, box2.minHeight) } : null;
+    const fallback = sceneToViewport({ x: el.x, y: el.y, appState: app.state });
+    const toScene = (point) => viewportToScene({ ...point, appState: app.state });
+    const bounds3 = zoomBackBox(el, screen ?? { left: fallback.x, top: fallback.y, width: box2.width, height: box2.maxHeight }, toScene);
+    if (!bounds3) return false;
+    const view3 = zoomBackView(bounds3, app.state);
+    if (!view3) return false;
+    if (!still() && typeof app.scrollToContent === "function") {
+      const target = (x, y, width, height) => ({ ...el, id: `${el.id}:back`, x, y, width, height, angle: 0 });
+      const targets = [el, target(bounds3.minX, bounds3.minY, bounds3.maxX - bounds3.minX, bounds3.maxY - bounds3.minY)];
+      app.scrollToContent(targets, view3.centreOnly ? { fitToViewport: false, animate: true } : { fitToViewport: true, viewportZoomFactor: view3.factor, maxZoom: view3.zoom, animate: true });
+      return true;
+    }
+    app.updateScene?.({ appState: { zoom: { value: view3.zoom }, scrollX: view3.scrollX, scrollY: view3.scrollY } });
+    return true;
+  }
   unsubscribe2 = subscribe2(app, schedule);
   schedule();
   return {
     flip,
     flipBack,
     flipAllBack,
-    isFlipped: (id60) => entries2.has(id60) && !entries2.get(id60).leaving,
+    isFlipped: (id61) => entries2.has(id61) && !entries2.get(id61).leaving,
     flippedIds: () => [...entries2.keys()],
+    advance,
+    zoomToBack,
+    faceOf: (id61) => entries2.get(id61)?.faces[entries2.get(id61).face]?.key ?? null,
+    isVisible: (el) => {
+      const rect = containerEl.getBoundingClientRect?.();
+      return !rect || embedNearView(el, app.state, rect, 0);
+    },
+    viewCentre: () => {
+      const rect = containerEl.getBoundingClientRect?.();
+      if (!rect) return { x: 0, y: 0 };
+      const w = rect.width ?? rect.right - rect.left;
+      const h = rect.height ?? rect.bottom - rect.top;
+      return viewportToScene({ x: (rect.left ?? 0) + w / 2, y: (rect.top ?? 0) + h / 2, appState: app.state });
+    },
     badgeCount: () => badges.size,
+    chipCount: () => chips.size,
+    chipTexts: () => [...chips.values()].map((n) => n.textContent),
     refresh: schedule,
     dispose() {
       if (disposed) return;
@@ -101570,6 +103925,7 @@ function createFlipLayer({
       raf = null;
       if (drainTimer != null) clearTimer(drainTimer);
       drainTimer = null;
+      hidePeek();
       unlisten();
       try {
         unsubscribe2?.();
@@ -101580,6 +103936,8 @@ function createFlipLayer({
       entries2.clear();
       for (const node of badges.values()) node.remove?.();
       badges.clear();
+      for (const node of chips.values()) node.remove?.();
+      chips.clear();
       badgeLayer.remove?.();
     }
   };
@@ -101636,7 +103994,7 @@ function createRegionsLayer({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60));
+  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
   const debugOn = () => typeof debug === "function" ? !!debug() : !!debug;
   const warn16 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
@@ -101759,7 +104117,7 @@ function createRegionsLayer({
       }
     };
   }
-  function collect2() {
+  function collect3() {
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const appState = app.state;
     const live6 = liveElements(elements);
@@ -102000,7 +104358,7 @@ function createRegionsLayer({
       const sig = sceneSignature7();
       if (changed || sig !== sceneSig) {
         sceneSig = sig;
-        collect2();
+        collect3();
       }
     }
     layout2();
@@ -102443,12 +104801,12 @@ function auditOpenTarget(row) {
   if (VIA_REGION.has(row?.problem) && row?.uid) return { via: "region", uid: row.uid };
   return { via: "block", uid: row?.uid };
 }
-function openAuditDialog({ doc, rows = [], onOpen = () => {
+function openAuditDialog({ doc, rows: rows2 = [], onOpen = () => {
 }, onRepair = () => {
 }, onClose = () => {
 }, dark = false } = {}) {
   const statuses = /* @__PURE__ */ new Map();
-  let current19 = Array.isArray(rows) ? rows : [];
+  let current19 = Array.isArray(rows2) ? rows2 : [];
   let closed = false;
   const el = (tag, className, text) => {
     const node = doc.createElement(tag);
@@ -102538,9 +104896,9 @@ function openAuditDialog({ doc, rows = [], onOpen = () => {
     }
     for (const [page, drawings] of pages) {
       nodes.push(el("div", "plexus-audit-page", page));
-      for (const [uid, group60] of drawings) {
+      for (const [uid, group61] of drawings) {
         if (uid) nodes.push(el("div", "plexus-legacy-uid plexus-audit-drawing", `Drawing ${uid}`));
-        for (const row of group60) nodes.push(rowNode(row));
+        for (const row of group61) nodes.push(rowNode(row));
       }
     }
     if (current19.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current19.length - MAX_ROWS} more`));
@@ -102638,20 +104996,20 @@ function roamPageUrl(graph, uid) {
   if (!graph || !uid) return null;
   return `https://roamresearch.com/#/app/${encodeURIComponent(graph)}/page/${uid}`;
 }
-var esc4 = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-function rewriteSvgTitles(svg, lookup) {
-  if (typeof svg !== "string" || typeof lookup !== "function" || !svg.includes("[[")) return svg;
+var esc5 = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+function rewriteSvgTitles(svg, lookup2) {
+  if (typeof svg !== "string" || typeof lookup2 !== "function" || !svg.includes("[[")) return svg;
   return svg.replace(/>([^<]*)</g, (full, text) => {
     if (!text.includes("[[")) return full;
     const next = text.replace(/\[\[([^[\]]+)\]\]/g, (token2, title) => {
       let url = null;
       try {
-        url = lookup(String(title));
+        url = lookup2(String(title));
       } catch {
         url = null;
       }
       if (!url) return token2;
-      return `<a href="${esc4(url)}">${esc4(title)}</a>`;
+      return `<a href="${esc5(url)}">${esc5(title)}</a>`;
     });
     return `>${next}<`;
   });
@@ -102893,12 +105251,12 @@ function atom(token2, start) {
   if (token2 === "-Infinity") return -Infinity;
   return token2;
 }
-function finishMap(items, opener) {
-  if (items.length % 2 !== 0) throw fail3("Odd number of forms in map", opener);
+function finishMap(items, opener2) {
+  if (items.length % 2 !== 0) throw fail3("Odd number of forms in map", opener2);
   const obj = {};
   for (let i = 0; i < items.length; i += 2) {
     const k = items[i];
-    if (k !== null && typeof k === "object") throw fail3("Collection used as map key", opener);
+    if (k !== null && typeof k === "object") throw fail3("Collection used as map key", opener2);
     Object.defineProperty(obj, String(k), { value: items[i + 1], enumerable: true, writable: true, configurable: true });
   }
   return obj;
@@ -103111,9 +105469,9 @@ function extractLinks(elements) {
 function isDrawingRow(r) {
   return !!r && r.page !== COMPONENT_PAGE && isLegacyDrawingString(r.string);
 }
-function legacyReport(rows) {
+function legacyReport(rows2) {
   const out = [];
-  for (const raw of Array.isArray(rows) ? rows : []) {
+  for (const raw of Array.isArray(rows2) ? rows2 : []) {
     const r = normRow(raw);
     if (!isDrawingRow(r)) continue;
     const row = {
@@ -103151,17 +105509,17 @@ function legacyReport(rows) {
   return out.sort((a, b) => cmp(a.page, b.page) || cmp(a.uid, b.uid));
 }
 function legacySummary(queryRows) {
-  const rows = (Array.isArray(queryRows) ? queryRows : []).map(normRow).filter((r) => r && mentionsExcalData(r.string));
+  const rows2 = (Array.isArray(queryRows) ? queryRows : []).map(normRow).filter((r) => r && mentionsExcalData(r.string));
   const excluded = [];
   const drawings = [];
-  for (const r of rows) {
+  for (const r of rows2) {
     if (r.page === COMPONENT_PAGE) excluded.push({ uid: r.uid, page: r.page, reason: "component-code" });
     else if (!isLegacyDrawingString(r.string)) excluded.push({ uid: r.uid, page: r.page ?? "", reason: "not-a-drawing" });
     else drawings.push(r);
   }
   excluded.sort((a, b) => cmp(a.page, b.page) || cmp(a.uid, b.uid));
   return {
-    mentions: rows.length,
+    mentions: rows2.length,
     excluded,
     drawings: drawings.length,
     empty: legacyReport(drawings).filter((r) => r.empty).length
@@ -103205,13 +105563,13 @@ function visualOrder(parts) {
   const heights = parts.map((p) => p.box.h).sort((a, b) => a - b);
   const half2 = heights[Math.floor(heights.length / 2)] / 2;
   const sorted = [...parts].sort((a, b) => a.box.yc - b.box.yc || a.seq - b.seq);
-  const rows = [];
+  const rows2 = [];
   for (const part of sorted) {
-    const row = rows[rows.length - 1];
+    const row = rows2[rows2.length - 1];
     if (row && part.box.yc - row[0].box.yc <= half2) row.push(part);
-    else rows.push([part]);
+    else rows2.push([part]);
   }
-  return rows.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x || a.seq - b.seq));
+  return rows2.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x || a.seq - b.seq));
 }
 function cutWords(text, room, hard) {
   if (lengthOf2(text) <= room) return text;
@@ -103426,9 +105784,9 @@ function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle =
           const p = lassoToFraction(local, { left: 0, top: 0, width: element.width, height: element.height });
           return finish3(p ? { kind: "lasso", p: p.p, altKey } : null, { linger: true });
         }
-        const f2 = unrotatedRectFraction(element, sceneOf3(start.x, start.y), sceneOf3(e.clientX, e.clientY));
-        if (!f2 || f2[2] * element.width < 4 || f2[3] * element.height < 4) return finish3(null, { linger: true });
-        return finish3({ kind: "rect", f: f2, altKey }, { linger: true });
+        const f3 = unrotatedRectFraction(element, sceneOf3(start.x, start.y), sceneOf3(e.clientX, e.clientY));
+        if (!f3 || f3[2] * element.width < 4 || f3[3] * element.height < 4) return finish3(null, { linger: true });
+        return finish3({ kind: "rect", f: f3, altKey }, { linger: true });
       }
       if (moved < PIN_SLOP_PX) {
         const x = Math.min(1, Math.max(0, (e.clientX - imageRect.left) / imageRect.width));
@@ -103538,7 +105896,7 @@ function createLegacyDialog({ doc, onMigrate = () => {
   };
   return {
     // A second call replaces the first: only one legacy dialog exists.
-    show({ summary, rows }) {
+    show({ summary, rows: rows2 }) {
       close2();
       const d = el("dialog", "plexus-portal plexus-legacy");
       const excluded = (summary?.excluded || []).map((x) => `${x.page}/${x.uid} (${x.reason})`).join("; ");
@@ -103552,9 +105910,9 @@ function createLegacyDialog({ doc, onMigrate = () => {
       );
       if (excluded) d.append(el("div", "plexus-legacy-excluded", `Excluded: ${excluded}`));
       const list2 = el("div", "plexus-legacy-rows");
-      for (const row of rows || []) list2.append(rowNode(row));
+      for (const row of rows2 || []) list2.append(rowNode(row));
       const actions = el("div", "plexus-legacy-actions");
-      actions.append(button("Copy report", () => onCopy({ summary, rows })), button("Close", close2));
+      actions.append(button("Copy report", () => onCopy({ summary, rows: rows2 })), button("Close", close2));
       d.append(list2, actions);
       d.addEventListener("close", () => {
         if (dialog2 !== d) return;
@@ -103674,7 +106032,7 @@ function toggleTaskString(string) {
 
 // src/view/insert-picker.js
 var open3 = /* @__PURE__ */ new WeakMap();
-function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
+function openInsertPicker({ doc, rows: rows2 = [], onChoose, zIndex = 100003 } = {}) {
   const existing = open3.get(doc);
   if (existing) existing.close();
   let dead2 = false;
@@ -103710,7 +106068,7 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
   };
   const paint = () => {
     if (dead2) return;
-    const matches = filterInsertRows(rows, input.value);
+    const matches = filterInsertRows(rows2, input.value);
     if (matches.length) active2 = Math.max(0, Math.min(active2, matches.length - 1));
     scroll.replaceChildren?.();
     if (!scroll.replaceChildren) while (scroll.firstChild) scroll.removeChild(scroll.firstChild);
@@ -103775,7 +106133,7 @@ function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
     }
     if (plain3 && event.key === "Enter") {
       event.preventDefault();
-      const matches = filterInsertRows(rows, input.value);
+      const matches = filterInsertRows(rows2, input.value);
       const row = matches[Math.max(0, Math.min(active2, matches.length - 1))];
       if (row) finish3({ row, full: !!event.shiftKey });
     }
@@ -103809,7 +106167,7 @@ function nextStampNumber(elements) {
 function leavesSelection(el, ids) {
   if (!el || el.type !== "arrow") return false;
   const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-  return ends.some((id60) => !ids.has(id60));
+  return ends.some((id61) => !ids.has(id61));
 }
 function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   if (typeof newId !== "function") return null;
@@ -103823,15 +106181,15 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
   const fresh2 = () => {
     for (let i = 0; i < 8; i += 1) {
-      const id61 = String(newId() ?? "");
-      if (id61 && !used.has(id61)) {
-        used.add(id61);
-        return id61;
+      const id62 = String(newId() ?? "");
+      if (id62 && !used.has(id62)) {
+        used.add(id62);
+        return id62;
       }
     }
-    const id60 = `plxstack${used.size}`;
-    used.add(id60);
-    return id60;
+    const id61 = `plxstack${used.size}`;
+    used.add(id61);
+    return id61;
   };
   const idMap2 = /* @__PURE__ */ new Map();
   const groups = /* @__PURE__ */ new Map();
@@ -103907,8 +106265,8 @@ function setDisabled(btn, off) {
   if (off) btn.setAttribute?.("disabled", "true");
   else btn.removeAttribute?.("disabled");
 }
-function mountBreadcrumb({ doc, container, rows = [], onOpen, nav } = {}) {
-  if (!doc?.createElement || !rows.length) return { close() {
+function mountBreadcrumb({ doc, container, rows: rows2 = [], onOpen, nav } = {}) {
+  if (!doc?.createElement || !rows2.length) return { close() {
   } };
   const root = mountRoot(doc, nav ? "plexus-portal plexus-crumbs plexus-crumbs-nav" : "plexus-portal plexus-crumbs", 0);
   const call = (fn, ...args) => {
@@ -103934,14 +106292,14 @@ function mountBreadcrumb({ doc, container, rows = [], onOpen, nav } = {}) {
       panel = null;
     }
   };
-  rows.forEach((row, index) => {
+  rows2.forEach((row, index) => {
     if (index) {
       const sep = doc.createElement("span");
       sep.className = "plexus-crumb-sep";
       sep.textContent = nav ? SEP3 : "/";
       root.append(sep);
     }
-    const last22 = index === rows.length - 1;
+    const last22 = index === rows2.length - 1;
     const editable4 = !!nav && last22 && row.drawing;
     const el = doc.createElement(last22 && !editable4 ? "span" : "button");
     el.className = last22 ? "plexus-crumb plexus-crumb-current" : "plexus-crumb";
@@ -104110,7 +106468,7 @@ function mountBreadcrumb({ doc, container, rows = [], onOpen, nav } = {}) {
     }
   } };
 }
-function openTray({ doc, rows = [], onPick, zIndex = 0 } = {}) {
+function openTray({ doc, rows: rows2 = [], onPick, zIndex = 0 } = {}) {
   if (!doc?.createElement) return { close() {
   } };
   const root = mountRoot(doc, "rm-autocomplete__results bp3-elevation-3 plexus-portal plexus-picker plexus-tray", zIndex);
@@ -104119,7 +106477,7 @@ function openTray({ doc, rows = [], onPick, zIndex = 0 } = {}) {
   title.textContent = "Unplaced";
   const list2 = doc.createElement("div");
   list2.className = "rm-autocomplete__results-scroll";
-  for (const row of rows) {
+  for (const row of rows2) {
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "plexus-tray-row";
@@ -104290,7 +106648,7 @@ var DRAWING_STRING_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 function detectRegionKind({ elements, ids, selectedGroupIds }) {
   const live6 = (elements || []).filter((el) => el && !el.isDeleted);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const selected = ids.map((id60) => byId.get(id60)).filter(Boolean);
+  const selected = ids.map((id61) => byId.get(id61)).filter(Boolean);
   const frames = selected.filter(isFrame6);
   if (frames.length === 1 && selected.every((el) => el === frames[0] || el.frameId === frames[0].id)) {
     const frame2 = frames[0];
@@ -104312,14 +106670,14 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
   const byId = new Map(live6.map((el) => [el.id, el]));
   const selectedIds = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id60 of ids || []) {
-    if (!byId.has(id60) || seen.has(id60)) continue;
-    seen.add(id60);
-    selectedIds.push(id60);
+  for (const id61 of ids || []) {
+    if (!byId.has(id61) || seen.has(id61)) continue;
+    seen.add(id61);
+    selectedIds.push(id61);
   }
   const candidates = [];
   const covered = /* @__PURE__ */ new Set();
-  const frames = selectedIds.map((id60) => byId.get(id60)).filter(isFrame6);
+  const frames = selectedIds.map((id61) => byId.get(id61)).filter(isFrame6);
   if (frames.length === 1) {
     const frame2 = frames[0];
     const children = live6.filter((el) => el.frameId === frame2.id);
@@ -104339,7 +106697,7 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
     for (const el of members) covered.add(el.id);
   }
   if (candidates.length) {
-    const loose = selectedIds.filter((id60) => !covered.has(id60));
+    const loose = selectedIds.filter((id61) => !covered.has(id61));
     if (loose.length) candidates.push({ kind: "area", ids: loose });
     return candidates;
   }
@@ -104421,6 +106779,7 @@ function createActions({
   mindmap = null,
   getEmbedOverlay = () => null,
   flipCard = null,
+  getFlipLayer = null,
   refreshRegion = null,
   createDialog = createLegacyDialog,
   createCleanup = createCleanupDialog,
@@ -104446,7 +106805,7 @@ function createActions({
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
   setTimer = (fn, ms) => globalThis.setTimeout(fn, ms),
-  clearTimer = (id60) => globalThis.clearTimeout(id60),
+  clearTimer = (id61) => globalThis.clearTimeout(id61),
   chooseKind = null,
   onDrawingName = () => {
   },
@@ -104635,7 +106994,7 @@ function createActions({
     const n = Number(settingsNow().pinSize);
     return PIN_SIZES2.includes(n) ? n : 8;
   };
-  const safe2 = (fn) => {
+  const safe3 = (fn) => {
     try {
       return fn();
     } catch {
@@ -104647,7 +107006,7 @@ function createActions({
     auto: captionRefsFromElements(elements, ids, frameName2 ? { frameName: frameName2 } : void 0),
     refs: captionRefsFromElements(elements, ids, { words: false })
   });
-  const anchorRect = (app, bbox) => safe2(() => bbox ? native.viewportRectOf?.(app, bbox) : null) ?? null;
+  const anchorRect = (app, bbox) => safe3(() => bbox ? native.viewportRectOf?.(app, bbox) : null) ?? null;
   async function askCaption({ initial, select, escape, rect, drawing }) {
     if (typeof openPrompt !== "function") return initial;
     let prompt;
@@ -104933,9 +107292,9 @@ function createActions({
       };
     } else if (where === "page") {
       const template = String(settingsNow().drawingName ?? "").trim() || "Drawing {date}";
-      const dateText = safe2(() => api.util.dateToPageTitle(/* @__PURE__ */ new Date())) ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-      const openPage = await host.openPageUid?.();
-      const pageText = openPage && host.pageTitleOf?.(openPage) || "";
+      const dateText = safe3(() => api.util.dateToPageTitle(/* @__PURE__ */ new Date())) ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const openPage2 = await host.openPageUid?.();
+      const pageText = openPage2 && host.pageTitleOf?.(openPage2) || "";
       const expand = (tpl, n) => cleanTitle2(tpl.replace(/\{date\}/g, dateText).replace(/\{page\}/g, pageText).replace(/\{n\}/g, n ? String(n) : ""));
       const hasN = /\{n\}/.test(template);
       const base3 = expand(template, 0) || expand("Drawing {date}", 0);
@@ -105028,7 +107387,7 @@ function createActions({
       } catch (error) {
         console.warn("[plexus] embed pull failed", error);
       }
-      if (!content && !disposed && parsed.kind === "page" && isValidDate(safe2(() => api.util.pageTitleToDate(parsed.title)))) {
+      if (!content && !disposed && parsed.kind === "page" && isValidDate(safe3(() => api.util.pageTitleToDate(parsed.title)))) {
         try {
           await host.ensurePage(parsed.title);
           await waitFor(() => host.pageUidByTitle(parsed.title), 2e3, 50, aborted);
@@ -105209,12 +107568,12 @@ function createActions({
     if (native.activeEditor(doc)?.app !== editor.app) return placeRefuse("Drawing closed");
     const n = nodes.length;
     const cols = Math.ceil(Math.sqrt(n));
-    const rows = Math.ceil(n / cols);
+    const rows2 = Math.ceil(n / cols);
     const cellW = Math.max(...nodes.map((x) => x.w)) + PLACE_GAP;
     const cellH = Math.max(...nodes.map((x) => x.h)) + PLACE_GAP;
     const c = at ?? viewCentre2(editor.app);
     const x0 = c.x - (cols * cellW - PLACE_GAP) / 2;
-    const y0 = c.y - (rows * cellH - PLACE_GAP) / 2;
+    const y0 = c.y - (rows2 * cellH - PLACE_GAP) / 2;
     const elements = nodes.flatMap((node, i) => node.build(x0 + i % cols * cellW, y0 + Math.floor(i / cols) * cellH));
     if (!insertGuarded(editor.app, editor.drawingUid, elements, "Place blocks")) return placeRefuse("Could not place: the drawing refused the write");
     const noun = mode === "link" ? "link" : mode === "label" ? "label" : "block";
@@ -105374,7 +107733,7 @@ function createActions({
   }
   async function revealRegion(regionUid) {
     if (!isId(regionUid)) return false;
-    const block = safe2(() => host.pullBlock?.(regionUid));
+    const block = safe3(() => host.pullBlock?.(regionUid));
     const region = block ? parseRegion(block.string) : null;
     if (!region?.supported) return false;
     const editor = native.activeEditor(doc);
@@ -105399,12 +107758,12 @@ function createActions({
     const ids = new Set(native.selectedElementIds(editor.app));
     const elements = sceneElements(editor.app);
     const selected = elements.filter((el) => ids.has(el?.id) && !el.isDeleted);
-    const hit = containingRegion(safe2(() => host.regionsOf?.(editor.drawingUid)) || [], elements, editor.app.state, selected.length ? commonBounds(selected) : null);
+    const hit = containingRegion(safe3(() => host.regionsOf?.(editor.drawingUid)) || [], elements, editor.app.state, selected.length ? commonBounds(selected) : null);
     if (!hit?.uid) {
       toaster2.show("Create a region over this first", { kind: "error" });
       return null;
     }
-    const kids2 = safe2(() => host.pullBlock?.(hit.uid)?.children) || [];
+    const kids2 = safe3(() => host.pullBlock?.(hit.uid)?.children) || [];
     if (kids2.some((c) => String(c?.string ?? "").includes("#flashcard"))) {
       toaster2.show("Already a flashcard");
       return hit.uid;
@@ -105423,7 +107782,7 @@ function createActions({
     return hit.uid;
   }
   function pageUrl(title) {
-    const graph = safe2(() => host.graphName?.());
+    const graph = safe3(() => host.graphName?.());
     if (!graph || !api?.data?.pull) return null;
     let uid = null;
     try {
@@ -105501,7 +107860,7 @@ function createActions({
   let closeSyncTail = Promise.resolve();
   function drawingUidOf(uid) {
     const editor = native.activeEditor(doc);
-    const block = isId(uid) ? safe2(() => host.pullBlock(uid)) : null;
+    const block = isId(uid) ? safe3(() => host.pullBlock(uid)) : null;
     if (block && DRAWING_BLOCK_RE.test(block.string)) return uid;
     if (isId(editor?.drawingUid)) return editor.drawingUid;
     return "";
@@ -105580,7 +107939,7 @@ function createActions({
     }
     const editor = native.activeEditor(doc);
     const open6 = editor?.app && editor.drawingUid === drawingUid ? editor : null;
-    const drawing = safe2(() => host.drawing(drawingUid));
+    const drawing = safe3(() => host.drawing(drawingUid));
     const elements = open6 ? liveScene(open6.app) : drawing?.elements ?? [];
     if (!elements.length) {
       toaster2.show("Nothing to export", { kind: "error" });
@@ -105605,7 +107964,7 @@ function createActions({
       toaster2.show("Images are not imported", { kind: "error" });
       return null;
     }
-    const parent = isId(parentUid) ? safe2(() => host.pullBlock(parentUid)) : null;
+    const parent = isId(parentUid) ? safe3(() => host.pullBlock(parentUid)) : null;
     const below = parent && !DRAWING_BLOCK_RE.test(parent.string);
     const made = await newDrawingRun({ where: below ? "below" : "page", uid: below ? parentUid : void 0, open: true, fresh: true });
     const drawingUid = made && typeof made === "object" ? made.uid : made;
@@ -105670,7 +108029,7 @@ function createActions({
       })
     });
     if (!ok2) return null;
-    const kids2 = safe2(() => host.pullBlock(editor.drawingUid)?.children) || [];
+    const kids2 = safe3(() => host.pullBlock(editor.drawingUid)?.children) || [];
     if (!kids2.some((child) => String(child?.string ?? "").includes(token2))) {
       const made = await host.createBlock?.({ parentUid: editor.drawingUid, order: "last", string: token2 });
       if (!made) {
@@ -105731,7 +108090,7 @@ function createActions({
     const raw = el?.customData?.plexus?.embed;
     const parsed = parseEmbedRef(typeof raw === "string" ? raw : "");
     if (parsed?.kind === "block") {
-      const string = safe2(() => host.pullBlock(parsed.uid)?.string);
+      const string = safe3(() => host.pullBlock(parsed.uid)?.string);
       if (string) return string;
     }
     if (parsed?.kind === "page" && parsed.title) return parsed.title;
@@ -105749,7 +108108,7 @@ function createActions({
       toaster2.show("That title will not work", { kind: "error" });
       return null;
     }
-    const existed = typeof host.pageUidByTitle === "function" && !!safe2(() => host.pageUidByTitle(title));
+    const existed = typeof host.pageUidByTitle === "function" && !!safe3(() => host.pageUidByTitle(title));
     let pageUid = null;
     try {
       pageUid = await host.ensurePage?.(title);
@@ -105873,26 +108232,26 @@ function createActions({
   }
   const INSERT_CAP = 40;
   function collectInsertRows(pageUid, skipUid) {
-    const rows = [];
+    const rows2 = [];
     const visit = (uid, depth) => {
-      if (!uid || depth > 3 || rows.length >= INSERT_CAP) return;
-      const block = safe2(() => host.pullBlock(uid));
+      if (!uid || depth > 3 || rows2.length >= INSERT_CAP) return;
+      const block = safe3(() => host.pullBlock(uid));
       for (const child of block?.children || []) {
-        if (rows.length >= INSERT_CAP) return;
+        if (rows2.length >= INSERT_CAP) return;
         if (!child?.uid || child.uid === skipUid) continue;
         const string = String(child.string ?? "");
         if (DRAWING_BLOCK_RE.test(string)) {
-          const named = safe2(() => nameOfDrawing((u) => host.pullBlock(u), child.uid));
-          rows.push({ kind: "drawing", uid: child.uid, label: named || "Drawing" });
+          const named = safe3(() => nameOfDrawing((u) => host.pullBlock(u), child.uid));
+          rows2.push({ kind: "drawing", uid: child.uid, label: named || "Drawing" });
           continue;
         }
         const image = imageParts(string);
-        if (image) rows.push({ kind: "image", uid: child.uid, label: image.alt || "Image", url: image.url });
+        if (image) rows2.push({ kind: "image", uid: child.uid, label: image.alt || "Image", url: image.url });
         if (depth < 3) visit(child.uid, depth + 1);
       }
     };
     visit(pageUid, 1);
-    return rows;
+    return rows2;
   }
   async function asDataURL(file) {
     if (typeof file === "string") return file.startsWith("data:") ? file : null;
@@ -105951,7 +108310,7 @@ function createActions({
       let width = 480;
       let height = 360;
       if (choice.full) {
-        const bounds3 = cappedBounds(safe2(() => host.drawing?.(row.uid)?.elements));
+        const bounds3 = cappedBounds(safe3(() => host.drawing?.(row.uid)?.elements));
         if (bounds3) {
           width = bounds3.width;
           height = bounds3.height;
@@ -106028,17 +108387,17 @@ function createActions({
     return once("insertImage", async () => {
       const editor = openEditor();
       if (!editor) return null;
-      const pageUid = safe2(() => host.blockInfo?.(editor.drawingUid)?.pageUid);
+      const pageUid = safe3(() => host.blockInfo?.(editor.drawingUid)?.pageUid);
       if (!pageUid) {
         toaster2.show("Could not identify this drawing", { kind: "error" });
         return null;
       }
-      const rows = collectInsertRows(pageUid, editor.drawingUid);
+      const rows2 = collectInsertRows(pageUid, editor.drawingUid);
       return new Promise((resolve) => {
         try {
           openInsert({
             doc,
-            rows,
+            rows: rows2,
             zIndex: 100003,
             onChoose: (choice) => {
               if (!choice?.row) {
@@ -106062,9 +108421,9 @@ function createActions({
   }
   function drawingUidForName(uid) {
     if (!isId(uid)) return null;
-    const info = safe2(() => host.blockInfo?.(uid));
+    const info = safe3(() => host.blockInfo?.(uid));
     if (info) return DRAWING_BLOCK_RE.test(info.string || "") ? uid : null;
-    const pulled = safe2(() => host.pullBlock?.(uid));
+    const pulled = safe3(() => host.pullBlock?.(uid));
     if (pulled?.string && !DRAWING_BLOCK_RE.test(pulled.string)) return null;
     return uid;
   }
@@ -106079,7 +108438,7 @@ function createActions({
         toaster2.show("Open a drawing full-screen first", { kind: "error" });
         return null;
       }
-      const { children, metaChildren, metaUid } = safe2(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
+      const { children, metaChildren, metaUid } = safe3(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
       const current19 = drawingName(children, metaChildren);
       const value = await askCaption({ initial: current19?.value || "", select: true, escape: "cancel", rect: null, drawing: true });
       if (value == null) return null;
@@ -106169,7 +108528,7 @@ function createActions({
       let created = false;
       let label = "Task";
       if (isId(focusedUid2)) {
-        const block = safe2(() => host.pullBlock(focusedUid2));
+        const block = safe3(() => host.pullBlock(focusedUid2));
         const named = taskLabel(block?.string);
         if (named) {
           uid = focusedUid2;
@@ -106208,7 +108567,7 @@ function createActions({
   }
   async function toggleTask(uid) {
     if (!isId(uid)) return null;
-    const block = safe2(() => host.pullBlock(uid));
+    const block = safe3(() => host.pullBlock(uid));
     const next = toggleTaskString(block?.string);
     if (!next) return null;
     try {
@@ -106227,7 +108586,7 @@ function createActions({
       const typed = await askCaption({ initial: "", select: true, escape: "cancel", rect: null, drawing: true });
       const title = cleanTitle2(typed);
       if (!title) return null;
-      const before = safe2(() => host.pageUidByTitle(title));
+      const before = safe3(() => host.pageUidByTitle(title));
       let pageUid;
       try {
         pageUid = await host.ensurePage(title);
@@ -106272,7 +108631,7 @@ function createActions({
     const plan = attrWrite(name, value);
     if (plan.action === "none") return "locked";
     if (isId(uid)) {
-      const current19 = safe2(() => host.pullBlock(uid));
+      const current19 = safe3(() => host.pullBlock(uid));
       if (parseAttr(current19?.string)?.bt) return "locked";
       try {
         if (plan.action === "delete") await host.deleteBlock(uid);
@@ -106312,13 +108671,13 @@ function createActions({
   }
   async function syncExport(app, drawingUid) {
     if (!app || !isId(drawingUid)) return { action: "skip" };
-    const children = safe2(() => host.pullBlock(drawingUid)?.children) || [];
+    const children = safe3(() => host.pullBlock(drawingUid)?.children) || [];
     const mark = children.find((child) => child?.string === EXPORT_MARK2) || null;
     if (!mark?.uid) return { action: "skip" };
-    const nested = safe2(() => host.pullBlock(mark.uid)?.children) || [];
+    const nested = safe3(() => host.pullBlock(mark.uid)?.children) || [];
     const pair = settingsNow().exportPair === true;
     const format = settingsNow().exportFormat || "png";
-    const optionTheme = safe2(() => readDrawingOptions((u) => host.pullBlock(u), drawingUid).options.theme);
+    const optionTheme = safe3(() => readDrawingOptions((u) => host.pullBlock(u), drawingUid).options.theme);
     const themed2 = optionTheme === "dark" || optionTheme === "light" ? optionTheme : "";
     const plan = exportImagesPlan({ markChildren: nested, hash: `${sceneHash(app)}${themed2 ? `:${themed2}` : ""}`, pair, format });
     if (plan.action !== "update") return plan;
@@ -106391,12 +108750,12 @@ function createActions({
     }
   }
   async function applyLinks(app, drawingUid, { createMark }) {
-    const elements = app ? liveScene(app) : safe2(() => host.drawing(drawingUid)?.elements) ?? [];
-    const regions = safe2(() => host.regionsOf?.(drawingUid)) || [];
+    const elements = app ? liveScene(app) : safe3(() => host.drawing(drawingUid)?.elements) ?? [];
+    const regions = safe3(() => host.regionsOf?.(drawingUid)) || [];
     const targets = collectTargets({ elements, regions, drawingUid });
-    const children = safe2(() => host.pullBlock(drawingUid)?.children) || [];
+    const children = safe3(() => host.pullBlock(drawingUid)?.children) || [];
     const mark = children.find((child) => child?.string === LINKS_MARK) || null;
-    const markChildren = mark?.uid ? safe2(() => host.pullBlock(mark.uid)?.children) || [] : [];
+    const markChildren = mark?.uid ? safe3(() => host.pullBlock(mark.uid)?.children) || [] : [];
     const plan = linkPlan({ children, markChildren, targets });
     if (plan.action === "none" || plan.action === "create" && !createMark) return plan;
     if (plan.action === "delete") {
@@ -106419,7 +108778,7 @@ function createActions({
       toaster2.show("Open a drawing full-screen first", { kind: "error" });
       return null;
     }
-    const children = safe2(() => host.pullBlock(editor.drawingUid)?.children) || [];
+    const children = safe3(() => host.pullBlock(editor.drawingUid)?.children) || [];
     if (!children.some((child) => child?.string === EXPORT_MARK2)) {
       const made = await host.createBlock?.({ parentUid: editor.drawingUid, order: "last", string: EXPORT_MARK2, open: false });
       if (!made) {
@@ -106504,7 +108863,7 @@ function createActions({
     // New drawing where the user is. where: "here" | "below" | "page" | "today". uid: the target block (else the focused block).
     // fresh: skip the reuse memo and the today-page reuse, and return { uid, reused, opened } (P13 templates).
     newDrawing({ where = "here", uid, open: open6 = true, order, fresh: fresh2 = false } = {}) {
-      const target = typeof uid === "string" && uid ? uid : safe2(() => api.ui?.getFocusedBlock?.()?.["block-uid"]);
+      const target = typeof uid === "string" && uid ? uid : safe3(() => api.ui?.getFocusedBlock?.()?.["block-uid"]);
       return once("new-drawing", () => newDrawingRun({ where, uid: target, open: open6, order, fresh: fresh2 }));
     },
     embedFromPick: (opts) => embedFromPickRun(opts),
@@ -106835,7 +109194,7 @@ function createActions({
         },
         now: () => view2?.performance?.now?.() ?? Date.now(),
         raf: (fn) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16),
-        caf: (id60) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id60) : clearTimeout(id60)
+        caf: (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61)
       });
       const onKey = (e) => {
         if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -106876,7 +109235,7 @@ function createActions({
         toaster2.show("Select the cover first", { kind: "error" });
         return null;
       }
-      const hit = containingRegion(safe2(() => host.regionsOf?.(editor.drawingUid)) || [], elements, editor.app.state, commonBounds(selected));
+      const hit = containingRegion(safe3(() => host.regionsOf?.(editor.drawingUid)) || [], elements, editor.app.state, commonBounds(selected));
       if (!hit?.uid) {
         toaster2.show("Create a region over this first", { kind: "error" });
         return null;
@@ -106928,7 +109287,7 @@ function createActions({
     keepLinkedReferences: (uid) => keepLinkedReferences(uid),
     syncOnClose: (app, drawingUid) => syncOnClose(app, drawingUid),
     presentFromRegion: async (regionUid) => {
-      const block = isId(regionUid) ? safe2(() => host.pullBlock(regionUid)) : null;
+      const block = isId(regionUid) ? safe3(() => host.pullBlock(regionUid)) : null;
       const region = block ? parseRegion(block.string) : null;
       if (!region?.supported || !(region.kind === "frame" || region.kind === "cframe") || !region.frameId) {
         toaster2.show("Not a frame region", { kind: "error" });
@@ -106948,7 +109307,7 @@ function createActions({
     addNotesForFrame: async ({ drawingUid, frameId: frameId2 } = {}) => {
       const editor = native.activeEditor(doc);
       const uid = drawingUid || editor?.drawingUid;
-      const scene = editor && editor.drawingUid === uid ? sceneElements(editor.app) : safe2(() => host.drawing(uid)?.elements) ?? [];
+      const scene = editor && editor.drawingUid === uid ? sceneElements(editor.app) : safe3(() => host.drawing(uid)?.elements) ?? [];
       const frame3 = scene.find((el) => el && !el.isDeleted && isFrameEl3(el) && el.id === frameId2);
       if (!isId(uid) || !frame3) {
         toaster2.show("Select a frame first", { kind: "error" });
@@ -107115,10 +109474,10 @@ function createActions({
         console.warn("[plexus] expand pull failed", error);
         raw = null;
       }
-      const rows = neighbourRows(raw, spec.key);
+      const rows2 = neighbourRows(raw, spec.key);
       const present = presentUids(elements, (title) => host.pageUidByTitle?.(title) || null);
       present.add(uid);
-      const { picked, total } = chooseNeighbours(rows, present, 12);
+      const { picked, total } = chooseNeighbours(rows2, present, 12);
       if (!picked.length) {
         toaster2.show("Nothing to expand");
         return null;
@@ -107176,9 +109535,9 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id60 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
-      if (id60) toaster2.show(String(n));
-      return id60;
+      const id61 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      if (id61) toaster2.show(String(n));
+      return id61;
     }),
     stackSelection: () => once("stack", () => {
       const editor = native.activeEditor(doc);
@@ -107238,15 +109597,18 @@ function createActions({
     // Turns the selected shapes and cards over (UI only). True when the selection had something to flip.
     flipSelection: () => flipCard?.flipSelection?.() ?? false,
     flipBackAll: () => flipCard?.flipBackAll?.() ?? Promise.resolve(),
+    flipLayer: () => getFlipLayer?.() ?? null,
+    flipElement: (id61) => flipCard?.flipElement?.(id61) ?? false,
+    flipAll: () => flipCard?.flipAll?.() ?? false,
     // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
     canQuickEditEmbed() {
       if (!this.canEditEmbed()) return false;
       const editor = native.activeEditor(doc);
       const anchor = editor?.app ? selectedAnchor(editor.app) : null;
       const ref = anchor ? parseEmbedRef(anchor.customData?.plexus?.embed) : null;
-      if (ref?.kind === "page") return !!safe2(() => host.pageUidByTitle?.(ref.title));
+      if (ref?.kind === "page") return !!safe3(() => host.pageUidByTitle?.(ref.title));
       if (ref?.kind !== "block" || ref.uid === editor.drawingUid) return false;
-      const block = safe2(() => host.pullBlock(ref.uid));
+      const block = safe3(() => host.pullBlock(ref.uid));
       return !!block && !NOT_EDITABLE_RE.test(block.string);
     },
     // The uid of the drawing block the one selected embed card shows (a nested drawing), else null.
@@ -107255,7 +109617,7 @@ function createActions({
       const anchor = editor?.app ? selectedAnchor(editor.app) : null;
       const ref = anchor ? parseEmbedRef(anchor.customData?.plexus?.embed) : null;
       if (ref?.kind !== "block" || ref.uid === editor.drawingUid) return null;
-      const block = safe2(() => host.pullBlock(ref.uid));
+      const block = safe3(() => host.pullBlock(ref.uid));
       return block && isDrawingString(block.string) ? ref.uid : null;
     },
     // Same anchor selection as canEditEmbed. The embed editor does not have to be idle.
@@ -107276,14 +109638,14 @@ function createActions({
       crumbHooks = hooks || null;
     },
     drawingTitle(uid) {
-      return safe2(() => readCrumb(uid))?.name || "Drawing";
+      return safe3(() => readCrumb(uid))?.name || "Drawing";
     },
     // Renames the drawing from the breadcrumb bar. Resolves the plan action, or null when it was refused or failed.
     renameDrawing: (uid, value) => once(`rename:${uid}`, async () => {
       const text = String(value ?? "").trim();
       const drawingUid = drawingUidForName(uid);
       if (!drawingUid || !text) return null;
-      const state = safe2(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
+      const state = safe3(() => nameState((u) => host.pullBlock(u), drawingUid, { nested: true })) || { children: [], metaChildren: null, metaUid: null };
       return writeDrawingName(drawingUid, text, state, drawingName(state.children, state.metaChildren));
     }),
     openCrumb: (row) => once(`crumb:${row?.uid}`, async () => {
@@ -107330,17 +109692,17 @@ function createActions({
         toaster2.show("Open a drawing full-screen first", { kind: "error" });
         return null;
       }
-      const { rows, total } = inboxRowsNow();
-      if (!rows.length) {
+      const { rows: rows2, total } = inboxRowsNow();
+      if (!rows2.length) {
         toaster2.show("Nothing unplaced");
         return [];
       }
-      if (total > rows.length) toaster2.show(`${rows.length} of ${total}`);
+      if (total > rows2.length) toaster2.show(`${rows2.length} of ${total}`);
       if (doc?.createElement && doc.body?.append) {
         closeInbox();
         const handle = openTray({
           doc,
-          rows,
+          rows: rows2,
           zIndex: 100003,
           onPick: (uid) => {
             void placeBlocksRun([`((${uid}))`]);
@@ -107348,7 +109710,7 @@ function createActions({
         });
         closeInbox = () => handle?.close?.();
       }
-      return rows.map((row) => row.uid);
+      return rows2.map((row) => row.uid);
     }),
     refreshTransclusions() {
       const editor = native.activeEditor(doc);
@@ -107454,7 +109816,9 @@ function createActions({
     async openNotesBlock(blockUid) {
       const owner = notesOwner(blockUid, { parentOf: (u) => host.parentOf(u), pullBlock: (u) => host.pullBlock(u) });
       if (!owner) return false;
-      return !!await this.openDrawing(owner.drawingUid, { flipTo: blockUid });
+      const editor = await this.openDrawing(owner.drawingUid, { flipTo: blockUid });
+      if (editor && !disposed) safe3(() => native.focusCanvas?.(doc, editor.el));
+      return !!editor;
     },
     // Flip drawing: the open drawing turns over to its notes, and back.
     flipDrawing() {
@@ -107481,13 +109845,14 @@ function createActions({
     mindMapFromOutline: (blockUid) => once(`mindmap:${blockUid}`, () => mindMapFromOutlineOnce(blockUid)),
     buildMindMap: (args) => once(`mindmap:${args?.rootUid}`, () => buildMindMap(args)),
     openRegion: (regionUid, opts) => once(`open:${regionUid}`, () => openRegionOnce(regionUid, opts)),
-    openElement: (drawingUid, elementId) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId)),
+    // flip: after the camera lands, turn the element over to its back.
+    openElement: (drawingUid, elementId, { flip = false } = {}) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId, { flip })),
     // One cframe region per frame that has none, in slide order (cap 50 per run).
     regionsForAllFrames: () => once("all-frames", regionsForAllFramesOnce),
     updateRegionFromSelection: (regionUid) => once(`update:${regionUid}`, () => updateRegionOnce(regionUid)),
     pendingRegionUpdate() {
       if (!pendingUpdate) return null;
-      const block = safe2(() => host.pullBlock(pendingUpdate.uid));
+      const block = safe3(() => host.pullBlock(pendingUpdate.uid));
       const region = block ? parseRegion(block.string) : null;
       if (!region?.supported) {
         pendingUpdate = null;
@@ -107504,7 +109869,7 @@ function createActions({
     auditRegions: ({ scope = "page" } = {}) => once("audit", () => auditRegionsOnce(scope)),
     copyRegionLink(uid) {
       if (!isId(uid)) return Promise.resolve(false);
-      const hash = safe2(() => doc.defaultView?.location?.hash) ?? "";
+      const hash = safe3(() => doc.defaultView?.location?.hash) ?? "";
       const route = String(hash).startsWith("#/offline/") ? "offline" : "app";
       return copyText2(`https://roamresearch.com/#/${route}/${encodeURIComponent(host.graphName())}/page/${uid}`, "Region link copied");
     },
@@ -107611,7 +109976,7 @@ function createActions({
   async function warmPng2x(app, regionUid, region, svg, wantDark) {
     if (!WARM_KINDS.has(region.kind) || typeof native.captureSelectionPng !== "function") return;
     try {
-      const dark = typeof wantDark === "boolean" ? wantDark : !!safe2(() => isHostDark(doc)) && !!settingsNow().darkCrops;
+      const dark = typeof wantDark === "boolean" ? wantDark : !!safe3(() => isHostDark(doc)) && !!settingsNow().darkCrops;
       const blob = await native.captureSelectionPng(app, hotIds(region, sceneElements(app)), { scale: 2, dark });
       if (!blob || disposed) return;
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -107740,7 +110105,7 @@ function createActions({
     return ok2;
   }
   function readRegion(regionUid) {
-    const block = isId(regionUid) ? safe2(() => host.pullBlock(regionUid)) : null;
+    const block = isId(regionUid) ? safe3(() => host.pullBlock(regionUid)) : null;
     const region = block ? parseRegion(block.string) : null;
     return { block, region };
   }
@@ -107795,7 +110160,7 @@ function createActions({
   }
   function selectionFor(region, elements) {
     const live6 = elements.filter((e) => e && !e.isDeleted);
-    const has2 = (id60) => live6.some((e) => e.id === id60);
+    const has2 = (id61) => live6.some((e) => e.id === id61);
     let ids = [];
     let groups = {};
     if (region.kind === "area") ids = (region.ids || []).filter(has2);
@@ -107807,7 +110172,7 @@ function createActions({
     else if (region.kind === "box") ids = boxMemberIds(region, live6);
     if (!ids.length) return null;
     const selectedElementIds2 = {};
-    for (const id60 of ids) selectedElementIds2[id60] = true;
+    for (const id61 of ids) selectedElementIds2[id61] = true;
     return { selectedElementIds: selectedElementIds2, selectedGroupIds: groups };
   }
   async function selectRegionInner(regionUid, { quiet = false } = {}) {
@@ -107841,7 +110206,7 @@ function createActions({
     }
     const editor = native.activeEditor(doc);
     const mounted = editor && editor.drawingUid === region.drawingUid ? editor : null;
-    const drawing = mounted ? null : safe2(() => host.drawing(region.drawingUid));
+    const drawing = mounted ? null : safe3(() => host.drawing(region.drawingUid));
     const elements = mounted ? sceneElements(mounted.app) : drawing?.elements ?? null;
     if (!elements) {
       toaster2.show("Drawing not found", { kind: "error" });
@@ -107854,7 +110219,7 @@ function createActions({
     }
     if (region.kind === "area" && !box2.error && box2.missing.length) {
       const gone = new Set(box2.missing);
-      const value = region.ids.filter((id60) => !gone.has(id60)).join(",");
+      const value = region.ids.filter((id61) => !gone.has(id61)).join(",");
       const next = tokenReplaced(block.string, "ids", value);
       const check = next ? parseRegion(next) : null;
       if (!check?.supported || check.kind !== "area" || check.caption !== region.caption || check.drawingUid !== region.drawingUid) {
@@ -107897,7 +110262,7 @@ function createActions({
       return null;
     }
     const named = /* @__PURE__ */ new Set();
-    for (const { region } of safe2(() => host.regionsOf(drawingUid)) || []) {
+    for (const { region } of safe3(() => host.regionsOf(drawingUid)) || []) {
       if (region?.supported && (region.kind === "frame" || region.kind === "cframe")) named.add(region.frameId);
     }
     const todo = orderFrames(sceneElements(app)).filter((f) => !named.has(f.id) && isId(f.id));
@@ -108010,8 +110375,8 @@ function createActions({
       let ownerBlock = null;
       const needsTarget = list2.some(({ region }) => region.supported);
       if (needsTarget && isId(drawingUid)) {
-        ownerBlock = safe2(() => host.pullBlock(drawingUid));
-        target = ownerBlock && DRAWING_BLOCK_RE.test(ownerBlock.string) ? safe2(() => host.drawing(drawingUid)) ?? null : null;
+        ownerBlock = safe3(() => host.pullBlock(drawingUid));
+        target = ownerBlock && DRAWING_BLOCK_RE.test(ownerBlock.string) ? safe3(() => host.drawing(drawingUid)) ?? null : null;
       }
       for (const { row, region } of list2) {
         if (out.length >= AUDIT_ROW_CAP) {
@@ -108055,9 +110420,9 @@ function createActions({
     for (const c of containers) {
       const isDrawing = DRAWING_BLOCK_RE.test(c.ownerString);
       const hasImages = !isDrawing && parseImageRefs(c.ownerString).length > 0;
-      const many = perOwner.get(c.ownerUid).length > 1;
-      const problem = many ? "two-containers" : isDrawing || hasImages ? null : "orphan-container";
-      if (problem) out.push({ uid: c.uid, kind: "container", problem, detail: many ? `${perOwner.get(c.ownerUid).length} containers on ${c.ownerUid}` : "", drawingUid: c.ownerUid, label: "Region container", pageTitle: c.pageTitle ?? null, repair: null });
+      const many2 = perOwner.get(c.ownerUid).length > 1;
+      const problem = many2 ? "two-containers" : isDrawing || hasImages ? null : "orphan-container";
+      if (problem) out.push({ uid: c.uid, kind: "container", problem, detail: many2 ? `${perOwner.get(c.ownerUid).length} containers on ${c.ownerUid}` : "", drawingUid: c.ownerUid, label: "Region container", pageTitle: c.pageTitle ?? null, repair: null });
     }
     out.sort((a, b) => String(a.pageTitle ?? "").localeCompare(String(b.pageTitle ?? "")) || String(a.drawingUid ?? "").localeCompare(String(b.drawingUid ?? "")) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
     Object.defineProperty(out, "truncated", { value: truncated, enumerable: false });
@@ -108075,9 +110440,9 @@ function createActions({
   async function pinInDrawing({ app, element, drawingUid, x, y }) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     const f = pinFraction({ x, y, width: element.width, height: element.height, pct: pinPct() });
-    const same3 = (safe2(() => host.regionsOf?.(drawingUid)) || []).filter(({ region: region2 }) => region2?.supported && (region2.kind === "rect" || region2.kind === "poly") && region2.el === element.id);
+    const same3 = (safe3(() => host.regionsOf?.(drawingUid)) || []).filter(({ region: region2 }) => region2?.supported && (region2.kind === "rect" || region2.kind === "poly") && region2.el === element.id);
     const initial = settingsNow().numberPins ? String(nextPinNumber(same3)) : "";
-    const rect = safe2(() => native.viewportRectOf?.(app, [element.x + f[0] * element.width, element.y + f[1] * element.height, element.x + (f[0] + f[2]) * element.width, element.y + (f[1] + f[3]) * element.height]));
+    const rect = safe3(() => native.viewportRectOf?.(app, [element.x + f[0] * element.width, element.y + f[1] * element.height, element.x + (f[0] + f[2]) * element.width, element.y + (f[1] + f[3]) * element.height]));
     const caption = await askCaption({ initial, select: false, escape: "empty", rect, drawing: true });
     if (caption == null || disposed) return null;
     const region = { kind: "rect", drawingUid, el: element.id, f: displayedToNatural(element, f), caption };
@@ -108086,7 +110451,7 @@ function createActions({
   async function pinInPlain({ blockUid, ref, imageRect, x, y }) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     const f = pinFraction({ x, y, width: imageRect.width, height: imageRect.height, pct: pinPct() });
-    const same3 = (safe2(() => host.regionsOf?.(blockUid)) || []).filter(({ region: region2 }) => region2?.supported && (region2.kind === "imgrect" || region2.kind === "imgpoly") && region2.i === ref.index);
+    const same3 = (safe3(() => host.regionsOf?.(blockUid)) || []).filter(({ region: region2 }) => region2?.supported && (region2.kind === "imgrect" || region2.kind === "imgpoly") && region2.i === ref.index);
     const initial = settingsNow().numberPins ? String(nextPinNumber(same3)) : "";
     const rect = { left: imageRect.left + f[0] * imageRect.width, top: imageRect.top + f[1] * imageRect.height, width: f[2] * imageRect.width, height: f[3] * imageRect.height };
     const caption = await askCaption({ initial, select: false, escape: "empty", rect, drawing: false });
@@ -108172,9 +110537,9 @@ function createActions({
     return true;
   }
   function cleanupScan() {
-    let rows;
+    let rows2;
     try {
-      rows = host.allRegionBlocks?.() ?? [];
+      rows2 = host.allRegionBlocks?.() ?? [];
     } catch (error) {
       console.warn("[plexus] region scan failed", error);
       toaster2.show("Could not scan for regions", { kind: "error" });
@@ -108185,10 +110550,10 @@ function createActions({
     let scanned = 0;
     const drawings = /* @__PURE__ */ new Map();
     const elementsOf2 = (uid) => {
-      if (!drawings.has(uid)) drawings.set(uid, safe2(() => host.drawing(uid)?.elements) ?? null);
+      if (!drawings.has(uid)) drawings.set(uid, safe3(() => host.drawing(uid)?.elements) ?? null);
       return drawings.get(uid);
     };
-    for (const row of rows) {
+    for (const row of rows2) {
       const region = parseRegion(row.string);
       if (!region?.supported) continue;
       scanned += 1;
@@ -108230,7 +110595,7 @@ function createActions({
       }
       candidates.push({ ...info, before: row.string, after });
     }
-    return { graph: safe2(() => host.graphName?.()) ?? null, scanned, candidates, skipped: skipped2 };
+    return { graph: safe3(() => host.graphName?.()) ?? null, scanned, candidates, skipped: skipped2 };
   }
   async function cleanupDryRunOnce() {
     const report4 = cleanupScan();
@@ -108244,7 +110609,7 @@ function createActions({
           const n = r?.candidates?.length ?? 0;
           let ok2 = false;
           try {
-            ok2 = confirm(`Clear ${n} placeholder caption${n === 1 ? "" : "s"} in graph "${safe2(() => host.graphName?.()) ?? ""}"? "Plexus: Undo caption cleanup" restores them.`) === true;
+            ok2 = confirm(`Clear ${n} placeholder caption${n === 1 ? "" : "s"} in graph "${safe3(() => host.graphName?.()) ?? ""}"? "Plexus: Undo caption cleanup" restores them.`) === true;
           } catch {
             ok2 = false;
           }
@@ -108279,7 +110644,7 @@ function createActions({
     for (let i = 0; i < list2.length; i++) {
       const c = list2[i];
       if (disposed) break;
-      const block = safe2(() => host.pullBlock(c.uid));
+      const block = safe3(() => host.pullBlock(c.uid));
       if (!block || block.string !== c.before) {
         skipped2.push({ uid: c.uid, reason: "changed since the dry run" });
         continue;
@@ -108320,7 +110685,7 @@ function createActions({
         undoSlot = { changes: changes.slice(0, i + 1) };
         break;
       }
-      const block = safe2(() => host.pullBlock(c.uid));
+      const block = safe3(() => host.pullBlock(c.uid));
       const region = block ? parseRegion(block.string) : null;
       if (!block || block.string !== c.after || !region?.supported) {
         skipped2.push({ uid: c.uid, reason: "changed since the cleanup" });
@@ -108653,10 +111018,10 @@ function createActions({
       for (; ; ) {
         if (!live6()) return count;
         if (native.activeEditor(doc)?.drawingUid === drawingUid) return count;
-        const hash = safe2(() => host.drawing(drawingUid)?.hash) ?? "";
+        const hash = safe3(() => host.drawing(drawingUid)?.hash) ?? "";
         if (hash !== last22) {
           last22 = hash;
-          for (const { uid } of safe2(() => host.regionsOf(drawingUid)) || []) {
+          for (const { uid } of safe3(() => host.regionsOf(drawingUid)) || []) {
             if (!live6()) break;
             try {
               await refreshRegion?.(uid, { purge: false });
@@ -108708,7 +111073,7 @@ function createActions({
     const st = app?.state || {};
     if (st.editingTextElement || st.newElement || st.resizingElement || st.multiElement) return true;
     if (st.selectedElementsAreBeingDragged || st.isResizing || st.isRotating || st.cursorButton === "down") return true;
-    const edit = safe2(() => getEmbedOverlay()?.editState?.());
+    const edit = safe3(() => getEmbedOverlay()?.editState?.());
     return !!edit && edit !== "idle";
   }
   function refreshEmbedLabels(app) {
@@ -108812,8 +111177,8 @@ function createActions({
     const view2 = sceneViewRect(app);
     const inside2 = frames.every((f) => f.x >= view2.left && f.y >= view2.top && f.x + f.width <= view2.right && f.y + f.height <= view2.bottom);
     if (inside2) return;
-    const animate = !!safe2(() => motionOk2(doc, settingsNow().animation));
-    safe2(() => app.scrollToContent(frames.length === 1 ? frames[0] : frames, { fitToContent: false, animate }));
+    const animate = !!safe3(() => motionOk2(doc, settingsNow().animation));
+    safe3(() => app.scrollToContent(frames.length === 1 ? frames[0] : frames, { fitToContent: false, animate }));
   }
   function selectedFrameId() {
     const editor = native.activeEditor(doc);
@@ -108823,7 +111188,7 @@ function createActions({
   function insertFrames(editor, rects, preset, label) {
     const ids = rects.map(() => frameId());
     const selectedElementIds2 = {};
-    for (const id60 of ids) selectedElementIds2[id60] = true;
+    for (const id61 of ids) selectedElementIds2[id61] = true;
     let created = [];
     const ok2 = guard2.guardedWrite(editor.app, {
       drawingUid: editor.drawingUid,
@@ -108877,8 +111242,8 @@ function createActions({
     const editor = requireEditor();
     if (!editor) return null;
     const scene = sceneElements(editor.app);
-    const id60 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
-    const target = id60 ? scene.find((el) => el?.id === id60 && !el.isDeleted) : null;
+    const id61 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
+    const target = id61 ? scene.find((el) => el?.id === id61 && !el.isDeleted) : null;
     if (!target) {
       toaster2.show("Select a frame first", { kind: "error" });
       return null;
@@ -108895,7 +111260,7 @@ function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current19) => current19.map((el) => {
         if (!el) return el;
-        if (el.id === id60) return bumped(el, rect);
+        if (el.id === id61) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
         return el;
       })
@@ -108905,7 +111270,7 @@ function createActions({
       return null;
     }
     if (released.size) toaster2.show(`${released.size} element${released.size === 1 ? "" : "s"} left the frame`);
-    return id60;
+    return id61;
   }
   function makeSlideOnce() {
     const editor = requireEditor();
@@ -108914,7 +111279,7 @@ function createActions({
     const scene = sceneElements(app);
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
-    const picked = ids.map((id60) => byId.get(id60)).filter((el) => el && !el.isDeleted);
+    const picked = ids.map((id61) => byId.get(id61)).filter((el) => el && !el.isDeleted);
     if (!picked.length || picked.some(isFrameEl3)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
@@ -109073,7 +111438,7 @@ function createActions({
     let gone = false;
     const revoke = () => {
       gone = true;
-      for (const url of held) safe2(() => urls.revokeObjectURL(url));
+      for (const url of held) safe3(() => urls.revokeObjectURL(url));
       held.clear();
       revokers.delete(revoke);
     };
@@ -109089,16 +111454,16 @@ function createActions({
     };
   }
   function notesFor(regions, frameId2) {
-    return notesRegionFor2(regions, frameId2, (uid) => safe2(() => host.pullBlock?.(uid)?.children?.length) || 0);
+    return notesRegionFor2(regions, frameId2, (uid) => safe3(() => host.pullBlock?.(uid)?.children?.length) || 0);
   }
   function addNotesForFrame(drawingUid, frame3, added) {
     return once(`notes:${drawingUid}:${frame3.id}`, async () => {
       try {
-        const regions = safe2(() => host.regionsOf?.(drawingUid)) ?? [];
+        const regions = safe3(() => host.regionsOf?.(drawingUid)) ?? [];
         const found = notesFor(regions, frame3.id);
         let regionUid = found?.uid ?? null;
         if (regionUid) {
-          const kids2 = safe2(() => host.pullBlock?.(regionUid)?.children) ?? [];
+          const kids2 = safe3(() => host.pullBlock?.(regionUid)?.children) ?? [];
           if (kids2.length) return { regionUid, childUid: kids2[0].uid };
         } else {
           regionUid = await host.createRegion(drawingUid, serializeRegion({ kind: "cframe", drawingUid, frameId: frame3.id, caption: String(frame3.name ?? "").trim() }));
@@ -109116,13 +111481,13 @@ function createActions({
   function afterPresent(added) {
     if (!added.length || disposed) return;
     if (!native.activeEditor(doc)) {
-      safe2(() => host.openBlock?.(added[0], { sidebar: true }));
+      safe3(() => host.openBlock?.(added[0], { sidebar: true }));
     } else {
       toaster2.show("Notes added: Outline › regions");
     }
   }
   function closeOpenedDrawing(uid) {
-    safe2(() => {
+    safe3(() => {
       const ed = native.activeEditor(doc);
       if (ed && ed.drawingUid === uid) ed.outer?.querySelector?.(".bp3-icon-minimize")?.click?.();
     });
@@ -109178,7 +111543,7 @@ function createActions({
       } else startNotice = "That frame was not found; starting at the first slide";
     }
     const slideHash = mounted ? fnv1a(JSON.stringify(sceneElements(mounted.app))) : drawing.hash;
-    const regions = safe2(() => host.regionsOf?.(uid)) ?? [];
+    const regions = safe3(() => host.regionsOf?.(uid)) ?? [];
     const added = [];
     const slides = [];
     frames.forEach((frame3, idx) => {
@@ -109187,7 +111552,7 @@ function createActions({
       const region = { kind: "cframe", drawingUid: uid, frameId: frame3.id, caption: frame3.name || "" };
       const gk = geometryKey(region);
       const found = notesFor(regions, frame3.id);
-      const hasKids = !!found && (safe2(() => host.pullBlock?.(found.uid)?.children?.length) || 0) > 0;
+      const hasKids = !!found && (safe3(() => host.pullBlock?.(found.uid)?.children?.length) || 0) > 0;
       const box2 = elementBounds(frame3);
       const base3 = frame3.name || `Frame ${idx + 1}`;
       for (let build2 = 0; build2 <= top; build2++) {
@@ -109224,7 +111589,7 @@ function createActions({
         }
       },
       // E leaves the presenter and selects that slide's frame in the open drawing.
-      onEdit: mounted ? ({ frameId: frameId2 }) => safe2(() => {
+      onEdit: mounted ? ({ frameId: frameId2 }) => safe3(() => {
         openedHere = false;
         const target = sceneElements(mounted.app).find((el) => el.id === frameId2 && !el.isDeleted);
         mounted.app.updateScene({ appState: { selectedElementIds: { [frameId2]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
@@ -109233,7 +111598,7 @@ function createActions({
       laser: laserNow()
     });
     const notice = (text) => {
-      if (handle.isOpen()) safe2(() => handle.notice?.(text));
+      if (handle.isOpen()) safe3(() => handle.notice?.(text));
     };
     if (startNotice) notice(startNotice);
     const missing = slides.map((s, i) => [s, i]).filter(([s]) => !s.url);
@@ -109281,7 +111646,7 @@ function createActions({
       toaster2.show("Could not identify this block", { kind: "error" });
       return null;
     }
-    const block = safe2(() => host.pullBlock(blockUid));
+    const block = safe3(() => host.pullBlock(blockUid));
     const uidOf2 = (text) => {
       for (const re of OUTLINE_REF_RES) {
         const m = re.exec(String(text ?? "").trim());
@@ -109316,7 +111681,7 @@ function createActions({
       laser: laserNow()
     });
     const notice = (text) => {
-      if (handle.isOpen()) safe2(() => handle.notice?.(text));
+      if (handle.isOpen()) safe3(() => handle.notice?.(text));
     };
     if (skipped2) notice(`Skipped ${skipped2} child${skipped2 === 1 ? "" : "ren"} that cannot be presented`);
     const begin = Math.min(Math.max(0, startIndex), slides.length - 1);
@@ -109367,7 +111732,7 @@ function createActions({
       return null;
     }
     const mounted = editor && editor.drawingUid === uid ? editor : null;
-    const drawing = safe2(() => host.drawing(uid));
+    const drawing = safe3(() => host.drawing(uid));
     const frameSource = mounted ? sceneElements(mounted.app) : drawing?.elements ?? [];
     const allFrames = orderFrames(frameSource);
     let frames = presentFrames(frameSource);
@@ -109390,14 +111755,14 @@ function createActions({
     const bag = urlBag();
     const job2 = { dispose: () => {
       bag.revoke();
-      safe2(() => active2?.dispose?.());
+      safe3(() => active2?.dispose?.());
     } };
     let active2 = null;
     printJob = job2;
     const pages = [];
     try {
-      const src = safe2(() => host.labelSource?.(uid)) ?? { string: "", pageTitle: null };
-      const title = safe2(() => drawingTitleOf(src.string, src.pageTitle)) || "Drawing";
+      const src = safe3(() => host.labelSource?.(uid)) ?? { string: "", pageTitle: null };
+      const title = safe3(() => drawingTitleOf(src.string, src.pageTitle)) || "Drawing";
       const result = await frameImages({
         uid,
         drawing,
@@ -109442,15 +111807,15 @@ function createActions({
     return null;
   }
   function thumbnailOnce(uid, { maxWidth, render }) {
-    const id60 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
-    const existing = thumbPending.get(id60);
+    const id61 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
+    const existing = thumbPending.get(id61);
     if (existing) return existing;
     const p = thumbnailRun(uid, { maxWidth, render }).catch((error) => {
       console.warn("[plexus] thumbnail failed", uid, error);
       return null;
     });
-    thumbPending.set(id60, p);
-    p.then(() => thumbPending.delete(id60));
+    thumbPending.set(id61, p);
+    p.then(() => thumbPending.delete(id61));
     return p;
   }
   async function thumbnailRun(uid, { maxWidth, render }) {
@@ -109477,15 +111842,15 @@ function createActions({
       return null;
     }
     const key = cropKey({ regionUid: uid, geometryKey: "thumb", drawingHash: `${hash}|${maxWidth}`, tier: "png" });
-    const lookup = async (k) => {
+    const lookup2 = async (k) => {
       const entry = cache.peek?.(k) || await cache.get(k);
       return entry ? fetchBlob(entry.url) : null;
     };
-    const cached = await lookup(key);
+    const cached = await lookup2(key);
     if (cached) return cached;
     if (!render) {
       for (const k of fallbacks) {
-        const blob2 = await lookup(k);
+        const blob2 = await lookup2(k);
         if (blob2) return blob2;
       }
       return null;
@@ -109572,7 +111937,7 @@ function createActions({
   function selectedAnchor(app) {
     const all = sceneElements(app);
     const ids = native.selectedElementIds(app);
-    const picked = ids.map((id60) => all.find((e) => e.id === id60)).filter((e) => e && !(e.type === "text" && e.containerId));
+    const picked = ids.map((id61) => all.find((e) => e.id === id61)).filter((e) => e && !(e.type === "text" && e.containerId));
     if (picked.length !== 1) return null;
     return embedAnchors(picked)[0] ?? null;
   }
@@ -109591,8 +111956,8 @@ function createActions({
     }
     const ref = parseEmbedRef(anchor.customData.plexus.embed);
     if (ref?.kind === "page") {
-      const pageUid = safe2(() => host.pageUidByTitle?.(ref.title));
-      const ownPage = editor.drawingUid ? safe2(() => host.blockInfo?.(editor.drawingUid)?.pageUid) : null;
+      const pageUid = safe3(() => host.pageUidByTitle?.(ref.title));
+      const ownPage = editor.drawingUid ? safe3(() => host.blockInfo?.(editor.drawingUid)?.pageUid) : null;
       if (!pageUid || ownPage && ownPage === pageUid) {
         toaster2.show("This page cannot be edited on the canvas", { kind: "error" });
         return false;
@@ -109622,17 +111987,17 @@ function createActions({
     return overlay.edit(anchor.id, { onLeave: () => refitAfterEdit(editor, anchor.id, wasFit) });
   }
   function wasFitToContent(overlay, anchor) {
-    const measured = safe2(() => overlay.measure?.(anchor.id));
+    const measured = safe3(() => overlay.measure?.(anchor.id));
     return measured != null && fitHeightPatch(anchor, measured) === null;
   }
   async function fitEmbedHeights(app, drawingUid, ids, { label, captureUpdate }) {
     const overlay = getEmbedOverlay();
     if (!overlay?.measure || !ids.length) return false;
     const heights = /* @__PURE__ */ new Map();
-    for (const id60 of ids) {
-      const measured = await waitFor(() => safe2(() => overlay.measure(id60)), FIT_WAIT_MS, 100, aborted);
+    for (const id61 of ids) {
+      const measured = await waitFor(() => safe3(() => overlay.measure(id61)), FIT_WAIT_MS, 100, aborted);
       if (measured == null) continue;
-      heights.set(id60, measured);
+      heights.set(id61, measured);
     }
     if (aborted() || !heights.size || native.activeEditor(doc)?.app !== app) return false;
     let changed = false;
@@ -109660,7 +112025,7 @@ function createActions({
     const current19 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
     for (const el of current19) if (el && el.containerId === anchor.id) ids.add(el.id);
-    for (const id60 of ids) leaveSilenced.add(id60);
+    for (const id61 of ids) leaveSilenced.add(id61);
     let ok2 = false;
     try {
       ok2 = guard2.guardedWrite(editor.app, {
@@ -109674,7 +112039,7 @@ function createActions({
       ok2 = false;
     }
     if (!ok2) {
-      for (const id60 of ids) leaveSilenced.delete(id60);
+      for (const id61 of ids) leaveSilenced.delete(id61);
       return false;
     }
     toaster2.show(REMOVED_TOAST);
@@ -109742,7 +112107,7 @@ function createActions({
     };
     const listedFrameIds = () => {
       const ids = /* @__PURE__ */ new Set();
-      const entries2 = safe2(() => host.regionsOf?.(drawingUid)) || [];
+      const entries2 = safe3(() => host.regionsOf?.(drawingUid)) || [];
       for (const entry of entries2) {
         const region = entry?.region;
         if (!region || region.kind !== "frame" && region.kind !== "cframe") continue;
@@ -109759,32 +112124,32 @@ function createActions({
       const liveEmbed = new Set(embedAnchors(elements).map((el) => el.id));
       const listed = listedFrameIds();
       const liveFrame = /* @__PURE__ */ new Set();
-      for (const id60 of listed) {
-        const el = byId.get(id60);
-        if (el && !el.isDeleted) liveFrame.add(id60);
+      for (const id61 of listed) {
+        const el = byId.get(id61);
+        if (el && !el.isDeleted) liveFrame.add(id61);
       }
       if (!started) {
-        for (const id60 of liveEmbed) seenEmbed.add(id60);
-        for (const id60 of liveFrame) seenFrame.add(id60);
+        for (const id61 of liveEmbed) seenEmbed.add(id61);
+        for (const id61 of liveFrame) seenFrame.add(id61);
         started = true;
         return;
       }
-      for (const id60 of liveEmbed) seenEmbed.add(id60);
-      for (const id60 of liveFrame) seenFrame.add(id60);
+      for (const id61 of liveEmbed) seenEmbed.add(id61);
+      for (const id61 of liveFrame) seenFrame.add(id61);
       let hit = false;
-      const depart = (id60) => {
-        if (toasted.has(id60) || leaveSilenced.has(id60)) return;
-        toasted.add(id60);
+      const depart = (id61) => {
+        if (toasted.has(id61) || leaveSilenced.has(id61)) return;
+        toasted.add(id61);
         hit = true;
       };
-      for (const id60 of seenEmbed) {
-        const el = byId.get(id60);
-        if (!el || el.isDeleted) depart(id60);
+      for (const id61 of seenEmbed) {
+        const el = byId.get(id61);
+        if (!el || el.isDeleted) depart(id61);
       }
-      for (const id60 of seenFrame) {
-        if (!listed.has(id60)) continue;
-        const el = byId.get(id60);
-        if (!el || el.isDeleted) depart(id60);
+      for (const id61 of seenFrame) {
+        if (!listed.has(id61)) continue;
+        const el = byId.get(id61);
+        if (!el || el.isDeleted) depart(id61);
       }
       if (!hit) return;
       try {
@@ -109821,16 +112186,16 @@ function createActions({
     return stop2;
   }
   async function legacyDryRunOnce() {
-    let rows;
+    let rows2;
     try {
-      rows = rowsFromQuery(api.data.q(LEGACY_QUERY));
+      rows2 = rowsFromQuery(api.data.q(LEGACY_QUERY));
     } catch (error) {
       console.warn("[plexus] legacy query failed", error);
       toaster2.show("Could not scan for legacy drawings", { kind: "error" });
       return null;
     }
-    const summary = legacySummary(rows);
-    const report4 = legacyReport(rows);
+    const summary = legacySummary(rows2);
+    const report4 = legacyReport(rows2);
     if (!legacyDialog) {
       legacyDialog = createDialog({
         doc,
@@ -110021,9 +112386,9 @@ function createActions({
   }
   async function openDrawingOnce(uid, opts = {}) {
     const { history = true, sidebar = false } = opts;
-    const entry = history && !sidebar ? safe2(() => crumbHooks?.beforeOpen?.(uid)) : null;
+    const entry = history && !sidebar ? safe3(() => crumbHooks?.beforeOpen?.(uid)) : null;
     const editor = await openDrawingRaw(uid, opts);
-    if (!editor && entry) safe2(() => crumbHooks?.failed?.(entry));
+    if (!editor && entry) safe3(() => crumbHooks?.failed?.(entry));
     return editor;
   }
   async function openDrawingRaw(uid, { sidebar = false, reuseIcon = false, placeholder = false, quiet = false, timeoutMs = 1e4 } = {}) {
@@ -110067,7 +112432,7 @@ function createActions({
     if (!editor && !disposed) note("Drawing did not open");
     return editor || null;
   }
-  async function openElementOnce(drawingUid, elementId) {
+  async function openElementOnce(drawingUid, elementId, { flip = false } = {}) {
     const editor = await openDrawingOnce(drawingUid, { reuseIcon: true, placeholder: true, quiet: true });
     if (disposed) return null;
     if (!editor?.app) {
@@ -110087,22 +112452,32 @@ function createActions({
     }
     const settings = settingsNow();
     const maxZoom = Number.isFinite(Number(settings.zoomCap)) && Number(settings.zoomCap) > 0 ? Number(settings.zoomCap) : 1;
-    const animate = !!safe2(() => motionOk2(doc, settings.animation));
-    safe2(() => app.updateScene({ appState: { selectedElementIds: { [elementId]: true }, selectedGroupIds: {} } }));
+    const animate = !!safe3(() => motionOk2(doc, settings.animation));
+    safe3(() => app.updateScene({ appState: { selectedElementIds: { [elementId]: true }, selectedGroupIds: {} } }));
     try {
       await zoomRegion(app, bbox, { doc, animate, pulse: true, maxZoom });
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
     }
+    if (!disposed) safe3(() => native.focusCanvas?.(doc, editor.el));
+    if (flip && !disposed && native.activeEditor(doc)?.app === app) {
+      try {
+        if (flipCard?.hasFlipped?.()) await flipCard.flipBackAll?.();
+        const done2 = await waitFor(() => flipCard?.flipSelection?.() ? true : null, 1500, 100, aborted);
+        if (!done2) toaster2.show("Could not flip that shape");
+      } catch (error) {
+        console.warn("[plexus] open flipped failed", error);
+      }
+    }
     return disposed ? null : drawingUid;
   }
   async function openRegionOnce(regionUid, opts = {}) {
-    const entry = opts.sidebar ? null : safe2(() => {
+    const entry = opts.sidebar ? null : safe3(() => {
       const region = parseRegion(host.pullBlock(regionUid)?.string);
       return region?.supported && !isImageKind2(region.kind) ? crumbHooks?.beforeOpen?.(region.drawingUid) : null;
     });
     const out = await openRegionRaw(regionUid, opts);
-    if (!out && entry) safe2(() => crumbHooks?.failed?.(entry));
+    if (!out && entry) safe3(() => crumbHooks?.failed?.(entry));
     return out;
   }
   async function openRegionRaw(regionUid, { sidebar = false, select = false } = {}) {
@@ -110208,10 +112583,10 @@ function createActions({
     }
     const settings = settingsNow();
     const maxZoom = Number.isFinite(Number(settings.zoomCap)) && Number(settings.zoomCap) > 0 ? Number(settings.zoomCap) : 1;
-    const animate = !!safe2(() => motionOk2(doc, settings.animation));
-    const hist = safe2(() => viewHistory(app));
-    const sizeBefore = safe2(() => hist?.size?.()) ?? 0;
-    safe2(() => hist?.push(app));
+    const animate = !!safe3(() => motionOk2(doc, settings.animation));
+    const hist = safe3(() => viewHistory(app));
+    const sizeBefore = safe3(() => hist?.size?.()) ?? 0;
+    safe3(() => hist?.push(app));
     let moved = null;
     try {
       const z100 = region.zoom === 100;
@@ -110219,7 +112594,7 @@ function createActions({
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
     }
-    if (!moved?.moved && hist && (safe2(() => hist.size()) ?? 0) > sizeBefore) safe2(() => hist.discard?.());
+    if (!moved?.moved && hist && (safe3(() => hist.size()) ?? 0) > sizeBefore) safe3(() => hist.discard?.());
     if (disposed) return null;
     return uid;
   }
@@ -110252,10 +112627,10 @@ var str5 = (v) => v == null ? "" : String(v);
 var fold2 = (s) => str5(s).replace(/\s+/g, " ").trim();
 var DRAWING_RE8 = /^\s*\{\{\[\[excalidraw\]\]\}\}/;
 var isDrawingString2 = (s) => DRAWING_RE8.test(str5(s));
-function drawingIndex(rows) {
+function drawingIndex(rows2) {
   const byTitle = /* @__PURE__ */ new Map();
   const uids = /* @__PURE__ */ new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
     const title = str5(row?.[0]);
     const uid = str5(row?.[1]);
     if (!title || !isId2(uid) || !isDrawingString2(row?.[2]) || uids.has(uid)) continue;
@@ -110337,9 +112712,9 @@ function usesUids(drawings) {
   }
   return [...set];
 }
-function filterDrill(rows, query) {
+function filterDrill(rows2, query) {
   const q = fold2(query).toLowerCase();
-  const list2 = Array.isArray(rows) ? rows : [];
+  const list2 = Array.isArray(rows2) ? rows2 : [];
   if (!q) return list2.slice();
   const words = q.split(" ");
   const first = [];
@@ -110398,13 +112773,13 @@ function createDrillData({ api, host = null, thumbnail = null, win = globalThis,
   function drawings() {
     const t = now();
     if (index && t - indexAt < INDEX_MS) return index;
-    let rows = [];
+    let rows2 = [];
     try {
-      rows = typeof api?.data?.q === "function" ? api.data.q(DRAWING_ROWS_QUERY) : [];
+      rows2 = typeof api?.data?.q === "function" ? api.data.q(DRAWING_ROWS_QUERY) : [];
     } catch (error) {
       warn10("index", error);
     }
-    index = drawingIndex(rows);
+    index = drawingIndex(rows2);
     indexAt = t;
     return index;
   }
@@ -110789,8 +113164,8 @@ function setValue(el, v) {
   el.value = v;
 }
 function activeResult(popup) {
-  const rows = Array.from(popup.querySelectorAll?.(".rm-autocomplete-result") ?? []);
-  for (const r of rows) {
+  const rows2 = Array.from(popup.querySelectorAll?.(".rm-autocomplete-result") ?? []);
+  for (const r of rows2) {
     const holder = r.parentElement ?? r;
     const cls = String(holder.className ?? "");
     if (holder.getAttribute?.("aria-selected") === "true" || /active|selected|highlight/i.test(cls)) return holder;
@@ -111125,14 +113500,14 @@ function measureCaret(doc, el, caret) {
   mirror.style.whiteSpace = isInput ? "pre" : cs.whiteSpace || "pre-wrap";
   const value = el.value ?? "";
   mirror.textContent = value.slice(0, caret);
-  const marker2 = doc.createElement("span");
-  marker2.textContent = value.slice(caret) || ".";
-  mirror.append(marker2);
+  const marker3 = doc.createElement("span");
+  marker3.textContent = value.slice(caret) || ".";
+  mirror.append(marker3);
   doc.body.append(mirror);
   try {
     const fontSize = Number.parseFloat(cs.fontSize) || 16;
     const lh = Number.parseFloat(cs.lineHeight);
-    return { x: marker2.offsetLeft || 0, y: marker2.offsetTop || 0, lineHeight: Number.isFinite(lh) ? lh : fontSize * 1.2 };
+    return { x: marker3.offsetLeft || 0, y: marker3.offsetTop || 0, lineHeight: Number.isFinite(lh) ? lh : fontSize * 1.2 };
   } finally {
     mirror.remove();
   }
@@ -111198,17 +113573,17 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
     const hit = hash ? hashCache : pageCache;
     if (hit && t - hit.at < RECENT_MS) return hit.rows.slice();
     if (typeof api.data?.q !== "function") return [];
-    let rows;
+    let rows2;
     try {
-      rows = rankRecent(api.data.q(hash ? HASH_RECENT_Q : PAGE_RECENT_Q));
+      rows2 = rankRecent(api.data.q(hash ? HASH_RECENT_Q : PAGE_RECENT_Q));
     } catch (error) {
       warn12("recent", error);
       return [];
     }
-    const entry = { at: t, rows };
+    const entry = { at: t, rows: rows2 };
     if (hash) hashCache = entry;
     else pageCache = entry;
-    return rows.slice();
+    return rows2.slice();
   }
   function attach(el) {
     let trigger = null;
@@ -111222,7 +113597,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
     let scroll = null;
     let footerTitle = null;
     let lastMouse = null;
-    let rows = [];
+    let rows2 = [];
     let related = [];
     let relatedTimer = null;
     let stash = "";
@@ -111230,7 +113605,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
     let semanticOn = null;
     let drill = null;
     let dead2 = false;
-    const safe2 = (what, fn) => (e) => {
+    const safe3 = (what, fn) => (e) => {
       try {
         return fn(e);
       } catch (error) {
@@ -111253,13 +113628,13 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
         relatedTimer = null;
       }
     };
-    const onWinScroll = safe2("scroll", (e) => {
+    const onWinScroll = safe3("scroll", (e) => {
       if (root && !(e?.target && root.contains?.(e.target))) place3();
     });
-    const onWinResize = safe2("resize", () => {
+    const onWinResize = safe3("resize", () => {
       if (root) place3();
     });
-    const onWinWheel = safe2("wheel", (e) => {
+    const onWinWheel = safe3("wheel", (e) => {
       if (root && !(e?.target && root.contains?.(e.target))) close2();
     });
     function destroyRoot() {
@@ -111273,7 +113648,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       }
       root.remove();
       root = scroll = footerTitle = null;
-      rows = [];
+      rows2 = [];
     }
     function endDrill() {
       if (!drill) return;
@@ -111300,10 +113675,10 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
     }
     function setActive(i, scrollTo) {
       active2 = i;
-      rows.forEach((r, k) => {
+      rows2.forEach((r, k) => {
         r.style.backgroundColor = k === i ? ACTIVE_BG2 : "";
       });
-      if (scrollTo) rows[i]?.scrollIntoView?.({ block: "nearest" });
+      if (scrollTo) rows2[i]?.scrollIntoView?.({ block: "nearest" });
     }
     function segs(parent, text, query) {
       for (const s of matchSegments(text, query)) {
@@ -111361,7 +113736,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       }
       footerTitle.textContent = kind === "hash" ? "Tag search" : kind === "page" ? "Page search" : "Block search";
       scroll.replaceChildren?.();
-      rows = [];
+      rows2 = [];
       const message = (text, title) => {
         const row = doc.createElement("div");
         row.setAttribute("title", title ?? text);
@@ -111424,20 +113799,20 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
             sub.textContent = item.pageTitle;
             row.append(sub);
           }
-          row.addEventListener("mousemove", safe2("mousemove", (e) => {
+          row.addEventListener("mousemove", safe3("mousemove", (e) => {
             if (lastMouse && lastMouse[0] === e.clientX && lastMouse[1] === e.clientY) return;
             lastMouse = [e.clientX, e.clientY];
             setActive(k, false);
           }));
-          row.addEventListener("click", safe2("pick", (e) => {
+          row.addEventListener("click", safe3("pick", (e) => {
             e.stopPropagation();
             pick4(item);
           }));
           scroll.append(row);
-          rows.push(row);
+          rows2.push(row);
         });
       }
-      setActive(Math.min(active2, Math.max(rows.length - 1, 0)), false);
+      setActive(Math.min(active2, Math.max(rows2.length - 1, 0)), false);
       place3();
     }
     function scheduleLive() {
@@ -111770,11 +114145,11 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       close2();
       el.blur?.();
     }
-    const onInput = safe2("input", (e) => {
+    const onInput = safe3("input", (e) => {
       if (e?.isComposing) return;
       recheck(true);
     });
-    const onRecheck = safe2("recheck", (e) => {
+    const onRecheck = safe3("recheck", (e) => {
       if (e?.type === "keyup" && !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
       if (trigger) recheck(false);
     });
@@ -111782,7 +114157,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       if (key !== "[" && key !== "(" || caret < 1 || text[caret - 1] !== key) return false;
       return !(caret >= 2 && text[caret - 2] === key);
     };
-    const onKeydown = safe2("keydown", (e) => {
+    const onKeydown = safe3("keydown", (e) => {
       if (e.isComposing || e.keyCode === 229) return;
       if (drill) {
         if (drill.key(e)) {
@@ -111846,30 +114221,30 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
       let move2 = 0;
       let commit = false;
-      let esc5 = false;
+      let esc6 = false;
       if (bare && e.key === "ArrowDown") move2 = 1;
       else if (bare && e.key === "ArrowUp") move2 = -1;
       else if (ctrlOnly && e.key === "n") move2 = 1;
       else if (ctrlOnly && e.key === "p") move2 = -1;
       else if (bare && (e.key === "Enter" || e.key === "Tab")) commit = true;
-      else if (bare && e.key === "Escape") esc5 = true;
+      else if (bare && e.key === "Escape") esc6 = true;
       else return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (move2) {
-        if (rows.length) setActive((active2 + move2 + rows.length) % rows.length, true);
+        if (rows2.length) setActive((active2 + move2 + rows2.length) % rows2.length, true);
       } else if (commit) {
         const choice = [...items, ...related][active2];
         if (status === "loading") return;
         if (status === "results" && choice) pick4(choice);
         else if (status === "results" && trigger?.kind === "page" && trigger.query.trim()) pick4({ kind: "page", title: trigger.query.trim() });
         else close2();
-      } else if (esc5) {
+      } else if (esc6) {
         stashArmed = false;
         close2();
       }
     });
-    const onBlur = safe2("blur", () => {
+    const onBlur = safe3("blur", () => {
       stashArmed = false;
       close2();
     });
@@ -111973,7 +114348,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
   const handle = { el: null, done: false, openedAt: 0, listeners: [], frame: null, cancelFrame: null };
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 0));
-  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id60) => clearTimeout(id60));
+  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id61) => clearTimeout(id61));
   const finish3 = (value) => {
     if (handle.done) return;
     handle.done = true;
@@ -112314,9 +114689,9 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
       return {};
     }
   };
-  const keyTextFor = (id60, fallback) => {
+  const keyTextFor = (id61, fallback) => {
     const overrides2 = readCustomKeys();
-    if (Object.hasOwn(overrides2, id60)) return overrides2[id60] ? formatHotkey(overrides2[id60], { mac: isMac }) : "Off";
+    if (Object.hasOwn(overrides2, id61)) return overrides2[id61] ? formatHotkey(overrides2[id61], { mac: isMac }) : "Off";
     return fallback;
   };
   const shortcutSpecs = [
@@ -112499,7 +114874,7 @@ var RECENT_CAP3 = 12;
 var memory10 = /* @__PURE__ */ new WeakMap();
 function openCommandList({
   doc,
-  commands: commands60 = [],
+  commands: commands61 = [],
   ctx = {},
   zIndex = 0,
   onClose,
@@ -112520,12 +114895,12 @@ function openCommandList({
     return existing.handle;
   }
   const sel = selection ?? noSelection();
-  const prepared = prepare(commands60);
+  const prepared = prepare(commands61);
   const grouped = prepared.some((r) => r.cmd.group);
   const useSections = wantSections ?? recents !== false;
   const pinning = typeof onPin === "function";
-  const pins = Array.isArray(pinned) ? pinned.filter((id61) => typeof id61 === "string") : [];
-  const id60 = `plexus-cmdlist-${++uniq}`;
+  const pins = Array.isArray(pinned) ? pinned.filter((id62) => typeof id62 === "string") : [];
+  const id61 = `plexus-cmdlist-${++uniq}`;
   let dead2 = false;
   let active2 = 0;
   let entries2 = [];
@@ -112577,7 +114952,7 @@ function openCommandList({
   input.setAttribute("spellcheck", "false");
   input.setAttribute("autocomplete", "off");
   input.setAttribute("role", "combobox");
-  input.setAttribute("aria-controls", `${id60}-list`);
+  input.setAttribute("aria-controls", `${id61}-list`);
   input.setAttribute("aria-expanded", "true");
   const countEl = doc.createElement("span");
   countEl.className = "plexus-cmdlist-count";
@@ -112587,7 +114962,7 @@ function openCommandList({
   const scroll = doc.createElement("div");
   scroll.className = "rm-autocomplete__results-scroll";
   scroll.setAttribute("role", "listbox");
-  scroll.setAttribute("id", `${id60}-list`);
+  scroll.setAttribute("id", `${id61}-list`);
   const footer = doc.createElement("div");
   footer.className = "rm-autocomplete-footer";
   const footerTitle = doc.createElement("div");
@@ -112713,7 +115088,7 @@ function openCommandList({
     const node = doc.createElement("div");
     node.setAttribute("title", cmd.label);
     node.setAttribute("role", "option");
-    node.setAttribute("id", `${id60}-o${en.k}`);
+    node.setAttribute("id", `${id61}-o${en.k}`);
     node.setAttribute("data-k", String(en.k));
     node.setAttribute("aria-selected", "false");
     node.className = `dont-unfocus-block plexus-cmd-row${en.a === "no" ? " plexus-cmd-dim" : ""}`;
@@ -112784,7 +115159,7 @@ function openCommandList({
     if (node) {
       if (!/ plexus-cmd-active/.test(node.className)) node.className += " plexus-cmd-active";
       node.setAttribute("aria-selected", "true");
-      input.setAttribute("aria-activedescendant", node.attrs?.id ?? `${id60}-o${active2}`);
+      input.setAttribute("aria-activedescendant", node.attrs?.id ?? `${id61}-o${active2}`);
       if (scrollTo) {
         const head2 = entries2[rowEntries[active2] - 1];
         if (head2?.header) head2.node?.scrollIntoView?.({ block: "nearest" });
@@ -112804,7 +115179,7 @@ function openCommandList({
     builtRows = 0;
     active2 = 0;
     note = "";
-    countEl.textContent = state.filtering ? `${rowCount} of ${commands60.length}` : String(commands60.length);
+    countEl.textContent = state.filtering ? `${rowCount} of ${commands61.length}` : String(commands61.length);
     if (!rowCount) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -112956,15 +115331,15 @@ function openCommandList({
 // src/view/drawing-gallery.js
 var TILE_W = 160;
 var TILE_H = 90;
-function addThumbnailCrops(rows, rawApi, { pad: pad3 = 10 } = {}) {
-  if (!rawApi?.data?.pull) return rows;
+function addThumbnailCrops(rows2, rawApi, { pad: pad3 = 10 } = {}) {
+  if (!rawApi?.data?.pull) return rows2;
   let host = null;
   try {
     host = createRoamHost({ api: rawApi });
   } catch {
-    return rows;
+    return rows2;
   }
-  return rows.map((row) => {
+  return rows2.map((row) => {
     if (!row.thumb) return row;
     try {
       const value = readDrawingOptions(host.pullBlock, row.uid).options.thumbnail;
@@ -112993,7 +115368,7 @@ function clearNode(node) {
   }
   for (const child of [...node.children || []]) child.remove?.();
 }
-function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing: openDrawing2, toast, zIndex = 0, rawApi } = {}) {
+function openDrawingGallery({ doc, api, hashOf, lookup: lookup2, openDrawing: openDrawing2, toast, zIndex = 0, rawApi } = {}) {
   if (!doc) return { close() {
   }, ready: Promise.resolve() };
   const existing = openPanels2.get(doc);
@@ -113041,16 +115416,16 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing: openDrawing
       close2();
     }
   }
-  function paint(rows) {
+  function paint(rows2) {
     clearNode(scroll);
-    if (!rows.length) {
+    if (!rows2.length) {
       const empty = doc.createElement("div");
       empty.className = "plexus-gallery-empty";
       empty.textContent = "There are no drawings";
       scroll.append(empty);
       return;
     }
-    for (const row of rows) {
+    for (const row of rows2) {
       const line = doc.createElement("button");
       line.type = "button";
       line.className = "dont-unfocus-block plexus-gallery-row";
@@ -113114,20 +115489,20 @@ function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing: openDrawing
     }
     const labeled = galleryRows(raw);
     const hashed = withHashes(labeled, hashOf);
-    let rows = hashed.map((row) => ({ ...row, thumb: null }));
+    let rows2 = hashed.map((row) => ({ ...row, thumb: null }));
     try {
-      rows = await attachThumbs(hashed, { lookup });
+      rows2 = await attachThumbs(hashed, { lookup: lookup2 });
     } catch (error) {
       warn14("thumbs", error);
     }
     try {
-      rows = addThumbnailCrops(rows, rawApi ?? doc.defaultView?.roamAlphaAPI);
+      rows2 = addThumbnailCrops(rows2, rawApi ?? doc.defaultView?.roamAlphaAPI);
     } catch (error) {
       warn14("crops", error);
     }
     if (!dead2) {
       try {
-        paint(rows);
+        paint(rows2);
       } catch (error) {
         warn14("paint", error);
       }
@@ -113224,40 +115599,40 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
     }
     return thumbId;
   }
-  function dropCover(id60) {
-    const cover = covers.get(id60);
+  function dropCover(id61) {
+    const cover = covers.get(id61);
     if (!cover) return;
     try {
       cover.remove();
     } catch {
     }
-    covers.delete(id60);
+    covers.delete(id61);
   }
   function placeCovers() {
     if (dead2) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
-    for (const id60 of [...covers.keys()]) {
-      if (!hidden.has(id60) || !byId.has(id60)) dropCover(id60);
+    for (const id61 of [...covers.keys()]) {
+      if (!hidden.has(id61) || !byId.has(id61)) dropCover(id61);
     }
     const bg = app.state?.viewBackgroundColor;
     const background = bg ? String(bg) : "Canvas";
-    for (const id60 of hidden) {
-      const el = byId.get(id60);
+    for (const id61 of hidden) {
+      const el = byId.get(id61);
       if (!el) continue;
       const x = Number(el.x) || 0;
       const y = Number(el.y) || 0;
       const w = Number(el.width) || 0;
       const h = Number(el.height) || 0;
       const rect = viewportRectOf(app, [x, y, x + w, y + h]);
-      let cover = covers.get(id60);
+      let cover = covers.get(id61);
       if (!cover) {
         cover = doc.createElement("div");
         cover.className = "plexus-frame-cover";
         cover.style.position = "absolute";
         cover.style.pointerEvents = "none";
         parent.append(cover);
-        covers.set(id60, cover);
+        covers.set(id61, cover);
       }
       cover.style.left = `${rect.left}px`;
       cover.style.top = `${rect.top}px`;
@@ -113276,7 +115651,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
     }
     unsubscribe2 = () => {
     };
-    for (const id60 of [...covers.keys()]) dropCover(id60);
+    for (const id61 of [...covers.keys()]) dropCover(id61);
     hidden.clear();
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
@@ -113298,15 +115673,15 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
   function render() {
     if (dead2) return;
     clearNode2(scroll);
-    const rows = frameRows(sceneElements());
-    if (!rows.length) {
+    const rows2 = frameRows(sceneElements());
+    if (!rows2.length) {
       const empty = doc.createElement("div");
       empty.className = "plexus-framelist-empty";
       empty.textContent = "No frames";
       scroll.append(empty);
       return;
     }
-    for (const frame2 of rows) {
+    for (const frame2 of rows2) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-framelist-row";
       const jump = doc.createElement("button");
@@ -113517,7 +115892,7 @@ function createCrumbController({
   getEditor,
   closeEditor,
   openDrawing: openDrawing2,
-  openPage,
+  openPage: openPage2,
   openBlock,
   captureView: captureView2,
   titleOf: titleOf3,
@@ -113634,7 +116009,7 @@ function createCrumbController({
       if (move2.kind === "page") {
         return leaveTo(async () => {
           const now = await host?.openPageUid?.();
-          if (now !== move2.page.uid) await openPage(move2.page.uid, {});
+          if (now !== move2.page.uid) await openPage2(move2.page.uid, {});
         });
       }
       const editor = await openDrawing2(move2.uid, { history: false });
@@ -113665,7 +116040,7 @@ function createCrumbController({
       if (row.drawing) return !!await openDrawing2(row.uid);
       if (sidebar) {
         try {
-          await (row.page ? openPage(row.uid, { sidebar: true }) : openBlock(row.uid, { sidebar: true }));
+          await (row.page ? openPage2(row.uid, { sidebar: true }) : openBlock(row.uid, { sidebar: true }));
           return true;
         } catch (error) {
           console.warn("[plexus] crumb sidebar failed", error);
@@ -113673,7 +116048,7 @@ function createCrumbController({
           return false;
         }
       }
-      return leaveTo(() => row.page ? openPage(row.uid, {}) : openBlock(row.uid, {}));
+      return leaveTo(() => row.page ? openPage2(row.uid, {}) : openBlock(row.uid, {}));
     },
     // Drawings to switch to: the ones visited this session, then the others on the same page, then every drawing in
     // the graph, newest edit first. A drawing with no name is labelled by its page; the search matches name and page.
@@ -113706,7 +116081,7 @@ function createCrumbController({
         }
       }
       const q = String(query || "").trim().toLowerCase();
-      const rows = [];
+      const rows2 = [];
       for (const uid of uids) {
         let name = "";
         try {
@@ -113718,10 +116093,10 @@ function createCrumbController({
         const named = name && name !== "Drawing";
         const label = named ? name : page || "Drawing";
         if (q && !`${named ? name : ""} ${page}`.toLowerCase().includes(q)) continue;
-        rows.push(named && page ? { uid, label, page } : { uid, label });
-        if (rows.length >= SWITCH_CAP) break;
+        rows2.push(named && page ? { uid, label, page } : { uid, label });
+        if (rows2.length >= SWITCH_CAP) break;
       }
-      return rows;
+      return rows2;
     }
   };
 }
@@ -113881,36 +116256,36 @@ var HOTKEY_CODES = Object.freeze({
 });
 var GUARD_IDS = Object.freeze(["region", "image", "present", "mindmap", "embed", "note", "dock", "flip"]);
 var DEDUPE_MS = 300;
-var isTextTarget2 = (el) => {
+var isTextTarget3 = (el) => {
   if (!el) return false;
   const tag = String(el.tagName ?? "").toLowerCase();
   return tag === "input" || tag === "textarea" || el.isContentEditable === true;
 };
 function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalThis.document, now = () => Date.now(), dedupeMs = DEDUPE_MS } = {}) {
   const lastAt = /* @__PURE__ */ new Map();
-  return function runOnce(id60) {
+  return function runOnce(id61) {
     try {
       const t = now();
-      const prev = lastAt.get(id60);
+      const prev = lastAt.get(id61);
       if (prev != null && t - prev < dedupeMs) return void 0;
       const app = getApp();
       if (app) {
         const d = typeof doc === "function" ? doc() : doc;
         const a = d?.activeElement;
-        const guarded = isTextTarget2(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
+        const guarded = isTextTarget3(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
         if (app.state?.editingTextElement || guarded) return void 0;
       }
-      lastAt.set(id60, t);
-      const handler = handlers?.[id60];
+      lastAt.set(id61, t);
+      const handler = handlers?.[id61];
       if (!handler) {
-        console.warn("[plexus] unavailable outside Roam:", id60);
+        console.warn("[plexus] unavailable outside Roam:", id61);
         return void 0;
       }
       const out = handler();
-      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id60, "failed", error));
+      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id61, "failed", error));
       return out;
     } catch (error) {
-      console.warn("[plexus] hotkey", id60, "failed", error);
+      console.warn("[plexus] hotkey", id61, "failed", error);
       return void 0;
     }
   };
@@ -113924,26 +116299,26 @@ function installHotkeyGuard({ containerEl, run, doc, getOverrides } = {}) {
       if (e.isComposing) return;
       const overrides2 = typeof getOverrides === "function" ? getOverrides() : null;
       const hasOverrides = !!overrides2 && typeof overrides2 === "object" && Object.keys(overrides2).length > 0;
-      let id60 = null;
+      let id61 = null;
       if (!hasOverrides) {
         if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
-        id60 = HOTKEY_CODES[e.code] ?? null;
+        id61 = HOTKEY_CODES[e.code] ?? null;
       } else {
         for (const candidate of GUARD_IDS) {
           const spec = resolveKey(candidate, overrides2);
           if (spec && matchesSpec(e, spec)) {
-            id60 = candidate;
+            id61 = candidate;
             break;
           }
         }
       }
-      if (!id60) return;
+      if (!id61) return;
       const t = e.target;
-      const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget2(t) && t?.dataset?.type !== "wysiwyg";
+      const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget3(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
-      run(id60);
+      run(id61);
     } catch (error) {
       console.warn("[plexus] hotkey guard failed", error);
     }
@@ -113966,9 +116341,9 @@ function lowestRegionUid(regions) {
   for (const row of regions) {
     const uid = row?.uid;
     if (typeof uid !== "string") continue;
-    for (const id60 of namedIds(row.region)) {
-      const prev = byId.get(id60);
-      if (prev === void 0 || uid < prev) byId.set(id60, uid);
+    for (const id61 of namedIds(row.region)) {
+      const prev = byId.get(id61);
+      if (prev === void 0 || uid < prev) byId.set(id61, uid);
     }
   }
   return byId;
@@ -114002,15 +116377,15 @@ function collectAnchors(elements, regions) {
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function nextAnchorId(anchors, id60, dir) {
+function nextAnchorId(anchors, id61, dir) {
   if (!Array.isArray(anchors)) return null;
-  const from = anchors.find((a) => a && a.id === id60);
+  const from = anchors.find((a) => a && a.id === id61);
   if (!from) return null;
   return nearestInDirection(from, anchors, dir);
 }
-function parentAnchorId(anchors, elements, id60) {
+function parentAnchorId(anchors, elements, id61) {
   const live6 = liveElements(elements);
-  const el = live6.find((e) => e.id === id60);
+  const el = live6.find((e) => e.id === id61);
   if (!el || el.frameId == null) return null;
   const frame2 = live6.find((e) => e.id === el.frameId);
   if (!frame2) return null;
@@ -114025,7 +116400,7 @@ var ARROW_DIR = {
   ArrowUp: "up",
   ArrowDown: "down"
 };
-var isTextTarget3 = (el) => {
+var isTextTarget4 = (el) => {
   if (!el) return false;
   const tag = String(el.tagName ?? "").toLowerCase();
   return tag === "input" || tag === "textarea" || el.isContentEditable === true;
@@ -114036,9 +116411,9 @@ function oneAnchor(sel, anchors) {
   for (const a of anchors) if (a?.id) byId.set(a.id, a);
   const ids = [];
   if (Array.isArray(sel)) {
-    for (const id60 of sel) if (id60) ids.push(id60);
+    for (const id61 of sel) if (id61) ids.push(id61);
   } else if (sel && typeof sel === "object") {
-    for (const id60 of Object.keys(sel)) if (id60 && sel[id60]) ids.push(id60);
+    for (const id61 of Object.keys(sel)) if (id61 && sel[id61]) ids.push(id61);
   }
   if (ids.length !== 1) return null;
   return byId.get(ids[0]) ?? null;
@@ -114055,7 +116430,7 @@ function installCardKeys({ containerEl, doc, getApp, getAnchors, getElements, ge
     try {
       if (!e || e.isComposing) return;
       const t = e.target;
-      const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget3(t) && t?.dataset?.type !== "wysiwyg";
+      const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget4(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       const app = typeof getApp === "function" ? getApp() : null;
       if (!app || app.state?.editingTextElement) return;
@@ -114145,7 +116520,7 @@ var removeClass3 = (n, name) => {
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
 var clamp16 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var uidOfId = (id60) => String(id60 ?? "").slice(-9);
+var uidOfId = (id61) => String(id61 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
   const kb = Object.keys(b).filter((k) => b[k]);
@@ -114207,7 +116582,7 @@ function createDock({
   const pending2 = /* @__PURE__ */ new Set();
   const offs = [];
   const warn16 = (what, error) => console.warn(`[plexus] dock ${what}`, error);
-  const safe2 = (what, fn) => (...args) => {
+  const safe3 = (what, fn) => (...args) => {
     try {
       return fn(...args);
     } catch (error) {
@@ -114374,12 +116749,12 @@ function createDock({
   const focusedTa = () => isTextarea(doc.activeElement) && within7(doc.activeElement, el) ? doc.activeElement : null;
   const menuOpen = () => !!doc.querySelector?.(menuSelector);
   const snapSel = () => ({ ids: { ...app?.state?.selectedElementIds || {} }, groups: { ...app?.state?.selectedGroupIds || {} } });
-  const restoreSel = safe2("selection restore", (snap) => {
+  const restoreSel = safe3("selection restore", (snap) => {
     if (!snap || !app) return;
     const st = app.state || {};
     if (sameKeys(st.selectedElementIds, snap.ids) && sameKeys(st.selectedGroupIds, snap.groups)) return;
     const live6 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
-    if (!Object.keys(snap.ids).every((id60) => live6.has(id60))) return;
+    if (!Object.keys(snap.ids).every((id61) => live6.has(id61))) return;
     app.updateScene({ appState: { selectedElementIds: snap.ids, selectedGroupIds: snap.groups } });
   });
   async function ownsSelection() {
@@ -114389,8 +116764,8 @@ function createDock({
       const list2 = await get.call(api.ui.multiselect);
       const prefixes = [rootUid, ...childUids].map((u) => `render-block-path-${u}`);
       return Array.isArray(list2) && list2.some((x) => {
-        const id60 = String(x?.["window-id"] ?? "");
-        return prefixes.some((p) => id60.startsWith(p));
+        const id61 = String(x?.["window-id"] ?? "");
+        return prefixes.some((p) => id61.startsWith(p));
       });
     } catch (error) {
       warn16("selection read failed", error);
@@ -114682,7 +117057,7 @@ function createDock({
     return true;
   }
   function installKeys() {
-    on2(el, "keydown", safe2("keydown", (e) => {
+    on2(el, "keydown", safe3("keydown", (e) => {
       if (synthetic || !e.isTrusted || e.isComposing || e.keyCode === 229) return;
       lastKeyAt = now();
       const t = e.target;
@@ -114753,9 +117128,9 @@ function createDock({
       if (e.metaKey || e.ctrlKey || e.altKey || (e.button ?? 0) !== 0) return null;
       const ref = e.target?.closest?.(REF_SELECTOR);
       if (!ref || !within7(ref, el)) return null;
-      const attr = (n, name) => n?.getAttribute?.(name) ?? null;
-      const uid = attr(ref, "data-uid") ?? attr(ref, "data-link-uid");
-      const title = attr(ref, "data-link-title") ?? attr(ref, "data-tag");
+      const attr2 = (n, name) => n?.getAttribute?.(name) ?? null;
+      const uid = attr2(ref, "data-uid") ?? attr2(ref, "data-link-uid");
+      const title = attr2(ref, "data-link-title") ?? attr2(ref, "data-tag");
       if (title) return { type: "page", title };
       if (uid) {
         try {
@@ -114769,22 +117144,22 @@ function createDock({
       const text = String(ref.textContent ?? "").replace(/^#?\[*/, "").replace(/\]*$/, "").trim();
       return text ? { type: "page", title: text } : null;
     };
-    on2(el, "mousedown", safe2("ref mousedown", (e) => {
+    on2(el, "mousedown", safe3("ref mousedown", (e) => {
       if (refTarget2(e)) swallow3(e);
     }), true);
-    on2(el, "click", safe2("ref click", (e) => {
+    on2(el, "click", safe3("ref click", (e) => {
       const target = refTarget2(e);
       if (!target) return;
       swallow3(e);
       onNavigate({ target, sidebar: !!e.shiftKey });
     }), true);
-    on2(el, "focusin", safe2("focusin", (e) => {
+    on2(el, "focusin", safe3("focusin", (e) => {
       if (!isTextarea(e.target)) return;
       editing2 = true;
       focusUid = uidOfId(e.target.id);
       lastTa = e.target;
     }));
-    on2(doc, "keydown", safe2("document keydown", (e) => {
+    on2(doc, "keydown", safe3("document keydown", (e) => {
       if (synthetic || !e.isTrusted || e.isComposing || e.keyCode === 229) return;
       const t = e.target;
       if (within7(t, el)) return;
@@ -114800,7 +117175,7 @@ function createDock({
         refocusLast();
       }
     }), true);
-    on2(doc, "focusin", safe2("document focusin", (e) => {
+    on2(doc, "focusin", safe3("document focusin", (e) => {
       const t = e.target;
       if (!t || t === doc.body || within7(t, el)) return;
       if (editing2 && isTextarea(t) && /^block-input-/.test(String(t.id ?? "")) && lastKeyAt && now() - lastKeyAt <= STRAY_FOCUS_MS) {
@@ -114818,10 +117193,10 @@ function createDock({
       }
       editing2 = false;
     }), true);
-    on2(containerEl, "pointerdown", safe2("canvas pointerdown", () => {
+    on2(containerEl, "pointerdown", safe3("canvas pointerdown", () => {
       if (focusedTa()) leaveEditing({ refocus: false });
     }), true);
-    on2(containerEl, "pointerup", safe2("canvas pointerup", () => {
+    on2(containerEl, "pointerup", safe3("canvas pointerup", () => {
       if (highlight()) void clearSelection().catch((error) => warn16("selection clear failed", error));
     }), true);
   }
@@ -114841,7 +117216,7 @@ function createDock({
     noFocus(closeBtn);
     noFocus(handle);
     noFocus(addBtn);
-    on2(label, "dragstart", safe2("dragstart", (e) => {
+    on2(label, "dragstart", safe3("dragstart", (e) => {
       if (!dragRef || !e.dataTransfer) {
         e.preventDefault?.();
         return;
@@ -114862,7 +117237,7 @@ function createDock({
         toast("Could not add a block");
       });
     });
-    const finishDrag = safe2("resize end", () => {
+    const finishDrag = safe3("resize end", () => {
       if (!drag) return;
       drag = null;
       try {
@@ -114871,7 +117246,7 @@ function createDock({
         warn16("onWidth failed", error);
       }
     });
-    on2(handle, "pointerdown", safe2("resize start", (e) => {
+    on2(handle, "pointerdown", safe3("resize start", (e) => {
       e.preventDefault?.();
       try {
         handle.setPointerCapture?.(e.pointerId);
@@ -114879,7 +117254,7 @@ function createDock({
       }
       drag = { startX: e.clientX, startW: effectiveWidth() };
     }));
-    on2(handle, "pointermove", safe2("resize", (e) => {
+    on2(handle, "pointermove", safe3("resize", (e) => {
       if (!drag) return;
       requestedWidth = clamp16(Math.round(drag.startW + (drag.startX - e.clientX)), DOCK_MIN_WIDTH, DOCK_MAX_WIDTH);
       scheduleApply();
@@ -114887,16 +117262,16 @@ function createDock({
     on2(handle, "pointerup", finishDrag);
     on2(handle, "pointercancel", finishDrag);
     on2(handle, "lostpointercapture", finishDrag);
-    on2(view2, "resize", safe2("window resize", scheduleApply));
+    on2(view2, "resize", safe3("window resize", scheduleApply));
   }
   function installObservers() {
     if (typeof MutationObs !== "function") return;
-    const outerMo = new MutationObs(safe2("outer observer", () => {
+    const outerMo = new MutationObs(safe3("outer observer", () => {
       if (open6 && !hasClass5(outerEl, "full-screen")) void shutdown(false);
     }));
     outerMo.observe(outerEl, { attributes: true, attributeFilter: ["class"] });
     offs.push(() => outerMo.disconnect());
-    const menuMo = new MutationObs(safe2("menu observer", () => {
+    const menuMo = new MutationObs(safe3("menu observer", () => {
       const menu = body.querySelector?.(".rm-autocomplete__results");
       if (menu) menu.scrollIntoView?.({ block: "nearest" });
     }));
@@ -115307,21 +117682,21 @@ function healStaleTextEdit(app, root, { setTimer = setTimeout, clearTimer = clea
   };
   const timers = /* @__PURE__ */ new Set();
   for (const ms of checks) {
-    const id60 = setTimer(() => {
-      timers.delete(id60);
+    const id61 = setTimer(() => {
+      timers.delete(id61);
       clearStaleTextEdit(app, root);
     }, ms);
-    timers.add(id60);
+    timers.add(id61);
   }
   return () => {
-    for (const id60 of timers) clearTimer(id60);
+    for (const id61 of timers) clearTimer(id61);
     timers.clear();
   };
 }
 
 // src/model/starter-adapter.js
 function adaptStarterModule(mod) {
-  const id60 = mod?.STARTER_LIBRARY_ID;
+  const id61 = mod?.STARTER_LIBRARY_ID;
   const name = mod?.STARTER_LIBRARY_NAME;
   let cachedItems2 = null;
   let cachedIndex2 = null;
@@ -115348,7 +117723,7 @@ function adaptStarterModule(mod) {
     }
     return cachedIndex2;
   };
-  return { id: id60, name, index, items };
+  return { id: id61, name, index, items };
 }
 
 // src/model/starter-library.js
@@ -117369,8 +119744,8 @@ var cachedIndex = null;
 var cachedItems = null;
 function starterLibraryIndex() {
   if (!cachedIndex) {
-    cachedIndex = SPECS.map(({ id: id60, name, category, keywords }) => ({
-      id: id60,
+    cachedIndex = SPECS.map(({ id: id61, name, category, keywords }) => ({
+      id: id61,
       name,
       category,
       keywords: [...keywords]
@@ -117393,7 +119768,7 @@ var REFRESH_DEBOUNCE_MS = 300;
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
-var presetOf = (id60) => TOOLBAR_PRESETS[id60] ?? id60;
+var presetOf = (id61) => TOOLBAR_PRESETS[id61] ?? id61;
 var LAYOUT_KINDS4 = { "2x2": "grid", strip: "strip" };
 var EMIT_TYPES = new Set(API_EVENTS);
 function createEmitter() {
@@ -117495,11 +119870,11 @@ function holdMinimizeClose({ outer, sync, timeoutMs = 8e3 } = {}) {
     for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) outer.removeEventListener(type, onEvent, true);
   };
 }
-function attachLazyPalette({ doc, palette: palette2, lifecycle, commands: commands60, onMindMap, matchMindMap, chords = [] }) {
+function attachLazyPalette({ doc, palette: palette2, lifecycle, commands: commands61, onMindMap, matchMindMap, chords = [] }) {
   if (!palette2?.addCommand || !palette2?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   let activeCommands = [];
-  const currentCommands = () => typeof commands60 === "function" ? commands60() : commands60;
+  const currentCommands = () => typeof commands61 === "function" ? commands61() : commands61;
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
@@ -117594,7 +119969,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     let settingsNotifier = null;
     let minimapRefresh = () => {
     };
+    let flipRefresh = () => {
+    };
     const scheduleRefresh = () => {
+      try {
+        flipRefresh();
+      } catch (error) {
+        console.warn("[plexus] flip refresh failed", error);
+      }
       try {
         minimapRefresh();
       } catch (error) {
@@ -117756,13 +120138,13 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           if (typeof child?.string !== "string") continue;
           strings.push(child.string);
           if (child.string.trim() !== "relates to::" || !child.uid) continue;
-          let attr = null;
+          let attr2 = null;
           try {
-            attr = host.pullBlock(child.uid);
+            attr2 = host.pullBlock(child.uid);
           } catch (error) {
             console.warn("[plexus] relation pull failed", error);
           }
-          const grands = Array.isArray(attr?.children) ? attr.children : [];
+          const grands = Array.isArray(attr2?.children) ? attr2.children : [];
           for (const grand of grands) if (typeof grand?.string === "string") strings.push(grand.string);
         }
         return strings;
@@ -117891,11 +120273,11 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         onBack: () => goBack(),
         canBack: () => (mounted?.history?.size() ?? 0) > 0,
         settings: () => getSettings(),
-        runCommand: (id60) => commandList.find((c) => c.id === id60)?.run({}),
+        runCommand: (id61) => commandList.find((c) => c.id === id61)?.run({}),
         // A drawing open at load mounts the bar before the command list exists; Browse and Tools are core packs.
-        hasCommand: (id60) => {
+        hasCommand: (id61) => {
           try {
-            return commandList.some((c) => c.id === id60);
+            return commandList.some((c) => c.id === id61);
           } catch {
             return true;
           }
@@ -118043,13 +120425,15 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => presenter.dispose());
       const mmWriter = createMmWriter({ api, graph: host.graphName() });
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
-      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer: measurer2, native: native_exports, toaster: toaster2, guardedWrite: guard2.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => outer ? baseZIndex(doc, outer) : 1e3, createLaneRegions, getOverrides: getCustomKeys });
+      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer: measurer2, native: native_exports, toaster: toaster2, guardedWrite: guard2.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => outer ? baseZIndex(doc, outer) : 1e3, createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
       lifecycle.add(() => mindmap.dispose());
       const flipCard = createFlipCardActions({ doc, native: native_exports, host, api, toaster: toaster2, guard: guard2, getLayer: () => mounted?.flip ?? null });
+      const getFlipLayer = () => mounted?.flip ?? null;
       actions = createActions({
         host,
         native: native_exports,
         flipCard,
+        getFlipLayer,
         cache,
         cold,
         toaster: toaster2,
@@ -118087,8 +120471,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         captureView,
         titleOf: (uid) => actions.drawingTitle(uid),
         allDrawings: () => {
-          const rows = globalThis.roamAlphaAPI?.data?.q?.(`[:find ?u ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`) ?? [];
-          return [...rows].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0)).map((r) => ({ uid: r[0], pageTitle: r[1] }));
+          const rows2 = globalThis.roamAlphaAPI?.data?.q?.(`[:find ?u ?pt ?t :where [?b :block/string ?s] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")]) [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?pt] [(get-else $ ?b :edit/time 0) ?t]]`) ?? [];
+          return [...rows2].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0)).map((r) => ({ uid: r[0], pageTitle: r[1] }));
         },
         showChip: (opts) => showBackChip({ doc, ...opts }),
         toast: (message) => toaster2.show(message, { kind: "error" })
@@ -118234,7 +120618,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         mounted.noteTool.arm();
       };
       const mac = /mac|iphone|ipad/i.test(String(doc.defaultView?.navigator?.platform ?? ""));
-      const outline = createOutlineActions({ host, native: native_exports, api, toaster: toaster2, clipboard: globalThis.navigator?.clipboard, doc });
+      const outline = createOutlineActions({ host, native: native_exports, api, toaster: toaster2, clipboard: globalThis.navigator?.clipboard, doc, getSettings });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
       let chartHandle = null;
@@ -118416,12 +120800,12 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       let auditHandle = null;
       lifecycle.add(() => auditHandle?.close?.());
       const openAudit = async (scope) => {
-        const rows = await actions.auditRegions({ scope });
-        if (!rows) return;
+        const rows2 = await actions.auditRegions({ scope });
+        if (!rows2) return;
         const previous = auditHandle;
         auditHandle = openAuditDialog({
           doc,
-          rows,
+          rows: rows2,
           dark: isHostDark(doc),
           onOpen: (row) => {
             const target = auditOpenTarget(row);
@@ -118471,10 +120855,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => settingsHandle?.close());
       openSettings = () => settingsHandle = openSettingsDialog({
         doc,
-        get: (id60) => extensionAPI.settings.get(id60),
-        set: (id60, value) => {
-          const sent = packEnv.setSetting(settingKey(id60), value);
-          return sent === false ? writeSetting(extensionAPI, id60, value) : sent;
+        get: (id61) => extensionAPI.settings.get(id61),
+        set: (id61, value) => {
+          const sent = packEnv.setSetting(settingKey(id61), value);
+          return sent === false ? writeSetting(extensionAPI, id61, value) : sent;
         },
         onChanged: () => {
           try {
@@ -118566,8 +120950,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const holesFor = (app, ids) => {
         const byId = indexScene(sceneElements(app));
         const holes = [];
-        for (const id60 of ids) {
-          const el = byId.get(id60);
+        for (const id61 of ids) {
+          const el = byId.get(id61);
           if (!el || el.isDeleted) continue;
           try {
             const rect = viewportRectOf(app, elementBounds(el));
@@ -118655,8 +121039,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             doc,
             elements: sceneElements(app),
             textOf: todoText,
-            rectOf: (id60) => {
-              const el = indexScene(sceneElements(app)).get(id60);
+            rectOf: (id61) => {
+              const el = indexScene(sceneElements(app)).get(id61);
               if (!el || el.isDeleted) return null;
               try {
                 return viewportRectOf(app, elementBounds(el));
@@ -118724,7 +121108,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         const editor = activeEditor(doc);
         if (!editor?.app) return void toaster2.show("Open a drawing first", { kind: "error" });
         const byId = indexScene(sceneElements(editor.app));
-        const selected = selectedElementIds(editor.app).map((id60) => byId.get(id60)).filter((el) => el && !el.isDeleted);
+        const selected = selectedElementIds(editor.app).map((id61) => byId.get(id61)).filter((el) => el && !el.isDeleted);
         const arrow = selected.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
         let sourceUid = "";
         let destUid = "";
@@ -118944,15 +121328,15 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             console.warn("[plexus] editor-open failed", error);
           }
           try {
-            const rows = actions?.breadcrumb?.(mountUid) || [];
+            const rows2 = actions?.breadcrumb?.(mountUid) || [];
             const full = !!mountUid && activeEditor(doc)?.el === el;
             const ready = full ? crumbs.onMount(mountUid) : null;
-            if (rows.length) {
-              const pageRow = rows.find((row) => row.page);
+            if (rows2.length) {
+              const pageRow = rows2.find((row) => row.page);
               const bar = mountBreadcrumb({
                 doc,
                 container: outer || el,
-                rows,
+                rows: rows2,
                 onOpen: (row, opts) => full ? crumbs.open(row, opts) : actions.openCrumb(row),
                 nav: full ? {
                   canBack: () => crumbs.nav.canBack(),
@@ -119145,11 +121529,25 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
               toast: (message) => toaster2.show(message, { kind: "error" }),
               onOpenFull: ({ uid }) => {
                 void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error));
+              },
+              drawingUid: mountUid,
+              onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
+              onFlipBadge: (id61) => actions?.flipElement(id61),
+              getAttrName: () => getSettings().cardAttribute,
+              onOpenPage: (title, { sidebar = false } = {}) => {
+                const pageUid = host.pageUidByTitle(title);
+                if (!pageUid) return;
+                const opened = sidebar ? host.openBlock(pageUid, { sidebar: true, page: true }) : api.ui.mainWindow.openPage({ page: { uid: pageUid } });
+                Promise.resolve(opened).catch((error) => console.warn("[plexus] open page failed", error));
               }
             });
             mounted.flip = flip;
+            const refreshFlip = () => flip.refresh();
+            flipRefresh = refreshFlip;
             mounted.disposers.push(() => {
               if (mounted?.flip === flip) mounted.flip = null;
+              if (flipRefresh === refreshFlip) flipRefresh = () => {
+              };
               flip.dispose();
             });
           } catch (error) {
@@ -119288,10 +121686,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             }
             return null;
           };
-          const selectCard = (id60) => {
+          const selectCard = (id61) => {
             try {
-              app.updateScene({ appState: { selectedElementIds: { [id60]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
-              const found = sceneElements(app).find((item) => item && item.id === id60 && !item.isDeleted);
+              app.updateScene({ appState: { selectedElementIds: { [id61]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+              const found = sceneElements(app).find((item) => item && item.id === id61 && !item.isDeleted);
               if (!found) return;
               const b = elementBounds(found);
               const st = app.state || {};
@@ -119674,14 +122072,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const drawingUid = activeEditor(doc)?.drawingUid ?? ctx?.focusedUid;
       return Promise.resolve(actions.printFrames({ drawingUid, mode })).catch((error) => console.warn("[plexus] print failed", error));
     };
-    const specOf = (id60) => HOTKEYS.find((h) => h.id === id60)?.spec;
+    const specOf = (id61) => HOTKEYS.find((h) => h.id === id61)?.spec;
     const newDrawing = (where, useFocus) => (ctx) => {
       if (!actions) return unavailable("newDrawing");
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
-    const hk = (id60) => hotkeyFor(id60, { mac: isMac });
+    const hk = (id61) => hotkeyFor(id61, { mac: isMac });
     const coreCommands = [
       { id: "newDrawingHere", group: "Drawing", when: "any", hint: "Adds a drawing in this block", keywords: ["sketch", "create"], interactive: true, label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", group: "Drawing", when: "any", hint: "Adds a drawing in a new block below", keywords: ["sketch", "create"], interactive: true, label: "New drawing below", run: newDrawing("below") },
@@ -119831,6 +122229,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox") },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude") },
       { id: "flipShape", group: "Cards", when: { min: 1 }, hint: "Turns the shape or card over to show its note", keywords: ["back", "turn", "note", "card", "reverse"], label: "Flip shape", run: () => actions ? Promise.resolve(actions.flipSelection()).catch((error) => console.warn("[plexus] flip failed", error)) : unavailable("flipShape") },
+      { id: "flipAll", group: "Cards", when: "any", hint: "Turns over every card in view that has a block back, the nearest first", keywords: ["cards", "backs", "all", "show"], label: "Flip all", run: () => actions ? Promise.resolve(actions.flipAll()).catch((error) => console.warn("[plexus] flip all failed", error)) : unavailable("flipAll") },
+      { id: "flipAllBack", group: "Cards", when: "any", hint: "Turns every flipped card back to its front", keywords: ["cards", "backs", "front", "hide"], label: "Flip all back", run: () => actions ? Promise.resolve(actions.flipBackAll()).catch((error) => console.warn("[plexus] flip back failed", error)) : unavailable("flipAllBack") },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin") },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() }
     ];
@@ -119846,9 +122246,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       openList,
       editorEvents: packEditorEvents,
       zIndex: () => Math.max(commandZ() + 2, 100003),
-      setSetting: (id60, value) => writeSetting(extensionAPI, id60, value),
+      setSetting: (id61, value) => writeSetting(extensionAPI, id61, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
-      openCommands: () => openCommandList2()
+      openCommands: () => openCommandList2(),
+      getFlip: () => actions ? { flipSelection: () => actions.flipSelection(), layer: actions.flipLayer?.() ?? null } : null
     });
     toolbarPens = penControls(packEnv);
     try {
@@ -119862,7 +122263,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
-    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
+    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), openBack: (row) => actions?.openElement(row.drawingUid, row.elementId, { flip: true }), openNotes: (row, uid) => actions?.openNotesBlock(uid), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
     lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => {
@@ -119886,7 +122287,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     const openCommandList2 = () => {
       try {
         const focusedUid2 = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-        const commands60 = applyHotkeysToCommands(commandsWithCompass(commandList, !!compassReady()), getCustomKeys(), { mac: isMac });
+        const commands61 = applyHotkeysToCommands(commandsWithCompass(commandList, !!compassReady()), getCustomKeys(), { mac: isMac });
         const app = activeEditor(doc)?.app;
         let selection = { open: false, count: 0, byType: {} };
         if (app) {
@@ -119894,10 +122295,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
         let pinned = parsePins(getSettings().toolbarPins);
         if (!pinned.length) pinned = parsePins(extensionAPI.settings.get("toolbarPins"));
-        const onPin = (id60, nowPinned) => {
+        const onPin = (id61, nowPinned) => {
           try {
-            const next = pinned.filter((x) => x !== id60);
-            if (nowPinned) next.push(id60);
+            const next = pinned.filter((x) => x !== id61);
+            if (nowPinned) next.push(id61);
             pinned = next.slice(-12);
             packEnv.setSetting("toolbarPins", JSON.stringify(pinned));
           } catch (error) {
@@ -119940,16 +122341,16 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           "Agent",
           "Maintenance"
         ];
-        commandListHandle = openList({ doc, commands: commands60, ctx: { focusedUid: focusedUid2 }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
+        commandListHandle = openList({ doc, commands: commands61, ctx: { focusedUid: focusedUid2 }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
       } catch (error) {
         console.warn("[plexus] command list failed", error);
       }
     };
-    const runPackCommand = (id60) => {
-      const row = commandList.find((c) => c.id === id60);
-      if (!row) return unavailable(id60);
+    const runPackCommand = (id61) => {
+      const row = commandList.find((c) => c.id === id61);
+      if (!row) return unavailable(id61);
       const focusedUid2 = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-      return Promise.resolve(row.run({ focusedUid: focusedUid2 })).catch((error) => console.warn("[plexus]", id60, "failed", error));
+      return Promise.resolve(row.run({ focusedUid: focusedUid2 })).catch((error) => console.warn("[plexus]", id61, "failed", error));
     };
     const typingInDrawing = (event) => {
       const app = mountedApp?.();
@@ -119958,8 +122359,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const typing = tag === "textarea" || tag === "input" || target?.isContentEditable === true;
       return !!(app && (app.state?.editingTextElement || typing && target.closest?.(".excalidraw-outer-container, .plexus-portal")));
     };
-    const paletteSpecOf = (id60) => {
-      const s = resolveKey(id60, getCustomKeys());
+    const paletteSpecOf = (id61) => {
+      const s = resolveKey(id61, getCustomKeys());
       return s || void 0;
     };
     const paletteHandle = attachLazyPalette({

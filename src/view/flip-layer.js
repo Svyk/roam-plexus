@@ -3,9 +3,15 @@
 // shapes whose back has something on it. Placement follows the viewport the same way the embed overlay does; the
 // dog-ears are placed from a cached list and only the visible ones are measured, never per frame beyond arithmetic.
 import { subscribeViewport } from "../host/native.js";
-import { sceneToViewport } from "../model/scene.js";
+import { sceneToViewport, viewportToScene } from "../model/scene.js";
+import { backUses } from "../model/back-uses.js";
+import { chipText, createAttrReader, headerRows } from "../model/back-attrs.js";
 import { ROAM_MENU_SELECTOR, embedNearView } from "./embeds.js";
-import { BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, backBox, badgeCandidates, hasBackContent } from "../model/flip-card.js";
+import { inHole, uiHoles } from "./ui-holes.js";
+import { iconMarkup } from "./icon-node.js";
+import {
+  BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, isRegionBlock, nextFace, peekLines, zoomBackBox, zoomBackView,
+} from "../model/flip-card.js";
 
 const TURN_MS = 200;
 const SAVE_WAIT_MS = 300;
@@ -36,18 +42,29 @@ export function createFlipLayer({
   reduceMotion = null,
   toast = () => {},
   onOpenFull = null,
+  onOpenElement = null,
+  onFlipBadge = null,
+  onOpenPage = null,
+  getAttrName = () => "",
+  drawingUid = null,
 }) {
   const view = doc.defaultView;
   const entries = new Map();
   const content = new Map();
   const pending = new Map();
   const badges = new Map();
+  const chips = new Map();
+  const attrName = () => { try { return String(getAttrName?.() ?? "").trim(); } catch { return ""; } };
+  const attrReader = createAttrReader({ pull: (pattern, lookup) => api.data.pull(pattern, lookup), q: (query) => api.data.q(query) });
   let candidates = [];
   let candKey;
   let candArr = null;
+  let candPages = false;
   let raf = null;
   let drainTimer = null;
   let clickTimer = null;
+  let peekTimer = null;
+  let peekNode = null;
   let disposed = false;
   let listening = false;
   let unsubscribe = null;
@@ -108,41 +125,149 @@ export function createFlipLayer({
     row.addEventListener?.("focus", start);
   };
 
-  const refUids = (title) => {
-    let pageUid = null;
-    try { pageUid = host.pageUidByTitle?.(title) ?? null; } catch { pageUid = null; }
-    if (!pageUid) return [];
+  const refsOf = (uid) => {
     let raw = null;
-    try { raw = api.data.pull(REFS_PATTERN, [":block/uid", pageUid]); } catch (error) { console.warn("[plexus] flip refs failed", error); }
+    try { raw = api.data.pull(REFS_PATTERN, [":block/uid", uid]); } catch (error) { console.warn("[plexus] flip refs failed", error); }
     const list = raw?.[":block/_refs"];
     const rows = Array.isArray(list) ? list : list ? [list] : [];
-    return rows.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u).slice(0, FLIP_REF_CAP);
+    return rows.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u);
   };
 
-  const mountBack = (entry) => {
+  const pageRefsOf = (title) => {
+    let pageUid = null;
+    try { pageUid = host.pageUidByTitle?.(title) ?? null; } catch { pageUid = null; }
+    return pageUid ? refsOf(pageUid) : [];
+  };
+
+  const mountRefs = (entry, uids) => {
+    if (!uids.length) {
+      const empty = doc.createElement("div");
+      empty.className = "plexus-flip-empty";
+      empty.textContent = "No linked references";
+      entry.body.append(empty);
+    }
+    for (const uid of uids.slice(0, FLIP_REF_CAP)) {
+      const el = doc.createElement("div");
+      el.className = "plexus-flip-row";
+      entry.body.append(el);
+      entry.mounts.push(el);
+      api.ui.components.renderString({ el, string: `((${uid}))` });
+    }
+  };
+
+  const mountFace = (entry) => {
     const { back } = entry;
-    if (back.kind === "note") {
+    const key = entry.faces[entry.face]?.key;
+    if (key === "notes") {
       renderBlockInto(entry, back.uid);
-    } else if (back.kind === "children") {
+    } else if (key === "children") {
       const uids = childUids(back.uid);
       if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
       else showNewRow(entry, back.uid);
     } else {
-      const uids = refUids(back.title);
-      if (!uids.length) {
-        const empty = doc.createElement("div");
-        empty.className = "plexus-flip-empty";
-        empty.textContent = "No linked references";
-        entry.body.append(empty);
-      }
-      for (const uid of uids) {
-        const el = doc.createElement("div");
-        el.className = "plexus-flip-row";
-        entry.body.append(el);
-        entry.mounts.push(el);
-        api.ui.components.renderString({ el, string: `((${uid}))` });
-      }
+      mountRefs(entry, back.kind === "refs" ? pageRefsOf(back.title) : refsOf(back.uid));
     }
+  };
+
+  const unmountMounts = (entry) => {
+    for (const el of entry.mounts) {
+      try { api?.ui?.components?.unmountNode?.({ el }); } catch (error) { console.warn("[plexus] unmount failed", error); }
+    }
+    entry.mounts.length = 0;
+  };
+
+  const paintTabs = (entry) => {
+    entry.tabs.forEach((tab, i) => {
+      const on = i === entry.face;
+      tab.className = on ? "plexus-flip-tab plexus-flip-tab--on" : "plexus-flip-tab";
+      tab.setAttribute?.("aria-selected", on ? "true" : "false");
+    });
+  };
+
+  // Turns to another face. The editor on this face is blurred and given time to save before it goes.
+  const switchFace = async (entry, index) => {
+    if (entry.dead || entry.leaving || entry.switching || index === entry.face || !entry.faces[index]) return;
+    entry.switching = true;
+    try {
+      const active = doc.activeElement;
+      if (within(active, entry.root)) { try { active.blur?.(); } catch (error) { console.warn("[plexus] blur failed", error); } }
+      if (entry.faces[entry.face]?.key !== "refs") await sleep(SAVE_WAIT_MS);
+      if (entry.dead || entry.leaving) return;
+      unmountMounts(entry);
+      for (const child of [...entry.body.children]) child.remove?.();
+      entry.face = index;
+      paintTabs(entry);
+      try { mountFace(entry); } catch (error) { console.warn("[plexus] flip render failed", error); toast("Could not open the back"); }
+      mountAttrs(entry);
+    } finally {
+      entry.switching = false;
+    }
+  };
+
+  // The back entity's attributes, read only, under the header. A page value opens the page (Shift-click: the sidebar).
+  const mountAttrs = (entry) => {
+    const box = entry.attrsBox;
+    if (!box) return;
+    entry.headDirty = true;
+    for (const child of [...box.children]) child.remove?.();
+    const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
+    let attrs = [];
+    try { attrs = attrReader.read(target); } catch (error) { console.warn("[plexus] flip attributes failed", error); }
+    const rows = headerRows(attrs);
+    if (!rows.length) { box.remove?.(); return; }
+    if (!box.parentNode) {
+      if (typeof entry.root.insertBefore === "function") entry.root.insertBefore(box, entry.head.nextSibling ?? null);
+      else entry.root.append(box);
+    }
+    for (const row of rows) {
+      const line = doc.createElement("div");
+      line.className = "plexus-flip-attr";
+      line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-name", textContent: row.name }));
+      row.values.forEach((value, i) => {
+        if (i) line.append(Object.assign(doc.createElement("span"), { textContent: ", " }));
+        if (value.title != null) {
+          const link = doc.createElement("button");
+          link.className = "plexus-flip-attr-page";
+          link.textContent = value.text;
+          link.setAttribute?.("type", "button");
+          link.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+          link.addEventListener?.("click", (e) => {
+            e.stopPropagation?.();
+            try { onOpenPage?.(value.title, { sidebar: e.shiftKey === true }); } catch (error) { console.warn("[plexus] open page failed", error); }
+          });
+          line.append(link);
+        } else {
+          line.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-attr-text", textContent: value.text }));
+        }
+      });
+      if (row.more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${row.more}` }));
+      box.append(line);
+    }
+  };
+
+  const mountUses = (entry, id) => {
+    if (!entry.back.uid) return;
+    const { rows, more } = alsoOn(backUses(entry.back.uid), { drawingUid: typeof drawingUid === "function" ? drawingUid() : drawingUid, elementId: id });
+    if (!rows.length) return;
+    const line = doc.createElement("div");
+    line.className = "plexus-flip-uses";
+    line.append(Object.assign(doc.createElement("span"), { textContent: "Also on: " }));
+    rows.forEach((row, i) => {
+      if (i) line.append(Object.assign(doc.createElement("span"), { textContent: ", " }));
+      const link = doc.createElement("button");
+      link.className = "plexus-flip-use";
+      link.textContent = row.drawingName;
+      link.setAttribute?.("type", "button");
+      link.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+      link.addEventListener?.("click", (e) => {
+        e.stopPropagation?.();
+        try { onOpenElement?.(row.drawingUid, row.elementId); } catch (error) { console.warn("[plexus] open drawing failed", error); }
+      });
+      line.append(link);
+    });
+    if (more) line.append(Object.assign(doc.createElement("span"), { textContent: ` +${more}` }));
+    entry.usesEl = line;
+    entry.root.append(line);
   };
 
   const installStoppers = (entry) => {
@@ -204,16 +329,32 @@ export function createFlipLayer({
 
   // ---- placement ----
 
+  // Height of everything above the body (tabs, attribute list, "also on" line), read only when the width or the faces
+  // changed. Null when the browser cannot say (not laid out).
+  const headerHeightOf = (entry, width) => {
+    if (entry.headW === width && entry.headH !== undefined && !entry.headDirty) return entry.headH;
+    let sum = 0;
+    for (const node of [entry.head, entry.attrsBox?.parentNode ? entry.attrsBox : null, entry.usesEl]) {
+      const h = Number(node?.offsetHeight);
+      if (Number.isFinite(h) && h > 0) sum += h;
+    }
+    entry.headW = width;
+    entry.headDirty = false;
+    entry.headH = sum > 0 ? sum : null;
+    return entry.headH;
+  };
+
   const place = (entry, el) => {
     const zoom = app.state?.zoom?.value || 1;
     const rect = containerEl.getBoundingClientRect?.();
     const cw = rect ? (rect.width ?? (rect.right - rect.left)) : Infinity;
-    const box = backBox(el, zoom, cw);
     const p = sceneToViewport({ x: el.x, y: el.y, appState: app.state });
     const s = entry.root.style;
+    const wide = backBox(el, zoom, cw);
+    if (s.width !== `${wide.width}px`) s.width = `${wide.width}px`;
+    const box = backBox(el, zoom, cw, headerHeightOf(entry, wide.width));
     s.left = `${p.x}px`;
     s.top = `${p.y}px`;
-    s.width = `${box.width}px`;
     s.minHeight = `${box.minHeight}px`;
     s.maxHeight = `${box.maxHeight}px`;
     s.display = rect && !embedNearView(el, app.state, rect, 0) ? "none" : "";
@@ -235,42 +376,120 @@ export function createFlipLayer({
   // ---- dog-ears ----
 
   const rebuildCandidates = () => {
+    const pages = attrName() !== "";
     const nonce = app.scene?.getSceneNonce?.();
-    if (nonce !== undefined && nonce === candKey) return;
+    if (pages === candPages && nonce !== undefined && nonce === candKey) return;
     const els = elements();
-    if (nonce === undefined && els === candArr) return;
+    if (pages === candPages && nonce === undefined && els === candArr) return;
     candKey = nonce;
     candArr = els;
-    candidates = badgeCandidates(els).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
+    candPages = pages;
+    candidates = badgeCandidates(els, { pages }).map((c) => ({ ...c, el: els.find((e) => e.id === c.id) }));
   };
 
   const drain = () => {
     drainTimer = null;
     if (disposed) return;
+    const name = attrName();
     let n = 0;
-    for (const [uid, kind] of [...pending]) {
+    for (const [key, spec] of [...pending]) {
       if (n >= DRAIN_BATCH) break;
       n += 1;
-      pending.delete(uid);
+      pending.delete(key);
       let block = null;
-      try { block = host.pullBlock(uid); } catch (error) { console.warn("[plexus] flip badge pull failed", error); }
-      content.set(uid, { has: hasBackContent(block, kind), at: now() });
+      let chip = "";
+      if (name) {
+        try {
+          const got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
+          block = got.block;
+          chip = chipText(got.attrs, name);
+        } catch (error) { console.warn("[plexus] flip chip read failed", error); }
+      }
+      if (!block && spec.kind !== "refs") {
+        try { block = host.pullBlock(spec.uid); } catch (error) { console.warn("[plexus] flip badge pull failed", error); }
+      }
+      // A link to a Plexus block (a region) is not a back: no dog-ear and no chip.
+      const region = spec.kind === "note" && isRegionBlock(block);
+      content.set(key, { has: spec.kind === "refs" || region ? false : hasBackContent(block, spec.kind), at: now(), chip: region ? "" : chip, name });
     }
     if (pending.size) drainTimer = setTimer(drain, 0);
     schedule();
   };
 
-  const queue = (uid, kind) => {
-    if (pending.has(uid)) return;
-    pending.set(uid, kind);
+  const queue = (key, spec) => {
+    if (pending.has(key)) return;
+    pending.set(key, spec);
     if (drainTimer == null) drainTimer = setTimer(drain, 0);
+  };
+
+  const hideChip = (id) => {
+    const node = chips.get(id);
+    if (!node) return;
+    node.remove?.();
+    chips.delete(id);
   };
 
   const hideBadge = (id) => {
     const node = badges.get(id);
     if (!node) return;
+    if (peekNode && peekNode.forId === id) hidePeek();
     node.remove?.();
     badges.delete(id);
+  };
+
+  // ---- peek: a read-only look at the back while the pointer rests on the dog-ear ----
+
+  function hidePeek() {
+    if (peekTimer != null) { clearTimer(peekTimer); peekTimer = null; }
+    if (peekNode) { peekNode.remove?.(); peekNode = null; }
+  }
+
+  const showPeek = (id) => {
+    peekTimer = null;
+    const node = badges.get(id);
+    const cand = candidates.find((c) => c.id === id);
+    if (disposed || !node || !cand || entries.has(id)) return;
+    let block = null;
+    try { block = host.pullBlock(cand.uid); } catch (error) { console.warn("[plexus] flip peek failed", error); }
+    const resolve = (uid) => host.pullBlock(uid)?.string ?? "";
+    const lines = peekLines(block, cand.kind, resolve);
+    if (!lines.length) return;
+    const box = doc.createElement("div");
+    box.className = "plexus-flip-peek";
+    for (const line of lines) {
+      const row = doc.createElement("div");
+      row.className = "plexus-flip-peek-line";
+      row.textContent = line;
+      box.append(row);
+    }
+    box.style.left = `${(parseFloat(node.style.left) || 0) + (parseFloat(node.style.width) || 16) + 6}px`;
+    box.style.top = node.style.top;
+    box.forId = id;
+    badgeLayer.append(box);
+    peekNode = box;
+  };
+
+  const startPeek = (id) => {
+    hidePeek();
+    peekTimer = setTimer(() => showPeek(id), PEEK_DELAY_MS);
+    peekTimer?.unref?.();
+  };
+
+  const makeBadge = (id) => {
+    const node = doc.createElement("div");
+    node.className = "plexus-flip-badge";
+    node.setAttribute?.("role", "button");
+    node.setAttribute?.("title", "Flip");
+    node.addEventListener?.("pointerenter", () => startPeek(id));
+    node.addEventListener?.("pointerleave", hidePeek);
+    node.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+    node.addEventListener?.("click", (e) => {
+      e.stopPropagation?.();
+      e.preventDefault?.();
+      hidePeek();
+      try { onFlipBadge?.(id); } catch (error) { console.warn("[plexus] badge flip failed", error); }
+    });
+    return node;
   };
 
   const placeBadges = () => {
@@ -278,19 +497,36 @@ export function createFlipLayer({
     const state = app.state;
     const rect = containerEl.getBoundingClientRect?.();
     const zoom = state?.zoom?.value || 1;
-    const size = Math.max(10, Math.min(18, 14 * zoom));
+    const size = Math.max(16, Math.min(18, 14 * zoom));
     const shown = new Set();
+    const shownChips = new Set();
+    let holes = null; // read once per pass, on the first badge that is on screen
+    const name = attrName();
     for (const c of candidates) {
       if (!c.el || entries.has(c.id)) continue;
       if (rect && !embedNearView(c.el, state, rect, 0)) continue;
-      const known = content.get(c.uid);
-      if (!known || now() - known.at > BADGE_TTL_MS) queue(c.uid, c.kind);
-      if (!known?.has) continue;
+      const key = c.kind === "refs" ? `page:${c.title}` : c.uid;
+      const known = content.get(key);
+      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name) queue(key, c);
+      if (name && known?.chip && known.name === name) {
+        shownChips.add(c.id);
+        let chip = chips.get(c.id);
+        if (!chip) {
+          chip = doc.createElement("div");
+          chip.className = "plexus-flip-chip";
+          badgeLayer.append(chip);
+          chips.set(c.id, chip);
+        }
+        if (chip.textContent !== known.chip) chip.textContent = known.chip;
+        const q = sceneToViewport({ x: c.el.x, y: c.el.y + c.el.height, appState: state });
+        chip.style.left = `${q.x + 4}px`;
+        chip.style.top = `${q.y + 3}px`;
+      }
+      if (c.kind === "refs" || !known?.has) continue;
       shown.add(c.id);
       let node = badges.get(c.id);
       if (!node) {
-        node = doc.createElement("div");
-        node.className = "plexus-flip-badge";
+        node = makeBadge(c.id);
         badgeLayer.append(node);
         badges.set(c.id, node);
       }
@@ -299,8 +535,13 @@ export function createFlipLayer({
       node.style.top = `${p.y}px`;
       node.style.width = `${size}px`;
       node.style.height = `${size}px`;
+      if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+      const under = inHole({ left: p.x - size, top: p.y, right: p.x, bottom: p.y + size }, holes);
+      const want = under ? "hidden" : "";
+      if (node.style.visibility !== want) node.style.visibility = want;
     }
     for (const id of [...badges.keys()]) if (!shown.has(id)) hideBadge(id);
+    for (const id of [...chips.keys()]) if (!shownChips.has(id)) hideChip(id);
   };
 
   function schedule() {
@@ -316,10 +557,7 @@ export function createFlipLayer({
 
   const teardown = (entry) => {
     entry.dead = true;
-    for (const el of entry.mounts) {
-      try { api?.ui?.components?.unmountNode?.({ el }); } catch (error) { console.warn("[plexus] unmount failed", error); }
-    }
-    entry.mounts.length = 0;
+    unmountMounts(entry);
     entry.root.remove?.();
   };
 
@@ -353,22 +591,55 @@ export function createFlipLayer({
     head.className = "plexus-flip-head";
     const body = doc.createElement("div");
     body.className = "plexus-flip-body";
-    root.append(head, body);
-    const entry = { id: unit.id, back, root, body, mounts: [], theme: null, dead: false, leaving: null };
-    if (back.kind !== "refs" && back.uid) {
-      const open = doc.createElement("button");
-      open.className = "plexus-flip-open";
-      open.textContent = "Open as full note";
-      open.setAttribute?.("type", "button");
-      open.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
-      open.addEventListener?.("click", (e) => {
-        e.stopPropagation?.();
-        try { onOpenFull?.({ uid: back.uid }); } catch (error) { console.warn("[plexus] open note failed", error); }
+    const faces = facesOf(back);
+    const attrsBox = doc.createElement("div");
+    attrsBox.className = "plexus-flip-attrs";
+    const entry = { id: unit.id, back, root, head, body, attrsBox, mounts: [], theme: null, dead: false, leaving: null, faces, face: 0, tabs: [], switching: false };
+    const button = (className, text, title, onClick, icon = null) => {
+      const b = doc.createElement("button");
+      b.className = className;
+      if (icon) b.innerHTML = iconMarkup(icon, 14);
+      else b.textContent = text;
+      b.setAttribute?.("type", "button");
+      if (title) { b.setAttribute?.("title", title); b.setAttribute?.("aria-label", title); }
+      b.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
+      b.addEventListener?.("click", (e) => { e.stopPropagation?.(); onClick(); });
+      return b;
+    };
+    if (faces.length > 1) {
+      const tabs = doc.createElement("div");
+      tabs.className = "plexus-flip-tabs";
+      tabs.setAttribute?.("role", "tablist");
+      const count = back.uid ? refsOf(back.uid).length : 0;
+      faces.forEach((face, i) => {
+        const tab = button("plexus-flip-tab", face.label, null, () => { void switchFace(entry, i); });
+        tab.setAttribute?.("role", "tab");
+        if (face.key === "refs" && count > 0) {
+          tab.append(Object.assign(doc.createElement("span"), { className: "plexus-flip-tab-n", textContent: String(count) }));
+          tab.setAttribute?.("aria-label", faceLabel(face, count));
+        }
+        entry.tabs.push(tab);
+        tabs.append(tab);
       });
-      head.append(open);
+      paintTabs(entry);
+      head.append(tabs);
     }
+    const tools = doc.createElement("div");
+    tools.className = "plexus-flip-tools";
+    tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit.id), "zoom-in"));
+    if (back.kind !== "refs" && back.uid) {
+      tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
+        try { onOpenFull?.({ uid: back.uid }); } catch (error) { console.warn("[plexus] open note failed", error); }
+      }, "arrow-up-right"));
+    }
+    head.append(tools);
+    root.append(head);
+    mountAttrs(entry);
+    mountUses(entry, unit.id);
+    root.append(body);
+    hidePeek();
     try {
-      mountBack(entry);
+      mountFace(entry);
     } catch (error) {
       console.warn("[plexus] flip render failed", error);
       teardown(entry);
@@ -407,6 +678,41 @@ export function createFlipLayer({
 
   const flipAllBack = () => Promise.all([...entries.keys()].map((id) => flipBack(id)));
 
+  // The next face, or the front after the last one.
+  function advance(id) {
+    const entry = entries.get(id);
+    if (!entry || entry.leaving) return Promise.resolve();
+    const next = nextFace(entry.faces, entry.face);
+    return next < 0 ? flipBack(id) : switchFace(entry, next);
+  }
+
+  // Fits the view so the shape and its back both show, with padding. Immediate when motion is off.
+  function zoomToBack(id) {
+    const entry = entries.get(id);
+    if (!entry || entry.leaving) return false;
+    const el = elements().find((e) => e && !e.isDeleted && e.id === id);
+    if (!el) return false;
+    const rect = entry.root.getBoundingClientRect?.();
+    const box = backBox(el, app.state?.zoom?.value || 1);
+    const screen = rect && rect.width > 0 ? { left: rect.left, top: rect.top, width: rect.width, height: Math.max(rect.height ?? 0, box.minHeight) } : null;
+    const fallback = sceneToViewport({ x: el.x, y: el.y, appState: app.state });
+    const toScene = (point) => viewportToScene({ ...point, appState: app.state });
+    const bounds = zoomBackBox(el, screen ?? { left: fallback.x, top: fallback.y, width: box.width, height: box.maxHeight }, toScene);
+    if (!bounds) return false;
+    const view = zoomBackView(bounds, app.state);
+    if (!view) return false;
+    if (!still() && typeof app.scrollToContent === "function") {
+      const target = (x, y, width, height) => ({ ...el, id: `${el.id}:back`, x, y, width, height, angle: 0 });
+      const targets = [el, target(bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)];
+      app.scrollToContent(targets, view.centreOnly
+        ? { fitToViewport: false, animate: true }
+        : { fitToViewport: true, viewportZoomFactor: view.factor, maxZoom: view.zoom, animate: true });
+      return true;
+    }
+    app.updateScene?.({ appState: { zoom: { value: view.zoom }, scrollX: view.scrollX, scrollY: view.scrollY } });
+    return true;
+  }
+
   unsubscribe = subscribe(app, schedule);
   schedule();
 
@@ -416,7 +722,23 @@ export function createFlipLayer({
     flipAllBack,
     isFlipped: (id) => entries.has(id) && !entries.get(id).leaving,
     flippedIds: () => [...entries.keys()],
+    advance,
+    zoomToBack,
+    faceOf: (id) => entries.get(id)?.faces[entries.get(id).face]?.key ?? null,
+    isVisible: (el) => {
+      const rect = containerEl.getBoundingClientRect?.();
+      return !rect || embedNearView(el, app.state, rect, 0);
+    },
+    viewCentre: () => {
+      const rect = containerEl.getBoundingClientRect?.();
+      if (!rect) return { x: 0, y: 0 };
+      const w = rect.width ?? (rect.right - rect.left);
+      const h = rect.height ?? (rect.bottom - rect.top);
+      return viewportToScene({ x: (rect.left ?? 0) + w / 2, y: (rect.top ?? 0) + h / 2, appState: app.state });
+    },
     badgeCount: () => badges.size,
+    chipCount: () => chips.size,
+    chipTexts: () => [...chips.values()].map((n) => n.textContent),
     refresh: schedule,
     dispose() {
       if (disposed) return;
@@ -425,12 +747,15 @@ export function createFlipLayer({
       raf = null;
       if (drainTimer != null) clearTimer(drainTimer);
       drainTimer = null;
+      hidePeek();
       unlisten();
       try { unsubscribe?.(); } catch (error) { console.warn("[plexus] unsubscribe failed", error); }
       for (const entry of [...entries.values()]) if (!entry.dead) teardown(entry);
       entries.clear();
       for (const node of badges.values()) node.remove?.();
       badges.clear();
+      for (const node of chips.values()) node.remove?.();
+      chips.clear();
       badgeLayer.remove?.();
     },
   };

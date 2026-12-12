@@ -6,18 +6,30 @@
 // an empty index the pass does no DOM work. Marks sit beside Roam's text input, never inside it, and hide while the
 // block is being edited (CSS), so the caret and the text never move.
 import { byDrawing, createEmbedIndex, drawingLister } from "../model/embed-index.js";
+import { setBackOpener, setBackUses } from "../model/back-uses.js";
 import { iconMarkup } from "./icon-node.js";
 
 const MARK = "data-px-omark";
+const KIND = "data-px-okind";
 const SIG = "data-px-osig";
 const ROOTS = [".roam-body-main", "#right-sidebar"];
+const PORTAL = ".plexus-portal";
 const PASS_CAP = 400;
 const SWEEP_CAP = 600;
 
 const plural = (n) => (n === 1 ? "1 drawing" : `${n} drawings`);
 
+// The tooltip of a back mark (one row per shape) and of a notes mark (one row per drawing).
+export const backTitle = (rows) => (rows.length === 1
+  ? `Back of "${rows[0].label || "Shape"}" in ${rows[0].drawingName}`
+  : `Back of ${rows.length} shapes`);
+export const notesTitle = (rows) => {
+  const list = byDrawing(rows);
+  return list.length === 1 ? `Notes of ${list[0].drawingName}` : `Notes of ${list.length} drawings`;
+};
+
 export function installOutlineMarks({
-  doc, host, index, onOpen, enabled = () => true, idle, MutationObserverImpl = globalThis.MutationObserver,
+  doc, host, index, onOpen, onOpenBack, onOpenNotes, enabled = () => true, idle, MutationObserverImpl = globalThis.MutationObserver,
 } = {}) {
   const win = doc?.defaultView ?? null;
   const later = idle ?? ((fn) => {
@@ -44,11 +56,12 @@ export function installOutlineMarks({
     stopMenu = null;
   };
 
-  const choose = (rows, anchor) => {
+  // opts.each: one menu row per row (shapes) instead of one per drawing; opts.open/text override the card defaults.
+  const choose = (rows, anchor, { each = false, open = (row) => onOpen?.(row), text = (row) => row.drawingName } = {}) => {
     closeMenu();
-    const list = byDrawing(rows);
+    const list = each ? rows : byDrawing(rows);
     if (!list.length) return;
-    if (list.length === 1) { onOpen?.(list[0]); return; }
+    if (list.length === 1) { open(list[0]); return; }
     const box = doc.createElement("div");
     box.className = "px-omark-menu";
     box.setAttribute("role", "menu");
@@ -57,12 +70,12 @@ export function installOutlineMarks({
       item.type = "button";
       item.className = "px-omark-item";
       item.setAttribute("role", "menuitem");
-      item.textContent = row.drawingName;
+      item.textContent = text(row);
       item.addEventListener("click", (event) => {
         event.preventDefault?.();
         event.stopPropagation?.();
         closeMenu();
-        onOpen?.(row);
+        open(row);
       });
       box.append(item);
     }
@@ -80,30 +93,31 @@ export function installOutlineMarks({
     };
   };
 
-  const build = (rows, key) => {
-    const list = byDrawing(rows);
+  // One mark: kind "card" | "back" | "notes". count > 1 adds the number; activate runs on click, Enter and Space.
+  const shell = ({ kind, rows, key, icon, title, count, activate, extra = "" }) => {
     const el = doc.createElement("span");
-    el.className = "px-omark";
+    el.className = `px-omark${extra ? ` ${extra}` : ""}`;
     el.setAttribute(MARK, key);
+    el.setAttribute(KIND, kind);
     el.setAttribute(SIG, sigOf(rows));
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.setAttribute("contenteditable", "false");
-    el.setAttribute("title", `In ${plural(list.length)}: ${list.map((r) => r.drawingName).join(", ")}`);
-    const icon = doc.createElement("span");
-    icon.className = "px-omark-icon";
-    icon.innerHTML = iconMarkup("square-pen", 12);
-    el.append(icon);
-    if (list.length > 1) {
+    el.setAttribute("title", title);
+    const glyph = doc.createElement("span");
+    glyph.className = "px-omark-icon";
+    glyph.innerHTML = iconMarkup(icon, 12);
+    el.append(glyph);
+    if (count > 1) {
       const n = doc.createElement("span");
       n.className = "px-omark-count";
-      n.textContent = String(list.length);
+      n.textContent = String(count);
       el.append(n);
     }
     const open = (event) => {
       event.preventDefault?.();
       event.stopPropagation?.();
-      choose(rows, el);
+      activate(el);
     };
     el.addEventListener("mousedown", (event) => { event.stopPropagation?.(); });
     el.addEventListener("click", open);
@@ -111,27 +125,46 @@ export function installOutlineMarks({
     return el;
   };
 
-  const sigOf = (rows) => rows.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}`).join("|");
+  const build = (rows, key) => {
+    const list = byDrawing(rows);
+    return shell({
+      kind: "card", rows, key, icon: "square-pen", count: list.length,
+      title: `In ${plural(list.length)}: ${list.map((r) => r.drawingName).join(", ")}`,
+      activate: (el) => choose(rows, el),
+    });
+  };
+
+  const buildBack = (rows, key) => shell({
+    kind: "back", rows, key, icon: "sticky-note", count: rows.length, extra: "px-omark-back", title: backTitle(rows),
+    activate: (el) => choose(rows, el, { each: true, open: (row) => onOpenBack?.(row), text: (row) => `${row.label || "Shape"} in ${row.drawingName}` }),
+  });
+
+  const buildNotes = (rows, key) => shell({
+    kind: "notes", rows, key, icon: "file-text", count: byDrawing(rows).length, extra: "px-omark-back px-omark-notes", title: notesTitle(rows),
+    activate: (el) => choose(rows, el, { open: (row) => onOpenNotes?.(row, key) }),
+  });
+
+  const sigOf = (rows) => rows.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}:${r.label ?? ""}`).join("|");
 
   const own = (parent, selector) => {
     for (const child of parent?.children ?? []) if (child.matches?.(selector)) return child;
     return null;
   };
-  const markIn = (parent) => {
-    for (const child of parent?.children ?? []) if (child.getAttribute?.(MARK) != null) return child;
+  const markIn = (parent, kind) => {
+    for (const child of parent?.children ?? []) if (child.getAttribute?.(MARK) != null && (child.getAttribute(KIND) ?? "card") === kind) return child;
     return null;
   };
 
-  // Puts, replaces or removes the mark in `parent` for rows (an array, maybe empty).
-  const sync = (parent, rows, key) => {
-    const existing = markIn(parent);
+  // Puts, replaces or removes the mark of one kind in `parent` for rows (an array, maybe empty).
+  const sync = (parent, rows, key, kind = "card") => {
+    const existing = markIn(parent, kind);
     if (!rows.length) {
       if (existing) { marks.delete(existing); existing.remove(); }
       return;
     }
     if (existing && existing.getAttribute(SIG) === sigOf(rows)) return;
     if (existing) { marks.delete(existing); existing.remove(); }
-    const el = build(rows, key);
+    const el = kind === "back" ? buildBack(rows, key) : kind === "notes" ? buildNotes(rows, key) : build(rows, key);
     parent.append(el);
     marks.add(el);
     stats.marks += 1;
@@ -142,15 +175,32 @@ export function installOutlineMarks({
     return !!area && area === doc.activeElement;
   };
 
+  const uidOf = (container) => {
+    const input = own(container, ".rm-block-main")?.querySelector?.(".roam-block");
+    try { return input ? host?.blockUidFromNode?.(input) ?? null : null; } catch { return null; }
+  };
+
+  // Notes rows of a block without the drawings whose Notes tree already has a mark on the nearest rendered block above.
+  const topNotes = (container, uid) => {
+    const rows = index.lookupNotes?.(uid) ?? [];
+    if (!rows.length) return rows;
+    const above = container.parentElement?.closest?.(".roam-block-container");
+    const upUid = above ? uidOf(above) : null;
+    if (!upUid) return rows;
+    const inside = new Set((index.lookupNotes?.(upUid) ?? []).map((r) => r.drawingUid));
+    return rows.filter((r) => !inside.has(r.drawingUid));
+  };
+
   const markBlock = (container) => {
     const main = own(container, ".rm-block-main");
     if (!main) return;
-    const input = main.querySelector?.(".roam-block");
-    let uid = null;
-    try { uid = input ? host?.blockUidFromNode?.(input) ?? null : null; } catch { uid = null; }
+    const uid = uidOf(container);
     if (!uid) return;
-    if (editing(main)) { sync(main, [], uid); return; }
+    if (editing(main) || container.closest?.(PORTAL)) { for (const kind of ["card", "back", "notes"]) sync(main, [], uid, kind); return; }
+    const backs = index.lookupBack?.(uid) ?? [];
     sync(main, index.lookup(uid), uid);
+    sync(main, backs, uid, "back");
+    sync(main, backs.length ? [] : topNotes(container, uid), uid, "notes");
   };
 
   const markTitle = (box) => {
@@ -163,7 +213,7 @@ export function installOutlineMarks({
       try { pageUid = host?.pageUidByTitle?.(title) ?? null; } catch { pageUid = null; }
       rows = pageUid ? index.lookup(pageUid) : [];
     }
-    if (doc.activeElement && h1.contains?.(doc.activeElement)) { sync(box, [], title); return; }
+    if ((doc.activeElement && h1.contains?.(doc.activeElement)) || box.closest?.(PORTAL)) { sync(box, [], title); return; }
     sync(box, rows, title);
   };
 
@@ -288,7 +338,7 @@ const SWEEP_MS = 60000;
 // The whole feature: the index, the marks, the refresh triggers (a drawing closing, once a minute) and the setting.
 // Returns one cleanup. packEnv supplies onEditorClose and onSettingChange.
 export function startOutlineMarks({
-  doc, host, api, getSettings, openAt, onEditorClose, onSettingChange, idle,
+  doc, host, api, getSettings, openAt, openBack, openNotes, onEditorClose, onSettingChange, idle,
   makeIndex = createEmbedIndex, MutationObserverImpl,
 } = {}) {
   if (!doc || typeof doc.createElement !== "function" || !host) return () => {};
@@ -306,7 +356,17 @@ export function startOutlineMarks({
   });
   const index = makeIndex({ host, listDrawings: drawingLister(api), wait });
   const on = () => getSettings?.()?.outlineMarks !== false;
-  const marks = installOutlineMarks({ doc, host, index, onOpen: openAt, enabled: on, idle, ...(MutationObserverImpl ? { MutationObserverImpl } : {}) });
+  const marks = installOutlineMarks({ doc, host, index, onOpen: openAt, onOpenBack: openBack, onOpenNotes: openNotes, enabled: on, idle, ...(MutationObserverImpl ? { MutationObserverImpl } : {}) });
+  const offUses = setBackUses((uid) => index.lookupAll(uid));
+  const offOpener = setBackOpener((uid) => {
+    const backs = index.lookupBack(uid);
+    if (backs.length) { openBack?.(backs[0]); return "back"; }
+    const notes = index.lookupNotes(uid);
+    if (notes.length) { openNotes?.(notes[0], uid); return "notes"; }
+    const cards = index.lookup(uid);
+    if (cards.length) { openAt?.(cards[0]); return "card"; }
+    return null;
+  });
   let settle = null;
   let timer = null;
   const refresh = () => { if (on() && !doc.hidden) index.refresh(); };
@@ -330,6 +390,8 @@ export function startOutlineMarks({
     try { offSetting?.(); } catch { /* gone */ }
     if (settle != null) win.clearTimeout(settle);
     if (timer != null) win.clearInterval(timer);
+    offUses?.();
+    offOpener?.();
     marks.dispose();
     index.dispose();
   };

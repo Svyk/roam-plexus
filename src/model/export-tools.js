@@ -132,6 +132,7 @@ export function exportFields(initial, { hasSelection = false, frames = [], box =
     { key: "padding", type: "number", label: "Padding (px)", value: v.padding, min: 0, max: 500, step: 1 },
     { key: "scale", type: "number", label: "PNG scale", value: v.scale, min: 0.5, max: 5, step: 0.5, screenScale: displayScale(dpr) },
     { key: "scene", type: "checkbox", label: "Embed the scene so the image can be imported again", value: !!v.scene },
+    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "remember", type: "checkbox", label: "Remember these for this drawing", value: !!saved },
   );
   return fields;
@@ -165,6 +166,7 @@ export function readChoice(values, { hasSelection = false, frames = [], box = nu
     scene: raw.scene === true || raw.scene === "yes",
     remember: raw.remember === true || raw.remember === "yes",
   };
+  if (raw.backs === true || raw.backs === "yes") choice.backs = true;
   if (area === "frame") {
     const id = String(raw.frameId ?? "");
     choice.frameId = frameList.some((f) => f.id === id) ? id : frameList[0].id;

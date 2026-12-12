@@ -26,6 +26,17 @@ export function activeEditor(doc = globalThis.document) {
   return { el, app, outer, drawingUid: block?.id ? block.id.slice(-9) : null };
 }
 
+// Keyboard focus into the drawing: when the focused element is outside it (an outline mark, the page), blur it and
+// focus the Excalidraw container, so canvas keys such as Alt+Shift+F work at once. Returns true when it moved focus.
+export function focusCanvas(doc, container) {
+  if (!container || typeof container.focus !== "function") return false;
+  const active = doc?.activeElement ?? null;
+  if (active && container.contains?.(active)) return false;
+  if (active && active !== doc?.body) { try { active.blur?.(); } catch { /* gone */ } }
+  try { container.focus({ preventScroll: true }); } catch { return false; }
+  return true;
+}
+
 export function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));

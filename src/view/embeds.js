@@ -1,6 +1,7 @@
 import { embedAnchors, parseEmbedRef, TODAY_REF } from "../model/embeds.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
 import { sceneToViewport } from "../model/scene.js";
+import { holeClip, inHole, uiHoles } from "./ui-holes.js";
 import { subscribeViewport } from "../host/native.js";
 import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
@@ -123,13 +124,14 @@ export function embedPlacement(el, appState, containerRect) {
   const transform = `translate(${p.x}px, ${p.y}px) scale(${zoom}) rotate(${angle}rad)`;
   let clip = null;
   let hidden = false;
+  let inset = null;
   if (!angle && containerRect) {
     const right = p.x + el.width * zoom;
     const bottom = p.y + el.height * zoom;
     if (right <= containerRect.left || bottom <= containerRect.top || p.x >= containerRect.right || p.y >= containerRect.bottom) {
       hidden = true;
     } else {
-      const inset = [
+      inset = [
         (containerRect.top - p.y) / zoom,
         (right - containerRect.right) / zoom,
         (bottom - containerRect.bottom) / zoom,
@@ -138,7 +140,7 @@ export function embedPlacement(el, appState, containerRect) {
       if (inset.some((v) => v > 0)) clip = `inset(${inset.map((v) => `${v}px`).join(" ")})`;
     }
   }
-  return { transform, clip, hidden, width: el.width, height: el.height };
+  return { transform, clip, hidden, width: el.width, height: el.height, left: p.x, top: p.y, zoom, inset, rotated: !!angle };
 }
 
 // True when an anchor is inside the container rect grown by `margin` (a share of its width and height) on every side.
@@ -166,6 +168,11 @@ export function embedNearView(el, appState, containerRect, margin = NEAR_MARGIN)
 }
 
 // Read-only overlay of Roam blocks over their Excalidraw anchors. Lives only while an editor is mounted.
+// The open button sits top 4px, right 6px, 20px square in the card (src/extension.css).
+const OPEN_TOP = 4;
+const OPEN_RIGHT = 6;
+const OPEN_SIZE = 20;
+
 export function createEmbedOverlay({
   doc,
   api = globalThis.roamAlphaAPI,
@@ -765,6 +772,7 @@ export function createEmbedOverlay({
     const containerRect = containerEl.getBoundingClientRect();
     let activations = ACTIVATE_PER_FRAME;
     let waiting = false;
+    let holes = null; // read once per pass, on the first card that is on screen
     for (const el of anchors) {
       let portal = portals.get(el.id);
       const ref = el.customData.plexus.embed;
@@ -821,8 +829,22 @@ export function createEmbedOverlay({
       s.width = `${place.width}px`;
       s.height = `${place.height}px`;
       s.transform = place.transform;
-      s.clipPath = place.clip || "";
+      let clip = place.clip || "";
+      if (!place.hidden && !place.rotated) {
+        if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
+        clip = holeClip({ left: place.left, top: place.top, width: place.width * place.zoom, height: place.height * place.zoom }, holes, place.zoom, place.inset || [0, 0, 0, 0]) || clip;
+      }
+      s.clipPath = clip;
       s.display = place.hidden ? "none" : "";
+      let openHidden = false;
+      if (!place.hidden && !place.rotated && holes?.length) {
+        const z = place.zoom || 1;
+        const bl = place.left + (place.width - OPEN_RIGHT - OPEN_SIZE) * z;
+        const bt = place.top + OPEN_TOP * z;
+        openHidden = inHole({ left: bl, top: bt, right: bl + OPEN_SIZE * z, bottom: bt + OPEN_SIZE * z }, holes);
+      }
+      const want = openHidden ? "hidden" : "";
+      if (portal.open.style.visibility !== want) portal.open.style.visibility = want;
       applyTheme(portal);
     }
     armMidnight();
