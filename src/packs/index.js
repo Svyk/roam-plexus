@@ -13,6 +13,7 @@ import * as colourtools from "./colourtools.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
 import * as embedtools from "./embedtools.js";
+import * as embedview from "./embedview.js";
 import * as extras from "./extras.js";
 import * as files from "./files.js";
 import * as frames from "./frames.js";
@@ -71,6 +72,7 @@ export const PACKS = [
   compass,
   connectors,
   embedtools,
+  embedview,
   extras,
   files,
   frames,
