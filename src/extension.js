@@ -735,7 +735,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
 
       // Phase 12 dialogs and their commands. Each handle is closed on editor unmount and on unload.
       const mac = /mac|iphone|ipad/i.test(String(doc.defaultView?.navigator?.platform ?? ""));
-      const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc });
+      const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc, getSettings });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
       let chartHandle = null;

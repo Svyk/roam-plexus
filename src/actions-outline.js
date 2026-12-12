@@ -1,6 +1,8 @@
 import { withLock, lockName } from "./host/locks.js";
 import { fnv1a } from "./model/hash.js";
 import { elementsToOutline, outlineToMarkdown } from "./model/outline.js";
+import { exportBacks } from "./model/back-text.js";
+import { flipBackOf } from "./model/flip-draw.js";
 import { notesNodes, notesRegionFor } from "./model/slide-notes.js";
 import { openOutlinePreview } from "./view/outline-preview.js";
 
@@ -32,6 +34,7 @@ export function createOutlineActions({
   openPreview = openOutlinePreview,
   doc,
   getApp = null,
+  getSettings = null,
 } = {}) {
   let preview = null;
   let disposed = false;
@@ -63,6 +66,19 @@ export function createOutlineActions({
     return out;
   }
 
+  // Element id -> block uid of the back, for the cards that have one, when "Include backs in exports" is on.
+  function backUids(drawingUid, elements) {
+    try {
+      const settings = getSettings?.() ?? {};
+      if (settings.exportBacks !== true) return null;
+      const found = exportBacks({ elements, drawingUid, mode: flipBackOf(settings.flipBack), pull: (uid) => host.pullBlock?.(uid) ?? null });
+      return new Map(found.cards.filter((c) => c.uid && c.kind === "note").map((c) => [c.id, c.uid]));
+    } catch (err) {
+      console.warn("[plexus] outline backs failed", err);
+      return null;
+    }
+  }
+
   // { outline, message } - message is set when there is nothing to build.
   function build(drawingUid, selection) {
     const editor = app(drawingUid);
@@ -77,7 +93,7 @@ export function createOutlineActions({
     if (editor) elements = editor.getSceneElements?.() ?? editor.getSceneElementsIncludingDeleted?.() ?? [];
     else elements = host.drawing?.(drawingUid)?.elements ?? null;
     if (!Array.isArray(elements)) return { message: "That drawing could not be read" };
-    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements) });
+    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements), backs: backUids(drawingUid, elements) });
     if (!outline.count) return { message: "Nothing to outline" };
     return { outline };
   }

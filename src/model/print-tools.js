@@ -166,7 +166,7 @@ export const isHandout = (c) => c.what === "frames" && ((HANDOUT_LAYOUTS.include
 export const defaultChoice = (over = {}) => ({
   what: "frames", layout: "1", notes: "none", skipped: false, paper: "letter", customW: SLIDE_MM[0], customH: SLIDE_MM[1],
   orientation: "auto", margin: 10, fit: "fit", scale: 100, overlap: 0, marks: false, align: "mc", background: "drawn",
-  theme: "light", range: "", ...over,
+  theme: "light", range: "", backs: false, ...over,
 });
 
 // items: [{ w, h, ... }] in scene pixels. choice: the validated answers. Returns
@@ -320,6 +320,7 @@ export function readPrintChoice(values, base = {}) {
       background: oneOf(v.background, ["drawn", "white"], "drawn"),
       theme: oneOf(v.theme, ["light", "dark", "shown"], "light"),
       range,
+      ...(v.backs === true || v.backs === "yes" ? { backs: true } : {}),
     },
   };
 }
@@ -356,6 +357,7 @@ export function printFields(initial, { hasSelection = false, hasFrames = true, h
     { key: "align", type: "select", label: "Place on the page", value: v.align, show: (x) => !handout(x), options: ALIGNS.map((k) => opt(k, ALIGN_LABELS[k])) },
     { key: "background", type: "select", label: "Background", value: v.background, options: [opt("drawn", "As drawn"), opt("white", "White")] },
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt("light", "Light"), opt("dark", "Dark"), opt("shown", "As shown")] },
+    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
     { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" },
   ];
 }
@@ -442,11 +444,13 @@ export function nextPageNumber(names, prefix = "Page") {
 
 // plan.shown pages and urls: Map(itemIndex -> image url). texts: Map(itemIndex -> [{ depth, text }]) for notes.
 // labels: Map(itemIndex -> text) printed small at the foot of a page that holds one item (page numbers, frame names).
-export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map(), labels = new Map() } = {}) {
+// extra: [{ orient, w, h, html }] pages of ready markup after the drawing pages (the backs of an "Include backs" print).
+export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map(), labels = new Map(), extra = [] } = {}) {
   const list = Array.isArray(pages) ? pages : [];
+  const more = Array.isArray(extra) ? extra : [];
   const rules = [];
   const seen = new Set();
-  for (const p of list) {
+  for (const p of [...list, ...more]) {
     const key = `${p.orient}${p.w}x${p.h}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -465,6 +469,9 @@ export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Ma
     ".n{position:absolute;overflow:hidden;font:8.5pt/1.35 Arial,Helvetica,sans-serif;color:#1e1e1e}",
     ".n p{margin:0 0 0.8mm}",
     ".n .d1{padding-left:3mm}.n .d2{padding-left:6mm}",
+    ".bk{position:absolute;overflow:hidden;font:9.5pt/1.4 Arial,Helvetica,sans-serif;color:#1e1e1e}",
+    ".bk h2{margin:2mm 0 0.8mm;font-size:11pt}.bk h2:first-child{margin-top:0}.bk p{margin:0 0 0.8mm}.bk .mo{color:#868e96}",
+    ".bk .d1{padding-left:4mm}.bk .d2{padding-left:8mm}.bk .d3{padding-left:12mm}",
     ".ln{position:absolute;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 7.3mm,#868e96 7.3mm,#868e96 7.5mm)}",
   ].join("\n");
   const body = list.map((p) => {
@@ -490,7 +497,7 @@ export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Ma
     const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
     const number = label ? `<div class="pn">${esc(label)}</div>` : "";
     return `<div class="pg k${k}">${cells}${number}</div>`;
-  }).join("\n");
+  }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
   return `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>\n${css}\n</style></head><body>\n${body}\n</body></html>`;
 }
 
