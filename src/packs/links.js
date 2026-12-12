@@ -18,6 +18,17 @@ const CANVAS = "canvas.excalidraw__canvas.interactive";
 
 const last = new Map();
 
+// Of the shapes under a click, the one meant: a shape before the frame around it, and the smallest when they overlap
+// (clicking inside a hollow box should not pick the bigger box or frame that contains it).
+export function preferShape(hits) {
+  const list = (hits ?? []).filter(Boolean);
+  if (!list.length) return null;
+  const shapes = list.filter((el) => el.type !== "frame" && el.type !== "magicframe");
+  const pool = shapes.length ? shapes : list;
+  const area = (el) => Math.abs((el.width || 0) * (el.height || 0));
+  return pool.reduce((best, el) => (area(el) < area(best) ? el : best), pool[0]);
+}
+
 export function commands(env) {
   const stateOf = (ed) => {
     try { return ed.app?.getAppState?.() ?? ed.app?.state ?? {}; } catch { return {}; }
@@ -197,7 +208,7 @@ export function commands(env) {
         const rect = e.target.getBoundingClientRect?.() ?? { left: 0, top: 0 };
         const point = viewportToScene({ x: e.clientX, y: e.clientY, appState: { ...state, offsetLeft: rect.left, offsetTop: rect.top } });
         const zoom = (typeof state.zoom === "number" ? state.zoom : state.zoom?.value) || 1;
-        const hit = elementsAtPoint(env.live(cur.app), [point.x, point.y], 8 / zoom).find((el) => el.id !== sourceId);
+        const hit = preferShape(elementsAtPoint(env.live(cur.app), [point.x, point.y], 8 / zoom).filter((el) => el.id !== sourceId));
         if (!hit) { env.toast("No shape there"); return; }
         finish(hit.id);
       };

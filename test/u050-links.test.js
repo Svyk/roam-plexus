@@ -1,3 +1,4 @@
+import { preferShape } from "../src/packs/links.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { installLinkInterception } from "../src/host/links.js";
@@ -309,4 +310,14 @@ test("the drop chip names what the drop makes, follows modifier keys and goes aw
   assert.equal(second.textContent, "Embed");
   for (const f of d.listeners.dragleave) f({ relatedTarget: null });
   assert.equal(second.removed, true);
+});
+
+test("link to object: a click picks the shape inside a frame, and the smallest of nested shapes", () => {
+  const frame = { id: "f", type: "frame", width: 200, height: 260 };
+  const big = { id: "big", type: "rectangle", width: 120, height: 100 };
+  const small = { id: "small", type: "rectangle", width: 64, height: 45 };
+  assert.equal(preferShape([frame, small]).id, "small");
+  assert.equal(preferShape([big, small, frame]).id, "small");
+  assert.equal(preferShape([frame]).id, "f");
+  assert.equal(preferShape([]), null);
 });
