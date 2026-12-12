@@ -615,3 +615,14 @@ test("presentDrawing for a drawing that is not open has no edit key", async () =
   await t.actions.presentDrawing({ drawingUid: UID });
   assert.equal(t.opened[0].onEdit, undefined);
 });
+
+test("refreshEmbedLabels keeps a task's checkbox glyph when glyphs are on, and drops the macro when they are off", () => {
+  const pull = () => ({ kind: "block", uid: "abcdefghi", title: "P", string: "{{[[TODO]]}} glyph probe" });
+  const on = make({ elements: anchorScene("glyph probe"), pull });
+  assert.equal(on.actions.refreshEmbedLabels(on.app), 1);
+  assert.equal(on.state.elements[1].originalText, "☐ glyph probe");
+  assert.equal(on.actions.refreshEmbedLabels(on.app), 0);
+  const off = make({ elements: anchorScene("old"), pull, settings: { embedTaskGlyphs: false } });
+  assert.equal(off.actions.refreshEmbedLabels(off.app), 1);
+  assert.equal(off.state.elements[1].originalText, "glyph probe");
+});

@@ -4665,7 +4665,10 @@ export function createActions({
       let content = null;
       try { content = host.pullEmbedContent(parsed.ref); } catch { content = null; }
       if (!content || typeof content.then === "function") continue;
-      const card = embedCardLabel(taskLabel(content.string || "") || content.string || content.title, settingsNow(), { isPage: parsed.kind === "page" });
+      const settings = settingsNow();
+      const glyphs = settings?.embedTaskGlyphs !== false && settings?.embedTaskGlyphs !== "false";
+      const source = glyphs ? content.string || content.title : taskLabel(content.string || "") || content.string || content.title;
+      const card = embedCardLabel(source, settings, { isPage: parsed.kind === "page" });
       const label = embedLabel(card.label, card.maxChars);
       if (!label || label === (text.originalText ?? text.text)) continue;
       const laid = layoutAnchorLabel({
