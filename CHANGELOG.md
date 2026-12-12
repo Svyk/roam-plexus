@@ -4,6 +4,17 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-12
+
+### Added
+
+- When another window or device saves an open drawing over edits made here (Roam replaces the open scene with the saved one), a banner says "Another window saved over N of your changes" with "Bring mine back" (one undo step), "Keep theirs" (your copy stays in "Restore an earlier version…") and "Compare". New setting "Warn when another window saves over my changes" (conflict-guard), on by default.
+- "Compare with an earlier version…": a read-only view of a drawing as of a saved or session version, drawn as outlines, with removed shapes red, changed amber and added green. "Then" and "Now" switch sides, ◀ ▶ and the arrow keys step through versions, wheel and drag zoom and pan, a click on a shape finds it in the drawing, and "Restore this version" restores it. Rows in "Restore an earlier version…" have a Compare button.
+
+### Fixed
+
+- The restore dialog opens above the tools dock.
+
 ## [0.54.0] - 2026-12-12
 
 ### Added
