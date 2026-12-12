@@ -123,3 +123,21 @@ test("the label background follows the dialog colours", () => {
   assert.match(css, /\.plexus-vdiff \.plexus-vdiff-labelbg \{ fill: #fff; \}/);
   assert.match(css, /\.bp3-dark \.plexus-vdiff \.plexus-vdiff-labelbg \{ fill: #30404d; \}/);
 });
+
+test("an area around a shape reads the words drawn inside it: shape labels before arrow labels", () => {
+  const els = [
+    { id: "big", type: "rectangle", x: 0, y: 0, width: 300, height: 300, isDeleted: false },
+    rect("ask", 20, 20), text("tAsk", 20, 20, "Ask", { containerId: "ask" }),
+    rect("ans", 20, 200), text("tAns", 20, 200, "Answer", { containerId: "ans" }),
+    { id: "arr", type: "arrow", x: 40, y: 50, width: 10, height: 150, isDeleted: false },
+    text("tSend", 40, 120, "send", { containerId: "arr" }),
+    text("out", 500, 500, "Elsewhere"),
+  ];
+  const label = regionLabel({ kind: "area", caption: "", drawingTitle: "Probe", ...regionContext(els, { kind: "area", ids: ["big"] }) });
+  assert.equal(label, "Ask · Answer · send");
+});
+
+test("a snip box reads the text inside its box", () => {
+  const els = [text("a", 10, 10, "Inside"), text("b", 900, 900, "Outside")];
+  assert.deepEqual(regionContext(els, { kind: "box", b: [0, 0, 100, 100] }).memberText, ["Inside"]);
+});
