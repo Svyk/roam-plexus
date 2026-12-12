@@ -508,3 +508,10 @@ test("createActions exposes flipSelection and flipBackAll, and answers false wit
   const without = createActions({ host: {}, native: {}, cache: {}, cold: {}, toaster, spotlight() {}, getSettings: () => ({}), doc: {} });
   assert.equal(without.flipSelection(), false);
 });
+
+test("back face: the header keeps its height in a short back, so Open as full note never overlaps the first line", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/extension.css", import.meta.url), "utf8");
+  const rule = css.match(/\.plexus-portal\.plexus-flip \.plexus-flip-head \{[^}]*\}/)?.[0] ?? "";
+  assert.match(rule, /flex: none;/);
+});
