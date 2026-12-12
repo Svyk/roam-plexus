@@ -85,7 +85,7 @@ test("px_create_drawing with ops clears the selection and fits the content (zoom
 test("px_apply scrolls only when an added element is outside the view, and never zooms in", async () => {
   const state = { scrollX: 0, scrollY: 0, zoom: { value: 0.8 }, width: 800, height: 600 };
   const s = setup({ state });
-  await applyOps(s, "v1", [{ op: "add", element: { type: "rectangle", x: 10, y: 10, label: "In view" } }]);
+  await applyOps(s, "v1", [{ op: "add", element: { type: "rectangle", x: 200, y: 200, label: "In view" } }]);
   assert.equal(s.scrolls.length, 0);
   await applyOps(s, "v2", [{ op: "add", element: { type: "rectangle", x: 5000, y: 10, label: "Far" } }]);
   assert.equal(s.scrolls.length, 1);

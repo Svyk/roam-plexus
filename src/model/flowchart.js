@@ -304,33 +304,50 @@ export function flowchartElements(parsed, { measure, newId, origin = { x: 0, y: 
     builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group.title, children: members.map((node) => ids.get(node.id)) });
   }
   const out = builder.elements();
-  bendMutualArrows(out, arrows);
+  bendMutualArrows(out, arrows, new Map(parsed.nodes.map((node, i) => [node.id, boxes[i]])), parsed.layout || "down");
   return out;
 }
 
-// Two arrows between the same pair of shapes (A to B and B to A) would lie on one line: bow each one sideways.
-function bendMutualArrows(elements, arrows) {
-  const have = new Set(arrows.map((a) => `${a.from}>${a.to}`));
+// Two arrows between the same pair of shapes (A to B and B to A) would lie on one line. The one that runs with the
+// layout stays straight; the other goes round the outside, at least BEND_GAP from the straight one's line, with its
+// label on the bend and clear of the straight one's label.
+const BEND_GAP = 48;
+function bendMutualArrows(elements, arrows, boxes, layout) {
+  const forward = { down: (a, b) => b.y - a.y, up: (a, b) => a.y - b.y, right: (a, b) => b.x - a.x, left: (a, b) => a.x - b.x }[layout] ?? ((a, b) => b.y - a.y);
+  const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const firstOf = new Map();
+  arrows.forEach((a, i) => { if (!firstOf.has(`${a.from}>${a.to}`)) firstOf.set(`${a.from}>${a.to}`, i); });
   const byId = new Map(elements.map((el) => [el.id, el]));
-  for (const a of arrows) {
-    if (!have.has(`${a.to}>${a.from}`)) continue;
+  const labelOf = (id) => elements.find((child) => child.type === "text" && child.containerId === id);
+  arrows.forEach((a, i) => {
+    const back = firstOf.get(`${a.to}>${a.from}`);
+    if (back === undefined) return;
+    const f = boxes.get(a.from);
+    const t = boxes.get(a.to);
+    if (!f || !t) return;
+    const run = forward(centre(f), centre(t));
+    if (!(run < 0 || (run === 0 && i > back))) return;
     const el = byId.get(a.id);
-    if (!el || !Array.isArray(el.points) || el.points.length !== 2) continue;
+    if (!el || !Array.isArray(el.points) || el.points.length !== 2) return;
     const [dx, dy] = el.points[1];
     const len = Math.hypot(dx, dy);
-    if (!(len > 1)) continue;
-    const bow = Math.min(40, Math.max(18, len * 0.2));
-    const mid = [dx / 2 + (-dy / len) * bow, dy / 2 + (dx / len) * bow];
+    if (!(len > 1)) return;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const half = (child) => (child ? (child.width * Math.abs(nx) + child.height * Math.abs(ny)) / 2 : 0);
+    const mine = labelOf(el.id);
+    const other = labelOf(arrows[back].id);
+    const bow = Math.max(BEND_GAP, half(mine) + half(other) + 14);
+    const mid = [dx / 2 + nx * bow, dy / 2 + ny * bow];
     el.points = [[0, 0], mid, [dx, dy]];
     el.roundness = { type: 2 };
     el.width = Math.max(0, dx, mid[0]) - Math.min(0, dx, mid[0]);
     el.height = Math.max(0, dy, mid[1]) - Math.min(0, dy, mid[1]);
-    for (const child of elements) {
-      if (child.type !== "text" || child.containerId !== el.id) continue;
-      child.x = el.x + mid[0] - child.width / 2;
-      child.y = el.y + mid[1] - child.height / 2;
+    if (mine) {
+      mine.x = el.x + mid[0] - mine.width / 2;
+      mine.y = el.y + mid[1] - mine.height / 2;
     }
-  }
+  });
 }
 
 function cleanLabel(value, fallback) {
