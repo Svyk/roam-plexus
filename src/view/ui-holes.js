@@ -13,7 +13,7 @@ const EXCALIDRAW_HOLES = [
   ".App-menu__left",
   ".layer-ui__wrapper .Island",
 ];
-const PLEXUS_HOLES = [".plexus-toolbar", ".plexus-minimap", ".plexus-crumbs-nav", ".plexus-crumbs", ".plexus-flip-toggle"];
+const PLEXUS_HOLES = [".plexus-toolbar", ".plexus-minimap", ".plexus-crumbs-nav", ".plexus-crumbs", ".plexus-flip-toggle", ".plexus-study-bar"];
 
 function visibleRect(win, el) {
   let r;

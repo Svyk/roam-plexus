@@ -249,3 +249,35 @@ test("the study bar is placed again when the minimap moves or after a click or k
   assert.equal((doc.listeners[MINIMAP_MOVE_EVENT] ?? []).length, 0);
   assert.equal((canvas.listeners.pointerup ?? []).length, 0);
 });
+
+test("the study bar is measured after its text is in, so a minimap under the full bar lifts it", async () => {
+  const canvas = new S();
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000 });
+  const minimap = new S();
+  minimap.getBoundingClientRect = () => ({ left: 197, top: 756, right: 357, bottom: 866, width: 160 });
+  const doc = new S();
+  const textOf = (n) => (n.textContent || "") + n.children.map(textOf).join("");
+  doc.createElement = (t) => {
+    const el = new S(t);
+    el.getBoundingClientRect = () => {
+      const w = /plexus-study-bar/.test(el.className) ? Math.min(411, textOf(el).length * 7) : 0;
+      return { left: 500 - w / 2, top: 760, right: 500 + w / 2, bottom: 790, width: w };
+    };
+    return el;
+  };
+  doc.querySelectorAll = () => [minimap];
+  doc.activeElement = null;
+  const app = { state: { scrollX: 0, scrollY: 0, zoom: { value: 1 }, width: 1000, height: 800, offsetLeft: 0, offsetTop: 0, selectedElementIds: {} }, getSceneElementsIncludingDeleted: () => [{ id: "a", type: "rectangle", x: 0, y: 0, width: 10, height: 10, isDeleted: false, groupIds: [] }], updateScene() {} };
+  const study = createFlipStudy({ doc, editor: () => ({ app, el: canvas }), flip: () => null, motion: () => false, listen: () => () => {}, select() {} });
+  assert.equal(await study.start([{ id: "a" }]), true);
+  const bar = canvas.children[0];
+  assert.ok(parseFloat(bar.style.bottom) >= 800 - 756, `bar bottom ${bar.style.bottom} clears the minimap`);
+  study.stop();
+});
+
+test("uiHoles treats the study bar as a hole", () => {
+  const bar = rectEl({ left: 320, top: 769, right: 731, bottom: 805, width: 411, height: 36 });
+  const doc = { defaultView: null, querySelectorAll: (sel) => (sel === ".plexus-study-bar" ? [bar] : []) };
+  const holes = uiHoles(doc, { querySelectorAll: () => [] });
+  assert.ok(holes.some((h) => h.left === 320 && h.top === 769), JSON.stringify(holes));
+});

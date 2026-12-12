@@ -37,9 +37,9 @@ export function createFlipStudy({
 
   const paint = () => {
     if (!run) return;
-    placeBar();
     if (run.text) run.text.textContent = run.cards.length ? barText(run.index, run.cards.length) : "";
     if (run.shuffleBtn) run.shuffleBtn.setAttribute("aria-pressed", run.shuffle ? "true" : "false");
+    placeBar();
   };
 
   const flippedNow = (id) => !!flip()?.layer?.isFlipped?.(id);
