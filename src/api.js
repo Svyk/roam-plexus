@@ -26,7 +26,8 @@ import {
   checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
   isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
 } from "./model/api-tools.js";
-import { checkSafeFields } from "./model/agent-ops.js";
+import { checkSafeFields, sceneRevision } from "./model/agent-ops.js";
+import { describeScene } from "./model/describe.js";
 import { healRefs } from "./model/ref-heal.js";
 import { ICONS, iconSvg, searchIcons } from "./model/icon-set.js";
 import { svgToElements } from "./model/svg-to-elements.js";
@@ -260,6 +261,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
     });
     if (!ok) throw new Error(`Not applied: ${label} was refused`);
   }
+  let describeSource = null;
   const scenes = new WeakMap();
   const subs = new Map();
   const disposeHooks = new Set();
@@ -448,6 +450,14 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const chart = chartToElements(json, { layout, origin: centre, measure });
         commitNew(app, uid, chart.elements, "Chart");
         return { chart: chart.chart, ids: chart.ids, skipped: chart.skipped };
+      },
+      // What the drawing holds, as frames, labelled shapes, regions, embed cards and arrows with ((uid)) citations.
+      describe() {
+        guard();
+        const els = all();
+        let extra = {};
+        try { extra = describeSource?.(uid) ?? {}; } catch (error) { console.warn("[plexus] describe source failed", error); }
+        return { ...describeScene(els, extra), revision: sceneRevision(els) };
       },
       select(ids) {
         guard();
@@ -830,6 +840,7 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
     },
     measure,
     setBeforeBulk(fn) { beforeBulk = typeof fn === "function" ? fn : null; },
+    setDescribeSource(fn) { describeSource = typeof fn === "function" ? fn : null; },
     beforeBulk(app, uid, label) { runBeforeBulk(app, uid, label); },
     // Appends builder elements to the open drawing (of uid, when given). Refuses when it is not open; never opens one.
     commit(elements, { uid, label = "Build" } = {}) {
@@ -875,10 +886,16 @@ function unsubscribe(emitter, type, cb) {
 
 // Wraps host + actions into the frozen window.RoamPlexus object. Nothing here throws into a caller's event loop
 // for listener errors; API calls themselves reject/throw normally.
-export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, win = globalThis.window ?? globalThis } = {}) {
+export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, renderRef, win = globalThis.window ?? globalThis } = {}) {
   const buckets = new Map();
   const opening = new Map();
   const measureFn = () => measure ?? scenes?.measure;
+  const describeSourceOf = (uid) => {
+    let regions = [];
+    try { regions = host.regionsOf?.(uid) ?? []; } catch (error) { console.warn("[plexus] regions for describe failed", error); }
+    return { regions, resolveBlock: (u) => host.pullBlock?.(u)?.string, pull: (u) => host.pullBlock?.(u) };
+  };
+  scenes?.setDescribeSource?.(describeSourceOf);
 
   // ---- hooks: viewmode, linkhover, canvascolor ----
   // viewmode and canvascolor are read from the open editor's change stream, and only while someone listens.
@@ -1082,6 +1099,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       return isRegion ? actions.openRegion(uid, { sidebar }) : host.openBlock(uid, { sidebar });
     },
     thumbnail(uid, opts) { return actions.thumbnail(uid, opts || {}); },
+    async renderRef(ref, opts) { return renderRef ? renderRef(ref, opts) : { ok: false, code: "UNAVAILABLE", error: "Rendering is not available" }; },
     regionsOf(uid) {
       const entries = host.regionsOf(uid);
       let src = { string: "", pageTitle: null };
@@ -1122,6 +1140,14 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
     },
     drawingsOn(pageUid) { return host.drawingsOn(pageUid); },
     scene(uid) { return scenes?.sceneOf?.(uid) ?? null; },
+    // A compact description of a drawing, open or closed (its saved scene): { uid, open, revision, frames, shapes, regions, embeds, arrows, text }.
+    describe(uid) {
+      const open = scenes?.sceneOf?.(uid);
+      if (open) return { uid, open: true, ...open.describe() };
+      const drawing = (() => { try { return host.drawing(uid) ?? null; } catch { return null; } })();
+      if (!drawing || !Array.isArray(drawing.elements)) throw new Error(`Block ${uid} is not a drawing with a saved scene`);
+      return { uid, open: false, ...describeScene(drawing.elements, describeSourceOf(uid)), revision: sceneRevision(drawing.elements) };
+    },
     build({ style, canvas } = {}) {
       const builder = createBuilder({ style, measure: measure ?? scenes?.measure });
       if (canvas) builder.canvas(canvas);

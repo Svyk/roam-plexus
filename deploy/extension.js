@@ -1,4 +1,4 @@
-/* Plexus v0.52.0 | MIT | generated; edit src/ */
+/* Plexus v0.53.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -999,21 +999,21 @@ function parseRegion(blockString) {
   const kind = args.get("k") ?? "";
   const drawingUid = args.get("d") ?? "";
   const region = { kind, drawingUid, caption, extra, supported: false };
-  const fail4 = (error) => {
+  const fail5 = (error) => {
     region.error = error;
     return region;
   };
-  if (bad.length) return fail4(`bad token ${bad[0]}`);
+  if (bad.length) return fail5(`bad token ${bad[0]}`);
   if (extra.some(([k, v]) => k === "z" && v === OPEN_AT_100)) region.zoom = 100;
-  if (!kind) return fail4("missing k");
+  if (!kind) return fail5("missing k");
   if (RESERVED_KINDS.includes(kind)) {
     for (const key of ["f", "el", "pad", "ids"]) if (args.has(key)) extra.unshift([key, args.get(key)]);
-    if (drawingUid && !ID_RE.test(drawingUid)) return fail4("bad d");
+    if (drawingUid && !ID_RE.test(drawingUid)) return fail5("bad d");
     return region;
   }
-  if (!SUPPORTED_KINDS.includes(kind)) return fail4(`unknown kind ${kind}`);
-  if (!drawingUid) return fail4("missing d");
-  if (!ID_RE.test(drawingUid)) return fail4("bad d");
+  if (!SUPPORTED_KINDS.includes(kind)) return fail5(`unknown kind ${kind}`);
+  if (!drawingUid) return fail5("missing d");
+  if (!ID_RE.test(drawingUid)) return fail5("bad d");
   const parsePad = () => {
     if (!args.has("pad")) return DEFAULT_PAD;
     const raw = args.get("pad");
@@ -1052,11 +1052,11 @@ function parseRegion(blockString) {
   };
   let err = null;
   if (kind === "area") {
-    if (!args.has("ids")) return fail4("missing ids");
+    if (!args.has("ids")) return fail5("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id61) => !ID_RE.test(id61))) return fail4("bad ids");
+    if (!ids.length || ids.some((id61) => !ID_RE.test(id61))) return fail5("bad ids");
     const pad3 = parsePad();
-    if (pad3 === null) return fail4("bad pad");
+    if (pad3 === null) return fail5("bad pad");
     region.ids = ids;
     region.pad = pad3;
   } else if (kind === "rect") {
@@ -1096,7 +1096,7 @@ function parseRegion(blockString) {
       else err = "bad b";
     }
   }
-  if (err) return fail4(err);
+  if (err) return fail5(err);
   region.supported = true;
   return region;
 }
@@ -3087,12 +3087,12 @@ function textPatch(container, text) {
 function arrange(elements, selectionIds2, op, opts = {}) {
   const found = arrangeUnits(elements, selectionIds2);
   const { units, mapSkipped, byId, live: live6, texts } = found;
-  const fail4 = (message) => ({ next: null, message, bent: 0, mapSkipped });
+  const fail5 = (message) => ({ next: null, message, bent: 0, mapSkipped });
   const def = ARRANGE_OPS.find((o) => o.op === op);
-  if (!def) return fail4("Unknown arrange operation");
-  if (!units.length) return fail4(mapSkipped ? MAP_MESSAGE : "Select something to arrange");
-  if (op === "box" && frameUnits(units).length) return fail4("A frame cannot hold a frame");
-  if (!def.enabled(units, elements)) return fail4(def.hint);
+  if (!def) return fail5("Unknown arrange operation");
+  if (!units.length) return fail5(mapSkipped ? MAP_MESSAGE : "Select something to arrange");
+  if (op === "box" && frameUnits(units).length) return fail5("A frame cannot hold a frame");
+  if (!def.enabled(units, elements)) return fail5(def.hint);
   const moves = /* @__PURE__ */ new Map();
   const extra = /* @__PURE__ */ new Map();
   let moved = units;
@@ -3119,7 +3119,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
     });
   } else if (op === "equal") {
     const els = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type)).map((u) => u.root);
-    if (els.length < 2) return fail4("Equal size needs shapes or images");
+    if (els.length < 2) return fail5("Equal size needs shapes or images");
     moved = units.filter((u) => u.kind === "single" && RESIZABLE.has(u.root.type));
     const W = Math.max(...els.map((e) => num2(e.width)));
     const H = Math.max(...els.map((e) => num2(e.height)));
@@ -3153,7 +3153,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
     const fu = frameUnits(units)[0];
     const frame2 = fu.root;
     const inner2 = unitsOf(live6, byId, found.order, texts, live6.filter((k) => k.frameId === frame2.id), false);
-    if (!inner2.units.length) return fail4(def.hint);
+    if (!inner2.units.length) return fail5(def.hint);
     moved = inner2.units;
     const sorted = readingOrder(inner2.units);
     const left2 = num2(frame2.x) + FRAME_PAD;
@@ -3174,7 +3174,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
     moveUnit(moves, a, cb[0] - ca[0], cb[1] - ca[1]);
     moveUnit(moves, b, ca[0] - cb[0], ca[1] - cb[1]);
   } else if (op === "untangle") {
-    if (units.length > UNTANGLE_MAX) return fail4("Untangle works on up to 200 elements");
+    if (units.length > UNTANGLE_MAX) return fail5("Untangle works on up to 200 elements");
     const arrows = live6.filter((el) => el.type === "arrow" && el.startBinding && el.endBinding);
     const deltas = untangleDeltas(units, arrows);
     units.forEach((u, i) => moveUnit(moves, u, deltas[i][0], deltas[i][1]));
@@ -3274,7 +3274,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       else put(t.id, arrowLabelRect({ x: patch.x, y: patch.y, points: patch.points }, num2(t.width), num2(t.height)));
     }
   }
-  if (!patches.size && !insertFrame) return fail4("Already arranged");
+  if (!patches.size && !insertFrame) return fail5("Already arranged");
   const lastIdx = insertFrame ? Math.max(...elements.map((el, i) => el && insertFrame.ids.has(el.id) ? i : -1)) : -1;
   const next = [];
   elements.forEach((el, i) => {
@@ -4318,10 +4318,10 @@ function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
   for (let i = 0; i <= steps; i += 1) pts.push(toWorld(f, onEllipse(f, a0 + sw * i / steps)));
   pts.push([...pts[0]]);
   if (!finitePoints(pts)) return null;
-  const cut3 = (startDeg % 360 + 360) % 360;
+  const cut4 = (startDeg % 360 + 360) % 360;
   return lineFromPoints(ellipse, pts, {
     newId,
-    extra: { customData: { plexus: { pie: { cx: f.c[0], cy: f.c[1], rx: f.rx, ry: f.ry, start: cut3, sweep } } } }
+    extra: { customData: { plexus: { pie: { cx: f.c[0], cy: f.c[1], rx: f.rx, ry: f.ry, start: cut4, sweep } } } }
   });
 }
 var FILL_STYLES = [
@@ -8654,8 +8654,8 @@ function nestGuard(rootUid, uid, childrenOf3, { max = NEST_MAX_DEPTH } = {}) {
   if (!first.ok) return { ok: false, reason: first.reason, label: first.label };
   if (typeof childrenOf3 !== "function") return { ok: true };
   const walk3 = walkNesting(rootUid, (parent) => parent === rootUid ? [uid] : childrenOf3(parent), { max });
-  const cut3 = walk3.refused[0];
-  return cut3 ? { ok: false, reason: cut3.reason, label: ALREADY_SHOWN } : { ok: true };
+  const cut4 = walk3.refused[0];
+  return cut4 ? { ok: false, reason: cut4.reason, label: ALREADY_SHOWN } : { ok: true };
 }
 function isDrawingString(value) {
   return DRAWING_RE.test(String(value ?? "").trim());
@@ -8810,7 +8810,7 @@ function backBlocks(children, mode = "notes") {
 var backHasText = (blocks) => (Array.isArray(blocks) ? blocks : []).some((b) => String(b?.string ?? "").trim() !== "");
 function dispatchFlip({ selected = 0, flipSelection = null, flipDrawing = null, toast = null } = {}) {
   if (selected > 0) {
-    const fail4 = (out2) => {
+    const fail5 = (out2) => {
       if (out2 !== false) return out2 ?? true;
       try {
         toast?.("Select a shape to flip");
@@ -8818,9 +8818,9 @@ function dispatchFlip({ selected = 0, flipSelection = null, flipDrawing = null, 
       }
       return false;
     };
-    if (typeof flipSelection !== "function") return fail4(false);
+    if (typeof flipSelection !== "function") return fail5(false);
     const out = flipSelection();
-    return out && typeof out.then === "function" ? out.then(fail4) : fail4(out);
+    return out && typeof out.then === "function" ? out.then(fail5) : fail5(out);
   }
   return typeof flipDrawing === "function" ? flipDrawing() : false;
 }
@@ -12868,7 +12868,7 @@ var SPACE = /\s*/y;
 function parseXml(input) {
   const src = String(input ?? "");
   let i = 0;
-  const fail4 = (why) => ({ error: `${why} at character ${i}` });
+  const fail5 = (why) => ({ error: `${why} at character ${i}` });
   const skipSpace2 = () => {
     SPACE.lastIndex = i;
     SPACE.exec(src);
@@ -12891,16 +12891,16 @@ function parseXml(input) {
     i = lt;
     if (src.startsWith("<!--", i)) {
       const end = src.indexOf("-->", i + 4);
-      if (end < 0) return fail4("Unclosed comment");
+      if (end < 0) return fail5("Unclosed comment");
       i = end + 3;
     } else if (src.startsWith("<![CDATA[", i)) {
       const end = src.indexOf("]]>", i + 9);
-      if (end < 0) return fail4("Unclosed CDATA");
+      if (end < 0) return fail5("Unclosed CDATA");
       if (top.name === "title") top.text = (top.text ?? "") + src.slice(i + 9, end);
       i = end + 3;
     } else if (src.startsWith("<?", i)) {
       const end = src.indexOf("?>", i + 2);
-      if (end < 0) return fail4("Unclosed declaration");
+      if (end < 0) return fail5("Unclosed declaration");
       i = end + 2;
     } else if (src.startsWith("<!", i)) {
       let depth = 0;
@@ -12911,20 +12911,20 @@ function parseXml(input) {
         else if (c === "]") depth--;
         else if (c === ">" && depth <= 0) break;
       }
-      if (j >= src.length) return fail4("Unclosed doctype");
+      if (j >= src.length) return fail5("Unclosed doctype");
       i = j + 1;
     } else if (src[i + 1] === "/") {
       i += 2;
       const name = readName();
       skipSpace2();
-      if (!name || src[i] !== ">") return fail4("Bad closing tag");
+      if (!name || src[i] !== ">") return fail5("Bad closing tag");
       i++;
-      if (stack2.length < 2 || top.name !== name) return fail4(`Unexpected </${name}>`);
+      if (stack2.length < 2 || top.name !== name) return fail5(`Unexpected </${name}>`);
       stack2.pop();
     } else {
       i++;
       const name = readName();
-      if (!name) return fail4("Bad tag");
+      if (!name) return fail5("Bad tag");
       const node = { name, attrs: {}, children: [] };
       for (; ; ) {
         const before = i;
@@ -12940,17 +12940,17 @@ function parseXml(input) {
           stack2.push(node);
           break;
         }
-        if (i === before && i < src.length) return fail4("Expected space between attributes");
+        if (i === before && i < src.length) return fail5("Expected space between attributes");
         const key = readName();
-        if (!key) return fail4("Bad attribute");
+        if (!key) return fail5("Bad attribute");
         skipSpace2();
-        if (src[i] !== "=") return fail4(`Attribute ${key} has no value`);
+        if (src[i] !== "=") return fail5(`Attribute ${key} has no value`);
         i++;
         skipSpace2();
         const q = src[i];
-        if (q !== '"' && q !== "'") return fail4(`Attribute ${key} is not quoted`);
+        if (q !== '"' && q !== "'") return fail5(`Attribute ${key} is not quoted`);
         const end = src.indexOf(q, i + 1);
-        if (end < 0) return fail4("Unclosed attribute value");
+        if (end < 0) return fail5("Unclosed attribute value");
         node.attrs[key] = decodeEntities(src.slice(i + 1, end));
         i = end + 1;
       }
@@ -26742,8 +26742,8 @@ function cutCaption(text, max = CAPTION_MAX) {
   if (t.length <= max) return t;
   const room = t.slice(0, max - 1);
   const space = room.lastIndexOf(" ");
-  const cut3 = space >= max * 0.6 ? room.slice(0, space) : room;
-  return `${cut3.replace(/[\s,;:.-]+$/, "")}…`;
+  const cut4 = space >= max * 0.6 ? room.slice(0, space) : room;
+  return `${cut4.replace(/[\s,;:.-]+$/, "")}…`;
 }
 function snipCaption(elements, bbox, n = 1) {
   const hits2 = [];
@@ -30384,6 +30384,185 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
   };
 }
 
+// src/render-ref.js
+var DRAWING_RE4 = /^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/;
+var BARE_UID = /^[A-Za-z0-9_-]{9}$/;
+var WRAPPED_UID = /^\(\(([A-Za-z0-9_-]+)\)\)$/;
+var DEFAULT_SCALE = 2;
+var NEEDS_OPEN_TEXT = "SVG needs the drawing open; call RoamPlexus.whenOpen(uid) first or ask for png";
+var fail = (code, error) => ({ ok: false, code, error });
+var finite8 = (n) => typeof n === "number" && Number.isFinite(n);
+function parseRenderRef(ref) {
+  if (typeof ref === "string") {
+    const text = ref.trim();
+    const wrapped = WRAPPED_UID.exec(text);
+    if (wrapped && isId(wrapped[1])) return { block: wrapped[1] };
+    return BARE_UID.test(text) ? { block: text } : null;
+  }
+  if (!ref || typeof ref !== "object" || Array.isArray(ref) || !isId(ref.drawing)) return null;
+  const hasFrame = ref.frame !== void 0;
+  const hasIds = ref.ids !== void 0;
+  if (hasFrame === hasIds) return null;
+  if (hasFrame) return isId(ref.frame) ? { drawing: ref.drawing, frame: ref.frame } : null;
+  if (!Array.isArray(ref.ids) || !ref.ids.length || !ref.ids.every(isId)) return null;
+  return { drawing: ref.drawing, ids: [...ref.ids] };
+}
+var cleanScale = (scale) => finite8(scale) ? Math.min(4, Math.max(1, scale)) : DEFAULT_SCALE;
+function svgSize2(svg) {
+  const w = /<svg\b[^>]*?\swidth="([\d.]+)/.exec(svg);
+  const h = /<svg\b[^>]*?\sheight="([\d.]+)/.exec(svg);
+  if (w && h) return { width: Math.round(Number(w[1])), height: Math.round(Number(h[1])) };
+  const box2 = /<svg\b[^>]*?\sviewBox="[-\d.]+[ ,]+[-\d.]+[ ,]+([\d.]+)[ ,]+([\d.]+)/.exec(svg);
+  return box2 ? { width: Math.round(Number(box2[1])), height: Math.round(Number(box2[2])) } : { width: 0, height: 0 };
+}
+async function blobSize(blob, win) {
+  try {
+    if (typeof win?.createImageBitmap === "function") {
+      const bitmap = await win.createImageBitmap(blob);
+      const out = { width: bitmap.width, height: bitmap.height };
+      bitmap.close?.();
+      return out;
+    }
+  } catch {
+  }
+  return { width: 0, height: 0 };
+}
+function createRenderRef({
+  host,
+  scenes,
+  cold,
+  doc = globalThis.document,
+  api = globalThis.roamAlphaAPI,
+  win = globalThis.window ?? globalThis,
+  cropRegion = renderRegionCrop,
+  resolveTarget = resolveRegionTarget,
+  canvasToBlob = cropCanvasToBlob,
+  measureBlob = (blob) => blobSize(blob, win)
+} = {}) {
+  const openScene = (uid) => {
+    try {
+      return scenes?.sceneOf?.(uid) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  function resolve(ref) {
+    if (ref.block) {
+      const string = host.pullBlock?.(ref.block)?.string;
+      if (typeof string !== "string") return fail("NOT_FOUND", `No block ${ref.block}`);
+      if (DRAWING_RE4.test(string)) return { whole: true, drawingUid: ref.block, uid: ref.block, kind: "drawing" };
+      const region = parseRegion(string);
+      if (!region || !region.supported) return fail("BAD_REF", "That block is not a drawing or a region");
+      return { region, drawingUid: region.drawingUid, uid: ref.block, kind: region.kind };
+    }
+    if (ref.frame) return { region: { kind: "frame", drawingUid: ref.drawing, frameId: ref.frame, pad: DEFAULT_PAD }, drawingUid: ref.drawing, uid: ref.drawing, kind: "frame" };
+    return { region: { kind: "area", drawingUid: ref.drawing, ids: ref.ids, pad: DEFAULT_PAD }, drawingUid: ref.drawing, uid: ref.drawing, kind: "area" };
+  }
+  async function renderOpen(job2, scene, { format, scale, padding, theme, background }) {
+    const elements = scene.elements();
+    const allIds = withoutMarkerIds(elements, liveElements(elements).map((el) => el.id));
+    const live6 = new Map(liveElements(elements).map((el) => [el.id, el]));
+    const opts = {};
+    if (theme === "light" || theme === "dark") opts.theme = theme;
+    if (background !== void 0) opts.background = background;
+    if (format === "png") opts.scale = cleanScale(scale);
+    let ids = allIds;
+    const region = job2.region;
+    if (region) {
+      const pad3 = finite8(padding) ? padding : region.pad ?? DEFAULT_PAD;
+      if (region.kind === "area" || region.kind === "group") {
+        const wanted = region.kind === "area" ? region.ids : liveElements(elements).filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
+        ids = withoutMarkerIds(elements, wanted.filter((id61) => live6.has(id61)));
+        if (!ids.length) return fail("NOT_FOUND", "Nothing from that region is in the drawing");
+        opts.padding = pad3;
+      } else if (region.kind === "frame" || region.kind === "cframe") {
+        const frame2 = live6.get(region.frameId ?? region.fr);
+        if (!frame2 || frame2.type !== "frame" && frame2.type !== "magicframe") return fail("NOT_FOUND", "The frame is gone");
+        opts.rect = { x: frame2.x, y: frame2.y, width: frame2.width, height: frame2.height };
+        opts.margin = finite8(padding) ? padding : region.kind === "cframe" ? 0 : pad3;
+      } else {
+        const box2 = regionSceneBBox(region, elements);
+        if (box2.error || !box2.bbox) return fail("NOT_FOUND", "That region is not in the drawing");
+        const [x1, y1, x2, y2] = box2.bbox;
+        opts.rect = { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+        opts.margin = finite8(padding) ? padding : 0;
+      }
+    } else {
+      if (!ids.length) return fail("NOT_FOUND", "The drawing is empty");
+      if (finite8(padding)) opts.padding = padding;
+    }
+    try {
+      if (format === "svg") {
+        const svg = await scene.exportSvg(ids, opts);
+        if (typeof svg !== "string" || !svg) return fail("EXPORT_FAILED", "Export returned nothing");
+        return { ok: true, format, mime: "image/svg+xml", ...svgSize2(svg), svg, uid: job2.uid, kind: job2.kind, open: true };
+      }
+      const blob = await scene.exportPng(ids, opts);
+      if (!blob) return fail("EXPORT_FAILED", "Export returned nothing");
+      return { ok: true, format, mime: "image/png", ...await measureBlob(blob), blob, uid: job2.uid, kind: job2.kind, open: true };
+    } catch (error) {
+      const message = String(error?.message ?? error);
+      if (/^Nothing in that area/.test(message)) return fail("NOT_FOUND", "Nothing in that area");
+      return fail("EXPORT_FAILED", message);
+    }
+  }
+  async function renderClosed(job2, { format, padding }) {
+    if (format === "svg") {
+      if (job2.region && isImageKind2(job2.region.kind)) return fail("UNSUPPORTED", "SVG is only available for drawing regions");
+      return fail("NEEDS_OPEN", NEEDS_OPEN_TEXT);
+    }
+    if (job2.region) {
+      let region = job2.region;
+      if (finite8(padding) && (region.kind === "area" || region.kind === "frame" || region.kind === "group")) region = { ...region, pad: padding };
+      const target = resolveTarget(host, region);
+      if (target.error) return fail("NOT_FOUND", target.error);
+      let rendered2;
+      try {
+        rendered2 = await cropRegion({ region, target, cold, doc, api });
+      } catch (error) {
+        return fail("EXPORT_FAILED", String(error?.message ?? error));
+      }
+      if (rendered2.error) return fail("EXPORT_FAILED", `Could not render that region (${rendered2.error})`);
+      return { ok: true, format, mime: "image/png", width: rendered2.w, height: rendered2.h, blob: rendered2.blob, uid: job2.uid, kind: job2.kind, open: false };
+    }
+    const drawing = host.drawing?.(job2.drawingUid);
+    if (!drawing) return fail("NOT_FOUND", "Drawing not found");
+    const elements = drawing.elements ?? [];
+    if (!liveElements(elements).length) return fail("NOT_FOUND", "The drawing is empty");
+    const hasImage = elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
+    let rendered;
+    try {
+      rendered = await cold.renderDrawing(job2.drawingUid, { settleMs: hasImage ? IMAGE_SETTLE_MS : PLAIN_SETTLE_MS });
+    } catch (error) {
+      return fail("EXPORT_FAILED", String(error?.message ?? error));
+    }
+    if (!rendered) return fail("EXPORT_FAILED", "Could not render the drawing");
+    let blob;
+    try {
+      blob = await canvasToBlob(rendered.canvas, { sx: 0, sy: 0, sw: rendered.naturalWidth, sh: rendered.naturalHeight }, { doc });
+    } catch (error) {
+      return fail("EXPORT_FAILED", String(error?.message ?? error));
+    }
+    return { ok: true, format, mime: "image/png", width: rendered.naturalWidth, height: rendered.naturalHeight, blob, uid: job2.uid, kind: job2.kind, open: false };
+  }
+  return async function renderRef(ref, opts) {
+    const o = opts && typeof opts === "object" && !Array.isArray(opts) ? opts : {};
+    const format = o.format === void 0 ? "png" : o.format;
+    if (format !== "png" && format !== "svg") return fail("BAD_INPUT", "format must be png or svg");
+    const parsed = parseRenderRef(ref);
+    if (!parsed) return fail("BAD_REF", 'ref must be "((uid))", a 9-character uid, { drawing, frame } or { drawing, ids }');
+    const job2 = resolve(parsed);
+    if (job2.ok === false) return job2;
+    const scene = job2.region && isImageKind2(job2.region.kind) ? null : openScene(job2.drawingUid);
+    const args = { format, scale: o.scale, padding: o.padding, theme: o.theme, background: o.background };
+    try {
+      return scene ? await renderOpen(job2, scene, args) : await renderClosed(job2, args);
+    } catch (error) {
+      return fail("EXPORT_FAILED", String(error?.message ?? error));
+    }
+  };
+}
+
 // src/view/discover.js
 var SKIP_SELECTOR = ".plexus-offscreen, .plexus-root";
 var ALIAS_CLASS = "rm-alias--block";
@@ -31600,18 +31779,18 @@ function cleanBackString(string, pull2) {
 }
 function backLines(root, pull2, { self = true, maxDepth = BACK_MAX_DEPTH, cap = BACK_LINE_CAP, skip = null } = {}) {
   const out = [];
-  let cut3 = false;
+  let cut4 = false;
   const seen = /* @__PURE__ */ new Set();
   const push = (depth, text) => {
     if (out.length >= cap) {
-      cut3 = true;
+      cut4 = true;
       return false;
     }
     out.push(`${"  ".repeat(depth)}${text}`);
     return true;
   };
   const walk3 = (node, depth, own3) => {
-    if (!node || cut3) return;
+    if (!node || cut4) return;
     if (skip && node.uid && skip.has(node.uid)) return;
     if (own3) {
       const text = cleanBackString(attrPlain(node.string), pull2);
@@ -31621,7 +31800,7 @@ function backLines(root, pull2, { self = true, maxDepth = BACK_MAX_DEPTH, cap = 
     seen.add(node.uid);
     const kids2 = Array.isArray(node.children) ? node.children : safe2(pull2, node.uid)?.children ?? [];
     for (const kid of kids2) {
-      if (cut3) return;
+      if (cut4) return;
       walk3(kid, own3 ? depth + 1 : depth, true);
     }
   };
@@ -31629,7 +31808,7 @@ function backLines(root, pull2, { self = true, maxDepth = BACK_MAX_DEPTH, cap = 
     if (!root.children && root.uid) walk3({ ...root, children: safe2(pull2, root.uid)?.children ?? [] }, 0, self);
     else walk3(root, 0, self);
   }
-  if (cut3) out.push("…");
+  if (cut4) out.push("…");
   return out;
 }
 function exportBacks({ elements, drawingUid = null, pull: pull2, mode = "notes", cardCap = BACK_CARD_CAP, lineCap = BACK_LINE_CAP } = {}) {
@@ -33405,8 +33584,8 @@ var MAX_FAVOURITES = 2e3;
 var MAX_COLLECTIONS = 50;
 var MAX_KEYS = 2e3;
 var TAB_IDS = Object.freeze(["all", "drawings", "frames", "images", "icons", "library"]);
-var finite8 = (n) => typeof n === "number" && Number.isFinite(n);
-var num16 = (n, d = 0) => finite8(Number(n)) ? Number(n) : d;
+var finite9 = (n) => typeof n === "number" && Number.isFinite(n);
+var num16 = (n, d = 0) => finite9(Number(n)) ? Number(n) : d;
 var itemKey = (kind, id61) => `${kind}:${id61}`;
 var wordsOf = (query) => String(query ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
 function matchesWords(item, words) {
@@ -33798,7 +33977,7 @@ function miniShapes(elements, { width = 96, height = 64, pad: pad3 = 4, limit = 
 }
 function placeInRow(groups, centre, gap = 40) {
   const boxes = (groups ?? []).map((g) => ({ g, b: commonBounds(g) })).filter((x) => x.b);
-  if (!boxes.length || !finite8(centre?.x) || !finite8(centre?.y)) return [];
+  if (!boxes.length || !finite9(centre?.x) || !finite9(centre?.y)) return [];
   const total = boxes.reduce((sum3, { b }) => sum3 + (b[2] - b[0]), 0) + gap * (boxes.length - 1);
   let cursor = centre.x - total / 2;
   const out = [];
@@ -33811,7 +33990,7 @@ function placeInRow(groups, centre, gap = 40) {
   return out;
 }
 var unionBBox = (boxes) => {
-  const list2 = (boxes ?? []).filter((b) => Array.isArray(b) && b.length === 4 && b.every(finite8));
+  const list2 = (boxes ?? []).filter((b) => Array.isArray(b) && b.length === 4 && b.every(finite9));
   if (!list2.length) return null;
   return [Math.min(...list2.map((b) => b[0])), Math.min(...list2.map((b) => b[1])), Math.max(...list2.map((b) => b[2])), Math.max(...list2.map((b) => b[3]))];
 };
@@ -33927,9 +34106,9 @@ function mergeResults(parts, { query = "", kinds = null, cap = MERGE_CAP, filter
   return { items, more };
 }
 function dropScenePoint(state, rect, clientX, clientY) {
-  if (!finite8(clientX) || !finite8(clientY)) return null;
+  if (!finite9(clientX) || !finite9(clientY)) return null;
   const p = viewportToScene({ x: clientX, y: clientY, appState: { ...state ?? {}, offsetLeft: num16(rect?.left), offsetTop: num16(rect?.top) } });
-  return finite8(p.x) && finite8(p.y) ? p : null;
+  return finite9(p.x) && finite9(p.y) ? p : null;
 }
 function renameLibraryItem(items, id61, rawName) {
   const name = cleanName(rawName);
@@ -33951,7 +34130,7 @@ var PALETTE_LABEL = "Plexus: Browse drawings";
 var DRAWING_START2 = "{{[[excalidraw]]}}";
 var REGION_ROWS_QUERY = `[:find ?ru ?rs ?du ?page ?t :where [?c :block/string "${CONTAINER_STRING}"] [?d :block/children ?c] [?d :block/uid ?du] [?d :edit/time ?t] [?d :block/page ?p] [?p :node/title ?page] [?c :block/children ?r] [?r :block/uid ?ru] [?r :block/string ?rs]]`;
 var USES_QUERY = `[:find ?u (count ?r) :where (or-join [?b] (and [?b :block/string ?s] [(clojure.string/starts-with? ?s "${DRAWING_START2}")]) (and [?c :block/string "${CONTAINER_STRING}"] [?c :block/children ?b])) [?b :block/uid ?u] [?r :block/refs ?b]]`;
-var finite9 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite10 = (n) => typeof n === "number" && Number.isFinite(n);
 var str = (v) => v == null ? "" : String(v);
 var fold = (s) => str(s).replace(/\s+/g, " ").trim();
 function usesMap(rows2) {
@@ -33959,12 +34138,12 @@ function usesMap(rows2) {
   for (const row of Array.isArray(rows2) ? rows2 : []) {
     const uid = str(row?.[0]);
     const n = Number(row?.[1]);
-    if (uid && finite9(n) && n >= 0) out.set(uid, Math.round(n));
+    if (uid && finite10(n) && n >= 0) out.set(uid, Math.round(n));
   }
   return out;
 }
 function usesNote(n) {
-  if (!finite9(n) || n <= 0) return "";
+  if (!finite10(n) || n <= 0) return "";
   return `Used in ${n} ${n === 1 ? "block" : "blocks"}`;
 }
 var joinNote = (...parts) => parts.filter((p) => typeof p === "string" && p).join(" · ");
@@ -34085,13 +34264,13 @@ function parseInputId(id61) {
   return m ? { windowId: m[1], uid: m[2] } : null;
 }
 function mainPlacement(rect, viewport = {}) {
-  const vw = finite9(viewport.width) && viewport.width > 0 ? viewport.width : 1200;
-  const vh = finite9(viewport.height) && viewport.height > 0 ? viewport.height : 800;
-  if (!rect || !finite9(rect.right) || !finite9(rect.top)) return { top: 0, right: 0, bottom: 0, room: vw };
+  const vw = finite10(viewport.width) && viewport.width > 0 ? viewport.width : 1200;
+  const vh = finite10(viewport.height) && viewport.height > 0 ? viewport.height : 800;
+  if (!rect || !finite10(rect.right) || !finite10(rect.top)) return { top: 0, right: 0, bottom: 0, room: vw };
   const right = Math.max(0, Math.round(vw - rect.right));
   const top = Math.max(0, Math.round(rect.top));
-  const bottom = finite9(rect.bottom) ? Math.max(0, Math.round(vh - rect.bottom)) : 0;
-  const room = finite9(rect.width) && rect.width > 0 ? rect.width : Math.max(0, rect.right - (finite9(rect.left) ? rect.left : 0));
+  const bottom = finite10(rect.bottom) ? Math.max(0, Math.round(vh - rect.bottom)) : 0;
+  const room = finite10(rect.width) && rect.width > 0 ? rect.width : Math.max(0, rect.right - (finite10(rect.left) ? rect.left : 0));
   return { top, right, bottom, room: room > 0 ? room : vw };
 }
 
@@ -37002,17 +37181,17 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const pos3 = owner.type === "arrow" ? arrowLabelRect(owner, label.width, label.height) : computeBoundTextPosition(owner, label);
     if (fin6(pos3.x) && fin6(pos3.y)) edit(label.id, { x: pos3.x, y: pos3.y });
   };
-  const frameFor = (ref, fail4) => {
+  const frameFor = (ref, fail5) => {
     if (ref === null) return null;
     const id61 = resolve(ref);
     const f = id61 && get(id61);
     if (!f || f.type !== "frame") {
-      fail4(`frameId ${ref} is not a frame in this drawing`);
+      fail5(`frameId ${ref} is not a frame in this drawing`);
       return void 0;
     }
     return f.id;
   };
-  const addLabel = (ownerId, label, fail4, textStyle = {}) => {
+  const addLabel = (ownerId, label, fail5, textStyle = {}) => {
     const owner = work.get(ownerId);
     const size = textSize(label, LABEL_FONT2, measure3);
     const labelEl = newElement("text", {
@@ -37031,7 +37210,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       ...textStyle
     }, { newId: makeId2 });
     if (work.has(labelEl.id)) {
-      fail4(`Generated id ${labelEl.id} is already in use`);
+      fail5(`Generated id ${labelEl.id} is already in use`);
       return null;
     }
     put(labelEl);
@@ -37041,15 +37220,15 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     placeLabel(work.get(owner.id));
     return labelEl;
   };
-  const addSticky = (spec, { style, frameId: frameId2, common }, fail4) => {
-    if (spec.text !== void 0 && spec.label !== void 0) return fail4("give text or label for a sticky, not both");
+  const addSticky = (spec, { style, frameId: frameId2, common }, fail5) => {
+    if (spec.text !== void 0 && spec.label !== void 0) return fail5("give text or label for a sticky, not both");
     const text = spec.text ?? spec.label;
-    if (typeof text !== "string" || !text.trim()) return fail4("a sticky needs text");
-    if (spec.width !== void 0 || spec.height !== void 0 || spec.points !== void 0) return fail4("a sticky sizes itself to its text; leave out width and height");
+    if (typeof text !== "string" || !text.trim()) return fail5("a sticky needs text");
+    if (spec.width !== void 0 || spec.height !== void 0 || spec.points !== void 0) return fail5("a sticky sizes itself to its text; leave out width and height");
     const [rect0, label0] = stickyPair({ text: text.trim(), x: spec.x, y: spec.y, fontSize: spec.fontSize ?? FONT_SIZE2, newId: makeId2, measure: measure3 });
     const rect = { ...rect0, ...style, frameId: frameId2, groupIds: common.groupIds, ...common.link !== void 0 ? { link: common.link } : {}, ...common.angle !== void 0 ? { angle: common.angle } : {} };
     const label = { ...label0, strokeColor: rect.strokeColor, groupIds: [...rect.groupIds], frameId: frameId2, ...common.angle !== void 0 ? { angle: common.angle } : {} };
-    if (work.has(rect.id) || work.has(label.id) || rect.id === label.id) return fail4("Generated id is already in use");
+    if (work.has(rect.id) || work.has(label.id) || rect.id === label.id) return fail5("Generated id is already in use");
     put(rect);
     order.push(rect.id);
     createdIds.add(rect.id);
@@ -37060,47 +37239,47 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (spec.id !== void 0) clientIds.set(spec.id, rect.id);
     created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: rect.id, labelId: label.id });
   };
-  const doAdd = (spec, fail4) => {
-    if (!isPlain2(spec)) return fail4("add needs an element object");
-    for (const key of Object.keys(spec)) if (!ADD_FIELDS.has(key)) return fail4(`Unknown field ${key}`);
+  const doAdd = (spec, fail5) => {
+    if (!isPlain2(spec)) return fail5("add needs an element object");
+    for (const key of Object.keys(spec)) if (!ADD_FIELDS.has(key)) return fail5(`Unknown field ${key}`);
     const type = spec.type;
-    if (!ADD_TYPES.includes(type)) return fail4(`type must be one of ${ADD_TYPES.join(", ")}`);
+    if (!ADD_TYPES.includes(type)) return fail5(`type must be one of ${ADD_TYPES.join(", ")}`);
     for (const [key, value] of Object.entries(spec)) {
       if (key === "type" || key === "id" || key === "start" || key === "end" || key === "ref" || key === "frameId") continue;
       const problem = checkField(key, value);
-      if (problem) return fail4(problem);
+      if (problem) return fail5(problem);
     }
     const linear = type === "arrow" || type === "line";
     const ended = linear && spec.start !== void 0 && spec.end !== void 0;
-    if (!ended && (!fin6(spec.x) || !fin6(spec.y))) return fail4(linear && (spec.start !== void 0 || spec.end !== void 0) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
-    if (ended && (spec.x !== void 0 && !fin6(spec.x) || spec.y !== void 0 && !fin6(spec.y))) return fail4("x and y must be finite numbers");
+    if (!ended && (!fin6(spec.x) || !fin6(spec.y))) return fail5(linear && (spec.start !== void 0 || spec.end !== void 0) ? "x and y are required unless both start and end are given" : "x and y are required finite numbers");
+    if (ended && (spec.x !== void 0 && !fin6(spec.x) || spec.y !== void 0 && !fin6(spec.y))) return fail5("x and y must be finite numbers");
     const ox = fin6(spec.x) ? spec.x : 0;
     const oy = fin6(spec.y) ? spec.y : 0;
-    if (spec.id !== void 0 && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail4("id must be a short string");
-    if (spec.id !== void 0 && (clientIds.has(spec.id) || work.has(spec.id))) return fail4(`id ${spec.id} is already used`);
-    if ((spec.start !== void 0 || spec.end !== void 0) && !linear) return fail4("start and end are for arrows and lines only");
-    if (spec.points !== void 0 && type !== "line" && type !== "arrow" && type !== "freedraw") return fail4("points are for lines, arrows and freedraw only");
-    if (spec.text !== void 0 && type !== "text" && type !== "sticky") return fail4("text is for text elements; use label for a shape");
-    if (spec.ref !== void 0 && type !== "rectangle") return fail4("ref is for rectangles only");
-    if (spec.fontSize !== void 0 && type !== "text" && type !== "sticky") return fail4("fontSize is for text and sticky elements only");
-    if (type === "frame" && spec.groupIds?.length) return fail4("A frame cannot be in a group");
-    if (spec.roundness !== void 0 && !ROUNDABLE.has(type)) return fail4("roundness is for rectangles, diamonds, lines and arrows");
-    if ((spec.startArrowhead !== void 0 || spec.endArrowhead !== void 0) && type !== "arrow") return fail4("startArrowhead and endArrowhead are for arrows only");
-    if ((spec.pressures !== void 0 || spec.simulatePressure !== void 0) && type !== "freedraw") return fail4("pressures and simulatePressure are for freedraw only");
+    if (spec.id !== void 0 && (typeof spec.id !== "string" || !spec.id || spec.id.length > 80)) return fail5("id must be a short string");
+    if (spec.id !== void 0 && (clientIds.has(spec.id) || work.has(spec.id))) return fail5(`id ${spec.id} is already used`);
+    if ((spec.start !== void 0 || spec.end !== void 0) && !linear) return fail5("start and end are for arrows and lines only");
+    if (spec.points !== void 0 && type !== "line" && type !== "arrow" && type !== "freedraw") return fail5("points are for lines, arrows and freedraw only");
+    if (spec.text !== void 0 && type !== "text" && type !== "sticky") return fail5("text is for text elements; use label for a shape");
+    if (spec.ref !== void 0 && type !== "rectangle") return fail5("ref is for rectangles only");
+    if (spec.fontSize !== void 0 && type !== "text" && type !== "sticky") return fail5("fontSize is for text and sticky elements only");
+    if (type === "frame" && spec.groupIds?.length) return fail5("A frame cannot be in a group");
+    if (spec.roundness !== void 0 && !ROUNDABLE.has(type)) return fail5("roundness is for rectangles, diamonds, lines and arrows");
+    if ((spec.startArrowhead !== void 0 || spec.endArrowhead !== void 0) && type !== "arrow") return fail5("startArrowhead and endArrowhead are for arrows only");
+    if ((spec.pressures !== void 0 || spec.simulatePressure !== void 0) && type !== "freedraw") return fail5("pressures and simulatePressure are for freedraw only");
     const textStyle = textStyleOf(spec);
     if (Object.keys(textStyle).length && !(type === "text" || type === "sticky" || typeof spec.label === "string" && spec.label !== "" && type !== "frame" && type !== "line")) {
-      return fail4("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
+      return fail5("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
     }
     let frameId2 = null;
     if (spec.frameId !== void 0) {
-      frameId2 = frameFor(spec.frameId, fail4);
+      frameId2 = frameFor(spec.frameId, fail5);
       if (frameId2 === void 0) return;
-      if (type === "frame" && frameId2) return fail4("A frame cannot sit in a frame");
+      if (type === "frame" && frameId2) return fail5("A frame cannot sit in a frame");
     }
     let embed = null;
     if (spec.ref !== void 0) {
       embed = parseEmbedRef(spec.ref);
-      if (!embed) return fail4("ref must be ((uid)), [[Page]] or a block uid");
+      if (!embed) return fail5("ref must be ((uid)), [[Page]] or a block uid");
     }
     const style = {};
     for (const key of ["strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity"]) {
@@ -37112,7 +37291,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const label = typeof spec.label === "string" && spec.label !== "" ? spec.label : null;
     if (type === "sticky") {
       const before = created.length;
-      addSticky(spec, { style, frameId: frameId2, common }, fail4);
+      addSticky(spec, { style, frameId: frameId2, common }, fail5);
       const made2 = created.length > before ? created[created.length - 1] : null;
       if (made2?.labelId && Object.keys(textStyle).length) edit(made2.labelId, textStyle);
       return;
@@ -37120,21 +37299,21 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     let el;
     let labelEl = null;
     if (type === "text") {
-      if (typeof spec.text !== "string" || !spec.text.trim()) return fail4("text elements need text");
-      if (spec.width !== void 0 || spec.height !== void 0) return fail4("text sizes itself; leave out width and height");
+      if (typeof spec.text !== "string" || !spec.text.trim()) return fail5("text elements need text");
+      if (spec.width !== void 0 || spec.height !== void 0) return fail5("text sizes itself; leave out width and height");
       const fontSize = spec.fontSize ?? FONT_SIZE2;
       const size = textSize(spec.text, fontSize, measure3);
       el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common, ...textStyle }, { newId: makeId2 });
     } else if (type === "frame") {
       const w = spec.width ?? 400;
       const h = spec.height ?? 300;
-      if (!(w > 0) || !(h > 0)) return fail4("a frame needs a width and height above 0");
+      if (!(w > 0) || !(h > 0)) return fail5("a frame needs a width and height above 0");
       el = { ...baseElement(String(makeId2()), "frame", spec.x, spec.y, w, h), strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...common, frameId: null, name: label };
     } else if (type === "freedraw") {
-      if (spec.points === void 0) return fail4("freedraw needs points");
-      if (spec.width !== void 0 || spec.height !== void 0) return fail4("a freedraw sizes itself from its points; leave out width and height");
-      if (label) return fail4("freedraw cannot hold a label");
-      if (spec.pressures !== void 0 && spec.pressures.length !== spec.points.length) return fail4("pressures must hold one value per point");
+      if (spec.points === void 0) return fail5("freedraw needs points");
+      if (spec.width !== void 0 || spec.height !== void 0) return fail5("a freedraw sizes itself from its points; leave out width and height");
+      if (label) return fail5("freedraw cannot hold a label");
+      if (spec.pressures !== void 0 && spec.pressures.length !== spec.points.length) return fail5("pressures must hold one value per point");
       const p = normalizePoints(spec.points);
       el = newElement("freedraw", {
         x: ox + p.dx,
@@ -37147,9 +37326,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
         simulatePressure: spec.simulatePressure ?? true
       }, { newId: makeId2 });
     } else if (type === "line" || type === "arrow") {
-      if (spec.width !== void 0 && spec.points !== void 0) return fail4("give points or width and height, not both");
+      if (spec.width !== void 0 && spec.points !== void 0) return fail5("give points or width and height, not both");
       const raw = spec.points ?? [[0, 0], [spec.width ?? 100, spec.height ?? 0]];
-      if (spec.points === void 0 && checkField("points", raw)) return fail4("width and height must be finite");
+      if (spec.points === void 0 && checkField("points", raw)) return fail5("width and height must be finite");
       const p = normalizePoints(raw);
       el = newElement(type, { x: ox + p.dx, y: oy + p.dy, ...common }, { newId: makeId2 });
       Object.assign(el, { points: p.points, width: p.width, height: p.height });
@@ -37174,7 +37353,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       }
     }
     if (spec.roundness !== void 0) el.roundness = roundnessFor2(type, spec.roundness);
-    if (work.has(el.id)) return fail4(`Generated id ${el.id} is already in use`);
+    if (work.has(el.id)) return fail5(`Generated id ${el.id} is already in use`);
     put(el);
     order.push(el.id);
     createdIds.add(el.id);
@@ -37184,18 +37363,18 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
         if (spec[end] === void 0) continue;
         const targetId = resolve(spec[end]);
         const target = targetId && get(targetId);
-        if (!target) return fail4(`${end} ${spec[end]} is not an element in this drawing`);
-        if (!BINDABLE.has(target.type) || target.containerId) return fail4(`Cannot bind an arrow to ${target.type === "text" ? "a label" : target.type}`);
+        if (!target) return fail5(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE.has(target.type) || target.containerId) return fail5(`Cannot bind an arrow to ${target.type === "text" ? "a label" : target.type}`);
         edit(el.id, { [`${end}Binding`]: { elementId: target.id, focus: 0, gap: 4 } });
         addBound(target.id, { id: el.id, type: "arrow" });
       }
       const cur = work.get(el.id);
       if (cur.startBinding && cur.endBinding) {
-        if (cur.startBinding.elementId === cur.endBinding.elementId) return fail4("start and end must be different elements");
+        if (cur.startBinding.elementId === cur.endBinding.elementId) return fail5("start and end must be different elements");
         if (spec.points === void 0 && cur.points.length === 2) {
           const patch = routeArrow(cur, get(cur.startBinding.elementId), get(cur.endBinding.elementId));
           if (patch) edit(el.id, patch);
-          else if (!fin6(spec.x) && !fin6(spec.y)) return fail4("start and end are too close to draw an arrow between them; give x, y and points");
+          else if (!fin6(spec.x) && !fin6(spec.y)) return fail5("start and end are too close to draw an arrow between them; give x, y and points");
         }
       }
     } else if (ended) {
@@ -37203,52 +37382,52 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       for (const end of ["start", "end"]) {
         const targetId = resolve(spec[end]);
         const target = targetId && get(targetId);
-        if (!target) return fail4(`${end} ${spec[end]} is not an element in this drawing`);
-        if (!BINDABLE.has(target.type) || target.containerId) return fail4(`Cannot attach a line to ${target.type === "text" ? "a label" : target.type}`);
+        if (!target) return fail5(`${end} ${spec[end]} is not an element in this drawing`);
+        if (!BINDABLE.has(target.type) || target.containerId) return fail5(`Cannot attach a line to ${target.type === "text" ? "a label" : target.type}`);
         ends.push(target);
       }
-      if (ends[0].id === ends[1].id) return fail4("start and end must be different elements");
+      if (ends[0].id === ends[1].id) return fail5("start and end must be different elements");
       if (spec.points === void 0) {
         const patch = routeArrow(work.get(el.id), ends[0], ends[1]);
         if (patch) edit(el.id, patch);
-        else if (!fin6(spec.x) && !fin6(spec.y)) return fail4("start and end are too close to draw a line between them; give x, y and points");
+        else if (!fin6(spec.x) && !fin6(spec.y)) return fail5("start and end are too close to draw a line between them; give x, y and points");
       }
     }
     if (label && type !== "text" && type !== "frame" && type !== "line") {
-      labelEl = addLabel(el.id, label, fail4, textStyle);
+      labelEl = addLabel(el.id, label, fail5, textStyle);
       if (!labelEl) return;
     } else if (label && type === "line") {
-      return fail4("lines cannot hold a label; use an arrow");
+      return fail5("lines cannot hold a label; use an arrow");
     }
     created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: el.id, ...labelEl ? { labelId: labelEl.id } : {} });
   };
-  const doUpdate = (op, fail4) => {
+  const doUpdate = (op, fail5) => {
     const id61 = resolve(op.id);
     const el = id61 && get(id61);
-    if (!el) return fail4(`No element ${op.id}`);
-    if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail4("set must be an object with at least one field");
+    if (!el) return fail5(`No element ${op.id}`);
+    if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail5("set must be an object with at least one field");
     const set = op.set;
-    for (const key of Object.keys(set)) if (!UPDATE_FIELDS.includes(key)) return fail4(`Field ${key} cannot be updated`);
+    for (const key of Object.keys(set)) if (!UPDATE_FIELDS.includes(key)) return fail5(`Field ${key} cannot be updated`);
     for (const [key, value] of Object.entries(set)) {
       if (key === "frameId") continue;
       const problem = checkField(key, value);
-      if (problem) return fail4(problem);
+      if (problem) return fail5(problem);
     }
-    if (el.locked && set.locked !== false) return fail4(`Element ${op.id} is locked; set locked to false first`);
+    if (el.locked && set.locked !== false) return fail5(`Element ${op.id} is locked; set locked to false first`);
     const linear = el.type === "line" || el.type === "arrow";
-    if (set.text !== void 0 && el.type !== "text") return fail4("text is for text elements; update the label by its labelId");
+    if (set.text !== void 0 && el.type !== "text") return fail5("text is for text elements; update the label by its labelId");
     const pointed = linear || el.type === "freedraw";
-    if (set.points !== void 0 && !pointed) return fail4("points are for lines, arrows and freedraw only");
-    if (pointed && (set.width !== void 0 || set.height !== void 0)) return fail4("resize a line, arrow or freedraw through points");
-    if (set.roundness !== void 0 && !ROUNDABLE.has(el.type)) return fail4("roundness is for rectangles, diamonds, lines and arrows");
-    if ((set.startArrowhead !== void 0 || set.endArrowhead !== void 0) && el.type !== "arrow") return fail4("startArrowhead and endArrowhead are for arrows only");
+    if (set.points !== void 0 && !pointed) return fail5("points are for lines, arrows and freedraw only");
+    if (pointed && (set.width !== void 0 || set.height !== void 0)) return fail5("resize a line, arrow or freedraw through points");
+    if (set.roundness !== void 0 && !ROUNDABLE.has(el.type)) return fail5("roundness is for rectangles, diamonds, lines and arrows");
+    if ((set.startArrowhead !== void 0 || set.endArrowhead !== void 0) && el.type !== "arrow") return fail5("startArrowhead and endArrowhead are for arrows only");
     const textStyle = textStyleOf(set);
     const styled = Object.keys(textStyle).length ? el.type === "text" ? el : labelOf2(el.id) : null;
-    if (Object.keys(textStyle).length && !styled) return fail4("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
-    if (el.type === "text" && (set.width !== void 0 || set.height !== void 0)) return fail4("text sizes itself; leave out width and height");
-    if (el.type === "text" && el.containerId && (set.x !== void 0 || set.y !== void 0)) return fail4("a label follows its container; move the container");
-    if (el.type === "frame" && set.frameId) return fail4("A frame cannot sit in a frame");
-    if ((el.type === "frame" || el.type === "magicframe") && set.groupIds?.length) return fail4("A frame cannot be in a group");
+    if (Object.keys(textStyle).length && !styled) return fail5("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
+    if (el.type === "text" && (set.width !== void 0 || set.height !== void 0)) return fail5("text sizes itself; leave out width and height");
+    if (el.type === "text" && el.containerId && (set.x !== void 0 || set.y !== void 0)) return fail5("a label follows its container; move the container");
+    if (el.type === "frame" && set.frameId) return fail5("A frame cannot sit in a frame");
+    if ((el.type === "frame" || el.type === "magicframe") && set.groupIds?.length) return fail5("A frame cannot be in a group");
     const patch = {};
     for (const key of ["x", "y", "width", "height", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "link", "locked"]) {
       if (set[key] !== void 0) patch[key] = set[key];
@@ -37259,7 +37438,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (styled === el) Object.assign(patch, textStyle);
     if (set.groupIds !== void 0) patch.groupIds = [...set.groupIds];
     if (set.frameId !== void 0) {
-      const frameId2 = frameFor(set.frameId, fail4);
+      const frameId2 = frameFor(set.frameId, fail5);
       if (frameId2 === void 0) return;
       patch.frameId = frameId2;
     }
@@ -37269,7 +37448,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       if (el.type === "freedraw") Object.assign(patch, { pressures: [], simulatePressure: true });
     }
     if (set.text !== void 0) {
-      if (!el.containerId && !set.text.trim()) return fail4("text cannot be empty; delete the element instead");
+      if (!el.containerId && !set.text.trim()) return fail5("text cannot be empty; delete the element instead");
       const size = textSize(set.text, el.fontSize || FONT_SIZE2, measure3);
       Object.assign(patch, { text: set.text, originalText: set.text, ...size });
     }
@@ -37307,11 +37486,11 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       }
     }
   };
-  const doDelete = (op, fail4) => {
+  const doDelete = (op, fail5) => {
     const id61 = resolve(op.id);
     const el = id61 && get(id61);
-    if (!el) return fail4(`No element ${op.id}`);
-    if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
+    if (!el) return fail5(`No element ${op.id}`);
+    if (el.locked) return fail5(`Element ${op.id} is locked; set locked to false first`);
     const doomed = [el.id];
     const label = el.type !== "text" ? labelOf2(el.id) : null;
     if (label) doomed.push(label.id);
@@ -37334,13 +37513,13 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       if (el.type === "frame" && other.frameId === el.id) edit(other.id, { frameId: null });
     }
   };
-  const doMove = (op, fail4) => {
+  const doMove = (op, fail5) => {
     const id61 = resolve(op.id);
     const el = id61 && get(id61);
-    if (!el) return fail4(`No element ${op.id}`);
-    if (!fin6(op.dx) || !fin6(op.dy)) return fail4("dx and dy must be finite numbers");
-    if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
-    if (el.type === "text" && el.containerId) return fail4("a label follows its container; move the container");
+    if (!el) return fail5(`No element ${op.id}`);
+    if (!fin6(op.dx) || !fin6(op.dy)) return fail5("dx and dy must be finite numbers");
+    if (el.locked) return fail5(`Element ${op.id} is locked; set locked to false first`);
+    if (el.type === "text" && el.containerId) return fail5("a label follows its container; move the container");
     const ids = /* @__PURE__ */ new Set([el.id]);
     if (el.type === "frame") {
       for (const other of work.values()) if (!other.isDeleted && other.frameId === el.id) ids.add(other.id);
@@ -37352,23 +37531,23 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       moved.add(mid);
     }
   };
-  const doImage = (op, fail4) => {
-    if (typeof op.fileId !== "string" || !op.fileId || op.fileId.length > 120) return fail4("image needs src (a data URL) or fileId");
-    if (!fin6(op.naturalWidth) || !fin6(op.naturalHeight) || op.naturalWidth <= 0 || op.naturalHeight <= 0) return fail4("The image size could not be read");
-    if (!fin6(op.x) || !fin6(op.y)) return fail4("x and y are required finite numbers");
-    for (const key of ["width", "height"]) if (op[key] !== void 0 && !(fin6(op[key]) && op[key] > 0 && op[key] <= 2e4)) return fail4(`${key} must be a number above 0`);
-    if (op.scale !== void 0 && !(fin6(op.scale) && op.scale > 0 && op.scale <= 20)) return fail4("scale must be above 0 and at most 20");
-    if (op.anchor !== void 0 && !ANCHORS.includes(op.anchor)) return fail4(`anchor must be one of ${ANCHORS.join(", ")}`);
-    if (op.id !== void 0 && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail4("id must be a short string");
-    if (op.id !== void 0 && (clientIds.has(op.id) || work.has(op.id))) return fail4(`id ${op.id} is already used`);
+  const doImage = (op, fail5) => {
+    if (typeof op.fileId !== "string" || !op.fileId || op.fileId.length > 120) return fail5("image needs src (a data URL) or fileId");
+    if (!fin6(op.naturalWidth) || !fin6(op.naturalHeight) || op.naturalWidth <= 0 || op.naturalHeight <= 0) return fail5("The image size could not be read");
+    if (!fin6(op.x) || !fin6(op.y)) return fail5("x and y are required finite numbers");
+    for (const key of ["width", "height"]) if (op[key] !== void 0 && !(fin6(op[key]) && op[key] > 0 && op[key] <= 2e4)) return fail5(`${key} must be a number above 0`);
+    if (op.scale !== void 0 && !(fin6(op.scale) && op.scale > 0 && op.scale <= 20)) return fail5("scale must be above 0 and at most 20");
+    if (op.anchor !== void 0 && !ANCHORS.includes(op.anchor)) return fail5(`anchor must be one of ${ANCHORS.join(", ")}`);
+    if (op.id !== void 0 && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail5("id must be a short string");
+    if (op.id !== void 0 && (clientIds.has(op.id) || work.has(op.id))) return fail5(`id ${op.id} is already used`);
     const metaProblem = checkImageMeta({ label: op.label, tags: op.tags });
-    if (metaProblem) return fail4(metaProblem);
+    if (metaProblem) return fail5(metaProblem);
     if (op.link !== void 0) {
       const problem = checkField("link", op.link);
-      if (problem) return fail4(problem);
+      if (problem) return fail5(problem);
     }
     const size = placedSize(op);
-    if (!(size.width > 0 && size.height > 0 && size.width <= 2e4 && size.height <= 2e4)) return fail4("The placed size is out of range");
+    if (!(size.width > 0 && size.height > 0 && size.width <= 2e4 && size.height <= 2e4)) return fail5("The placed size is out of range");
     const el = imageElement({
       id: String(makeId2()),
       fileId: op.fileId,
@@ -37380,25 +37559,25 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       link: op.link ?? null,
       customData: withImageMeta(null, { label: op.label, tags: op.tags })
     });
-    if (work.has(el.id)) return fail4(`Generated id ${el.id} is already in use`);
+    if (work.has(el.id)) return fail5(`Generated id ${el.id} is already in use`);
     put(el);
     order.push(el.id);
     createdIds.add(el.id);
     if (op.id !== void 0) clientIds.set(op.id, el.id);
     created.push({ ...op.id !== void 0 ? { clientId: op.id } : {}, id: el.id });
   };
-  const doImageMeta = (op, fail4) => {
+  const doImageMeta = (op, fail5) => {
     const id61 = resolve(op.id);
     const el = id61 && get(id61);
-    if (!el) return fail4(`No element ${op.id}`);
-    if (el.type !== "image") return fail4("imageMeta is for image elements");
-    if (el.locked) return fail4(`Element ${op.id} is locked; set locked to false first`);
-    if (op.label === void 0 && op.tags === void 0) return fail4("imageMeta needs label or tags");
+    if (!el) return fail5(`No element ${op.id}`);
+    if (el.type !== "image") return fail5("imageMeta is for image elements");
+    if (el.locked) return fail5(`Element ${op.id} is locked; set locked to false first`);
+    if (op.label === void 0 && op.tags === void 0) return fail5("imageMeta needs label or tags");
     const problem = checkImageMeta({ label: op.label, tags: op.tags });
-    if (problem) return fail4(problem);
+    if (problem) return fail5(problem);
     edit(el.id, { customData: withImageMeta(el.customData, { label: op.label, tags: op.tags }) });
   };
-  const doConnect = (op, fail4) => {
+  const doConnect = (op, fail5) => {
     const a = (() => {
       const id61 = resolve(op.from);
       return id61 && get(id61);
@@ -37407,26 +37586,26 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       const id61 = resolve(op.to);
       return id61 && get(id61);
     })();
-    if (!a) return fail4(`No element ${op.from}`);
-    if (!b) return fail4(`No element ${op.to}`);
-    if (a.id === b.id) return fail4("from and to must be different elements");
-    for (const el of [a, b]) if (!isConnectable(el)) return fail4(`Cannot connect ${el.type === "text" ? "a label" : el.type}`);
+    if (!a) return fail5(`No element ${op.from}`);
+    if (!b) return fail5(`No element ${op.to}`);
+    if (a.id === b.id) return fail5("from and to must be different elements");
+    for (const el of [a, b]) if (!isConnectable(el)) return fail5(`Cannot connect ${el.type === "text" ? "a label" : el.type}`);
     const fromSide = op.fromSide ?? "auto";
     const toSide = op.toSide ?? "auto";
-    for (const [key, side] of [["fromSide", fromSide], ["toSide", toSide]]) if (!SIDES2.includes(side)) return fail4(`${key} must be one of ${SIDES2.join(", ")}`);
+    for (const [key, side] of [["fromSide", fromSide], ["toSide", toSide]]) if (!SIDES2.includes(side)) return fail5(`${key} must be one of ${SIDES2.join(", ")}`);
     const kind = op.kind ?? (fromSide !== "auto" || toSide !== "auto" ? "elbow" : "straight");
-    if (!CONNECT_KINDS.includes(kind)) return fail4(`kind must be one of ${CONNECT_KINDS.join(", ")}`);
+    if (!CONNECT_KINDS.includes(kind)) return fail5(`kind must be one of ${CONNECT_KINDS.join(", ")}`);
     const heads = op.heads ?? "end";
-    if (!CONNECT_HEADS.includes(heads)) return fail4(`heads must be one of ${CONNECT_HEADS.join(", ")}`);
-    if (op.id !== void 0 && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail4("id must be a short string");
-    if (op.id !== void 0 && (clientIds.has(op.id) || work.has(op.id))) return fail4(`id ${op.id} is already used`);
+    if (!CONNECT_HEADS.includes(heads)) return fail5(`heads must be one of ${CONNECT_HEADS.join(", ")}`);
+    if (op.id !== void 0 && (typeof op.id !== "string" || !op.id || op.id.length > 80)) return fail5("id must be a short string");
+    if (op.id !== void 0 && (clientIds.has(op.id) || work.has(op.id))) return fail5(`id ${op.id} is already used`);
     if (op.label !== void 0) {
       const problem = checkField("label", op.label);
-      if (problem) return fail4(problem);
+      if (problem) return fail5(problem);
     }
     const arrow = buildConnectArrow(a, b, { fromSide, toSide, kind, heads }, makeId2);
-    if (!arrow) return fail4("from and to are too close to draw an arrow between them");
-    if (work.has(arrow.id)) return fail4(`Generated id ${arrow.id} is already in use`);
+    if (!arrow) return fail5("from and to are too close to draw an arrow between them");
+    if (work.has(arrow.id)) return fail5(`Generated id ${arrow.id} is already in use`);
     put(arrow);
     order.push(arrow.id);
     createdIds.add(arrow.id);
@@ -37435,27 +37614,27 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (op.id !== void 0) clientIds.set(op.id, arrow.id);
     let labelEl = null;
     if (typeof op.label === "string" && op.label !== "") {
-      labelEl = addLabel(arrow.id, op.label, fail4);
+      labelEl = addLabel(arrow.id, op.label, fail5);
       if (!labelEl) return;
     }
     created.push({ ...op.id !== void 0 ? { clientId: op.id } : {}, id: arrow.id, ...labelEl ? { labelId: labelEl.id } : {} });
   };
-  const doGroup = (op, fail4) => {
-    if (!Array.isArray(op.ids) || op.ids.length < 2 || op.ids.length > MAX_READ) return fail4("group needs a list of at least 2 ids");
+  const doGroup = (op, fail5) => {
+    if (!Array.isArray(op.ids) || op.ids.length < 2 || op.ids.length > MAX_READ) return fail5("group needs a list of at least 2 ids");
     const members = /* @__PURE__ */ new Set();
     for (const ref of op.ids) {
       const id61 = resolve(ref);
       const el = id61 && get(id61);
-      if (!el) return fail4(`No element ${ref}`);
-      if (el.type === "text" && el.containerId) return fail4("a label follows its container; group the container");
-      if (el.type === "frame" || el.type === "magicframe") return fail4("A frame cannot be grouped");
-      if (el.locked) return fail4(`Element ${ref} is locked; set locked to false first`);
+      if (!el) return fail5(`No element ${ref}`);
+      if (el.type === "text" && el.containerId) return fail5("a label follows its container; group the container");
+      if (el.type === "frame" || el.type === "magicframe") return fail5("A frame cannot be grouped");
+      if (el.locked) return fail5(`Element ${ref} is locked; set locked to false first`);
       members.add(el.id);
     }
-    if (members.size < 2) return fail4("group needs at least 2 different elements");
+    if (members.size < 2) return fail5("group needs at least 2 different elements");
     const liveNow = order.map((id61) => work.get(id61)).filter((el) => el && !el.isDeleted);
     const grown = expandGroupUnits(liveNow, members);
-    if (grown.error) return fail4(grown.error);
+    if (grown.error) return fail5(grown.error);
     const groupId = String(makeId2());
     for (const id61 of grown.members) edit(id61, { groupIds: [...work.get(id61).groupIds || [], groupId] });
     const placed = gatherMembers(order.map((id61) => work.get(id61)), grown.members);
@@ -37464,90 +37643,90 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     groups.push({ groupId, ids: [...grown.units] });
     selection = [...grown.units];
   };
-  const doUngroup = (op, fail4) => {
+  const doUngroup = (op, fail5) => {
     const gids = /* @__PURE__ */ new Set();
     if (op.groupId !== void 0) {
-      if (typeof op.groupId !== "string" || !op.groupId || op.groupId.length > 80) return fail4("groupId must be a group id string");
+      if (typeof op.groupId !== "string" || !op.groupId || op.groupId.length > 80) return fail5("groupId must be a group id string");
       gids.add(op.groupId);
     } else {
-      if (!Array.isArray(op.ids) || !op.ids.length || op.ids.length > MAX_READ) return fail4("ungroup needs ids or a groupId");
+      if (!Array.isArray(op.ids) || !op.ids.length || op.ids.length > MAX_READ) return fail5("ungroup needs ids or a groupId");
       for (const ref of op.ids) {
         const id61 = resolve(ref);
         const el = id61 && get(id61);
-        if (!el) return fail4(`No element ${ref}`);
-        if (!Array.isArray(el.groupIds) || !el.groupIds.length) return fail4(`Element ${ref} is not in a group`);
+        if (!el) return fail5(`No element ${ref}`);
+        if (!Array.isArray(el.groupIds) || !el.groupIds.length) return fail5(`Element ${ref} is not in a group`);
         gids.add(el.groupIds[el.groupIds.length - 1]);
       }
     }
     const hit = [];
     for (const el of [...work.values()]) {
       if (el.isDeleted || !Array.isArray(el.groupIds) || !el.groupIds.some((g) => gids.has(g))) continue;
-      if (el.locked) return fail4(`Element ${el.id} is locked; set locked to false first`);
+      if (el.locked) return fail5(`Element ${el.id} is locked; set locked to false first`);
       hit.push(el.id);
     }
-    if (!hit.length) return fail4("No group with that id in this drawing");
+    if (!hit.length) return fail5("No group with that id in this drawing");
     for (const id61 of hit) edit(id61, { groupIds: work.get(id61).groupIds.filter((g) => !gids.has(g)) });
     selection = hit.filter((id61) => {
       const el = work.get(id61);
       return !(el.type === "text" && el.containerId);
     });
   };
-  const doSelect = (op, fail4) => {
-    if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail4("ids must be a list");
+  const doSelect = (op, fail5) => {
+    if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail5("ids must be a list");
     const out = [];
     for (const ref of op.ids) {
       const id61 = resolve(ref);
-      if (!id61 || !get(id61)) return fail4(`No element ${ref}`);
+      if (!id61 || !get(id61)) return fail5(`No element ${ref}`);
       out.push(id61);
     }
     selection = out;
   };
   ops.forEach((op, index) => {
     const before = errors.length;
-    const fail4 = (error) => {
+    const fail5 = (error) => {
       errors.push({ index, op: describe(op), error });
     };
-    if (!isPlain2(op)) return fail4("each op must be an object");
+    if (!isPlain2(op)) return fail5("each op must be an object");
     try {
       switch (op.op) {
         case "add":
-          doAdd(op.element, fail4);
+          doAdd(op.element, fail5);
           break;
         case "update":
-          doUpdate(op, fail4);
+          doUpdate(op, fail5);
           break;
         case "delete":
-          doDelete(op, fail4);
+          doDelete(op, fail5);
           break;
         case "move":
-          doMove(op, fail4);
+          doMove(op, fail5);
           break;
         case "select":
-          doSelect(op, fail4);
+          doSelect(op, fail5);
           break;
         case "image":
-          doImage(op, fail4);
+          doImage(op, fail5);
           break;
         case "imageMeta":
-          doImageMeta(op, fail4);
+          doImageMeta(op, fail5);
           break;
         case "connect":
-          doConnect(op, fail4);
+          doConnect(op, fail5);
           break;
         case "group":
-          doGroup(op, fail4);
+          doGroup(op, fail5);
           break;
         case "ungroup":
-          doUngroup(op, fail4);
+          doUngroup(op, fail5);
           break;
         case "icon":
-          fail4("an icon adds a picture file; send it to px_apply or px_create_drawing");
+          fail5("an icon adds a picture file; send it to px_apply or px_create_drawing");
           break;
         default:
-          fail4("op must be add, update, delete, move, select, image, imageMeta, connect, group, ungroup or icon");
+          fail5("op must be add, update, delete, move, select, image, imageMeta, connect, group, ungroup or icon");
       }
     } catch (error) {
-      if (errors.length === before) fail4(String(error?.message || error));
+      if (errors.length === before) fail5(String(error?.message || error));
     }
   });
   if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
@@ -38916,7 +39095,7 @@ function exportPairNames(base3 = "drawing", ext = "png") {
     darkFile: `${stem}-dark.${cleanExt}`
   };
 }
-function svgSize2(svg) {
+function svgSize3(svg) {
   const tag = /<svg\b[^>]*>/.exec(String(svg ?? ""))?.[0];
   if (!tag) return null;
   const num36 = (name) => {
@@ -38947,7 +39126,7 @@ function fixedSizePlan(size, fixed) {
 }
 function fixedSizeSvg(svg, fixed, background = null) {
   const text = String(svg ?? "");
-  const size = svgSize2(text);
+  const size = svgSize3(text);
   const plan = fixedSizePlan(size, fixed);
   const at = text.search(/<svg\b/);
   if (!plan || at < 0) return text;
@@ -39149,7 +39328,7 @@ function blankFrameSvg(frame2, background) {
 // src/view/export-render.js
 async function svgToPngBlob(win, svg, scale = 2) {
   try {
-    const size = svgSize2(svg);
+    const size = svgSize3(svg);
     if (!size) return null;
     const k = pngScale(size, scale);
     const img = new win.Image();
@@ -39669,11 +39848,13 @@ var METHODS = Object.freeze({
   dropSubgraph: T("Adds a snapshot payload to the open drawing.", "payload:object"),
   open: T("Opens a drawing or region block by uid; options region, frame, sidebar.", "uid:string, options?:object"),
   thumbnail: T("A thumbnail image of a drawing block.", "uid:string, options?:object"),
+  renderRef: T('A region, frame or drawing as png (blob) or svg (text): ref "((uid))", { drawing, frame } or { drawing, ids }; svg needs it open.', "ref:any, options?:object"),
   regionsOf: T("The regions saved under a drawing, with labels.", "uid:string"),
   linksOf: T("The links drawn in a saved drawing.", "uid:string"),
   framesOf: T("The frames of a saved drawing.", "uid:string"),
   drawingsOn: T("The drawing block uids on a page.", "pageUid:string"),
   scene: T("The scene object of an open drawing, or null.", "uid:string"),
+  describe: T("Compact description of a drawing, open or closed: frames, shapes, regions, cards and arrows with ((uid)) cites.", "uid:string"),
   build: T("A builder that makes elements off-screen; commit(uid) adds them to the open drawing.", "options?:object"),
   whenOpen: T("Resolves with the scene of a drawing once it is open and loaded; options mode (edit, view or zen), sidebar, timeoutMs.", "uid:string, options?:object"),
   "latex.toSvg": T("A formula as { svg, width, height } via Roam's KaTeX or Plexus Extras; DEPENDENCY_UNAVAILABLE when neither can draw.", "tex:string, options?:object"),
@@ -39740,6 +39921,7 @@ var METHODS = Object.freeze({
   "scene.update": T("Patches one element and returns the new copy.", "id:string, patch:object"),
   "scene.remove": T("Deletes elements and their bound text; returns how many.", "ids:ids, options?:object"),
   "scene.addChart": T("Adds a chart made from { nodes, edges } JSON; options layout, at.", "json:object, options?:object"),
+  "scene.describe": T("The same description as RoamPlexus.describe for the open drawing."),
   "scene.select": T("Selects elements by id.", "ids:array"),
   "scene.zoomTo": T("Fits the view to elements (all when none given); options margin, select.", "ids?:array, options?:object"),
   "scene.zoomToFit": T("Fits the view to the whole drawing.", "options?:object"),
@@ -39859,6 +40041,122 @@ function structuredCloneSafe(args) {
   } catch {
     return args;
   }
+}
+
+// src/model/describe.js
+var DESCRIBE_MAX_LINES = 400;
+var DESCRIBE_MAX_CHARS = 2e4;
+var LABEL_CUT = 120;
+var oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+var cut3 = (s) => s.length > LABEL_CUT ? `${s.slice(0, LABEL_CUT - 1).trimEnd()}…` : s;
+var quote = (s) => `"${cut3(oneLine(s))}"`;
+function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = null, maxLines = DESCRIBE_MAX_LINES, maxChars = DESCRIBE_MAX_CHARS } = {}) {
+  const live6 = liveElements(elements);
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const bound = /* @__PURE__ */ new Map();
+  for (const el of live6) if (el.type === "text" && el.containerId) bound.set(el.containerId, el);
+  const labelOf2 = (el) => {
+    if (!el) return "";
+    if (el.type === "frame" || el.type === "magicframe") return oneLine(el.name);
+    if (el.type === "text") return oneLine(rawText(el));
+    const t = bound.get(el.id);
+    return t ? oneLine(rawText(t)) : "";
+  };
+  const frameEls = orderFrames(live6);
+  const frameIds = new Set(frameEls.map((f) => f.id));
+  const titleIds2 = new Set(live6.filter(isMarkerTitle).map((el) => el.id));
+  const frameOf5 = /* @__PURE__ */ new Map();
+  const frames = frameEls.map((f) => {
+    const members = isMarker(byId.get(f.id)) ? markerMembers(live6, byId.get(f.id)) : live6.filter((el) => el.frameId === f.id);
+    const contains = members.filter((el) => !(el.type === "text" && el.containerId) && !frameIds.has(el.id) && !titleIds2.has(el.id)).map((el) => el.id);
+    for (const id61 of contains) if (!frameOf5.has(id61)) frameOf5.set(id61, f.id);
+    return { id: f.id, name: oneLine(f.name), contains };
+  });
+  const embedIds = /* @__PURE__ */ new Set();
+  const embeds = embedAnchors(live6).map((el) => {
+    embedIds.add(el.id);
+    const parsed = parseEmbedRef(el.customData.plexus.embed);
+    let label = labelOf2(el);
+    if (!label && parsed?.kind === "block" && typeof resolveBlock === "function") {
+      try {
+        label = plainCaption(`((${parsed.uid}))`, resolveBlock);
+      } catch {
+        label = "";
+      }
+    }
+    if (!label && parsed?.kind === "page") label = parsed.title;
+    return { id: el.id, ref: parsed?.ref ?? el.customData.plexus.embed, label: oneLine(label) };
+  });
+  const shapes2 = [];
+  for (const el of live6) {
+    if (el.type === "arrow" || el.type === "line" || frameIds.has(el.id) || embedIds.has(el.id) || titleIds2.has(el.id) || isMarker(el)) continue;
+    if (el.type === "text" && el.containerId) continue;
+    const label = labelOf2(el);
+    if (!label) continue;
+    const shape = { id: el.id, type: el.type, label };
+    const frameId2 = frameOf5.get(el.id) ?? el.frameId;
+    if (frameId2) shape.frameId = frameId2;
+    const back = backOf(live6, el, { pull: pull2 });
+    if (back?.kind === "note" || back?.kind === "children") shape.back = `((${back.uid}))`;
+    else if (back?.kind === "refs") shape.back = `[[${back.title}]]`;
+    if (typeof el.link === "string" && el.link.trim() && el.link.trim() !== shape.back) shape.link = el.link.trim();
+    shapes2.push(shape);
+  }
+  const end = (binding) => {
+    const target = binding?.elementId ? byId.get(binding.elementId) : null;
+    if (!target) return void 0;
+    return { id: target.id, label: labelOf2(target) };
+  };
+  const arrows = [];
+  for (const el of live6) {
+    if (el.type !== "arrow") continue;
+    const arrow = { id: el.id };
+    const label = labelOf2(el);
+    if (label) arrow.label = label;
+    const from = end(el.startBinding);
+    const to = end(el.endBinding);
+    if (from) arrow.from = from;
+    if (to) arrow.to = to;
+    arrows.push(arrow);
+  }
+  const regionRows = [];
+  for (const entry of Array.isArray(regions) ? regions : []) {
+    const region = entry?.region ?? parseRegion(entry?.string);
+    if (!entry?.uid || !region) continue;
+    const caption = plainCaption(region.caption ?? "", resolveBlock);
+    const members = region.frameId ? [byId.get(region.frameId)] : Array.isArray(region.ids) ? region.ids.map((id61) => byId.get(id61)) : [];
+    const derived = members.map(labelOf2).filter(Boolean).slice(0, 3).join(", ");
+    const row = { uid: entry.uid, kind: region.kind, caption, label: caption || derived || `${region.kind} region`, cite: `((${entry.uid}))` };
+    if (region.frameId) row.frameId = region.frameId;
+    if (Array.isArray(region.ids)) row.ids = [...region.ids];
+    regionRows.push(row);
+  }
+  const lines = [];
+  const shapeLine = (s) => `${quote(s.label)} (${s.type})${s.back ? ` back ${s.back}` : ""}${s.link ? ` link ${s.link}` : ""}`;
+  const cardLine = (e) => `Card ${quote(e.label)} ${e.ref}`;
+  const name = (e) => e ? e.label ? quote(e.label) : `[${byId.get(e.id)?.type ?? "?"}]` : "?";
+  for (const f of frames) {
+    lines.push(`Frame ${quote(f.name || "Untitled")}`);
+    for (const s of shapes2) if (s.frameId === f.id) lines.push(`  ${shapeLine(s)}`);
+    for (const e of embeds) if (frameOf5.get(e.id) === f.id || byId.get(e.id)?.frameId === f.id) lines.push(`  ${cardLine(e)}`);
+  }
+  const inFrame3 = (id61) => frameIds.has(frameOf5.get(id61) ?? byId.get(id61)?.frameId);
+  for (const s of shapes2) if (!inFrame3(s.id)) lines.push(shapeLine(s));
+  for (const e of embeds) if (!inFrame3(e.id)) lines.push(cardLine(e));
+  for (const a of arrows) lines.push(`${name(a.from)} -> ${name(a.to)}${a.label ? ` (${cut3(a.label)})` : ""}`);
+  for (const r of regionRows) lines.push(`Region ${quote(r.label)} ${r.cite}`);
+  let kept = lines;
+  if (lines.length > maxLines || lines.join("\n").length > maxChars) {
+    kept = [];
+    let chars = 0;
+    for (const line of lines) {
+      if (kept.length >= maxLines - 1 || chars + line.length + 1 > maxChars) break;
+      kept.push(line);
+      chars += line.length + 1;
+    }
+    kept = [...kept, `… ${lines.length - kept.length} more`];
+  }
+  return { frames, shapes: shapes2, regions: regionRows, embeds, arrows, text: kept.join("\n") };
 }
 
 // src/model/ref-heal.js
@@ -40101,7 +40399,7 @@ var DUMMY_CAP = 2e4;
 var SWEEP_BUDGET = 12e4;
 var SWEEP_MAX = 8;
 var EPS4 = 1e-9;
-var finite10 = (v, d = 0) => Number.isFinite(v) ? v : d;
+var finite11 = (v, d = 0) => Number.isFinite(v) ? v : d;
 var num20 = (v) => Number.isFinite(v) ? v : 0;
 function parseGap(value) {
   const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
@@ -40562,10 +40860,10 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   const n = nodes.length;
   if (!n) return [];
   const horizontal = o.direction === "right" || o.direction === "left";
-  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite10(horizontal ? nd.w : nd.h))));
-  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite10(horizontal ? nd.h : nd.w))));
-  const px3 = nodes.map((nd) => finite10(nd.x));
-  const py = nodes.map((nd) => finite10(nd.y));
+  const ls = nodes.map((nd) => Math.max(1, Math.abs(finite11(horizontal ? nd.w : nd.h))));
+  const cs = nodes.map((nd) => Math.max(1, Math.abs(finite11(horizontal ? nd.h : nd.w))));
+  const px3 = nodes.map((nd) => finite11(nd.x));
+  const py = nodes.map((nd) => finite11(nd.y));
   const order = [...Array(n).keys()].sort((a, b) => (horizontal ? py[a] - py[b] || px3[a] - px3[b] : px3[a] - px3[b] || py[a] - py[b]) || a - b);
   const pos0 = new Int32Array(n);
   order.forEach((i, r) => {
@@ -40654,7 +40952,7 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
     else result[i] = { x: C2, y: -(L + ls[i]) };
   }
   if (o.kind === "radial") {
-    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite10(nodes[i].w), h: finite10(nodes[i].h) }));
+    const boxes = result.map((p, i) => ({ x: p.x, y: p.y, w: finite11(nodes[i].w), h: finite11(nodes[i].h) }));
     resolveOverlaps(boxes, [], Math.min(o.nodeGap, 16));
     boxes.forEach((b, i) => {
       result[i] = { x: b.x, y: b.y };
@@ -41513,7 +41811,7 @@ function cssColor(value) {
   if (p.a >= 1) return `#${[p.r, p.g, p.b].map((v) => n(v).toString(16).padStart(2, "0")).join("")}`;
   return `rgba(${n(p.r)}, ${n(p.g)}, ${n(p.b)}, ${Math.round(p.a * 1e3) / 1e3})`;
 }
-var finite11 = (...ns) => ns.every((n) => Number.isFinite(Number(n)));
+var finite12 = (...ns) => ns.every((n) => Number.isFinite(Number(n)));
 function escapeXml2(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
 }
@@ -41552,7 +41850,7 @@ function cleanSvgBody(body, color) {
 function extentOf(it) {
   if (it.kind === "text") {
     const e = it.extent;
-    if (e && finite11(e.x0, e.y0, e.x1, e.y1)) return e;
+    if (e && finite12(e.x0, e.y0, e.x1, e.y1)) return e;
     const size = Number(it.size) || 0;
     return { x0: it.x, y0: it.y - size * 0.8, x1: it.x + String(it.text).length * size * 0.6, y1: it.y + size * 0.2 };
   }
@@ -41561,11 +41859,11 @@ function extentOf(it) {
 }
 var usable3 = (it) => {
   if (!it || typeof it !== "object") return false;
-  if (it.kind === "text") return typeof it.text === "string" && it.text.length > 0 && finite11(it.x, it.y, it.size) && it.size > 0;
-  if (it.kind === "rect") return finite11(it.x, it.y, it.width, it.height) && it.width > 0 && it.height > 0;
+  if (it.kind === "text") return typeof it.text === "string" && it.text.length > 0 && finite12(it.x, it.y, it.size) && it.size > 0;
+  if (it.kind === "rect") return finite12(it.x, it.y, it.width, it.height) && it.width > 0 && it.height > 0;
   if (it.kind === "svg") {
-    if (!finite11(it.x, it.y, it.width, it.height) || it.width <= 0 || it.height <= 0) return false;
-    return !it.clip || finite11(it.clip.x, it.clip.y, it.clip.width, it.clip.height) && it.clip.width > 0 && it.clip.height > 0;
+    if (!finite12(it.x, it.y, it.width, it.height) || it.width <= 0 || it.height <= 0) return false;
+    return !it.clip || finite12(it.clip.x, it.clip.y, it.clip.width, it.clip.height) && it.clip.width > 0 && it.clip.height > 0;
   }
   return false;
 };
@@ -41577,13 +41875,13 @@ function buildKatexSvg({ items, fonts = [], pad: pad3 = 1, box: box2 = null } = 
   let x1 = -Infinity;
   let y1 = -Infinity;
   const grow = (e) => {
-    if (!e || !finite11(e.x0, e.y0, e.x1, e.y1)) return;
+    if (!e || !finite12(e.x0, e.y0, e.x1, e.y1)) return;
     x0 = Math.min(x0, e.x0);
     y0 = Math.min(y0, e.y0);
     x1 = Math.max(x1, e.x1);
     y1 = Math.max(y1, e.y1);
   };
-  if (box2 && finite11(box2.x, box2.y, box2.width, box2.height)) grow({ x0: box2.x, y0: box2.y, x1: box2.x + box2.width, y1: box2.y + box2.height });
+  if (box2 && finite12(box2.x, box2.y, box2.width, box2.height)) grow({ x0: box2.x, y0: box2.y, x1: box2.x + box2.width, y1: box2.y + box2.height });
   for (const it of list2) grow(extentOf(it));
   if (!(x1 > x0) || !(y1 > y0)) return null;
   const p = Math.max(0, Number(pad3) || 0);
@@ -42433,7 +42731,7 @@ var API10_DOCS = Object.freeze(Object.fromEntries(API10_NAMES.map((name) => [nam
 var GONE = "Scene is no longer open";
 var NOT_OPEN = "Drawing is not open; call RoamPlexus.whenOpen(uid) first";
 var FORBIDDEN_PATCH_KEYS = ["id", "type", "version", "versionNonce", "isDeleted", "index"];
-var DRAWING_RE4 = /^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/;
+var DRAWING_RE5 = /^\s*\{\{(\[\[excalidraw\]\]|excalidraw)\}\}/;
 var isPlain5 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 var nonce5 = () => Math.floor(Math.random() * 2 ** 31);
 var bump5 = (el, extra = {}) => ({ ...el, ...extra, version: (el.version || 0) + 1, versionNonce: nonce5(), updated: Date.now() });
@@ -42509,6 +42807,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
     });
     if (!ok2) throw new Error(`Not applied: ${label} was refused`);
   }
+  let describeSource = null;
   const scenes = /* @__PURE__ */ new WeakMap();
   const subs = /* @__PURE__ */ new Map();
   const disposeHooks = /* @__PURE__ */ new Set();
@@ -42711,6 +43010,18 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         const chart = chartToElements(json, { layout: layout2, origin: centre, measure: measure3 });
         commitNew(app, uid, chart.elements, "Chart");
         return { chart: chart.chart, ids: chart.ids, skipped: chart.skipped };
+      },
+      // What the drawing holds, as frames, labelled shapes, regions, embed cards and arrows with ((uid)) citations.
+      describe() {
+        guard2();
+        const els = all();
+        let extra = {};
+        try {
+          extra = describeSource?.(uid) ?? {};
+        } catch (error) {
+          console.warn("[plexus] describe source failed", error);
+        }
+        return { ...describeScene(els, extra), revision: sceneRevision(els) };
       },
       select(ids) {
         guard2();
@@ -43135,6 +43446,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
     setBeforeBulk(fn) {
       beforeBulk = typeof fn === "function" ? fn : null;
     },
+    setDescribeSource(fn) {
+      describeSource = typeof fn === "function" ? fn : null;
+    },
     beforeBulk(app, uid, label) {
       runBeforeBulk(app, uid, label);
     },
@@ -43194,10 +43508,20 @@ function unsubscribe(emitter, type, cb) {
   if (typeof emitter?.removeEventListener === "function") return emitter.removeEventListener(type, cb);
   return void 0;
 }
-function createPublicApi({ host, actions, emitter, version, scenes, openDrawing: openDrawing2, measure: measure3, getCommands, runScripted, win = globalThis.window ?? globalThis } = {}) {
+function createPublicApi({ host, actions, emitter, version, scenes, openDrawing: openDrawing2, measure: measure3, getCommands, runScripted, renderRef, win = globalThis.window ?? globalThis } = {}) {
   const buckets = /* @__PURE__ */ new Map();
   const opening = /* @__PURE__ */ new Map();
   const measureFn = () => measure3 ?? scenes?.measure;
+  const describeSourceOf = (uid) => {
+    let regions = [];
+    try {
+      regions = host.regionsOf?.(uid) ?? [];
+    } catch (error) {
+      console.warn("[plexus] regions for describe failed", error);
+    }
+    return { regions, resolveBlock: (u) => host.pullBlock?.(u)?.string, pull: (u) => host.pullBlock?.(u) };
+  };
+  scenes?.setDescribeSource?.(describeSourceOf);
   const hookBags = new Map(API_HOOKS.map((name) => [name, /* @__PURE__ */ new Set()]));
   const emitterOffs = [];
   let watcher = null;
@@ -43451,6 +43775,9 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
     thumbnail(uid, opts) {
       return actions.thumbnail(uid, opts || {});
     },
+    async renderRef(ref, opts) {
+      return renderRef ? renderRef(ref, opts) : { ok: false, code: "UNAVAILABLE", error: "Rendering is not available" };
+    },
     regionsOf(uid) {
       const entries2 = host.regionsOf(uid);
       let src = { string: "", pageTitle: null };
@@ -43501,6 +43828,20 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
     scene(uid) {
       return scenes?.sceneOf?.(uid) ?? null;
     },
+    // A compact description of a drawing, open or closed (its saved scene): { uid, open, revision, frames, shapes, regions, embeds, arrows, text }.
+    describe(uid) {
+      const open6 = scenes?.sceneOf?.(uid);
+      if (open6) return { uid, open: true, ...open6.describe() };
+      const drawing = (() => {
+        try {
+          return host.drawing(uid) ?? null;
+        } catch {
+          return null;
+        }
+      })();
+      if (!drawing || !Array.isArray(drawing.elements)) throw new Error(`Block ${uid} is not a drawing with a saved scene`);
+      return { uid, open: false, ...describeScene(drawing.elements, describeSourceOf(uid)), revision: sceneRevision(drawing.elements) };
+    },
     build({ style, canvas } = {}) {
       const builder = createBuilder({ style, measure: measure3 ?? scenes?.measure });
       if (canvas) builder.canvas(canvas);
@@ -43528,12 +43869,12 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
       let timer = null;
       let offDispose = null;
       const promise = new Promise((resolve, reject) => {
-        const fail4 = (message) => reject(new Error(message));
-        timer = setTimeout(() => fail4("Timed out"), timeoutMs);
-        offDispose = scenes?.onDispose?.(() => fail4("Plexus unloaded"));
+        const fail5 = (message) => reject(new Error(message));
+        timer = setTimeout(() => fail5("Timed out"), timeoutMs);
+        offDispose = scenes?.onDispose?.(() => fail5("Plexus unloaded"));
         (async () => {
           if (!scenes) throw new Error("Scenes unavailable");
-          if (!DRAWING_RE4.test(String(host.pullBlock?.(uid)?.string ?? ""))) throw new Error("Not a drawing");
+          if (!DRAWING_RE5.test(String(host.pullBlock?.(uid)?.string ?? ""))) throw new Error("Not a drawing");
           let app = scenes.sceneOf(uid) ? scenes.activeApp() : null;
           if (!app) {
             const active2 = scenes.activeUid?.();
@@ -44420,7 +44761,7 @@ var LIBRARY_TYPE = "excalidrawlib";
 var MAX_ITEMS = 2e3;
 var MAX_BYTES2 = 5 * 1024 * 1024;
 var NAME_LIMIT = 40;
-var finite12 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite13 = (n) => typeof n === "number" && Number.isFinite(n);
 var randomId2 = () => `plx${Math.random().toString(36).slice(2, 12)}`;
 var nameOf2 = (elements) => {
   const t = elements.find((el) => el.type === "text" && typeof el.text === "string" && el.text.trim());
@@ -44480,7 +44821,7 @@ function libraryItems(elements, selectedIds, { newId = randomId2, now = Date.now
 function libraryFile(items, { source = "plexus" } = {}) {
   return JSON.stringify({ type: LIBRARY_TYPE, version: 2, source: String(source), libraryItems: items });
 }
-var validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite12(el.x) && finite12(el.y) && (el.width === void 0 || finite12(el.width)) && (el.height === void 0 || finite12(el.height));
+var validElement = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite13(el.x) && finite13(el.y) && (el.width === void 0 || finite13(el.width)) && (el.height === void 0 || finite13(el.height));
 var SAFE_LINK = /* @__PURE__ */ new Set(["page", "block", "url"]);
 function sanitizeElement(el) {
   const out = {};
@@ -44515,7 +44856,7 @@ function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
     items.push({
       id: id61,
       status: !Array.isArray(entry) && entry.status === "unpublished" ? "unpublished" : "published",
-      created: !Array.isArray(entry) && finite12(entry.created) ? entry.created : now,
+      created: !Array.isArray(entry) && finite13(entry.created) ? entry.created : now,
       name: !Array.isArray(entry) && typeof entry.name === "string" ? entry.name.slice(0, 200) : "",
       elements
     });
@@ -44526,10 +44867,10 @@ function parseLibraryFile(text, { newId = randomId2, now = Date.now() } = {}) {
 function instantiateItem(item, center, { newId = randomId2, now = Date.now() } = {}) {
   const elements = cloneElements2(item?.elements ?? [], { newId, now });
   const b = commonBounds(elements);
-  if (!b || !finite12(center?.x) || !finite12(center?.y)) return elements;
+  if (!b || !finite13(center?.x) || !finite13(center?.y)) return elements;
   const dx = center.x - (b[0] + b[2]) / 2;
   const dy = center.y - (b[1] + b[3]) / 2;
-  if (!finite12(dx) || !finite12(dy)) return elements;
+  if (!finite13(dx) || !finite13(dy)) return elements;
   return elements.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy }));
 }
 function itemLabel(item, index) {
@@ -44623,7 +44964,7 @@ var TOPICS = Object.freeze({
     "Ids you choose (a, b) are only valid inside one call; the reply maps them to real ids."
   ]),
   workflow: T2("Workflow", [
-    "Read: px_status, then px_list_drawings. px_read_scene (limit, cursor) and keep its revision.",
+    "Read: px_status, then px_list_drawings. px_describe is the cheap first look (frames, labels, arrows, cards, regions). px_read_scene (limit, cursor) and keep its revision.",
     "Open: px_open_drawing { uid }, or ask the person to open the drawing full-screen. Creating, opening or mapping while another drawing is open closes it first (result closed: uid); tell the person.",
     "Write: px_apply { uid, expectedRevision, requestId, ops }. Try dryRun: true first when unsure.",
     "Lost the reply? px_result { requestId } returns the stored receipt without writing again.",
@@ -44792,7 +45133,7 @@ function envelope(result, { apiVersion = null, session: session3 = "", sideEffec
 // src/model/agent-export.js
 var DEFAULT_PADDING = 10;
 var MAX_PADDING = 200;
-var DEFAULT_SCALE = 2;
+var DEFAULT_SCALE2 = 2;
 var MIN_SCALE = 1;
 var MAX_SCALE = 4;
 var MAX_EXPORT_IDS = 2e3;
@@ -44814,14 +45155,14 @@ function idsInArea(elements, area4) {
   }
   return live6.filter((el) => keep.has(el.id) || el.type === "text" && el.containerId && keep.has(el.containerId)).map((el) => el.id);
 }
-function pngSize2(elements, { scale = DEFAULT_SCALE, padding = DEFAULT_PADDING } = {}) {
+function pngSize2(elements, { scale = DEFAULT_SCALE2, padding = DEFAULT_PADDING } = {}) {
   const b = commonBounds(elements);
   if (!b) return null;
   const width = Math.max(1, Math.ceil((b[2] - b[0] + 2 * padding) * scale));
   const height = Math.max(1, Math.ceil((b[3] - b[1] + 2 * padding) * scale));
   return { width, height, pixels: width * height };
 }
-function fitScale(elements, { scale = DEFAULT_SCALE, padding = DEFAULT_PADDING, maxPixels = null, maxWidth = null } = {}) {
+function fitScale(elements, { scale = DEFAULT_SCALE2, padding = DEFAULT_PADDING, maxPixels = null, maxWidth = null } = {}) {
   let s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
   const start = pngSize2(elements, { scale: s, padding });
   if (!start) return { ok: false, pixels: 0, empty: true };
@@ -44874,7 +45215,7 @@ var SHAPE_FENCE_LANG = "plexus-shape";
 var PAYLOAD_VERSION = 1;
 var PAYLOAD_PREFIX = `plexus-shape/${PAYLOAD_VERSION} `;
 var SAFE_LINK2 = /* @__PURE__ */ new Set(["page", "block", "url"]);
-var finite13 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
 var r14 = (n) => Math.round(n * 10) / 10;
 var COMMON_DEFAULTS = Object.freeze({
   angle: 0,
@@ -44930,8 +45271,8 @@ function roundPoints(points) {
   if (!Array.isArray(points)) return points;
   return points.map((pt2) => {
     if (!Array.isArray(pt2)) return pt2;
-    const out = [finite13(pt2[0]) ? r14(pt2[0]) : 0, finite13(pt2[1]) ? r14(pt2[1]) : 0];
-    if (pt2.length > 2 && finite13(pt2[2])) out.push(r14(pt2[2]));
+    const out = [finite14(pt2[0]) ? r14(pt2[0]) : 0, finite14(pt2[1]) ? r14(pt2[1]) : 0];
+    if (pt2.length > 2 && finite14(pt2[2])) out.push(r14(pt2[2]));
     return out;
   });
 }
@@ -44944,12 +45285,12 @@ function compactElement(el) {
     let val = el[key];
     if (val === void 0) continue;
     if (key === "x" || key === "y" || key === "width" || key === "height") {
-      val = finite13(val) ? r14(val) : 0;
+      val = finite14(val) ? r14(val) : 0;
     } else if (key === "points") {
       val = roundPoints(val);
     } else if (key === "pressures" && Array.isArray(val)) {
       if (val.length === 0) continue;
-      val = val.map((p) => finite13(p) ? r14(p) : p);
+      val = val.map((p) => finite14(p) ? r14(p) : p);
     } else if (key === "groupIds" && Array.isArray(val) && val.length === 0) {
       continue;
     } else if (key === "originalText" && el.type === "text" && val === el.text) {
@@ -44984,17 +45325,17 @@ function restoreElement(raw, { now = Date.now(), seedFn = nonce } = {}) {
     if (key === "__proto__") continue;
     el[key] = raw[key];
   }
-  el.x = finite13(el.x) ? el.x : 0;
-  el.y = finite13(el.y) ? el.y : 0;
-  el.width = finite13(el.width) ? el.width : 0;
-  el.height = finite13(el.height) ? el.height : 0;
+  el.x = finite14(el.x) ? el.x : 0;
+  el.y = finite14(el.y) ? el.y : 0;
+  el.width = finite14(el.width) ? el.width : 0;
+  el.height = finite14(el.height) ? el.height : 0;
   if (!Array.isArray(el.groupIds)) el.groupIds = [];
   if (el.type === "freedraw" && !Array.isArray(el.pressures)) el.pressures = [];
   if (el.type === "text" && raw.originalText === void 0) el.originalText = el.text ?? "";
-  if (!finite13(el.seed)) el.seed = seedFn();
-  el.version = finite13(raw.version) ? raw.version : 1;
-  el.versionNonce = finite13(raw.versionNonce) ? raw.versionNonce : nonce();
-  el.updated = finite13(raw.updated) ? raw.updated : now;
+  if (!finite14(el.seed)) el.seed = seedFn();
+  el.version = finite14(raw.version) ? raw.version : 1;
+  el.versionNonce = finite14(raw.versionNonce) ? raw.versionNonce : nonce();
+  el.updated = finite14(raw.updated) ? raw.updated : now;
   el.isDeleted = raw.isDeleted === true;
   if (el.boundElements === void 0) el.boundElements = null;
   if (el.link === void 0) el.link = null;
@@ -45216,7 +45557,7 @@ var DEVICE_LABEL = "This device";
 var COMPUTER_LABEL = "This computer";
 var LIBRARY_EMPTY_GRAPH = "Select shapes and press Add selection. This library syncs through your graph.";
 var isAttributeBlock = (text) => /^[^:\r\n]+::/.test(String(text ?? "").trim());
-var finite14 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite15 = (n) => typeof n === "number" && Number.isFinite(n);
 function cleanLibraryName(raw) {
   return String(raw ?? "").replace(/\[\[|\]\]|#|[\\/]|::/g, " ").replace(/\s+/g, " ").trim().slice(0, LIBRARY_NAME_MAX).trim();
 }
@@ -45261,8 +45602,8 @@ function mapShapeRows(rows2) {
     const childUid2 = String(row[3] ?? "");
     if (!uid || !childUid2) continue;
     if (isAttributeBlock(row[1])) continue;
-    const order = finite14(Number(row[2])) ? Number(row[2]) : 0;
-    const editTime = finite14(Number(row[4])) ? Number(row[4]) : 0;
+    const order = finite15(Number(row[2])) ? Number(row[2]) : 0;
+    const editTime = finite15(Number(row[4])) ? Number(row[4]) : 0;
     const kind = row.length >= 6 && row[5] != null ? String(row[5]) : "drawing";
     const meta = row.length >= 7 && row[6] != null ? String(row[6]) : "";
     let entry = byBlock.get(uid);
@@ -45748,7 +46089,7 @@ function formatSourceLine(source) {
 
 // src/model/library-usage.js
 var UID_RE9 = /^[A-Za-z0-9_-]{9}$/;
-var DRAWING_RE5 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
+var DRAWING_RE6 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 var SHAPE_USAGE_PULL_PATTERN = "[:block/uid {:block/_refs [:block/uid :block/string {:block/page [:block/uid :node/title]}]}]";
 function stampShapeElements(elements, shapeUid) {
   const uid = typeof shapeUid === "string" ? shapeUid.trim() : "";
@@ -45802,7 +46143,7 @@ function mapShapeUsagePull(pulled) {
       const drawingUid = ref?.[":block/uid"];
       const str6 = ref?.[":block/string"];
       if (typeof drawingUid !== "string" || !drawingUid || seenDrawings.has(drawingUid)) continue;
-      if (!DRAWING_RE5.test(String(str6 ?? ""))) continue;
+      if (!DRAWING_RE6.test(String(str6 ?? ""))) continue;
       seenDrawings.add(drawingUid);
       const pageObj = ref?.[":block/page"] ?? null;
       const pageUid = typeof pageObj?.[":block/uid"] === "string" && pageObj[":block/uid"] ? pageObj[":block/uid"] : null;
@@ -45859,7 +46200,7 @@ var FILL_PALETTE = Object.freeze([
   C.paper,
   C.ink
 ]);
-var finite15 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite16 = (n) => typeof n === "number" && Number.isFinite(n);
 function parseHexRgb(hex) {
   const m = HEX_COLOR_RE.exec(String(hex ?? "").trim());
   if (!m) return null;
@@ -46048,36 +46389,36 @@ function validateShapeElements(elements) {
         seenIds.add(el.id);
       }
     }
-    if (!finite15(el.x) || !finite15(el.y)) {
+    if (!finite16(el.x) || !finite16(el.y)) {
       errors.push(`${at} needs finite x and y`);
     }
     if (el.isDeleted === true) errors.push(`${at}.isDeleted must be false`);
     if (el.locked === true) errors.push(`${at}.locked must be false`);
-    if (el.angle !== void 0 && !finite15(el.angle)) errors.push(`${at}.angle must be finite`);
-    if (el.strokeWidth !== void 0 && (!finite15(el.strokeWidth) || el.strokeWidth <= 0)) errors.push(`${at}.strokeWidth must be > 0`);
-    if (el.roughness !== void 0 && (!finite15(el.roughness) || el.roughness < 0 || el.roughness > 2)) errors.push(`${at}.roughness must be 0 to 2`);
-    if (el.opacity !== void 0 && (!finite15(el.opacity) || el.opacity < 0 || el.opacity > 100)) errors.push(`${at}.opacity must be 0 to 100`);
+    if (el.angle !== void 0 && !finite16(el.angle)) errors.push(`${at}.angle must be finite`);
+    if (el.strokeWidth !== void 0 && (!finite16(el.strokeWidth) || el.strokeWidth <= 0)) errors.push(`${at}.strokeWidth must be > 0`);
+    if (el.roughness !== void 0 && (!finite16(el.roughness) || el.roughness < 0 || el.roughness > 2)) errors.push(`${at}.roughness must be 0 to 2`);
+    if (el.opacity !== void 0 && (!finite16(el.opacity) || el.opacity < 0 || el.opacity > 100)) errors.push(`${at}.opacity must be 0 to 100`);
     if (el.link != null && !SAFE_LINK3.has(classifyLink(el.link)?.kind)) errors.push(`${at}.link is not an allowed link`);
     if (el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond") {
-      if (!finite15(el.width) || !finite15(el.height) || el.width <= 0 || el.height <= 0) {
+      if (!finite16(el.width) || !finite16(el.height) || el.width <= 0 || el.height <= 0) {
         errors.push(`${at} (${el.type}) needs positive finite width and height`);
       }
     } else if (el.type === "text") {
       if (typeof el.text !== "string" || !el.text.trim()) {
         errors.push(`${at} (text) needs a non-empty text string`);
       }
-      if (el.fontSize !== void 0 && (!finite15(el.fontSize) || el.fontSize <= 0)) {
+      if (el.fontSize !== void 0 && (!finite16(el.fontSize) || el.fontSize <= 0)) {
         errors.push(`${at}.fontSize must be > 0`);
       }
-      if (el.width !== void 0 && (!finite15(el.width) || el.width < 0)) errors.push(`${at}.width must be finite >= 0`);
-      if (el.height !== void 0 && (!finite15(el.height) || el.height < 0)) errors.push(`${at}.height must be finite >= 0`);
+      if (el.width !== void 0 && (!finite16(el.width) || el.width < 0)) errors.push(`${at}.width must be finite >= 0`);
+      if (el.height !== void 0 && (!finite16(el.height) || el.height < 0)) errors.push(`${at}.height must be finite >= 0`);
     } else if (el.type === "line" || el.type === "arrow" || el.type === "freedraw") {
       if (!Array.isArray(el.points) || el.points.length < 2) {
         errors.push(`${at} (${el.type}) needs points array with at least 2 points`);
       } else {
         let badPoint = false;
         for (const pt2 of el.points) {
-          if (!Array.isArray(pt2) || pt2.length < 2 || !finite15(pt2[0]) || !finite15(pt2[1])) {
+          if (!Array.isArray(pt2) || pt2.length < 2 || !finite16(pt2[0]) || !finite16(pt2[1])) {
             badPoint = true;
             break;
           }
@@ -46088,8 +46429,8 @@ function validateShapeElements(elements) {
           errors.push(`${at}.points must start at [0, 0]`);
         }
       }
-      if (el.width !== void 0 && !finite15(el.width)) errors.push(`${at}.width must be finite`);
-      if (el.height !== void 0 && !finite15(el.height)) errors.push(`${at}.height must be finite`);
+      if (el.width !== void 0 && !finite16(el.width)) errors.push(`${at}.width must be finite`);
+      if (el.height !== void 0 && !finite16(el.height)) errors.push(`${at}.height must be finite`);
     }
   }
   return { ok: errors.length === 0, errors };
@@ -46108,18 +46449,18 @@ function normalizeShapeElements(elements, { keepStyle = false, newId = null, now
     restored.version = 1;
     restored.seed = Number.isInteger(restored.seed) && restored.seed > 0 ? restored.seed : nonce();
     restored.versionNonce = Number.isInteger(restored.versionNonce) && restored.versionNonce > 0 ? restored.versionNonce : nonce();
-    restored.updated = finite15(raw.updated) ? raw.updated : now;
+    restored.updated = finite16(raw.updated) ? raw.updated : now;
     if (restored.type === "line" || restored.type === "arrow" || restored.type === "freedraw") {
       const pb = pointBounds(restored.points);
-      if (!finite15(raw.width)) restored.width = round22(pb.width);
-      if (!finite15(raw.height)) restored.height = round22(pb.height);
+      if (!finite16(raw.width)) restored.width = round22(pb.width);
+      if (!finite16(raw.height)) restored.height = round22(pb.height);
     }
     if (restored.type === "text") {
       restored.originalText = restored.text;
-      if (!finite15(raw.width) || !finite15(raw.height)) {
+      if (!finite16(raw.width) || !finite16(raw.height)) {
         const measured = measureTextBox(restored.text, restored.fontSize, restored.lineHeight);
-        if (!finite15(raw.width)) restored.width = measured.width;
-        if (!finite15(raw.height)) restored.height = measured.height;
+        if (!finite16(raw.width)) restored.width = measured.width;
+        if (!finite16(raw.height)) restored.height = measured.height;
       }
     }
     return restored;
@@ -46150,7 +46491,7 @@ function normalizeShapeElements(elements, { keepStyle = false, newId = null, now
     if (Array.isArray(el.points)) {
       next.points = el.points.map((pt2) => {
         const p = [round22(pt2[0] * scale), round22(pt2[1] * scale)];
-        if (pt2.length > 2 && finite15(pt2[2])) p.push(pt2[2]);
+        if (pt2.length > 2 && finite16(pt2[2])) p.push(pt2[2]);
         return p;
       });
     }
@@ -47544,33 +47885,33 @@ function alreadySent(children, regionUid, verb = "") {
 }
 
 // src/host/send-region.js
-var fail = (code, message) => ({ ok: false, code, message });
+var fail2 = (code, message) => ({ ok: false, code, message });
 async function sendRegionToPage(host, { regionUid, page, verb, now = () => /* @__PURE__ */ new Date() } = {}) {
   const block = regionUid ? host.pullBlock(regionUid) : null;
   const region = block ? parseRegion(block.string) : null;
-  if (!region || !region.supported) return fail("NOT_FOUND", "Pick a region first");
+  if (!region || !region.supported) return fail2("NOT_FOUND", "Pick a region first");
   const title = String(page ?? "").trim();
-  if (!title) return fail("BAD_INPUT", "Enter a page title");
-  if (/\[\[|\]\]|\(\(|\)\)|[\r\n]/.test(title)) return fail("BAD_INPUT", "A page title cannot contain brackets");
+  if (!title) return fail2("BAD_INPUT", "Enter a page title");
+  if (/\[\[|\]\]|\(\(|\)\)|[\r\n]/.test(title)) return fail2("BAD_INPUT", "A page title cannot contain brackets");
   const word = normaliseVerb(verb);
-  if (word == null) return fail("BAD_INPUT", "That relation word is not allowed");
+  if (word == null) return fail2("BAD_INPUT", "That relation word is not allowed");
   const string = sendRegionString({ regionUid, verb: word, date: now() });
-  if (!string) return fail("FAILED", "Could not build the block");
+  if (!string) return fail2("FAILED", "Could not build the block");
   try {
     const held = await withLock(lockName(host.graphName?.(), `send:${title}`), async () => {
       let pageUid = host.pageUidByTitle(title);
       const created = !pageUid;
       if (created) pageUid = await host.ensurePage(title);
       const existing = created ? null : host.pullBlock(pageUid);
-      if (existing && alreadySent(existing.children, regionUid, word)) return fail("EXISTS", "Already on that page");
+      if (existing && alreadySent(existing.children, regionUid, word)) return fail2("EXISTS", "Already on that page");
       const blockUid = await host.createBlock({ parentUid: pageUid, order: "last", string });
       return { ok: true, page: title, pageUid, blockUid, created };
     });
-    if (!held?.acquired) return fail("FAILED", "Could not send the region");
+    if (!held?.acquired) return fail2("FAILED", "Could not send the region");
     return held.value;
   } catch (error) {
     console.warn("[plexus] send region failed", error);
-    return fail("FAILED", "Could not send the region");
+    return fail2("FAILED", "Could not send the region");
   }
 }
 
@@ -47804,22 +48145,22 @@ function createAgentTools({
         continue;
       }
       const { src, fileId: wanted, naturalWidth: _w, naturalHeight: _h, ...rest } = op;
-      const fail4 = (error) => {
+      const fail5 = (error) => {
         errors.push({ index, op: "image", error });
       };
       if (src !== void 0 && wanted !== void 0) {
-        fail4("give src or fileId, not both");
+        fail5("give src or fileId, not both");
         continue;
       }
       if (src !== void 0) {
         const parsed = parseImageDataUrl(src);
         if (!parsed) {
-          fail4("src must be a base64 PNG, JPEG, GIF, WebP or SVG data URL");
+          fail5("src must be a base64 PNG, JPEG, GIF, WebP or SVG data URL");
           continue;
         }
         if (parsed.bytes > MAX_IMAGE_BYTES) {
           tooLarge = true;
-          fail4("The image is over the 4 MB limit");
+          fail5("The image is over the 4 MB limit");
           continue;
         }
         let size = null;
@@ -47829,7 +48170,7 @@ function createAgentTools({
           size = null;
         }
         if (!size) {
-          fail4("The image could not be read");
+          fail5("The image could not be read");
           continue;
         }
         const fileId = newId();
@@ -47839,7 +48180,7 @@ function createAgentTools({
         const el = placed.find((p) => p.fileId === wanted);
         const file = known[wanted];
         if (!el && !file) {
-          fail4("No picture with that fileId in this drawing");
+          fail5("No picture with that fileId in this drawing");
           continue;
         }
         let size = null;
@@ -47854,12 +48195,12 @@ function createAgentTools({
         }
         if (!size && el && el.width > 0 && el.height > 0) size = { width: el.width, height: el.height };
         if (!size) {
-          fail4("The picture size could not be read");
+          fail5("The picture size could not be read");
           continue;
         }
         out.push({ ...rest, op: "image", fileId: wanted, naturalWidth: size.width, naturalHeight: size.height });
       } else {
-        fail4("image needs src (a data URL) or fileId");
+        fail5("image needs src (a data URL) or fileId");
       }
     }
     return { ops: out, files, errors, tooLarge };
@@ -48163,6 +48504,33 @@ function createAgentTools({
       };
     }
   };
+  const describeTool = {
+    name: "px_describe",
+    readOnly: true,
+    description: "Cheap first look at a drawing: frames, labelled shapes, arrows, embed cards and regions, with ((uid)) citations. format text gives a short outline.",
+    parameters: {
+      type: "object",
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen. A closed drawing is read from its saved scene." },
+        format: { type: "string", enum: ["json", "text"], description: "json (default) or text, an outline an LLM can read." }
+      },
+      additionalProperties: false
+    },
+    execute({ uid, format = "json" } = {}) {
+      if (format !== "json" && format !== "text") return coded3("BAD_INPUT", "format must be json or text");
+      const s = sceneOf3(uid);
+      if (s.error) return coded3(s.code, s.error);
+      let regions = [];
+      try {
+        regions = host?.regionsOf?.(s.uid) ?? [];
+      } catch {
+        regions = [];
+      }
+      const out = describeScene(s.elements, { regions, resolveBlock: (u) => host?.pullBlock?.(u)?.string, pull: (u) => host?.pullBlock?.(u) });
+      const head2 = { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open };
+      return format === "text" ? { ...head2, text: out.text } : { ...head2, ...out };
+    }
+  };
   const revision = {
     name: "px_revision",
     readOnly: true,
@@ -48416,7 +48784,7 @@ function createAgentTools({
         const chosen = ids2 ? new Set(ids2) : null;
         const subset = chosen ? elements.filter((el) => chosen.has(el.id) || el.type === "text" && el.containerId && chosen.has(el.containerId)) : elements;
         const pad3 = padding ?? DEFAULT_PADDING;
-        const fit3 = fitScale(subset, { scale: DEFAULT_SCALE, padding: pad3, maxPixels: maxPixels ?? null, maxWidth: maxWidth ?? null });
+        const fit3 = fitScale(subset, { scale: DEFAULT_SCALE2, padding: pad3, maxPixels: maxPixels ?? null, maxWidth: maxWidth ?? null });
         if (!fit3.ok && fit3.empty) return coded3("BAD_INPUT", "There is nothing to export");
         if (!fit3.ok) return coded3("TOO_LARGE", "Even at scale 1 the picture is over the pixel budget", { pixels: fit3.pixels, recover: "Export a smaller selection or area, or raise maxPixels." });
         let blob = null;
@@ -48443,7 +48811,7 @@ function createAgentTools({
           size,
           theme: theme ?? "light",
           padding: pad3,
-          ...fit3.lowered ? { scaleLowered: true, warnings: [`The scale was lowered from ${DEFAULT_SCALE} to ${fit3.scale} to fit the pixel budget.`] } : {}
+          ...fit3.lowered ? { scaleLowered: true, warnings: [`The scale was lowered from ${DEFAULT_SCALE2} to ${fit3.scale} to fit the pixel budget.`] } : {}
         };
       }
       const ed = liveTarget(uid);
@@ -49265,11 +49633,56 @@ function createAgentTools({
       return coded3("WRITE_FAILED", out.message);
     }
   };
-  const list2 = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing2, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool];
+  const renderRefTool = {
+    name: "px_render_ref",
+    readOnly: true,
+    description: "Render a region, a frame or a whole drawing as PNG or SVG. ref is a region or drawing uid, or {drawing, frame}, or {drawing, ids}. SVG needs the drawing open.",
+    parameters: {
+      type: "object",
+      required: ["ref"],
+      properties: {
+        ref: { description: "A region or drawing block uid (or ((uid))), {drawing, frame} or {drawing, ids}.", anyOf: [{ type: "string" }, { type: "object", properties: { drawing: { type: "string" }, frame: { type: "string" }, ids: { type: "array", maxItems: MAX_EXPORT_IDS, items: { type: "string" } } }, required: ["drawing"], additionalProperties: false }] },
+        format: { type: "string", enum: ["png", "svg"], description: "Default png." },
+        scale: { type: "number", minimum: 1, maximum: 4, description: "PNG scale of an open drawing (default 2)." },
+        padding: { type: "integer", minimum: 0, maximum: MAX_PADDING },
+        theme: { type: "string", enum: ["light", "dark"], description: "Open drawing only." }
+      },
+      additionalProperties: false
+    },
+    async execute({ ref, format = "png", scale, padding, theme } = {}) {
+      if (format !== "png" && format !== "svg") return coded3("BAD_INPUT", "format must be png or svg");
+      if (theme !== void 0 && theme !== "light" && theme !== "dark") return coded3("BAD_INPUT", "theme must be light or dark");
+      if (padding !== void 0 && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded3("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
+      if (scale !== void 0 && !(typeof scale === "number" && scale >= 1 && scale <= 4)) return coded3("BAD_INPUT", "scale must be 1 to 4");
+      if (typeof publicApi?.renderRef !== "function") return coded3("UNAVAILABLE", "Rendering is not available");
+      let out;
+      try {
+        out = await publicApi.renderRef(ref, { format, scale, padding, theme });
+      } catch (error) {
+        return coded3("EXPORT_FAILED", String(error?.message || error));
+      }
+      if (!out?.ok) {
+        const code = { BAD_REF: "BAD_INPUT", BAD_INPUT: "BAD_INPUT", NOT_FOUND: "NOT_FOUND", NEEDS_OPEN: "NOT_OPEN" }[out?.code] ?? "EXPORT_FAILED";
+        return coded3(code, out?.error || "Could not render that");
+      }
+      const size = { width: out.width, height: out.height };
+      if (out.format === "svg") {
+        if (out.svg.length > SVG_CHARS_CAP) return coded3("TOO_LARGE", "The SVG is too large; render a smaller region");
+        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open };
+      }
+      if (!out.blob || typeof out.blob.arrayBuffer !== "function") return coded3("EXPORT_FAILED", "Render returned nothing");
+      const bytes = new Uint8Array(await out.blob.arrayBuffer());
+      const dataUrl2 = `data:image/png;base64,${toBase64(bytes)}`;
+      if (dataUrl2.length > PNG_CHARS_CAP) return coded3("TOO_LARGE", "The image is too large; render a smaller region or lower the scale");
+      return { ok: true, uid: out.uid, kind: out.kind, format: "png", mimeType: out.mime, bytes: bytes.length, size, dataUrl: dataUrl2, open: out.open };
+    }
+  };
+  const list2 = [listDrawings, readScene, describeTool, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing2, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool, renderRefTool];
   const DEMO = "AbC123xyZ";
   const META2 = {
     px_list_drawings: ["none", { limit: 20 }],
     px_read_scene: ["none", { uid: DEMO, limit: 50 }],
+    px_describe: ["none", { uid: DEMO, format: "text" }],
     px_revision: ["none", { uid: DEMO }],
     px_apply: ["writes drawing", { uid: DEMO, expectedRevision: "1a2b3c4d", requestId: "add-mixer-1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0, label: "Mixer" } }] }],
     px_get_selection: ["none", {}],
@@ -49288,6 +49701,7 @@ function createAgentTools({
     px_find_icons: ["none", { query: "flask", limit: 5 }],
     px_result: ["none", { requestId: "add-mixer-1" }],
     px_shape_requests: ["none", { limit: 20 }],
+    px_render_ref: ["none", { ref: DEMO, format: "png" }],
     px_send_region: ["writes graph", { regionUid: DEMO, page: "Findings", verb: "supports" }],
     px_library_add: ["writes graph", { library: "Visual notes", name: "Idea card", category: "thinking", keywords: ["idea", "card", "note"], elements: [{ type: "rectangle", x: 0, y: 0, width: 120, height: 80 }] }]
   };
@@ -49348,7 +49762,7 @@ function createPlexusExtensionTools({ host, publicApi, api, scenes, guard: guard
     version,
     description: "Read and change Plexus Excalidraw drawings in Roam: list drawings, read scenes, revision-checked edits, new drawings, layout checks, commands, image export, and drawing regions.",
     group: "Visual",
-    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide (how-to) and px_list_drawings. px_read_scene returns pages of elements and a revision; px_revision, px_get_selection and px_check_layout only read. To edit a drawing, open it (px_open_drawing), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale: read again; px_result gets a receipt. px_find_icons finds icons; px_create_drawing makes a new one. px_draw_graph draws flowcharts and trees; px_mindmap maps an outline. px_list_commands, px_run_command run commands. px_export_image needs png or svg; px_look shows you the drawing. px_inspect_library reads library text; px_shape_requests lists requests; px_library_add saves a shape. Regions: px_list_regions, px_get_region, px_send_region (to a page). Never hand-write drawing or region blocks.",
+    guide: "Plexus works on native {{[[excalidraw]]}} drawings (not Plexus Diagram). Start with px_status, px_guide and px_list_drawings. px_describe is a cheap first look; px_read_scene returns elements, revision; px_revision, px_get_selection and px_check_layout only read. To edit, open it (px_open_drawing), read it, then px_apply with uid, expectedRevision and a new requestId (dryRun checks first); stale: read again; px_result gets a receipt. px_find_icons finds icons; px_create_drawing makes one. px_draw_graph draws flowcharts and trees; px_mindmap maps an outline. px_list_commands, px_run_command run commands. px_export_image needs png or svg; px_look shows the drawing. px_inspect_library reads a library; px_shape_requests lists them; px_library_add saves a shape. Regions: px_list_regions, px_get_region, px_render_ref, px_send_region (to a page). Never hand-write drawing or region blocks.",
     keywords: ["plexus", "excalidraw", "drawing", "drawings", "sketch", "region", "regions", "crop", "diagram region", "drawing caption", "canvas", "mind map", "mindmap", "flowchart", "org chart", "tree diagram", "concept map", "diagram from outline", "shapes", "elements", "selection", "export image", "agent"],
     examples: [
       "list the Plexus regions in my graph",
@@ -49487,7 +49901,7 @@ var TREE_PATTERN2 = "[:block/uid :block/string :node/title :block/open :block/or
 var COPY_CAP2 = 200;
 var byOrder3 = (a, b) => (a[":block/order"] ?? 0) - (b[":block/order"] ?? 0);
 var kids = (node) => (node?.[":block/children"] || []).slice().sort(byOrder3);
-var quote = (uid) => String(uid).replace(/["\\]/g, "");
+var quote2 = (uid) => String(uid).replace(/["\\]/g, "");
 function walk2(node, fn) {
   fn(node);
   for (const child of kids(node)) walk2(child, fn);
@@ -49748,7 +50162,7 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   function watchTree(rootUid, cb) {
     if (!rootUid || typeof api.data?.addPullWatch !== "function") return () => {
     };
-    const ident = `[:block/uid "${quote(rootUid)}"]`;
+    const ident = `[:block/uid "${quote2(rootUid)}"]`;
     let dirty = false;
     let scheduled = false;
     let done2 = false;
@@ -50298,8 +50712,8 @@ __export(options_exports, {
 
 // src/model/import-scene.js
 var IMPORT_LIMIT = 5e3;
-var finite16 = (n) => typeof n === "number" && Number.isFinite(n);
-var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite16(el.x) && finite16(el.y) && (el.width === void 0 || finite16(el.width)) && (el.height === void 0 || finite16(el.height));
+var finite17 = (n) => typeof n === "number" && Number.isFinite(n);
+var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite17(el.x) && finite17(el.y) && (el.width === void 0 || finite17(el.width)) && (el.height === void 0 || finite17(el.height));
 var SAFE_LINK4 = /* @__PURE__ */ new Set(["page", "block", "url"]);
 var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function sanitizeElement2(el) {
@@ -52705,6 +53119,7 @@ var group4 = "Agent";
 var AGENT_GUIDE = [
   "Plexus agent tools (Roam Excalidraw drawings), called through Roam MCP call_extension_tool or Tool Hub:",
   "  px_list_drawings   find drawings in the graph or on one page",
+  "  px_describe        cheap first look: frames, labels, arrows, cards, regions",
   "  px_read_scene      compact elements and the revision of a drawing",
   "  px_revision        the current revision only",
   "  px_get_selection   what the user selected, with bounds",
@@ -53788,12 +54203,12 @@ function parseExpression(src) {
   const endPos = text.length + 1;
   let i = 0;
   const peek = () => toks[i];
-  const fail4 = (msg, tok = peek()) => {
+  const fail5 = (msg, tok = peek()) => {
     throw new ExprError(msg, tok ? tok.pos : endPos);
   };
   const expect = (type) => {
     const tok = peek();
-    if (!tok || tok.t !== type) fail4(tok ? `Expected "${type}" but found "${tok.v ?? tok.t}"` : `Expected "${type}"`);
+    if (!tok || tok.t !== type) fail5(tok ? `Expected "${type}" but found "${tok.v ?? tok.t}"` : `Expected "${type}"`);
     i++;
     return tok;
   };
@@ -53849,14 +54264,14 @@ function parseExpression(src) {
   }
   function primary() {
     const tok = peek();
-    if (!tok) fail4("Unexpected end");
+    if (!tok) fail5("Unexpected end");
     if (tok.t === "num") {
       i++;
       const v = tok.v;
       return () => v;
     }
     if (tok.t === "(") {
-      if (++depth > 100) fail4("Too many nested parentheses");
+      if (++depth > 100) fail5("Too many nested parentheses");
       i++;
       const f3 = expr();
       expect(")");
@@ -53871,9 +54286,9 @@ function parseExpression(src) {
         return () => v;
       }
       if (Object.hasOwn(FUNCS, tok.v)) {
-        if (!peek() || peek().t !== "(") fail4(`Expected "(" after ${tok.v}`);
+        if (!peek() || peek().t !== "(") fail5(`Expected "(" after ${tok.v}`);
         i++;
-        if (++depth > 100) fail4("Too many nested parentheses");
+        if (++depth > 100) fail5("Too many nested parentheses");
         const args = [expr()];
         while (peek() && peek().t === ",") {
           i++;
@@ -53882,15 +54297,15 @@ function parseExpression(src) {
         expect(")");
         depth--;
         const [arity, fn] = FUNCS[tok.v];
-        if (arity === 1 && args.length !== 1) fail4(`${tok.v} takes one argument`, tok);
+        if (arity === 1 && args.length !== 1) fail5(`${tok.v} takes one argument`, tok);
         return (x) => fn(...args.map((a) => a(x)));
       }
-      fail4(`Unknown name "${tok.v}"`, tok);
+      fail5(`Unknown name "${tok.v}"`, tok);
     }
-    return fail4(`Unexpected "${tok.t}"`);
+    return fail5(`Unexpected "${tok.t}"`);
   }
   const f = expr();
-  if (i < toks.length) fail4(`Unexpected "${toks[i].v ?? toks[i].t}"`);
+  if (i < toks.length) fail5(`Unexpected "${toks[i].v ?? toks[i].t}"`);
   return { evaluate: (x) => f(x) };
 }
 function integerTicks(lo, hi, max = 12) {
@@ -54234,17 +54649,17 @@ function cleanCode(text) {
   let lines = splitLines(text).map((l) => l.replace(/\t/g, "  ").replace(/\s+$/, ""));
   while (lines.length && lines[lines.length - 1] === "") lines.pop();
   while (lines.length && lines[0] === "") lines.shift();
-  let cut3 = false;
+  let cut4 = false;
   if (lines.length > CODE_MAX_LINES) {
     lines = lines.slice(0, CODE_MAX_LINES);
-    cut3 = true;
+    cut4 = true;
   }
   let out = lines.join("\n");
   if (out.length > CODE_MAX_CHARS) {
     out = out.slice(0, CODE_MAX_CHARS);
-    cut3 = true;
+    cut4 = true;
   }
-  return { text: out, cut: cut3 };
+  return { text: out, cut: cut4 };
 }
 function boundBox({ x, y, width, height, link = null, look, label, group: group61, newId }) {
   const rect = newElement("rectangle", {
@@ -54282,7 +54697,7 @@ function boundBox({ x, y, width, height, link = null, look, label, group: group6
   return { rect, text };
 }
 function codeBlockElements({ text, center = { x: 0, y: 0 }, newId } = {}) {
-  const { text: body, cut: cut3 } = cleanCode(text);
+  const { text: body, cut: cut4 } = cleanCode(text);
   if (!body.trim()) throw new PasteError("Nothing to paste");
   const lines = body.split("\n");
   const textW = Math.max(1, Math.ceil(Math.max(...lines.map((l) => [...l].length)) * CODE_FONT_SIZE * CODE_CHAR_EM));
@@ -54298,7 +54713,7 @@ function codeBlockElements({ text, center = { x: 0, y: 0 }, newId } = {}) {
     look: { fill: CODE_FILL, stroke: CODE_STROKE, strokeWidth: 1, roughness: 0, rounded: true },
     label: { text: body, dx: CODE_PAD, dy: CODE_PAD, width: textW, height: textH, fontSize: CODE_FONT_SIZE, fontFamily: CODE_FONT_FAMILY, textAlign: "left", verticalAlign: "top" }
   });
-  return { elements: [rect, t], cut: cut3 };
+  return { elements: [rect, t], cut: cut4 };
 }
 var CODE_IMAGE_KEY = "plexusCode";
 var IMG_FONT = 14;
@@ -54307,15 +54722,15 @@ var IMG_LINE = 20;
 var IMG_PAD = 16;
 var xmlEscape = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function codeImageSvg(text) {
-  const { text: body, cut: cut3 } = cleanCode(text);
+  const { text: body, cut: cut4 } = cleanCode(text);
   if (!body.trim()) throw new PasteError("Nothing to paste");
   const lines = body.split("\n");
-  if (cut3) lines.push("…");
+  if (cut4) lines.push("…");
   const width = Math.ceil(Math.max(...lines.map((l) => [...l].length)) * IMG_CHAR) + IMG_PAD * 2;
   const height = lines.length * IMG_LINE + IMG_PAD * 2;
   const rows2 = lines.map((l, i) => `<text x="${IMG_PAD}" y="${IMG_PAD + i * IMG_LINE + 15}" xml:space="preserve">${xmlEscape(l)}</text>`).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="6" fill="#f8f9fa" stroke="#dee2e6"/><g font-family="Menlo, Consolas, 'Courier New', monospace" font-size="${IMG_FONT}" fill="#212529">${rows2}</g></svg>`;
-  return { svg, width, height, body, cut: cut3 };
+  return { svg, width, height, body, cut: cut4 };
 }
 function codeImageElement({ id: id61, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
   if (!id61 || !fileId || !isNum9(width) || !isNum9(height)) return null;
@@ -54437,12 +54852,12 @@ function cardRows(text, blockText2 = null) {
     }
     rows2.push(row);
   }
-  const cut3 = rows2.length > CARDS_MAX;
-  return { rows: cut3 ? rows2.slice(0, CARDS_MAX) : rows2, cut: cut3 };
+  const cut4 = rows2.length > CARDS_MAX;
+  return { rows: cut4 ? rows2.slice(0, CARDS_MAX) : rows2, cut: cut4 };
 }
 var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num23(Number(v), 1)) || 1));
 function cardsGrid({ text, columns = 1, center = { x: 0, y: 0 }, measure: measure3, newId, blockText: blockText2 = null } = {}) {
-  const { rows: rows2, cut: cut3 } = cardRows(text, blockText2);
+  const { rows: rows2, cut: cut4 } = cardRows(text, blockText2);
   if (!rows2.length) throw new PasteError("Nothing to paste");
   const cols = Math.min(clampColumns(columns), rows2.length);
   const items = rows2.map((r) => ({ ...r, geo: cardGeometry([r.title], measure3) }));
@@ -54476,7 +54891,7 @@ function cardsGrid({ text, columns = 1, center = { x: 0, y: 0 }, measure: measur
       newId
     }));
   });
-  return { elements, cut: cut3 };
+  return { elements, cut: cut4 };
 }
 function splitCells(line, delim) {
   if (!delim) return [line.trim()];
@@ -54541,7 +54956,7 @@ function parseGrid(text, headerMode = "auto") {
 }
 function tableElements({ text, header = "auto", center = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
   const parsed = parseGrid(text, header);
-  const cut3 = parsed.rows.length > TABLE_MAX_ROWS || parsed.rows[0].length > TABLE_MAX_COLS;
+  const cut4 = parsed.rows.length > TABLE_MAX_ROWS || parsed.rows[0].length > TABLE_MAX_COLS;
   const rows2 = parsed.rows.slice(0, TABLE_MAX_ROWS).map((r) => r.slice(0, TABLE_MAX_COLS));
   const cols = rows2[0].length;
   const cells = rows2.map((r) => r.map((c) => ({ text: c, geo: cardGeometry([c], measure3), empty: c === "" })));
@@ -54572,7 +54987,7 @@ function tableElements({ text, header = "auto", center = { x: 0, y: 0 }, measure
     });
     y += rowH[ri];
   });
-  return { elements, cut: cut3, header: parsed.header, rows: rows2.length, cols };
+  return { elements, cut: cut4, header: parsed.header, rows: rows2.length, cols };
 }
 
 // src/model/behaviour-tools.js
@@ -55922,9 +56337,9 @@ function findMatches(elements, query, { limit = 200 } = {}) {
 // src/model/ref-carrier.js
 var CARRIER_LABEL = "Refs in drawing:";
 var CARRIER_RE2 = /[ \t]*\{\{-: Refs in drawing:[^{}]*\}\}/g;
-var DRAWING_RE6 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
+var DRAWING_RE7 = /^\s*(\{\{\[\[excalidraw\]\]\}\}|\{\{excalidraw\}\})/;
 var REF_RE3 = /^(\(\([A-Za-z0-9_-]{9}\)\)|\[\[[^{}\n]+\]\])$/;
-var isDrawingBlock = (string) => DRAWING_RE6.test(String(string ?? ""));
+var isDrawingBlock = (string) => DRAWING_RE7.test(String(string ?? ""));
 function carrierRefs(string) {
   const out = [];
   for (const m of String(string ?? "").matchAll(CARRIER_RE2)) {
@@ -56184,8 +56599,8 @@ function replaceTrigger(text, caret, trigger, token2) {
   const closer = trigger.kind === "page" ? "]]" : trigger.kind === "block" ? "))" : "";
   const rest = text.slice(caret);
   const lead = /^[^\n[\]()]*/.exec(rest)[0];
-  const cut3 = closer && rest.startsWith(closer, lead.length) ? caret + lead.length + closer.length : caret;
-  return { text: text.slice(0, trigger.start) + token2 + text.slice(cut3), caret: trigger.start + token2.length };
+  const cut4 = closer && rest.startsWith(closer, lead.length) ? caret + lead.length + closer.length : caret;
+  return { text: text.slice(0, trigger.start) + token2 + text.slice(cut4), caret: trigger.start + token2.length };
 }
 function pageAlias(alias) {
   if (typeof alias !== "string") return "";
@@ -57818,8 +58233,8 @@ function edgesForCards(elements, cardOfElement) {
   }
   return out;
 }
-var finite17 = (n) => typeof n === "number" && Number.isFinite(n);
-var validRect = (r) => r && finite17(r.x) && finite17(r.y) && finite17(r.w) && finite17(r.h) && r.w >= 0 && r.h >= 0;
+var finite18 = (n) => typeof n === "number" && Number.isFinite(n);
+var validRect = (r) => r && finite18(r.x) && finite18(r.y) && finite18(r.w) && finite18(r.h) && r.w >= 0 && r.h >= 0;
 function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, minW = 60, minH = 32 } = {}) {
   const usable5 = (Array.isArray(cards) ? cards : []).filter((c) => c && c.uid && validRect(c.rect));
   const picked = usable5.slice(0, Math.max(0, cap));
@@ -57832,7 +58247,7 @@ function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, min
     y2 = Math.max(y2, c.rect.y + c.rect.h);
   }
   const span = Math.max(1, x2 - x1);
-  const scale = finite17(width) && width > 0 ? Math.min(1, width / span) : 1;
+  const scale = finite18(width) && width > 0 ? Math.min(1, width / span) : 1;
   const items = picked.map((c) => ({
     uid: c.uid,
     title: c.title ?? "",
@@ -57854,14 +58269,14 @@ function wrapMeasured(text, maxWidth, fontSize, measure3, maxLines = 6) {
   for (const word of words) {
     let w = word;
     while (!fits(w) && w.length > 1) {
-      let cut3 = w.length - 1;
-      while (cut3 > 1 && !fits(w.slice(0, cut3))) cut3 -= 1;
+      let cut4 = w.length - 1;
+      while (cut4 > 1 && !fits(w.slice(0, cut4))) cut4 -= 1;
       if (cur) {
         lines.push(cur);
         cur = "";
       }
-      lines.push(w.slice(0, cut3));
-      w = w.slice(cut3);
+      lines.push(w.slice(0, cut4));
+      w = w.slice(cut4);
     }
     if (!cur) cur = w;
     else if (fits(`${cur} ${w}`)) cur = `${cur} ${w}`;
@@ -57881,8 +58296,8 @@ function wrapMeasured(text, maxWidth, fontSize, measure3, maxLines = 6) {
 }
 function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure3, fontSize = 16, lineHeight = 1.25 } = {}) {
   const out = [];
-  const ox = finite17(origin?.x) ? origin.x : 0;
-  const oy = finite17(origin?.y) ? origin.y : 0;
+  const ox = finite18(origin?.x) ? origin.x : 0;
+  const oy = finite18(origin?.y) ? origin.y : 0;
   for (const item of items) {
     const x = ox + item.x;
     const y = oy + item.y;
@@ -57938,7 +58353,7 @@ function commands9(env) {
     if (!ok2) env.toast(`Plexus Diagram cannot do this yet (needs ${name})`);
     return ok2;
   };
-  const fail4 = (what, error) => {
+  const fail5 = (what, error) => {
     console.warn(`[plexus] ${what} failed`, error);
     env.toast(`${what} failed: ${error?.message || "unknown error"}`, { kind: "error" });
   };
@@ -58008,7 +58423,7 @@ function commands9(env) {
           const there = dropped ? `, ${dropped} already there` : "";
           env.toast(`Added ${count} ${count === 1 ? "card" : "cards"} to ${board.label}${there}${note ? `. ${note}` : ""}`);
         } catch (error) {
-          fail4("Send to board", error);
+          fail5("Send to board", error);
         }
       }
     },
@@ -58056,7 +58471,7 @@ function commands9(env) {
           const note = missingNote(missing);
           env.toast(`Added ${count} ${count === 1 ? "card" : "cards"}${linked2 ? ` and ${linked2} ${linked2 === 1 ? "link" : "links"}` : ""} to ${board.label}${note ? `. ${note}` : ""}`);
         } catch (error) {
-          fail4("Send frame to board", error);
+          fail5("Send frame to board", error);
         }
       }
     },
@@ -58090,7 +58505,7 @@ function commands9(env) {
         try {
           hits2 = pd.boardsWith(uid) ?? [];
         } catch (error) {
-          return fail4("Show on board", error);
+          return fail5("Show on board", error);
         }
         hits2 = hits2.filter((h) => h?.uid);
         if (!hits2.length) return env.toast("Not on any board");
@@ -58103,7 +58518,7 @@ function commands9(env) {
         try {
           await pd.open(hit.uid, hit.card ? { card: hit.card } : void 0);
         } catch (error) {
-          fail4("Show on board", error);
+          fail5("Show on board", error);
         }
       }
     },
@@ -58125,7 +58540,7 @@ function commands9(env) {
         try {
           cards = (pd.cardsOf(board.uid) ?? []).filter((c2) => c2?.uid);
         } catch (error) {
-          return fail4("Embed card", error);
+          return fail5("Embed card", error);
         }
         if (!cards.length) return env.toast("This board has no cards");
         const shown = cards.slice(0, CARD_PICK_CAP);
@@ -58157,7 +58572,7 @@ function commands9(env) {
         try {
           cards = pd.cardsOf(board.uid) ?? [];
         } catch (error) {
-          return fail4("Board to drawing", error);
+          return fail5("Board to drawing", error);
         }
         const layout2 = layoutBoard(cards);
         if (!layout2.items.length) return env.toast("This board has no cards");
@@ -58208,7 +58623,7 @@ function commands9(env) {
         try {
           await pd.open(uid);
         } catch (error) {
-          fail4("Open board", error);
+          fail5("Open board", error);
         }
       }
     }
@@ -61168,8 +61583,8 @@ function createShapeThumbCache({
 }
 
 // src/model/shape-svg.js
-var finite18 = (n) => typeof n === "number" && Number.isFinite(n);
-var num26 = (n, d = 0) => finite18(Number(n)) ? Number(n) : d;
+var finite19 = (n) => typeof n === "number" && Number.isFinite(n);
+var num26 = (n, d = 0) => finite19(Number(n)) ? Number(n) : d;
 var f12 = (n) => String(Math.round(n * 10) / 10);
 var FONT_FAMILIES2 = Object.freeze({
   1: "Virgil, 'Segoe Print', cursive, sans-serif",
@@ -61218,7 +61633,7 @@ function cornerRadius3(el) {
   if (!el.roundness) return 0;
   const minDim = Math.min(Math.abs(num26(el.width)), Math.abs(num26(el.height)));
   if (minDim <= 0) return 0;
-  const val = finite18(el.roundness.value) ? el.roundness.value : null;
+  const val = finite19(el.roundness.value) ? el.roundness.value : null;
   if (el.roundness.type === 3) {
     const adaptive = val ?? 32;
     return Math.min(minDim * 0.25, adaptive);
@@ -61496,11 +61911,11 @@ function renderShapeSvg(elements, opts = {}) {
 }
 
 // src/model/resource-info.js
-var finite19 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
 var whole = (n) => Math.round(n);
 var KIND_LABEL2 = { drawing: "Drawing", frame: "Frame", image: "Image", icon: "Icon", page: "Page" };
 function formatEditTime(ms) {
-  if (!finite19(ms) || ms <= 0) return "";
+  if (!finite20(ms) || ms <= 0) return "";
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "";
   const p = (n) => String(n).padStart(2, "0");
@@ -61509,7 +61924,7 @@ function formatEditTime(ms) {
 function elementsSize(elements) {
   const live6 = liveElements(Array.isArray(elements) ? elements : []);
   const b = commonBounds(live6);
-  if (!b || !b.every(finite19)) return { count: live6.length, width: null, height: null };
+  if (!b || !b.every(finite20)) return { count: live6.length, width: null, height: null };
   return { count: live6.length, width: whole(b[2] - b[0]), height: whole(b[3] - b[1]) };
 }
 var u16be = (b, i) => b[i] << 8 | b[i + 1];
@@ -61592,14 +62007,14 @@ function resourceInfo(item, deps = {}) {
     rows2.push({ label: "Kind", value: KIND_LABEL2.frame }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.frame?.width));
     const h = whole(Number(item.frame?.height));
-    if (finite19(w) && finite19(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite20(w) && finite20(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
     rows2.push({ label: "Elements", value: String(item.children?.length ?? 0) });
     open6 = true;
   } else if (kind === "image") {
     rows2.push({ label: "Kind", value: KIND_LABEL2.image }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.bbox?.[2]) - Number(item.bbox?.[0]));
     const h = whole(Number(item.bbox?.[3]) - Number(item.bbox?.[1]));
-    if (finite19(w) && finite19(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite20(w) && finite20(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
     const head2 = imageHeader(item.dataURL);
     if (head2) {
       if (head2.width && head2.height) rows2.push({ label: "Pixels", value: `${head2.width} × ${head2.height}` });
@@ -63379,7 +63794,7 @@ var ROW_INFO = Object.freeze({
   block: Object.freeze({ label: "Blocks", icon: "list" })
 });
 var DAILY_UID = /^(\d{2})-(\d{2})-(\d{4})$/;
-var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite21 = (n) => typeof n === "number" && Number.isFinite(n);
 var str3 = (v) => typeof v === "string" ? v : v == null ? "" : String(v);
 var isDailyUid = (uid) => DAILY_UID.test(str3(uid));
 function dailyUid(date) {
@@ -63498,7 +63913,7 @@ function recentRows(rows2, { kinds, today = null, cap = RECENT_CAP2 } = {}) {
     }
   }
   if (!want.has("pages") && !want.has("days")) return out;
-  const list2 = (Array.isArray(rows2) ? rows2 : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite20(b[2]) ? b[2] : 0) - (finite20(a[2]) ? a[2] : 0));
+  const list2 = (Array.isArray(rows2) ? rows2 : []).filter((r) => Array.isArray(r) && typeof r[0] === "string" && r[0] && typeof r[1] === "string" && !systemPage(r[0])).filter((r) => isDailyUid(r[1]) ? want.has("days") : want.has("pages")).sort((a, b) => (finite21(b[2]) ? b[2] : 0) - (finite21(a[2]) ? a[2] : 0));
   for (const [title, uid] of list2) {
     if (out.length >= cap) break;
     const item = pageItem({ uid, title });
@@ -63564,8 +63979,8 @@ function blockLinkText({ uid, center = { x: 0, y: 0 }, measure: measure3, newId,
   }
   const width = Math.max(1, Math.ceil(Number.isFinite(w) ? w : text.length * fontSize * 0.6));
   const height = fontSize * lineHeight;
-  const cx = finite20(center?.x) ? center.x : 0;
-  const cy = finite20(center?.y) ? center.y : 0;
+  const cx = finite21(center?.x) ? center.x : 0;
+  const cy = finite21(center?.y) ? center.y : 0;
   return newElement("text", { x: cx - width / 2, y: cy - height / 2, width, height, text, originalText: text, fontSize, lineHeight }, { newId });
 }
 function createSearcher({ run, onUpdate, delay = DEBOUNCE_MS, ttl = 3e4, cap = 20, now = () => Date.now(), setTimeout: setT = globalThis.setTimeout, clearTimeout: clearT = globalThis.clearTimeout } = {}) {
@@ -63662,10 +64077,10 @@ var LINKED_GAP = 24;
 var LINKED_REACH = 200;
 function linkedSlots(source, count, direction = "out") {
   const n = Math.max(0, Math.floor(Number(count) || 0));
-  const sx = finite20(source?.x) ? source.x : 0;
-  const sy = finite20(source?.y) ? source.y : 0;
-  const sw = finite20(source?.width) && source.width > 0 ? source.width : 0;
-  const sh = finite20(source?.height) && source.height > 0 ? source.height : 0;
+  const sx = finite21(source?.x) ? source.x : 0;
+  const sy = finite21(source?.y) ? source.y : 0;
+  const sw = finite21(source?.width) && source.width > 0 ? source.width : 0;
+  const sh = finite21(source?.height) && source.height > 0 ? source.height : 0;
   const x = direction === "in" ? sx - LINKED_REACH - LINKED_W : sx + sw + LINKED_REACH;
   const total = n * LINKED_H + Math.max(0, n - 1) * LINKED_GAP;
   const top = sy + sh / 2 - total / 2;
@@ -63674,10 +64089,10 @@ function linkedSlots(source, count, direction = "out") {
 function linkedElements({ source, pages, direction = "out", newId, settings } = {}) {
   if (!source?.id || !Array.isArray(pages) || !pages.length || typeof newId !== "function") return { elements: [], cards: [], arrows: [] };
   const slots = linkedSlots(source, pages.length, direction);
-  const sx = finite20(source.x) ? source.x : 0;
-  const sy = finite20(source.y) ? source.y : 0;
-  const sw = finite20(source.width) ? source.width : 0;
-  const sh = finite20(source.height) ? source.height : 0;
+  const sx = finite21(source.x) ? source.x : 0;
+  const sy = finite21(source.y) ? source.y : 0;
+  const sw = finite21(source.width) ? source.width : 0;
+  const sh = finite21(source.height) ? source.height : 0;
   const elements = [];
   const cards = [];
   const arrows = [];
@@ -64583,8 +64998,8 @@ var DEFAULT_LIST_ROW_HEIGHT = 44;
 var DEFAULT_GRID_GAP = 8;
 var DEFAULT_LIST_GAP = 4;
 var MAX_WINDOW_TILES = 150;
-var finite21 = (n) => typeof n === "number" && Number.isFinite(n);
-var pos = (n, fallback) => finite21(n) && n > 0 ? n : fallback;
+var finite22 = (n) => typeof n === "number" && Number.isFinite(n);
+var pos = (n, fallback) => finite22(n) && n > 0 ? n : fallback;
 function computeGridWindow({
   total = 0,
   scrollTop = 0,
@@ -64597,10 +65012,10 @@ function computeGridWindow({
   bufferScreens = 1,
   maxTiles = MAX_WINDOW_TILES
 } = {}) {
-  const count = Math.max(0, Math.floor(finite21(total) ? total : 0));
+  const count = Math.max(0, Math.floor(finite22(total) ? total : 0));
   const vw = pos(containerWidth, 320);
   const vh = pos(viewportHeight, 600);
-  const g = gap != null && finite21(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
+  const g = gap != null && finite22(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
   const th = pos(tileHeight, listMode ? DEFAULT_LIST_ROW_HEIGHT : DEFAULT_TILE_HEIGHT);
   const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
   const rowHeight = th + g;
@@ -64621,10 +65036,10 @@ function computeGridWindow({
       rendered: 0
     };
   }
-  const clampedScroll = Math.max(0, Math.min(finite21(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
+  const clampedScroll = Math.max(0, Math.min(finite22(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
   const visibleRows = Math.max(1, Math.ceil(vh / rowHeight));
   const maxRows = Math.max(visibleRows, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
-  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite21(bufferScreens) ? bufferScreens : 1) / rowHeight));
+  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite22(bufferScreens) ? bufferScreens : 1) / rowHeight));
   const allowedBufferRows = Math.max(0, Math.min(bufferTotalRows, maxRows - visibleRows));
   const above = Math.floor(allowedBufferRows / 2);
   const below = allowedBufferRows - above;
@@ -66489,10 +66904,10 @@ function controller3(env) {
   const copyText2 = (text) => {
     const nav = env.win?.navigator;
     const done2 = () => env.toast(`Copied ${text}`);
-    const fail4 = () => env.toast("Could not copy", { kind: "error" });
+    const fail5 = () => env.toast("Could not copy", { kind: "error" });
     try {
       if (nav?.clipboard?.writeText) {
-        Promise.resolve(nav.clipboard.writeText(text)).then(done2, fail4);
+        Promise.resolve(nav.clipboard.writeText(text)).then(done2, fail5);
         return;
       }
     } catch {
@@ -66507,9 +66922,9 @@ function controller3(env) {
       const ok2 = env.doc.execCommand?.("copy");
       area4.remove();
       if (ok2) done2();
-      else fail4();
+      else fail5();
     } catch {
-      fail4();
+      fail5();
     }
   };
   const infoFor = (item) => {
@@ -68870,7 +69285,7 @@ var FRAME_H = 320;
 var CAPTURE_GAP = 80;
 var TEXT_MAX = 200;
 var str4 = (v) => typeof v === "string" ? v : v == null ? "" : String(v);
-var finite22 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite23 = (n) => typeof n === "number" && Number.isFinite(n);
 var two2 = (n) => String(n).padStart(2, "0");
 function clockText(date) {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
@@ -68970,8 +69385,8 @@ function captureSlot(elements, { width = FRAME_W, height = FRAME_H, gap = CAPTUR
 }
 function captureFrame({ title, time, at = { x: 0, y: 0 }, relation = "", newId, width = FRAME_W, height = FRAME_H } = {}) {
   if (typeof newId !== "function") return null;
-  const x = finite22(at?.x) ? at.x : 0;
-  const y = finite22(at?.y) ? at.y : 0;
+  const x = finite23(at?.x) ? at.x : 0;
+  const y = finite23(at?.y) ? at.y : 0;
   return {
     ...baseElement(String(newId()), "frame", x, y, width, height),
     name: frameName(title, time),
@@ -70669,11 +71084,11 @@ var svgColour = (raw) => {
 var ATTR = /(\b(?:fill|stroke|stop-color|flood-color|lighting-color)\s*=\s*)(["'])(.*?)\2/gi;
 var PROP = /(\b(?:fill|stroke|stop-color|flood-color|lighting-color)\s*:\s*)([^;"'}<]+)/gi;
 function eachColour(text, fn) {
-  return text.replace(ATTR, (all, head2, quote2, value) => {
+  return text.replace(ATTR, (all, head2, quote3, value) => {
     const c = svgColour(value);
     if (!c) return all;
     const next = fn(c);
-    return next ? `${head2}${quote2}${next}${quote2}` : all;
+    return next ? `${head2}${quote3}${next}${quote3}` : all;
   }).replace(PROP, (all, head2, value) => {
     const c = svgColour(value);
     if (!c) return all;
@@ -70846,7 +71261,7 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
 
 // src/model/sketch-tools.js
 var EPS7 = 1e-9;
-var finite23 = Number.isFinite;
+var finite24 = Number.isFinite;
 var clamp11 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var dist5 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function boundsLoop(pts) {
@@ -71045,7 +71460,7 @@ function fitTriangle(rs) {
     const prev = sides[(j + 2) % 3];
     const next = sides[j];
     const hit = prev && next ? meet(prev, next) : null;
-    return hit && finite23(hit[0]) && finite23(hit[1]) ? hit : verts[j];
+    return hit && finite24(hit[0]) && finite24(hit[1]) ? hit : verts[j];
   });
   const edges = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]];
   const perim = edges.reduce((n, [a, b]) => n + dist5(a, b), 0);
@@ -71171,7 +71586,7 @@ function shapeFromStroke(el, { newId, minConfidence } = {}) {
     element.backgroundColor = "transparent";
   }
   const nums = [element.x, element.y, element.width, element.height, element.angle];
-  if (!nums.every(finite23) || element.points && !finitePoints(element.points)) return null;
+  if (!nums.every(finite24) || element.points && !finitePoints(element.points)) return null;
   return { element, kind: found.kind, confidence: found.confidence };
 }
 function convertStrokes(strokes, { newId, minConfidence } = {}) {
@@ -71283,7 +71698,7 @@ function findFaces(polylines, { tolerance } = {}) {
   if (segs.length > MAX_SEGMENTS) return { faces: [], reason: "too many" };
   const [bx1, by1, bx2, by2] = boundsLoop(all);
   const diag = Math.hypot(bx2 - bx1, by2 - by1);
-  const tol = finite23(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
+  const tol = finite24(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
   const base3 = segs.length;
   for (const e of ends) {
     let bestD = Infinity;
@@ -71493,7 +71908,7 @@ function tidyHandwriting(strokes) {
   for (const el of strokes || []) {
     if (el?.type !== "freedraw" || el.isDeleted || el.locked || !finitePoints(el.points) || el.points.length < 1) continue;
     const [x1, y1, x2, y2] = boundsLoop(rotatedAbsPoints(el));
-    if (![x1, y1, x2, y2].every(finite23)) continue;
+    if (![x1, y1, x2, y2].every(finite24)) continue;
     items.push({ id: el.id, x1, y1, x2, y2, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 });
   }
   const moves = /* @__PURE__ */ new Map();
@@ -71556,7 +71971,7 @@ function tidyHandwriting(strokes) {
     }
     for (const i of its) {
       const move2 = { dx: dx.get(i.id) ?? 0, dy: dy.get(i.id) ?? 0 };
-      if (finite23(move2.dx) && finite23(move2.dy)) moves.set(i.id, move2);
+      if (finite24(move2.dx) && finite24(move2.dy)) moves.set(i.id, move2);
     }
   }
   let moved = 0;
@@ -71564,14 +71979,14 @@ function tidyHandwriting(strokes) {
   return { moves, lines: lines.length, moved };
 }
 var movePatch = (el, move2) => ({ x: (el.x || 0) + move2.dx, y: (el.y || 0) + move2.dy });
-var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite23(lastPenAt) && finite23(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
+var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite24(lastPenAt) && finite24(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
 
 // src/model/fill-raster.js
 var MAX_SIDE = 1400;
 var MAX_POINTS3 = 200;
 var MIN_RADIUS = 2;
 var FILL_MIN_SHARE = 0.85;
-var finite24 = Number.isFinite;
+var finite25 = Number.isFinite;
 var isFillElement = (el) => !!el && el.customData?.plexus?.fill === true;
 function sceneSignature4(elements) {
   let sum3 = 0;
@@ -71585,7 +72000,7 @@ function viewGrid(appState, { maxSide = MAX_SIDE } = {}) {
   const height = Number(appState?.height);
   if (!(zoom > 0) || !(width > 0) || !(height > 0)) return null;
   const origin = viewportToScene({ x: appState.offsetLeft || 0, y: appState.offsetTop || 0, appState });
-  if (!finite24(origin.x) || !finite24(origin.y)) return null;
+  if (!finite25(origin.x) || !finite25(origin.y)) return null;
   const sceneW = width / zoom;
   const sceneH = height / zoom;
   const cell2 = Math.max(1 / zoom, Math.max(sceneW, sceneH) / maxSide);
@@ -71833,7 +72248,7 @@ function prepareRaster(elements, appState, opts) {
   return { grid, items, ...rasterWalls(items, grid) };
 }
 function regionAt(raster, point, { touching = false } = {}) {
-  if (!raster || !point || !finite24(point.x) || !finite24(point.y)) return { error: "Click inside the drawing" };
+  if (!raster || !point || !finite25(point.x) || !finite25(point.y)) return { error: "Click inside the drawing" };
   const { grid, items, walls, owner } = raster;
   const [cx, cy] = toCell(grid, [point.x, point.y]);
   const seed = openSeed(walls, grid.w, grid.h, cx, cy);
@@ -71883,7 +72298,7 @@ function filledAt(elements, point) {
 }
 function previewRing({ elements, raster, point } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite24(point.x) || !finite24(point.y)) return null;
+  if (!point || !finite25(point.x) || !finite25(point.y)) return null;
   const hit = filledAt(list2, point);
   if (hit && isFillElement(hit.el)) return hit.ring;
   const region = regionAt(raster, point);
@@ -71912,7 +72327,7 @@ function fillElement(points, { color, newId, frameId: frameId2 = null } = {}) {
 }
 function planFillClick({ elements, appState, point, color, newId, raster } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite24(point.x) || !finite24(point.y)) return { error: "Click inside the drawing" };
+  if (!point || !finite25(point.x) || !finite25(point.y)) return { error: "Click inside the drawing" };
   if (!parseColor5(color)) return { error: "Pick a fill colour first" };
   const hit = filledAt(list2, point);
   const recolour = (h) => {
@@ -81586,7 +82001,7 @@ __export(layers_exports, {
 
 // src/model/layer-ops.js
 var none = (elements) => ({ elements, moved: 0, select: [] });
-var fail2 = (error) => ({ error });
+var fail3 = (error) => ({ error });
 var frameOf4 = (el) => el.frameId ?? null;
 var frameIdOfNode = (node) => {
   for (let p = node; p; p = p.parent) if (p.kind === "frame") return p.el.id;
@@ -81623,10 +82038,10 @@ var mapLive = (elements, ids, fn) => {
 var applyMap = (elements, changed) => changed.size ? elements.map((el) => changed.get(el.id) ?? el) : elements;
 function planGroup(elements, nodes, newId) {
   const top = topNodes(nodes);
-  if (top.length < 2) return fail2("Select two or more layers to group");
-  if (top.some((n) => n.kind === "frame")) return fail2("A frame cannot be grouped");
+  if (top.length < 2) return fail3("Select two or more layers to group");
+  if (top.some((n) => n.kind === "frame")) return fail3("A frame cannot be grouped");
   const parent = top[0].parent;
-  if (top.some((n) => n.parent !== parent)) return fail2("Select layers at the same level to group");
+  if (top.some((n) => n.parent !== parent)) return fail3("Select layers at the same level to group");
   const depth = groupAncestors(top[0]).length;
   const gid = typeof newId === "function" ? newId() : `grp${Math.random().toString(36).slice(2, 10)}`;
   const changed = mapLive(elements, idsOf(top), (el) => {
@@ -81639,7 +82054,7 @@ function planGroup(elements, nodes, newId) {
 }
 function planUngroup(elements, nodes) {
   const groups = topNodes(nodes).filter((n) => n.kind === "group");
-  if (!groups.length) return fail2("Select a group to ungroup");
+  if (!groups.length) return fail3("Select a group to ungroup");
   const gidOf = /* @__PURE__ */ new Map();
   for (const g of groups) for (const id61 of g.ids) gidOf.set(id61, g.gid);
   const changed = mapLive(elements, [...gidOf.keys()], (el) => {
@@ -81652,7 +82067,7 @@ function planUngroup(elements, nodes) {
 }
 function planDelete(elements, nodes) {
   const top = topNodes(nodes);
-  if (!top.length) return fail2("Select a layer to delete");
+  if (!top.length) return fail3("Select a layer to delete");
   const changed = mapLive(elements, idsOf(top), (el) => bump(el, { isDeleted: true }));
   if (!changed.size) return none(elements);
   return { elements: applyMap(elements, changed), moved: top.length, select: [], label: "Delete layers" };
@@ -81661,9 +82076,9 @@ var ORDER_MODES = Object.freeze(["forward", "backward", "front", "back"]);
 var ORDER_LABELS = { forward: "Bring layers forward", backward: "Send layers backward", front: "Bring layers to front", back: "Send layers to back" };
 function planOrder(elements, tree, nodes, mode) {
   const top = topNodes(nodes);
-  if (!top.length) return fail2("Select a layer first");
-  if (!ORDER_MODES.includes(mode)) return fail2("Unknown order");
-  if (top.some((n) => n.parent !== top[0].parent)) return fail2("Select layers at the same level");
+  if (!top.length) return fail3("Select a layer first");
+  if (!ORDER_MODES.includes(mode)) return fail3("Unknown order");
+  if (top.some((n) => n.parent !== top[0].parent)) return fail3("Select layers at the same level");
   const keys = top.map((n) => n.key);
   const select = selectOf(top);
   let plan;
@@ -81698,7 +82113,7 @@ var innerPrefix = (el, mover) => {
 };
 function planMoveToLayer(elements, tree, nodes, targetKey) {
   const movers = topNodes(nodes).filter((n) => n.kind !== "frame" || targetKey === ROOT_KEY);
-  if (!movers.length) return fail2(topNodes(nodes).length ? "A frame cannot go into another layer" : "Select a layer first");
+  if (!movers.length) return fail3(topNodes(nodes).length ? "A frame cannot go into another layer" : "Select a layer first");
   const moverKeys = movers.map((n) => n.key);
   if (targetKey === ROOT_KEY) {
     const changed2 = /* @__PURE__ */ new Map();
@@ -81715,14 +82130,14 @@ function planMoveToLayer(elements, tree, nodes, targetKey) {
     return { elements: applyMap(elements, changed2), moved: movers.length, select: selectOf(movers), label: "Move layers" };
   }
   const target = tree.byKey.get(targetKey);
-  if (!target) return fail2("That layer is gone");
-  if (movers.some((m) => withinNode(target, m))) return fail2("A layer cannot go into itself");
+  if (!target) return fail3("That layer is gone");
+  if (movers.some((m) => withinNode(target, m))) return fail3("A layer cannot go into itself");
   if (target.kind === "frame") {
     const plan = planMove(elements, tree, moverKeys, targetKey, "inside");
     if (!plan.moved) return none(elements);
     return { elements: plan.elements, moved: plan.moved, select: selectOf(movers), label: "Move layers" };
   }
-  if (target.kind !== "group") return fail2("Pick a frame or a group");
+  if (target.kind !== "group") return fail3("Pick a frame or a group");
   const chain = [target.gid, ...groupAncestors(target).map((g) => g.gid)];
   const frameId2 = frameIdOfNode(target);
   const mine = /* @__PURE__ */ new Map();
@@ -85850,7 +86265,7 @@ __export(mask_exports, {
 
 // src/model/polygon-tools.js
 var TAU7 = Math.PI * 2;
-var finite25 = (n) => Number.isFinite(n);
+var finite26 = (n) => Number.isFinite(n);
 var signedArea = (ring) => {
   let s = 0;
   for (let i = 0, n = ring.length; i < n; i++) {
@@ -85888,7 +86303,7 @@ function ringBounds(ring) {
   return { minX, minY, maxX, maxY };
 }
 function cleanRing(ring, tol = 1e-9) {
-  let cur = ring.filter((p) => finite25(p[0]) && finite25(p[1]));
+  let cur = ring.filter((p) => finite26(p[0]) && finite26(p[1]));
   let changed = true;
   while (changed && cur.length >= 3) {
     changed = false;
@@ -85917,7 +86332,7 @@ function orientRing(ring, tol = 1e-9) {
   const clean3 = cleanRing(ring, tol);
   if (clean3.length < 3) return [];
   const area4 = signedArea(clean3);
-  if (!finite25(area4) || Math.abs(area4) < 1e-12) return [];
+  if (!finite26(area4) || Math.abs(area4) < 1e-12) return [];
   return [area4 < 0 ? clean3.slice().reverse() : clean3];
 }
 function segmentsCrossStrict(a, b, c, d) {
@@ -86311,7 +86726,7 @@ function cornerRadius4(el) {
   if (!r) return 0;
   const side = Math.min(Math.abs(el.width || 0), Math.abs(el.height || 0));
   if (r.type === 3) {
-    const fixed = finite25(r.value) && r.value > 0 ? r.value : 32;
+    const fixed = finite26(r.value) && r.value > 0 ? r.value : 32;
     return side <= fixed / 0.25 ? side * 0.25 : fixed;
   }
   return side * 0.25;
@@ -86351,7 +86766,7 @@ function elementToRing(el) {
     const c = [x + w / 2, y + h / 2];
     ring = ring.map((p) => rotatePoint(p, c, angle));
   }
-  return ring.every((p) => finite25(p[0]) && finite25(p[1])) ? ring : null;
+  return ring.every((p) => finite26(p[0]) && finite26(p[1])) ? ring : null;
 }
 function ringToLine(ring) {
   const [x0, y0] = ring[0];
@@ -86366,7 +86781,7 @@ function ringToLine(ring) {
 var MAX_SIDE2 = 4096;
 var FEATHER_MAX = 8;
 var EPS8 = 1e-9;
-var finite26 = (v) => Number.isFinite(v);
+var finite27 = (v) => Number.isFinite(v);
 var num32 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive5 = (v) => Number.isFinite(v) && v > 0;
 var isMaskImage = (el) => el?.type === "image" && !el.isDeleted && positive5(el.width) && positive5(el.height);
@@ -86549,8 +86964,8 @@ function unmaskedImage(image) {
   if (typeof saved.firebaseUrl === "string" && saved.firebaseUrl) rest.firebaseUrl = saved.firebaseUrl;
   return bump(image, {
     fileId: saved.fileId,
-    x: finite26(saved.x) ? saved.x : image.x,
-    y: finite26(saved.y) ? saved.y : image.y,
+    x: finite27(saved.x) ? saved.x : image.x,
+    y: finite27(saved.y) ? saved.y : image.y,
     width: positive5(saved.width) ? saved.width : image.width,
     height: positive5(saved.height) ? saved.height : image.height,
     crop: saved.crop ?? null,
@@ -93325,11 +93740,11 @@ function printPages({
   const cleanups = [];
   let settle = () => {
   };
-  let fail4 = () => {
+  let fail5 = () => {
   };
   const done2 = new Promise((resolve, reject) => {
     settle = resolve;
-    fail4 = reject;
+    fail5 = reject;
   });
   done2.catch(() => {
   });
@@ -93363,7 +93778,7 @@ function printPages({
   };
   const abort = (error) => {
     warn8("print aborted", error);
-    if (!disposed) fail4(error);
+    if (!disposed) fail5(error);
     dispose();
   };
   const run = async () => {
@@ -94610,7 +95025,7 @@ __export(shapes_exports, {
 // src/model/callout-tools.js
 var BUBBLE_KINDS = ["rounded", "oval", "cloud", "shout", "thought"];
 var LINE_HEIGHT11 = 1.25;
-var finite27 = (n) => Number.isFinite(n);
+var finite28 = (n) => Number.isFinite(n);
 var clamp15 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
   let a = seed >>> 0 || 1;
@@ -94742,7 +95157,7 @@ function buildBubble(params) {
   const { kind, x, y, w, h, seed = 1 } = params;
   const body = bodyRing(kind, x, y, w, h, seed);
   const c = [x + w / 2, y + h / 2];
-  const tip = params.tip && finite27(params.tip[0]) && finite27(params.tip[1]) ? params.tip : null;
+  const tip = params.tip && finite28(params.tip[0]) && finite28(params.tip[1]) ? params.tip : null;
   let tail = null;
   if (tip) {
     const dx = tip[0] - c[0];
@@ -99997,24 +100412,24 @@ function penTitle(pen) {
   const bits = [Number.isFinite(w) ? `width ${w}` : "", Number.isFinite(o) && o < 100 ? `${Math.round(o)}% opacity` : ""].filter(Boolean);
   return `${pen?.label ?? "Pen"}${bits.length ? ` (${bits.join(", ")})` : ""}`;
 }
-var finite28 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var finite29 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function clampPosition(pos3, size, view2) {
-  const vw = finite28(view2?.width) ?? 0;
-  const vh = finite28(view2?.height) ?? 0;
-  const w = finite28(size?.width) ?? 0;
-  const h = finite28(size?.height) ?? 0;
+  const vw = finite29(view2?.width) ?? 0;
+  const vh = finite29(view2?.height) ?? 0;
+  const w = finite29(size?.width) ?? 0;
+  const h = finite29(size?.height) ?? 0;
   const maxX = Math.max(MARGIN2, vw - w - MARGIN2);
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
-  const x = finite28(pos3?.x) ?? MARGIN2;
-  const y = finite28(pos3?.y) ?? MARGIN2;
+  const x = finite29(pos3?.x) ?? MARGIN2;
+  const y = finite29(pos3?.y) ?? MARGIN2;
   return { x: Math.round(Math.min(Math.max(x, MARGIN2), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN2), maxY)) };
 }
 function defaultPosition(size, view2, obstacleLeft = null) {
-  const w = finite28(size?.width) ?? 0;
-  const h = finite28(size?.height) ?? 0;
-  const vw = finite28(view2?.width) ?? 0;
-  const vh = finite28(view2?.height) ?? 0;
-  const edge = finite28(obstacleLeft);
+  const w = finite29(size?.width) ?? 0;
+  const h = finite29(size?.height) ?? 0;
+  const vw = finite29(view2?.width) ?? 0;
+  const vh = finite29(view2?.height) ?? 0;
+  const edge = finite29(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   return clampPosition({ x: right - w - MARGIN2, y: (vh - h) / 2 }, size, view2);
 }
@@ -100026,14 +100441,14 @@ function parseStored2(text) {
     return null;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const x = finite28(data.x);
-  const y = finite28(data.y);
+  const x = finite29(data.x);
+  const y = finite29(data.y);
   const min = data.min === true;
   if (x === null && y === null) return min ? { x: null, y: null, min } : null;
   if (x === null || y === null) return null;
   return { x, y, min };
 }
-var serializeStored = (value) => JSON.stringify({ x: finite28(value?.x), y: finite28(value?.y), min: value?.min === true });
+var serializeStored = (value) => JSON.stringify({ x: finite29(value?.x), y: finite29(value?.y), min: value?.min === true });
 function panelVisible({ mode, pinCount, state, override = null }) {
   if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
   if (override === true) return true;
@@ -102853,7 +103268,7 @@ function openTemplatePicker({
 var TEMPLATES_PAGE3 = "Plexus/Templates";
 var TEMPLATE_CAP = 50;
 var NAME_MAX5 = 60;
-var DRAWING_RE7 = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
+var DRAWING_RE8 = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 var CLOSE_WAIT_MS2 = 3e3;
 var VERIFY_POLL_MS = 40;
 var VERIFY_TIMEOUT_MS = 8e3;
@@ -102901,7 +103316,7 @@ function createTemplateActions({
     } catch {
     }
   };
-  const fail4 = (message) => toast(message, { kind: "error" });
+  const fail5 = (message) => toast(message, { kind: "error" });
   const stopped = () => disposed;
   const zIndex = (editor) => {
     try {
@@ -102941,7 +103356,7 @@ function createTemplateActions({
       if (out.length >= TEMPLATE_CAP) break;
       let drawingUid = null;
       try {
-        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE7.test(k.string))?.uid ?? null;
+        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE8.test(k.string))?.uid ?? null;
       } catch {
         drawingUid = null;
       }
@@ -102999,7 +103414,7 @@ function createTemplateActions({
       if (!disposed) toast("Drawing closed");
       return null;
     }
-    if (missing) fail4(`${plural16(missing, "image")} missing`);
+    if (missing) fail5(`${plural16(missing, "image")} missing`);
     if (bulk) {
       try {
         beforeBulk(app, drawingUid, `before ${label}`);
@@ -103023,7 +103438,7 @@ function createTemplateActions({
     if (item.kind === "starter") {
       const starter = STARTERS.find((s) => s.id === item.id);
       if (!starter) {
-        fail4("That starter is gone");
+        fail5("That starter is gone");
         return null;
       }
       return { elements: buildStarter(starter, { measure: measure3 }), appState: null };
@@ -103031,7 +103446,7 @@ function createTemplateActions({
     const drawing = host.drawing(item.drawingUid);
     const elements = liveElements(drawing?.elements);
     if (!elements.length) {
-      fail4("That template could not be read");
+      fail5("That template could not be read");
       return null;
     }
     return { elements, appState: drawing.appState ?? null };
@@ -103073,7 +103488,7 @@ function createTemplateActions({
     if (disposed) return null;
     const editor = native.activeEditor(doc);
     if (!editor) {
-      fail4("Open a drawing first");
+      fail5("Open a drawing first");
       return null;
     }
     return showPicker(editor, async (item) => {
@@ -103082,13 +103497,13 @@ function createTemplateActions({
         const source = sourceOf(item);
         if (!source) return;
         if (native.activeEditor(doc)?.app !== editor.app) {
-          fail4("Drawing closed");
+          fail5("Drawing closed");
           return;
         }
         await insertInto(editor.app, editor.drawingUid, source.elements);
       } catch (error) {
         console.warn("[plexus] insert template failed", error);
-        fail4("Could not insert the template");
+        fail5("Could not insert the template");
       } finally {
         refocus2(editor);
       }
@@ -103129,7 +103544,7 @@ function createTemplateActions({
     if (row) {
       let drawingUid = null;
       try {
-        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE7.test(k.string))?.uid ?? null;
+        drawingUid = host.pullBlock(row.uid)?.children.find((k) => DRAWING_RE8.test(k.string))?.uid ?? null;
       } catch {
         drawingUid = null;
       }
@@ -103145,7 +103560,7 @@ function createTemplateActions({
     if (!item) {
       if (!warnedNames.has(wanted)) {
         warnedNames.add(wanted);
-        fail4(`Template not found: ${wanted}`);
+        fail5(`Template not found: ${wanted}`);
       }
       return false;
     }
@@ -103157,7 +103572,7 @@ function createTemplateActions({
   function newFromTemplate(ctx = {}) {
     if (disposed) return null;
     if (native.activeEditor(doc)) {
-      fail4("Use Insert template… in an open drawing");
+      fail5("Use Insert template… in an open drawing");
       return null;
     }
     const focused = ctx?.focusedUid ?? null;
@@ -103171,7 +103586,7 @@ function createTemplateActions({
         await populate(made, source);
       } catch (error) {
         console.warn("[plexus] new drawing from template failed", error);
-        fail4("Could not create the drawing from the template");
+        fail5("Could not create the drawing from the template");
       }
     });
   }
@@ -103284,7 +103699,7 @@ function createTemplateActions({
       reopened = !!editor;
       if (stopped()) return;
     }
-    if (summary) fail4(reopened ? summary : `${summary}. Reopen the drawing from the outline`);
+    if (summary) fail5(reopened ? summary : `${summary}. Reopen the drawing from the outline`);
     else toast(reopened ? `Template saved: ${name}` : "Template saved; reopen the drawing from the outline");
   }
   function saveSelectionAsTemplate() {
@@ -103295,18 +103710,18 @@ function createTemplateActions({
     }
     const editor = native.activeEditor(doc);
     if (!editor) {
-      fail4("Open a drawing first");
+      fail5("Open a drawing first");
       return null;
     }
     const ids = native.selectedElementIds(editor.app);
     if (!ids.length) {
-      fail4("Select something to save as a template");
+      fail5("Select something to save as a template");
       return null;
     }
     const cap = selectionToTemplate(editor.app.getSceneElementsIncludingDeleted?.() ?? [], ids);
     if (cap.skippedImages) toast(`${plural16(cap.skippedImages, "image")} without an upload ${cap.skippedImages === 1 ? "was" : "were"} skipped`);
     if (!cap.elements.length) {
-      fail4("Nothing to save");
+      fail5("Nothing to save");
       return null;
     }
     const originalUid = editor.drawingUid;
@@ -103339,10 +103754,10 @@ function createTemplateActions({
           try {
             const graph = host.graphName();
             const lock = await withLockFn(lockName(graph, "plexus-templates"), () => saveFlow(name, cap, originalUid));
-            if (!lock.acquired && !disposed) fail4("A template is being saved elsewhere");
+            if (!lock.acquired && !disposed) fail5("A template is being saved elsewhere");
           } catch (error) {
             console.warn("[plexus] save template failed", error);
-            if (!disposed) fail4("Could not save the template");
+            if (!disposed) fail5("Could not save the template");
           } finally {
             saving = false;
           }
@@ -105605,7 +106020,7 @@ var NUMBER_RE2 = /^[+-]?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
 var NUMERIC_START_RE = /^[+-]?\d/;
 var HEX4_RE = /^[0-9a-fA-F]{4}$/;
 var CLOSERS = { "[": "]", "(": ")", "{": "}", "#{": "}" };
-function fail3(message, position) {
+function fail4(message, position) {
   const e = new SyntaxError(`${message} at ${position}`);
   e.position = position;
   return e;
@@ -105667,13 +106082,13 @@ function readString(text, start) {
           break;
         case "u": {
           const hex = text.slice(pos3 + 2, pos3 + 6);
-          if (!HEX4_RE.test(hex)) throw fail3("Bad \\u escape", pos3);
+          if (!HEX4_RE.test(hex)) throw fail4("Bad \\u escape", pos3);
           out += String.fromCharCode(parseInt(hex, 16));
           pos3 += 4;
           break;
         }
         default:
-          throw fail3("Bad escape", pos3);
+          throw fail4("Bad escape", pos3);
       }
       pos3 += 2;
       chunk2 = pos3;
@@ -105681,40 +106096,40 @@ function readString(text, start) {
     }
     pos3++;
   }
-  throw fail3("Unterminated string", start);
+  throw fail4("Unterminated string", start);
 }
 function atom(token2, start) {
   if (token2 === "nil") return null;
   if (token2 === "true") return true;
   if (token2 === "false") return false;
   if (token2.charCodeAt(0) === 58) {
-    if (token2.length === 1) throw fail3("Empty keyword", start);
+    if (token2.length === 1) throw fail4("Empty keyword", start);
     return token2.slice(1);
   }
   if (NUMBER_RE2.test(token2)) return Number(token2);
-  if (NUMERIC_START_RE.test(token2)) throw fail3(`Invalid number "${token2}"`, start);
+  if (NUMERIC_START_RE.test(token2)) throw fail4(`Invalid number "${token2}"`, start);
   if (token2 === "NaN") return NaN;
   if (token2 === "Infinity") return Infinity;
   if (token2 === "-Infinity") return -Infinity;
   return token2;
 }
 function finishMap(items, opener2) {
-  if (items.length % 2 !== 0) throw fail3("Odd number of forms in map", opener2);
+  if (items.length % 2 !== 0) throw fail4("Odd number of forms in map", opener2);
   const obj = {};
   for (let i = 0; i < items.length; i += 2) {
     const k = items[i];
-    if (k !== null && typeof k === "object") throw fail3("Collection used as map key", opener2);
+    if (k !== null && typeof k === "object") throw fail4("Collection used as map key", opener2);
     Object.defineProperty(obj, String(k), { value: items[i + 1], enumerable: true, writable: true, configurable: true });
   }
   return obj;
 }
 function readEdn(text, start = 0) {
-  if (typeof text !== "string") throw fail3("EDN input must be a string", 0);
+  if (typeof text !== "string") throw fail4("EDN input must be a string", 0);
   const n = text.length;
   const stack2 = [];
   let pos3 = start;
   const push = (frame2) => {
-    if (stack2.length >= MAX_DEPTH) throw fail3("Nesting too deep", frame2.opener);
+    if (stack2.length >= MAX_DEPTH) throw fail4("Nesting too deep", frame2.opener);
     stack2.push(frame2);
   };
   const deliver = (value) => {
@@ -105741,13 +106156,13 @@ function readEdn(text, start = 0) {
     pos3 = skipWs(text, pos3);
     if (pos3 >= n) {
       const top = stack2[stack2.length - 1];
-      if (!top) throw fail3("Unexpected end of input", pos3);
-      throw fail3(top.kind === "discard" ? "Discard without a form" : top.kind === "tag" ? "Tag without a form" : top.kind === "map" ? "Unterminated map" : top.kind === "set" ? "Unterminated set" : "Unterminated collection", top.opener);
+      if (!top) throw fail4("Unexpected end of input", pos3);
+      throw fail4(top.kind === "discard" ? "Discard without a form" : top.kind === "tag" ? "Tag without a form" : top.kind === "map" ? "Unterminated map" : top.kind === "set" ? "Unterminated set" : "Unterminated collection", top.opener);
     }
     const ch = text[pos3];
     if (ch === ")" || ch === "]" || ch === "}") {
       const top = stack2[stack2.length - 1];
-      if (!top || top.close !== ch) throw fail3(`Unexpected "${ch}"`, pos3);
+      if (!top || top.close !== ch) throw fail4(`Unexpected "${ch}"`, pos3);
       stack2.pop();
       pos3++;
       const value = top.kind === "map" ? finishMap(top.items, top.opener) : top.items;
@@ -105786,14 +106201,14 @@ function readEdn(text, start = 0) {
         const end3 = readToken(text, pos3 + 2);
         const name2 = text.slice(pos3 + 2, end3);
         const v2 = name2 === "NaN" ? NaN : name2 === "Inf" ? Infinity : name2 === "-Inf" ? -Infinity : void 0;
-        if (v2 === void 0) throw fail3(`Unknown special value "##${name2}"`, pos3);
+        if (v2 === void 0) throw fail4(`Unknown special value "##${name2}"`, pos3);
         pos3 = end3;
         if (deliver(v2)) return { value: result, end: pos3 };
         continue;
       }
       const end2 = readToken(text, pos3 + 1);
       const name = text.slice(pos3 + 1, end2);
-      if (!/^[A-Za-z][^\s]*$/.test(name)) throw fail3("Invalid # dispatch", pos3);
+      if (!/^[A-Za-z][^\s]*$/.test(name)) throw fail4("Invalid # dispatch", pos3);
       push({ kind: "tag", opener: pos3 });
       pos3 = end2;
       continue;
@@ -105815,7 +106230,7 @@ var encoder2 = new TextEncoder();
 var LEGACY_QUERY = '[:find ?u ?s ?t :where [?b :block/string ?s] [(clojure.string/includes? ?s "((ExcalDATA))")] [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?t]]';
 var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite29 = (v) => typeof v === "number" && Number.isFinite(v);
+var finite30 = (v) => typeof v === "number" && Number.isFinite(v);
 function rowsFromQuery(results) {
   const out = [];
   for (const r of Array.isArray(results) ? results : []) {
@@ -105865,7 +106280,7 @@ function coercePoints(points) {
   if (!Array.isArray(points)) return null;
   const out = [];
   for (const p of points) {
-    if (!Array.isArray(p) || p.length < 2 || !finite29(p[0]) || !finite29(p[1])) return null;
+    if (!Array.isArray(p) || p.length < 2 || !finite30(p[0]) || !finite30(p[1])) return null;
     out.push([p[0], p[1]]);
   }
   return out;
@@ -105876,7 +106291,7 @@ function legacyToElements(ednElements, { migratedFrom } = {}) {
   let invisible2 = 0;
   for (const src of Array.isArray(ednElements) ? ednElements : []) {
     if (isObj(src) && src.isDeleted === true) continue;
-    if (!isObj(src) || typeof src.type !== "string" || !finite29(src.x) || !finite29(src.y) || !finite29(src.width) || !finite29(src.height) || src.angle !== void 0 && src.angle !== null && !finite29(src.angle)) {
+    if (!isObj(src) || typeof src.type !== "string" || !finite30(src.x) || !finite30(src.y) || !finite30(src.width) || !finite30(src.height) || src.angle !== void 0 && src.angle !== null && !finite30(src.angle)) {
       invalid++;
       continue;
     }
@@ -107081,7 +107496,7 @@ async function waitFor(fn, timeoutMs, stepMs = 50, aborted = () => false) {
     await sleep2(stepMs);
   }
 }
-function svgSize3(svg) {
+function svgSize4(svg) {
   const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(svg);
   if (vb) return { w: Math.round(Number(vb[1])), h: Math.round(Number(vb[2])) };
   return { w: 0, h: 0 };
@@ -107309,7 +107724,7 @@ function createActions({
     if (!svg || !drawing) return;
     svg = normalizeSvgSize(svg);
     const key = cropKey({ regionUid: uid, geometryKey: geometryKey(region), drawingHash: drawing.hash, tier: "svg" });
-    await cache.put(key, new Blob([svg], { type: "image/svg+xml" }), svgSize3(svg));
+    await cache.put(key, new Blob([svg], { type: "image/svg+xml" }), svgSize4(svg));
   }
   async function finishCreate(region, svg) {
     return finishWith(region, (uid) => putSvg(uid, region, svg));
@@ -108198,7 +108613,7 @@ function createActions({
     const target = resolveRegionTarget(host, region);
     if (target?.error || !target?.hash) return false;
     const key = cropKey({ regionUid, geometryKey: geometryKey(region), drawingHash: target.hash, tier: "svg-reveal" });
-    await cache.put(key, new Blob([normalizeSvgSize(svg)], { type: "image/svg+xml" }), svgSize3(svg));
+    await cache.put(key, new Blob([normalizeSvgSize(svg)], { type: "image/svg+xml" }), svgSize4(svg));
     return true;
   }
   async function markFlashcardOnce() {
@@ -110439,7 +110854,7 @@ function createActions({
       const view2 = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       const pw = view2.getUint32(16);
       const ph = view2.getUint32(20);
-      const want = svgSize3(svg);
+      const want = svgSize4(svg);
       if (Math.abs(pw - want.w * 2) > 4 || Math.abs(ph - want.h * 2) > 4) {
         if (region.kind === "box") return;
         console.warn("[plexus] png2x size differs from the svg, dropped", regionUid, `${pw}x${ph}`, `${want.w * 2}x${want.h * 2}`);
@@ -111212,7 +111627,7 @@ function createActions({
   }
   async function rasterizeSvg(svg) {
     if (rasterize) return rasterize(svg, { scale: 2 });
-    const { w, h } = svgSize3(svg);
+    const { w, h } = svgSize4(svg);
     if (!(w > 0) || !(h > 0)) throw new Error("[plexus] svg has no size");
     const url = urls.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     try {
@@ -112061,7 +112476,7 @@ function createActions({
     if (startNotice) notice(startNotice);
     const missing = slides.map((s, i) => [s, i]).filter(([s]) => !s.url);
     if (!missing.length) return uid;
-    const fail4 = (i) => {
+    const fail5 = (i) => {
       if (handle.isOpen()) handle.setSlide(i, { error: true });
     };
     const fill = (i, entry) => {
@@ -112080,11 +112495,11 @@ function createActions({
         sink: async (i, r) => {
           const slide = slides[i];
           if (!r) {
-            fail4(i);
+            fail5(i);
             return;
           }
           if (r.type === "svg") {
-            await cache.put(slide.svgKey, new Blob([r.svg], { type: "image/svg+xml" }), svgSize3(r.svg));
+            await cache.put(slide.svgKey, new Blob([r.svg], { type: "image/svg+xml" }), svgSize4(r.svg));
             fill(i, cache.peek?.(slide.svgKey) || await cache.get(slide.svgKey));
           } else {
             await cache.put(slide.pngKey, r.blob, { w: r.w, h: r.h, persist: r.persist });
@@ -112095,7 +112510,7 @@ function createActions({
       if (result.renderFailed) notice("Could not render this drawing");
     } catch (error) {
       console.warn("[plexus] present fill failed", error);
-      for (const [slide, i] of missing) if (!cache.peek?.(slide.svgKey) && !cache.peek?.(slide.pngKey)) fail4(i);
+      for (const [slide, i] of missing) if (!cache.peek?.(slide.svgKey) && !cache.peek?.(slide.pngKey)) fail5(i);
     }
     return uid;
   }
@@ -113083,8 +113498,8 @@ var DRAWING_ROWS_QUERY = '[:find ?title ?u ?s :where [?x :node/title "excalidraw
 var USES_OF_Q = "[:find ?u (count ?r) :in $ [?u ...] :where [?b :block/uid ?u] [?r :block/refs ?b]]";
 var str5 = (v) => v == null ? "" : String(v);
 var fold2 = (s) => str5(s).replace(/\s+/g, " ").trim();
-var DRAWING_RE8 = /^\s*\{\{\[\[excalidraw\]\]\}\}/;
-var isDrawingString2 = (s) => DRAWING_RE8.test(str5(s));
+var DRAWING_RE9 = /^\s*\{\{\[\[excalidraw\]\]\}\}/;
+var isDrawingString2 = (s) => DRAWING_RE9.test(str5(s));
 function drawingIndex(rows2) {
   const byTitle = /* @__PURE__ */ new Map();
   const uids = /* @__PURE__ */ new Set();
@@ -121239,7 +121654,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           return mindmap.setAttrEdges(editor.app, !mindmap.mapOptions(editor.app).attrEdges);
         }
       };
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer2.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer2.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(

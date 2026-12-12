@@ -1,3 +1,4 @@
+import { describeScene } from "./model/describe.js";
 import { MAX_OPS, planOps, sceneRevision, selectionPacket, summarizeScene } from "./model/agent-ops.js";
 import { ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
 import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } from "./model/agent-images.js";
@@ -457,6 +458,30 @@ export function createAgentTools({
         ok: true, uid: s.uid, revision: rev, open: s.open, elements: summary.elements, count: summary.total, offset, returned: summary.elements.length, limit: cap,
         truncated: summary.truncated, nextCursor: next, bounds: summary.bounds, ...(missingIds ? { missingIds } : {}),
       };
+    },
+  };
+
+  const describeTool = {
+    name: "px_describe",
+    readOnly: true,
+    description: "Cheap first look at a drawing: frames, labelled shapes, arrows, embed cards and regions, with ((uid)) citations. format text gives a short outline.",
+    parameters: {
+      type: "object",
+      properties: {
+        uid: { type: "string", description: "Drawing block uid; default the drawing open full-screen. A closed drawing is read from its saved scene." },
+        format: { type: "string", enum: ["json", "text"], description: "json (default) or text, an outline an LLM can read." },
+      },
+      additionalProperties: false,
+    },
+    execute({ uid, format = "json" } = {}) {
+      if (format !== "json" && format !== "text") return coded("BAD_INPUT", "format must be json or text");
+      const s = sceneOf(uid);
+      if (s.error) return coded(s.code, s.error);
+      let regions = [];
+      try { regions = host?.regionsOf?.(s.uid) ?? []; } catch { regions = []; }
+      const out = describeScene(s.elements, { regions, resolveBlock: (u) => host?.pullBlock?.(u)?.string, pull: (u) => host?.pullBlock?.(u) });
+      const head = { ok: true, uid: s.uid, revision: sceneRevision(s.elements), open: s.open };
+      return format === "text" ? { ...head, text: out.text } : { ...head, ...out };
     },
   };
 
@@ -1470,13 +1495,55 @@ export function createAgentTools({
     },
   };
 
-  const list = [listDrawings, readScene, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool];
+  const renderRefTool = {
+    name: "px_render_ref",
+    readOnly: true,
+    description: "Render a region, a frame or a whole drawing as PNG or SVG. ref is a region or drawing uid, or {drawing, frame}, or {drawing, ids}. SVG needs the drawing open.",
+    parameters: {
+      type: "object",
+      required: ["ref"],
+      properties: {
+        ref: { description: "A region or drawing block uid (or ((uid))), {drawing, frame} or {drawing, ids}.", anyOf: [{ type: "string" }, { type: "object", properties: { drawing: { type: "string" }, frame: { type: "string" }, ids: { type: "array", maxItems: MAX_EXPORT_IDS, items: { type: "string" } } }, required: ["drawing"], additionalProperties: false }] },
+        format: { type: "string", enum: ["png", "svg"], description: "Default png." },
+        scale: { type: "number", minimum: 1, maximum: 4, description: "PNG scale of an open drawing (default 2)." },
+        padding: { type: "integer", minimum: 0, maximum: MAX_PADDING },
+        theme: { type: "string", enum: ["light", "dark"], description: "Open drawing only." },
+      },
+      additionalProperties: false,
+    },
+    async execute({ ref, format = "png", scale, padding, theme } = {}) {
+      if (format !== "png" && format !== "svg") return coded("BAD_INPUT", "format must be png or svg");
+      if (theme !== undefined && theme !== "light" && theme !== "dark") return coded("BAD_INPUT", "theme must be light or dark");
+      if (padding !== undefined && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
+      if (scale !== undefined && !(typeof scale === "number" && scale >= 1 && scale <= 4)) return coded("BAD_INPUT", "scale must be 1 to 4");
+      if (typeof publicApi?.renderRef !== "function") return coded("UNAVAILABLE", "Rendering is not available");
+      let out;
+      try { out = await publicApi.renderRef(ref, { format, scale, padding, theme }); } catch (error) { return coded("EXPORT_FAILED", String(error?.message || error)); }
+      if (!out?.ok) {
+        const code = { BAD_REF: "BAD_INPUT", BAD_INPUT: "BAD_INPUT", NOT_FOUND: "NOT_FOUND", NEEDS_OPEN: "NOT_OPEN" }[out?.code] ?? "EXPORT_FAILED";
+        return coded(code, out?.error || "Could not render that");
+      }
+      const size = { width: out.width, height: out.height };
+      if (out.format === "svg") {
+        if (out.svg.length > SVG_CHARS_CAP) return coded("TOO_LARGE", "The SVG is too large; render a smaller region");
+        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open };
+      }
+      if (!out.blob || typeof out.blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", "Render returned nothing");
+      const bytes = new Uint8Array(await out.blob.arrayBuffer());
+      const dataUrl = `data:image/png;base64,${toBase64(bytes)}`;
+      if (dataUrl.length > PNG_CHARS_CAP) return coded("TOO_LARGE", "The image is too large; render a smaller region or lower the scale");
+      return { ok: true, uid: out.uid, kind: out.kind, format: "png", mimeType: out.mime, bytes: bytes.length, size, dataUrl, open: out.open };
+    },
+  };
+
+  const list = [listDrawings, readScene, describeTool, revision, apply, getSelection, listCommands, runCommand, exportImage, status, createDrawing, drawGraph, mindMapTool, checkLayoutTool, inspectLibraryTool, guideTool, openDrawing, findIcons, resultTool, shapeRequestsTool, libraryAddTool, lookTool, sendRegionTool, renderRefTool];
 
   // One runnable example and one side-effects line per tool (CLI-03). The uids are placeholders.
   const DEMO = "AbC123xyZ";
   const META = {
     px_list_drawings: ["none", { limit: 20 }],
     px_read_scene: ["none", { uid: DEMO, limit: 50 }],
+    px_describe: ["none", { uid: DEMO, format: "text" }],
     px_revision: ["none", { uid: DEMO }],
     px_apply: ["writes drawing", { uid: DEMO, expectedRevision: "1a2b3c4d", requestId: "add-mixer-1", ops: [{ op: "add", element: { type: "rectangle", x: 0, y: 0, label: "Mixer" } }] }],
     px_get_selection: ["none", {}],
@@ -1495,6 +1562,7 @@ export function createAgentTools({
     px_find_icons: ["none", { query: "flask", limit: 5 }],
     px_result: ["none", { requestId: "add-mixer-1" }],
     px_shape_requests: ["none", { limit: 20 }],
+    px_render_ref: ["none", { ref: DEMO, format: "png" }],
     px_send_region: ["writes graph", { regionUid: DEMO, page: "Findings", verb: "supports" }],
     px_library_add: ["writes graph", { library: "Visual notes", name: "Idea card", category: "thinking", keywords: ["idea", "card", "note"], elements: [{ type: "rectangle", x: 0, y: 0, width: 120, height: 80 }] }],
   };

@@ -20,6 +20,7 @@ import { createCanvasBacklinks } from "./view/backlinks.js";
 import { createPresenter } from "./view/present.js";
 import { installCanvasPaste } from "./view/canvas-paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
+import { createRenderRef } from "./render-ref.js";
 import { createDiscovery } from "./view/discover.js";
 import { startOutlineMarks } from "./view/outline-marks.js";
 import { applyRegionGalleries } from "./view/gallery.js";
@@ -846,7 +847,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       };
 
-      const publicApi = createPublicApi({ host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({ renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
       installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(

@@ -7,6 +7,7 @@ export const group = "Agent";
 export const AGENT_GUIDE = [
   "Plexus agent tools (Roam Excalidraw drawings), called through Roam MCP call_extension_tool or Tool Hub:",
   "  px_list_drawings   find drawings in the graph or on one page",
+  "  px_describe        cheap first look: frames, labels, arrows, cards, regions",
   "  px_read_scene      compact elements and the revision of a drawing",
   "  px_revision        the current revision only",
   "  px_get_selection   what the user selected, with bounds",
