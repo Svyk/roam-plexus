@@ -384,7 +384,7 @@ test("a panel opened in a drawing still closes with it, as before", async () => 
   finish(cleanup);
 });
 
-test("inside a drawing, a drawing tile drills too and a saved region goes on the canvas as an embed card", async () => {
+test("inside a drawing, a drawing tile drills too and a drilled frame offers Insert (obsoleted by u057 drag2) and a saved region goes on the canvas as an embed card", async () => {
   const s = fakeEnv({
     editor: true,
     drawingRows: [["drawUid01", 5, "Plants"]],
@@ -396,7 +396,7 @@ test("inside a drawing, a drawing tile drills too and a saved region goes on the
   await settle();
   fire(tiles(s.doc)[0].findAll("plexus-rb-drill")[0], "click", {});
   await settle();
-  assert.equal(tileNamed(s.doc, "Beds").findAll("plexus-rb-insert").length, 0);
+  assert.equal(tileNamed(s.doc, "Beds").findAll("plexus-rb-insert").length, 1);
   fire(tileNamed(s.doc, "Saved beds").findAll("plexus-rb-insert")[0], "click", {});
   assert.equal(s.log.inserts.length, 1);
   assert.equal(s.log.inserts[0].label, "Insert region");
