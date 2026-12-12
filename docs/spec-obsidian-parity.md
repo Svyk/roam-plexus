@@ -11,13 +11,13 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 65 | 3 | 0 | 59 |
 | Settings (SET) | 104 | 13 | 36 | 5 | 0 | 50 |
 | View interactions (VIEW) | 47 | 14 | 26 | 2 | 0 | 5 |
-| View interactions, rest (VIEWB) | 67 | 14 | 27 | 8 | 0 | 18 |
-| Script library (SCR) | 151 | 10 | 93 | 12 | 0 | 36 |
+| View interactions, rest (VIEWB) | 67 | 14 | 28 | 7 | 0 | 18 |
+| Script library (SCR) | 151 | 10 | 94 | 11 | 0 | 36 |
 | API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 92 | 12 | 0 | 44 |
-| New since 2.28 (NEW, REL) | 77 | 8 | 37 | 7 | 0 | 25 |
+| New since 2.28 (NEW, REL) | 77 | 8 | 38 | 6 | 0 | 25 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 34 | 8 | 0 | 31 |
 | Flip the card, added in 0.50.0 and 0.51.0 (FLIP) | 17 | 0 | 17 | 0 | 0 | 0 |
-| Total | 850 | 98 | 427 | 57 | 0 | 268 |
+| Total | 850 | 98 | 430 | 54 | 0 | 268 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -374,7 +374,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-37 | Text link syntaxes: page alias, url alias, transclusion with wrap, tag | Partial | page, tag, block refs open; markdown url alias and wrap length unsure |
 | VIEWB-38 | First link becomes element link; several links get a chooser | Had | link chooser on Cmd-click |
 | VIEWB-39 | Link prefix icons and bracket display | Shipped | Link marks show the link kind; setting "Link brackets in canvas text" set to hide drops `[[ ]]` on the live canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the words as written |
-| VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip; 0.52.0: "Show TODO and DONE as checkboxes" adds the checkbox; no comment strip |
+| VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Shipped | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; 0.52.0: "Show TODO and DONE as checkboxes" adds the checkbox; 0.57.0: "Hide comments in embedded text" drops `%%…%%`, `<!-- … -->` and `{{comment}}` |
 | VIEWB-41 | Raw, parsed, locked text mode | Left out | Not applicable: Roam block text is the source and labels follow it |
 | VIEWB-42 | Markdown-as-image core | Had | note card, live block embeds |
 | VIEWB-43 | Per-element markdown style: font, color, border, CSS, width, padding | Shipped | Markdown image panel: Roam's editor for the block, font, colour, border, CSS, width, padding, corners; "Set as default" |
@@ -388,7 +388,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-51 | Nested drawings as images | Had | region refs across drawings |
 | VIEWB-52 | Notes rendered as images | Had | block embeds |
 | VIEWB-53 | PDF page as image with `rect=` crop and rotation, cache | Left out | Needs a PDF renderer |
-| VIEWB-54 | External http/ftp/file image links | Partial | 0.52.0: cold pictures draw web-address images (a host placeholder shows while loading); ftp and file links not checked |
+| VIEWB-54 | External http/ftp/file image links | Partial | 0.52.0: cold pictures draw web-address images (a host placeholder shows while loading); 0.57.0: ftp and file links draw a labelled placeholder and carry a copy-link mark in the open drawing; Roam cannot load them |
 | VIEWB-55 | Recursion guard for self-embedding | Shipped | A nested drawing that would repeat an ancestor shows an "Already shown above" card; depth stops at 5 levels |
 | VIEWB-56 | Dark/light variants and invert-in-dark flag per image | Shipped | Images: "Invert in dark mode" keeps a base and an inverted file per image |
 | VIEWB-57 | Per-drawing export settings (transparent, dark, padding, PNG scale, embed scene) | Shipped | Drawing options: "Drawing options…"; Drawing: "Export drawing…" starts from them and can remember its choices |
@@ -447,7 +447,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-38 | Mindmap Builder: cycle zoom (Alt+Z), focus node (Alt+F), preferred zoom level | Shipped | Mind map: "Mind map: cycle zoom" |
 | SCR-39 | Mindmap Builder: docked/floating input box, hide-and-dock | Shipped | "Mind map input" (Alt+I) docks an input at the bottom of the canvas; "Mind map input near node" floats it |
 | SCR-40 | Mindmap Builder: hotkey scopes and customization | Shipped | "Keyboard shortcuts…": keys grouped as Anywhere in Roam, Open drawing and Mind map, with Change, Turn off, Reset, Reset all and conflict warnings |
-| SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Partial | Embed page/block exists; 0.51.0: LaTeX nodes in a mind map draw as formulas |
+| SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Shipped | Embed page/block exists with Alt+E; 0.51.0: LaTeX nodes in a mind map draw as formulas; 0.57.0: a block that is only an image draws as the picture |
 | SCR-42 | Mindmap Builder: undo/redo | Left out | Native in Roam: Excalidraw history |
 | SCR-43 | Mindmap Builder: `MindMapBuilderAPI` | Partial | `window.RoamPlexus` API v7 covers build/commit/open; no per-node actions |
 | SCR-44 | Mindmap connector (right/down stub lines) | Shipped | Mind map: "Connect as tree: right", "Connect as tree: down" |
@@ -614,7 +614,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | API-49 | Pane, leaf and new-file prompt helpers (`getLeaf`, `newFilePrompt`, `openFileInNewOrAdjacentLeaf`, `toggleViewMode`) | Left out | Not applicable: Obsidian workspace |
 | API-50 | Parse drawing text with transclusion and link prefixes (`parseText`) | Left out | Not applicable: Obsidian text pipeline; EMB-7 covers block-ref text |
 | API-51 | Compression, data-URL and code-block utilities | Left out | Not applicable: LZ format and Obsidian markdown |
-| API-52 | SVG of workbench, template or view | Partial | `scene.exportSvg(ids)` and 0.53.0 `RoamPlexus.renderRef(ref, { format: "svg" })` for a region, frame or drawing while it is open; a closed drawing gives PNG only (`NEEDS_OPEN` for SVG) |
+| API-52 | SVG of workbench, template or view | Partial | `scene.exportSvg(ids)` and 0.53.0 `RoamPlexus.renderRef(ref, { format: "svg" })` for a region, frame or drawing while it is open; 0.57.0: a closed drawing gives its picture wrapped in an SVG (`raster: true`); vector SVG needs it open |
 | API-53 | PNG and base64 PNG (`createPNG`, `createPNGBase64`, `createViewPNG` with scale) | Shipped | Script API `scene.exportPng(ids, opts)` with scale, theme, background and padding |
 | API-54 | Export a scene rectangle (`exportArea`: margin, marker frames, bound elements) | Shipped | Script API: `exportSvg` and `exportPng` take `rect` and `margin`; they export what touches the rectangle and crop the picture to it, clipping shapes that cross the edge |
 | API-55 | Render a Markdown drawing embed (wiki or image link, frame/region refs, size, SVG/PNG, asset resolver) | Shipped | 0.53.0: `RoamPlexus.renderRef(ref, opts)` renders a region block, a drawing block, `{ drawing, frame }` or `{ drawing, ids }` to SVG or PNG (scale, padding, theme); agent tool `px_render_ref` |
@@ -983,7 +983,7 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No rows are `Not yet` after 0.55.0. 0.52.0 shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 0.53.0 shipped `scene.describe()` / `RoamPlexus.describe(uid)` with the `px_describe` agent tool, and `RoamPlexus.renderRef` with `px_render_ref` (API-55). 0.54.0 went past Obsidian with region colouring by attribute or reference count, a live region gallery block and "Where used". 0.55.0 added a guard for edits replaced by another window's save and a read-only compare view that steps through earlier versions. 0.56.0 finished multi-select drag from Browse onto the canvas (NEW-08) and went past Obsidian with "Update all uses" of a graph-library shape across open and closed drawings. 56 rows are Partial. Open items that touch Partial rows: SVG of a closed drawing (API-52), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
+No rows are `Not yet` after 0.55.0. 0.52.0 shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 0.53.0 shipped `scene.describe()` / `RoamPlexus.describe(uid)` with the `px_describe` agent tool, and `RoamPlexus.renderRef` with `px_render_ref` (API-55). 0.54.0 went past Obsidian with region colouring by attribute or reference count, a live region gallery block and "Where used". 0.55.0 added a guard for edits replaced by another window's save and a read-only compare view that steps through earlier versions. 0.56.0 finished multi-select drag from Browse onto the canvas (NEW-08) and went past Obsidian with "Update all uses" of a graph-library shape across open and closed drawings. 0.57.0 added image nodes in mind maps (SCR-41) and a comment strip for embedded text (VIEWB-40), and went past Obsidian with "Merge both" for shared drawings, owner and due chips on comment pins, Roam comment threads on regions, a daily sketch log and region decks. 54 rows are Partial. Two open items touch Partial rows and need something Roam does not offer: vector SVG of a closed drawing (API-52) and loading ftp and file images (VIEWB-54).
 
 ## Deferred, with reasons
 

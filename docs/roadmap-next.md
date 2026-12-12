@@ -30,7 +30,7 @@ Batches:
 - **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1). Done in 0.55.0 (2 of 2): the compare view draws versions as outlines, because no Excalidraw export of an arbitrary scene is reachable without writing it into the drawing.
 - **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0). Done in 0.56.0 (2 of 2), with four fixes from the 0.54 and 0.55 live checks: region labels from their text, the colour legend bottom right, readable "Where used" rows and arrow labels at the midpoint in the compare view.
 
-Ideas not scheduled: B1 element-level merge for shared drawings (L, goes beyond O2), B6 sketch log on the daily note, B7 derived query board (L, check overlap with Plexus Diagram), B8 owner and due chips on comment pins, B10 Roam comment threads on regions (spike first), B11 query-driven decks.
+Ideas: B1 element-level merge for shared drawings, B6 sketch log on the daily note, B8 owner and due chips on comment pins, B10 Roam comment threads on regions and B11 query-driven decks are done in 0.57.0. B7 derived query board is dropped: Plexus Diagram already builds boards that follow a query, with attribute lanes.
 
 Flip follow-ups shipped in 0.51.0: a click on a back or Notes mark opens the drawing flipped, an open back follows edits to its block, "Include backs" in export and print, "Zoom to back", the References face of a block card, and one back shared by many fronts with an "Also on" list. Study cards, "Backs to outline…" and the attribute list on the back came with them.
 
@@ -1095,7 +1095,7 @@ Two research passes (brain, landscape) read an uncommitted working tree that lat
 
 ## 9. ID index
 
-Status at 0.56.0 (2026-12-12): 136 done, 0 open, 30 dropped; O1 to O11 and batches A to E done. "Home" shows where each item landed.
+Status at 0.57.0 (2026-12-12): 136 done, 0 open, 30 dropped; O1 to O11 and batches A to E done; ideas B1, B6, B8, B10 and B11 done, B7 dropped. "Home" shows where each item landed.
 
 One home per item. "QW" marks items also shortlisted in section 4. Totals: P7 9, P8 12, P9 9, P10 3, P11 8, P12 8, P13 3, P14 6, P15 6 (64 in P7-P15), P16 8 (72 placed), Later 59, Parked 17, Rejected 18: **166 items**. Review moves: REF-7 P11 → P8, EMB-6 P16 → P11 (Option C). Review additions (Name region, number pins, REF-2 Alt override, caption-cleanup undo, native-feature probe) extend existing items and add no IDs.
 
