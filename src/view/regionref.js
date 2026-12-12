@@ -14,7 +14,7 @@ import { clipCovers, frameBandCovers } from "../model/frame-clip.js";
 import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
 import { createLightbox } from "./lightbox.js";
 import { openFormPrompt } from "./form-prompt.js";
-import { KIND_WORDS, drawingTitleOf, imageAltAt, regionLabel } from "../model/label.js";
+import { KIND_WORDS, drawingTitleOf, imageAltAt, regionContext, regionLabel } from "../model/label.js";
 import { createCropPopover } from "./crop-popover.js";
 import { captionLinks, parseRoamLink } from "../model/links.js";
 import { navigateToTarget } from "../host/links.js";
@@ -941,7 +941,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     return mode;
   };
 
-  const labelOf = (region) => {
+  const labelOf = (region, elements) => {
     try {
       const src = host.labelSource?.(region.drawingUid) ?? { string: "", pageTitle: null };
       return regionLabel({
@@ -950,6 +950,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         drawingTitle: drawingTitleOf(src.string, src.pageTitle),
         imageAlt: isImageKind(region.kind) ? imageAltAt(src.string, region.i) : null,
         resolveBlock: (u) => host.pullBlock(u)?.string,
+        ...(elements ? regionContext(elements, region) : null),
       });
     } catch {
       return "Region";
@@ -1345,7 +1346,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         const regions = others
           .filter((r) => r?.uid && r.uid !== uid && r.region?.supported && !isImageKind(r.region.kind) && !RESERVED_KINDS.includes(r.region.kind))
           .slice(0, 200)
-          .map((r) => ({ uid: r.uid, label: labelOf(r.region) }));
+          .map((r) => ({ uid: r.uid, label: labelOf(r.region, drawing?.elements) }));
         return viewChoices({ frames: frameChoices(drawing?.elements ?? []), regions, current: pickNow() ?? showValueOf(freshOverride(info)) });
       };
       const keepPick = async () => {
@@ -1731,6 +1732,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         if (!region.supported || RESERVED_KINDS.includes(region.kind)) return { label, error: "Region unavailable" };
         const target = resolveRegionTarget(host, region);
         if (target.error) return { label, error: target.error };
+        if (target.drawing?.elements) label = labelOf(region, target.drawing.elements);
         const keys = keysFor(uid, region, target);
         const s = settings();
         const hot = hotEntry(region, target, keys, s);
