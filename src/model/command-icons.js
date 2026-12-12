@@ -84,6 +84,8 @@ export const COMMAND_ICONS = Object.freeze({
   inbox: "inbox",
   transclude: "link-2",
   commentPin: "message-square",
+  pinOwnerDue: "calendar",
+  commentRegion: "message-circle",
   settings: "settings",
   // align and spacing
   "pack.align.left": "align-start-vertical",

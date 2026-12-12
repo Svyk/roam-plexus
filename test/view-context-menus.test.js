@@ -67,7 +67,7 @@ test("every label is registered and removed on dispose", () => {
     "Plexus: Present from here", "Plexus: Mind map from outline", "Plexus: Open region",
     "Plexus: Send region to page\u2026", "Plexus: Refresh crop", "Plexus: Link caption to source blocks", "Plexus: Name region", "Plexus: Copy crop as PNG",
     "Plexus: Copy crop as SVG", "Plexus: Download crop", "Plexus: Copy alias", "Plexus: Refresh crops", "Plexus: Region settings…",
-    "Plexus: Select on drawing", "Plexus: Update region from selection", "Plexus: Repair region", "Plexus: Copy region link",
+    "Plexus: Select on drawing", "Plexus: Update region from selection", "Plexus: Repair region", "Plexus: Copy region link", "Plexus: Comment on region\u2026",
     "Plexus: New drawing here", "Plexus: New drawing below",
   ]);
   dispose();

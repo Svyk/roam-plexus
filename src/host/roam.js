@@ -3,6 +3,8 @@ import { isContainerString, parseRegion, CONTAINER_STRING } from "../model/regio
 import { parseDrawingProps } from "../model/scene.js";
 import { fnv1a } from "../model/hash.js";
 import { BLOCK_DETAILS_QUERY, blockContext } from "../model/page-search.js";
+import { TREE_PATTERN, normTree } from "../model/back-attrs.js";
+import { REGION_COMMENTS_QUERY, mapCommentCounts } from "../model/region-comments.js";
 
 const PULL_PATTERN = "[:block/uid :block/string :edit/time :block/open :block/props {:block/children [:block/uid :block/string :block/order]}]";
 const DRAWING_MEMO_CAP = 64;
@@ -397,9 +399,55 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     return id;
   }
 
+  async function updateBlock(uid, string) {
+    if (!uid) throw new Error("[plexus] updateBlock needs uid");
+    await api.data.block.update({ block: { uid, string } });
+    return true;
+  }
+
   async function deleteBlock(uid) {
     await api.data.block.delete({ block: { uid } });
     return true;
+  }
+
+  function pullBlockTree(uid) {
+    if (!uid) return null;
+    try {
+      const tree = normTree(api.data.pull(TREE_PATTERN, [":block/uid", uid]));
+      if (tree?.uid) return tree;
+    } catch { /* fall through to shallow pull */ }
+    return pullBlock(uid);
+  }
+
+  async function searchPages(query, { limit = 8 } = {}) {
+    const found = await api?.data?.async?.search?.({ "search-str": String(query ?? ""), "search-pages": true, "search-blocks": false, limit });
+    return (found || []).map((r) => r[":node/title"] ?? r.title).filter((t) => typeof t === "string" && t);
+  }
+
+  async function addBlockComment(blockUid, replyString, { openComment = true } = {}) {
+    if (!blockUid) throw new Error("[plexus] addBlockComment needs blockUid");
+    if (typeof api?.data?.block?.addComment !== "function") throw new Error("[plexus] Roam comment API unavailable");
+    return api.data.block.addComment({ "block-uid": blockUid, "reply-string": String(replyString ?? ""), "open-comment": !!openComment });
+  }
+
+  function commentCountsOf(uids) {
+    const list = [...new Set((Array.isArray(uids) ? uids : []).filter((u) => typeof u === "string" && u))];
+    if (!list.length || typeof api?.data?.q !== "function") return new Map();
+    try {
+      return mapCommentCounts(api.data.q(REGION_COMMENTS_QUERY, list));
+    } catch (error) {
+      console.warn("[plexus] comment counts query failed", error);
+      return new Map();
+    }
+  }
+
+  async function openBlockComments(uid, { threadUids = [] } = {}) {
+    if (!uid) return null;
+    const threads = Array.isArray(threadUids) ? threadUids.filter((t) => typeof t === "string" && t) : [];
+    const target = threads.length === 1
+      ? { type: "block", "block-uid": threads[0] }
+      : { type: "mentions", "block-uid": uid };
+    return api.ui.rightSidebar.addWindow({ window: target });
   }
 
   // The {{[[plexus-cards]]}} container of a drawing (collapsed, deterministic uid distinct from the regions container's).
@@ -541,6 +589,7 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     graphName() { return api.graph.name; },
     isEncrypted() { return !!api.graph.isEncrypted; },
     pullBlock,
+    pullBlockTree,
     drawing,
     regionsOf,
     labelSource,
@@ -562,7 +611,12 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     topAncestor,
     blockPaths,
     createBlock,
+    updateBlock,
     deleteBlock,
+    searchPages,
+    addBlockComment,
+    commentCountsOf,
+    openBlockComments,
     ensureCardsContainer,
     createCard,
     firstDrawingChild,

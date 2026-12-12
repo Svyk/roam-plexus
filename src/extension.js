@@ -63,6 +63,7 @@ import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
+import { createPinChipsLayer } from "./view/pin-chips-layer.js";
 import { createHeatRunner } from "./view/heat-run.js";
 import { mountMinimap } from "./view/minimap.js";
 import { startFsSidebar } from "./host/fs-sidebar.js";
@@ -980,6 +981,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         data: createGalleryData({ host, api }),
         cropOf: (uid, opts) => regionref.cropOf(uid, opts),
         onOpen: (uid, e) => actions.openRegion(uid, { sidebar: !!getSettings().openInSidebar !== !!e?.shiftKey }).catch((error) => console.warn("[plexus] open failed", error)),
+        onOpenComments: (uid, info) => Promise.resolve(host.openBlockComments(uid, info))
+          .then(() => toaster.show("Opened comments in sidebar"))
+          .catch((error) => console.warn("[plexus] open comments failed", error)),
         subscribeChange: (fn) => { emitter.on("change", fn); return () => emitter.off("change", fn); },
       });
       lifecycle.add(() => regionGallery.dispose());
@@ -1916,12 +1920,33 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
                   .then(() => toaster.show("Opened in sidebar"))
                   .catch((error) => console.warn("[plexus] open in sidebar failed", error));
               },
+              onOpenComments: (regionUid, info) => {
+                Promise.resolve(host.openBlockComments(regionUid, info))
+                  .then(() => toaster.show("Opened comments in sidebar"))
+                  .catch((error) => console.warn("[plexus] open comments failed", error));
+              },
+              onCommentRegion: (regionUid) => {
+                Promise.resolve(actions.commentOnRegion(regionUid))
+                  .catch((error) => console.warn("[plexus] comment on region failed", error));
+              },
             });
             mounted.layer = layer;
             mounted.disposers.push(() => { layer.dispose(); if (mounted?.layer === layer) mounted.layer = null; });
             if (layerOn) layer.show();
+            const pinChips = createPinChipsLayer({
+              doc, app, containerEl: el, host, native,
+              zIndex: outer ? baseZIndex(doc, outer) : 1000,
+              onOpenThread: (uid) => actions.openCommentThread(uid),
+              onEditMeta: (uid) => Promise.resolve(actions.pinOwnerDue(uid)).catch((error) => console.warn("[plexus] pin owner and due failed", error)),
+            });
+            mounted.pinChips = pinChips;
+            mounted.disposers.push(() => { pinChips.dispose(); if (mounted?.pinChips === pinChips) mounted.pinChips = null; });
             let layerTimer = null;
             const onChange = (detail) => {
+              if (detail?.kind === "pin") {
+                try { pinChips.refresh(); } catch (error) { console.warn("[plexus] pin chips refresh failed", error); }
+                return;
+              }
               if (detail?.kind !== "region") return;
               if (layerTimer != null) clearTimeout(layerTimer);
               layerTimer = setTimeout(() => {
@@ -2261,6 +2286,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "flipAll", group: "Cards", when: "any", hint: "Turns over every card in view that has a block back, the nearest first", keywords: ["cards", "backs", "all", "show"], label: "Flip all", run: () => (actions ? Promise.resolve(actions.flipAll()).catch((error) => console.warn("[plexus] flip all failed", error)) : unavailable("flipAll")) },
       { id: "flipAllBack", group: "Cards", when: "any", hint: "Turns every flipped card back to its front", keywords: ["cards", "backs", "front", "hide"], label: "Flip all back", run: () => (actions ? Promise.resolve(actions.flipBackAll()).catch((error) => console.warn("[plexus] flip back failed", error)) : unavailable("flipAllBack")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
+      { id: "pinOwnerDue", group: "Cards", when: { min: 1 }, hint: "Sets the owner and due date on a comment pin", keywords: ["comment", "pin", "owner", "due", "date", "assign"], interactive: true, label: "Pin owner and due\u2026", run: () => (actions ? Promise.resolve(actions.pinOwnerDue()).catch((error) => console.warn("[plexus] pin owner and due failed", error)) : unavailable("pinOwnerDue")) },
+      { id: "commentRegion", group: "Regions", when: "any", hint: "Adds a Roam comment to the selected region", keywords: ["region", "comment", "thread", "discuss"], interactive: true, label: "Comment on region\u2026", run: (ctx) => (actions ? Promise.resolve(actions.commentOnRegion(undefined, undefined, ctx?.focusedUid)).catch((error) => console.warn("[plexus] comment on region failed", error)) : unavailable("commentRegion")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
     const packEnv = createPackEnv({
