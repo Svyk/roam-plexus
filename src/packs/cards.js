@@ -11,6 +11,9 @@ import {
 import { createNestedWriter } from "../host/nested-write.js";
 import { lockName, withLock } from "../host/locks.js";
 import { rawText } from "../model/raw-text.js";
+import { openEmbedPicker } from "../view/embed-picker.js";
+
+const BLOCK_UID = /^[A-Za-z0-9_-]{9}$/;
 
 export const id = "cards";
 export const group = "Cards";
@@ -155,6 +158,38 @@ export function commands(env, deps = {}) {
     if (!chosen) return;
     const ok = linkAll(ed, "Link note to shape", shapes, chosen.id);
     if (ok !== false) env.toast(`Linked to “${chosen.label}”`);
+  });
+
+  // Any block in the graph, found by search, becomes the back of the selected shapes. Several shapes on several drawings
+  // can share one back this way.
+  const pickAnyBlock = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const shapes = shapesOf(ed);
+    if (!shapes) return;
+    const open = typeof env.pickBlock === "function" ? env.pickBlock : openEmbedPicker;
+    const chosen = await new Promise((resolve) => {
+      let done = false;
+      const finish = (value) => { if (!done) { done = true; resolve(value); } };
+      let rect = { left: 100, top: 100, width: 0 };
+      try { rect = ed.el?.getBoundingClientRect?.() ?? rect; } catch { /* keep default */ }
+      const anchorRect = { left: rect.left + Math.max(0, (rect.width - 400) / 2), top: rect.top + 80, bottom: rect.top + 80 };
+      try {
+        const handle = open({
+          doc: env.doc, api: env.api, anchorRect, zIndex: 0, blocksOnly: true,
+          title: "Pick any block", placeholder: "Search blocks or paste ((uid))",
+          onPick: (got) => finish(got?.kind === "block" && BLOCK_UID.test(got.uid ?? "") ? { uid: got.uid, title: got.title ?? "" } : null),
+          onClose: ({ picked } = {}) => { if (!picked) finish(null); },
+        });
+        if (!handle) finish(null);
+      } catch (error) {
+        console.warn("[plexus] pick block failed", error);
+        finish(null);
+      }
+    });
+    if (!chosen) return;
+    const ok = linkAll(ed, "Link block to shape", shapes, chosen.uid);
+    if (ok !== false) env.toast(chosen.title ? `Linked to “${noteLabel(chosen.title)}”` : "Linked to the block");
   });
 
   // Moves one note of this drawing to a page of its own. Returns the page title, or null when nothing moved.
@@ -365,6 +400,7 @@ export function commands(env, deps = {}) {
     { id: "openNote", label: "Open note behind shape", keywords: ["flip", "back", "sidebar", "image"], when: { min: 1 }, hint: "Opens the linked block in the sidebar", run: openNote(true) },
     { id: "openNoteMain", label: "Open note in main window", keywords: ["flip", "back", "navigate"], when: { min: 1 }, hint: "Opens the linked block in the main window", run: openNote(false) },
     { id: "pickNote", label: "Pick note…", keywords: ["choose", "link", "notes"], when: { min: 1, match: canCarry }, hint: "Links the shape to a block under Notes", run: pickNote },
+    { id: "pickAnyBlock", label: "Pick any block…", keywords: ["choose", "link", "back", "share", "search"], when: { min: 1 }, hint: "Links the shape to any block, so shapes can share one back", run: pickAnyBlock },
     { id: "noteToPage", label: "Move note to its own page…", keywords: ["page", "promote"], when: { min: 1 }, hint: "Moves the note block to a page; references keep working", run: noteToPage },
     { id: "textToBlock", label: "Text to block…", keywords: ["page", "convert", "text"], when: { min: 1, types: ["text"] }, hint: "Turns text into blocks and leaves a card in its place", run: textToBlock },
     { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },

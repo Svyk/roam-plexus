@@ -1579,6 +1579,9 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
               toast: (message) => toaster.show(message, { kind: "error" }),
               onOpenFull: ({ uid }) => { void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error)); },
+              drawingUid: mountUid,
+              onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
+              onFlipBadge: (id) => actions?.flipElement(id),
             });
             mounted.flip = flip;
             mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; flip.dispose(); });
@@ -2124,6 +2127,8 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
       { id: "flipShape", group: "Cards", when: { min: 1 }, hint: "Turns the shape or card over to show its note", keywords: ["back", "turn", "note", "card", "reverse"], label: "Flip shape", run: () => (actions ? Promise.resolve(actions.flipSelection()).catch((error) => console.warn("[plexus] flip failed", error)) : unavailable("flipShape")) },
+      { id: "flipAll", group: "Cards", when: "any", hint: "Turns over every card in view that has a block back, the nearest first", keywords: ["cards", "backs", "all", "show"], label: "Flip all", run: () => (actions ? Promise.resolve(actions.flipAll()).catch((error) => console.warn("[plexus] flip all failed", error)) : unavailable("flipAll")) },
+      { id: "flipAllBack", group: "Cards", when: "any", hint: "Turns every flipped card back to its front", keywords: ["cards", "backs", "front", "hide"], label: "Flip all back", run: () => (actions ? Promise.resolve(actions.flipBackAll()).catch((error) => console.warn("[plexus] flip back failed", error)) : unavailable("flipAllBack")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];

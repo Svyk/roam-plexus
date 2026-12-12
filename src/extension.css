@@ -2899,9 +2899,53 @@ body.bt-theme-dark .plexus-back-chip button {
 .plexus-portal.plexus-flip .plexus-flip-head {
   display: flex;
   flex: none;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   padding: 2px 6px 0;
   font-size: 12px;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tabs,
+.plexus-portal.plexus-flip .plexus-flip-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tools { margin-left: auto; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab,
+.plexus-portal.plexus-flip .plexus-flip-zoom,
+.plexus-portal.plexus-flip .plexus-flip-use {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  color: inherit;
+  opacity: 0.6;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-tab:hover,
+.plexus-portal.plexus-flip .plexus-flip-zoom:hover,
+.plexus-portal.plexus-flip .plexus-flip-use:hover { opacity: 1; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab--on {
+  opacity: 1;
+  font-weight: 600;
+  background: rgba(45, 114, 210, 0.16);
+}
+
+.plexus-portal.plexus-flip .plexus-flip-use { padding: 0 2px; text-decoration: underline; }
+
+.plexus-portal.plexus-flip .plexus-flip-uses {
+  flex: none;
+  padding: 0 10px 2px;
+  font-size: 12px;
+  opacity: 0.8;
 }
 
 .plexus-portal.plexus-flip .plexus-flip-open {
@@ -2973,8 +3017,30 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-flip-badges .plexus-flip-badge {
   position: fixed;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   background: linear-gradient(225deg, rgba(45, 114, 210, 0.85) 50%, transparent 50%);
+}
+
+.plexus-flip-badges .plexus-flip-peek {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1c2127;
+  background: #fff;
+  border: 1px solid rgba(17, 20, 24, 0.3);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.25);
+  pointer-events: none;
+}
+
+.plexus-flip-badges .plexus-flip-peek-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Full screen: the zoom and undo group sits bottom right, next to help; the minimap takes the bottom-left corner. */
@@ -3043,3 +3109,9 @@ body.bt-theme-dark .plexus-back-chip button {
 :root.bp3-dark .px-omark { color: var(--plexus-fg, #bfccd6); }
 :root.bp3-dark .px-omark-menu { color: #f5f8fa; background: var(--plexus-bg, #30404d); border-color: var(--plexus-border, rgba(255, 255, 255, 0.4)); }
 :root.bp3-dark .px-omark-item { color: #f5f8fa; }
+
+body.bt-theme-dark .plexus-flip-badges .plexus-flip-peek {
+  color: #f6f7f9;
+  background: #252a31;
+  border-color: rgba(255, 255, 255, 0.4);
+}

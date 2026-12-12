@@ -3123,6 +3123,8 @@ export function createActions({
     flipSelection: () => flipCard?.flipSelection?.() ?? false,
     flipBackAll: () => flipCard?.flipBackAll?.() ?? Promise.resolve(),
     flipLayer: () => getFlipLayer?.() ?? null,
+    flipElement: (id) => flipCard?.flipElement?.(id) ?? false,
+    flipAll: () => flipCard?.flipAll?.() ?? false,
 
     // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
     canQuickEditEmbed() {
