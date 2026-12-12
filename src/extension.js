@@ -593,6 +593,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           if (mounted?.uid === uid) mounted.paintName?.(value);
         },
         exportRunner: () => exportWithOptions(packEnv),
+        askForm: (spec) => packEnv.form(spec),
       });
       lifecycle.add(() => actions.dispose());
       const templates = createTemplateActions({
@@ -1945,6 +1946,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "tagElements", group: "Select and view", when: { min: 1 }, hint: "Adds a tag to the selected shapes", keywords: ["label", "filter"], interactive: true, label: "Tag elements\u2026", run: () => (actions ? Promise.resolve(actions.tagElements()).catch((error) => console.warn("[plexus] tag failed", error)) : unavailable("tagElements")) },
       { id: "showTag", group: "Select and view", when: "any", hint: "Hides everything that does not carry the tag", keywords: ["filter", "focus"], interactive: true, label: "Show only tag\u2026", run: () => Promise.resolve(runShowTag()).catch((error) => console.warn("[plexus] show tag failed", error)) },
       { id: "keepExport", group: "Drawing", when: "any", hint: "Saves a picture of the drawing next to it in the graph", keywords: ["png", "image", "snapshot"], label: "Keep export image", run: () => (actions ? Promise.resolve(actions.keepExportImage()).catch((error) => console.warn("[plexus] export image failed", error)) : unavailable("keepExport")) },
+      { id: "sendRegion", group: "Regions", when: "any", hint: "Adds the region to the bottom of a page", keywords: ["crop", "page", "relation", "link"], label: "Send region to page\u2026", run: (ctx) => {
+        if (!actions) return unavailable("sendRegion");
+        const uid = focusedUid(ctx);
+        return Promise.resolve(actions.sendRegionToPage(uid)).catch((error) => console.warn("[plexus] send region failed", error));
+      } },
       { id: "keepLinks", group: "Regions", when: "any", hint: "Keeps a copy of what links to this drawing", keywords: ["backlinks", "references"], label: "Keep linked references", run: (ctx) => (actions ? Promise.resolve(actions.keepLinkedReferences(ctx?.focusedUid)).catch((error) => console.warn("[plexus] linked references failed", error)) : unavailable("keepLinks")) },
       { id: "printFrames", group: "Drawing", when: "any", hint: "Prints each frame on its own page", keywords: ["pdf", "paper"], interactive: true, label: "Print frames\u2026", run: (ctx) => printMode(ctx, "print") },
       { id: "pngFrames", group: "Drawing", when: "any", hint: "Saves each frame as a separate PNG", keywords: ["export", "images", "slides"], interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },

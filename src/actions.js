@@ -1,4 +1,5 @@
 import { DEFAULT_PAD, geometryKey, isContainerString, isId, normalizeFrac, normalizePoly, parseRegion, serializeRegion } from "./model/region.js";
+import { sendRegionToPage } from "./host/send-region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
 import { blankFrameSvg, exportImagesPlan, fitSvgToFrame } from "./model/export-tools.js";
 import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
@@ -298,6 +299,7 @@ export function createActions({
   onDrawingName = () => {},
   openInsert = openInsertPicker,
   exportRunner = null,
+  askForm = null,
 }) {
   let disposed = false;
   let activeTool = null;
@@ -1959,6 +1961,39 @@ export function createActions({
     });
   }
 
+  // Asks for a page and an optional relation word (or takes them from `opts`), then sends the region there.
+  async function sendRegionOnce(regionUid, opts = {}) {
+    const block = isId(regionUid) ? host.pullBlock(regionUid) : null;
+    const region = block ? parseRegion(block.string) : null;
+    if (!region || !region.supported) {
+      toaster.show("Pick a region first", { kind: "error" });
+      return null;
+    }
+    let page = opts.page;
+    let verb = opts.verb;
+    if (page === undefined) {
+      if (typeof askForm !== "function") return null;
+      const values = await askForm({
+        title: "Send region to page",
+        submitLabel: "Send",
+        fields: [
+          { key: "page", label: "Page", type: "text", value: "", hint: "Made if it does not exist" },
+          { key: "verb", label: "Relation (optional)", type: "text", value: "", hint: "For example: supports" },
+        ],
+      });
+      if (!values) return null;
+      page = values.page;
+      verb = values.verb;
+    }
+    const result = await sendRegionToPage(host, { regionUid, page, verb });
+    if (!result.ok) {
+      toaster.show(result.message, { kind: "error" });
+      return null;
+    }
+    toaster.show(result.created ? "Sent to a new page" : "Sent to page");
+    return result;
+  }
+
   async function placeCard(editor, elements, label) {
     if (!insertGuarded(editor.app, editor.drawingUid, elements, label)) {
       toaster.show("Could not add the card", { kind: "error" });
@@ -2724,6 +2759,7 @@ export function createActions({
     insertImageOrDrawing: () => insertImageOrDrawing(),
     setDrawingName: (uid) => setDrawingName(uid),
     taskCard: (uid) => taskCard(uid),
+    sendRegionToPage: (regionUid, opts) => once(`send:${regionUid}`, () => sendRegionOnce(regionUid, opts)),
     toggleTask: (uid) => toggleTask(uid),
     pageCard: () => pageCard(),
     setPageAttr: (row) => setPageAttr(row),
