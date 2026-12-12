@@ -1,6 +1,7 @@
 // Wires the conflict tracker, the props pull watch and the banner to one open drawing. Returns a disposer.
 import { createConflictTracker, planBringBack } from "../model/conflict.js";
 import { mergeScenes } from "../model/scene-merge.js";
+import { parseDrawingProps } from "../model/scene.js";
 import { openConflictBanner } from "../view/conflict-banner.js";
 
 const PATTERN = "[:block/props]";
@@ -48,10 +49,24 @@ export function installConflictGuard({ app, api, doc, container, zIndex, drawing
   const closeBanner = () => { try { banner?.close(); } catch { /* gone */ } banner = null; };
 
   const live = () => (app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => e && !e.isDeleted);
+  // The last saved shared scene, read from the block props; conflictBase is the one before the change that rolled me back.
+  let saved = null;
+  let prevSaved = null;
+  let conflictBase = null;
+  const readSaved = () => {
+    try {
+      const raw = api?.data?.pull?.(PATTERN, [":block/uid", drawingUid]);
+      const props = raw?.[":block/props"] ?? raw?.["block/props"] ?? null;
+      const elements = props ? parseDrawingProps(props)?.elements : null;
+      return Array.isArray(elements) ? elements : null;
+    } catch { return null; }
+  };
+  const baseNow = () => (Array.isArray(conflictBase) ? conflictBase : tracker.base());
   const answer = (act) => () => {
     banner = null;
     const lost = tracker.pending();
-    const base = tracker.base();
+    const base = baseNow();
+    conflictBase = null;
     const mine = tracker.mine();
     tracker.resolve();
     if (alive && lost.length) act(lost, { base, mine });
@@ -66,10 +81,12 @@ export function installConflictGuard({ app, api, doc, container, zIndex, drawing
 
   const onConflict = (lost) => {
     if (!alive) return;
+    if (conflictBase === null && Array.isArray(prevSaved)) conflictBase = prevSaved;
     const isAuto = typeof autoMerge === "function" ? !!autoMerge() : !!autoMerge;
     if (isAuto) {
       closeBanner();
-      const base = tracker.base();
+      const base = baseNow();
+      conflictBase = null;
       const mine = tracker.mine();
       const theirs = app.getSceneElementsIncludingDeleted?.() ?? [];
       const theirsSnap = theirs.map((e) => (e ? { ...e } : e));
@@ -124,7 +141,12 @@ export function installConflictGuard({ app, api, doc, container, zIndex, drawing
 
   const tracker = createConflictTracker({ onConflict });
   const ident = `[:block/uid "${String(drawingUid).replace(/["\\]/g, "")}"]`;
-  const handler = () => tracker.propsChanged();
+  const handler = () => {
+    prevSaved = saved;
+    saved = readSaved();
+    tracker.propsChanged();
+  };
+  saved = readSaved();
   let watching = false;
   try {
     if (typeof api?.data?.addPullWatch === "function") { api.data.addPullWatch(PATTERN, ident, handler); watching = true; }

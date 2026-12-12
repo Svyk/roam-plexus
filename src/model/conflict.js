@@ -117,6 +117,7 @@ export function createConflictTracker({ now = Date.now, windowMs = 3000, onConfl
   return {
     observe(elements) {
       if (!initialized) {
+        if (!elements.length) { lastScene = elements; return; }
         initialized = true;
         for (let i = 0; i < elements.length; i++) {
           const el = elements[i];
