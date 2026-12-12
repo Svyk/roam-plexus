@@ -43,3 +43,27 @@ export function mountFsCorner({ doc, outer, isOpen = () => false, open = () => {
     },
   };
 }
+
+// Remembers whether Plexus opened the right sidebar, so leaving full screen closes it again. Never touches the sidebar's windows.
+export function createSidebarRestore({ isOpen = () => false, open = () => {}, close = () => {} } = {}) {
+  let opened = false;
+  const openNow = () => { try { return !!isOpen(); } catch { return false; } };
+  return {
+    open() {
+      const was = openNow();
+      open();
+      if (!was) opened = true;
+    },
+    close() {
+      opened = false;
+      close();
+    },
+    restore() {
+      if (!opened) return false;
+      opened = false;
+      if (!openNow()) return false;
+      close();
+      return true;
+    },
+  };
+}

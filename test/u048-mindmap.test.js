@@ -93,10 +93,10 @@ test("buildMindMap opens a big outline on both sides of the root when no layout 
   const { createActions } = await import("../src/actions.js");
   const run = async (total, layout) => {
     const layouts = [];
-    const mindmap = { NODE_CAP: 500, selectedNode: () => false, startRoot: () => null, outlineInfo: () => ({ string: "Big page", page: true, visible: total, total }), showOutline: async () => true, setLayout: (a, l) => { layouts.push(l); return true; } };
-    const api = { data: { pull: () => ({}), block: { create: async () => {} } }, util: { generateUID: () => "newdraw01" } };
     const fits = [];
-    const app = { scrollToContent: (t, o) => fits.push(o) };
+    const mindmap = { NODE_CAP: 500, fitMap: (o) => { fits.push(o); return true; }, selectedNode: () => false, startRoot: () => null, outlineInfo: () => ({ string: "Big page", page: true, visible: total, total }), showOutline: async () => true, setLayout: (a, l) => { layouts.push(l); return true; } };
+    const api = { data: { pull: () => ({}), block: { create: async () => {} } }, util: { generateUID: () => "newdraw01" } };
+    const app = {};
     const actions = createActions({ host: { openBlock: async () => {} }, native: { activeEditor: () => ({ app, drawingUid: "newdraw01" }) }, cache: {}, cold: {}, toaster: { show() {} }, spotlight() {}, getSettings: () => ({}), doc: { querySelectorAll: () => [] }, mindmap, api });
     const out = await actions.buildMindMap({ rootUid: "pageuid01", ...(layout ? { layout } : {}) });
     return { out, layouts, fits };

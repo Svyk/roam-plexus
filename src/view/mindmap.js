@@ -3,7 +3,7 @@ import { flowStructure } from "../model/flow.js";
 import { rawText } from "../model/raw-text.js";
 import { resolveDrop } from "../model/mmdrop.js";
 import { ROOT_H, ROOT_W, elementBoxes, freeRootSpot } from "../model/mm-place.js";
-import { viewportToScene } from "../model/scene.js";
+import { fitZoomInsets, viewportToScene } from "../model/scene.js";
 import { linkTarget, parseIndent } from "../model/mmextra.js";
 import { applyOps, boundaryId, bump, edgeId, idPrefix, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
 import { TWEEN_MAX_ELEMENTS, TWEEN_MS, branchColours, paletteIdFor, shuffleColours, tweenCount, tweenElements } from "../model/mm-look.js";
@@ -2031,11 +2031,29 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       if (!trees.get(root)) return false;
       if (drawnNodes(root).some((v) => v.node.via)) toast(ATTR_HINT);
       select(root, root);
+      fitMap(root);
+      return true;
+    }
+
+    // Fits the whole map with room above the top bar's lower edge and below the bottom bar; 64 / 72 px when the bars are not mounted.
+    function fitMap(root, { maxZoom } = {}) {
       const rect = els().filter((e) => !e.isDeleted && e.id.startsWith(`pmm-${root}-`) && !e.containerId);
-      if (rect.length) {
-        const box = [Math.min(...rect.map((e) => e.x)), Math.min(...rect.map((e) => e.y)), Math.max(...rect.map((e) => e.x + e.width)), Math.max(...rect.map((e) => e.y + e.height))];
-        native.zoomTo(app, box);
-      }
+      if (!rect.length) return false;
+      const box = [Math.min(...rect.map((e) => e.x)), Math.min(...rect.map((e) => e.y)), Math.max(...rect.map((e) => e.x + e.width)), Math.max(...rect.map((e) => e.y + e.height))];
+      const st = state();
+      const outer = containerEl.getBoundingClientRect?.();
+      const barEdge = (selector, edge) => {
+        try {
+          const r = containerEl.querySelector?.(selector)?.getBoundingClientRect?.();
+          if (!r || !(r.height > 0) || !outer) return null;
+          return edge === "bottom" ? Math.max(0, r.bottom - outer.top) : Math.max(0, outer.bottom - r.top);
+        } catch { return null; }
+      };
+      const top = barEdge(".App-menu_top", "bottom");
+      const bottom = barEdge(".layer-ui__wrapper__footer", "top");
+      const insets = { top: (top ?? 48) + 16, bottom: (bottom ?? 56) + 16, left: 24, right: 24 };
+      const fit = fitZoomInsets({ bbox: box, viewportWidth: st.width || 0, viewportHeight: st.height || 0, insets, ...(maxZoom ? { maxZoom } : {}) });
+      app.updateScene({ appState: { zoom: { value: fit.zoom }, scrollX: fit.scrollX, scrollY: fit.scrollY } });
       return true;
     }
 
@@ -2127,6 +2145,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       selectedNode,
       startRoot,
       showOutline,
+      fitMap,
       shownCount: (root) => { const t = trees.get(root); return t ? visibleNodes(t).length : 0; },
       mapOptions,
       setLayout,
@@ -2214,6 +2233,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const s = await waitForSession(app);
       return s ? s.showOutline(rootUid, at) : false;
     },
+    fitMap: ({ app, rootUid, maxZoom }) => sessionFor(app)?.fitMap(rootUid, { maxZoom }) ?? false,
     shownCount: ({ app, rootUid }) => sessionFor(app)?.shownCount(rootUid) ?? 0,
     mapOptions: (app) => sessionFor(app)?.mapOptions() ?? null,
     setLayout: (app, layout) => sessionFor(app)?.setLayout(layout) ?? false,
