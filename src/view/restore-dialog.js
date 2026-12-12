@@ -17,8 +17,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // In-page "Restore an earlier version" list. session: [{index, label, time, count}] from the write guard, newest first.
 // loadSaved() resolves the saved ring entries [{key, t, count}] newest first, or {encrypted: true}; omit it (or resolve
 // null) when the graph keeps none. onRestore receives {kind: "session", index, label} or {kind: "saved", key, t, count}
-// after the dialog has closed.
-export function openRestoreDialog({ doc, zIndex = 100000, session = [], loadSaved, onRestore = () => {}, onClose = () => {}, mac = false } = {}) {
+// after the dialog has closed. onCompare (optional) adds a Compare button to each row and gets the same entry.
+export function openRestoreDialog({ doc, zIndex = 100000, session = [], loadSaved, onRestore = () => {}, onCompare, onClose = () => {}, mac = false } = {}) {
   const existing = open.get(doc);
   if (existing) existing.close();
 
@@ -70,7 +70,18 @@ export function openRestoreDialog({ doc, zIndex = 100000, session = [], loadSave
       e.stopPropagation?.();
       pick(entry);
     });
-    line.append(el("span", "plexus-restore-main", main), el("span", "plexus-restore-meta", meta), button);
+    line.append(el("span", "plexus-restore-main", main), el("span", "plexus-restore-meta", meta));
+    if (typeof onCompare === "function") {
+      const compare = el("button", "plexus-toolbar-button plexus-restore-compare", "Compare");
+      compare.type = "button";
+      compare.addEventListener("click", (e) => {
+        e.stopPropagation?.();
+        close();
+        try { onCompare(entry); } catch (error) { console.warn("[plexus] compare failed", error); }
+      });
+      line.append(compare);
+    }
+    line.append(button);
     return line;
   };
 

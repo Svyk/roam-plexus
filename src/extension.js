@@ -53,6 +53,7 @@ import { createSnapshotScheduler, createSnapshotStore, planRestore } from "./hos
 import { removeOldVersions } from "./host/version-prune.js";
 import { nestedDrawingUids } from "./host/nested.js";
 import { openRestoreDialog } from "./view/restore-dialog.js";
+import { openVersionDiff } from "./view/version-diff.js";
 import { openChartDialog } from "./view/chart-dialog.js";
 import { createOutlineActions } from "./actions-outline.js";
 import { createTemplateActions } from "./actions-templates.js";
@@ -752,14 +753,16 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc, getSettings });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
+      let compareHandle = null;
       let chartHandle = null;
       let compareConflict = null;
       const closeDialogs = () => {
-        for (const handle of [restoreHandle, chartHandle]) {
+        for (const handle of [restoreHandle, chartHandle, compareHandle]) {
           try { handle?.close?.(); } catch (error) { console.warn("[plexus] dialog close failed", error); }
         }
         restoreHandle = null;
         chartHandle = null;
+        compareHandle = null;
         try { outline.closePreview(); } catch (error) { console.warn("[plexus] outline preview close failed", error); }
         try { templates.closeDialogs(); } catch (error) { console.warn("[plexus] template dialogs close failed", error); }
       };
@@ -804,9 +807,40 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
             console.warn("[plexus] restore failed", error);
             toaster.show("Could not restore the drawing", { kind: "error" });
           }),
+          onCompare: (entry) => compareDialog(entry),
           onClose: () => { restoreHandle = null; refocus(editor.el); },
         });
         return restoreHandle;
+      };
+      const sameEntry = (a, b) => a.kind === b.kind && (a.kind === "saved" ? String(a.key) === String(b.key) : a.id !== undefined ? a.id === b.id : a.index === b.index);
+      const compareDialog = async (entry) => {
+        const editor = openEditor();
+        if (!editor) return null;
+        closeDialogs();
+        const { app, drawingUid } = editor;
+        const saved = snapshotStore.isEnabled() ? await snapshotStore.list(drawingUid).catch(() => []) : [];
+        const versions = [
+          ...guard.list(drawingUid).map((s) => ({ kind: "session", index: s.index, id: s.id, label: s.label, when: s.time })),
+          ...(Array.isArray(saved) ? saved : []).map((s) => ({ kind: "saved", key: s.key, t: s.t, count: s.count, when: s.t })),
+        ].sort((a, b) => b.when - a.when);
+        if (!versions.length) return void toaster.show("No earlier versions yet");
+        const current = app.getSceneElementsIncludingDeleted?.() ?? [];
+        const found = entry ? versions.findIndex((v) => sameEntry(v, entry)) : -1;
+        compareHandle = openVersionDiff({
+          doc, container: editor.el?.closest?.(".excalidraw-outer-container") ?? editor.el, zIndex: zIndexFor(editor.el),
+          versions, index: Math.max(found, 0), current,
+          load: async (v) => (v.kind === "session" ? guard.sceneAt(drawingUid, v.id !== undefined ? { id: v.id } : v.index, current) ?? [] : snapshotStore.get(v.key)),
+          onRestore: (v) => restoreEntry(editor, v).catch((error) => {
+            console.warn("[plexus] restore failed", error);
+            toaster.show("Could not restore the drawing", { kind: "error" });
+          }),
+          onFind: (id) => {
+            const scene = scenes.sceneOf(drawingUid);
+            try { scene?.zoomTo([id]); scene?.select([id]); } catch (error) { console.warn("[plexus] compare find failed", error); }
+          },
+          onClose: () => { compareHandle = null; refocus(editor.el); },
+        });
+        return compareHandle;
       };
       const chartDialog = () => {
         const editor = openEditor();
@@ -839,6 +873,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       };
       tools = {
         restore: restoreDialog,
+        compare: compareDialog,
         removeVersions: () => removeOldVersions({ store: snapshotStore, drawingUid: native.activeEditor(doc)?.drawingUid ?? null, form: (spec) => packEnv.form(spec), toast: (message, opts) => toaster.show(message, opts), scripted: () => packEnv.scripted() }),
         chart: chartDialog,
         outline: (ctx) => withTarget(ctx, (uid) => outline.drawingToOutline(uid, { selection: !!native.activeEditor(doc) && native.selectedElementIds(native.activeEditor(doc).app).length > 0 })),
@@ -2130,6 +2165,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "auditGraph", group: "Maintenance", when: "any", hint: "Checks the whole graph for broken regions", keywords: ["regions", "check", "repair"], interactive: true, label: "Audit regions in graph", run: guarded("auditGraph", () => audit && (() => audit("graph"))) },
       { id: "restore", group: "Drawing", when: "any", hint: "Puts the drawing back as it was before Plexus changed it", keywords: ["undo", "revert", "history"], label: "Restore before last Plexus change", run: guarded("restore", () => actions && (() => actions.restoreBeforeLastPlexusChange())) },
       { id: "restoreVersion", group: "Drawing", when: "any", hint: "Pick an older saved version of this drawing", keywords: ["history", "revert", "undo"], interactive: true, label: "Restore an earlier version\u2026", run: () => (tools ? tools.restore() : unavailable("restoreVersion")) },
+      { id: "compareVersion", group: "Drawing", when: "any", hint: "See what changed since an earlier version and step through versions", keywords: ["history", "diff", "changes", "time travel"], interactive: true, label: "Compare with an earlier version\u2026", run: () => (tools ? Promise.resolve(tools.compare()).catch((error) => console.warn("[plexus] compare failed", error)) : unavailable("compareVersion")) },
       { id: "removeOldVersions", group: "Maintenance", when: "any", hint: "Deletes older saved versions of this drawing", keywords: ["history", "clean", "prune", "snapshots"], label: "Remove old versions\u2026", run: () => (tools ? Promise.resolve(tools.removeVersions()).catch((error) => console.warn("[plexus] remove versions failed", error)) : unavailable("removeOldVersions")) },
       { id: "chartFromJson", group: "Mind map", when: "any", hint: "Builds a cause-and-effect chart from JSON you paste", keywords: ["fishbone", "import", "diagram"], interactive: true, label: "Cause-and-effect from JSON\u2026", run: () => (tools ? tools.chart() : unavailable("chartFromJson")) },
       { id: "drawingToOutline", group: "Drawing", when: "any", hint: "Writes the drawing's text into blocks on the page", keywords: ["export", "blocks", "text"], interactive: true, label: "Drawing to outline\u2026", run: (ctx) => (tools ? tools.outline(ctx) : unavailable("drawingToOutline")) },

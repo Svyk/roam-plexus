@@ -35,6 +35,7 @@ export const COMMAND_ICONS = Object.freeze({
   dockParent: "arrow-up",
   restore: "history",
   restoreVersion: "history",
+  compareVersion: "history",
   removeOldVersions: "trash",
   chartFromJson: "chart-gantt",
   drawingToOutline: "list-tree",

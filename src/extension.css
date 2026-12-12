@@ -3395,3 +3395,23 @@ body.bt-theme-dark .plexus-portal.plexus-conflict {
   --plexus-fg: #f6f7f9;
   --plexus-border: rgba(255, 255, 255, 0.4);
 }
+/* == u055:diff == */
+.plexus-portal.plexus-vdiff {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #182026;
+  outline: none;
+}
+.bp3-dark .plexus-portal.plexus-vdiff { background: #30404d; color: #f5f8fa; }
+.plexus-vdiff .plexus-vdiff-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid rgba(16, 22, 26, 0.2); }
+.bp3-dark .plexus-vdiff .plexus-vdiff-head { border-color: rgba(255, 255, 255, 0.2); }
+.plexus-vdiff .plexus-vdiff-title { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-vdiff .plexus-vdiff-head button[aria-pressed="true"] { background: rgba(45, 114, 210, 0.2); }
+.plexus-vdiff .plexus-vdiff-head button:disabled { opacity: 0.4; }
+.plexus-vdiff .plexus-vdiff-stage { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.plexus-vdiff .plexus-vdiff-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.plexus-vdiff .plexus-vdiff-hint { padding: 4px 12px; font-size: 12px; color: #5c7080; }
+.plexus-restore .plexus-restore-compare { margin-right: 4px; }
