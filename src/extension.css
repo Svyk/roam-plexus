@@ -794,6 +794,67 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   min-width: 160px;
 }
 
+.plexus-root.plexus-region-gallery {
+  display: block;
+  margin: 4px 0;
+}
+.plexus-region-gallery .plexus-gallery-header,
+.plexus-region-gallery .plexus-gallery-quiet {
+  font-size: 0.85em;
+  line-height: 1.6;
+  opacity: 0.7;
+}
+.plexus-region-gallery .plexus-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.plexus-region-gallery .plexus-gallery-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-tile:hover,
+.plexus-region-gallery .plexus-gallery-tile:focus-visible {
+  border-color: rgba(128, 128, 128, 0.7);
+  outline: none;
+}
+.plexus-region-gallery .plexus-gallery-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  max-height: 160px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.12);
+  overflow: hidden;
+}
+.plexus-region-gallery .plexus-gallery-thumb .plexus-crop {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-label {
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-region-gallery .plexus-gallery-page {
+  font-size: 0.75em;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .plexus-kind-chooser {
   position: fixed;
   z-index: 10000;

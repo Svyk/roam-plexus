@@ -22,6 +22,10 @@ import { installCanvasPaste } from "./view/canvas-paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
 import { createRenderRef } from "./render-ref.js";
 import { createDiscovery } from "./view/discover.js";
+import { createRegionGalleryRenderer } from "./view/region-gallery.js";
+import { createGalleryData } from "./host/region-gallery-data.js";
+import { galleryString, parseGalleryFilter } from "./model/region-gallery.js";
+import { openFormPrompt } from "./view/form-prompt.js";
 import { startOutlineMarks } from "./view/outline-marks.js";
 import { applyRegionGalleries } from "./view/gallery.js";
 import { rawText } from "./model/raw-text.js";
@@ -357,6 +361,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let runHeatOff = () => console.warn("[plexus] unavailable outside Roam: heatOff");
     let runLockAction = () => console.warn("[plexus] unavailable outside Roam: lock");
     let runDiagnostics = () => console.warn("[plexus] unavailable outside Roam: diagnostics");
+    let runInsertGallery = () => console.warn("[plexus] unavailable outside Roam: insertGallery");
     const doc = globalThis.document;
     const api = globalThis.roamAlphaAPI;
     if (doc && api) {
@@ -914,6 +919,37 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         toaster,
       });
       lifecycle.add(() => regionref.releaseAll());
+      const regionGallery = createRegionGalleryRenderer({
+        host,
+        doc,
+        data: createGalleryData({ host, api }),
+        cropOf: (uid, opts) => regionref.cropOf(uid, opts),
+        onOpen: (uid, e) => actions.openRegion(uid, { sidebar: !!getSettings().openInSidebar !== !!e?.shiftKey }).catch((error) => console.warn("[plexus] open failed", error)),
+        subscribeChange: (fn) => { emitter.on("change", fn); return () => emitter.off("change", fn); },
+      });
+      lifecycle.add(() => regionGallery.dispose());
+      runInsertGallery = (ctx) => {
+        const uid = focusedUid(ctx);
+        if (!uid) return void toaster.show("Click into a block first", { kind: "error" });
+        const info = host.blockInfo(uid);
+        if (!info?.parentUid) return void toaster.show("Could not find that block", { kind: "error" });
+        openFormPrompt({
+          doc,
+          title: "Insert region gallery",
+          submitLabel: "Insert",
+          fields: [{ key: "filter", type: "text", label: "Filter", value: "", placeholder: "#finding", hint: "[[Page]], #tag, Name:: value, drawing ((uid)), or blank for this page. Add limit=N or sort=newest|drawing." }],
+          onSubmit: async (values) => {
+            const text = String(values?.filter ?? "").trim();
+            const parsed = parseGalleryFilter(text);
+            if (parsed.error) throw new Error(parsed.error);
+            try { await host.createBlock({ parentUid: info.parentUid, order: info.order + 1, string: galleryString(text) }); }
+            catch (error) {
+              console.warn("[plexus] insert gallery failed", error);
+              throw new Error("Could not add the block");
+            }
+          },
+        });
+      };
       refreshAll = () => regionref.refreshAll();
       const ThemeMO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
       if (ThemeMO && doc.documentElement && doc.body) {
@@ -1414,6 +1450,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const discovery = createDiscovery({
         root: doc.body,
         onRegionButton: (btn) => regionref.claim(btn),
+        onGalleryButton: (btn) => regionGallery.claim(btn),
         onAlias: (a) => regionref.claimAlias(a),
         onScan: paintGalleries,
         // A drawing block with nothing in it shows "Empty drawing. Click to draw." instead of a blank area.
@@ -2073,6 +2110,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "pngFrames", group: "Drawing", when: "any", hint: "Saves each frame as a separate PNG", keywords: ["export", "images", "slides"], interactive: true, label: "PNG per frame", run: (ctx) => printMode(ctx, "png") },
       { id: "makeSlide", group: "Present", when: { min: 1 }, hint: "Wraps the selection in a frame for the slide show", keywords: ["frame", "wrap"], label: "Make slide", run: () => (actions ? Promise.resolve(actions.makeSlide()).catch((error) => console.warn("[plexus] make slide failed", error)) : unavailable("makeSlide")) },
       { id: "back", group: "Present", when: "any", hint: "Returns to the view you had before the last jump", keywords: ["undo view", "previous"], interactive: true, label: "Back to previous view", run: guarded("back", () => backCommand && (() => backCommand())) },
+      { id: "insertGallery", group: "Regions", when: "any", hint: "Adds a block that shows the regions a filter picks", keywords: ["list", "grid", "query", "crops"], interactive: true, label: "Insert region gallery\u2026", run: (ctx) => runInsertGallery(ctx) },
       { id: "toggleLayer", group: "Regions", when: "any", hint: "Shows or hides region outlines on the page", keywords: ["overlay", "show", "hide"], label: "Toggle regions layer", run: guarded("toggleLayer", () => toggleLayer && (() => toggleLayer())) },
       { id: "dock", group: "Select and view", when: "any", hint: "Shows or hides the outline beside the drawing", keywords: ["sidebar", "panel"], interactive: true, label: "Toggle outline dock", hotkey: hk("dock"), run: () => runHotkey("dock") },
       { id: "dockParent", group: "Select and view", when: "any", hint: "Moves the outline dock up to the parent block", keywords: ["sidebar", "up"], interactive: true, label: "Outline dock: show parent", run: () => (showDockParent ? showDockParent() : unavailable("dockParent")) },
