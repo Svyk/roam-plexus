@@ -2663,3 +2663,195 @@ body.bt-theme-dark .plexus-fs-corner .plexus-fs-sidebar-btn:hover {
   right: 52px;
   z-index: 10;
 }
+
+.plexus-crumbs-nav {
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  max-width: min(70%, 900px);
+}
+
+.plexus-crumbs-nav .plexus-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+  background: transparent;
+  color: #182026;
+}
+
+.plexus-crumbs-nav button.plexus-crumb:hover,
+.plexus-crumb-btn:hover:not(:disabled),
+.plexus-crumb-item:hover {
+  background: rgba(92, 112, 128, 0.18);
+}
+
+.plexus-crumbs-nav .plexus-crumb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-crumbs-nav .plexus-crumb-current {
+  font-weight: 600;
+  cursor: text;
+}
+
+.plexus-crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #5c7080;
+  cursor: pointer;
+}
+
+.plexus-crumb-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.plexus-crumb-icon {
+  font-size: 14px;
+}
+
+.plexus-crumb-input,
+.plexus-crumb-search {
+  box-sizing: border-box;
+  min-width: 140px;
+  padding: 2px 6px;
+  border: 1px solid #5c7080;
+  border-radius: 3px;
+  font: 13px/1.4 sans-serif;
+  color: #182026;
+  background: #fff;
+}
+
+.plexus-crumb-input-bad {
+  border-color: #db3737;
+}
+
+.plexus-crumb-switcher {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 260px;
+  margin-top: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(16, 22, 26, 0.3);
+}
+
+.plexus-crumb-search {
+  width: 100%;
+}
+
+.plexus-crumb-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  margin-top: 4px;
+  overflow-y: auto;
+}
+
+.plexus-crumb-item {
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #182026;
+  font: 13px/1.4 sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plexus-crumb-item-on {
+  background: rgba(92, 112, 128, 0.18);
+}
+
+.plexus-crumb-none {
+  padding: 4px 6px;
+  font: 13px/1.4 sans-serif;
+  color: #5c7080;
+}
+
+:root.bp3-dark .plexus-crumbs-nav,
+body.bt-theme-dark .plexus-crumbs-nav,
+:root.bp3-dark .plexus-crumb-switcher,
+body.bt-theme-dark .plexus-crumb-switcher {
+  background: rgba(37, 42, 49, 0.96);
+}
+
+:root.bp3-dark .plexus-crumbs-nav .plexus-crumb,
+body.bt-theme-dark .plexus-crumbs-nav .plexus-crumb,
+:root.bp3-dark .plexus-crumb-item,
+body.bt-theme-dark .plexus-crumb-item {
+  color: #f6f7f9;
+}
+
+:root.bp3-dark .plexus-crumb-btn,
+body.bt-theme-dark .plexus-crumb-btn,
+:root.bp3-dark .plexus-crumb-none,
+body.bt-theme-dark .plexus-crumb-none {
+  color: #abb3bf;
+}
+
+:root.bp3-dark .plexus-crumb-input,
+body.bt-theme-dark .plexus-crumb-input,
+:root.bp3-dark .plexus-crumb-search,
+body.bt-theme-dark .plexus-crumb-search {
+  color: #f6f7f9;
+  background: #30404d;
+  border-color: #8a9ba8;
+}
+
+.plexus-back-chip {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.3);
+  font: 13px/1.4 sans-serif;
+}
+
+.plexus-back-chip button {
+  margin: 0;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #182026;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-back-chip button:hover {
+  background: rgba(92, 112, 128, 0.18);
+}
+
+:root.bp3-dark .plexus-back-chip,
+body.bt-theme-dark .plexus-back-chip {
+  background: #394b59;
+}
+
+:root.bp3-dark .plexus-back-chip button,
+body.bt-theme-dark .plexus-back-chip button {
+  color: #f6f7f9;
+}
