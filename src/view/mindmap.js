@@ -20,6 +20,9 @@ import { iconSvg } from "../model/icon-set.js";
 import { svgToDataURL } from "../model/svg-to-elements.js";
 import { embedRefOf } from "../model/mmsync.js";
 import { matchesSpec, resolveKey } from "../model/keymap.js";
+import { createMathCache, mathKey, renderMath } from "../model/md-math.js";
+import { MATH_COLOR } from "../model/mm-math.js";
+import { svgDataURLFromText } from "../model/image-tools.js";
 
 const NODE_CAP = 500;
 const DELETE_WINDOW_MS = 3000;
@@ -54,6 +57,7 @@ const ARROWS = { ArrowRight: "right", ArrowLeft: "left", ArrowDown: "down", Arro
 const LETTERS = new Set(["KeyF", "KeyL", "KeyP", "KeyB", "KeyX", "KeyC", "KeyV", "KeyZ", "KeyD", "KeyE", "KeyR", "KeyI"]);
 const ONE_SHOT = new Set(["V", "Z", "D", "E", "R", "I"]);
 const CARRY_CAP = 400;
+const MATH_BATCH = 10;
 const LINK_DRAG_PX = 6;
 const FOLD_DIGITS = { Digit0: 0, Digit1: 1, Digit2: 2, Digit3: 3 };
 
@@ -95,7 +99,7 @@ function rawWalk(raw, fn) {
 }
 
 // Controller for mind maps. Nothing is registered until mount(); every listener, watch and portal dies with the editor.
-export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null }) {
+export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null }) {
   const sessions = new Map();
   // The branch copied or cut last (shared by every drawing in this window) and the looks waiting for blocks that are new.
   let clip = null;
@@ -121,6 +125,9 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
   }
   const textOf = (uid, node) => plainText(taskDisplayString(node.string), blockString);
   const sizer = makeSizer((text, size) => measurer.measure(text, size));
+  // Formula nodes: each formula is drawn once per size and kept (failures too), so a refresh draws nothing again.
+  const MATH = createMathCache();
+  const mathOf = (tex, size) => MATH.get(mathKey(tex, true, size, MATH_COLOR)) ?? null;
   const tagColors = () => { try { return getTagColors() || new Map(); } catch (error) { warn("tag colours", error); return new Map(); } };
 
   // One lane-region request in flight per drawing; frames asked for while it runs are merged into one queued re-run.
@@ -158,6 +165,10 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     const rootPos = new Map();
     const pendingRefresh = new Set();
     const pendingFinished = new Set();
+    const mathQueued = new Set();
+    const mathRoots = new Set();
+    const mathWork = [];
+    let mathBusy = false;
     const idleRefresh = new Set();
     const lastRoot = new Map();
     const truncatedToast = new Set();
@@ -269,6 +280,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
         const tree = trees.get(root);
         if (!tree) continue;
         const ops = reconcile({ elements: next, tree, sizes: sizer, textOf, rootPos: rootPos.get(root), ...mapOpts(root) });
+        if (ops.pendingMath) queueMath(root, ops.pendingMath);
         if (!isEmptyOps(ops)) {
           for (const a of ops.add) if (isLaneFrame(a)) laneIds.add(a.id);
           for (const u of ops.update) if (u.patch?.isDeleted === false && typeof u.id === "string" && LANE_ID_RE.test(u.id)) laneIds.add(u.id);
@@ -320,7 +332,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
     function mapOpts(root) {
       const defaults = rootDefaults.get(root);
       const waiting = carryOf(root);
-      return { tagColors: tagColors(), ...(defaults ? { rootDefaults: defaults } : {}), ...(waiting ? { carry: waiting } : {}), ...(rearranging.has(root) ? { rearrange: true } : {}) };
+      return { tagColors: tagColors(), mathOf, ...(defaults ? { rootDefaults: defaults } : {}), ...(waiting ? { carry: waiting } : {}), ...(rearranging.has(root) ? { rearrange: true } : {}) };
     }
 
     function setCarry(root, uid, mm) {
@@ -338,13 +350,59 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const seen = new Set();
       for (const el of list) {
         if (!el || el.isDeleted || el.type !== "image" || typeof el.id !== "string" || !el.id.startsWith("pmm-")) continue;
-        const name = mmOf(el)?.ico;
+        const mm = mmOf(el);
+        if (typeof mm?.mathOf === "string") {
+          const drawn = have[el.fileId] || seen.has(el.fileId) ? null : MATH.get(mathKey(mm.tex, true, mm.fs, MATH_COLOR));
+          if (drawn && drawn.svg) {
+            seen.add(el.fileId);
+            add.push({ id: el.fileId, dataURL: svgDataURLFromText(drawn.svg), mimeType: "image/svg+xml", created: now() });
+          }
+          continue;
+        }
+        const name = mm?.ico;
         const icon = typeof name === "string" ? iconByName(name) : null;
         if (!icon || have[el.fileId] || seen.has(el.fileId)) continue;
         seen.add(el.fileId);
         add.push({ id: el.fileId, dataURL: svgToDataURL(iconSvg(icon, { color: "#1e1e1e", size: 24 })), mimeType: "image/svg+xml", created: now() });
       }
       if (add.length) { try { app.addFiles(add); } catch (error) { warn("icon files", error); } }
+    }
+
+    // Formulas still to draw: a batch at a time, one frame between batches, one redraw of the maps per batch.
+    function queueMath(root, list) {
+      let engine = null;
+      try { engine = getMathEngine(); } catch (error) { warn("formula renderer", error); }
+      if (!engine || !engine.available()) return;
+      for (const f of list) {
+        const key = mathKey(f.tex, true, f.size, MATH_COLOR);
+        if (MATH.has(key) || mathQueued.has(key)) continue;
+        mathQueued.add(key);
+        mathWork.push(f);
+      }
+      if (mathWork.length) mathRoots.add(root);
+      if (mathBusy || !mathWork.length) return;
+      mathBusy = true;
+      drainMath(engine);
+    }
+
+    async function drainMath(engine) {
+      try {
+        while (alive && mathWork.length) {
+          const batch = mathWork.splice(0, MATH_BATCH);
+          await renderMath(engine, batch, MATH, MATH_COLOR);
+          for (const f of batch) mathQueued.delete(mathKey(f.tex, true, f.size, MATH_COLOR));
+          if (!alive) break;
+          commit(null, [...mathRoots].filter((r) => trees.has(r)));
+          if (mathWork.length) await new Promise((resolve) => raf(resolve));
+        }
+      } catch (error) {
+        warn("formulas", error);
+      } finally {
+        mathBusy = false;
+        mathWork.length = 0;
+        mathQueued.clear();
+        mathRoots.clear();
+      }
     }
 
     function afterApply(roots) {

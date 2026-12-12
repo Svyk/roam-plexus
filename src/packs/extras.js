@@ -5,6 +5,7 @@
 import { bump, replaceById } from "../model/elements.js";
 import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, preambleInfo, texGate } from "../model/extras-compat.js";
 import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
+import { isResettable, resetSizePatches } from "../model/mm-math.js";
 import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
 import { extrasRenderer, setTexChoiceSource, texChoiceOf, texEngine } from "../model/tex-engine.js";
@@ -15,6 +16,7 @@ export const id = "extras";
 export const group = "Text";
 
 const HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
+const HINT_RESET = "Puts each selected formula back to its natural size";
 const HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again";
 const OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
@@ -129,6 +131,25 @@ export function commands(env, deps = {}) {
       else await env.host?.openBlock?.(uid, { sidebar: true });
     }
     return uid;
+  };
+
+  // Pure drawing edit: no renderer, no dialog. Mind map nodes that draw a formula count too.
+  const runReset = () => {
+    const editor = env.need();
+    if (!editor) return env.scripted?.() ? { ok: false, code: "NOT_OPEN" } : undefined;
+    const picked = env.selected(editor.app, { groups: false, boundText: false }) ?? [];
+    const scene = env.all?.(editor.app) ?? picked;
+    const count = resetSizePatches(picked, scene).length;
+    if (!count) {
+      env.toast(picked.some(isResettable) ? "Already at natural size" : "Select LaTeX formulas first");
+      return env.scripted?.() ? { ok: false, code: "BAD_INPUT" } : undefined;
+    }
+    const ok = env.apply(editor, "Reset LaTeX size", (current) => {
+      const byId = new Map(current.map((el) => [el.id, el]));
+      return replaceById(current, new Map(resetSizePatches(picked, current).map(({ id, patch }) => [id, bump(byId.get(id), patch)])));
+    });
+    if (!ok) return env.scripted?.() ? { ok: false, code: "BAD_INPUT" } : undefined;
+    return env.scripted?.() ? { ok: true, count } : undefined;
   };
 
   const runPreamble = async () => {
@@ -261,6 +282,14 @@ export function commands(env, deps = {}) {
       hint: HINT_EDIT,
       interactive: true,
       run: () => run({ mode: "edit" }),
+    },
+    {
+      id: "latex-reset-size",
+      label: "Reset LaTeX size",
+      keywords: ["tex", "math", "equation", "formula", "size", "scale", "natural", "original", "katex"],
+      when: { min: 1, types: ["image", "rectangle", "ellipse", "diamond"], match: isResettable },
+      hint: HINT_RESET,
+      run: () => runReset(),
     },
     {
       id: "latex-preamble",
