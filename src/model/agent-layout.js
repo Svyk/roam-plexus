@@ -4,6 +4,9 @@ import { elementBounds } from "./scene.js";
 export const FINDING_CAP = 40;
 const GAP = 40;
 const PAD = 8;
+const OVERLAP_RUN = 24;
+const OVERLAP_TOL = 3;
+const OVERLAP_MAX = 400;
 const SHAPES = new Set(["rectangle", "ellipse", "diamond", "image", "embeddable"]);
 const INSET = Object.freeze({ rectangle: 1, ellipse: 0.707, diamond: 0.5 });
 
@@ -22,6 +25,27 @@ function pathLength(el) {
   let total = 0;
   for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return total;
+}
+
+function absPolyline(el) {
+  const pts = Array.isArray(el.points) ? el.points : [];
+  if (pts.length < 2) return null;
+  return pts.map((p) => [el.x + p[0], el.y + p[1]]);
+}
+
+// Length of the stretch where segment pq and segment rs lie on one line (within tol), 0 when they do not.
+function collinearRun(p, q, r, s, tol) {
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return 0;
+  const ux = dx / len;
+  const uy = dy / len;
+  const off = (t) => Math.abs((t[0] - p[0]) * uy - (t[1] - p[1]) * ux);
+  if (off(r) > tol || off(s) > tol) return 0;
+  const a = (r[0] - p[0]) * ux + (r[1] - p[1]) * uy;
+  const b = (s[0] - p[0]) * ux + (s[1] - p[1]) * uy;
+  return Math.max(0, Math.min(len, Math.max(a, b)) - Math.max(0, Math.min(a, b)));
 }
 
 function boxOf(el) {
@@ -83,6 +107,38 @@ export function checkLayout(elements) {
         if (!id) continue;
         const target = byId.get(id);
         if (!target) add("DANGLING_BINDING", [el.id], "An arrow end is bound to a shape that is gone.", "Update the arrow's start or end, or delete it.");
+      }
+    }
+  }
+
+  // Two arrows drawn along one path (B to A on top of A to B). Arrows that fan out of, or into, one shape may share the
+  // trunk next to it; arrows joining the same two shapes, or no common shape, may not.
+  const lines = [];
+  for (const el of usable) {
+    if (!isLinear(el)) continue;
+    const pts = absPolyline(el);
+    if (!pts) continue;
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
+    lines.push({ el, pts, ends: new Set(ends), both: ends.length === 2, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+  }
+  if (lines.length <= OVERLAP_MAX) {
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const a = lines[i];
+        const b = lines[j];
+        if (a.box[2] + OVERLAP_TOL < b.box[0] || b.box[2] + OVERLAP_TOL < a.box[0] || a.box[3] + OVERLAP_TOL < b.box[1] || b.box[3] + OVERLAP_TOL < a.box[1]) continue;
+        const common = [...a.ends].filter((id) => b.ends.has(id)).length;
+        const samePair = a.both && b.both && a.ends.size === 2 && b.ends.size === 2 && common === 2;
+        if (common > 0 && !samePair) continue;
+        let hit = false;
+        for (let m = 1; m < a.pts.length && !hit; m++) {
+          for (let n = 1; n < b.pts.length && !hit; n++) {
+            if (collinearRun(a.pts[m - 1], a.pts[m], b.pts[n - 1], b.pts[n], OVERLAP_TOL) >= OVERLAP_RUN) hit = true;
+          }
+        }
+        if (hit) add("ARROW_OVERLAP", [a.el.id, b.el.id], "Two arrows run along the same path.", "Route one round the outside or bend it.");
       }
     }
   }

@@ -91,6 +91,18 @@ const nodeOp = (n, x, y, size) => {
 // A to B and B to A would draw on one path. The edge that runs against the layout (or the later one) goes round the
 // outside instead: side to side for an elbow arrow, a bow for a straight or curved one.
 const LOOP_GAP = 36;
+const BIND_GAP = 4;
+// Excalidraw 0.18 rounds a diamond's corners with a cubic whose control points sit on the vertex, so the visible tip is
+// a quarter of the corner radius inside the bounding box. Type 1 and 2 use a quarter of the half-extent; type 3 caps at 32.
+function cornerRadius(x, roundness) {
+  if (!roundness) return 0;
+  if (roundness.type === 1 || roundness.type === 2) return x * 0.25;
+  const fixed = Number.isFinite(roundness.value) ? roundness.value : 32;
+  return x <= fixed / 0.25 ? x * 0.25 : fixed;
+}
+function tipInset(el, horizontalTip) {
+  return cornerRadius((horizontalTip ? el.width : el.height) / 2, el.roundness) / 4;
+}
 function splitMutualEdges(els, edges, edgeIds, ids, layout) {
   const byId = new Map(els.map((el) => [el.id, el]));
   const centre = (el) => ({ x: el.x + el.width / 2, y: el.y + el.height / 2 });
@@ -115,6 +127,34 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout) {
     if (!arrow || !from || !to || moved.has(arrow.id)) return;
     moved.set(arrow.id, routeAround(arrow, from, to, vertical));
   });
+  // An elbow edge that runs against the layout and passes through another node goes round the outside as well.
+  const nodeEls = Object.values(ids).map((id) => byId.get(id)).filter(Boolean);
+  const hits = (arrow, box) => {
+    const pts = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
+    for (let i = 1; i < pts.length; i++) {
+      const lo = [Math.min(pts[i - 1][0], pts[i][0]), Math.min(pts[i - 1][1], pts[i][1])];
+      const hi = [Math.max(pts[i - 1][0], pts[i][0]), Math.max(pts[i - 1][1], pts[i][1])];
+      if (hi[0] > box.x && lo[0] < box.x + box.width && hi[1] > box.y && lo[1] < box.y + box.height) return true;
+    }
+    return false;
+  };
+  edges.forEach((e, i) => {
+    if (!e || !edgeIds[i]) return;
+    const arrow = byId.get(edgeIds[i]);
+    const from = byId.get(ids[e.from]);
+    const to = byId.get(ids[e.to]);
+    if (!arrow || !from || !to || !arrow.elbowed || moved.has(arrow.id)) return;
+    if (!(forward(centre(from), centre(to)) < 0)) return;
+    const others = nodeEls.filter((n) => n.id !== from.id && n.id !== to.id && hits(arrow, n));
+    if (!others.length) return;
+    const lo = vertical ? Math.min(from.y, to.y) : Math.min(from.x, to.x);
+    const hi = vertical ? Math.max(from.y + from.height, to.y + to.height) : Math.max(from.x + from.width, to.x + to.width);
+    const span = nodeEls.filter((n) => (vertical ? n.y + n.height > lo && n.y < hi : n.x + n.width > lo && n.x < hi));
+    const wide = vertical
+      ? { min: Math.min(...span.map((n) => n.x)), max: Math.max(...span.map((n) => n.x + n.width)) }
+      : { min: Math.min(...span.map((n) => n.y)), max: Math.max(...span.map((n) => n.y + n.height)) };
+    moved.set(arrow.id, routeAround(arrow, from, to, vertical, wide));
+  });
   if (!moved.size) return els;
   const labels = new Map();
   const out = els.map((el) => {
@@ -129,19 +169,26 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout) {
   });
 }
 
-function routeAround(arrow, from, to, vertical) {
+function routeAround(arrow, from, to, vertical, wide = null) {
   const cf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
   const ct = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
   if (arrow.elbowed) {
     // Leave and enter on the outer side: left/right for a top-down flow, top/bottom for a sideways one.
-    const low = vertical ? cf.x <= ct.x : cf.y <= ct.y;
+    // wide: the cross-axis extent of every shape between the two ends; the loop goes outside it, on the nearer side.
+    const mean = vertical ? (cf.x + ct.x) / 2 : (cf.y + ct.y) / 2;
+    const low = wide ? mean - wide.min <= wide.max - mean : vertical ? cf.x <= ct.x : cf.y <= ct.y;
     const fp = vertical ? [low ? 0 : 1, 0.5] : [0.5, low ? 0 : 1];
-    const side = (el) => (vertical ? { x: low ? el.x : el.x + el.width, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y : el.y + el.height });
+    // A rounded diamond's visible tip sits inside its bounding box: end BIND_GAP outside that tip, as a bound arrow does.
+    const off = (el) => (el.type === "diamond" ? BIND_GAP - tipInset(el, vertical) : 0);
+    const side = (el) => {
+      const o = off(el);
+      return vertical ? { x: low ? el.x - o : el.x + el.width + o, y: el.y + el.height / 2 } : { x: el.x + el.width / 2, y: low ? el.y - o : el.y + el.height + o };
+    };
     const s = side(from);
     const t = side(to);
     const pts = vertical
-      ? (() => { const X = low ? Math.min(s.x, t.x) - LOOP_GAP : Math.max(s.x, t.x) + LOOP_GAP; return [s, { x: X, y: s.y }, { x: X, y: t.y }, t]; })()
-      : (() => { const Y = low ? Math.min(s.y, t.y) - LOOP_GAP : Math.max(s.y, t.y) + LOOP_GAP; return [s, { x: s.x, y: Y }, { x: t.x, y: Y }, t]; })();
+      ? (() => { const X = low ? Math.min(s.x, t.x, wide ? wide.min : Infinity) - LOOP_GAP : Math.max(s.x, t.x, wide ? wide.max : -Infinity) + LOOP_GAP; return [s, { x: X, y: s.y }, { x: X, y: t.y }, t]; })()
+      : (() => { const Y = low ? Math.min(s.y, t.y, wide ? wide.min : Infinity) - LOOP_GAP : Math.max(s.y, t.y, wide ? wide.max : -Infinity) + LOOP_GAP; return [s, { x: s.x, y: Y }, { x: t.x, y: Y }, t]; })();
     return {
       arrow: shaped(arrow, pts, { startBinding: arrow.startBinding ? { ...arrow.startBinding, fixedPoint: fp } : arrow.startBinding, endBinding: arrow.endBinding ? { ...arrow.endBinding, fixedPoint: fp } : arrow.endBinding }),
       mid: { x: (pts[1].x + pts[2].x) / 2, y: (pts[1].y + pts[2].y) / 2 },
