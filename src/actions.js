@@ -3375,7 +3375,8 @@ export function createActions({
 
     openRegion: (regionUid, opts) => once(`open:${regionUid}`, () => openRegionOnce(regionUid, opts)),
 
-    openElement: (drawingUid, elementId) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId)),
+    // flip: after the camera lands, turn the element over to its back.
+    openElement: (drawingUid, elementId, { flip = false } = {}) => once(`openel:${drawingUid}`, () => openElementOnce(drawingUid, elementId, { flip })),
 
     // One cframe region per frame that has none, in slide order (cap 50 per run).
     regionsForAllFrames: () => once("all-frames", regionsForAllFramesOnce),
@@ -6012,7 +6013,7 @@ export function createActions({
   }
 
   // Opens a drawing and moves the view to one element (a card an outline mark points at), then selects it.
-  async function openElementOnce(drawingUid, elementId) {
+  async function openElementOnce(drawingUid, elementId, { flip = false } = {}) {
     const editor = await openDrawingOnce(drawingUid, { reuseIcon: true, placeholder: true, quiet: true });
     if (disposed) return null;
     if (!editor?.app) {
@@ -6038,6 +6039,13 @@ export function createActions({
       await zoomRegion(app, bbox, { doc, animate, pulse: true, maxZoom });
     } catch (error) {
       console.warn("[plexus] camera move failed", error);
+    }
+    if (flip && !disposed && native.activeEditor(doc)?.app === app) {
+      try {
+        if (flipCard?.hasFlipped?.()) await flipCard.flipBackAll?.();
+        const done = await waitFor(() => (flipCard?.flipSelection?.() ? true : null), 1500, 100, aborted);
+        if (!done) toaster.show("Could not flip that shape");
+      } catch (error) { console.warn("[plexus] open flipped failed", error); }
     }
     return disposed ? null : drawingUid;
   }

@@ -16,3 +16,17 @@ export function backUses(uid) {
     return [];
   }
 }
+
+// Opens a block on the drawing that shows it: the outline-marks feature registers one, the "Open on its drawing"
+// command calls it. opener(uid) -> "back" | "notes" | "card" | null (null: the block is on no drawing).
+let opener = null;
+
+export function setBackOpener(fn) {
+  opener = typeof fn === "function" ? fn : null;
+  return () => { if (opener === fn) opener = null; };
+}
+
+export function openOnDrawing(uid) {
+  if (!opener || typeof uid !== "string" || !uid) return null;
+  try { return opener(uid) ?? null; } catch { return null; }
+}

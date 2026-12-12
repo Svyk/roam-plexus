@@ -3010,6 +3010,7 @@ body.bt-theme-dark .plexus-back-chip button {
   outline: 1px solid var(--plexus-accent, #1c7ed6);
 }
 .px-omark-icon { display: inline-flex; }
+.px-omark-back { opacity: 0.7; }
 .rm-block-main:has(textarea) > .px-omark,
 .rm-title-display-container:has(h1:focus-within) > .px-omark { display: none; }
 .rm-title-display-container:has(> .px-omark) { position: relative; }
