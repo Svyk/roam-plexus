@@ -13,6 +13,31 @@ export function webImageUrl(el) {
   return url;
 }
 
+const LOCAL_LINK = /^(ftp|file):\/\//i;
+
+// An image whose address is an ftp:// or file:// link, or null. Roam's page cannot fetch either, so cold pictures and the
+// open drawing show a card with this label instead: { scheme, url, label, title }.
+export function localImageLink(el) {
+  if (!el || el.isDeleted || el.type !== "image") return null;
+  const url = el.customData?.firebaseUrl;
+  const m = typeof url === "string" ? LOCAL_LINK.exec(url.trim()) : null;
+  if (!m) return null;
+  const link = url.trim();
+  const scheme = m[1].toLowerCase();
+  let label;
+  if (scheme === "ftp") {
+    let host = "";
+    try { host = new URL(link).host; } catch { host = ""; }
+    label = `FTP link: ${host || link.slice(6, 46)}`;
+  } else {
+    const last = link.replace(/[?#].*$/, "").split("/").filter(Boolean).pop() ?? "";
+    let name = last;
+    try { name = decodeURIComponent(last); } catch { name = last; }
+    label = `Local file: ${name || "image"}`;
+  }
+  return { scheme, url: link, label, title: `${label}\n${link}` };
+}
+
 export const hostOf = (url) => { try { return new URL(url).host; } catch { return String(url).slice(0, 40); } };
 
 const readBlobAsDataURL = (blob) => new Promise((resolve, reject) => {
@@ -72,10 +97,11 @@ export function createWebImages({ fetchFn = (...a) => globalThis.fetch(...a), re
 
   // Draws the web images onto Roam's view PNG (canvas) where Roam left them blank.
   async function paint(canvas, drawing, { doc = globalThis.document } = {}) {
-    const els = (drawing?.elements ?? []).filter((el) => webImageUrl(el));
+    const els = (drawing?.elements ?? []).filter((el) => webImageUrl(el) || localImageLink(el));
     if (!els.length) return 0;
     const { files, failed } = await resolveFiles(els, drawing.files ?? {});
     const bad = new Map(failed.map((f) => [f.id, f.host]));
+    for (const el of els) { const local = localImageLink(el); if (local) bad.set(el.id, local.label); }
     const ctx = canvas.getContext("2d");
     const bg = backgroundOf(canvas);
     let drawn = 0;
