@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-12. Statuses were re-read after the 0.51.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-12. Statuses were re-read after the 0.52.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -9,15 +9,15 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
 | Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 65 | 3 | 0 | 59 |
-| Settings (SET) | 104 | 13 | 32 | 9 | 0 | 50 |
-| View interactions (VIEW) | 47 | 14 | 24 | 3 | 0 | 6 |
-| View interactions, rest (VIEWB) | 67 | 14 | 26 | 9 | 0 | 18 |
+| Settings (SET) | 104 | 13 | 36 | 5 | 0 | 50 |
+| View interactions (VIEW) | 47 | 14 | 26 | 2 | 0 | 5 |
+| View interactions, rest (VIEWB) | 67 | 14 | 27 | 8 | 0 | 18 |
 | Script library (SCR) | 151 | 10 | 93 | 12 | 0 | 36 |
-| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 90 | 14 | 0 | 44 |
-| New since 2.28 (NEW, REL) | 77 | 8 | 35 | 8 | 0 | 26 |
-| Excalidraw fork canvas features (FORK) | 78 | 5 | 33 | 9 | 0 | 31 |
+| API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 91 | 13 | 0 | 44 |
+| New since 2.28 (NEW, REL) | 77 | 8 | 37 | 7 | 0 | 25 |
+| Excalidraw fork canvas features (FORK) | 78 | 5 | 34 | 8 | 0 | 31 |
 | Flip the card, added in 0.50.0 and 0.51.0 (FLIP) | 17 | 0 | 17 | 0 | 0 | 0 |
-| Total | 850 | 98 | 415 | 67 | 0 | 270 |
+| Total | 850 | 98 | 426 | 58 | 0 | 268 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -181,7 +181,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-05 | Offer frameworks when a drawing is blank | Shipped | Setting "Offer frameworks on blank drawings"; a chip opens the picker |
 | SET-06 | Excalidraw folder for new drawings | Had | `drawing-name` page-name template (0.30) |
 | SET-07 | Embed folder, crop and annotate folders | Left out | Not applicable: vault paths |
-| SET-08 | Template file / folder | Partial | fixed Plexus/Templates page; no default template setting |
+| SET-08 | Template file / folder | Shipped | Settings: "Default template for new drawings" fills a new drawing from that template or starter. 0.52.0: shipped; "New from template" is unchanged |
 | SET-09 | Script folder | Left out | Needs a script engine that runs arbitrary code |
 | SET-10 | Stencil library file location, name, migration | Left out | Library files are saved and imported as files, not kept in a vault |
 | SET-11 | Frame thumbnail rename policy, per-drawing thumbnail and anchors | Partial | Drawing options: "Use frame as thumbnail", "Clear drawing thumbnail"; setting "Renaming a thumbnail frame"; no anchors |
@@ -234,7 +234,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-58 | Link brackets | Shipped | Setting "Link brackets in canvas text" shows or hides them, also in exports (0.38.0) |
 | SET-59 | Link prefix, URL prefix | Shipped | Links: a mark beside each shape that links to a page, block or web address; "Toggle link marks"; setting "Mark linked shapes" |
 | SET-60 | Link opacity | Left out | Low value |
-| SET-61 | Parse todo and icons in text | Partial | Part of it exists; detail not recorded |
+| SET-61 | Parse todo and icons in text | Shipped | 0.52.0: setting "Show TODO and DONE as checkboxes" shows a task macro as a checkbox glyph in embed cards, transcluded and block-ref canvas text |
 | SET-62 | Transclusion wrap, default wrap | Shipped | Setting "Wrap embedded text at (characters)" |
 | SET-63 | Page transclusion character limit | Shipped | Setting "Page embed length (characters)" |
 | SET-64 | Remove quote signs in transclusion | Shipped | Setting "Remove leading > from embedded text" |
@@ -256,13 +256,13 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SET-80 | Export defaults persisted (scale, padding, background, theme) | Shipped | Drawing: "Export drawing…" starts from the drawing's export options (format and area kind too, saved with "Remember these for this drawing"), then the last values this session, then the last values used, kept as the default for every drawing |
 | SET-81 | Embed scene in exported PNG/SVG | Shipped | Drawing: "Export drawing…" embeds the scene in PNG and SVG; Drawing options: "Import scene from image…" reads it back |
 | SET-82 | Per-drawing export keys | Shipped | Drawing options: "Drawing options…" stores the five export options per drawing |
-| SET-83 | PDF export (page, orientation, tiling, margin, paper, align) | Partial | Print: "Print or save as PDF…" sets paper, orientation, margin, fit, alignment, tiling and paper colour; no extra paper sizes or custom paper colour |
+| SET-83 | PDF export (page, orientation, tiling, margin, paper, align) | Shipped | Print: "Print or save as PDF…" sets paper (A0 to A6, Letter, Legal, Tabloid, Ledger, HD screen, frame and custom sizes), orientation, margin, fit, alignment, tiling and paper colour. 0.52.0: the sizes already existed; fixed export size now ships (FORK-65) |
 | SET-84 | Auto-export (SVG, PNG, light and dark pair, keep in sync) | Shipped | "Keep export image" rewrites the image on close when the scene changed; PNG, SVG or both (0.50.0); light and dark pair setting stays |
 | SET-85 | Legacy auto-export, sync .excalidraw | Left out | Not applicable: file format |
 | SET-86 | PDF import (scale, border, frame, gap, columns, lock) | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | SET-87 | Embeddable appearance defaults and per-element dialog | Left out | Roam's Excalidraw has no embeddable renderer |
 | SET-88 | Markdown-as-image defaults (width, height, font, colors, CSS) | Left out | Needs a note-to-image renderer; note cards cover the use |
-| SET-89 | Paste code block as | Partial | Paste: "Paste as code block" makes a monospace text card; no choice of text or image |
+| SET-89 | Paste code block as | Shipped | Paste: "Paste as code block" makes a monospace text card; 0.52.0: "Paste code as image…" makes a picture, "Edit code image" copies its code |
 | SET-90 | Image deletion preference | Had | fixed: block untouched |
 | SET-91 | Font download policy, Google fonts catalogue, setup wizard | Left out | Too deep for an extension: custom font registry |
 | SET-92 | Vault and local fonts, CJK packs, favorites | Left out | Too deep for an extension |
@@ -300,11 +300,11 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEW-15 | Drag an embedded-note's side drag handle | Left out | Not applicable: Obsidian file explorer drags; Roam equivalent is the block bullet drag (VIEW-11) |
 | VIEW-16 | Paste block refs / page refs as live cards | Had | canvas-paste.js, 0.9.0 |
 | VIEW-17 | Paste URL becomes embed or link card | Shipped | Setting "Pasted web addresses" (ask, card, text) |
-| VIEW-18 | Paste code block as embeddable card or Markdown image (setting: ask) | Partial | Paste: "Paste as code block" makes a monospace text card; no image option and no paste gesture |
+| VIEW-18 | Paste code block as embeddable card or Markdown image (setting: ask) | Shipped | 0.52.0: "Paste code as image…" (form prompt) and "Edit code image"; no paste gesture |
 | VIEW-19 | Paste image and text transclusion helpers | Partial | image paste is native; text-to-image on submit absent |
 | VIEW-20 | Embeddable note card on canvas, editable | Had | embeds.js, 0.3.0/0.5.0, note cards 0.9.0 |
 | VIEW-21 | Embeddable card header menu (open, zoom, color, transparent, interaction lock) | Shipped | Embed hover bar (0.39.0: Show, Lens, Quick look, sidebar, Open drawing, Copy ref), display modes and open arrow (0.49.0), editing lock; colour and transparent are Obsidian chrome |
-| VIEW-22 | Website / YouTube / Vimeo embeddable with start time | Left out | Roam's Excalidraw has no embeddable renderer |
+| VIEW-22 | Website / YouTube / Vimeo embeddable with start time | Shipped | 0.52.0: a Roam `{{[[video]]}}` block embedded as a card plays through the embed card |
 | VIEW-23 | PDF page embed with crop, bookmark and capture | Left out | Needs a PDF renderer; Roam has its own PDF annotator |
 | VIEW-24 | Markdown-as-image (note rendered to SVG on canvas) | Shipped | Markdown images render a block tree as SVG text and refresh when the drawing opens; editing is a form, not a side panel |
 | VIEW-25 | Raw vs parsed text mode toggle for a text element | Shipped | Canvas: "Toggle link text" |
@@ -362,7 +362,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-25 | "All copies or only this" prompt on that dialog | Shipped | Embeds: "Embed display options…" asks "This one / All N copies" |
 | VIEWB-26 | Frame thumbnail property, set and clear | Shipped | Drawing options: "Use frame as thumbnail", "Clear drawing thumbnail"; stored as `Drawing thumbnail::` |
 | VIEWB-27 | Thumbnail rename policy (unset, always, ask, never) | Shipped | Setting "Renaming a thumbnail frame" (always, ask, never); nothing is written on open or read |
-| VIEWB-28 | Frame navigator fuzzy modal | Partial | Frames: "Go to frame…" picks from a word-matched, ranked list; not a fuzzy match |
+| VIEWB-28 | Frame navigator fuzzy modal | Shipped | Frames: "Go to frame…" ranks frames by fuzzy match (0.52.0: typing "flwc" finds "Flowchart") |
 | VIEWB-29 | Paste Excalidraw clipboard into editor as link or text | Partial | text paste ships (one bullet per line); link form missing |
 | VIEWB-30 | `[[` suggester: file, alias, new-page modes | Had | `link-suggest.js` page search with create row |
 | VIEWB-31 | Heading and block modes, auto block id | Had | block search; Roam uids need no id |
@@ -374,7 +374,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-37 | Text link syntaxes: page alias, url alias, transclusion with wrap, tag | Partial | page, tag, block refs open; markdown url alias and wrap length unsure |
 | VIEWB-38 | First link becomes element link; several links get a chooser | Had | link chooser on Cmd-click |
 | VIEWB-39 | Link prefix icons and bracket display | Shipped | Link marks show the link kind; setting "Link brackets in canvas text" set to hide drops `[[ ]]` on the live canvas, in PNG and SVG exports and in Roam's thumbnail; editing a text shows the words as written |
-| VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip |
+| VIEWB-40 | Text parse options: checkbox, quote removal, char limit, comment strip | Partial | Settings "Wrap embedded text at (characters)", "Page embed length (characters)", "Remove leading > from embedded text"; no checkbox or comment strip; 0.52.0: "Show TODO and DONE as checkboxes" adds the checkbox; no comment strip |
 | VIEWB-41 | Raw, parsed, locked text mode | Left out | Not applicable: Roam block text is the source and labels follow it |
 | VIEWB-42 | Markdown-as-image core | Had | note card, live block embeds |
 | VIEWB-43 | Per-element markdown style: font, color, border, CSS, width, padding | Shipped | Markdown image panel: Roam's editor for the block, font, colour, border, CSS, width, padding, corners; "Set as default" |
@@ -388,7 +388,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | VIEWB-51 | Nested drawings as images | Had | region refs across drawings |
 | VIEWB-52 | Notes rendered as images | Had | block embeds |
 | VIEWB-53 | PDF page as image with `rect=` crop and rotation, cache | Left out | Needs a PDF renderer |
-| VIEWB-54 | External http/ftp/file image links | Partial | unsure: `image-source.js` not read |
+| VIEWB-54 | External http/ftp/file image links | Partial | 0.52.0: cold pictures draw web-address images (a host placeholder shows while loading); ftp and file links not checked |
 | VIEWB-55 | Recursion guard for self-embedding | Shipped | A nested drawing that would repeat an ancestor shows an "Already shown above" card; depth stops at 5 levels |
 | VIEWB-56 | Dark/light variants and invert-in-dark flag per image | Shipped | Images: "Invert in dark mode" keeps a base and an inverted file per image |
 | VIEWB-57 | Per-drawing export settings (transparent, dark, padding, PNG scale, embed scene) | Shipped | Drawing options: "Drawing options…"; Drawing: "Export drawing…" starts from them and can remember its choices |
@@ -719,7 +719,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | EXT-07 | Mermaid converter module | Left out | Needs a Mermaid parser dependency |
 | EXT-08 | Mermaid legacy `flowchart.curve` linear or basis | Left out | Follows EXT-07 |
 | EXT-09 | PDF export via desktop IPC print | Shipped | Print: "Print or save as PDF…"; the browser print dialog stands in for desktop IPC print |
-| EXT-10 | Page size table (A0-A6, Legal, Letter, Tabloid, Ledger, HD Screen, match image) and custom page | Partial | Print: "Print or save as PDF…" offers A4, A3, Letter, Legal and custom mm; no A0 to A2, A5, A6, Tabloid, Ledger or screen sizes |
+| EXT-10 | Page size table (A0-A6, Legal, Letter, Tabloid, Ledger, HD Screen, match image) and custom page | Shipped | Print offers A0 to A6, Letter, Legal, Tabloid, Ledger, HD screen, frame and custom sizes. 0.52.0: the sizes already existed; fixed export size now ships (FORK-65) |
 | EXT-11 | Local file system read, text and binary, outside the vault | Left out | Not applicable: browser sandbox; Roam has file upload |
 | EXT-12 | Per-component feature gate: setting toggles, `isActive`, `enable(minutes / session / permanent)`, `disable`, expiry notice, "temporarily enabled" label | Shipped | Plexus Extras setting "LaTeX formulas": Off, Ask each time, Allow for 30 minutes, Always, with an expiry notice |
 | EXT-13 | Caller check by stack name | Left out | Not applicable: source calls it a diagnostic, not security |
@@ -767,10 +767,10 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-32 | Taskbone OCR | Left out | OCR needs an external service |
 | NEW-33 | Insert Any File: single-format direct insert, named-frame choice | Partial | "Insert image or drawing…" |
 | NEW-34 | New-file dialog with folder and filename | Left out | Not applicable: Roam pages have titles only |
-| NEW-35 | Paste code block as interactive embeddable or Markdown image | Partial | Paste: "Paste as code block" makes a monospace text card; no embeddable or image form |
+| NEW-35 | Paste code block as interactive embeddable or Markdown image | Shipped | 0.52.0: "Paste code as image…" and "Edit code image"; no interactive embeddable form |
 | NEW-36 | Markdown image SVG copy for AI prompting | Left out | Not applicable: no Markdown-image file format |
 | NEW-37 | Sidepanel popout | Left out | Not applicable: Roam has the right sidebar |
-| NEW-38 | Pen tool: P returns to selection | Left out | Native in Roam: key handling in 0.18.0 bundle, unsure |
+| NEW-38 | Pen tool: P returns to selection | Shipped | Pen tool: P returns to selection works; checked live in 0.52.0 |
 | NEW-39 | Alt+arrow flowchart navigation | Shipped | Alt+Arrow selects the nearest shape, preferring shapes joined by an arrow |
 | NEW-40 | Lasso respects contain/overlap mode | Left out | Native in Roam: present in Roam's Excalidraw build |
 | NEW-41 | Slideshow: print to PDF dialog (layouts, handout, page ranges, margins) | Partial | Print: "Print or save as PDF…", "Print handouts…" (1, 2, 3, 4, 6 per page, notes, page ranges, theme); no separate include-frames switch |
@@ -879,7 +879,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-62 | Context menu redesign with submenus and icons | Had | Flyout submenus in the context menu |
 | FORK-63 | Library: search, display names | Shipped | Browse: shapes are searchable by name, unnamed ones show "Shape 1", "Shape 2", and can be renamed |
 | FORK-64 | Export dialog: display's pixel scale, output size shown | Shipped | "Export drawing…" shows the output size in pixels and the display's pixel scale, with a "Match screen" scale button |
-| FORK-65 | Export sizing: width/height, fit, position, export a region | Partial | "Export drawing…" Area: whole drawing, selection, a frame, or a box drawn on the canvas, cropped to that area plus the padding; no fixed width/height or position |
+| FORK-65 | Export sizing: width/height, fit, position, export a region | Shipped | "Export drawing…" Area: whole drawing, selection, a frame, or a box drawn on the canvas, plus the padding. 0.52.0: Fixed width and Fixed height (1 to 8192 px) with Fit inside or Fill; the picture is centred on a canvas of that size |
 | FORK-66 | Colour picker: customizable top picks, eyedropper fixes, invalid-hex message | Left out | Too deep for an extension: React UI |
 | FORK-67 | Font picker with search, favorites, font providers, Google Fonts | Left out | Too deep for an extension: font model and UI |
 | FORK-68 | Element link dialog and copy-link actions | Left out | Native in Roam: `copyElementLink`, `linkToElement` present |
@@ -983,11 +983,10 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-No rows are `Not yet` after 0.51.0: the LaTeX mind map nodes and the five flip follow-ups (FLIP-08 to FLIP-12) shipped. Open items that touch Partial rows: more paper sizes and a fixed width x height export (SET-83, EXT-10, FORK-65), TODO and DONE glyphs in canvas text (SET-61, VIEWB-40), dragging from Browse onto the canvas (NEW-08), `RoamPlexus.renderRef` and SVG of a closed drawing (API-55, API-52; the SVG part overlaps the kept SVG image shipped in 0.50.0), local-image nodes in a mind map (SCR-41), and a few small closes (SET-08, VIEWB-28, SET-89).
+No rows are `Not yet` after 0.52.0: the 0.52.0 batch shipped checkbox glyphs for TODO and DONE, a fixed width x height export, the default template setting, fuzzy "Go to frame…", paste code as image, web-address images in cold pictures and plain frame crops. 58 rows are Partial. Open items that touch Partial rows: dragging from Browse onto the canvas (NEW-08), `RoamPlexus.renderRef` and SVG of a closed drawing (API-55, API-52; the SVG part overlaps the kept SVG image shipped in 0.50.0), local-image nodes in a mind map (SCR-41), a comment strip for embedded text (VIEWB-40) and ftp and file image links (VIEWB-54).
 
 ## Deferred, with reasons
 
 - Easing and streamline while drawing (SET-45): the bundled Excalidraw does not expose them; Plexus tapers and smooths a stroke after the pen lifts.
 - Elbow arrows after a command moves one of their two shapes: the arrow keeps its route until the shape is next dragged, because the bundled Excalidraw does not expose its elbow router. Auto layout writes its own elbow routes, and an elbow arrow whose two shapes move together moves with them.
 - Favicons and rich link cards for pasted or dropped web addresses: they need a network fetch, so the cards show the address.
-- Extra print paper sizes and a custom paper colour (EXT-10, SET-83): print offers A4, A3, Letter, Legal and custom millimetres.
