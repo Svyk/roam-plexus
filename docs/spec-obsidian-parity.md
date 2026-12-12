@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-12. Statuses were re-read after the 0.50.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-12. Statuses were re-read after the 0.51.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -12,12 +12,12 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | Settings (SET) | 104 | 13 | 32 | 9 | 0 | 50 |
 | View interactions (VIEW) | 47 | 14 | 24 | 3 | 0 | 6 |
 | View interactions, rest (VIEWB) | 67 | 14 | 26 | 9 | 0 | 18 |
-| Script library (SCR) | 151 | 10 | 92 | 13 | 0 | 36 |
+| Script library (SCR) | 151 | 10 | 93 | 12 | 0 | 36 |
 | API, CLI and companion plugin (API, CLI, EXT) | 165 | 17 | 90 | 14 | 0 | 44 |
-| New since 2.28 (NEW, REL) | 77 | 8 | 34 | 8 | 1 | 26 |
+| New since 2.28 (NEW, REL) | 77 | 8 | 35 | 8 | 0 | 26 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 33 | 9 | 0 | 31 |
-| Flip the card, added in 0.50.0 (FLIP) | 12 | 0 | 6 | 1 | 5 | 0 |
-| Total | 845 | 98 | 402 | 69 | 6 | 270 |
+| Flip the card, added in 0.50.0 and 0.51.0 (FLIP) | 17 | 0 | 17 | 0 | 0 | 0 |
+| Total | 850 | 98 | 415 | 67 | 0 | 270 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -447,7 +447,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-38 | Mindmap Builder: cycle zoom (Alt+Z), focus node (Alt+F), preferred zoom level | Shipped | Mind map: "Mind map: cycle zoom" |
 | SCR-39 | Mindmap Builder: docked/floating input box, hide-and-dock | Shipped | "Mind map input" (Alt+I) docks an input at the bottom of the canvas; "Mind map input near node" floats it |
 | SCR-40 | Mindmap Builder: hotkey scopes and customization | Shipped | "Keyboard shortcuts…": keys grouped as Anywhere in Roam, Open drawing and Mind map, with Change, Turn off, Reset, Reset all and conflict warnings |
-| SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Partial | Embed page/block exists; LaTeX rejected (EMB-10) |
+| SCR-41 | Mindmap Builder: embed vs link toggle (Alt+E), LaTeX and local-image nodes | Partial | Embed page/block exists; 0.51.0: LaTeX nodes in a mind map draw as formulas |
 | SCR-42 | Mindmap Builder: undo/redo | Left out | Native in Roam: Excalidraw history |
 | SCR-43 | Mindmap Builder: `MindMapBuilderAPI` | Partial | `window.RoamPlexus` API v7 covers build/commit/open; no per-node actions |
 | SCR-44 | Mindmap connector (right/down stub lines) | Shipped | Mind map: "Connect as tree: right", "Connect as tree: down" |
@@ -546,7 +546,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | SCR-137 | Capture Note | Shipped | "Capture note…" (Visual or Outline, relation, daily line, "Undo last capture") |
 | SCR-138 | Excalidraw Collaboration Frame | Left out | Roam's Excalidraw has no embeddable renderer |
 | SCR-139 | Hardware Eraser Support / Auto Draw for Pen | Left out | Behaviour unconfirmed; nothing to port |
-| SCR-140 | Reset LaTeX Size | Partial | "Edit LaTeX formula" sets the size; no one-step reset |
+| SCR-140 | Reset LaTeX Size | Shipped | "Reset LaTeX size" command (0.51.0) |
 | SCR-141 | Rename Image | Left out | Not applicable: Renames a vault file |
 | SCR-142 | Create new markdown file and embed | Left out | Not applicable: Roam equivalent is "Turn into page" (shipped) |
 | SCR-143 | PDF Page Text to Clipboard | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
@@ -758,7 +758,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | NEW-23 | K-Plex ontology completion in link inputs | Shipped | Links: "Link details…" and "Link shapes to page…" offer a relation select when Compass is loaded |
 | NEW-24 | SVG source relationship field via K-Plex ontology | Left out | Needs an ontology field on image to shapes; not built |
 | NEW-25 | Copy canvas as Mindmap Builder Markdown / Mermaid mindmap paste | Had | "Copy as Roam markdown", "Mind map from outline" |
-| NEW-26 | Mindmap Builder LaTeX nodes | Not yet | Roam's KaTeX is available since 0.40.0; mind map LaTeX nodes are not built |
+| NEW-26 | Mindmap Builder LaTeX nodes | Shipped | A node whose block is exactly `$$...$$` draws as a formula picture (0.51.0) |
 | NEW-27 | Vault fonts, Google Fonts offline, CJK packs | Left out | Too deep for an extension: Roam 0.18.0 has no font registry hook |
 | NEW-28 | CLI for AI agents (apply ops, export, receipts) | Shipped | Agent tools `px_list_drawings`, `px_read_scene`, `px_apply`, `px_export_image`, `px_result` |
 | NEW-29 | Copy selected elements for agent (JSON packet) | Shipped | Agent: "Copy selection for agent"; px_get_selection |
@@ -895,7 +895,7 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | FORK-78 | Obsidian-only | Left out | Not applicable: vault, plugin and Obsidian window APIs have no Roam meaning |
 ## Flip the card (FLIP)
 
-Rows added in 0.50.0. Obsidian's flip turns a card to its back-of-note; the Plexus back is always Roam blocks, so nothing is stored in a hidden place.
+Rows added in 0.50.0 and 0.51.0. Obsidian's flip turns a card to its back-of-note; the Plexus back is always Roam blocks, so nothing is stored in a hidden place.
 
 | ID | Feature | Status | Where in Plexus / why not |
 |---|---|---|---|
@@ -905,12 +905,17 @@ Rows added in 0.50.0. Obsidian's flip turns a card to its back-of-note; the Plex
 | FLIP-04 | Flip an embedded page card | Shipped | The back is the page's linked references (0.50.0) |
 | FLIP-05 | Back badge | Shipped | A dot on the Drawing \| Notes toggle and a folded corner on a shape or card whose back has text; overlay only, nothing is written (0.50.0) |
 | FLIP-06 | Choose what the drawing's back shows | Shipped | Setting "Drawing back shows": the Notes block, or all children of the drawing block (0.50.0) |
-| FLIP-07 | "All children" back shows children added while the back is open | Partial | They appear after the next flip |
-| FLIP-08 | A link to a back block opens the drawing flipped | Not yet | `actions.openNotesBlock(uid)` and `openDrawing(uid, {flipTo})` exist; nothing routes a click on a ref to a Notes block to them |
-| FLIP-09 | Export includes backs | Not yet | Open item; backs are not exported |
-| FLIP-10 | Zoom to back | Not yet | Open item |
-| FLIP-11 | Linked references as a second face of a block card | Not yet | Page cards show them as their back; block cards show children only |
-| FLIP-12 | One back shared by many fronts, with a "where used" list | Not yet | Open item |
+| FLIP-07 | "All children" back shows children added while the back is open | Shipped | An open back follows edits to its block, including new children (0.51.0) |
+| FLIP-08 | A link to a back block opens the drawing flipped | Shipped | Outline marks "Back of "<label>" in <drawing>" and "Notes of <drawing>"; clicking opens the drawing full screen, zooms to the shape and flips it (0.51.0) |
+| FLIP-09 | Export includes backs | Shipped | "Include backs" in the export and print dialogs: numbered markers on the picture and a notes panel or notes pages (0.51.0) |
+| FLIP-10 | Zoom to back | Shipped | "Zoom to back" fits the back on screen (0.51.0) |
+| FLIP-11 | Linked references as a second face of a block card | Shipped | Notes/Children and References tabs with counts on every back; Alt+Shift+F cycles faces (0.51.0) |
+| FLIP-12 | One back shared by many fronts, with a "where used" list | Shipped | "Also on" list when a back is shared; "Pick any block…" uses any block as a back (0.51.0) |
+| FLIP-13 | Study cards | Shipped | "Study cards": one card at a time in drawing order; Space flips, arrows move, Shuffle, Esc stops and restores the view (0.51.0) |
+| FLIP-14 | Study cards where an attribute matches | Shipped | "Study cards where…" filters by an attribute on the back, name and optional value (0.51.0) |
+| FLIP-15 | Backs to outline | Shipped | "Backs to outline…" writes a page with each card's label and its back as an embed; the drawing's Notes first; optional attribute filter (0.51.0) |
+| FLIP-16 | Attributes on the back | Shipped | The back header lists the back block's `Name::` attributes (and harcs when the graph has them); a front chip shows one chosen attribute (setting card-attribute); exports print `Name: value` (0.51.0) |
+| FLIP-17 | Region links are not backs | Shipped | No badge, not studied or exported; Alt+Shift+F says "This shape links to a region" (0.51.0) |
 
 ## Added beyond parity
 
@@ -978,7 +983,7 @@ Example outline for a drawing block:
 
 ## Largest remaining gaps
 
-Six rows are `Not yet` after 0.50.0: LaTeX nodes in a mind map (NEW-26) and five flip follow-ups (FLIP-08 to FLIP-12): a link to a back block opening the flipped drawing, exporting backs, Zoom to back, linked references as a second face of a block card, and one back shared by many fronts. Open items that touch Partial rows: a one-step LaTeX size reset (SCR-140), more paper sizes and a fixed width x height export (SET-83, EXT-10, FORK-65), TODO and DONE glyphs in canvas text (SET-61, VIEWB-40), dragging from Browse onto the canvas (NEW-08), `RoamPlexus.renderRef` and SVG of a closed drawing (API-55, API-52; the SVG part overlaps the kept SVG image shipped in 0.50.0), and a few small closes (SET-08, VIEWB-28, SET-89).
+No rows are `Not yet` after 0.51.0: the LaTeX mind map nodes and the five flip follow-ups (FLIP-08 to FLIP-12) shipped. Open items that touch Partial rows: more paper sizes and a fixed width x height export (SET-83, EXT-10, FORK-65), TODO and DONE glyphs in canvas text (SET-61, VIEWB-40), dragging from Browse onto the canvas (NEW-08), `RoamPlexus.renderRef` and SVG of a closed drawing (API-55, API-52; the SVG part overlaps the kept SVG image shipped in 0.50.0), local-image nodes in a mind map (SCR-41), and a few small closes (SET-08, VIEWB-28, SET-89).
 
 ## Deferred, with reasons
 

@@ -16,7 +16,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 | O4 | TODO and DONE checkbox glyphs in canvas text and block-ref words (SET-61, VIEWB-40) | S |
 | O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65) | S |
 | O6 | Drag from Browse onto the canvas, multi-select (NEW-08) | M |
-| O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140) | S |
+| O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140). Done in 0.51.0 | S |
 | O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first | M |
 | O9 | Small closes: default template setting (SET-08), fuzzy "Go to frame…" (VIEWB-28), paste code as Markdown image (SET-89, VIEW-18, NEW-35) | S |
 | O10 | Live checks, code only if they fail: external http image regions (VIEWB-54), pen P returns to selection (NEW-38), a Roam video macro block as an embed (VIEW-22) | S |
@@ -24,7 +24,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 
 Batches:
 
-- **Batch A, hygiene and small closes (0.51, S):** O4, O5, O7, O9, O10; O11 is done. Includes the frame label offset check (hot SVG against cold crop). No new surface beyond commands and settings.
+- **Batch A, hygiene and small closes (0.51, S):** O4, O5, O7, O9, O10; O11 is done. O7 shipped in 0.51.0; the rest of the batch is still open. Includes the frame label offset check (hot SVG against cold crop). No new surface beyond commands and settings.
 - **Batch B, agent and script surface (0.52, S to M):** O1, then O8. Pairs with the Roam AI chat tools.
 - **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15.
 - **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1).
@@ -32,14 +32,7 @@ Batches:
 
 Ideas not scheduled: B1 element-level merge for shared drawings (L, goes beyond O2), B6 sketch log on the daily note, B7 derived query board (L, check overlap with Plexus Diagram), B8 owner and due chips on comment pins, B10 Roam comment threads on regions (spike first), B11 query-driven decks.
 
-Flip follow-ups (0.50.0 shipped the flip; these did not):
-
-- Deep link: `actions.openNotesBlock(uid)` and `openDrawing(uid, {flipTo})` exist, but nothing routes a click on a ref to a Notes block to them.
-- "All children" back mode does not show children added while the back is open until the next flip.
-- "Include backs" export option.
-- "Zoom to back".
-- Linked references as a second face of a block card.
-- One back shared by many fronts, with a "where used" list on the back header.
+Flip follow-ups shipped in 0.51.0: a click on a back or Notes mark opens the drawing flipped, an open back follows edits to its block, "Include backs" in export and print, "Zoom to back", the References face of a block card, and one back shared by many fronts with an "Also on" list. Study cards, "Backs to outline…" and the attribute list on the back came with them.
 
 Rules that carry over: no implicit graph writes at load, `BT_attr*` stays read only, no typed tag classes.
 
