@@ -647,12 +647,12 @@ test("All: a type that is slow does not hold back the others", async () => {
   cleanup();
 });
 
-test("All: click on a drawing opens it, click on an icon inserts it, Insert on a frame is not offered", async () => {
+test("All: click on a drawing opens it, click on an icon inserts it, a frame offers Insert (obsoleted by u057 drag2)", async () => {
   const s = fakeEnv({ rows: [["abcdefghi", 8, "Other"]], elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
   const cleanup = browser.setup(s.env);
   await openAll(s);
   const [drawing, frame] = tiles(s.doc);
-  assert.equal(frame.findAll("plexus-rb-insert").length, 0);
+  assert.equal(frame.findAll("plexus-rb-insert").length, 1);
   assert.equal(drawing.findAll("plexus-rb-insert").length, 1);
   fire(drawing.findAll("plexus-rb-main")[0], "click", {});
   await settle();
@@ -743,12 +743,12 @@ test("drag: a drop outside the drawing, or after the drag ended, does nothing an
   finish(s, cleanup);
 });
 
-test("drag: a drawing lands as an embed card centred on the drop point; frames and images are not draggable", async () => {
+test("drag: a drawing lands as an embed card centred on the drop point; frames are draggable now (obsoleted by u057 drag2)", async () => {
   const s = fakeEnv({ rows: [["abcdefghi", 8, "Other"]], elements: [el("f1", "frame", 0, 0, 100, 100, { name: "Garden" })] });
   const cleanup = browser.setup(s.env);
   await openAll(s);
   const [drawing, frame] = tiles(s.doc);
-  assert.notEqual(frame.findAll("plexus-rb-main")[0].attrs.draggable, "true");
+  assert.equal(frame.findAll("plexus-rb-main")[0].attrs.draggable, "true");
   fire(drawing.findAll("plexus-rb-main")[0], "dragstart", { dataTransfer: {} });
   fire(s.canvasEl, "drop", { clientX: 700, clientY: 400 });
   assert.equal(s.inserts.length, 1);

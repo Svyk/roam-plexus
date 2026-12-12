@@ -7,13 +7,14 @@
 // src/view/resource-browser.js; the pure logic is src/model/resource-tools.js.
 import {
   ANYWHERE_TABS, BROWSE_CHORD, MAIN_ANCHORS, REGION_ROWS_QUERY, USES_QUERY, drillItems, imageMarkdown, isBrowseChord,
-  joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
+  frameRefText, joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
 } from "../model/browse-anywhere.js";
 import {
   DRAWING_BATCH_QUERY, DRAWING_INDEX_PULL, INDEX_BATCH_SIZE, createDrawingSearchIndex, extractPulledDrawing,
   indexDrawingsInBatches, resolveMatchElements,
 } from "../model/drawing-search.js";
 import { makeEmbedAnchor } from "../model/embeds.js";
+import { duplicateImage } from "../model/image-tools.js";
 import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
 import { parseUploadResult } from "../model/file-tools.js";
 import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
@@ -749,9 +750,41 @@ function controller(env) {
   };
 
   // A selection of several kinds (drawings, icons, shapes, regions) goes in as one row and one undo step.
-  const MIXABLE = new Set(["drawing", "icon", "library", "region"]);
+  const CANVAS_KINDS = new Set(["frame", "dframe", "image"]);
+  const MIXABLE = new Set(["drawing", "icon", "library", "region", ...CANVAS_KINDS]);
+  const IMAGE_MAX = 480;
+  // A frame goes in as an embed of its region block: an existing one, else a new one under the frame's drawing.
+  const frameRegionUid = async (drawingUid, frameId, name) => {
+    const found = (env.host?.regionsOf?.(drawingUid) ?? []).find(({ region }) => region?.kind === "frame" && region.frameId === frameId);
+    if (found?.uid) return found.uid;
+    const text = frameRefText({ drawingUid, frameId, name });
+    return text ? env.host?.createRegion?.(drawingUid, text) ?? null : null;
+  };
+  const frameCard = async (item, ed) => {
+    const drawingUid = item.kind === "dframe" ? item.drawingUid : ed.drawingUid;
+    const frameId = item.kind === "dframe" ? item.frameId : item.id;
+    try {
+      const uid = await frameRegionUid(drawingUid, frameId, item.name);
+      return uid ? makeEmbedAnchor({ ref: `((${uid}))`, label: item.name, x: 0, y: 0, width: 360, height: 240 }) : null;
+    } catch (error) {
+      console.warn("[plexus] browse frame failed", error);
+      return null;
+    }
+  };
+  const imageCopy = (item, ed) => {
+    const src = env.all(ed.app).find((e) => e.id === item.id && !e.isDeleted && e.type === "image");
+    if (!src) return null;
+    const w = Number(src.width) || 0;
+    const h = Number(src.height) || 0;
+    if (!(w > 0) || !(h > 0)) return null;
+    const k = Math.min(1, IMAGE_MAX / Math.max(w, h));
+    const copy = duplicateImage(src, { id: env.newId(), fileId: src.fileId });
+    return [{ ...copy, x: 0, y: 0, width: w * k, height: h * k, angle: 0, frameId: null, groupIds: [] }];
+  };
   const groupFor = (item, ed, color) => {
     try {
+      if (item.kind === "frame" || item.kind === "dframe") return frameCard(item, ed);
+      if (item.kind === "image") return imageCopy(item, ed);
       if (item.kind === "drawing" || item.kind === "region") {
         if (item.id === ed.drawingUid) return null;
         return makeEmbedAnchor({ ref: `((${item.id}))`, label: item.name, x: 0, y: 0, width: 360, height: 240 });
@@ -782,7 +815,7 @@ function controller(env) {
   };
   const mixed = (items) => {
     const mine = items.filter((i) => MIXABLE.has(i.kind));
-    return new Set(mine.map((i) => i.kind)).size > 1 ? mine : null;
+    return new Set(mine.map((i) => i.kind)).size > 1 || mine.some((i) => CANVAS_KINDS.has(i.kind)) ? mine : null;
   };
 
   // Every tab goes through this: tiles from a drill-down, and inserts into the outline while the panel is by Roam's
@@ -817,8 +850,7 @@ function controller(env) {
       },
       canInsert: (item) => {
         if (outline()) return !!outlineText(item) || item.kind === "icon";
-        if (item.kind === "region") return true;
-        if (item.kind === "dframe") return false;
+        if (item.kind === "region" || CANVAS_KINDS.has(item.kind)) return true;
         return !!spec.onInsert && (spec.canInsert?.(item) ?? true);
       },
       onDrop: (items, at) => {
@@ -835,8 +867,7 @@ function controller(env) {
       },
       canDrop: (item) => {
         if (outline()) return item.kind !== "dframe" && !!outlineText(item);
-        if (item.kind === "region") return true;
-        if (item.kind === "dframe") return false;
+        if (item.kind === "region" || CANVAS_KINDS.has(item.kind)) return true;
         return !!spec.onDrop && (spec.canDrop?.(item) ?? true);
       },
       dragText: (items) => (outline() ? items.filter((i) => i.kind !== "dframe").map(outlineText).filter(Boolean).join(" ") : null),
