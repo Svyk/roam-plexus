@@ -2872,4 +2872,104 @@ body.bt-theme-dark .plexus-back-chip button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+.plexus-portal.plexus-flip {
+  position: fixed;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1c2127;
+  background: #fff;
+  border: 1px solid rgba(17, 20, 24, 0.3);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.25);
+}
+
+.plexus-portal.plexus-flip[data-theme="dark"] {
+  color: #f6f7f9;
+  background: #252a31;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.plexus-portal.plexus-flip .plexus-flip-head {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 6px 0;
+  font-size: 12px;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-open {
+  padding: 0 4px;
+  border: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: inherit;
+  opacity: 0.6;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-open:hover {
+  opacity: 1;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px 10px 8px;
+  overflow-y: auto;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-new,
+.plexus-portal.plexus-flip .plexus-flip-empty {
+  padding: 4px 0;
+  opacity: 0.6;
+}
+
+.plexus-portal.plexus-flip .plexus-flip-new {
+  cursor: text;
+}
+
+.plexus-portal.plexus-flip--in {
+  animation: plexus-flip-in 200ms ease-out both;
+}
+
+.plexus-portal.plexus-flip--out {
+  animation: plexus-flip-out 200ms ease-in both;
+  pointer-events: none;
+}
+
+@keyframes plexus-flip-in {
+  from { transform: perspective(900px) rotateY(90deg); }
+  to { transform: perspective(900px) rotateY(0deg); }
+}
+
+@keyframes plexus-flip-out {
+  from { transform: perspective(900px) rotateY(0deg); }
+  to { transform: perspective(900px) rotateY(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plexus-portal.plexus-flip--in,
+  .plexus-portal.plexus-flip--out {
+    animation: none;
+  }
+}
+
+.plexus-portal.plexus-flip-badges {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.plexus-flip-badges .plexus-flip-badge {
+  position: fixed;
+  pointer-events: none;
+  background: linear-gradient(225deg, rgba(45, 114, 210, 0.85) 50%, transparent 50%);
 }

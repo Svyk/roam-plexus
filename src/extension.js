@@ -47,6 +47,8 @@ import { openChartDialog } from "./view/chart-dialog.js";
 import { createOutlineActions } from "./actions-outline.js";
 import { createTemplateActions } from "./actions-templates.js";
 import { createArrangeActions } from "./actions-arrange.js";
+import { createFlipCardActions } from "./actions-flip.js";
+import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
 import { createRegionsLayer } from "./view/regions-layer.js";
@@ -572,9 +574,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
       const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys });
       lifecycle.add(() => mindmap.dispose());
+      const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
       actions = createActions({
         host,
         native,
+        flipCard,
         cache,
         cold,
         toaster,
@@ -1565,6 +1569,15 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           });
           mounted.overlay = overlay;
           mounted.disposers.push(() => overlay.dispose());
+          try {
+            const flip = createFlipLayer({
+              doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
+              toast: (message) => toaster.show(message, { kind: "error" }),
+              onOpenFull: ({ uid }) => { void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error)); },
+            });
+            mounted.flip = flip;
+            mounted.disposers.push(() => { if (mounted?.flip === flip) mounted.flip = null; flip.dispose(); });
+          } catch (error) { console.warn("[plexus] flip layer failed", error); }
           mounted.disposers.push(installEmbedF2({ containerEl: el, app, canEdit: () => actions.canEditEmbed(), onEdit: () => actions.editEmbed(), getOverrides: getCustomKeys }));
           mounted.disposers.push(installNestedOpen({ containerEl: el, app, nestedUid: () => actions.selectedNestedDrawing(), open: (uid) => actions.openDrawing(uid), canEdit: () => actions.canQuickEditEmbed(), edit: () => actions.editEmbed() }));
           mounted.disposers.push(mindmap.mount({ app, containerEl: el, outerEl: outer, zIndex: outer ? baseZIndex(doc, outer) : 1000, drawingUid: mountUid }));
@@ -2105,6 +2118,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       { id: "nestDrawing", group: "Drawing", when: "any", hint: "Puts another drawing inside this one", keywords: ["embed", "child"], interactive: true, label: "Nest drawing", run: () => (actions ? Promise.resolve(actions.nestDrawing()).catch((error) => console.warn("[plexus] nest drawing failed", error)) : unavailable("nestDrawing")) },
       { id: "inbox", group: "Cards", when: "any", hint: "Opens the tray of things waiting to be placed", keywords: ["queue", "drop"], interactive: true, label: "Inbox tray", run: () => (actions ? Promise.resolve(actions.openInbox()).catch((error) => console.warn("[plexus] inbox failed", error)) : unavailable("inbox")) },
       { id: "transclude", group: "Cards", when: "any", hint: "Shows a block live inside the drawing", keywords: ["embed", "reference"], label: "Transclude block", run: () => (actions ? Promise.resolve(actions.transcludeBlock()).catch((error) => console.warn("[plexus] transclude failed", error)) : unavailable("transclude")) },
+      { id: "flipShape", group: "Cards", when: { min: 1 }, hint: "Turns the shape or card over to show its note", keywords: ["back", "turn", "note", "card", "reverse"], label: "Flip shape", run: () => (actions ? Promise.resolve(actions.flipSelection()).catch((error) => console.warn("[plexus] flip failed", error)) : unavailable("flipShape")) },
       { id: "commentPin", group: "Cards", when: "any", hint: "Drops a pin you can type a comment into", keywords: ["note", "annotate"], interactive: true, label: "Comment pin", run: () => (actions ? Promise.resolve(actions.commentPin()).catch((error) => console.warn("[plexus] comment pin failed", error)) : unavailable("commentPin")) },
       { id: "settings", group: "Regions", when: "any", hint: "Opens the Plexus settings", keywords: ["preferences", "options", "config"], interactive: true, label: "Region settings", run: () => openSettings() },
     ];
