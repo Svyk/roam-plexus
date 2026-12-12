@@ -2225,6 +2225,7 @@ textarea.plexus-portal.plexus-outline-prompt {
 }
 
 .plexus-picker.plexus-gallery,
+.plexus-picker.plexus-whereused,
 .plexus-picker.plexus-framelist {
   left: 50%;
   top: 15vh;
@@ -2270,6 +2271,40 @@ textarea.plexus-portal.plexus-outline-prompt {
 
 .plexus-framelist-hide {
   margin-left: auto;
+}
+
+.plexus-whereused-row {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px 4px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plexus-whereused-row:hover,
+.plexus-whereused-row:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.plexus-whereused-crumbs {
+  display: block;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.plexus-whereused-page {
+  padding: 4px 6px 0;
+  font-weight: 600;
+}
+
+.plexus-whereused-empty {
+  padding: 10px 6px;
+  opacity: 0.7;
 }
 
 .plexus-crumbs {
