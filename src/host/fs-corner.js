@@ -15,7 +15,7 @@ export function mountFsCorner({ doc, outer, isOpen = () => false, open = () => {
   const refresh = () => {
     const on = sidebarOpen();
     const title = on ? OPEN_TITLE : CLOSED_TITLE;
-    btn.className = `plexus-fs-sidebar-btn bp3-icon-standard ${on ? "bp3-icon-menu-closed" : "bp3-icon-menu-open"}`;
+    btn.className = `plexus-fs-sidebar-btn bp3-icon-standard ${on ? "bp3-icon-remove-column-right" : "bp3-icon-add-column-right"}`;
     btn.setAttribute("aria-label", title);
     btn.setAttribute("title", title);
   };

@@ -60,7 +60,7 @@ function actionsFor({ info = { string: "Topic", page: false, visible: 3, total: 
 test("buildMindMap on a page root puts the drawing last on the page and reports the node count and layout", async () => {
   const t = actionsFor({ info: { string: "Project notes", page: true, visible: 4, total: 4 } });
   const out = await t.actions.buildMindMap({ rootUid: "pageuid01", layout: "both" });
-  assert.deepEqual(out, { ok: true, drawingUid: "newdraw01", rootUid: "pageuid01", nodes: 4, layout: "both" });
+  assert.deepEqual(out, { ok: true, drawingUid: "newdraw01", rootUid: "pageuid01", nodes: 4, total: 4, hidden: 0, layout: "both" });
   assert.deepEqual(t.creates, [{ location: { "parent-uid": "pageuid01", order: "last" }, block: { uid: "newdraw01", string: "{{[[excalidraw]]}}" } }]);
   assert.deepEqual(t.layouts, ["both"]);
 });

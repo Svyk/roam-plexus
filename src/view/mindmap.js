@@ -2127,6 +2127,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       selectedNode,
       startRoot,
       showOutline,
+      shownCount: (root) => { const t = trees.get(root); return t ? visibleNodes(t).length : 0; },
       mapOptions,
       setLayout,
       setAttrEdges,
@@ -2213,6 +2214,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       const s = await waitForSession(app);
       return s ? s.showOutline(rootUid, at) : false;
     },
+    shownCount: ({ app, rootUid }) => sessionFor(app)?.shownCount(rootUid) ?? 0,
     mapOptions: (app) => sessionFor(app)?.mapOptions() ?? null,
     setLayout: (app, layout) => sessionFor(app)?.setLayout(layout) ?? false,
     setAttrEdges: (app, on) => sessionFor(app)?.setAttrEdges(on) ?? false,

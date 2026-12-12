@@ -40,13 +40,13 @@ test("mountFsCorner adds one corner with a button; click toggles and flips icon/
   assert.ok(btn.className.includes("plexus-fs-sidebar-btn"));
   assert.equal(btn.type, "button");
   assert.match(btn.attrs.title, /^Open the right sidebar/);
-  assert.ok(btn.className.includes("bp3-icon-menu-open"));
+  assert.ok(btn.className.includes("bp3-icon-add-column-right"));
   btn.listeners.click({ stopPropagation() {} });
   assert.equal(state.opens, 1);
   assert.equal(state.closes, 0);
   assert.equal(btn.attrs.title, "Close the right sidebar");
   assert.equal(btn.attrs["aria-label"], "Close the right sidebar");
-  assert.ok(btn.className.includes("bp3-icon-menu-closed"));
+  assert.ok(btn.className.includes("bp3-icon-remove-column-right"));
   btn.listeners.click({ stopPropagation() {} });
   assert.equal(state.closes, 1);
   assert.match(btn.attrs.title, /^Open the right sidebar/);
