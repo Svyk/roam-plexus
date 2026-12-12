@@ -102,6 +102,59 @@ export function countHidden(node) {
 
 export const visibleChildren = (node) => (node.open === false ? [] : node.children);
 
+export const MAP_BUDGET = 45;
+
+/**
+ * Initial-view budget: uids to fold so a fresh map of a big outline stays readable. Fills breadth-first: the root,
+ * every depth-1 branch (never hidden, even past the budget), then deeper levels round-robin across the branches.
+ * A node opens whole (all its children) or stays folded, until `budget` nodes are visible. Nodes the user already
+ * folded are not touched. Empty when the map already fits.
+ */
+export function budgetFolds(tree, budget = MAP_BUDGET) {
+  const folds = new Set();
+  if (!tree || visibleNodes(tree).length <= budget) return folds;
+  const rootKids = visibleChildren(tree);
+  let count = 1 + rootKids.length;
+  // parents[i]: nodes of the current depth in branch i, in order, that are shown and have children to open.
+  let parents = rootKids.map((k) => [k]);
+  while (parents.some((l) => l.length > 0)) {
+    const opened = parents.map(() => []);
+    const cursor = parents.map(() => 0);
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (let i = 0; i < parents.length; i++) {
+        while (cursor[i] < parents[i].length) {
+          const n = parents[i][cursor[i]];
+          cursor[i] += 1;
+          const kids = visibleChildren(n);
+          if (kids.length === 0) continue;
+          if (count + kids.length > budget) { folds.add(n.uid); continue; }
+          count += kids.length;
+          opened[i].push(...kids);
+          progress = true;
+          break;
+        }
+      }
+    }
+    parents = opened;
+  }
+  return folds;
+}
+
+/** Tree with `open: false` on the uids in `folds` (structure shared where nothing changes). */
+export function foldUids(tree, folds) {
+  if (!tree || !folds || folds.size === 0) return tree;
+  function conv(n) {
+    let changed = false;
+    const children = n.children.map((c) => { const cc = conv(c); if (cc !== c) changed = true; return cc; });
+    const fold = folds.has(n.uid) && n.open !== false && n.children.length > 0;
+    if (!changed && !fold) return n;
+    return { ...n, children: changed ? children : n.children, ...(fold ? { open: false } : {}) };
+  }
+  return conv(tree);
+}
+
 /** DFS list of visible nodes: {node, parent, depth, branch (depth-1 ancestor uid or null), branchIndex}. */
 export function visibleNodes(tree) {
   const out = [];
