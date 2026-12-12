@@ -59,7 +59,7 @@ function setup(opts = {}) {
 test("opens with the form classes, the title, rows, hint and the first field focused and selected", () => {
   const s = setup();
   assert.match(s.root.className, /plexus-portal plexus-form-prompt/);
-  assert.equal(s.root.style.zIndex, "555");
+  assert.equal(s.root.style.zIndex, "100003");
   assert.equal(findAll(s.root, "plexus-form-row").length, 6);
   assert.equal(findAll(s.root, "plexus-form-label").length, 6);
   assert.equal(find(s.root, "plexus-form-hint").textContent, "How many");
@@ -195,4 +195,13 @@ test("an extra button that throws shows its message and does not close the form"
 
 test("no buttons given keeps the two standard buttons", () => {
   assert.equal(buttons(setup().root).length, 2);
+});
+
+test("a form opens above the tools dock even when a lower layer asks for it, and keeps a higher layer", () => {
+  const low = { body: new El("body"), createElement: (t) => new El(t) };
+  openFormPrompt({ doc: low, zIndex: 1003, title: "T", fields: [{ key: "a", label: "A" }] });
+  assert.equal(low.body.children[0].style.zIndex, "100003");
+  const high = { body: new El("body"), createElement: (t) => new El(t) };
+  openFormPrompt({ doc: high, zIndex: 100005, title: "T", fields: [{ key: "a", label: "A" }] });
+  assert.equal(high.body.children[0].style.zIndex, "100005");
 });

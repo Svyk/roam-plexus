@@ -2,6 +2,7 @@ import { withLock, lockName } from "./locks.js";
 import { isContainerString, parseRegion, CONTAINER_STRING } from "../model/region.js";
 import { parseDrawingProps } from "../model/scene.js";
 import { fnv1a } from "../model/hash.js";
+import { BLOCK_DETAILS_QUERY, blockContext } from "../model/page-search.js";
 
 const PULL_PATTERN = "[:block/uid :block/string :edit/time :block/open :block/props {:block/children [:block/uid :block/string :block/order]}]";
 const DRAWING_MEMO_CAP = 64;
@@ -354,6 +355,32 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     return out;
   }
 
+  const USES_QUERY = "[:find ?t ?u ?s ?pt ?o :in $ [?t ...] :where [?x :block/uid ?t] [?b :block/refs ?x] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/page ?p] [?p :node/title ?pt] [(get-else $ ?b :block/order 0) ?o]]";
+
+  // Every block that references any of these uids, from one query: [{ target, uid, string, pageTitle, order, path, refs }].
+  // At most limit rows (by page, then order); path is the parents' text from the top, refs maps a uid the block cites to its text.
+  function blocksReferencing(uids, { limit = 201 } = {}) {
+    const list = [...new Set((Array.isArray(uids) ? uids : []).filter((u) => typeof u === "string" && u))];
+    if (!list.length) return [];
+    const rows = (api.data.q(USES_QUERY, list) || [])
+      .map((r) => ({ target: r[0], uid: r[1], string: String(r[2] ?? ""), pageTitle: String(r[3] ?? ""), order: Number(r[4]) || 0 }))
+      .sort((a, b) => (a.pageTitle < b.pageTitle ? -1 : a.pageTitle > b.pageTitle ? 1 : a.order - b.order || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0)))
+      .slice(0, limit);
+    if (!rows.length) return rows;
+    const details = new Map();
+    try {
+      for (const row of api.data.q(BLOCK_DETAILS_QUERY, [...new Set(rows.map((r) => r.uid))]) || []) {
+        const pulled = Array.isArray(row) ? row[0] : row;
+        const uid = pulled?.[":block/uid"];
+        if (uid) details.set(uid, blockContext(pulled));
+      }
+    } catch (error) { console.warn("[plexus] where used details failed", error); }
+    return rows.map((r) => {
+      const d = details.get(r.uid);
+      return { ...r, path: d?.path ?? [], refs: d ? Object.fromEntries(d.refs) : {} };
+    });
+  }
+
   function pageTitleOf(pageUid) {
     if (!pageUid) return null;
     try { return api.data.pull("[:node/title]", [":block/uid", pageUid])?.[":node/title"] ?? null; } catch { return null; }
@@ -529,6 +556,7 @@ export function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = wit
     ensurePage,
     pageUidByTitle,
     pageTitleOf,
+    blocksReferencing,
     blockInfo,
     parentOf,
     topAncestor,

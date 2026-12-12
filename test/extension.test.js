@@ -384,7 +384,7 @@ test("Sketch here returns an empty string so Roam removes the typed slash text",
   await cleanup();
 });
 
-test("the command list carries all 90 core labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
+test("the command list carries all 93 core labels and hotkeys, and captures the focused block when Commands\u2026 runs", async () => {
   const g = globalThis;
   const saved = g.roamAlphaAPI;
   let focused = "first0001";
@@ -403,7 +403,7 @@ test("the command list carries all 90 core labels and hotkeys, and captures the 
     assert.deepEqual(commands.filter((c) => !c.pack).map((c) => c.label), [
       "New drawing here", "New drawing below", "New drawing on page", "New drawing on today",
       "Create region from selection", "Create image region", "Regions for all frames", "Mind map", "Mind map from outline",
-      "Embed page or block\u2026", "New note card", "Present open drawing", "Present from here", "Present this outline", "Present live", "Export drawing\u2026", "Export scene", "Import scene\u2026", "Tag elements\u2026", "Show only tag\u2026", "Keep export image", "Send region to page\u2026", "Keep linked references", "Print frames\u2026", "PNG per frame", "Make slide", "Back to previous view", "Toggle regions layer",
+      "Embed page or block\u2026", "New note card", "Present open drawing", "Present from here", "Present this outline", "Present live", "Export drawing\u2026", "Export scene", "Import scene\u2026", "Tag elements\u2026", "Show only tag\u2026", "Keep export image", "Send region to page\u2026", "Keep linked references", "Print frames\u2026", "PNG per frame", "Make slide", "Back to previous view", "Insert region gallery\u2026", "Toggle regions layer",
       "Toggle outline dock", "Outline dock: show parent",
       "Refresh crops for open drawing", "Clear crop cache", "Audit regions on this page", "Audit regions in graph",
       "Restore before last Plexus change",
@@ -413,7 +413,7 @@ test("the command list carries all 90 core labels and hotkeys, and captures the 
       "Insert template\u2026", "New drawing from template\u2026", "Save selection as template\u2026", "Mind map: attribute blocks as edges",
       "Paste outline as branch\u2026", "Submap from link", "Mind map shape", "Mind map connector", "Mind map palette", "Mind map contrast",
       "Clear placeholder captions (dry run)", "Undo caption cleanup", "Legacy drawings (dry run)",
-      "Focus mode", "Todo mode", "Embed query results", "Embed page children", "Link selected", "Filter regions by tag",
+      "Focus mode", "Todo mode", "Embed query results", "Embed page children", "Link selected", "Filter regions by tag", "Colour regions by\u2026", "Stop colouring regions",
       "Lock or unlock selection", "Unlock all", "Copy diagnostics", "Where is this cited?",
       "Turn into page", "Insert image or drawing\u2026", "Drawing name\u2026", "Task card\u2026", "Page card\u2026", "Live query\u2026",
       "Sticky note", "Number stamp", "Stack", "Drawing gallery", "Frame list", "Export mermaid", "Import mermaid",

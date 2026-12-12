@@ -794,6 +794,72 @@ span.rm-block-ref.plexus-ref-card.plexus-ref-bare:hover {
   min-width: 160px;
 }
 
+.plexus-root.plexus-region-gallery {
+  display: block;
+  margin: 4px 0;
+}
+.plexus-region-gallery .plexus-gallery-header,
+.plexus-region-gallery .plexus-gallery-quiet {
+  font-size: 0.85em;
+  line-height: 1.6;
+  opacity: 0.7;
+}
+.plexus-region-gallery .plexus-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.plexus-region-gallery .plexus-gallery-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  background: none;
+  padding: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-tile:hover,
+.plexus-region-gallery .plexus-gallery-tile:focus-visible {
+  border-color: rgba(128, 128, 128, 0.7);
+  outline: none;
+}
+.plexus-region-gallery .plexus-gallery-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  max-height: 160px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.12);
+  overflow: hidden;
+}
+.plexus-region-gallery .plexus-gallery-thumb .plexus-crop {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  cursor: pointer;
+}
+.plexus-region-gallery .plexus-gallery-label {
+  flex: 0 0 auto;
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-region-gallery .plexus-gallery-page {
+  flex: 0 0 auto;
+  font-size: 0.75em;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .plexus-kind-chooser {
   position: fixed;
   z-index: 10000;
@@ -1030,6 +1096,78 @@ input.plexus-portal.plexus-mm-input.plexus-caption-prompt {
 .plexus-portal.plexus-regions-layer--dark .plexus-region-chip:focus-visible {
   background: #30404d;
   outline-color: #8abbff;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-region-heat {
+  stroke: none;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 132px;
+  box-sizing: border-box;
+  min-width: 140px;
+  max-width: 240px;
+  padding: 6px 8px;
+  border: 1px solid rgba(16, 22, 26, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1c2127;
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-close {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(16, 22, 26, 0.35);
+  border-radius: 2px;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-regions-layer .plexus-regions-legend-count {
+  opacity: 0.7;
+}
+
+.plexus-portal.plexus-regions-layer--dark .plexus-regions-legend {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(37, 42, 49, 0.94);
+  color: #dce0e5;
 }
 
 /* == p8:ui == */
@@ -2225,6 +2363,7 @@ textarea.plexus-portal.plexus-outline-prompt {
 }
 
 .plexus-picker.plexus-gallery,
+.plexus-picker.plexus-whereused,
 .plexus-picker.plexus-framelist {
   left: 50%;
   top: 15vh;
@@ -2270,6 +2409,40 @@ textarea.plexus-portal.plexus-outline-prompt {
 
 .plexus-framelist-hide {
   margin-left: auto;
+}
+
+.plexus-whereused-row {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px 4px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plexus-whereused-row:hover,
+.plexus-whereused-row:focus-visible {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.plexus-whereused-crumbs {
+  display: block;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.plexus-whereused-page {
+  padding: 4px 6px 0;
+  font-weight: 600;
+}
+
+.plexus-whereused-empty {
+  padding: 10px 6px;
+  opacity: 0.7;
 }
 
 .plexus-crumbs {

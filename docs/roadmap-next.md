@@ -12,7 +12,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 |---|---|---|
 | O1 | `scene.describe()` and `px_describe`: frames, labels, region captions, embed refs and arrows with `((uid))` citations (API-3 residual). Done in 0.53.0 | S |
 | O2 | Edit-conflict guard "changed elsewhere" (DATA-6 reopened); compare the stored revision on save, offer reload or keep mine through the snapshot ring | M |
-| O3 | Attribute heat overlay on regions (GRAPH-12 generalised; also idea B4): colour by an attribute or by reference count in a date window, read only | M |
+| O3 | Attribute heat overlay on regions (GRAPH-12 generalised; also idea B4): colour by an attribute or by reference count in a date window, read only. Done in 0.54.0 | M |
 | O4 | TODO and DONE checkbox glyphs in canvas text and block-ref words (SET-61, VIEWB-40). Done in 0.52.0 | S |
 | O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65). Done in 0.52.0: the paper sizes already existed in print, so the new part is the fixed export size | S |
 | O6 | Drag from Browse onto the canvas, multi-select (NEW-08) | M |
@@ -26,7 +26,7 @@ Batches:
 
 - **Batch A, hygiene and small closes (0.51 and 0.52, S):** O4, O5, O7, O9, O10; O11 is done. O7 shipped in 0.51.0; O4, O5, O9, O10 and the frame label offset fix (the frame name is drawn once in a frame crop, and parts of neighbouring shapes outside the frame are covered) shipped in 0.52.0. Batch A is done (5 of 5). No new surface beyond commands and settings.
 - **Batch B, agent and script surface (0.53, S to M):** O1, then O8. Pairs with the Roam AI chat tools. Done in 0.53.0 (2 of 2).
-- **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15.
+- **Batch C, graph data on the canvas (0.53, M):** O3 (idea B4), then B3 region gallery query block (crops of every region matching a Roam query, live) and B5 where used (every block that references a shape or region). They share the "read Roam data back onto regions" path from REF-8 and P15. Done in 0.54.0 (3 of 3).
 - **Batch D, shared graph safety and history (0.54, M to L):** O2, then B2 time travel and diff (show a drawing as of a snapshot, with changes highlighted), which reuses the revision check and the snapshot ring (DATA-1).
 - **Batch E, authoring reach (0.55, M):** O6, then B9 update all uses of a library shape (needs the shape usage tracking from 0.45.0).
 
@@ -1095,7 +1095,7 @@ Two research passes (brain, landscape) read an uncommitted working tree that lat
 
 ## 9. ID index
 
-Status at 0.50.0 (2026-12-12): 134 done, 2 open (GRAPH-12 as O3, DATA-6 as O2), 30 dropped. "Home" shows where each item landed.
+Status at 0.54.0 (2026-12-12): 135 done, 1 open (DATA-6 as O2), 30 dropped. "Home" shows where each item landed.
 
 One home per item. "QW" marks items also shortlisted in section 4. Totals: P7 9, P8 12, P9 9, P10 3, P11 8, P12 8, P13 3, P14 6, P15 6 (64 in P7-P15), P16 8 (72 placed), Later 59, Parked 17, Rejected 18: **166 items**. Review moves: REF-7 P11 → P8, EMB-6 P16 → P11 (Option C). Review additions (Name region, number pins, REF-2 Alt override, caption-cleanup undo, native-feature probe) extend existing items and add no IDs.
 
@@ -1178,7 +1178,7 @@ One home per item. "QW" marks items also shortlisted in section 4. Totals: P7 9,
 | GRAPH-9 | Bulk attribute brush | Dropped: bulk attribute mutation |
 | GRAPH-10 | Managed "Linked from this drawing" list | 0.25.0 |
 | GRAPH-11 | Two-way sync for single-text regions | 0.28.0 |
-| GRAPH-12 | Site-map heat overlay | P15 cut at 0.15.0; open as O3 |
+| GRAPH-12 | Site-map heat overlay | P15 cut at 0.15.0; 0.54.0 as O3 |
 | GRAPH-13 | Connected margins | Dropped: Linked References cover it |
 | CMP-1 | Compass opens via RoamPlexus.open | P8 done 0.8.0 (QW) |
 | CMP-2 | RoamPlexus.linksOf | P14 done 0.14.0 |
