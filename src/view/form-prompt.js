@@ -161,7 +161,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
         suggest = pageSuggest(input);
         input.setAttribute?.("autocomplete", "off");
       }
-      input.type = type === "number" || type === "checkbox" || type === "color" ? type : "text";
+      input.type = type === "number" || type === "checkbox" || type === "color" || type === "date" ? type : "text";
       if (type === "checkbox") input.checked = !!f.value;
       else input.value = f.value == null ? (type === "color" ? "#000000" : "") : String(f.value);
       if (type === "number") {

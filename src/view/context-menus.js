@@ -342,6 +342,7 @@ export function installRoamMenus({ api, host, actions, regionref, getSettings = 
     regionref.refreshRegion?.(uid, { purge: false });
   });
   register("blockContextMenu", "Plexus: Copy region link", blockShow("region"), (e) => actions.copyRegionLink(e?.["block-uid"]));
+  register("blockContextMenu", "Plexus: Comment on region\u2026", blockShow("region"), (e) => actions.commentOnRegion?.(e?.["block-uid"]));
 
   const drawingShow = (e) => !!newDrawingOk(e?.["block-uid"], e?.["block-uid"]);
   register("blockContextMenu", "Plexus: New drawing here", drawingShow, (e) => actions.newDrawing({ where: "here", uid: e?.["block-uid"] }));
@@ -711,6 +712,8 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     { id: "expand-parents", label: "Plexus: Expand parents", enabled: !!card, run: call("expand-parents", () => actions.expandNeighbours?.("parents")) },
     { id: "transclude", label: "Plexus: Transclude block", enabled: canTransclude, run: call("transclude", () => actions.transcludeBlock?.()) },
     { id: "comment-thread", label: "Plexus: Comment thread", enabled: !!pinUid, run: call("comment-thread", () => actions.openCommentThread?.(pinUid)) },
+    { id: "pin-owner-due", label: "Plexus: Pin owner and due\u2026", enabled: !!pinUid, run: call("pin-owner-due", () => actions.pinOwnerDue?.(pinUid)) },
+    { id: "comment-region", label: "Plexus: Comment on region\u2026", enabled: can(() => !!actions.selectedRegionUid?.()), run: call("comment-region", () => actions.commentOnRegion?.()) },
     { id: "live-query", label: "Plexus: Live query\u2026", enabled: can(() => !!drawingUid), run: call("live-query", () => actions.liveQuery?.()) },
     { id: "add-notes", label: "Plexus: Add notes", enabled: can(() => actions.selectedFrameId()), run: call("add-notes", () => actions.addNotesForFrame({ drawingUid, frameId: actions.selectedFrameId() })) },
     { id: "mindmap", label: "Plexus: Mind map", enabled: true, kbd: kbd("mindmap"), run: call("mindmap", () => actions.startMindMap()) },

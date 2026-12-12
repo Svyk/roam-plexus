@@ -50,6 +50,10 @@ import { openThread, openTray } from "./view/tray.js";
 import { rawText } from "./model/raw-text.js";
 import { dispatchFlip, notesOwner } from "./model/flip-draw.js";
 import { activeDrawingFlip } from "./view/flip-draw.js";
+import { parseAttr as parseBackAttr } from "./model/back-attrs.js";
+import { parsePinMeta, planPinMetaWrite } from "./model/pin-meta.js";
+import { selectedRegionForComment } from "./model/region-comments.js";
+import { openFormPrompt } from "./view/form-prompt.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const noop = () => {};
@@ -714,11 +718,91 @@ export function createActions({
     return thread;
   }
 
+  function readCommentTree(uid) {
+    if (!uid) return null;
+    if (typeof host.pullBlockTree === "function") {
+      try {
+        const tree = host.pullBlockTree(uid);
+        if (tree) return tree;
+      } catch { /* fall through */ }
+    }
+    const block = host.pullBlock?.(uid);
+    if (!block) return null;
+    const children = (Array.isArray(block.children) ? block.children : []).map((child) => {
+      const parsed = parseBackAttr(child?.string);
+      if (parsed && !String(parsed.tail ?? "").trim() && child?.uid) {
+        const sub = host.pullBlock?.(child.uid);
+        if (sub?.children) return { ...child, children: sub.children };
+      }
+      return child;
+    });
+    return { ...block, children };
+  }
+
+  function promptForm(spec) {
+    if (typeof askForm === "function") return Promise.resolve(askForm(spec));
+    if (!doc?.createElement || !doc?.body?.append) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let result = null;
+      const searchPages = typeof host.searchPages === "function"
+        ? (q) => host.searchPages(q)
+        : (typeof api?.data?.async?.search === "function"
+          ? async (q) => {
+            const found = await api.data.async.search({ "search-str": q, "search-pages": true, "search-blocks": false, limit: 8 });
+            return (found || []).map((r) => r[":node/title"] ?? r.title).filter((t) => typeof t === "string" && t);
+          }
+          : null);
+      const handle = openFormPrompt({
+        ...spec,
+        doc,
+        zIndex: 100004,
+        searchPages,
+        onSubmit: (values) => { result = values; },
+        onClose: () => resolve(result),
+      });
+      if (!handle) resolve(null);
+    });
+  }
+
+  async function writeBlockString(uid, string) {
+    if (typeof host.updateBlock === "function") return host.updateBlock(uid, string);
+    await api.data.block.update({ block: { uid, string } });
+    return true;
+  }
+
+  function selectedCommentPinUid(editor) {
+    if (!editor?.app) return null;
+    const elements = sceneElements(editor.app);
+    const ids = new Set(native.selectedElementIds(editor.app));
+    const pin = elements.find((el) => ids.has(el.id) && !el.isDeleted && typeof el.customData?.plexus?.comment === "string" && el.customData.plexus.comment);
+    return pin?.customData?.plexus?.comment ?? null;
+  }
+
+  function selectedRegionUidNow(focusedUid = null) {
+    const editor = native.activeEditor(doc);
+    if (editor?.app && editor.drawingUid) {
+      const elements = sceneElements(editor.app);
+      const ids = new Set(native.selectedElementIds(editor.app));
+      const picked = elements.filter((el) => ids.has(el.id) && !el.isDeleted);
+      const regions = host.regionsOf?.(editor.drawingUid) ?? [];
+      const hit = selectedRegionForComment(picked, { regions });
+      if (hit?.uid) return hit.uid;
+    }
+    const candidate = focusedUid || safe(() => api?.ui?.getFocusedBlock?.()?.["block-uid"]) || null;
+    if (candidate) {
+      const block = host.pullBlock?.(candidate);
+      if (block && parseRegion(block.string)?.supported) return candidate;
+    }
+    return null;
+  }
+
   async function replyToComment(uid, text) {
     const body = String(text ?? "").trim();
     if (!uid || !body) return null;
     try {
-      return await host.createBlock({ parentUid: uid, order: "last", string: body });
+      const created = await host.createBlock({ parentUid: uid, order: "last", string: body });
+      emit({ uid, kind: "pin" });
+      return created;
     } catch (error) {
       console.warn("[plexus] comment reply failed", error);
       toaster.show("Could not add the reply", { kind: "error" });
@@ -3328,6 +3412,7 @@ export function createActions({
         toaster.show("Could not add the pin", { kind: "error" });
         return null;
       }
+      emit({ uid, kind: "pin" });
       showThread(uid);
       return uid;
     }),
@@ -3340,6 +3425,103 @@ export function createActions({
       if (!thread) toaster.show("Comment not found");
       return thread;
     },
+
+    pinOwnerDue: (pinUid, values) => once("pin-owner-due", async () => {
+      let uid = typeof pinUid === "string" && pinUid ? pinUid : null;
+      if (!uid) {
+        const editor = native.activeEditor(doc);
+        if (!editor?.app || !editor.drawingUid) {
+          toaster.show("Open a drawing full-screen first", { kind: "error" });
+          return null;
+        }
+        uid = selectedCommentPinUid(editor);
+        if (!uid) {
+          toaster.show("Select a comment pin first");
+          return null;
+        }
+      }
+      const tree = readCommentTree(uid);
+      if (!tree) {
+        toaster.show("Comment not found", { kind: "error" });
+        return null;
+      }
+      const current = parsePinMeta(tree);
+      const input = values && typeof values === "object"
+        ? values
+        : await promptForm({
+          title: "Pin owner and due",
+          submitLabel: "Save",
+          fields: [
+            { key: "owner", type: "page", label: "Owner", value: current.owner || "", placeholder: "Jane Doe", hint: "Person page name; leave blank to clear." },
+            { key: "due", type: "date", label: "Due", value: current.due?.iso || "", placeholder: "YYYY-MM-DD", hint: "Due date; leave blank to clear." },
+          ],
+        });
+      if (input == null) return null;
+      const plan = planPinMetaWrite(tree, { owner: input.owner ?? "", due: input.due ?? "" });
+      if (plan.error) {
+        toaster.show(plan.error, { kind: "error" });
+        return null;
+      }
+      try {
+        for (const op of plan.ops) {
+          if (op.op === "create") await host.createBlock({ parentUid: op.parentUid, order: op.order ?? "last", string: op.string });
+          else if (op.op === "update") await writeBlockString(op.uid, op.string);
+          else if (op.op === "delete") await host.deleteBlock(op.uid);
+        }
+      } catch (error) {
+        console.warn("[plexus] pin owner and due failed", error);
+        toaster.show("Could not update the pin", { kind: "error" });
+        return null;
+      }
+      emit({ uid, kind: "pin" });
+      toaster.show("Pin updated");
+      return { uid, owner: plan.owner, due: plan.due, ops: plan.ops };
+    }),
+
+    selectedRegionUid: (focusedUid = null) => selectedRegionUidNow(focusedUid),
+
+    commentOnRegion: (regionUid, text, focusedUid = null) => once("comment-region", async () => {
+      const uid = (typeof regionUid === "string" && regionUid) ? regionUid : selectedRegionUidNow(focusedUid);
+      if (!uid) {
+        toaster.show("Select a region first");
+        return null;
+      }
+      let body;
+      if (typeof text === "string") {
+        body = text.trim();
+      } else {
+        const input = await promptForm({
+          title: "Comment on region",
+          submitLabel: "Comment",
+          fields: [
+            { key: "comment", type: "text", label: "Comment", value: "", placeholder: "Write a comment…" },
+          ],
+        });
+        if (input == null) return null;
+        body = String(input.comment ?? "").trim();
+      }
+      if (!body) {
+        toaster.show("Type a comment");
+        return null;
+      }
+      let result;
+      try {
+        if (typeof host.addBlockComment === "function") {
+          result = await host.addBlockComment(uid, body, { openComment: true });
+        } else if (typeof api?.data?.block?.addComment === "function") {
+          result = await api.data.block.addComment({ "block-uid": uid, "reply-string": body, "open-comment": true });
+        } else {
+          throw new Error("Roam comment API unavailable");
+        }
+      } catch (error) {
+        console.warn("[plexus] comment on region failed", error);
+        toaster.show("Could not add the comment", { kind: "error" });
+        return null;
+      }
+      emit({ uid, kind: "region" });
+      toaster.show("Comment added");
+      return result;
+    }),
 
     // flipTo: a block under the drawing's Notes block; the drawing opens turned over to it.
     openDrawing: (uid, { sidebar = false, placeholder = false, history = true, flipTo = null } = {}) => once(`opendrawing:${uid}`, async () => {
