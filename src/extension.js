@@ -20,6 +20,7 @@ import { createPresenter } from "./view/present.js";
 import { installCanvasPaste } from "./view/canvas-paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
 import { createDiscovery } from "./view/discover.js";
+import { startOutlineMarks } from "./view/outline-marks.js";
 import { applyRegionGalleries } from "./view/gallery.js";
 import { rawText } from "./model/raw-text.js";
 import { createSettingsNotifier, settingKey } from "./settings-notify.js";
@@ -2071,6 +2072,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const commandList = [...coreCommands, ...packCommands(packEnv, { taken: coreCommands.map((c) => c.label.toLowerCase()) })];
     installReady?.();
     lifecycle.add(packSetups(packEnv));
+    lifecycle.add(startOutlineMarks({ doc, host: packParts?.host, api, getSettings, openAt: (row) => actions?.openElement(row.drawingUid, row.elementId), onEditorClose: packEnv.onEditorClose, onSettingChange: packEnv.onSettingChange }));
     lifecycle.add(() => packEditorEvents.clear());
     let commandListHandle = null;
     lifecycle.add(() => { commandListHandle?.close?.(); commandListHandle = null; });

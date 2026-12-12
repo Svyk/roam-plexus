@@ -1,0 +1,336 @@
+// A small mark after a block (or beside a page title) that a drawing shows as a card. Hover lists the drawings; a click
+// opens that drawing at the card, or a small menu to pick when there are several.
+//
+// Cost: nothing runs per keystroke. One MutationObserver watches the main article and the right sidebar for added
+// elements (typing changes a textarea's value, not the tree), queues them, and one idle pass reads them together. With
+// an empty index the pass does no DOM work. Marks sit beside Roam's text input, never inside it, and hide while the
+// block is being edited (CSS), so the caret and the text never move.
+import { byDrawing, createEmbedIndex, drawingLister } from "../model/embed-index.js";
+import { iconMarkup } from "./icon-node.js";
+
+const MARK = "data-px-omark";
+const SIG = "data-px-osig";
+const ROOTS = [".roam-body-main", "#right-sidebar"];
+const PASS_CAP = 400;
+const SWEEP_CAP = 600;
+
+const plural = (n) => (n === 1 ? "1 drawing" : `${n} drawings`);
+
+export function installOutlineMarks({
+  doc, host, index, onOpen, enabled = () => true, idle, MutationObserverImpl = globalThis.MutationObserver,
+} = {}) {
+  const win = doc?.defaultView ?? null;
+  const later = idle ?? ((fn) => {
+    const ric = win?.requestIdleCallback;
+    if (typeof ric === "function") { const id = ric.call(win, fn, { timeout: 1500 }); return () => win.cancelIdleCallback?.(id); }
+    const id = typeof win?.setTimeout === "function" ? win.setTimeout(fn, 50) : globalThis.setTimeout(fn, 50);
+    return () => (typeof win?.clearTimeout === "function" ? win.clearTimeout(id) : globalThis.clearTimeout(id));
+  });
+  const marks = new Set();
+  let observer = null;
+  let cancelPass = null;
+  let pending = new Set();
+  let sweepAll = false;
+  let menu = null;
+  let stopMenu = null;
+  let offIndex = null;
+  let disposed = false;
+  const stats = { passes: 0, marks: 0 };
+
+  const closeMenu = () => {
+    menu?.remove?.();
+    menu = null;
+    stopMenu?.();
+    stopMenu = null;
+  };
+
+  const choose = (rows, anchor) => {
+    closeMenu();
+    const list = byDrawing(rows);
+    if (!list.length) return;
+    if (list.length === 1) { onOpen?.(list[0]); return; }
+    const box = doc.createElement("div");
+    box.className = "px-omark-menu";
+    box.setAttribute("role", "menu");
+    for (const row of list) {
+      const item = doc.createElement("button");
+      item.type = "button";
+      item.className = "px-omark-item";
+      item.setAttribute("role", "menuitem");
+      item.textContent = row.drawingName;
+      item.addEventListener("click", (event) => {
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        closeMenu();
+        onOpen?.(row);
+      });
+      box.append(item);
+    }
+    const rect = anchor?.getBoundingClientRect?.();
+    if (rect) { box.style.left = `${Math.round(rect.left)}px`; box.style.top = `${Math.round(rect.bottom + 4)}px`; }
+    doc.body.append(box);
+    menu = box;
+    const away = (event) => { if (!box.contains?.(event.target)) closeMenu(); };
+    const key = (event) => { if (event.key === "Escape") closeMenu(); };
+    doc.addEventListener("mousedown", away, true);
+    doc.addEventListener("keydown", key, true);
+    stopMenu = () => {
+      doc.removeEventListener("mousedown", away, true);
+      doc.removeEventListener("keydown", key, true);
+    };
+  };
+
+  const build = (rows, key) => {
+    const list = byDrawing(rows);
+    const el = doc.createElement("span");
+    el.className = "px-omark";
+    el.setAttribute(MARK, key);
+    el.setAttribute(SIG, sigOf(rows));
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("contenteditable", "false");
+    el.setAttribute("title", `In ${plural(list.length)}: ${list.map((r) => r.drawingName).join(", ")}`);
+    const icon = doc.createElement("span");
+    icon.className = "px-omark-icon";
+    icon.innerHTML = iconMarkup("square-pen", 12);
+    el.append(icon);
+    if (list.length > 1) {
+      const n = doc.createElement("span");
+      n.className = "px-omark-count";
+      n.textContent = String(list.length);
+      el.append(n);
+    }
+    const open = (event) => {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      choose(rows, el);
+    };
+    el.addEventListener("mousedown", (event) => { event.stopPropagation?.(); });
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event); });
+    return el;
+  };
+
+  const sigOf = (rows) => rows.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}`).join("|");
+
+  const own = (parent, selector) => {
+    for (const child of parent?.children ?? []) if (child.matches?.(selector)) return child;
+    return null;
+  };
+  const markIn = (parent) => {
+    for (const child of parent?.children ?? []) if (child.getAttribute?.(MARK) != null) return child;
+    return null;
+  };
+
+  // Puts, replaces or removes the mark in `parent` for rows (an array, maybe empty).
+  const sync = (parent, rows, key) => {
+    const existing = markIn(parent);
+    if (!rows.length) {
+      if (existing) { marks.delete(existing); existing.remove(); }
+      return;
+    }
+    if (existing && existing.getAttribute(SIG) === sigOf(rows)) return;
+    if (existing) { marks.delete(existing); existing.remove(); }
+    const el = build(rows, key);
+    parent.append(el);
+    marks.add(el);
+    stats.marks += 1;
+  };
+
+  const editing = (main) => {
+    const area = main.querySelector?.("textarea");
+    return !!area && area === doc.activeElement;
+  };
+
+  const markBlock = (container) => {
+    const main = own(container, ".rm-block-main");
+    if (!main) return;
+    const input = main.querySelector?.(".roam-block");
+    let uid = null;
+    try { uid = input ? host?.blockUidFromNode?.(input) ?? null : null; } catch { uid = null; }
+    if (!uid) return;
+    if (editing(main)) { sync(main, [], uid); return; }
+    sync(main, index.lookup(uid), uid);
+  };
+
+  const markTitle = (box) => {
+    const h1 = box.querySelector?.("h1");
+    const title = String(h1?.textContent ?? "").trim();
+    if (!title) return;
+    let rows = index.lookupTitle(title);
+    if (!rows.length) {
+      let pageUid = null;
+      try { pageUid = host?.pageUidByTitle?.(title) ?? null; } catch { pageUid = null; }
+      rows = pageUid ? index.lookup(pageUid) : [];
+    }
+    if (doc.activeElement && h1.contains?.(doc.activeElement)) { sync(box, [], title); return; }
+    sync(box, rows, title);
+  };
+
+  const containersIn = (node) => {
+    const out = [];
+    if (node.matches?.(".roam-block-container")) out.push(node);
+    const outer = node.closest?.(".roam-block-container");
+    if (outer && outer !== node) out.push(outer);
+    for (const c of node.querySelectorAll?.(".roam-block-container") ?? []) out.push(c);
+    return out;
+  };
+  const titlesIn = (node) => {
+    const out = [];
+    if (node.matches?.(".rm-title-display-container")) out.push(node);
+    const outer = node.closest?.(".rm-title-display-container");
+    if (outer && outer !== node) out.push(outer);
+    for (const c of node.querySelectorAll?.(".rm-title-display-container") ?? []) out.push(c);
+    return out;
+  };
+
+  const clearMarks = () => {
+    for (const m of [...marks]) m.remove?.();
+    marks.clear();
+    for (const m of Array.from(doc.querySelectorAll?.(`[${MARK}]`) ?? [])) m.remove?.();
+  };
+
+  const pass = () => {
+    cancelPass = null;
+    if (disposed) return;
+    const nodes = pending;
+    const all = sweepAll;
+    pending = new Set();
+    sweepAll = false;
+    if (!enabled()) return;
+    stats.passes += 1;
+    if (index.size() === 0 && marks.size === 0) return;
+    const todo = new Set();
+    const titles = new Set();
+    if (all) {
+      for (const c of Array.from(doc.querySelectorAll?.(".roam-block-container") ?? []).slice(0, SWEEP_CAP)) todo.add(c);
+      for (const t of Array.from(doc.querySelectorAll?.(".rm-title-display-container") ?? [])) titles.add(t);
+    }
+    for (const node of nodes) {
+      if (node.isConnected === false) continue;
+      for (const c of containersIn(node)) todo.add(c);
+      for (const t of titlesIn(node)) titles.add(t);
+    }
+    let n = 0;
+    for (const c of todo) {
+      if (n++ >= PASS_CAP) { pending.add(c); continue; }
+      if (c.isConnected !== false) markBlock(c);
+    }
+    for (const t of titles) if (t.isConnected !== false) markTitle(t);
+    for (const m of [...marks]) if (m.isConnected === false) marks.delete(m);
+    if (pending.size) schedule();
+  };
+
+  const schedule = () => {
+    if (cancelPass || disposed) return;
+    cancelPass = later(pass);
+  };
+
+  const onMutations = (records) => {
+    if (disposed) return;
+    let seen = false;
+    for (const record of records) {
+      for (const node of record.addedNodes ?? []) {
+        if (node.nodeType !== 1 || node.tagName === "TEXTAREA") continue;
+        if (node.getAttribute?.(MARK) != null || node.classList?.contains("px-omark-menu")) continue;
+        pending.add(node);
+        seen = true;
+      }
+    }
+    if (seen) schedule();
+  };
+
+  const start = () => {
+    if (observer || disposed || typeof MutationObserverImpl !== "function") return;
+    observer = new MutationObserverImpl(onMutations);
+    let watched = 0;
+    for (const sel of ROOTS) {
+      const root = doc.querySelector?.(sel);
+      if (root) { observer.observe(root, { childList: true, subtree: true }); watched += 1; }
+    }
+    if (!watched && doc.body) observer.observe(doc.body, { childList: true, subtree: true });
+    offIndex = index.onChange(() => { sweepAll = true; schedule(); });
+    sweepAll = true;
+    schedule();
+  };
+
+  const stop = () => {
+    observer?.disconnect?.();
+    observer = null;
+    offIndex?.();
+    offIndex = null;
+    cancelPass?.();
+    cancelPass = null;
+    pending = new Set();
+    sweepAll = false;
+    closeMenu();
+    clearMarks();
+  };
+
+  const sync2 = () => { if (enabled()) start(); else stop(); };
+  sync2();
+
+  return {
+    // Call when the setting changes.
+    sync: sync2,
+    stats: () => ({ ...stats }),
+    dispose() {
+      if (disposed) return;
+      stop();
+      disposed = true;
+    },
+  };
+}
+
+const SETTLE_MS = 1200;
+const SWEEP_MS = 60000;
+
+// The whole feature: the index, the marks, the refresh triggers (a drawing closing, once a minute) and the setting.
+// Returns one cleanup. packEnv supplies onEditorClose and onSettingChange.
+export function startOutlineMarks({
+  doc, host, api, getSettings, openAt, onEditorClose, onSettingChange, idle,
+  makeIndex = createEmbedIndex, MutationObserverImpl,
+} = {}) {
+  if (!doc || typeof doc.createElement !== "function" || !host) return () => {};
+  const view = doc?.defaultView ?? null;
+  const win = {
+    setTimeout: (fn, ms) => (typeof view?.setTimeout === "function" ? view.setTimeout(fn, ms) : globalThis.setTimeout(fn, ms)),
+    clearTimeout: (id) => (typeof view?.clearTimeout === "function" ? view.clearTimeout(id) : globalThis.clearTimeout(id)),
+    setInterval: (fn, ms) => (typeof view?.setInterval === "function" ? view.setInterval(fn, ms) : globalThis.setInterval(fn, ms)),
+    clearInterval: (id) => (typeof view?.clearInterval === "function" ? view.clearInterval(id) : globalThis.clearInterval(id)),
+  };
+  const wait = () => new Promise((resolve) => {
+    const ric = view?.requestIdleCallback;
+    if (typeof ric === "function") ric.call(view, () => resolve(), { timeout: 1000 });
+    else win.setTimeout(resolve, 30);
+  });
+  const index = makeIndex({ host, listDrawings: drawingLister(api), wait });
+  const on = () => getSettings?.()?.outlineMarks !== false;
+  const marks = installOutlineMarks({ doc, host, index, onOpen: openAt, enabled: on, idle, ...(MutationObserverImpl ? { MutationObserverImpl } : {}) });
+  let settle = null;
+  let timer = null;
+  const refresh = () => { if (on() && !doc.hidden) index.refresh(); };
+  const offClose = onEditorClose?.((detail) => {
+    if (!on()) return;
+    if (detail?.drawingUid) index.invalidate(detail.drawingUid);
+    if (settle != null) win.clearTimeout(settle);
+    settle = win.setTimeout(() => { settle = null; refresh(); }, SETTLE_MS);
+    settle?.unref?.();
+  });
+  const offSetting = onSettingChange?.((key) => {
+    if (key !== "outlineMarks") return;
+    marks.sync();
+    if (on()) refresh();
+  });
+  timer = win.setInterval(() => { if (index.stale()) refresh(); }, SWEEP_MS);
+  timer?.unref?.();
+  if (on()) refresh();
+  return () => {
+    try { offClose?.(); } catch { /* gone */ }
+    try { offSetting?.(); } catch { /* gone */ }
+    if (settle != null) win.clearTimeout(settle);
+    if (timer != null) win.clearInterval(timer);
+    marks.dispose();
+    index.dispose();
+  };
+}
