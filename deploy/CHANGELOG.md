@@ -4,6 +4,18 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-12
+
+### Added
+
+- "Colour regions by…" colours a drawing's regions by an attribute of their back (Status:: open, Score:: 4) or by how many blocks reference them, optionally in the last N days. Numbers use five YlOrRd steps (whole numbers get whole-number steps), words get one colour each with the rest grey, and a legend with counts sits in the corner; its × or Esc turns it off, as does "Stop colouring regions". Read only.
+- Region gallery block `{{[[plexus-gallery]]: filter}}`: the live crops of every region a filter picks, as tiles that open the region. Filters: `[[Page]]`, `#tag`, `Name:: value`, `drawing ((uid))`, or blank for this page, with `limit=N` and `sort=newest|drawing`. Command "Insert region gallery…" adds one below the current block.
+- "Where used" lists every block that references the selected shape, its back or the regions it sits in, grouped by page; a row opens in the sidebar.
+
+### Fixed
+
+- Forms open above the tools dock.
+
 ## [0.53.0] - 2026-12-12
 
 ### Added
