@@ -4,6 +4,24 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-12
+
+### Added
+
+- Nested drawing cards flip in place to their own `Notes` back (or non-internal children when "Drawing back shows" is set to all children), with an **Open drawing** button and an explicit **Flip back (`Esc`)** button on every flipped card header. Labels, peek popups, attribute chips, `Also on:` uses, study decks, and "Include backs" exports all resolve nested drawing backs without leaking `Name::`, `roam/meta::` options, or `{{[[plexus-*]]}}` containers.
+- "Backs to outline…" gains **Follow arrows from selection** (ordered spatially top-to-bottom / left-to-right, nesting forks, labeled arrows, and plain heading boxes, cycle-safe, and detecting root entry points when a whole flow is marquee-selected) plus **Include visual fronts** to embed nested drawing fronts alongside their notes.
+- Setting **Card back template** (`card-back-template`) seeds newly created card backs with a multiline indented Roam outline (preserving `Summary::`, `[[Page]]`, `#tag`, and `{{[[TODO]]}}` while stripping recursive drawing/Plexus macros). "New note cards go" (`card-home`) gains **Under the drawing's Notes** (`notes`).
+- **Plexus: Flip note to drawing** (in Roam's `Cmd+P` Command Palette and Plexus's command list) flips any Roam block or page to its drawing, creating a child drawing full-screen on demand. Flipped drawings add a **Drawing notes | Page notes / Parent notes** switcher with a read-only parent heading, scope dots, and "Open in sidebar".
+- **Add back-of-note card…** creates a note under the drawing's `Notes` (seeded from body or Card back template) and places it on the canvas as a live embed card or an annotatable Markdown image.
+- **Add card frame…** stamps modular index-card frames (`Card 1×1`, `2×1`, `1×2`, `2×2`), placed beside existing frames with sequential frame orders when slides already exist.
+- Canvas right-click menu adds **Plexus: Flip shape** and **Plexus: Flip drawing** with the flip hotkey hint.
+
+### Changed
+
+- **Selection to new drawing…** (Deconstruct) prefills a **Card name** (`Name::`) from the selection and offers to move linked backs (plain links, alias links, bound text, embed cards, and Markdown images under `Notes`) into the new nested drawing's `Notes`. "Delete the new drawing" refuses deletion if user notes or blocks live under the drawing.
+- Alias links (`[label](((uid)))`) on shapes and bound text now flip like plain block links.
+- Changing "Drawing back shows" or "Card attribute" in Roam Depot or Plexus settings refreshes badges and chips on the open drawing right away.
+
 ## [0.57.0] - 2026-12-12
 
 ### Added

@@ -34,7 +34,9 @@ export function backsInScene(elements, { pull = null } = {}) {
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || (el.type === "text" && el.containerId)) continue;
     const back = backOf(all, el, { pull });
-    if (back?.kind === "note" && typeof back.uid === "string" && back.uid) out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el) });
+    if ((back?.kind === "note" || (back?.kind === "drawing" && !el.customData?.plexus?.embed)) && typeof back.uid === "string" && back.uid) {
+      out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el, undefined, { pull }) });
+    }
   }
   return out;
 }
@@ -134,7 +136,7 @@ export function createEmbedIndex({
         if (entries.length) {
           try {
             const byId = new Map(d.elements.map((el) => [el?.id, el]));
-            entries = entries.map((e) => ({ ...e, label: frontLabel(d.elements, byId.get(e.elementId)) }));
+            entries = entries.map((e) => ({ ...e, label: frontLabel(d.elements, byId.get(e.elementId), undefined, { pull: (uid) => host.pullBlock(uid) }) }));
           } catch { /* labels are optional */ }
         }
       }

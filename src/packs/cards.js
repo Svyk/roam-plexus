@@ -1,19 +1,54 @@
 // Cards pack: notes behind shapes, text to block, selection to a new drawing. Pure logic lives in src/model/card-tools.js.
 // These commands write to the graph, each one only on an explicit run and only blocks they create themselves.
 import { replaceById } from "../model/elements.js";
-import { embedLabel } from "../model/embeds.js";
+import { embedLabel, makeEmbedAnchor, parseEmbedRef } from "../model/embeds.js";
+import { CARD_PRESETS, DEFAULT_CARD_PRESET, applyOrderRewrite, cardFrame, cardPresetSize, nextSlideSlot, planOrders } from "../model/frames.js";
 import { canCarry, linkPatches, targetsOf } from "../model/link-tools.js";
 import {
   NOTES_TITLE, TEXT_CAP, blockPlan, boundsOf, cardToPage, cleanTitle, cloneSelection, drawingCard, filesFor, firstNote,
   freeTexts, imagesWithoutUpload, isBlockCard, nestable, nestCard, nestedDeletable, noteRows, notesBlockOf, noteLabel,
-  removeSelection, replaceWithNested, safeBlockString, textsToCards, withInnerArrows,
+  noteUidOf, parseBackTemplate, removeSelection, replaceWithNested, safeBlockString, textsToCards, withInnerArrows,
+  writeBackTemplate,
 } from "../model/card-tools.js";
+import { isInternalChild } from "../model/flip-draw.js";
 import { createNestedWriter } from "../host/nested-write.js";
 import { lockName, withLock } from "../host/locks.js";
 import { rawText } from "../model/raw-text.js";
 import { openEmbedPicker } from "../view/embed-picker.js";
+import { controllerFor as mdControllerFor } from "./mdimage.js";
 
 const BLOCK_UID = /^[A-Za-z0-9_-]{9}$/;
+const ALIAS_REF = /^\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9})\)\)\)$/;
+const isFrameEl = (el) => !!el && !el.isDeleted && (el.type === "frame" || el.type === "magicframe");
+
+// Every block uid one element stands for on its own: its link (plain or alias), its embed card, its markdown image,
+// the text bound to it. Bound text answers nothing for itself: its container is asked instead.
+export function blockUidsOf(elements, el) {
+  const out = new Set();
+  if (!el || el.isDeleted || (el.type === "text" && el.containerId)) return out;
+  const add = (uid) => { if (typeof uid === "string" && BLOCK_UID.test(uid)) out.add(uid); };
+  add(noteUidOf(elements, el));
+  const embed = parseEmbedRef(el.customData?.plexus?.embed);
+  if (embed?.kind === "block") add(embed.uid);
+  add(el.customData?.plexusMd?.uid);
+  add(ALIAS_REF.exec(String(el.link ?? "").trim())?.[1]);
+  return out;
+}
+
+// Why a nested drawing must not be deleted for its content: a non-empty Notes block, or any block that is not one of
+// the drawing's own Plexus children (Name::, roam/meta::, {{[[plexus-*]]}}). Null when only those are left.
+export function nestedContentReason(children, childrenOf) {
+  for (const c of Array.isArray(children) ? children : []) {
+    if (!c) continue;
+    if (String(c.string ?? "").trim() === NOTES_TITLE) {
+      if ((childrenOf(c.uid) ?? []).length) return "This drawing has notes under it. Move or delete the notes in the outline first";
+      continue;
+    }
+    if (isInternalChild(c.string)) continue;
+    return "This drawing has blocks under it. Move or delete them in the outline first";
+  }
+  return null;
+}
 
 export const id = "cards";
 export const group = "Cards";
@@ -62,6 +97,15 @@ function whenLoaded(env, ed, fn, onGiveUp) {
     set(() => wait(left - 1), 50);
   };
   wait(100);
+}
+
+// Size of a back-of-note embed card: 360×200, taller for a long note and wider for a long heading, capped.
+export function backCardSize(heading, rows = []) {
+  const lines = (Array.isArray(rows) ? rows.length : 0) + 1;
+  const longest = Math.max(String(heading ?? "").length, ...(Array.isArray(rows) ? rows : []).map((r) => String(r?.text ?? "").length + 2 * (r?.depth ?? 0)));
+  const width = Math.min(560, Math.max(360, Math.round(longest * 8.5) + 40));
+  const height = Math.min(600, Math.max(200, 40 + lines * 24));
+  return { width, height };
 }
 
 export function commands(env, deps = {}) {
@@ -140,6 +184,8 @@ export function commands(env, deps = {}) {
     const text = safeBlockString(values.text);
     const notesUid = await ensureNotes(ed);
     const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: text });
+    const tpl = parseBackTemplate(env.settings?.()?.cardBackTemplate);
+    if (tpl.length) await writeBackTemplate((args) => host.createBlock(args), uid, tpl);
     const ok = linkAll(ed, "Add note behind shape", shapes, uid);
     if (ok === false) return env.toast(`Note created under ${NOTES_TITLE}${where(ed)}, but the shape was not linked`);
     if (!text) return openBlock(uid, true);
@@ -296,13 +342,28 @@ export function commands(env, deps = {}) {
     else { try { elements = host.drawing?.(drawingUid)?.elements ?? []; } catch { elements = []; } }
     const check = nestedDeletable(uid, elements, refCountOf(uid));
     if (!check.ok) return env.toast(`${check.reason}. Delete the drawing from the outline once nothing uses it`);
+    // Notes moved here by Deconstruct (or typed since) belong to the user: the drawing then stays.
+    const content = nestedContentReason(childrenOf(uid), childrenOf);
+    if (content) return env.toast(content);
     await host.deleteBlock(uid);
     env.toast("Deleted the new drawing");
   });
 
+  // Notes directly under this drawing's `Notes` block that the moving shapes stand for (link, alias link, embed card,
+  // markdown image, bound text), in shape order. Shapes left on this drawing may still link them: block uids survive a move.
+  const linkedNotesIn = (drawingUid, all, picked) => {
+    const notes = notesBlockOf(childrenOf(drawingUid));
+    if (!notes) return [];
+    const childSet = new Set(childrenOf(notes.uid).map((c) => c.uid));
+    if (!childSet.size) return [];
+    const out = [];
+    for (const el of picked) for (const uid of blockUidsOf(all, el)) if (childSet.has(uid) && !out.includes(uid)) out.push(uid);
+    return out;
+  };
+
   // Puts the shapes into a new drawing block that is written directly, and leaves a live nested card in their place, in
   // one undo step of the parent. Writing the child comes first: when it fails the parent is not touched.
-  const nestSelection = async (ed, selection) => {
+  const nestSelection = async (ed, selection, { name = "", moveNotes = false, linkedNotes = [] } = {}) => {
     const picked = nestable(env.all(ed.app), selection);
     if (!picked.length) return env.toast("Those shapes are locked");
     if (imagesWithoutUpload(picked).length) return env.toast("Upload the pictures first, or turn off Replace with nested drawing");
@@ -328,8 +389,9 @@ export function commands(env, deps = {}) {
       await discard();
       return env.toast("Could not write the new drawing. Nothing was changed", { kind: "error" });
     }
+    const cardName = cleanTitle(name);
     const first = picked.find((el) => el.type === "text") ?? null;
-    const label = (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
+    const label = cardName || (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
     const card = nestCard(made.uid, label, area);
     const ids = new Set(picked.map((el) => el.id));
     const ok = env.apply(ed, "Replace with nested drawing", (current) => replaceWithNested(current, ids, card).next, { select: [card[0].id] });
@@ -337,7 +399,32 @@ export function commands(env, deps = {}) {
       await discard();
       return env.toast("Could not change this drawing. Nothing was changed", { kind: "error" });
     }
-    env.toast(`Replaced ${shapes(picked.length)} with a nested drawing${where(ed)}. Undo brings the shapes back; the new drawing stays`, {
+    if (cardName && typeof host.createBlock === "function") {
+      try { await host.createBlock({ parentUid: made.uid, order: 0, string: `Name:: ${cardName}` }); } catch (error) { console.warn("[plexus] nested Name:: failed", error); }
+    }
+    let movedCount = 0;
+    let moveFailed = false;
+    // Only notes still sitting directly under this drawing's Notes block move: one moved or deleted meanwhile is left alone.
+    const parentNotes = moveNotes ? notesBlockOf(childrenOf(ed.drawingUid)) : null;
+    const stillHere = parentNotes ? new Set(childrenOf(parentNotes.uid).map((c) => c.uid)) : new Set();
+    const moving = linkedNotes.filter((uid) => stillHere.has(uid));
+    if (moving.length && typeof host.createBlock === "function" && typeof env.api?.data?.block?.move === "function") {
+      try {
+        const childNotesUid = await host.createBlock({ parentUid: made.uid, order: "last", string: NOTES_TITLE });
+        if (!childNotesUid) throw new Error("no Notes block");
+        for (const uid of moving) {
+          await env.api.data.block.move({ location: { "parent-uid": childNotesUid, order: "last" }, block: { uid } });
+          movedCount++;
+        }
+      } catch (error) {
+        moveFailed = true;
+        console.warn("[plexus] nested move notes failed", error);
+      }
+    }
+    const left = moveFailed ? moving.length - movedCount : 0;
+    const movedNote = (movedCount ? ` and moved ${movedCount} ${movedCount === 1 ? "note" : "notes"}` : "")
+      + (left ? `; ${left} ${left === 1 ? "note" : "notes"} could not move and stay under ${NOTES_TITLE} here` : "");
+    env.toast(`Replaced ${shapes(picked.length)} with a nested drawing${where(ed)}${movedNote}. Undo brings the shapes back; the new drawing stays`, {
       ms: 10000,
       action: { label: "Delete the new drawing", run: () => { void deleteNested(made.uid, ed.drawingUid); } },
     });
@@ -350,24 +437,35 @@ export function commands(env, deps = {}) {
     if (!selection.length) return env.toast("Select shapes first");
     const picked = withInnerArrows(env.all(ed.app), selection);
     const prev = last.get("drawing") ?? {};
+    const first = picked.find((el) => el.type === "text") ?? null;
+    const suggestedName = first ? cleanTitle(first.originalText ?? first.text).slice(0, 80) : "";
+    const all = env.all(ed.app);
+    const linkedNotes = linkedNotesIn(ed.drawingUid, all, nestable(all, selection));
+    const fields = [
+      { key: "name", label: "Card name", type: "text", value: suggestedName, hint: "Optional Name:: stored on the new drawing" },
+      { key: "nest", label: "Replace with nested drawing", type: "checkbox", value: prev.nest ?? true, hint: "Moves the shapes into the new drawing and shows it live here" },
+      ...(linkedNotes.length ? [{ key: "moveNotes", label: `Move ${linkedNotes.length} linked ${linkedNotes.length === 1 ? "note" : "notes"} to the new card`, type: "checkbox", value: prev.moveNotes ?? true, hint: "Moves shape backs from this drawing's Notes to the new card" }] : []),
+      { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true, hint: "When not replacing" },
+      { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true, hint: "When not replacing" },
+    ];
     const values = await env.form({
       title: "Selection to new drawing",
       submitLabel: "Create drawing",
-      fields: [
-        { key: "nest", label: "Replace with nested drawing", type: "checkbox", value: prev.nest ?? true, hint: "Moves the shapes into the new drawing and shows it live here" },
-        { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true, hint: "When not replacing" },
-        { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true, hint: "When not replacing" },
-      ],
+      fields,
     });
     if (!values) return;
-    last.set("drawing", { nest: !!values.nest, leave: !!values.leave, keep: !!values.keep });
-    if (values.nest) return nestSelection(ed, selection);
+    last.set("drawing", { nest: !!values.nest, moveNotes: values.moveNotes !== undefined ? !!values.moveNotes : prev.moveNotes, leave: !!values.leave, keep: !!values.keep });
+    if (values.nest) return nestSelection(ed, selection, { name: values.name, moveNotes: !!values.moveNotes, linkedNotes });
     const info = host.blockInfo?.(ed.drawingUid);
     if (!info?.parentUid) return env.toast("Could not find where to put the drawing", { kind: "error" });
     const args = { parentUid: info.parentUid, order: info.order + 1 };
     const pub = env.plexus?.();
     const made = pub?.create ? await pub.create(args) : await host.createDrawing(args);
     if (!made?.uid) return env.toast("Could not create the drawing", { kind: "error" });
+    const cardName = cleanTitle(values.name);
+    if (cardName && typeof host.createBlock === "function") {
+      try { await host.createBlock({ parentUid: made.uid, order: 0, string: `Name:: ${cardName}` }); } catch (error) { console.warn("[plexus] drawing Name:: failed", error); }
+    }
     const area = boundsOf(picked);
     const files = ed.app.files ?? ed.app.getFiles?.() ?? {};
     const copy = cloneSelection(picked, { newId: env.newId, dx: -area.x, dy: -area.y });
@@ -375,11 +473,119 @@ export function commands(env, deps = {}) {
       elements: copy.elements, files: filesFor(picked, files), count: picked.length,
       sourceUid: ed.drawingUid, removeIds: values.keep ? [] : picked.filter((el) => !el.locked).map((el) => el.id),
     });
-    const first = picked.find((el) => el.type === "text") ?? null;
-    const label = (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
+    const label = cardName || (first && embedLabel(first.originalText ?? first.text)) || shapes(picked.length);
     const card = values.leave ? drawingCard(made.uid, label, area) : null;
     if (card) env.apply(ed, "Selection to new drawing", (current) => [...current, ...card], { select: [card[0].id] });
     env.toast(`Created a drawing${where(ed)}. Open it to ${values.keep ? "copy" : "move"} ${shapes(picked.length)} there`);
+  });
+
+  // Back-on-the-front card: creates a block under the drawing's `Notes` (optionally seeded with body/template) and
+  // places it on the canvas either as a live embed card or as an annotatable markdown image.
+  const backCard = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const prev = last.get("backCard") ?? {};
+    const values = await env.form({
+      title: "Add back-of-note card",
+      submitLabel: "Add card",
+      fields: [
+        { key: "title", label: "Card heading", type: "text", value: "", hint: `First line of the new block under ${NOTES_TITLE}` },
+        { key: "body", label: "Notes", type: "textarea", value: "", hint: "Optional child lines (blank uses Card back template)" },
+        {
+          key: "as",
+          label: "Place as",
+          type: "select",
+          value: prev.as ?? "embed",
+          options: [
+            { value: "embed", label: "Live embed card" },
+            { value: "mdimage", label: "Markdown image (annotate on top)" },
+          ],
+        },
+      ],
+    });
+    if (!values) return;
+    const as = values.as === "mdimage" ? "mdimage" : "embed";
+    last.set("backCard", { as });
+    const heading = safeBlockString(values.title).split("\n")[0].trim() || "Note";
+    const notesUid = await ensureNotes(ed);
+    const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: heading });
+    if (!uid) return env.toast("Could not write the note", { kind: "error" });
+    const bodyLines = parseBackTemplate(values.body);
+    const seed = bodyLines.length ? bodyLines : parseBackTemplate(env.settings?.()?.cardBackTemplate);
+    if (seed.length) await writeBackTemplate((args) => host.createBlock(args), uid, seed);
+    const kept = `The note stays under ${NOTES_TITLE}${where(ed)}`;
+    if (as === "mdimage") {
+      let ok = false;
+      try { ok = await mdControllerFor(env).insertUid(ed, uid, { label: "Add back-of-note card", quiet: true }); }
+      catch (error) { console.warn("[plexus] back card image failed", error); ok = false; }
+      env.toast(ok ? `Added markdown card under ${NOTES_TITLE}${where(ed)}` : `Could not place the markdown image. ${kept}`, ok ? undefined : { kind: "error" });
+      return;
+    }
+    const size = backCardSize(heading, seed);
+    const c = env.center(ed.app);
+    const els = makeEmbedAnchor({
+      ref: `((${uid}))`,
+      label: embedLabel(heading) || "Note",
+      x: Math.round((Number.isFinite(c?.x) ? c.x : 0) - size.width / 2),
+      y: Math.round((Number.isFinite(c?.y) ? c.y : 0) - size.height / 2),
+      width: size.width,
+      height: size.height,
+      idPrefix: "plexus-embed-",
+    });
+    const ok = env.insert(ed, "Add back-of-note card", els);
+    env.toast(ok !== false ? `Added card under ${NOTES_TITLE}${where(ed)}` : `Could not place the card. ${kept}`, ok !== false ? undefined : { kind: "error" });
+  });
+
+  // Standard LEGO / index-card frame (1x1, 2x1, 1x2, 2x2) centred in the viewport.
+  const addCardFrame = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const prev = last.get("cardFrame") ?? {};
+    const options = Object.entries(CARD_PRESETS).map(([k, s]) => ({ value: k, label: `${k} (${s.width}×${s.height})` }));
+    const hasFrames = env.all(ed.app).some(isFrameEl);
+    const fields = [
+      { key: "preset", label: "Card size", type: "select", value: cardPresetSize(prev.preset) ? prev.preset : DEFAULT_CARD_PRESET, options },
+      { key: "name", label: "Card title", type: "text", value: "", hint: "Optional name shown above the frame" },
+    ];
+    if (hasFrames) {
+      fields.push({
+        key: "place", label: "Place", type: "select", value: prev.place === "center" ? "center" : "next",
+        options: [{ value: "next", label: "Beside existing frames" }, { value: "center", label: "Viewport centre" }],
+      });
+    }
+    const values = await env.form({ title: "Add card frame", submitLabel: "Add frame", fields });
+    if (!values) return;
+    const preset = cardPresetSize(values.preset) ? values.preset : DEFAULT_CARD_PRESET;
+    const place = values.place === "next" ? "next" : "center";
+    last.set("cardFrame", { preset, ...(hasFrames ? { place } : { place: prev.place }) });
+    const size = cardPresetSize(preset);
+    const name = cleanTitle(values.name) || null;
+    const id = env.newId();
+    const spot = (current) => {
+      const slot = place === "next" ? nextSlideSlot(current) : null;
+      if (slot) return { x: Math.round(slot.x), y: Math.round(slot.y) };
+      const c = env.center(ed.app);
+      return {
+        x: Math.round((Number.isFinite(c?.x) ? c.x : 0) - size.width / 2),
+        y: Math.round((Number.isFinite(c?.y) ? c.y : 0) - size.height / 2),
+      };
+    };
+    const now = env.all(ed.app);
+    const plan = planOrders(now, 1);
+    let ok;
+    if (!plan.rewrite.size) {
+      const frame = cardFrame({ preset, ...spot(now), order: plan.orders[0], name, id });
+      if (!frame) return;
+      ok = env.insert(ed, "Add card frame", [frame]);
+    } else {
+      // Frames without an order get numbered first, so the new card presents after them.
+      ok = env.apply(ed, "Add card frame", (current) => {
+        const p = planOrders(current, 1);
+        const frame = cardFrame({ preset, ...spot(current), order: p.orders[0], name, id });
+        return frame ? [...applyOrderRewrite(current, p.rewrite), frame] : current;
+      }, { select: [id] });
+    }
+    env.toast(ok !== false ? `Added ${preset} card frame` : "Could not add the card frame", ok !== false ? undefined : { kind: "error" });
   });
 
   const placeStaged = guarded(async () => {
@@ -406,6 +612,8 @@ export function commands(env, deps = {}) {
     { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
     { id: "selectionToDrawing", label: "Selection to new drawing…", keywords: ["move", "copy", "split", "deconstruct"], when: { min: 1 }, hint: "Moves the shapes into a new drawing shown live here", run: selectionToDrawing },
     { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged },
+    { id: "backCard", label: "Add back-of-note card…", keywords: ["back", "front", "notes", "card", "markdown", "image", "annotate"], when: "any", hint: "Adds a note under Notes and puts it on the canvas", run: backCard },
+    { id: "cardFrame", label: "Add card frame…", keywords: ["lego", "shipping", "container", "forcing", "postcard", "index", "size"], when: "any", hint: "Adds an index-card frame (1×1, 2×1, 1×2, or 2×2)", run: addCardFrame },
   ];
 }
 

@@ -3298,9 +3298,10 @@ body.bt-theme-dark .plexus-back-chip button {
 .plexus-portal.plexus-flip .plexus-flip-head {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 2px 6px;
   padding: 2px 6px 0;
   font-size: 12px;
 }
@@ -3312,7 +3313,7 @@ body.bt-theme-dark .plexus-back-chip button {
   gap: 2px;
 }
 
-.plexus-portal.plexus-flip .plexus-flip-tabs { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.plexus-portal.plexus-flip .plexus-flip-tabs { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
 
 .plexus-portal.plexus-flip .plexus-flip-tools { flex: none; margin-left: auto; }
 
@@ -3326,7 +3327,9 @@ body.bt-theme-dark .plexus-back-chip button {
 }
 
 .plexus-portal.plexus-flip .plexus-flip-zoom,
-.plexus-portal.plexus-flip .plexus-flip-open {
+.plexus-portal.plexus-flip .plexus-flip-open,
+.plexus-portal.plexus-flip .plexus-flip-open-drawing,
+.plexus-portal.plexus-flip .plexus-flip-close {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -3339,6 +3342,8 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-portal.plexus-flip .plexus-flip-tab,
 .plexus-portal.plexus-flip .plexus-flip-zoom,
+.plexus-portal.plexus-flip .plexus-flip-open-drawing,
+.plexus-portal.plexus-flip .plexus-flip-close,
 .plexus-portal.plexus-flip .plexus-flip-use {
   padding: 0 4px;
   border: 0;
@@ -3353,7 +3358,43 @@ body.bt-theme-dark .plexus-back-chip button {
 
 .plexus-portal.plexus-flip .plexus-flip-tab:hover,
 .plexus-portal.plexus-flip .plexus-flip-zoom:hover,
+.plexus-portal.plexus-flip .plexus-flip-open-drawing:hover,
+.plexus-portal.plexus-flip .plexus-flip-close:hover,
 .plexus-portal.plexus-flip .plexus-flip-use:hover { opacity: 1; }
+
+.plexus-portal.plexus-flip .plexus-flip-tab:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-zoom:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-open:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-open-drawing:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-close:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-use:focus-visible,
+.plexus-portal.plexus-flip .plexus-flip-new:focus-visible {
+  opacity: 1;
+  outline: 2px solid rgba(45, 114, 210, 0.7);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-tab:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-zoom:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-open:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-open-drawing:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-close:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-use:focus-visible,
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-new:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-tab:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-zoom:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-open:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-open-drawing:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-close:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-use:focus-visible,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-new:focus-visible {
+  outline-color: rgba(138, 187, 255, 0.85);
+}
+
+.plexus-portal.plexus-flip[data-theme="dark"] .plexus-flip-tab--on,
+body.bt-theme-dark .plexus-portal.plexus-flip:not([data-theme="light"]) .plexus-flip-tab--on {
+  background: rgba(138, 187, 255, 0.2);
+}
 
 .plexus-portal.plexus-flip .plexus-flip-tab--on {
   opacity: 1;

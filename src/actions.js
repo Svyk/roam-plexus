@@ -49,6 +49,7 @@ import { openNamePrompt } from "./view/name-prompt.js";
 import { openThread, openTray } from "./view/tray.js";
 import { rawText } from "./model/raw-text.js";
 import { dispatchFlip, notesOwner } from "./model/flip-draw.js";
+import { NOTES_TITLE, notesBlockOf } from "./model/card-tools.js";
 import { activeDrawingFlip } from "./view/flip-draw.js";
 import { parseAttr as parseBackAttr } from "./model/back-attrs.js";
 import { parsePinMeta, planPinMetaWrite } from "./model/pin-meta.js";
@@ -1201,11 +1202,23 @@ export function createActions({
       toaster.show("Finish the current edit first", { kind: "error" });
       return null;
     }
-    const home = ["drawing", "page", "daily"].includes(settingsNow().cardHome) ? settingsNow().cardHome : "drawing";
+    const home = ["drawing", "notes", "page", "daily"].includes(settingsNow().cardHome) ? settingsNow().cardHome : "drawing";
     let uid;
     try {
       if (home === "drawing") {
         uid = await host.createCard(drawingUid);
+      } else if (home === "notes") {
+        // Same drawing lock as every other Notes writer, so two windows never make two Notes blocks. The empty card
+        // goes in under the lock too: discardIfUntouched later deletes only that card, never Notes or its siblings.
+        const res = await withLockFn(lockName(host.graphName?.() ?? "", drawingUid), async () => {
+          let kids = [];
+          try { kids = host.pullBlock(drawingUid)?.children ?? []; } catch { kids = []; }
+          const notesUid = notesBlockOf(kids)?.uid ?? await host.createBlock({ parentUid: drawingUid, order: "last", string: NOTES_TITLE });
+          if (!notesUid) return null;
+          return host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+        });
+        if (!res.acquired || !res.value) throw new Error("could not open Notes for the card");
+        uid = res.value;
       } else {
         let pageUid;
         if (home === "page") pageUid = host.blockInfo(drawingUid)?.pageUid;
@@ -1213,6 +1226,7 @@ export function createActions({
         if (!pageUid) throw new Error("no page for the card");
         uid = await host.createBlock({ parentUid: pageUid, order: "last", string: "" });
       }
+      if (typeof uid !== "string" || !uid) throw new Error("no block for the card");
     } catch (error) {
       console.warn("[plexus] create note card failed", error);
       toaster.show("Could not create the note", { kind: "error" });

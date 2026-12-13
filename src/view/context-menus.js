@@ -686,6 +686,10 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     { id: "embed-picker", label: "Plexus: Embed page or block\u2026", enabled: !!openPicker, kbd: kbd("embed"), run: call("embed-picker", () => openPicker(point)) },
     { id: "note", label: "Plexus: New note card", enabled: !!noteAt, kbd: kbd("note"), run: call("note", () => noteAt(point)) },
     { id: "snip", label: "Plexus: Snip part of drawing", enabled: typeof snip === "function", kbd: kbd("snip"), run: call("snip", () => snip()) },
+    // Same path as Alt+Shift+F: a flipped shape advances to its next face or turns back, and a selection with nothing
+    // to flip says so instead of doing nothing.
+    { id: "flip-shape", label: "Plexus: Flip shape", enabled: can(() => selectedIds().length > 0 && (typeof actions.flip === "function" || typeof actions.flipSelection === "function")), kbd: kbd("flip"), run: call("flip-shape", () => (typeof actions.flip === "function" ? actions.flip() : actions.flipSelection())) },
+    { id: "flip-drawing", label: "Plexus: Flip drawing", enabled: can(() => !!drawingUid && noSelection() && typeof actions.flipDrawing === "function"), kbd: kbd("flip"), run: call("flip-drawing", () => actions.flipDrawing()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },
     { id: "present", label: "Plexus: Present", enabled: can(() => actions.hasFrames()), kbd: kbd("present"), run: call("present", () => actions.presentDrawing()) },

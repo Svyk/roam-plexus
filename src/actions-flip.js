@@ -1,4 +1,4 @@
-import { NOTES_TITLE, notesBlockOf } from "./model/card-tools.js";
+import { NOTES_TITLE, notesBlockOf, parseBackTemplate, writeBackTemplate } from "./model/card-tools.js";
 import { replaceById } from "./model/elements.js";
 import { FLIP_ALL_CAP, flipUnits, nearestFirst } from "./model/flip-card.js";
 import { canCarry, linkPatches } from "./model/link-tools.js";
@@ -7,16 +7,20 @@ import { lockName, withLock } from "./host/locks.js";
 
 // Flip a shape or an embedded card in place. The view is src/view/flip-layer.js (getLayer); this decides what flips and
 // makes the note behind a shape that has none. Flip state is the layer's memory only, nothing is saved for it.
-export function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster, guard, getLayer = () => null, withLockFn = withLock } = {}) {
+export function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster, guard, getLayer = () => null, getBackTemplate = () => "", withLockFn = withLock } = {}) {
   const making = new Set();
   const pull = (uid) => { try { return host?.pullBlock?.(uid) ?? null; } catch { return null; } };
   const toast = (message, opts) => { try { toaster?.show?.(message, opts); } catch { /* ignore */ } };
 
-  // A back must never draw the drawing inside itself: the drawing block, a drawing block, or a block above this drawing.
-  function unsafeBack(drawingUid, uid) {
+  // A back must never draw the drawing inside itself: the drawing block itself, a block above this drawing, or a raw
+  // drawing block rendered as note/children. A nested drawing card (kind "drawing") is safe because the layer renders
+  // only that nested drawing's Notes child, never the drawing block itself.
+  function unsafeBack(drawingUid, uid, kind = "note") {
     if (!uid) return false;
     if (uid === drawingUid) return true;
-    try { if (isDrawingString(host.pullBlock(uid)?.string)) return true; } catch { return false; }
+    if (kind !== "drawing") {
+      try { if (isDrawingString(host.pullBlock(uid)?.string)) return true; } catch { return false; }
+    }
     if (!drawingUid) return false;
     try {
       const raw = api.data.pull("[{:block/parents [:block/uid]}]", [":block/uid", drawingUid]);
@@ -42,9 +46,11 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
     const { app, drawingUid } = editor;
     try {
       const notesUid = await ensureNotes(drawingUid);
+      const tpl = (() => { try { return parseBackTemplate(getBackTemplate?.()); } catch { return []; } })();
       const made = [];
       for (const unit of units) {
         const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+        if (uid && tpl.length) await writeBackTemplate((args) => host.createBlock(args), uid, tpl);
         made.push({ unit, uid });
       }
       if (native.activeEditor(doc)?.app !== app) return;
@@ -103,7 +109,7 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
       } else if (back.kind === "region") skipped.region += 1;
       else if (back.kind === "blocked") skipped.blocked += 1;
       else if (back.kind === "none") skipped.none += 1;
-      else if ((back.kind === "note" || back.kind === "children") && unsafeBack(editor.drawingUid, back.uid)) skipped.unsafe += 1;
+      else if ((back.kind === "note" || back.kind === "children" || back.kind === "drawing") && unsafeBack(editor.drawingUid, back.uid, back.kind)) skipped.unsafe += 1;
       else if (layer.flip(unit)) flipped += 1;
     }
     if (need.length) {
@@ -132,8 +138,8 @@ export function createFlipCardActions({ doc, native, host, api = globalThis.roam
     const app = editor.app;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const ids = elements.filter((el) => el && !el.isDeleted && canCarry(el) && !(el.type === "text" && el.containerId) && layer.isVisible(el)).map((el) => el.id);
-    const units = flipUnits(elements, ids, { pull }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children")
-      && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid));
+    const units = flipUnits(elements, ids, { pull }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children" || u.back?.kind === "drawing")
+      && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid, u.back.kind));
     if (!units.length) { toast("Nothing here has a back"); return true; }
     const { picked, total } = nearestFirst(units, layer.viewCentre(), FLIP_ALL_CAP);
     let done = 0;

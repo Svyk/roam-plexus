@@ -500,8 +500,52 @@ function controller(env) {
     controllers.delete(env);
   };
 
+  // Places a markdown image of block `uid` centred in the view and selects it. True when it went in. `quiet` leaves the
+  // failure toast to the caller (Add back-of-note card says where its new note stays).
+  async function insertUid(ed, uid, { label = "Markdown image from block", width: rawWidth, style: rawStyle, look: rawLook, quiet = false } = {}) {
+    const fail = (message) => { if (!quiet) env.toast(message); return false; };
+    const d = defaultsNow();
+    const fallbackWidth = d?.width ?? memory.get("width") ?? MD_WIDTH;
+    const fallbackStyle = d ? styleOfLook(d.look) : (memory.get("style") ?? "plain");
+    const width = readWidth(rawWidth ?? fallbackWidth);
+    if (width == null) return fail(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
+    const style = readStyle(rawStyle ?? fallbackStyle);
+    // A default look is kept, with the border the Style answer asked for; without one the image stores 0.38's shape.
+    const baseLook = rawLook !== undefined ? rawLook : (d?.look ?? null);
+    const keepBorder = baseLook && styleOfLook(baseLook) === style;
+    const look = baseLook
+      ? readLook({ ...baseLook, border: keepBorder ? baseLook.border : style })
+      : lookOf({ style });
+    const source = uid ? readSource(env, uid) : null;
+    if (!source) return fail("That block was not found");
+    memory.set("width", width);
+    memory.set("style", style);
+    await warmMath(env, source, look);
+    const render = draw(source, { width, look, measure });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) return fail("Could not add the image file");
+    const center = env.center(ed.app);
+    const x = Math.round((center?.x ?? 0) - render.width / 2);
+    const y = Math.round((center?.y ?? 0) - render.height / 2);
+    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
+    if (baseLook) plexusMd.look = look;
+    const image = {
+      ...baseElement(env.newId(), "image", x, y, render.width, render.height),
+      strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
+      customData: { plexusMd },
+    };
+    if (!env.insert(ed, label, [image])) return false;
+    watchScene(ed);
+    // Without a formula renderer formulas stay as their source text, so say why once.
+    if (formulasOf(source, look).length) {
+      const { error } = mathNow(env);
+      if (error) env.toast(`Formulas show as text: ${error}`);
+    }
+    return true;
+  }
+
   const made = {
-    measure, openPanel, toEmbed, toImage, watchScene, unwatchAll, syncPanel, panelState, onStyle, onDefault, oneSelected, dispose,
+    measure, openPanel, toEmbed, toImage, insertUid, watchScene, unwatchAll, syncPanel, panelState, onStyle, onDefault, oneSelected, dispose,
     tab, watches, defaultsNow, target: () => target,
   };
   controllers.set(env, made);
@@ -544,39 +588,7 @@ export function commands(env) {
       if (!resolved.uid) return env.toast(resolved.toast);
       answer = { uid: resolved.uid, ...last() };
     }
-    const width = readWidth(answer.width);
-    if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
-    const style = readStyle(answer.style);
-    // A default look is kept, with the border the Style answer asked for; without one the image stores 0.38's shape.
-    const keepBorder = answer.look && styleOfLook(answer.look) === style;
-    const look = answer.look
-      ? readLook({ ...answer.look, border: keepBorder ? answer.look.border : style })
-      : lookOf({ style });
-    const source = answer.uid ? readSource(env, answer.uid) : null;
-    if (!source) return env.toast("That block was not found");
-    memory.set("width", width);
-    memory.set("style", style);
-    await warmMath(env, source, look);
-    const render = draw(source, { width, look, measure });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) return env.toast("Could not add the image file");
-    const center = env.center(ed.app);
-    const x = Math.round((center?.x ?? 0) - render.width / 2);
-    const y = Math.round((center?.y ?? 0) - render.height / 2);
-    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
-    if (answer.look) plexusMd.look = look;
-    const image = {
-      ...baseElement(env.newId(), "image", x, y, render.width, render.height),
-      strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
-      customData: { plexusMd },
-    };
-    if (!env.insert(ed, "Markdown image from block", [image])) return;
-    c.watchScene(ed);
-    // Without a formula renderer formulas stay as their source text, so say why once.
-    if (formulasOf(source, look).length) {
-      const { error } = mathNow(env);
-      if (error) env.toast(`Formulas show as text: ${error}`);
-    }
+    await c.insertUid(ed, answer.uid, { width: answer.width, style: answer.style, look: answer.look });
   };
 
   // Scripted runs keep the 0.38 form (text, width, style) plus the new style fields; a person gets the panel.

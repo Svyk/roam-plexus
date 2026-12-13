@@ -8,6 +8,7 @@ import { parseEmbedRef } from "./embeds.js";
 import { liveElements } from "./scene.js";
 import { cleanBackString } from "./back-text.js";
 import { attrPlain } from "./back-attrs.js";
+import { drawingNameOf, isDrawingString } from "./nesting.js";
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -45,9 +46,20 @@ export function frontLabel(elements, el, max = 60, { pull = null } = {}) {
     label = embed.kind === "page" ? embed.title : embed.ref ?? "";
     if (embed.kind === "block" && typeof pull === "function") {
       let got = "";
-      try { got = cleanBackString(attrPlain(pull(embed.uid)?.string), pull).replace(/\s+/g, " ").trim(); } catch { got = ""; }
+      try {
+        const block = pull(embed.uid);
+        if (isDrawingString(block?.string)) got = drawingNameOf(block?.children) || "Drawing";
+        else got = cleanBackString(attrPlain(block?.string), pull).replace(/\s+/g, " ").trim();
+      } catch { got = ""; }
       if (got) label = got;
     }
+  }
+  // A shape with no words of its own that links to a nested drawing reads as that drawing's name.
+  if (!label && !embed && typeof pull === "function") {
+    try {
+      const back = backOf(elements, el, { pull });
+      if (back?.kind === "drawing") label = drawingNameOf(pull(back.uid)?.children) || "Drawing";
+    } catch { /* keep the type label */ }
   }
   if (!label) label = el.type === "image" ? "Image" : el.type === "frame" ? String(el.name ?? "Frame") : "Shape";
   return label.length > max ? `${label.slice(0, max - 1)}…` : label;

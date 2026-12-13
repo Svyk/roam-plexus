@@ -206,7 +206,7 @@ test("P9 settings: defaults, normalization and panel entries", () => {
   assert.equal(SETTING_IDS.pasteRefs, "paste-refs");
   const panel = createSettingsPanel().settings;
   assert.deepEqual(panel.find((s) => s.id === "paste-refs").action.items, ["text", "embed", "link"]);
-  assert.deepEqual(panel.find((s) => s.id === "card-home").action.items, ["drawing", "page", "daily"]);
+  assert.deepEqual(panel.find((s) => s.id === "card-home").action.items, ["drawing", "notes", "page", "daily"]);
   assert.equal(panel.find((s) => s.id === "drawing-name").action.type, "input");
 });
 

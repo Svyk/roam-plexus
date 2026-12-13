@@ -27,6 +27,19 @@ export function backBlocks(children, mode = "notes") {
   return notes ? [notes] : [];
 }
 
+// Sibling blocks beside the drawing (on its page or under its parent block), excluding the drawing itself, other
+// drawings, and Plexus internal containers — safe to render without recursion when flipping to page/parent notes.
+export function siblingBackBlocks(parentChildren, drawingUid) {
+  const list = Array.isArray(parentChildren) ? parentChildren : [];
+  return list.filter((c) => c && typeof c.uid === "string" && c.uid && c.uid !== drawingUid && !isInternalChild(c.string) && !isDrawingString(c.string));
+}
+
+// First direct child block that is a drawing macro, else null. Used by "Flip note to drawing".
+export function findChildDrawing(children) {
+  const list = Array.isArray(children) ? children : [];
+  return list.find((c) => c && typeof c.uid === "string" && c.uid && isDrawingString(c.string)) ?? null;
+}
+
 // The blocks whose own text counts for the dot on the toggle: the Notes children in "notes" mode, else the shown children.
 export const backHasText = (blocks) => (Array.isArray(blocks) ? blocks : []).some((b) => String(b?.string ?? "").trim() !== "");
 

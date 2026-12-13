@@ -10,8 +10,12 @@ import { ROAM_MENU_SELECTOR, embedNearView } from "./embeds.js";
 import { inHole, uiHoles } from "./ui-holes.js";
 import { iconMarkup } from "./icon-node.js";
 import {
-  BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, facesOf, faceLabel, hasBackContent, isRegionBlock, nextFace, peekLines, zoomBackBox, zoomBackView,
+  BADGE_TTL_MS, FLIP_CHILD_CAP, FLIP_REF_CAP, PEEK_DELAY_MS, alsoOn, backBox, badgeCandidates, drawingFaceUids, facesOf, faceLabel, hasBackContent, isRegionBlock, nextFace, peekLines, zoomBackBox, zoomBackView,
 } from "../model/flip-card.js";
+import { NOTES_TITLE, notesBlockOf, parseBackTemplate, writeBackTemplate } from "../model/card-tools.js";
+import { isDrawingString } from "../model/nesting.js";
+import { OPTIONS as DRAWING_OPTIONS } from "../model/drawing-options.js";
+import { lockName, withLock } from "../host/locks.js";
 
 const TURN_MS = 200;
 const SAVE_WAIT_MS = 300;
@@ -23,6 +27,9 @@ const MENU_KEYS = new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown", "Ar
 const KEY_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cut"];
 const POINTER_EVENTS = ["pointerdown", "mousedown", "dblclick", "wheel"];
 const REFS_PATTERN = "[{:block/_refs [:block/uid]}]";
+// Attributes a nested drawing carries for Plexus itself (its Name:: title and the per-drawing options under roam/meta::):
+// never shown on the card's header or chip.
+const DRAWING_OWN_ATTRS = new Set(["name", ...Object.values(DRAWING_OPTIONS).map((o) => o.name.toLowerCase())]);
 
 const within = (node, root) => !!node && !!root && (node === root || root.contains?.(node) === true);
 
@@ -42,10 +49,14 @@ export function createFlipLayer({
   reduceMotion = null,
   toast = () => {},
   onOpenFull = null,
+  onOpenDrawing = null,
   onOpenElement = null,
   onFlipBadge = null,
   onOpenPage = null,
   getAttrName = () => "",
+  getFlipMode = () => "notes",
+  getBackTemplate = () => "",
+  withLockFn = withLock,
   drawingUid = null,
 }) {
   const view = doc.defaultView;
@@ -55,6 +66,8 @@ export function createFlipLayer({
   const badges = new Map();
   const chips = new Map();
   const attrName = () => { try { return String(getAttrName?.() ?? "").trim(); } catch { return ""; } };
+  const flipMode = () => { try { return getFlipMode?.() === "all" ? "all" : "notes"; } catch { return "notes"; } };
+  const pullSafe = (uid) => { try { return host.pullBlock(uid); } catch { return null; } };
   const attrReader = createAttrReader({ pull: (pattern, lookup) => api.data.pull(pattern, lookup), q: (query) => api.data.q(query) });
   let candidates = [];
   let candKey;
@@ -114,11 +127,22 @@ export function createFlipLayer({
     const start = async () => {
       if (started || entry.dead) return;
       started = true;
-      let uid = null;
-      try { uid = await host.createBlock({ parentUid, order: "last", string: "" }); } catch (error) { console.warn("[plexus] flip first block failed", error); }
-      if (!uid || entry.dead) { started = false; if (!uid) toast("Could not add a block"); return; }
+      let uids = [];
+      try {
+        const tpl = (() => { try { return parseBackTemplate(getBackTemplate?.()); } catch { return []; } })();
+        if (tpl.length) uids = await writeBackTemplate((args) => host.createBlock(args), parentUid, tpl);
+        if (!uids.length) {
+          const single = await host.createBlock({ parentUid, order: "last", string: "" });
+          if (single) uids = [single];
+        }
+      } catch (error) { console.warn("[plexus] flip first block failed", error); }
+      if (!uids.length || entry.dead) { started = false; if (!uids.length) toast("Could not add a block"); return; }
       row.remove?.();
-      try { renderBlockInto(entry, uid); } catch (error) { console.warn("[plexus] flip render failed", error); toast("Could not open the block editor"); }
+      try {
+        const direct = childUids(parentUid);
+        const toRender = direct.length ? direct : uids.slice(0, FLIP_CHILD_CAP);
+        for (const uid of toRender) renderBlockInto(entry, uid);
+      } catch (error) { console.warn("[plexus] flip render failed", error); toast("Could not open the block editor"); }
     };
     row.addEventListener?.("pointerdown", start);
     row.addEventListener?.("click", start);
@@ -131,6 +155,24 @@ export function createFlipLayer({
     const list = raw?.[":block/_refs"];
     const rows = Array.isArray(list) ? list : list ? [list] : [];
     return rows.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u);
+  };
+
+  // A nested drawing is referenced as ((drawing)) and, through "Open", as ((Notes)): both lists, each block once.
+  const backRefsOf = (back) => {
+    if (back.kind === "refs") return pageRefsOf(back.title);
+    if (!back.uid) return [];
+    const own = refsOf(back.uid);
+    if (back.kind !== "drawing") return own;
+    const notesUid = notesBlockOf(pullSafe(back.uid)?.children ?? [])?.uid;
+    if (!notesUid) return own;
+    const seen = new Set(own);
+    const out = [...own];
+    for (const uid of refsOf(notesUid)) {
+      if (seen.has(uid) || uid === back.uid) continue;
+      seen.add(uid);
+      out.push(uid);
+    }
+    return out;
   };
 
   const pageRefsOf = (title) => {
@@ -155,17 +197,67 @@ export function createFlipLayer({
     }
   };
 
+  const ensureNestedNotes = async (nestedUid) => {
+    const found = notesBlockOf(pullSafe(nestedUid)?.children ?? []);
+    if (found) return found.uid;
+    const res = await withLockFn(lockName(host.graphName?.() ?? "", nestedUid), async () => {
+      const again = notesBlockOf(pullSafe(nestedUid)?.children ?? []);
+      if (again) return again.uid;
+      return host.createBlock({ parentUid: nestedUid, order: "last", string: NOTES_TITLE });
+    });
+    return res?.acquired ? res.value ?? null : null;
+  };
+
+  const showNewDrawingRow = (entry, nestedUid) => {
+    const row = doc.createElement("div");
+    row.className = "plexus-flip-new";
+    row.textContent = "Click to write";
+    row.setAttribute?.("tabindex", "0");
+    entry.body.append(row);
+    let started = false;
+    const face = entry.face;
+    const start = async () => {
+      if (started || entry.dead) return;
+      started = true;
+      let notesUid = null;
+      let firstUid = null;
+      try {
+        notesUid = await ensureNestedNotes(nestedUid);
+        if (!notesUid) throw new Error("could not create Notes");
+        const tpl = (() => { try { return parseBackTemplate(getBackTemplate?.()); } catch { return []; } })();
+        if (tpl.length) {
+          const made = await writeBackTemplate((args) => host.createBlock(args), notesUid, tpl);
+          firstUid = made[0] ?? null;
+        }
+        if (!firstUid) firstUid = await host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+      } catch (error) { console.warn("[plexus] flip drawing note failed", error); }
+      if (!notesUid || !firstUid || entry.dead) { started = false; if (!firstUid && !entry.dead) toast("Could not add a block"); return; }
+      row.remove?.();
+      // The person may have turned to References while the blocks were written: the Notes face mounts them next time.
+      if (entry.leaving || entry.face !== face) return;
+      try { renderBlockInto(entry, notesUid); } catch (error) { console.warn("[plexus] flip render failed", error); toast("Could not open the block editor"); }
+    };
+    row.addEventListener?.("pointerdown", start);
+    row.addEventListener?.("click", start);
+    row.addEventListener?.("focus", start);
+  };
+
   const mountFace = (entry) => {
     const { back } = entry;
     const key = entry.faces[entry.face]?.key;
-    if (key === "notes") {
+    if (key === "notes" && back.kind === "drawing") {
+      // Only the nested drawing's Notes (or, in "all" mode, its own non-internal children): never the drawing block.
+      const uids = drawingFaceUids(pullSafe(back.uid), pullSafe, flipMode());
+      if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
+      else showNewDrawingRow(entry, back.uid);
+    } else if (key === "notes") {
       renderBlockInto(entry, back.uid);
     } else if (key === "children") {
       const uids = childUids(back.uid);
       if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
       else showNewRow(entry, back.uid);
     } else {
-      mountRefs(entry, back.kind === "refs" ? pageRefsOf(back.title) : refsOf(back.uid));
+      mountRefs(entry, backRefsOf(back));
     }
   };
 
@@ -204,15 +296,32 @@ export function createFlipLayer({
     }
   };
 
+  // Attributes for a nested drawing back: Notes attributes first, plus any non-Name attributes on the drawing itself.
+  // `read` is the drawing's own readFull result when the caller already has it (the badge drain), so nothing pulls twice.
+  const drawingAttrsOf = (nestedUid, read = null) => {
+    const tree = read?.block ?? pullSafe(nestedUid);
+    const notes = notesBlockOf(tree?.children ?? []);
+    const fromNotes = notes ? attrReader.read({ uid: notes.uid }) : [];
+    const seen = new Set(fromNotes.map((a) => String(a?.name ?? "").trim().toLowerCase()));
+    const fromDraw = (read ? read.attrs : attrReader.read({ uid: nestedUid })).filter((a) => {
+      const k = String(a?.name ?? "").trim().toLowerCase();
+      return !DRAWING_OWN_ATTRS.has(k) && !seen.has(k);
+    });
+    return [...fromNotes, ...fromDraw];
+  };
+
   // The back entity's attributes, read only, under the header. A page value opens the page (Shift-click: the sidebar).
   const mountAttrs = (entry) => {
     const box = entry.attrsBox;
     if (!box) return;
     entry.headDirty = true;
     for (const child of [...box.children]) child.remove?.();
-    const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
     let attrs = [];
-    try { attrs = attrReader.read(target); } catch (error) { console.warn("[plexus] flip attributes failed", error); }
+    try {
+      attrs = entry.back.kind === "drawing"
+        ? drawingAttrsOf(entry.back.uid)
+        : attrReader.read(entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid });
+    } catch (error) { console.warn("[plexus] flip attributes failed", error); }
     const rows = headerRows(attrs);
     if (!rows.length) { box.remove?.(); return; }
     if (!box.parentNode) {
@@ -398,9 +507,10 @@ export function createFlipLayer({
       pending.delete(key);
       let block = null;
       let chip = "";
+      let got = null;
       if (name) {
         try {
-          const got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
+          got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
           block = got.block;
           chip = chipText(got.attrs, name);
         } catch (error) { console.warn("[plexus] flip chip read failed", error); }
@@ -410,7 +520,19 @@ export function createFlipLayer({
       }
       // A link to a Plexus block (a region) is not a back: no dog-ear and no chip.
       const region = spec.kind === "note" && isRegionBlock(block);
-      content.set(key, { has: spec.kind === "refs" || region ? false : hasBackContent(block, spec.kind), at: now(), chip: region ? "" : chip, name });
+      const drawing = !region && spec.kind !== "refs" && isDrawingString(block?.string);
+      // A nested drawing card's chip reads the same attributes as its back's header: Notes first, then the drawing's own.
+      if (drawing && name) {
+        // Notes and non-Name drawing attributes first; a setting naming Name (or another drawing attribute) still reads it.
+        try { chip = chipText(drawingAttrsOf(spec.uid, got?.block ? got : null), name) || chip; } catch (error) { console.warn("[plexus] flip chip read failed", error); }
+      }
+      const mode = flipMode();
+      const has = spec.kind === "refs" || region
+        ? false
+        : drawing
+          ? hasBackContent(block, "drawing", pullSafe, mode)
+          : hasBackContent(block, spec.kind);
+      content.set(key, { has, at: now(), chip: region ? "" : chip, name, mode });
     }
     if (pending.size) drainTimer = setTimer(drain, 0);
     schedule();
@@ -452,7 +574,8 @@ export function createFlipLayer({
     let block = null;
     try { block = host.pullBlock(cand.uid); } catch (error) { console.warn("[plexus] flip peek failed", error); }
     const resolve = (uid) => host.pullBlock(uid)?.string ?? "";
-    const lines = peekLines(block, cand.kind, resolve);
+    const kind = isDrawingString(block?.string) ? "drawing" : cand.kind;
+    const lines = peekLines(block, kind, resolve, undefined, { pull: pullSafe, mode: flipMode() });
     if (!lines.length) return;
     const box = doc.createElement("div");
     box.className = "plexus-flip-peek";
@@ -502,12 +625,13 @@ export function createFlipLayer({
     const shownChips = new Set();
     let holes = null; // read once per pass, on the first badge that is on screen
     const name = attrName();
+    const mode = flipMode();
     for (const c of candidates) {
       if (!c.el || entries.has(c.id)) continue;
       if (rect && !embedNearView(c.el, state, rect, 0)) continue;
       const key = c.kind === "refs" ? `page:${c.title}` : c.uid;
       const known = content.get(key);
-      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name) queue(key, c);
+      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name || known.mode !== mode) queue(key, c);
       if (name && known?.chip && known.name === name) {
         shownChips.add(c.id);
         let chip = chips.get(c.id);
@@ -581,7 +705,7 @@ export function createFlipLayer({
   function flip(unit) {
     if (disposed || !unit?.id || entries.has(unit.id)) return false;
     const back = unit.back;
-    if (!back || !(back.kind === "note" || back.kind === "children" || back.kind === "refs")) return false;
+    if (!back || !(back.kind === "note" || back.kind === "children" || back.kind === "drawing" || back.kind === "refs")) return false;
     const el = elements().find((e) => e && !e.isDeleted && e.id === unit.id);
     if (!el) return false;
     const root = doc.createElement("div");
@@ -610,7 +734,7 @@ export function createFlipLayer({
       const tabs = doc.createElement("div");
       tabs.className = "plexus-flip-tabs";
       tabs.setAttribute?.("role", "tablist");
-      const count = back.uid ? refsOf(back.uid).length : 0;
+      const count = back.uid ? backRefsOf(back).length : 0;
       faces.forEach((face, i) => {
         const tab = button("plexus-flip-tab", face.label, null, () => { void switchFace(entry, i); });
         tab.setAttribute?.("role", "tab");
@@ -627,11 +751,24 @@ export function createFlipLayer({
     const tools = doc.createElement("div");
     tools.className = "plexus-flip-tools";
     tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit.id), "zoom-in"));
-    if (back.kind !== "refs" && back.uid) {
+    if (back.kind === "drawing" && back.uid) {
+      if (typeof onOpenDrawing === "function") {
+        tools.append(button("plexus-flip-open-drawing", "Drawing", "Open drawing", () => {
+          try { onOpenDrawing(back.uid); } catch (error) { console.warn("[plexus] open drawing failed", error); }
+        }, "external-link"));
+      }
+      tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
+        try {
+          const notesUid = notesBlockOf(pullSafe(back.uid)?.children ?? [])?.uid ?? back.uid;
+          onOpenFull?.({ uid: notesUid });
+        } catch (error) { console.warn("[plexus] open note failed", error); }
+      }, "arrow-up-right"));
+    } else if (back.kind !== "refs" && back.uid) {
       tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
         try { onOpenFull?.({ uid: back.uid }); } catch (error) { console.warn("[plexus] open note failed", error); }
       }, "arrow-up-right"));
     }
+    tools.append(button("plexus-flip-close", "Back", "Flip back (Esc)", () => { void flipBack(unit.id); }, "rotate-ccw"));
     head.append(tools);
     root.append(head);
     mountAttrs(entry);
@@ -667,7 +804,11 @@ export function createFlipLayer({
       if (!entry.dead) teardown(entry);
       if (entries.get(id) === entry) entries.delete(id);
       if (!entries.size) unlisten();
-      if (entry.back.uid) { content.delete(entry.back.uid); pending.delete(entry.back.uid); }
+      if (entry.back.uid) {
+        const known = content.get(entry.back.uid);
+        if (known) content.set(entry.back.uid, { ...known, at: -Infinity });
+        pending.delete(entry.back.uid);
+      }
       if (disposed) return;
       try { containerEl.focus?.({ preventScroll: true }); } catch (error) { console.warn("[plexus] container focus failed", error); }
       if (await ownsSelection(entry)) dispatchEscape();

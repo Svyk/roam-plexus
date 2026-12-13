@@ -1,4 +1,4 @@
-/* Plexus v0.57.0 | MIT | generated; edit src/ */
+/* Plexus v0.58.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -52,13 +52,13 @@ function createLifecycle() {
       add(() => target.removeEventListener(type, listener, options));
       return listener;
     },
-    interval(callback, delay, ...args) {
-      const id61 = globalThis.setInterval(callback, delay, ...args);
+    interval(callback, delay2, ...args) {
+      const id61 = globalThis.setInterval(callback, delay2, ...args);
       add(() => globalThis.clearInterval(id61));
       return id61;
     },
-    timeout(callback, delay, ...args) {
-      const id61 = globalThis.setTimeout(callback, delay, ...args);
+    timeout(callback, delay2, ...args) {
+      const id61 = globalThis.setTimeout(callback, delay2, ...args);
       add(() => globalThis.clearTimeout(id61));
       return id61;
     },
@@ -942,9 +942,9 @@ var clamp01 = (n) => Math.min(1, Math.max(0, n));
 var round4 = (n) => Math.round(n * 1e4) / 1e4;
 function normalizePoly(p) {
   if (!Array.isArray(p)) return null;
-  const flat = p.length && Array.isArray(p[0]) ? p.flat() : p;
-  if (flat.length < 6 || flat.length % 2) return null;
-  const nums = flat.map((n) => typeof n === "string" && n.trim() === "" ? NaN : Number(n));
+  const flat2 = p.length && Array.isArray(p[0]) ? p.flat() : p;
+  if (flat2.length < 6 || flat2.length % 2) return null;
+  const nums = flat2.map((n) => typeof n === "string" && n.trim() === "" ? NaN : Number(n));
   if (nums.some((n) => !Number.isFinite(n))) return null;
   return nums.map((n) => round4(clamp01(n)));
 }
@@ -1233,9 +1233,9 @@ function polyBBox(p) {
   }
   return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
 }
-function clipPolyToUnit(flat) {
+function clipPolyToUnit(flat2) {
   let pts = [];
-  for (let i = 0; i + 1 < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+  for (let i = 0; i + 1 < flat2.length; i += 2) pts.push([flat2[i], flat2[i + 1]]);
   const edges = [
     [(q) => q[0], 0, true],
     [(q) => q[0], 1, false],
@@ -1260,13 +1260,13 @@ function clipPolyToUnit(flat) {
     if (!pts.length) return null;
   }
   if (pts.length < 3) return null;
-  let area5 = 0;
+  let area6 = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i];
     const b = pts[(i + 1) % pts.length];
-    area5 += a[0] * b[1] - b[0] * a[1];
+    area6 += a[0] * b[1] - b[0] * a[1];
   }
-  if (Math.abs(area5) / 2 < 1e-9) return null;
+  if (Math.abs(area6) / 2 < 1e-9) return null;
   return pts.flat();
 }
 function rdp(pts, eps) {
@@ -2330,7 +2330,7 @@ function coverBoxes(elements, ids, bbox, { pad: pad3 = true } = {}) {
 function containingRegion(entries2, elements, appState, box2) {
   if (!box2) return null;
   let best = null;
-  let area5 = Infinity;
+  let area6 = Infinity;
   for (const entry of entries2 || []) {
     if (!entry?.region?.supported) continue;
     const hit = regionSceneBBox(entry.region, elements, appState);
@@ -2338,8 +2338,8 @@ function containingRegion(entries2, elements, appState, box2) {
     const [x1, y1, x2, y2] = hit.bbox;
     if (box2[0] < x1 || box2[1] < y1 || box2[2] > x2 || box2[3] > y2) continue;
     const a = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-    if (a < area5) {
-      area5 = a;
+    if (a < area6) {
+      area6 = a;
       best = entry;
     }
   }
@@ -2374,6 +2374,23 @@ var FRAME_PRESETS = Object.freeze({
   "Mobile": Object.freeze({ width: 390, height: 844 })
 });
 var DEFAULT_PRESET = "16:9";
+var CARD_PRESETS = Object.freeze({
+  "Card 1×1": Object.freeze({ width: 400, height: 300 }),
+  "Card 2×1": Object.freeze({ width: 800, height: 300 }),
+  "Card 1×2": Object.freeze({ width: 400, height: 600 }),
+  "Card 2×2": Object.freeze({ width: 800, height: 600 })
+});
+var DEFAULT_CARD_PRESET = "Card 1×1";
+var cardPresetSize = (preset) => CARD_PRESETS[preset] ?? null;
+function cardFrame({ preset = DEFAULT_CARD_PRESET, x = 0, y = 0, order = null, name = null, id: id61 = frameId() } = {}) {
+  const size = cardPresetSize(preset);
+  if (!size) return null;
+  return {
+    ...baseElement(id61, "frame", x, y, size.width, size.height),
+    name,
+    customData: { plexus: { order, cardPreset: preset } }
+  };
+}
 var LAYOUTS = Object.freeze({ grid: { cols: 2, rows: 2 }, strip: { cols: 4, rows: 1 } });
 var rnd = () => Math.floor(Math.random() * 2 ** 31);
 var isFrameLike = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
@@ -2484,8 +2501,8 @@ function nearestFrame(frames, point) {
     const dx = Math.max(x - point.x, 0, point.x - (x + w));
     const dy = Math.max(y - point.y, 0, point.y - (y + h));
     const d = Math.hypot(dx, dy);
-    const area5 = w * h;
-    if (!best || d < best.d || d === best.d && area5 < best.area) best = { f, d, area: area5 };
+    const area6 = w * h;
+    if (!best || d < best.d || d === best.d && area6 < best.area) best = { f, d, area: area6 };
   }
   return best?.f ?? null;
 }
@@ -7987,6 +8004,7 @@ function sourceText2(el) {
 var NOTES_TITLE = "Notes";
 var LIST_CAP2 = 200;
 var TEXT_CAP = 100;
+var BACK_TEMPLATE_CAP = 20;
 var TITLE_MAX2 = 200;
 var num7 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var live2 = (elements) => Array.isArray(elements) ? elements.filter((el) => el && !el.isDeleted) : [];
@@ -8026,6 +8044,77 @@ function cleanTitle(text2) {
 }
 function safeBlockString(text2) {
   return String(text2 ?? "").replace(/\r\n/g, "\n").trim().replace(/\{\{/g, "{ {");
+}
+var BACK_TEMPLATE_MAX_DEPTH = 4;
+var DRAWING_MACRO = /\{\{\s*(?:\[\[\s*)?(?:excalidraw|plexus[\w/-]*)\b[^{}]*\}\}/gi;
+var DRAWING_MACRO_OPEN = /\{\{(?=\s*(?:\[\[\s*)?(?:excalidraw|plexus[\w/-]*)\b)/gi;
+function safeTemplateLine(text2) {
+  return String(text2 ?? "").replace(DRAWING_MACRO, "").replace(DRAWING_MACRO_OPEN, "{ {").trim();
+}
+function parseBackTemplate(raw, cap = BACK_TEMPLATE_CAP) {
+  const src = String(raw ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/\\n/g, "\n");
+  if (!src.trim()) return [];
+  const max = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : BACK_TEMPLATE_CAP;
+  const out = [];
+  const levels = [];
+  for (const rawLine of src.split("\n")) {
+    const line = rawLine.replace(/^(?:[\t ]|\\t)+/, (lead) => lead.replace(/\\t/g, "	"));
+    const indent = line.match(/^[\t ]*/)?.[0] ?? "";
+    const text2 = safeTemplateLine(line.slice(indent.length));
+    if (!text2) continue;
+    let width = 0;
+    for (const ch of indent) width += ch === "	" ? 2 : 1;
+    width = Math.floor(width / 2);
+    while (levels.length && levels[levels.length - 1] > width) levels.pop();
+    if (!levels.length || width > levels[levels.length - 1]) levels.push(width);
+    out.push({ text: text2, depth: Math.min(BACK_TEMPLATE_MAX_DEPTH, levels.length - 1) });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+function normalizeRows(rows2, cap) {
+  const out = [];
+  let prev = -1;
+  for (const row of rows2) {
+    const text2 = typeof row?.text === "string" ? row.text.trim() : "";
+    if (!text2) continue;
+    const d = Number(row.depth);
+    const depth = Math.max(0, Math.min(BACK_TEMPLATE_MAX_DEPTH, Number.isFinite(d) ? Math.floor(d) : 0, prev + 1));
+    out.push({ text: text2, depth });
+    prev = depth;
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+async function writeBackTemplate(createBlock, parentUid, raw, cap = BACK_TEMPLATE_CAP) {
+  if (typeof createBlock !== "function" || !parentUid) return [];
+  const max = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : BACK_TEMPLATE_CAP;
+  const rows2 = Array.isArray(raw) ? normalizeRows(raw, max) : parseBackTemplate(raw, max);
+  const stack2 = [{ depth: -1, uid: parentUid }];
+  const uids = [];
+  let skipBelow = null;
+  for (const row of rows2) {
+    if (skipBelow != null) {
+      if (row.depth > skipBelow) continue;
+      skipBelow = null;
+    }
+    while (stack2.length > 1 && stack2[stack2.length - 1].depth >= row.depth) stack2.pop();
+    const target = stack2[stack2.length - 1].uid;
+    let uid = null;
+    try {
+      uid = await createBlock({ parentUid: target, order: "last", string: row.text });
+    } catch (error) {
+      console.warn("[plexus] card back template line failed", error);
+      uid = null;
+    }
+    if (typeof uid !== "string" || !uid) {
+      skipBelow = row.depth;
+      continue;
+    }
+    uids.push(uid);
+    stack2.push({ depth: row.depth, uid });
+  }
+  return uids;
 }
 function blockPlan(text2, split) {
   const raw = String(text2 ?? "").replace(/\r\n/g, "\n");
@@ -8133,9 +8222,9 @@ function removeSelection(elements, picked) {
   }
   return list2;
 }
-function drawingCard(uid, label, area5, { width = 200, height = 80 } = {}) {
-  const x = num7(area5?.x);
-  const y = num7(area5?.y);
+function drawingCard(uid, label, area6, { width = 200, height = 80 } = {}) {
+  const x = num7(area6?.x);
+  const y = num7(area6?.y);
   return makeEmbedAnchor({ ref: `((${uid}))`, label: label || "Drawing", x, y, width, height });
 }
 var NEST_MIN = 40;
@@ -8146,10 +8235,10 @@ function nestable(elements, selection) {
 function imagesWithoutUpload(picked) {
   return live2(picked).filter((el) => el.type === "image" && !el.customData?.firebaseUrl);
 }
-function nestCard(uid, label, area5, { minSize = NEST_MIN } = {}) {
-  const width = Math.max(minSize, num7(area5?.width, minSize));
-  const height = Math.max(minSize, num7(area5?.height, minSize));
-  return makeEmbedAnchor({ ref: `((${uid}))`, label: label || "Drawing", x: num7(area5?.x), y: num7(area5?.y), width, height });
+function nestCard(uid, label, area6, { minSize = NEST_MIN } = {}) {
+  const width = Math.max(minSize, num7(area6?.width, minSize));
+  const height = Math.max(minSize, num7(area6?.height, minSize));
+  return makeEmbedAnchor({ ref: `((${uid}))`, label: label || "Drawing", x: num7(area6?.x), y: num7(area6?.y), width, height });
 }
 function replaceWithNested(elements, pickedIds, card) {
   const list2 = Array.isArray(elements) ? elements : [];
@@ -8802,6 +8891,9 @@ function threadRows(block, cap = THREAD_CAP) {
     total: children.length
   };
 }
+function drawingNameOf(children) {
+  return drawingName(children)?.value || "";
+}
 
 // src/model/flip-draw.js
 var FLIP_BACK_LABELS = Object.freeze(["Notes block", "All children of the drawing block"]);
@@ -8818,6 +8910,14 @@ function backBlocks(children, mode = "notes") {
   if (mode === "all") return list2.filter((c) => c && typeof c.uid === "string" && c.uid && !isInternalChild(c.string));
   const notes = notesBlockOf(list2);
   return notes ? [notes] : [];
+}
+function siblingBackBlocks(parentChildren, drawingUid) {
+  const list2 = Array.isArray(parentChildren) ? parentChildren : [];
+  return list2.filter((c) => c && typeof c.uid === "string" && c.uid && c.uid !== drawingUid && !isInternalChild(c.string) && !isDrawingString(c.string));
+}
+function findChildDrawing(children) {
+  const list2 = Array.isArray(children) ? children : [];
+  return list2.find((c) => c && typeof c.uid === "string" && c.uid && isDrawingString(c.string)) ?? null;
 }
 var backHasText = (blocks) => (Array.isArray(blocks) ? blocks : []).some((b) => String(b?.string ?? "").trim() !== "");
 function dispatchFlip({ selected = 0, flipSelection = null, flipDrawing = null, toast = null } = {}) {
@@ -8951,7 +9051,8 @@ var SETTING_IDS = Object.freeze({
   exportFormat: "export-format",
   flipBack: "flip-back",
   exportBacks: "export-backs",
-  cardAttribute: "card-attribute"
+  cardAttribute: "card-attribute",
+  cardBackTemplate: "card-back-template"
 });
 var DEFAULTS = Object.freeze({
   [SETTING_IDS.openInSidebar]: false,
@@ -9052,14 +9153,15 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.exportFormat]: "png",
   [SETTING_IDS.flipBack]: "Notes block",
   [SETTING_IDS.exportBacks]: false,
-  [SETTING_IDS.cardAttribute]: ""
+  [SETTING_IDS.cardAttribute]: "",
+  [SETTING_IDS.cardBackTemplate]: ""
 });
 var CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
 var PIN_SIZES = Object.freeze([4, 8, 12]);
 var ZOOM_CAPS = Object.freeze(["100", "150", "200"]);
 var ANIMATIONS = Object.freeze(["system", "on", "off"]);
 var PASTE_REFS = Object.freeze(["text", "embed", "link"]);
-var CARD_HOMES = Object.freeze(["drawing", "page", "daily"]);
+var CARD_HOMES = Object.freeze(["drawing", "notes", "page", "daily"]);
 var DEFAULT_DRAWING_NAME = "Drawing {date}";
 var PRINT_SIZES = Object.freeze(["letter", "a4", "16:9"]);
 var DEFAULT_LASER_COLOR = "#e03131";
@@ -9164,7 +9266,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.animation, name: "Animation", description: "system: follow the operating system's reduced-motion setting. on: always animate. off: never animate.", action: { type: "select", items: ["system", "on", "off"] } },
       { id: SETTING_IDS.regionLanding, name: "Open region links in the drawing", description: "Opening a region's own page link (for example from a shared URL) opens the drawing zoomed to that region.", action: { type: "switch" } },
       { id: SETTING_IDS.pasteRefs, name: "Paste refs as", description: "What pasting a single ((block)) or [[page]] ref onto the canvas does. text: Excalidraw's normal paste. embed: a live embed. link: a text node linked to the ref. Shift+Ctrl+V always pastes plain text.", action: wrap({ type: "select", items: ["text", "embed", "link"] }) },
-      { id: SETTING_IDS.cardHome, name: "New note cards go", description: "Where the block behind a new note card is created. drawing: a collapsed container under the drawing. page: the last block of the drawing's page. daily: today's daily page.", action: { type: "select", items: ["drawing", "page", "daily"] } },
+      { id: SETTING_IDS.cardHome, name: "New note cards go", description: "Where the block behind a new note card is created. drawing: a collapsed container under the drawing. notes: under the drawing's Notes block. page: the last block of the drawing's page. daily: today's daily page.", action: { type: "select", items: ["drawing", "notes", "page", "daily"] } },
       { id: SETTING_IDS.defaultTemplate, name: "Default template for new drawings", description: "A template name from Plexus/Templates, or a starter name. Blank makes a blank drawing.", action: { type: "input", placeholder: "" } },
       { id: SETTING_IDS.drawingName, name: "New drawing page name", description: "Title of a page made by New drawing on a page, after Drawings/. Tokens: {date}, {page}, {n}.", action: { type: "input", placeholder: DEFAULT_DRAWING_NAME } },
       { id: SETTING_IDS.mmTagColors, name: "Mind map tag colors", description: "Node fill by #tag, for example urgent=#ffc9c9, done=#b2f2bb. The first matching tag in a node's text sets its color. Applies at each map's next redraw.", action: { type: "input", placeholder: "urgent=#ffc9c9, done=#b2f2bb" } },
@@ -9184,9 +9286,10 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.conflictAutoMerge, name: "Merge automatically when another window saves over my changes", description: "Merges both sets of changes right away without showing the banner, and shows a toast with Undo.", action: { type: "switch" } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
-      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: { type: "select", items: [...FLIP_BACK_LABELS] } },
+      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: wrap({ type: "select", items: [...FLIP_BACK_LABELS] }) },
       { id: SETTING_IDS.exportBacks, name: "Include backs in exports", description: "Numbers each card that has a back and adds a Notes section after the picture, the printed pages and the outline. The export and print dialogs start from this and can change it for one export.", action: { type: "switch" } },
-      { id: SETTING_IDS.cardAttribute, name: "Card attribute", description: "An attribute name, for example Status. A card whose back has that attribute shows its first value in a small chip at the bottom left. Empty: no chip.", action: { type: "input", placeholder: "Status" } },
+      { id: SETTING_IDS.cardAttribute, name: "Card attribute", description: "An attribute name, for example Status. A card whose back has that attribute shows its first value in a small chip at the bottom left. Empty: no chip.", action: wrap({ type: "input", placeholder: "Status" }) },
+      { id: SETTING_IDS.cardBackTemplate, name: "Card back template", description: "Blocks added inside each new card back when a shape or card gets its first note. Separate lines with \\n; two spaces at the start of a line nest it under the line above. Roam syntax such as Summary::, [[Page]] or {{[[TODO]]}} is kept; a drawing macro is left out. Blank adds none.", action: { type: "input", placeholder: "Summary::\\nSource::\\nRelated::" } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
@@ -9263,7 +9366,7 @@ var toolbarPinsOf = (value) => {
     return "[]";
   }
 };
-var drawingNameOf = (value) => typeof value === "string" && value.trim() ? value : DEFAULT_DRAWING_NAME;
+var drawingNameOf2 = (value) => typeof value === "string" && value.trim() ? value : DEFAULT_DRAWING_NAME;
 var laserColorOf = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : DEFAULT_LASER_COLOR;
 function parseTagColors(raw) {
   const map = /* @__PURE__ */ new Map();
@@ -9310,7 +9413,7 @@ function readSettings(extensionAPI) {
     regionLanding: !!get(SETTING_IDS.regionLanding),
     pasteRefs: oneOf(get(SETTING_IDS.pasteRefs), PASTE_REFS, "text"),
     cardHome: oneOf(get(SETTING_IDS.cardHome), CARD_HOMES, "drawing"),
-    drawingName: drawingNameOf(get(SETTING_IDS.drawingName)),
+    drawingName: drawingNameOf2(get(SETTING_IDS.drawingName)),
     defaultTemplate: String(get(SETTING_IDS.defaultTemplate) ?? "").trim().slice(0, 120),
     dockWidth: clampNumber(get(SETTING_IDS.dockWidth), 320, 240, 640),
     printSize: oneOf(get(SETTING_IDS.printSize), PRINT_SIZES, "letter"),
@@ -9388,7 +9491,8 @@ function readSettings(extensionAPI) {
     exportFormat: oneOf(get(SETTING_IDS.exportFormat), ["png", "svg", "both"], "png"),
     flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0]),
     exportBacks: onlyTrue(get(SETTING_IDS.exportBacks)),
-    cardAttribute: typeof get(SETTING_IDS.cardAttribute) === "string" ? get(SETTING_IDS.cardAttribute).trim() : ""
+    cardAttribute: typeof get(SETTING_IDS.cardAttribute) === "string" ? get(SETTING_IDS.cardAttribute).trim() : "",
+    cardBackTemplate: typeof get(SETTING_IDS.cardBackTemplate) === "string" ? get(SETTING_IDS.cardBackTemplate).slice(0, 1e3) : ""
   };
 }
 async function writeSetting(extensionAPI, id61, value) {
@@ -13098,7 +13202,7 @@ function parsePathData(d) {
     SEP.exec(s);
     i = SEP.lastIndex;
   };
-  const num36 = () => {
+  const num37 = () => {
     skip();
     NUMBER.lastIndex = i;
     const m = NUMBER.exec(s);
@@ -13155,7 +13259,7 @@ function parsePathData(d) {
     }
     const vals = [];
     for (let k = 0; k < ARGS[up]; k++) {
-      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num36();
+      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num37();
       if (v == null || !Number.isFinite(v)) {
         error = `Bad ${cmd} arguments`;
         break;
@@ -13438,9 +13542,9 @@ function arcToCubics(x0, y0, rx, ry, rotDeg, large, sweep, x, y) {
     rx *= k2;
     ry *= k2;
   }
-  const num36 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const num37 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
   const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num36 / den));
+  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num37 / den));
   if (!!large === !!sweep) coef = -coef;
   const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
   const cx = cos * cxp - sin * cyp + (x0 + x) / 2;
@@ -13607,30 +13711,30 @@ function collect(root) {
   const using = /* @__PURE__ */ new Set();
   const shape = (node, m, style) => {
     const a = node.attrs;
-    const num36 = (k, d = 0) => parseLength(a[k], d);
+    const num37 = (k, d = 0) => parseLength(a[k], d);
     const name = localName(node.name);
     if (name === "path") {
       const parsed = parsePathData(a.d);
       if (parsed.error) stats.skipped += parsed.subpaths.length ? 0 : 1;
       if (parsed.subpaths.length) items.push({ kind: "path", subpaths: normalise(parsed.subpaths), m, style });
     } else if (name === "line") {
-      items.push({ kind: "path", subpaths: [{ start: [num36("x1"), num36("y1")], segs: [["L", num36("x2"), num36("y2")]], closed: false }], m, style, open: true });
+      items.push({ kind: "path", subpaths: [{ start: [num37("x1"), num37("y1")], segs: [["L", num37("x2"), num37("y2")]], closed: false }], m, style, open: true });
     } else if (name === "polyline" || name === "polygon") {
       const pts = parsePoints(a.points);
       if (pts.length >= 2) items.push({ kind: "path", subpaths: [{ start: pts[0], segs: pts.slice(1).map((p) => ["L", p[0], p[1]]), closed: name === "polygon" }], m, style });
     } else if (name === "rect") {
-      const w = num36("width"), h = num36("height");
+      const w = num37("width"), h = num37("height");
       if (!(w > 0 && h > 0)) return;
       let rx = parseLength(a.rx, null), ry = parseLength(a.ry, null);
       if (rx == null) rx = ry ?? 0;
       if (ry == null) ry = rx;
-      items.push({ kind: "rect", x: num36("x"), y: num36("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
+      items.push({ kind: "rect", x: num37("x"), y: num37("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
     } else if (name === "circle") {
-      const r = num36("r");
-      if (r > 0) items.push({ kind: "ellipse", cx: num36("cx"), cy: num36("cy"), rx: r, ry: r, m, style });
+      const r = num37("r");
+      if (r > 0) items.push({ kind: "ellipse", cx: num37("cx"), cy: num37("cy"), rx: r, ry: r, m, style });
     } else if (name === "ellipse") {
-      const rx = num36("rx"), ry = num36("ry");
-      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num36("cx"), cy: num36("cy"), rx, ry, m, style });
+      const rx = num37("rx"), ry = num37("ry");
+      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num37("cx"), cy: num37("cy"), rx, ry, m, style });
     }
   };
   let visits = 0;
@@ -14178,7 +14282,7 @@ function rawWalk(raw, fn) {
 }
 function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: measurer2, native, toaster: toaster2, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1e3, guardedWrite = defaultGuardedWrite, getTagColors = () => /* @__PURE__ */ new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null, loadPicture = null }) {
   const sessions = /* @__PURE__ */ new Map();
-  let clip3 = null;
+  let clip4 = null;
   const carry = /* @__PURE__ */ new Map();
   const askFormWith = (zIndex) => askForm || ((spec) => new Promise((resolve) => {
     let result = null;
@@ -16281,7 +16385,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         const fields = carryFields(markerOf(uid));
         if (Object.keys(fields).length) looks.set(uid, fields);
       }
-      clip3 = { mode, uid: sel.uid, root: sel.root, text: outline.text, looks };
+      clip4 = { mode, uid: sel.uid, root: sel.root, text: outline.text, looks };
       writeSystemClipboard(outline.text, payloadJson(branchPayload(node, markerOf)));
       toast(outline.truncated ? `Copied the first ${CLIP_CAP} blocks as text` : mode === "cut" ? "Branch cut: Alt+V moves it" : "Branch copied");
       return null;
@@ -16347,19 +16451,19 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     }
     async function paste(sel) {
       const sys = await readSystemClipboard();
-      const own3 = clip3 && (!sys.readable || !sys.text || sameOutline(sys.text, clip3.text));
+      const own3 = clip4 && (!sys.readable || !sys.text || sameOutline(sys.text, clip4.text));
       if (own3) return pasteOwn(sel);
       if (sys.payload) return pastePayload(sel, sys.payload);
       if (sys.text && sys.text.trim()) {
         applyOutline(sys.text);
         return null;
       }
-      if (clip3) return pasteOwn(sel);
+      if (clip4) return pasteOwn(sel);
       toast("Cut or copy a branch first");
       return null;
     }
     async function pasteOwn(sel) {
-      const source = clip3;
+      const source = clip4;
       const opts = source.root !== sel.root ? { targetRootUid: sel.root } : {};
       const result = source.mode === "cut" ? await writer.moveBranch(source.root, source.uid, sel.uid, opts) : await writer.copyBranch(source.root, source.uid, sel.uid, opts);
       if (!result || result.ok === false) {
@@ -16371,7 +16475,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       } else {
         if (source.mode === "cut") {
           if (source.root !== sel.root) for (const [uid, fields] of source.looks) setCarry(sel.root, uid, fields);
-          clip3 = null;
+          clip4 = null;
         } else if (result.map) {
           for (const [from, to] of Object.entries(result.map)) {
             const fields = source.looks.get(from);
@@ -16763,7 +16867,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       disposed = true;
       for (const s of [...sessions.values()]) s.dispose();
       sessions.clear();
-      clip3 = null;
+      clip4 = null;
       carry.clear();
     }
   };
@@ -17632,9 +17736,9 @@ function replaceTrigger(text2, caret, trigger, token2) {
 }
 function pageAlias(alias) {
   if (typeof alias !== "string") return "";
-  const flat = alias.replace(/\s+/g, " ").trim();
-  if (!flat || flat.includes("[") || flat.includes("]")) return "";
-  return flat;
+  const flat2 = alias.replace(/\s+/g, " ").trim();
+  if (!flat2 || flat2.includes("[") || flat2.includes("]")) return "";
+  return flat2;
 }
 function pickToken(trigger, pick4, alias) {
   if (pick4.kind !== "page") return `((${pick4.uid}))`;
@@ -17931,7 +18035,7 @@ function blockLinkText({ uid, center = { x: 0, y: 0 }, measure: measure3, newId,
   const cy = finite5(center?.y) ? center.y : 0;
   return newElement("text", { x: cx - width / 2, y: cy - height / 2, width, height, text: text2, originalText: text2, fontSize, lineHeight }, { newId });
 }
-function createSearcher({ run, onUpdate, delay = DEBOUNCE_MS, ttl = 3e4, cap = 20, now = () => Date.now(), setTimeout: setT = globalThis.setTimeout, clearTimeout: clearT = globalThis.clearTimeout } = {}) {
+function createSearcher({ run, onUpdate, delay: delay2 = DEBOUNCE_MS, ttl = 3e4, cap = 20, now = () => Date.now(), setTimeout: setT = globalThis.setTimeout, clearTimeout: clearT = globalThis.clearTimeout } = {}) {
   const cache = /* @__PURE__ */ new Map();
   let wanted = null;
   let timer = null;
@@ -17976,7 +18080,7 @@ function createSearcher({ run, onUpdate, delay = DEBOUNCE_MS, ttl = 3e4, cap = 2
         } catch (error) {
           console.warn("[plexus] page search update failed", error);
         }
-      }, delay);
+      }, delay2);
       return { items: [], error: "", pending: true };
     },
     cancel() {
@@ -20983,7 +21087,7 @@ var TIP_WARM_MS = 150;
 var TIP_Z_INDEX = 100010;
 var nextTipId = 0;
 function createFastTipState({
-  delay = TIP_DELAY_MS,
+  delay: delay2 = TIP_DELAY_MS,
   warm = TIP_WARM_MS,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id61) => clearTimeout(id61),
@@ -21046,7 +21150,7 @@ function createFastTipState({
       if (pending2 === target && showTimer != null) return;
       cancelShow();
       pending2 = target;
-      if (delay <= 0) {
+      if (delay2 <= 0) {
         showNow(target);
         return;
       }
@@ -21055,7 +21159,7 @@ function createFastTipState({
         const next = pending2;
         pending2 = null;
         if (next != null) showNow(next);
-      }, delay);
+      }, delay2);
     },
     leave(target) {
       if (target != null && target !== current19 && target !== pending2) return;
@@ -21153,7 +21257,7 @@ var clearDescribedBy = (el, tipId) => {
 };
 function createFastTip({
   doc,
-  delay = TIP_DELAY_MS,
+  delay: delay2 = TIP_DELAY_MS,
   warm = TIP_WARM_MS,
   setTimer,
   clearTimer,
@@ -21304,7 +21408,7 @@ function createFastTip({
     listenGlobal();
   };
   const sm = createFastTipState({
-    delay,
+    delay: delay2,
     warm,
     setTimer: setTimer ?? ((fn, ms) => (view2?.setTimeout ?? setTimeout)(fn, ms)),
     clearTimer: clearTimer ?? ((id61) => (view2?.clearTimeout ?? clearTimeout)(id61)),
@@ -21578,6 +21682,11 @@ var COMMAND_ICONS = Object.freeze({
   "pack.cards.openNote": "external-link",
   "pack.cards.cardToPage": "file-text",
   "pack.cards.selectionToDrawing": "file-plus",
+  "pack.cards.backCard": "sticky-note",
+  "pack.cards.cardFrame": "layout-grid",
+  "pack.flip.flip-drawing": "book-image",
+  "pack.flip.open-on-drawing": "locate",
+  "pack.flip.flip-to-drawing": "book-image",
   "pack.capture.capture": "inbox",
   "pack.capture.undo": "undo-2",
   "pack.links.link-page": "link-2",
@@ -23095,7 +23204,7 @@ function embedPlacement(el, appState, containerRect) {
   }
   const p = sceneToViewport({ x: sx, y: sy, appState });
   const transform = `translate(${p.x}px, ${p.y}px) scale(${zoom}) rotate(${angle}rad)`;
-  let clip3 = null;
+  let clip4 = null;
   let hidden = false;
   let inset = null;
   if (!angle && containerRect) {
@@ -23110,10 +23219,10 @@ function embedPlacement(el, appState, containerRect) {
         (bottom - containerRect.bottom) / zoom,
         (containerRect.left - p.x) / zoom
       ].map((v) => Math.max(0, v));
-      if (inset.some((v) => v > 0)) clip3 = `inset(${inset.map((v) => `${v}px`).join(" ")})`;
+      if (inset.some((v) => v > 0)) clip4 = `inset(${inset.map((v) => `${v}px`).join(" ")})`;
     }
   }
-  return { transform, clip: clip3, hidden, width: el.width, height: el.height, left: p.x, top: p.y, zoom, inset, rotated: !!angle };
+  return { transform, clip: clip4, hidden, width: el.width, height: el.height, left: p.x, top: p.y, zoom, inset, rotated: !!angle };
 }
 function embedNearView(el, appState, containerRect, margin = NEAR_MARGIN) {
   if (!containerRect || !el) return true;
@@ -23644,12 +23753,12 @@ function createEmbedOverlay({
     if (!need3 || midnightTimer != null) return;
     const d = now();
     const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-    const delay = Math.max(1e3, Math.min(HOUR_MS, midnight - d.getTime()));
+    const delay2 = Math.max(1e3, Math.min(HOUR_MS, midnight - d.getTime()));
     midnightTimer = setTimer(() => {
       midnightTimer = null;
       recheckToday();
       armMidnight();
-    }, delay);
+    }, delay2);
   }
   let missingTimer = null;
   let missingListening = false;
@@ -23826,12 +23935,12 @@ function createEmbedOverlay({
       s.width = `${place3.width}px`;
       s.height = `${place3.height}px`;
       s.transform = place3.transform;
-      let clip3 = place3.clip || "";
+      let clip4 = place3.clip || "";
       if (!place3.hidden && !place3.rotated) {
         if (!holes) holes = uiHoles(doc, containerEl.closest?.(".excalidraw") ?? containerEl);
-        clip3 = holeClip({ left: place3.left, top: place3.top, width: place3.width * place3.zoom, height: place3.height * place3.zoom }, holes, place3.zoom, place3.inset || [0, 0, 0, 0]) || clip3;
+        clip4 = holeClip({ left: place3.left, top: place3.top, width: place3.width * place3.zoom, height: place3.height * place3.zoom }, holes, place3.zoom, place3.inset || [0, 0, 0, 0]) || clip4;
       }
-      s.clipPath = clip3;
+      s.clipPath = clip4;
       s.display = place3.hidden ? "none" : "";
       let openHidden = false;
       if (!place3.hidden && !place3.rotated && holes?.length) {
@@ -26234,13 +26343,13 @@ function cardArea(masks, elements, pad3 = AREA_PAD) {
   if (!b) return null;
   return { x: b[0] - pad3, y: b[1] - pad3, w: b[2] - b[0] + 2 * pad3, h: b[3] - b[1] + 2 * pad3 };
 }
-function baseElements(elements, area5) {
-  if (!area5) return [];
+function baseElements(elements, area6) {
+  if (!area6) return [];
   const live6 = liveElements(elements).filter((el) => !isMask(el) && !isFrame2(el));
   const hit = /* @__PURE__ */ new Set();
   for (const el of live6) {
     const [x1, y1, x2, y2] = elementBounds(el);
-    if (x2 >= area5.x && x1 <= area5.x + area5.w && y2 >= area5.y && y1 <= area5.y + area5.h) hit.add(el.id);
+    if (x2 >= area6.x && x1 <= area6.x + area6.w && y2 >= area6.y && y1 <= area6.y + area6.h) hit.add(el.id);
   }
   for (const el of live6) if (el.type === "text" && el.containerId && hit.has(el.containerId)) hit.add(el.id);
   return live6.filter((el) => hit.has(el.id));
@@ -26289,19 +26398,19 @@ function maskShape(el, accent, ox, oy) {
   const common = `fill="${fill}" fill-opacity="${opacity}"${rot}`;
   return el.type === "ellipse" ? `<ellipse cx="${round2(x + w / 2)}" cy="${round2(y + h / 2)}" rx="${round2(w / 2)}" ry="${round2(h / 2)}" ${common}/>` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${common}/>`;
 }
-function cropSvgToBox(svg, { base: base3, area: area5, background = BG_FILL } = {}) {
-  return maskedSvg(svg, { base: base3, area: area5, draw: [], background });
+function cropSvgToBox(svg, { base: base3, area: area6, background = BG_FILL } = {}) {
+  return maskedSvg(svg, { base: base3, area: area6, draw: [], background });
 }
-function maskedSvg(svg, { base: base3, area: area5, draw: draw2 = [], background = BG_FILL }) {
+function maskedSvg(svg, { base: base3, area: area6, draw: draw2 = [], background = BG_FILL }) {
   const text2 = String(svg ?? "");
   const m = /<svg\b[^>]*>/.exec(text2);
-  if (!m || !area5 || !(area5.w > 0) || !(area5.h > 0) || !base3) return null;
+  if (!m || !area6 || !(area6.w > 0) || !(area6.h > 0) || !base3) return null;
   const ox = fin3(base3[0]);
   const oy = fin3(base3[1]);
-  const vx = round2(area5.x - ox);
-  const vy = round2(area5.y - oy);
-  const w = round2(area5.w);
-  const h = round2(area5.h);
+  const vx = round2(area6.x - ox);
+  const vy = round2(area6.y - oy);
+  const w = round2(area6.w);
+  const h = round2(area6.h);
   let tag = m[0].replace(/\s(width|height|viewBox)\s*=\s*("[^"]*"|'[^']*')/g, "");
   tag = tag.replace(/<svg\b/, `<svg width="${w}" height="${h}" viewBox="${vx} ${vy} ${w} ${h}"`);
   const bg = background && background !== "transparent" ? `<rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="${colour3(background, BG_FILL)}"/>` : "";
@@ -26587,7 +26696,7 @@ function stepPatches(elements, ids, { start = null, together = false, effect = n
   const hasTrig = trigger !== void 0;
   const trig = hasTrig ? cleanTrigger(trigger) : null;
   const hasDelay = delayMs !== void 0;
-  const delay = hasDelay ? cleanDelayMs(delayMs) : null;
+  const delay2 = hasDelay ? cleanDelayMs(delayMs) : null;
   const live6 = liveElements(elements);
   const want = new Set(ids);
   const picked = live6.filter((el) => want.has(el.id) && el.frameId && el.type !== "frame" && el.type !== "magicframe" && !(el.containerId && want.has(el.containerId)));
@@ -26605,7 +26714,7 @@ function stepPatches(elements, ids, { start = null, together = false, effect = n
       const own3 = el.customData?.plexus;
       const fxChanged = fx !== null && (own3?.stepFx !== fx || own3?.stepMs !== dur);
       const trigChanged = hasTrig && triggerOf(el) !== trig;
-      const delayChanged = hasDelay && delayMsOf(el) !== delay;
+      const delayChanged = hasDelay && delayMsOf(el) !== delay2;
       if (stepOf(el) !== step || fxChanged || trigChanged || delayChanged) {
         const patch = { step };
         if (fx) {
@@ -26613,7 +26722,7 @@ function stepPatches(elements, ids, { start = null, together = false, effect = n
           patch.stepMs = dur;
         }
         if (hasTrig) patch.stepTrigger = trig === "click" ? null : trig;
-        if (hasDelay) patch.stepDelayMs = delay > 0 && (trig ?? triggerOf(el)) !== "click" ? delay : null;
+        if (hasDelay) patch.stepDelayMs = delay2 > 0 && (trig ?? triggerOf(el)) !== "click" ? delay2 : null;
         out.set(el.id, patched(el, patch));
       }
     });
@@ -26626,7 +26735,7 @@ function exitPatches(elements, ids, { start = null, together = false, effect = n
   const hasTrig = trigger !== void 0;
   const trig = hasTrig ? cleanTrigger(trigger) : null;
   const hasDelay = delayMs !== void 0;
-  const delay = hasDelay ? cleanDelayMs(delayMs) : null;
+  const delay2 = hasDelay ? cleanDelayMs(delayMs) : null;
   const live6 = liveElements(elements);
   const want = new Set(ids);
   const picked = live6.filter((el) => want.has(el.id) && el.frameId && el.type !== "frame" && el.type !== "magicframe" && !(el.containerId && want.has(el.containerId)));
@@ -26645,7 +26754,7 @@ function exitPatches(elements, ids, { start = null, together = false, effect = n
       const cur = el.customData?.plexus;
       const fxChanged = fx !== null && (cur?.exitFx !== fx || cur?.exitMs !== dur);
       const trigChanged = hasTrig && exitTriggerOf(el) !== trig;
-      const delayChanged = hasDelay && exitDelayMsOf(el) !== delay;
+      const delayChanged = hasDelay && exitDelayMsOf(el) !== delay2;
       if (exitStepOf(el) !== step || fxChanged || trigChanged || delayChanged) {
         const patch = { exitStep: step };
         if (fx) {
@@ -26653,7 +26762,7 @@ function exitPatches(elements, ids, { start = null, together = false, effect = n
           patch.exitMs = dur;
         }
         if (hasTrig) patch.exitTrigger = trig === "click" ? null : trig;
-        if (hasDelay) patch.exitDelayMs = delay > 0 && (trig ?? exitTriggerOf(el)) !== "click" ? delay : null;
+        if (hasDelay) patch.exitDelayMs = delay2 > 0 && (trig ?? exitTriggerOf(el)) !== "click" ? delay2 : null;
         out.set(el.id, patched(el, patch));
       }
     });
@@ -26679,11 +26788,11 @@ function motionPatches(elements, ids, { start = null, duration = null, trigger =
   const step = first ?? highestStepIn(elements, shape.frameId, /* @__PURE__ */ new Set([shape.id]));
   const dur = resolveDuration(duration);
   const trig = cleanTrigger(trigger);
-  const delay = trig === "click" ? 0 : cleanDelayMs(delayMs);
+  const delay2 = trig === "click" ? 0 : cleanDelayMs(delayMs);
   const hide = hidePath !== false;
   const cur = motionOf(shape);
   const out = /* @__PURE__ */ new Map();
-  const shapeSame = cur && cur.step === step && cur.pathId === path.id && cur.ms === dur && cur.hidePath === hide && motionTriggerOf(shape) === trig && motionDelayMsOf(shape) === delay;
+  const shapeSame = cur && cur.step === step && cur.pathId === path.id && cur.ms === dur && cur.hidePath === hide && motionTriggerOf(shape) === trig && motionDelayMsOf(shape) === delay2;
   if (!shapeSame) {
     out.set(shape.id, patched(shape, {
       motionStep: step,
@@ -26691,7 +26800,7 @@ function motionPatches(elements, ids, { start = null, duration = null, trigger =
       motionMs: dur,
       motionHidePath: hide ? true : false,
       motionTrigger: trig === "click" ? null : trig,
-      motionDelayMs: delay > 0 ? delay : null
+      motionDelayMs: delay2 > 0 ? delay2 : null
     }));
   }
   const pathWantHidden = hide ? true : null;
@@ -29227,10 +29336,10 @@ function regionContext(elements, region) {
       members = [];
     }
     if (!box2 && members.length) {
-      const num36 = (n) => Number.isFinite(Number(n)) ? Number(n) : 0;
+      const num37 = (n) => Number.isFinite(Number(n)) ? Number(n) : 0;
       box2 = [Infinity, Infinity, -Infinity, -Infinity];
       for (const e of members) {
-        const x = num36(e.x), y = num36(e.y), w = Math.abs(num36(e.width)), h = Math.abs(num36(e.height));
+        const x = num37(e.x), y = num37(e.y), w = Math.abs(num37(e.width)), h = Math.abs(num37(e.height));
         box2 = [Math.min(box2[0], x), Math.min(box2[1], y), Math.max(box2[2], x + w), Math.max(box2[3], y + h)];
       }
     }
@@ -30488,8 +30597,8 @@ async function renderRegionCrop({ region, target, cold, doc, api, settleMs, load
   }
   const { drawing, sceneBox } = target;
   if (region.kind === "cframe") {
-    const clip3 = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
-    if (clip3.length) covers = [...covers ?? [], ...clip3];
+    const clip4 = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
+    if (clip4.length) covers = [...covers ?? [], ...clip4];
   }
   let labels;
   let band = null;
@@ -34457,23 +34566,44 @@ function isRegionLink(uid, pull2) {
     return false;
   }
 }
+function isDrawingLink(uid, pull2) {
+  if (typeof pull2 !== "function") return false;
+  try {
+    return isDrawingString(pull2(uid)?.string);
+  } catch {
+    return false;
+  }
+}
+var ALIAS_BLOCK_RE = /^\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9,10})\)\)\)$/;
+function backLink(link) {
+  const got = classifyLink(link);
+  if (got?.kind !== "other") return got;
+  const m = ALIAS_BLOCK_RE.exec(String(link).trim());
+  return m ? { kind: "block", uid: m[1], ref: `((${m[1]}))` } : got;
+}
 function backOf(elements, el, { pull: pull2 = null } = {}) {
   if (!el) return null;
   const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
   if (embed) {
-    if (embed.kind === "block") return { kind: "children", uid: embed.uid };
+    if (embed.kind === "block") return isDrawingLink(embed.uid, pull2) ? { kind: "drawing", uid: embed.uid } : { kind: "children", uid: embed.uid };
     if (embed.kind === "page") return { kind: "refs", title: embed.title };
     return { kind: "none" };
   }
-  const own3 = classifyLink(el.link);
-  if (own3?.kind === "block") return isRegionLink(own3.uid, pull2) ? { kind: "region" } : { kind: "note", uid: own3.uid };
+  const own3 = backLink(el.link);
+  if (own3?.kind === "block") {
+    if (isRegionLink(own3.uid, pull2)) return { kind: "region" };
+    return isDrawingLink(own3.uid, pull2) ? { kind: "drawing", uid: own3.uid } : { kind: "note", uid: own3.uid };
+  }
   const bind = readBind(el);
   if (bind) return { kind: "note", uid: bind.uid };
   if (own3) return { kind: "blocked" };
   if (el.type === "text") return null;
   const text2 = (Array.isArray(elements) ? elements : []).find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id);
-  const inner2 = text2 ? classifyLink(text2.link) : null;
-  if (inner2?.kind === "block") return isRegionLink(inner2.uid, pull2) ? { kind: "region" } : { kind: "note", uid: inner2.uid };
+  const inner2 = text2 ? backLink(text2.link) : null;
+  if (inner2?.kind === "block") {
+    if (isRegionLink(inner2.uid, pull2)) return { kind: "region" };
+    return isDrawingLink(inner2.uid, pull2) ? { kind: "drawing", uid: inner2.uid } : { kind: "note", uid: inner2.uid };
+  }
   return null;
 }
 function flipUnits(elements, selectedIds, { pull: pull2 = null } = {}) {
@@ -34526,13 +34656,51 @@ function badgeCandidates(elements, { pages = false, pull: pull2 = null } = {}) {
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || el.type === "text" && el.containerId) continue;
     const back = backOf(all, el, { pull: pull2 });
-    if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
+    if (back && (back.kind === "note" || back.kind === "children" || back.kind === "drawing")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
     else if (pages && back?.kind === "refs") out.push({ id: el.id, title: back.title, kind: "refs" });
   }
   return out;
 }
-function hasBackContent(block, kind) {
+var blockKids = (node, pull2) => {
+  if (Array.isArray(node?.children)) return node.children;
+  if (typeof pull2 === "function" && node?.uid) {
+    try {
+      return pull2(node.uid)?.children ?? [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+var filled = (node, pull2) => String(node?.string ?? "").trim() !== "" || blockKids(node, pull2).length > 0;
+var hiddenOnBack = (string) => isInternalString(string) || isDrawingString(string);
+function drawingBackContent(block, pull2 = null, mode = "notes") {
+  if (!block) return { notesUid: null, blocks: [], has: false };
+  const kids2 = blockKids(block, pull2);
+  const notes = notesBlockOf(kids2);
+  const notesKids = notes ? blockKids(notes, pull2).filter((k) => k && !hiddenOnBack(k.string)) : [];
+  let blocks = notesKids;
+  if (mode === "all") {
+    blocks = [];
+    for (const child of backBlocks(kids2, "all")) {
+      if (isDrawingString(child.string)) continue;
+      if (notes && child.uid === notes.uid) blocks.push(...notesKids);
+      else blocks.push(child);
+    }
+  }
+  return { notesUid: notes?.uid ?? null, blocks, has: blocks.some((b) => filled(b, pull2)) };
+}
+function drawingFaceUids(block, pull2 = null, mode = "notes") {
+  if (!block) return [];
+  const kids2 = blockKids(block, pull2);
+  const notes = notesBlockOf(kids2);
+  const notesHas = notes ? blockKids(notes, pull2).length > 0 : false;
+  if (mode !== "all") return notes && notesHas ? [notes.uid] : [];
+  return backBlocks(kids2, "all").filter((c) => !isDrawingString(c.string) && (c.uid !== notes?.uid || notesHas)).map((c) => c.uid).slice(0, FLIP_CHILD_CAP);
+}
+function hasBackContent(block, kind, pull2 = null, mode = "notes") {
   if (!block) return false;
+  if (kind === "drawing") return drawingBackContent(block, pull2, mode).has;
   const kids2 = Array.isArray(block.children) ? block.children.length : 0;
   if (kind === "children") return kids2 > 0;
   return String(block.string ?? "").trim() !== "" || kids2 > 0;
@@ -34544,7 +34712,7 @@ var FLIP_ALL_CAP = 12;
 var USES_SHOWN = 2;
 function facesOf(back) {
   if (!back) return [];
-  if (back.kind === "note") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
+  if (back.kind === "note" || back.kind === "drawing") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
   if (back.kind === "children") return [{ key: "children", label: "Children" }, { key: "refs", label: "References" }];
   if (back.kind === "refs") return [{ key: "refs", label: "References" }];
   return [];
@@ -34609,8 +34777,12 @@ var plainLine = (text2, resolve) => {
   s = s.replace(/\[\[([^\]]*)\]\]/g, "$1").replace(/\s+/g, " ").trim();
   return s.length > PEEK_LINE_CHARS ? `${s.slice(0, PEEK_LINE_CHARS - 1)}…` : s;
 };
-function peekLines(block, kind, resolve, cap = PEEK_LINES) {
+function peekLines(block, kind, resolve, cap = PEEK_LINES, { pull: pull2 = null, mode = "notes" } = {}) {
   if (!block) return [];
+  if (kind === "drawing") {
+    const { blocks } = drawingBackContent(block, pull2, mode);
+    return blocks.map((b) => plainLine(b?.string, resolve)).filter(Boolean).slice(0, cap);
+  }
   const out = [];
   if (kind !== "children") out.push(plainLine(block.string, resolve));
   for (const child of Array.isArray(block.children) ? block.children : []) out.push(plainLine(child?.string, resolve));
@@ -34766,6 +34938,10 @@ var safe3 = (pull2, uid) => {
     return null;
   }
 };
+var unexported = (string) => {
+  const text2 = String(string ?? "").trimStart();
+  return text2.startsWith("{{[[plexus-") || isDrawingString(text2);
+};
 function strip(text2, ref) {
   let t = String(text2 ?? "");
   t = t.replace(/\(\(([^()\s]+)\)\)/g, (_m, uid) => ref(uid));
@@ -34791,6 +34967,7 @@ function backLines(root, pull2, { self = true, maxDepth = BACK_MAX_DEPTH, cap = 
   const walk3 = (node, depth, own3) => {
     if (!node || cut5) return;
     if (skip && node.uid && skip.has(node.uid)) return;
+    if (own3 && unexported(node.string)) return;
     if (own3) {
       const text2 = cleanBackString(attrPlain(node.string), pull2);
       if (text2 && !push(depth, text2)) return;
@@ -34819,7 +34996,18 @@ function exportBacks({ elements, drawingUid = null, pull: pull2, mode = "notes",
     if (!back?.uid) continue;
     const head2 = safe3(read, back.uid);
     if (!head2) continue;
-    const lines = backLines({ uid: back.uid, string: head2.string }, read, { self: back.kind === "note", cap: lineCap });
+    let lines;
+    if (back.kind === "drawing") {
+      lines = [];
+      const notesUid = notesBlockOf(head2.children ?? [])?.uid ?? null;
+      for (const b of backBlocks(head2.children ?? [], mode)) {
+        if (lines.length >= lineCap) break;
+        if (isDrawingString(b.string)) continue;
+        lines.push(...backLines({ uid: b.uid, string: b.string }, read, { self: mode === "all" && b.uid !== notesUid, cap: lineCap - lines.length }));
+      }
+    } else {
+      lines = backLines({ uid: back.uid, string: head2.string }, read, { self: back.kind === "note", cap: lineCap });
+    }
     if (lines.length) found.push({ id: card.id, label: card.label, lines, uid: back.uid, kind: back.kind });
   }
   const cards = found.slice(0, cardCap).map((c, i) => ({ n: i + 1, ...c }));
@@ -34887,11 +35075,20 @@ function frontLabel(elements, el, max = 60, { pull: pull2 = null } = {}) {
     if (embed.kind === "block" && typeof pull2 === "function") {
       let got = "";
       try {
-        got = cleanBackString(attrPlain(pull2(embed.uid)?.string), pull2).replace(/\s+/g, " ").trim();
+        const block = pull2(embed.uid);
+        if (isDrawingString(block?.string)) got = drawingNameOf(block?.children) || "Drawing";
+        else got = cleanBackString(attrPlain(block?.string), pull2).replace(/\s+/g, " ").trim();
       } catch {
         got = "";
       }
       if (got) label = got;
+    }
+  }
+  if (!label && !embed && typeof pull2 === "function") {
+    try {
+      const back = backOf(elements, el, { pull: pull2 });
+      if (back?.kind === "drawing") label = drawingNameOf(pull2(back.uid)?.children) || "Drawing";
+    } catch {
     }
   }
   if (!label) label = el.type === "image" ? "Image" : el.type === "frame" ? String(el.name ?? "Frame") : "Shape";
@@ -34949,7 +35146,9 @@ function backsInScene(elements, { pull: pull2 = null } = {}) {
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || el.type === "text" && el.containerId) continue;
     const back = backOf(all, el, { pull: pull2 });
-    if (back?.kind === "note" && typeof back.uid === "string" && back.uid) out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el) });
+    if ((back?.kind === "note" || back?.kind === "drawing" && !el.customData?.plexus?.embed) && typeof back.uid === "string" && back.uid) {
+      out.push({ elementId: el.id, uid: back.uid, label: frontLabel(all, el, void 0, { pull: pull2 }) });
+    }
   }
   return out;
 }
@@ -35087,7 +35286,7 @@ function createEmbedIndex({
         if (entries2.length) {
           try {
             const byId = new Map(d.elements.map((el) => [el?.id, el]));
-            entries2 = entries2.map((e) => ({ ...e, label: frontLabel(d.elements, byId.get(e.elementId)) }));
+            entries2 = entries2.map((e) => ({ ...e, label: frontLabel(d.elements, byId.get(e.elementId), void 0, { pull: (uid) => host.pullBlock(uid) }) }));
           } catch {
           }
         }
@@ -35308,7 +35507,7 @@ function installOutlineMarks({
     el.className = `px-omark${extra ? ` ${extra}` : ""}`;
     el.setAttribute(MARK, key);
     el.setAttribute(KIND, kind);
-    el.setAttribute(SIG, sigOf(rows2));
+    el.setAttribute(SIG, sigOf2(rows2));
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.setAttribute("contenteditable", "false");
@@ -35369,7 +35568,7 @@ function installOutlineMarks({
     title: notesTitle(rows2),
     activate: (el) => choose(rows2, el, { open: (row) => onOpenNotes?.(row, key) })
   });
-  const sigOf = (rows2) => rows2.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}:${r.label ?? ""}`).join("|");
+  const sigOf2 = (rows2) => rows2.map((r) => `${r.drawingUid}:${r.elementId}:${r.drawingName}:${r.label ?? ""}`).join("|");
   const own3 = (parent, selector) => {
     for (const child of parent?.children ?? []) if (child.matches?.(selector)) return child;
     return null;
@@ -35387,7 +35586,7 @@ function installOutlineMarks({
       }
       return;
     }
-    if (existing && existing.getAttribute(SIG) === sigOf(rows2)) return;
+    if (existing && existing.getAttribute(SIG) === sigOf2(rows2)) return;
     if (existing) {
       marks.delete(existing);
       existing.remove();
@@ -35398,8 +35597,8 @@ function installOutlineMarks({
     stats.marks += 1;
   };
   const editing2 = (main) => {
-    const area5 = main.querySelector?.("textarea");
-    return !!area5 && area5 === doc.activeElement;
+    const area6 = main.querySelector?.("textarea");
+    return !!area6 && area6 === doc.activeElement;
   };
   const uidOf2 = (container) => {
     const input = own3(container, ".rm-block-main")?.querySelector?.(".roam-block");
@@ -39586,12 +39785,12 @@ function svgNaturalLongSide(text2) {
     const h2 = Number(vb[4]);
     if (isNum3(w2) && isNum3(h2) && Math.max(w2, h2) > 0) return Math.max(w2, h2);
   }
-  const num36 = (name) => {
+  const num37 = (name) => {
     const m = new RegExp(`\\b${name}\\s*=\\s*["']\\s*([\\d.]+)\\s*(?:px)?\\s*["']`, "i").exec(open7);
     return m ? Number(m[1]) : null;
   };
-  const w = num36("width");
-  const h = num36("height");
+  const w = num37("width");
+  const h = num37("height");
   const side = Math.max(isNum3(w) ? w : 0, isNum3(h) ? h : 0);
   return side > 0 ? side : null;
 }
@@ -41982,14 +42181,14 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
   const v = { ...EXPORT_DEFAULTS, ...initial };
   const frameList2 = Array.isArray(frames) ? frames : [];
   const hasFrames = frameList2.length > 0;
-  const area5 = initialArea(v, { hasSelection: hasSelection2, hasFrames });
+  const area6 = initialArea(v, { hasSelection: hasSelection2, hasFrames });
   const areaOptions = [opt("all", "Whole drawing")];
   if (hasSelection2) areaOptions.push(opt("selection", "Selection only"));
   if (hasFrames) areaOptions.push(opt("frame", "A frame"));
   const cleanBox = normalizeBoxRect(box2);
   areaOptions.push(opt("box", cleanBox ? `Box (${Math.round(cleanBox.width)} × ${Math.round(cleanBox.height)})` : "Draw a box…"));
   const fields = [
-    { key: "area", type: "select", label: "Area", value: area5, options: areaOptions }
+    { key: "area", type: "select", label: "Area", value: area6, options: areaOptions }
   ];
   if (hasFrames) {
     const frameOpts = frameList2.map((f, i) => opt(f.id, String(f.name ?? "").trim() || `Frame ${i + 1}`));
@@ -42014,21 +42213,21 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
 }
 function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], box: box2 = null, dpr = 1 } = {}) {
   const raw = values ?? {};
-  const num36 = (v) => v === "" || v == null ? NaN : Number(v);
-  const pad3 = num36(raw.padding);
+  const num37 = (v) => v === "" || v == null ? NaN : Number(v);
+  const pad3 = num37(raw.padding);
   const scaleIsScreen = raw.scale === "screen" || raw.scale === "match";
-  const scale = scaleIsScreen ? displayScale(dpr) : num36(raw.scale);
+  const scale = scaleIsScreen ? displayScale(dpr) : num37(raw.scale);
   if (!Number.isFinite(pad3)) return { error: "Padding must be a number" };
   if (!Number.isFinite(scale)) return { error: "Scale must be a number" };
   const pick4 = (value, list2, fallback) => list2.includes(String(value)) ? String(value) : fallback;
   const frameList2 = Array.isArray(frames) ? frames : [];
   const requestedArea = raw.area !== void 0 ? String(raw.area) : String(raw.scope ?? "all");
-  let area5 = EXPORT_AREAS.includes(requestedArea) ? requestedArea : "all";
-  if (area5 === "selection" && !hasSelection2) area5 = "all";
-  if (area5 === "frame" && !frameList2.length) area5 = "all";
-  const scope = area5 === "selection" ? "selection" : "all";
+  let area6 = EXPORT_AREAS.includes(requestedArea) ? requestedArea : "all";
+  if (area6 === "selection" && !hasSelection2) area6 = "all";
+  if (area6 === "frame" && !frameList2.length) area6 = "all";
+  const scope = area6 === "selection" ? "selection" : "all";
   const choice = {
-    area: area5,
+    area: area6,
     scope,
     format: pick4(raw.format, ["png", "svg"], "png"),
     output: pick4(raw.output, ["download", "copy", "insert"], "download"),
@@ -42047,11 +42246,11 @@ function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], 
     if (fw2 < FIXED_MIN || fh < FIXED_MIN || fw2 > FIXED_MAX || fh > FIXED_MAX) return { error: `Size must be ${FIXED_MIN} to ${FIXED_MAX} px` };
     choice.fixed = { w: Math.round(fw2), h: Math.round(fh), fit: raw.fixedFit === "fill" ? "fill" : "inside" };
   }
-  if (area5 === "frame") {
+  if (area6 === "frame") {
     const id61 = String(raw.frameId ?? "");
     choice.frameId = frameList2.some((f) => f.id === id61) ? id61 : frameList2[0].id;
   }
-  if (area5 === "box") {
+  if (area6 === "box") {
     const b = normalizeBoxRect(raw.box ?? raw.rect ?? box2);
     if (b) choice.box = b;
   }
@@ -42199,12 +42398,12 @@ function exportPairNames(base3 = "drawing", ext = "png") {
 function svgSize3(svg) {
   const tag = /<svg\b[^>]*>/.exec(String(svg ?? ""))?.[0];
   if (!tag) return null;
-  const num36 = (name) => {
+  const num37 = (name) => {
     const m = new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)(?:px)?\\s*["']`).exec(tag);
     return m ? Number(m[1]) : NaN;
   };
-  let w = num36("width");
-  let h = num36("height");
+  let w = num37("width");
+  let h = num37("height");
   if (!(w > 0) || !(h > 0)) {
     const vb = /\sviewBox\s*=\s*["']\s*-?[\d.eE+-]+[\s,]+-?[\d.eE+-]+[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/.exec(tag);
     if (!vb) return null;
@@ -45071,16 +45270,16 @@ function traceKatex(htmlEl, { doc, win, mapColor: mapColor2 = cssColor } = {}) {
   const backgrounds = [];
   const items = [];
   const clipOf = (el) => {
-    let clip3 = null;
+    let clip4 = null;
     for (let p = el.parentElement; p && p !== htmlEl.parentElement; p = p.parentElement) {
       const s = cs(p);
       if (!/hidden|clip/.test(`${s.overflowX ?? ""} ${s.overflow ?? ""}`)) continue;
       const r = p.getBoundingClientRect();
       const box3 = { x0: r.left, y0: r.top, x1: r.left + r.width, y1: r.top + r.height };
-      clip3 = clip3 ? { x0: Math.max(clip3.x0, box3.x0), y0: Math.max(clip3.y0, box3.y0), x1: Math.min(clip3.x1, box3.x1), y1: Math.min(clip3.y1, box3.y1) } : box3;
+      clip4 = clip4 ? { x0: Math.max(clip4.x0, box3.x0), y0: Math.max(clip4.y0, box3.y0), x1: Math.min(clip4.x1, box3.x1), y1: Math.min(clip4.y1, box3.y1) } : box3;
       if (p === htmlEl) break;
     }
-    return clip3;
+    return clip4;
   };
   walk(htmlEl, (el) => {
     const tag = String(el.tagName ?? "").toLowerCase();
@@ -45090,7 +45289,7 @@ function traceKatex(htmlEl, { doc, win, mapColor: mapColor2 = cssColor } = {}) {
     if (tag === "svg") {
       if (!(r.width > 0 && r.height > 0)) return;
       const color = mapColor2(s.color);
-      const clip3 = clipOf(el);
+      const clip4 = clipOf(el);
       const item = {
         kind: "svg",
         x: r.left,
@@ -45102,9 +45301,9 @@ function traceKatex(htmlEl, { doc, win, mapColor: mapColor2 = cssColor } = {}) {
         body: el.innerHTML ?? "",
         color
       };
-      if (clip3 && (clip3.x0 > r.left + 0.01 || clip3.y0 > r.top + 0.01 || clip3.x1 < r.left + r.width - 0.01 || clip3.y1 < r.top + r.height - 0.01)) {
-        if (!(clip3.x1 > clip3.x0 && clip3.y1 > clip3.y0)) return;
-        item.clip = { x: clip3.x0, y: clip3.y0, width: clip3.x1 - clip3.x0, height: clip3.y1 - clip3.y0 };
+      if (clip4 && (clip4.x0 > r.left + 0.01 || clip4.y0 > r.top + 0.01 || clip4.x1 < r.left + r.width - 0.01 || clip4.y1 < r.top + r.height - 0.01)) {
+        if (!(clip4.x1 > clip4.x0 && clip4.y1 > clip4.y0)) return;
+        item.clip = { x: clip4.x0, y: clip4.y0, width: clip4.x1 - clip4.x0, height: clip4.y1 - clip4.y0 };
       }
       items.push(item);
       return;
@@ -48239,13 +48438,13 @@ var MIN_SCALE = 1;
 var MAX_SCALE = 4;
 var MAX_EXPORT_IDS = 2e3;
 var fin9 = (v) => typeof v === "number" && Number.isFinite(v);
-function checkArea(area5) {
-  if (area5 === null || typeof area5 !== "object" || Array.isArray(area5)) return null;
-  const { x, y, w, h } = area5;
+function checkArea(area6) {
+  if (area6 === null || typeof area6 !== "object" || Array.isArray(area6)) return null;
+  const { x, y, w, h } = area6;
   return fin9(x) && fin9(y) && fin9(w) && fin9(h) && w > 0 && h > 0 ? { x, y, w, h } : null;
 }
-function idsInArea(elements, area5) {
-  const a = checkArea(area5);
+function idsInArea(elements, area6) {
+  const a = checkArea(area6);
   if (!a) return [];
   const live6 = liveElements(elements);
   const keep = /* @__PURE__ */ new Set();
@@ -51829,7 +52028,7 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    async execute({ uid, format, selectionOnly = false, selection, area: area5, theme, padding, maxPixels, maxWidth, images = "original", originalIds, maxBytes } = {}) {
+    async execute({ uid, format, selectionOnly = false, selection, area: area6, theme, padding, maxPixels, maxWidth, images = "original", originalIds, maxBytes } = {}) {
       if (format !== "png" && format !== "svg") return coded3("BAD_INPUT", "format must be png or svg");
       if (images !== "original" && images !== "placeholder" && images !== "none") return coded3("BAD_INPUT", "images must be original, placeholder or none");
       if (maxBytes !== void 0 && !(Number.isInteger(maxBytes) && maxBytes >= 1e3 && maxBytes <= MAX_BYTES_CAP)) return coded3("BAD_INPUT", "maxBytes must be a whole number from 1000 to 33554432");
@@ -51839,9 +52038,9 @@ function createAgentTools({
       if (maxPixels !== void 0 && !(Number.isInteger(maxPixels) && maxPixels >= 1e3 && maxPixels <= 4e8)) return coded3("BAD_INPUT", "maxPixels must be a whole number from 1000 to 400000000");
       if (maxPixels !== void 0 && format !== "png") return coded3("BAD_INPUT", "maxPixels needs format png");
       if (selection !== void 0 && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id61) => typeof id61 === "string" && id61))) return coded3("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
-      if (area5 !== void 0 && !checkArea(area5)) return coded3("BAD_INPUT", "area must be {x, y, w, h} with finite numbers and w, h above 0");
-      if ((selectionOnly === true ? 1 : 0) + (selection !== void 0 ? 1 : 0) + (area5 !== void 0 ? 1 : 0) > 1) return coded3("BAD_INPUT", "give only one of selectionOnly, selection and area");
-      const live6 = theme !== void 0 || padding !== void 0 || selection !== void 0 || area5 !== void 0 || maxPixels !== void 0 || selectionOnly === true;
+      if (area6 !== void 0 && !checkArea(area6)) return coded3("BAD_INPUT", "area must be {x, y, w, h} with finite numbers and w, h above 0");
+      if ((selectionOnly === true ? 1 : 0) + (selection !== void 0 ? 1 : 0) + (area6 !== void 0 ? 1 : 0) > 1) return coded3("BAD_INPUT", "give only one of selectionOnly, selection and area");
+      const live6 = theme !== void 0 || padding !== void 0 || selection !== void 0 || area6 !== void 0 || maxPixels !== void 0 || selectionOnly === true;
       const pickIds = (ed2) => {
         if (selectionOnly === true) {
           const ids2 = selectedOf(ed2.app);
@@ -51851,8 +52050,8 @@ function createAgentTools({
           const have = new Set(all(ed2.app).filter((el) => el && !el.isDeleted).map((el) => el.id));
           return selection.every((id61) => have.has(id61)) ? selection : coded3("NOT_FOUND", "selection names an element that is not in the drawing");
         }
-        if (area5 !== void 0) {
-          const ids2 = idsInArea(all(ed2.app), area5);
+        if (area6 !== void 0) {
+          const ids2 = idsInArea(all(ed2.app), area6);
           return ids2.length ? ids2 : coded3("BAD_INPUT", "No element touches that area");
         }
         return void 0;
@@ -52668,16 +52867,16 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    async execute({ uid, area: area5 = "all", theme = "light", maxPixels = LOOK_PIXELS } = {}) {
-      if (area5 !== "all" && area5 !== "selection" && area5 !== "new") return coded3("BAD_INPUT", "area must be all, selection or new");
+    async execute({ uid, area: area6 = "all", theme = "light", maxPixels = LOOK_PIXELS } = {}) {
+      if (area6 !== "all" && area6 !== "selection" && area6 !== "new") return coded3("BAD_INPUT", "area must be all, selection or new");
       if (theme !== "light" && theme !== "dark") return coded3("BAD_INPUT", "theme must be light or dark");
       if (!(Number.isInteger(maxPixels) && maxPixels >= 1e3 && maxPixels <= LOOK_PIXELS_MAX)) return coded3("BAD_INPUT", `maxPixels must be a whole number from 1000 to ${LOOK_PIXELS_MAX}`);
       const ed = liveTarget(uid);
       if (ed.error) return coded3("NOT_OPEN", `${ed.error}. px_look needs the open drawing.`);
       const live6 = all(ed.app).filter((el) => el && !el.isDeleted);
       const args = { uid: ed.uid, format: "png", theme };
-      if (area5 === "selection") args.selectionOnly = true;
-      if (area5 === "new") {
+      if (area6 === "selection") args.selectionOnly = true;
+      if (area6 === "new") {
         const have = new Set(live6.map((el) => el.id));
         const ids = (lastAdded.get(ed.uid) ?? []).filter((id61) => have.has(id61));
         if (!ids.length) return coded3("BAD_INPUT", "Nothing was added by an earlier px_apply in this session; use area all");
@@ -53106,9 +53305,9 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       return { ok: true };
     });
   }
-  async function insideBranch(sourceUid, targetUid) {
-    if (sourceUid === targetUid) return true;
-    const raw = api.data.pull("[:block/uid {:block/parents [:block/uid]}]", [":block/uid", targetUid]);
+  async function insideBranch(sourceUid, targetUid2) {
+    if (sourceUid === targetUid2) return true;
+    const raw = api.data.pull("[:block/uid {:block/parents [:block/uid]}]", [":block/uid", targetUid2]);
     return (raw?.[":block/parents"] || []).some((p) => p[":block/uid"] === sourceUid);
   }
   function moveBranch(rootUid, uid, targetParentUid, { targetRootUid } = {}) {
@@ -54139,13 +54338,13 @@ function createExportDialog({ doc } = {}) {
     };
     const updateMeta = () => {
       const raw = readRaw();
-      const area5 = raw.area ?? raw.scope ?? "all";
+      const area6 = raw.area ?? raw.scope ?? "all";
       const frameRow = rowByKey.get("frameId");
-      if (frameRow) frameRow.hidden = area5 !== "frame";
-      if (boxRow) boxRow.hidden = area5 !== "box";
+      if (frameRow) frameRow.hidden = area6 !== "frame";
+      if (boxRow) boxRow.hidden = area6 !== "box";
       const scaleRow = rowByKey.get("scale");
       if (scaleRow) scaleRow.hidden = raw.format === "svg";
-      const sceneSize = typeof sceneSizeFor === "function" ? sceneSizeFor({ area: area5, frameId: raw.frameId, box: activeBox }) : null;
+      const sceneSize = typeof sceneSizeFor === "function" ? sceneSizeFor({ area: area6, frameId: raw.frameId, box: activeBox }) : null;
       const out = exportOutputSize({
         sceneSize,
         padding: raw.padding,
@@ -54159,7 +54358,7 @@ function createExportDialog({ doc } = {}) {
         } else {
           sizeReadout.textContent = `Output: ${out.w} × ${out.h} px (${out.scale}×${out.capped ? ", capped" : ""}) · Display scale: ${deviceScale}×`;
         }
-      } else if (area5 === "box" && !activeBox) {
+      } else if (area6 === "box" && !activeBox) {
         sizeReadout.textContent = `Draw a box on the canvas · Display scale: ${deviceScale}×`;
       } else {
         sizeReadout.textContent = `Display scale: ${deviceScale}×`;
@@ -54376,7 +54575,7 @@ var HINT = "Drag to snip · Shift square · Space move · Alt no snap · Esc can
 var px2 = (n) => `${Math.round(n)}px`;
 function startSnipTool({
   doc,
-  area: area5,
+  area: area6,
   toScene,
   toScreen,
   targets = null,
@@ -54389,7 +54588,7 @@ function startSnipTool({
   let cancel = () => {
   };
   const promise = new Promise((resolve) => {
-    if (!doc?.createElement || !doc.body || !area5 || !(area5.width > 0) || !(area5.height > 0)) {
+    if (!doc?.createElement || !doc.body || !area6 || !(area6.width > 0) || !(area6.height > 0)) {
       resolve(null);
       return;
     }
@@ -54398,7 +54597,7 @@ function startSnipTool({
     overlay.setAttribute("role", "application");
     overlay.setAttribute("aria-label", "Snip part of drawing");
     overlay.setAttribute("tabindex", "-1");
-    Object.assign(overlay.style, { left: px2(area5.left), top: px2(area5.top), width: px2(area5.width), height: px2(area5.height), zIndex: String(zIndex) });
+    Object.assign(overlay.style, { left: px2(area6.left), top: px2(area6.top), width: px2(area6.width), height: px2(area6.height), zIndex: String(zIndex) });
     const shades = ["top", "right", "bottom", "left"].map((side) => {
       const s = doc.createElement("div");
       s.className = `plexus-snip-shade plexus-snip-shade--${side}`;
@@ -54424,21 +54623,21 @@ function startSnipTool({
     let lingerTimer = null;
     const tol = SNAP_PX * (Number(unitsPerPx) > 0 ? Number(unitsPerPx) : 1);
     const shade = (l, t, w, h) => {
-      const W = area5.width;
-      const H = area5.height;
+      const W = area6.width;
+      const H = area6.height;
       const set = (s, x, y, sw, sh) => Object.assign(s.style, { left: px2(x), top: px2(y), width: px2(Math.max(0, sw)), height: px2(Math.max(0, sh)) });
       set(shades[0], 0, 0, W, t);
       set(shades[1], l + w, t, W - l - w, h);
       set(shades[2], 0, t + h, W, H - t - h);
       set(shades[3], 0, t, l, h);
     };
-    shade(0, 0, area5.width, 0);
+    shade(0, 0, area6.width, 0);
     const paint = () => {
       if (!rect) return;
       const a = toScreen(rect.x1, rect.y1);
       const b = toScreen(rect.x2, rect.y2);
-      const l = Math.min(a.x, b.x) - area5.left;
-      const t = Math.min(a.y, b.y) - area5.top;
+      const l = Math.min(a.x, b.x) - area6.left;
+      const t = Math.min(a.y, b.y) - area6.top;
       const w = Math.abs(b.x - a.x);
       const h = Math.abs(b.y - a.y);
       box2.hidden = false;
@@ -54446,8 +54645,8 @@ function startSnipTool({
       shade(l, t, w, h);
       size.hidden = false;
       size.textContent = `${Math.round(rect.x2 - rect.x1)} × ${Math.round(rect.y2 - rect.y1)}`;
-      const below = t + h + 24 <= area5.height;
-      Object.assign(size.style, { left: px2(Math.max(0, Math.min(area5.width - 96, l + w - 96))), top: px2(below ? t + h + 4 : Math.max(0, t - 24)) });
+      const below = t + h + 24 <= area6.height;
+      Object.assign(size.style, { left: px2(Math.max(0, Math.min(area6.width - 96, l + w - 96))), top: px2(below ? t + h + 4 : Math.max(0, t - 24)) });
       tip.hidden = true;
     };
     const update = (e) => {
@@ -54562,7 +54761,7 @@ function startSnipTool({
         box2.hidden = true;
         size.hidden = true;
         tip.hidden = false;
-        shade(0, 0, area5.width, 0);
+        shade(0, 0, area6.width, 0);
         return;
       }
       finish3({ ...r });
@@ -54960,9 +55159,9 @@ async function runExport(env, ed, choice) {
       return "copy";
     }
     try {
-      const clip3 = win.navigator.clipboard;
-      if (choice.format === "svg") await clip3.writeText(await blob.text());
-      else await clip3.write([new win.ClipboardItem({ "image/png": blob })]);
+      const clip4 = win.navigator.clipboard;
+      if (choice.format === "svg") await clip4.writeText(await blob.text());
+      else await clip4.write([new win.ClipboardItem({ "image/png": blob })]);
     } catch (error) {
       console.warn("[plexus] export copy failed", error);
       env.toast("Clipboard access was blocked", { kind: "error" });
@@ -55033,17 +55232,17 @@ var needDrawing = (env) => {
   }
   return { ed, state };
 };
-function areaSize(env, ed, { area: area5, frameId: frameId2, box: box2 }) {
+function areaSize(env, ed, { area: area6, frameId: frameId2, box: box2 }) {
   const live6 = env.live(ed.app);
-  if (area5 === "box") {
+  if (area6 === "box") {
     const b2 = normalizeBoxRect(box2);
     return b2 ? { w: b2.width, h: b2.height } : null;
   }
-  if (area5 === "frame") {
+  if (area6 === "frame") {
     const f = live6.find((el) => el.id === frameId2);
     return f ? { w: Math.abs(f.width), h: Math.abs(f.height) } : null;
   }
-  const picked = area5 === "selection" ? new Set(env.selectedIds(ed.app)) : null;
+  const picked = area6 === "selection" ? new Set(env.selectedIds(ed.app)) : null;
   const ids = new Set(withoutMarkerIds(live6, live6.filter((el) => !picked || picked.has(el.id)).map((el) => el.id)));
   const b = exportBounds(live6.filter((el) => ids.has(el.id)), ed.app.state);
   return b ? { w: b[2] - b[0], h: b[3] - b[1] } : null;
@@ -55052,10 +55251,10 @@ async function drawExportBox(env, ed) {
   const app = ed.app;
   const st = app.state ?? {};
   const zoom = (typeof st.zoom === "number" ? st.zoom : st.zoom?.value) || 1;
-  const area5 = { left: st.offsetLeft || 0, top: st.offsetTop || 0, width: st.width || 0, height: st.height || 0 };
+  const area6 = { left: st.offsetLeft || 0, top: st.offsetTop || 0, width: st.width || 0, height: st.height || 0 };
   const handle = startSnipTool({
     doc: env.doc,
-    area: area5,
+    area: area6,
     toScene: (x, y) => viewportToScene({ x, y, appState: app.state }),
     toScreen: (x, y) => sceneToViewport({ x, y, appState: app.state }),
     unitsPerPx: 1 / zoom,
@@ -55073,9 +55272,9 @@ async function exportWithOptions(env, { draft = null, box: box2 = null } = {}) {
   const frames = framesOf(env, ed).map((f) => ({ id: f.id, name: f.name }));
   const activeBox = normalizeBoxRect(box2) ?? normalizeBoxRect(exportBoxes.get(ed.drawingUid));
   const merged = mergeExport(state.options, lastExport.value, { ...EXPORT_DEFAULTS, ...globalDefaults(env) });
-  let area5 = merged.area;
-  if (hasSelection2 && area5 !== "frame" && area5 !== "box") area5 = "selection";
-  const initial = draft ? { ...merged, ...draft } : { ...merged, area: area5, scope: area5 === "selection" ? "selection" : "all" };
+  let area6 = merged.area;
+  if (hasSelection2 && area6 !== "frame" && area6 !== "box") area6 = "selection";
+  const initial = draft ? { ...merged, ...draft } : { ...merged, area: area6, scope: area6 === "selection" ? "selection" : "all" };
   if (initial.backs === void 0) initial.backs = env.settings?.()?.exportBacks === true;
   const dpr = Number(env.win?.devicePixelRatio) || 1;
   const hadSaved = hasSavedExport(state.options);
@@ -57294,10 +57493,10 @@ function tokenize(src) {
       i++;
       continue;
     }
-    const num36 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
-    if (num36) {
-      toks.push({ t: "num", v: Number(num36[0]), pos: i + 1 });
-      i += num36[0].length;
+    const num37 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
+    if (num37) {
+      toks.push({ t: "num", v: Number(num37[0]), pos: i + 1 });
+      i += num37[0].length;
       continue;
     }
     const id61 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
@@ -57576,18 +57775,18 @@ function parseTable(text2, { header: headerMode = "auto" } = {}) {
   const delimiter = detectDelimiter(lines);
   const rows2 = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
   const width = Math.max(...rows2.map((r) => r.length));
-  const num36 = (cell2) => toNumber(cell2);
+  const num37 = (cell2) => toNumber(cell2);
   let header = false;
   if (headerMode === "yes" || headerMode === true) header = rows2.length > 1;
   else if (headerMode === "auto" && rows2.length > 1) {
     const first = rows2[0];
     if (width > 1) {
-      const firstText2 = first[0].trim() !== "" && num36(first[0]) === null;
-      const laterText = first.slice(1).some((c) => c.trim() !== "" && num36(c) === null);
-      const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num36(c) !== null));
+      const firstText2 = first[0].trim() !== "" && num37(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num37(c) === null);
+      const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num37(c) !== null));
       header = laterNums && firstText2 && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
     } else {
-      header = num36(first[0]) === null && rows2.slice(1).some((r) => num36(r[0]) !== null);
+      header = num37(first[0]) === null && rows2.slice(1).some((r) => num37(r[0]) !== null);
     }
   }
   const body = header ? rows2.slice(1) : rows2;
@@ -57596,11 +57795,11 @@ function parseTable(text2, { header: headerMode = "auto" } = {}) {
   const series = [];
   if (width === 1) {
     labels = body.map((_, i) => String(i + 1));
-    series.push({ name: header ? rows2[0][0] || "Values" : "Values", values: body.map((r) => num36(r[0])) });
+    series.push({ name: header ? rows2[0][0] || "Values" : "Values", values: body.map((r) => num37(r[0])) });
   } else {
     labels = body.map((r, i) => r[0] || String(i + 1));
     for (let c = 1; c < width; c++) {
-      const values = body.map((r) => num36(r[c]));
+      const values = body.map((r) => num37(r[c]));
       if (values.some((v) => v !== null)) series.push({ name: header && rows2[0][c] || `Series ${series.length + 1}`, values });
     }
   }
@@ -59606,19 +59805,19 @@ function createBindDotLayer({ doc, zIndex = 100001, onOpen } = {}) {
   return {
     root,
     // area: { left, top, width, height } in page pixels; spots: [{ id, uid, colour, left, top }] relative to the area.
-    update(area5, spots) {
+    update(area6, spots) {
       if (dead2) return;
       if (!mounted) {
         doc.body.append(root);
         mounted = true;
       }
-      const key = `${area5.left}|${area5.top}|${area5.width}|${area5.height}`;
+      const key = `${area6.left}|${area6.top}|${area6.width}|${area6.height}`;
       if (key !== boxKey) {
         boxKey = key;
-        root.style.left = `${area5.left}px`;
-        root.style.top = `${area5.top}px`;
-        root.style.width = `${area5.width}px`;
-        root.style.height = `${area5.height}px`;
+        root.style.left = `${area6.left}px`;
+        root.style.top = `${area6.top}px`;
+        root.style.width = `${area6.width}px`;
+        root.style.height = `${area6.height}px`;
       }
       const keep = /* @__PURE__ */ new Set();
       for (const spot of spots) {
@@ -70015,14 +70214,14 @@ function controller3(env) {
     } catch {
     }
     try {
-      const area5 = env.doc.createElement("textarea");
-      area5.value = text2;
-      area5.style.position = "fixed";
-      area5.style.opacity = "0";
-      env.doc.body.append(area5);
-      area5.select?.();
+      const area6 = env.doc.createElement("textarea");
+      area6.value = text2;
+      area6.style.position = "fixed";
+      area6.style.opacity = "0";
+      env.doc.body.append(area6);
+      area6.select?.();
       const ok2 = env.doc.execCommand?.("copy");
-      area5.remove();
+      area6.remove();
       if (ok2) done2();
       else fail5();
     } catch {
@@ -70093,8 +70292,8 @@ function controller3(env) {
     const uid = loc?.["block-uid"] && String(ta.id ?? "").endsWith(loc["block-uid"]) ? loc["block-uid"] : parsed?.uid ?? loc?.["block-uid"] ?? null;
     if (!uid) return false;
     const value = String(ta.value ?? "");
-    const num36 = (n, d) => Number.isInteger(n) ? n : d;
-    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num36(ta.selectionStart, value.length), end: num36(ta.selectionEnd, value.length), value };
+    const num37 = (n, d) => Number.isInteger(n) ? n : d;
+    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num37(ta.selectionStart, value.length), end: num37(ta.selectionEnd, value.length), value };
     return true;
   };
   const startTracking = () => {
@@ -73441,29 +73640,2471 @@ function setup10(env) {
 // src/packs/cards.js
 var cards_exports = {};
 __export(cards_exports, {
+  backCardSize: () => backCardSize,
+  blockUidsOf: () => blockUidsOf,
+  commands: () => commands17,
+  group: () => group17,
+  id: () => id17,
+  nestedContentReason: () => nestedContentReason,
+  setup: () => setup13
+});
+
+// src/packs/mdimage.js
+var mdimage_exports = {};
+__export(mdimage_exports, {
+  WATCH_CAP: () => WATCH_CAP2,
+  WATCH_DEBOUNCE_MS: () => WATCH_DEBOUNCE_MS2,
+  commands: () => commands16,
+  controllerFor: () => controllerFor,
+  group: () => group16,
+  id: () => id16,
+  refreshScene: () => refreshScene,
+  setup: () => setup12
+});
+
+// src/model/md-render.js
+var MD_FONT = '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+var MD_MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+var MD_LINE_CAP = 200;
+var MD_WIDTH = 500;
+var MD_STYLES = ["plain", "card"];
+var PAD3 = 12;
+var SIZE = 14;
+var LINE2 = 1.45;
+var INDENT2 = 18;
+var BLOCK_GAP = 2;
+var HEADING = { 1: 22, 2: 18, 3: 16 };
+var REF_DEPTH = 2;
+var MD_PALETTES = Object.freeze({
+  light: Object.freeze({ text: "#1e1e1e", muted: "#868e96", accent: "#1971c2", bg: "transparent", highlight: "#ffec99", code: "#f1f3f5", card: "#ffffff", border: "#dee2e6" }),
+  dark: Object.freeze({ text: "#e9ecef", muted: "#909296", accent: "#74c0fc", bg: "transparent", highlight: "#5c4d00", code: "#2c2e33", card: "#1e1e1e", border: "#373a40" })
+});
+var MARKS = { "**": "b", __: "i", "^^": "h", "~~": "s" };
+var REF_RE5 = /^\(\(([A-Za-z0-9_-]{1,64})\)\)/;
+var TAG_RE2 = /^#([^\s#[\](){}"',;!?]+)/;
+var styleKey = (st) => `${st.b ? 1 : 0}${st.i ? 1 : 0}${st.h ? 1 : 0}${st.s ? 1 : 0}${st.code ? 1 : 0}${st.link ? 1 : 0}${st.u ? 1 : 0}${st.muted ? 1 : 0}`;
+function matchClose(str6, i, open7, close2) {
+  let depth = 0;
+  let j = i;
+  while (j < str6.length) {
+    if (str6.startsWith(open7, j)) {
+      depth++;
+      j += open7.length;
+      continue;
+    }
+    if (str6.startsWith(close2, j)) {
+      depth--;
+      if (depth === 0) return j;
+      j += close2.length;
+      continue;
+    }
+    j++;
+  }
+  return -1;
+}
+var stripBrackets = (s) => s.replace(/\[\[|\]\]/g, "");
+function labelLinkAt(str6, i) {
+  if (str6[i] !== "[") return null;
+  let depth = 0;
+  let j = i;
+  for (; j < str6.length; j++) {
+    if (str6[j] === "[") depth++;
+    else if (str6[j] === "]") {
+      depth--;
+      if (depth === 0) break;
+    }
+  }
+  if (j >= str6.length || str6[j + 1] !== "(") return null;
+  const label = str6.slice(i + 1, j);
+  let k = j + 1;
+  depth = 0;
+  for (; k < str6.length; k++) {
+    if (str6[k] === "(") depth++;
+    else if (str6[k] === ")") {
+      depth--;
+      if (depth === 0) break;
+    }
+  }
+  if (k >= str6.length) return null;
+  return { label, end: k + 1 };
+}
+function mathAt(str6, i) {
+  if (str6[i] !== "$") return null;
+  if (str6[i + 1] === "$") {
+    const end = str6.indexOf("$$", i + 2);
+    if (end <= i + 2) return null;
+    const tex = str6.slice(i + 2, end).trim();
+    return tex ? { tex, end: end + 2, double: true } : null;
+  }
+  const first = str6[i + 1];
+  if (!first || /\s|\$/.test(first)) return null;
+  for (let j = i + 2; j < str6.length && j < i + 1e3; j++) {
+    const ch = str6[j];
+    if (ch === "\n") return null;
+    if (ch !== "$") continue;
+    if (/\s/.test(str6[j - 1]) || /\d/.test(str6[j + 1] ?? "")) continue;
+    return { tex: str6.slice(i + 1, j), end: j + 1, double: false };
+  }
+  return null;
+}
+var usableMath = (m) => !!m && typeof m.svg === "string" && Number(m.width) > 0 && Number(m.height) > 0 && Number.isFinite(Number(m.width)) && Number.isFinite(Number(m.height));
+function componentToken(inner2) {
+  const name = stripBrackets(String(inner2).trim()).split(/[:\s]/)[0] || "";
+  if (name === "TODO") return "☐";
+  if (name === "DONE") return "☑";
+  return `{{${name}}}`;
+}
+function parseInline(input, opts = {}, base3 = {}, out = [], depth = 0) {
+  const str6 = String(input ?? "");
+  let buf = "";
+  const push = (text2, st) => {
+    if (!text2) return;
+    const last22 = out[out.length - 1];
+    if (last22 && !last22.math && styleKey(last22.st) === styleKey(st)) last22.text += text2;
+    else out.push({ text: text2, st });
+  };
+  const flush = () => {
+    push(buf, base3);
+    buf = "";
+  };
+  let i = 0;
+  while (i < str6.length) {
+    const c = str6[i];
+    const two3 = str6.slice(i, i + 2);
+    if (c === "`") {
+      const end = str6.indexOf("`", i + 1);
+      if (end > i + 1) {
+        flush();
+        push(str6.slice(i + 1, end), { ...base3, code: true });
+        i = end + 1;
+        continue;
+      }
+    }
+    if (c === "$" && typeof opts.math === "function") {
+      const m = mathAt(str6, i);
+      if (m) {
+        flush();
+        const display = depth === 0 && m.double && !str6.slice(0, i).trim() && !str6.slice(m.end).trim();
+        let got = null;
+        try {
+          got = opts.math(m.tex, { display, size: opts.size ?? SIZE });
+        } catch {
+          got = null;
+        }
+        if (usableMath(got)) out.push({ text: m.tex, st: { ...base3, math: true }, math: got });
+        else push(str6.slice(i, m.end), base3);
+        i = m.end;
+        continue;
+      }
+    }
+    if (MARKS[two3]) {
+      const end = str6.indexOf(two3, i + 2);
+      if (end > i + 2) {
+        flush();
+        parseInline(str6.slice(i + 2, end), opts, { ...base3, [MARKS[two3]]: true }, out, depth);
+        i = end + 2;
+        continue;
+      }
+    }
+    if (two3 === "[[") {
+      const end = matchClose(str6, i, "[[", "]]");
+      if (end > i) {
+        flush();
+        push(stripBrackets(str6.slice(i + 2, end)), { ...base3, link: true });
+        i = end + 2;
+        continue;
+      }
+    }
+    if (c === "#" && (i === 0 || /[\s(]/.test(str6[i - 1]))) {
+      if (str6.startsWith("#[[", i)) {
+        const end = matchClose(str6, i + 1, "[[", "]]");
+        if (end > i) {
+          flush();
+          push(`#${stripBrackets(str6.slice(i + 3, end))}`, { ...base3, link: true });
+          i = end + 2;
+          continue;
+        }
+      } else {
+        const m = TAG_RE2.exec(str6.slice(i, i + 200));
+        if (m) {
+          const tag = m[1].replace(/[.:]+$/, "");
+          if (tag) {
+            flush();
+            push(`#${tag}`, { ...base3, link: true });
+            i += tag.length + 1;
+            continue;
+          }
+        }
+      }
+    }
+    if (two3 === "((") {
+      const m = REF_RE5.exec(str6.slice(i, i + 70));
+      if (m) {
+        flush();
+        let text2 = null;
+        if (depth < REF_DEPTH && typeof opts.resolveRef === "function") {
+          try {
+            text2 = opts.resolveRef(m[1]);
+          } catch {
+            text2 = null;
+          }
+        }
+        if (typeof text2 === "string") parseInline(text2, opts, base3, out, depth + 1);
+        else push(`((${m[1]}))`, { ...base3, muted: true });
+        i += m[0].length;
+        continue;
+      }
+    }
+    if (two3 === "{{") {
+      const end = matchClose(str6, i, "{{", "}}");
+      if (end > i) {
+        flush();
+        push(componentToken(str6.slice(i + 2, end)), { ...base3, muted: true });
+        i = end + 2;
+        continue;
+      }
+    }
+    if (two3 === "![") {
+      const m = labelLinkAt(str6, i + 1);
+      if (m) {
+        flush();
+        push("image", { ...base3, muted: true });
+        i = m.end;
+        continue;
+      }
+    }
+    if (c === "[") {
+      const m = labelLinkAt(str6, i);
+      if (m) {
+        flush();
+        parseInline(m.label, opts, { ...base3, link: true, u: true }, out, depth);
+        i = m.end;
+        continue;
+      }
+    }
+    buf += c;
+    i++;
+  }
+  flush();
+  return out;
+}
+function fontOf(st, size, bold = false, family = MD_FONT) {
+  const px3 = st.code ? Math.round(size * 9) / 10 : size;
+  return `${st.i ? "italic " : ""}${st.b || bold ? "bold " : ""}${px3}px ${st.code ? MD_MONO : family}`;
+}
+function wrapRuns(runs, { width, size = SIZE, bold = false, measure: measure3, family = MD_FONT }) {
+  const avail = Math.max(20, width);
+  const lines = [];
+  let line = { segs: [], w: 0 };
+  const cache = /* @__PURE__ */ new Map();
+  const wOf = (text2, st) => {
+    const font = fontOf(st, size, bold, family);
+    const key = `${font}\0${text2}`;
+    let w = cache.get(key);
+    if (w === void 0) {
+      w = Number(measure3(text2, font));
+      if (!Number.isFinite(w) || w < 0) w = text2.length * size * 0.55;
+      cache.set(key, w);
+    }
+    return w;
+  };
+  const add = (text2, st, w, math) => {
+    const last22 = line.segs[line.segs.length - 1];
+    if (!math && last22 && !last22.math && styleKey(last22.st) === styleKey(st)) {
+      last22.text += text2;
+      last22.w += w;
+    } else line.segs.push(math ? { text: text2, st, x: line.w, w, math } : { text: text2, st, x: line.w, w });
+    line.w += w;
+  };
+  const newLine = () => {
+    lines.push(line);
+    line = { segs: [], w: 0 };
+  };
+  let word = [];
+  let space = null;
+  const placeWord = () => {
+    if (!word.length) return;
+    const total = word.reduce((s, p) => s + p.w, 0);
+    const gap = line.segs.length && space ? space.w : 0;
+    if (line.segs.length && line.w + gap + total > avail) newLine();
+    else if (gap) add(space.text, space.st, space.w);
+    if (total > avail) {
+      for (const p of word) {
+        if (p.math) {
+          if (line.segs.length && line.w + p.w > avail) newLine();
+          add(p.text, p.st, p.w, p.math);
+          continue;
+        }
+        for (const ch of Array.from(p.text)) {
+          const cw = wOf(ch, p.st);
+          if (line.segs.length && line.w + cw > avail) newLine();
+          add(ch, p.st, cw);
+        }
+      }
+    } else for (const p of word) add(p.text, p.st, p.w, p.math);
+    word = [];
+    space = null;
+  };
+  for (const run of runs) {
+    if (run.math) {
+      word.push({ text: run.text, st: run.st, w: Number(run.math.width), math: run.math });
+      continue;
+    }
+    for (const piece of String(run.text).split(/(\n|[ \t]+)/)) {
+      if (!piece) continue;
+      if (piece === "\n") {
+        placeWord();
+        space = null;
+        newLine();
+        continue;
+      }
+      if (/^[ \t]+$/.test(piece)) {
+        placeWord();
+        if (!space) space = { text: " ", st: run.st, w: wOf(" ", run.st) };
+        continue;
+      }
+      word.push({ text: piece, st: run.st, w: wOf(piece, run.st) });
+    }
+  }
+  placeWord();
+  lines.push(line);
+  return lines;
+}
+var num29 = (v) => String(Math.round(v * 100) / 100);
+var INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
+function escapeXml4(text2) {
+  return String(text2 ?? "").replace(INVALID_XML, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function blockRuns(string, opts) {
+  const s = String(string ?? "");
+  const fence = /^```[^\n]*\n?([\s\S]*?)\n?```\s*$/.exec(s);
+  if (fence) return [{ text: fence[1], st: { code: true } }];
+  return parseInline(s, opts);
+}
+var MD_CSS_MAX = 2e3;
+var FORBIDDEN_CSS = /url\s*\(|@import|expression\s*\(|image-set\s*\(|-moz-binding|javascript\s*:|behavior\s*:/gi;
+function sanitizeCss(input) {
+  let css = String(input ?? "").slice(0, MD_CSS_MAX * 2);
+  css = css.replace(/\/\*[\s\S]*?(\*\/|$)/g, "").replace(/\\/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  let prev;
+  do {
+    prev = css;
+    css = css.replace(FORBIDDEN_CSS, "");
+  } while (css !== prev);
+  return css.slice(0, MD_CSS_MAX).trim();
+}
+var TABLE_RE = /^\{\{\s*(?:\[\[table\]\]|table)\s*\}\}$/i;
+var TABLE_COLS = 12;
+var CELL_PAD = 6;
+var isTableBlock = (node) => TABLE_RE.test(String(node?.string ?? "").trim()) && Array.isArray(node?.children) && node.children.length > 0;
+function tableCells(node) {
+  const rows2 = [];
+  for (const row of Array.isArray(node?.children) ? node.children : []) {
+    const cells = [];
+    for (let cell2 = row; cell2 && typeof cell2 === "object" && cells.length < TABLE_COLS; cell2 = Array.isArray(cell2.children) ? cell2.children[0] : null) cells.push(cell2);
+    rows2.push(cells);
+  }
+  return rows2;
+}
+function nestFormula(svg, { x, y, w, h, prefix }) {
+  let s = String(svg ?? "").replace(/<\?xml[^>]*>/g, "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").trim();
+  const open7 = /<svg\b[^>]*>/i.exec(s);
+  if (!open7) return "";
+  const attrs = open7[0].slice(4, -1).replace(/\/\s*$/, "").replace(/\s(?:width|height|x|y|style)\s*=\s*("[^"]*"|'[^']*')/gi, "");
+  s = `<svg x="${num29(x)}" y="${num29(y)}" width="${num29(w)}" height="${num29(h)}"${attrs}>${s.slice(open7.index + open7[0].length)}`;
+  return s.replace(/\sid="([^"]+)"/g, ` id="${prefix}$1"`).replace(/(href\s*=\s*")#/g, `$1#${prefix}`).replace(/url\(#/g, `url(#${prefix}`);
+}
+function mathIn(tree, { resolveRef, size = SIZE } = {}) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const math = (tex, { display, size: s }) => {
+    const key = `${display ? 1 : 0}|${s}|${tex}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push({ tex, display, size: s });
+    }
+    return null;
+  };
+  const walk3 = (node, depth) => {
+    if (!node || typeof node !== "object" || depth > MD_TREE_WALK) return;
+    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
+    blockRuns(node.string, { resolveRef, math, size: heading2 ? headingSize(heading2, size) : size });
+    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
+  };
+  walk3(tree, 0);
+  return out;
+}
+var MD_TREE_WALK = 64;
+var headingSize = (heading2, base3) => base3 === SIZE ? HEADING[heading2] : Math.round(HEADING[heading2] * base3 / SIZE);
+function renderBlockSvg(tree, opts = {}) {
+  const width = Math.max(120, Math.round(Number(opts.width) || MD_WIDTH));
+  const style = opts.style === "card" ? "card" : "plain";
+  const border = ["none", "thin", "card"].includes(opts.border) ? opts.border : style === "card" ? "card" : "none";
+  const explicit = opts.border !== void 0;
+  const family = typeof opts.fontFamily === "string" && opts.fontFamily ? opts.fontFamily : MD_FONT;
+  const fit3 = (v, lo, hi, d) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, Number(v))) : d;
+  const SZ = fit3(opts.size, 8, 64, SIZE);
+  const PADDING = fit3(opts.padding, 0, 64, PAD3);
+  const radius = fit3(opts.radius, 0, 32, 8);
+  const pal = { ...opts.theme === "dark" ? MD_PALETTES.dark : MD_PALETTES.light };
+  for (const key of ["text", "muted", "accent", "bg", "highlight"]) if (typeof opts[key] === "string" && opts[key]) pal[key] = opts[key];
+  for (const key of Object.keys(pal)) pal[key] = escapeXml4(pal[key]);
+  const measure3 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE) * 0.55;
+  const mathFn = typeof opts.math === "function" ? opts.math : null;
+  const inline = (size) => ({ resolveRef: opts.resolveRef, math: mathFn ?? void 0, size });
+  const cap = MD_LINE_CAP;
+  const rows2 = [];
+  let count = 0;
+  let capped = false;
+  let y = PADDING;
+  const lineH = (line, size) => {
+    let h = size * LINE2;
+    for (const seg of line.segs) if (seg.math) h = Math.max(h, Number(seg.math.height) + 4);
+    return h;
+  };
+  const table = (node, depth) => {
+    const grid = tableCells(node);
+    const ncol = Math.max(1, ...grid.map((r) => r.length));
+    const x0 = PADDING + depth * INDENT2;
+    const colW = Math.max(24, (width - PADDING - x0) / ncol);
+    grid.forEach((cells, r) => {
+      if (capped) return;
+      const laid = [];
+      let h = 0;
+      for (let c = 0; c < ncol; c++) {
+        const cell2 = cells[c];
+        const lines2 = cell2 ? wrapRuns(blockRuns(cell2.string, inline(SZ)), { width: colW - CELL_PAD * 2, size: SZ, bold: r === 0, measure: measure3, family }) : [];
+        const sized2 = lines2.map((line) => ({ line, lh: lineH(line, SZ) }));
+        laid.push(sized2);
+        h = Math.max(h, sized2.reduce((s, l) => s + l.lh, 0));
+      }
+      const lines = Math.max(1, ...laid.map((l) => l.length));
+      if (count + lines > cap) {
+        capped = true;
+        return;
+      }
+      count += lines;
+      const rowH = Math.max(SZ * LINE2, h) + CELL_PAD * 2;
+      rows2.push({ kind: "table", x0, top: y, colW, h: rowH, cells: laid, size: SZ, bold: r === 0 });
+      y += rowH;
+    });
+  };
+  const walk3 = (node, depth) => {
+    if (capped || !node || typeof node !== "object") return;
+    if (isTableBlock(node)) {
+      table(node, depth);
+      if (!capped) y += BLOCK_GAP;
+      return;
+    }
+    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
+    const size = heading2 ? headingSize(heading2, SZ) : SZ;
+    const x0 = PADDING + depth * INDENT2;
+    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure3, family });
+    lines.forEach((line, k) => {
+      if (capped) return;
+      if (count >= cap) {
+        capped = true;
+        return;
+      }
+      const lh = lineH(line, size);
+      rows2.push({ line, x0, top: y, size, lh, bold: !!heading2, bullet: depth > 0 && k === 0 });
+      count++;
+      y += lh;
+    });
+    if (capped) return;
+    y += BLOCK_GAP;
+    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
+  };
+  walk3(tree, 0);
+  if (capped) {
+    rows2.push({ line: { segs: [{ text: "…", st: { muted: true }, x: 0, w: SZ }], w: SZ }, x0: PADDING, top: y, size: SZ, lh: SZ * LINE2, bold: false, bullet: false });
+    count++;
+    y += SZ * LINE2;
+  }
+  const height = Math.max(Math.ceil(y + PADDING - (rows2.length && !capped ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
+  const parts = [];
+  let formulas = 0;
+  const hasBg = pal.bg && pal.bg !== "transparent";
+  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num29(width - 1)}" height="${num29(height - 1)}" rx="${num29(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
+  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num29(width - 1)}" height="${num29(height - 1)}" rx="${num29(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
+  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num29(radius)}"` : ""} fill="${pal.bg}"/>`);
+  const drawLine = (line, x0, top, size, lh, bold) => {
+    const base3 = top + (lh - size) / 2 + size * 0.82;
+    const boxH = size * 1.25;
+    const boxY = top + (lh - boxH) / 2;
+    const tspans = [];
+    const marks = [];
+    for (const seg of line.segs) {
+      const sx = x0 + seg.x;
+      const st = seg.st;
+      if (seg.math) {
+        const h = Number(seg.math.height);
+        marks.push(nestFormula(seg.math.svg, { x: sx, y: top + (lh - h) / 2, w: seg.w, h, prefix: `f${++formulas}-` }));
+        continue;
+      }
+      const fill = st.muted ? pal.muted : st.link ? pal.accent : pal.text;
+      if (st.h) parts.push(`<rect x="${num29(sx)}" y="${num29(boxY)}" width="${num29(seg.w)}" height="${num29(boxH)}" rx="2" fill="${pal.highlight}"/>`);
+      if (st.code) parts.push(`<rect x="${num29(sx - 1)}" y="${num29(boxY)}" width="${num29(seg.w + 2)}" height="${num29(boxH)}" rx="3" fill="${pal.code}"/>`);
+      const attrs = [`x="${num29(sx)}"`];
+      if (st.b || bold) attrs.push('font-weight="bold"');
+      if (st.i) attrs.push('font-style="italic"');
+      if (st.code) attrs.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num29(Math.round(size * 9) / 10)}"`);
+      if (fill !== pal.text) attrs.push(`fill="${fill}"`);
+      tspans.push(`<tspan ${attrs.join(" ")}>${escapeXml4(seg.text)}</tspan>`);
+      if (st.s) marks.push(`<line x1="${num29(sx)}" y1="${num29(base3 - size * 0.3)}" x2="${num29(sx + seg.w)}" y2="${num29(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
+      if (st.u) marks.push(`<line x1="${num29(sx)}" y1="${num29(base3 + 2)}" x2="${num29(sx + seg.w)}" y2="${num29(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
+    }
+    if (tspans.length) parts.push(`<text y="${num29(base3)}" font-family="${escapeXml4(family)}" font-size="${num29(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
+    parts.push(...marks);
+  };
+  for (const row of rows2) {
+    if (row.kind === "table") {
+      row.cells.forEach((lines, c) => {
+        const cx = row.x0 + c * row.colW;
+        parts.push(`<rect x="${num29(cx)}" y="${num29(row.top)}" width="${num29(row.colW)}" height="${num29(row.h)}" fill="none" stroke="${pal.border}"/>`);
+        let top2 = row.top + CELL_PAD;
+        for (const { line: line2, lh: lh2 } of lines) {
+          drawLine(line2, cx + CELL_PAD, top2, row.size, lh2, row.bold);
+          top2 += lh2;
+        }
+      });
+      continue;
+    }
+    const { line, x0, top, size, lh, bold } = row;
+    if (row.bullet) parts.push(`<rect x="${num29(x0 - 11)}" y="${num29(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
+    drawLine(line, x0, top, size, lh, bold);
+  }
+  const clean3 = sanitizeCss(opts.css);
+  const css = clean3 ? `<style>${escapeXml4(clean3)}</style>` : "";
+  const xlink = formulas ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xml:space="preserve" style="white-space:pre">${css}${parts.join("")}</svg>`;
+  return { svg, width, height, lines: count, capped, math: formulas };
+}
+function mdPlainText(tree, opts = {}) {
+  const out = [];
+  const walk3 = (node, depth) => {
+    if (!node || typeof node !== "object" || out.length >= MD_LINE_CAP) return;
+    const text2 = blockRuns(node.string, { resolveRef: opts.resolveRef }).map((r) => r.text).join("");
+    const lead = depth > 0 ? `${"  ".repeat(depth - 1)}• ` : "";
+    text2.split("\n").forEach((part, k) => out.push(`${k === 0 ? lead : " ".repeat(lead.length)}${part}`));
+    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
+  };
+  walk3(tree, 0);
+  return out.slice(0, MD_LINE_CAP).join("\n");
+}
+
+// src/model/md-image.js
+var MD_TREE_DEPTH = 8;
+var MD_REF_CAP = 50;
+var MD_MIN_WIDTH = 200;
+var MD_MAX_WIDTH = 2e3;
+var REF_G = /\(\(([A-Za-z0-9_-]{1,64})\)\)/g;
+var UID_RE12 = /^[A-Za-z0-9_-]{1,64}$/;
+function mdTreePattern(depth = MD_TREE_DEPTH) {
+  const base3 = ":block/uid :block/string :block/heading :block/order :node/title";
+  if (depth <= 0) return `[${base3}]`;
+  return `[${base3} {:block/children ${mdTreePattern(depth - 1)}}]`;
+}
+function readMdTree(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw[":block/uid"] !== "string") return null;
+  const title = raw[":node/title"];
+  const page = typeof title === "string";
+  const kids2 = Array.isArray(raw[":block/children"]) ? raw[":block/children"] : [];
+  const order = Number(raw[":block/order"]);
+  return {
+    uid: raw[":block/uid"],
+    string: page ? title : String(raw[":block/string"] ?? ""),
+    heading: page ? 1 : Number(raw[":block/heading"]) || 0,
+    page,
+    order: Number.isFinite(order) ? order : 0,
+    children: kids2.map(readMdTree).filter(Boolean).sort((a, b) => a.order - b.order)
+  };
+}
+function refUids(tree, cap = MD_REF_CAP) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const walk3 = (node) => {
+    if (!node || out.length >= cap) return;
+    for (const m of String(node.string ?? "").matchAll(REF_G)) {
+      if (seen.has(m[1])) continue;
+      seen.add(m[1]);
+      out.push(m[1]);
+      if (out.length >= cap) return;
+    }
+    for (const child of node.children ?? []) walk3(child);
+  };
+  walk3(tree);
+  return out;
+}
+function treeHash(tree, refs = /* @__PURE__ */ new Map()) {
+  const parts = [];
+  const walk3 = (node, depth) => {
+    if (!node) return;
+    parts.push(`${depth}|${node.heading || 0}|${node.string ?? ""}`);
+    for (const child of node.children ?? []) walk3(child, depth + 1);
+  };
+  walk3(tree, 0);
+  for (const [uid, text2] of refs) parts.push(`r|${uid}|${text2 ?? ""}`);
+  return fnv1a(parts.join("\n"));
+}
+function mdMeta(el) {
+  const md = el?.customData?.plexusMd;
+  if (!md || typeof md !== "object" || typeof md.uid !== "string" || !UID_RE12.test(md.uid)) return null;
+  return md;
+}
+var isMdImage = (el) => !!el && !el.isDeleted && el.type === "image" && !!mdMeta(el);
+function mdImagesIn(elements) {
+  const out = [];
+  if (!Array.isArray(elements)) return out;
+  for (const el of elements) if (isMdImage(el)) out.push(el);
+  return out;
+}
+function readWidth(value) {
+  if (value === "" || value == null) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < MD_MIN_WIDTH || n > MD_MAX_WIDTH) return null;
+  return Math.round(n);
+}
+var readStyle = (value) => MD_STYLES.includes(value) ? value : "plain";
+function mdCustomData(el, { uid, hash, width, style, look }) {
+  const prev = el?.customData && typeof el.customData === "object" ? el.customData : {};
+  const { firebaseUrl: _old, ...rest } = prev;
+  return { ...rest, plexusMd: look ? { uid, hash, width, style, look } : { uid, hash, width, style } };
+}
+function refreshPatch(el, { fileId, render, uid, hash, style, look, oneToOne = false }) {
+  const w = oneToOne || !(Number(el.width) > 0) ? render.width : Number(el.width);
+  const h = Math.max(1, Math.round(w * render.height / Math.max(1, render.width) * 100) / 100);
+  return {
+    fileId,
+    width: w,
+    height: h,
+    scale: [1, 1],
+    customData: mdCustomData(el, { uid, hash, width: render.width, style, look })
+  };
+}
+function clampedWidth(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return MD_WIDTH;
+  return Math.min(MD_MAX_WIDTH, Math.max(MD_MIN_WIDTH, n));
+}
+
+// src/model/md-style.js
+var MD_SLIDER_MIN = 200;
+var MD_SLIDER_MAX = 1200;
+var MD_FONTS = Object.freeze([
+  Object.freeze({ value: "roam", label: "Roam UI", css: MD_FONT }),
+  Object.freeze({ value: "normal", label: "Normal (Helvetica)", css: "Helvetica, Arial, sans-serif" }),
+  Object.freeze({ value: "hand", label: "Hand-drawn", css: '"Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive' }),
+  Object.freeze({ value: "code", label: "Code", css: MD_MONO }),
+  Object.freeze({ value: "serif", label: "Serif", css: 'Georgia, "Times New Roman", serif' })
+]);
+var MD_BORDERS = Object.freeze(["none", "thin", "card"]);
+var DEFAULT_LOOK = Object.freeze({ font: "roam", size: 14, color: "", background: "", border: "none", padding: 12, radius: 8, css: "" });
+var HEX4 = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+var isPlain9 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+var intIn = (v, lo, hi, fallback) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && v !== "" && v !== null ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+var hexOrBlank = (v) => typeof v === "string" && HEX4.test(v.trim()) ? v.trim().toLowerCase() : "";
+var fontCss = (key) => (MD_FONTS.find((f) => f.value === key) ?? MD_FONTS[0]).css;
+function readLook(raw) {
+  const o = isPlain9(raw) ? raw : {};
+  return {
+    font: MD_FONTS.some((f) => f.value === o.font) ? o.font : DEFAULT_LOOK.font,
+    size: intIn(o.size, 10, 48, DEFAULT_LOOK.size),
+    color: hexOrBlank(o.color),
+    background: hexOrBlank(o.background),
+    border: MD_BORDERS.includes(o.border) ? o.border : DEFAULT_LOOK.border,
+    padding: intIn(o.padding, 0, 64, DEFAULT_LOOK.padding),
+    radius: intIn(o.radius, 0, 32, DEFAULT_LOOK.radius),
+    css: sanitizeCss(o.css)
+  };
+}
+function lookOf(md) {
+  if (isPlain9(md?.look)) return readLook(md.look);
+  return readLook({ border: md?.style === "card" ? "card" : "none" });
+}
+var styleOfLook = (look) => look?.border === "card" ? "card" : "plain";
+function renderOpts(look) {
+  const l = readLook(look);
+  const out = { style: styleOfLook(l), border: l.border, fontFamily: fontCss(l.font), size: l.size, padding: l.padding, radius: l.radius, css: l.css };
+  if (l.color) out.text = l.color;
+  if (l.background) out.bg = l.background;
+  return out;
+}
+function readDefaults(value) {
+  let raw = value;
+  if (typeof value === "string") {
+    if (!value.trim()) return null;
+    try {
+      raw = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!isPlain9(raw) || !isPlain9(raw.look) && raw.width == null) return null;
+  return { width: intIn(raw.width, MD_SLIDER_MIN, MD_SLIDER_MAX, 500), look: readLook(raw.look) };
+}
+var writeDefaults = ({ width, look }) => JSON.stringify({ width: intIn(width, MD_SLIDER_MIN, MD_SLIDER_MAX, 500), look: readLook(look) });
+var embedRefOf2 = (tree) => tree?.page ? `[[${tree.string}]]` : `((${tree?.uid ?? ""}))`;
+function swapMemo(el) {
+  const memo4 = el?.customData?.plexusMdSwap;
+  if (!isPlain9(memo4)) return null;
+  const width = Math.round(Number(memo4.width));
+  return { width: Number.isFinite(width) && width > 0 ? width : null, look: readLook(memo4.look) };
+}
+
+// src/view/md-panel.js
+var MD_TAB_ID = "mdimage";
+var BORDER_LABELS = { none: "None", thin: "Thin line", card: "Card" };
+function createMdPanelTab(deps) {
+  let ui = null;
+  return {
+    id: MD_TAB_ID,
+    title: "Markdown image",
+    render: (pane) => {
+      ui?.dispose();
+      ui = build(pane, deps);
+    },
+    onShow: () => ui?.sync(),
+    refresh: () => ui?.sync(),
+    dispose: () => {
+      ui?.dispose();
+      ui = null;
+    },
+    sync: () => ui?.sync(),
+    mounted: () => ui?.mounted() ?? null
+  };
+}
+function build(pane, deps) {
+  const doc = deps.doc;
+  const offs = [];
+  const mk = (tag, className, text2) => {
+    const n = doc.createElement(tag);
+    if (className) n.className = className;
+    if (text2 != null) n.textContent = String(text2);
+    return n;
+  };
+  const on2 = (node, type, fn) => {
+    node.addEventListener(type, fn);
+    offs.push(() => node.removeEventListener(type, fn));
+  };
+  const warn16 = (what, error) => console.warn(`[plexus] markdown panel ${what} failed`, error);
+  try {
+    pane.classList?.add("plexus-mdp");
+  } catch {
+  }
+  const empty = mk("div", "plexus-mdp-empty", "Select one markdown image to edit it here.");
+  const body = mk("div", "plexus-mdp-body");
+  const head2 = mk("div", "plexus-mdp-head");
+  const source = mk("div", "plexus-mdp-source");
+  const sidebarBtn = mk("button", "plexus-mdp-btn plexus-mdp-sidebar", "Open in sidebar");
+  sidebarBtn.type = "button";
+  sidebarBtn.title = "Open the source in Roam's right sidebar";
+  head2.append(source, sidebarBtn);
+  const editorWrap = mk("div", "plexus-mdp-editor");
+  editorWrap.setAttribute?.("data-plexus-passkeys", "");
+  let host = mk("div", "plexus-mdp-block");
+  editorWrap.append(host);
+  const note = mk("div", "plexus-mdp-note");
+  note.setAttribute?.("hidden", "");
+  const form = mk("div", "plexus-mdp-form");
+  let seq2 = 0;
+  const row = (label, ...controls) => {
+    const r = mk("div", "plexus-mdp-row");
+    const id61 = `plexus-mdp-${++seq2}`;
+    const l = mk("label", "plexus-mdp-label", label);
+    l.setAttribute?.("for", id61);
+    controls[0].id = id61;
+    const box2 = mk("div", "plexus-mdp-controls");
+    box2.append(...controls);
+    r.append(l, box2);
+    form.append(r);
+    return r;
+  };
+  const input = (type, attrs = {}) => {
+    const n = mk("input", `plexus-mdp-input plexus-mdp-${type}`);
+    n.type = type;
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute?.(k, String(v));
+    return n;
+  };
+  const select = (items) => {
+    const n = mk("select", "plexus-mdp-input plexus-mdp-select");
+    for (const { value, label } of items) {
+      const o = mk("option", null, label);
+      o.value = value;
+      n.append(o);
+    }
+    return n;
+  };
+  const resetBtn = (label, title) => {
+    const b = mk("button", "plexus-mdp-btn plexus-mdp-reset", label);
+    b.type = "button";
+    b.title = title;
+    return b;
+  };
+  const widthRange = input("range", { min: MD_SLIDER_MIN, max: MD_SLIDER_MAX, step: 10 });
+  widthRange.setAttribute?.("aria-label", "Wrap width");
+  const widthNum = input("number", { min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 });
+  widthNum.setAttribute?.("aria-label", "Wrap width in pixels");
+  row("Width", widthRange, widthNum);
+  const font = select(MD_FONTS.map((f) => ({ value: f.value, label: f.label })));
+  row("Font", font);
+  const size = input("number", { min: 10, max: 48, step: 1 });
+  row("Font size", size);
+  const color = input("color");
+  const colorAuto = resetBtn("Auto", "Use the theme's text colour");
+  row("Text colour", color, colorAuto);
+  const bg = input("color");
+  const bgNone = resetBtn("None", "No background");
+  row("Background", bg, bgNone);
+  const border = select(MD_BORDERS.map((b) => ({ value: b, label: BORDER_LABELS[b] })));
+  row("Border", border);
+  const padding = input("number", { min: 0, max: 64, step: 4 });
+  row("Padding", padding);
+  const radius = input("number", { min: 0, max: 32, step: 2 });
+  row("Corners", radius);
+  const css = mk("textarea", "plexus-mdp-input plexus-mdp-css");
+  css.setAttribute?.("rows", "3");
+  css.setAttribute?.("spellcheck", "false");
+  css.placeholder = "text { letter-spacing: 0.5px }";
+  row("CSS", css).classList?.add("plexus-mdp-row--wide");
+  const actions = mk("div", "plexus-mdp-actions");
+  const defaultBtn = mk("button", "plexus-mdp-btn", "Set as default");
+  defaultBtn.type = "button";
+  defaultBtn.title = "Use this width and style for new markdown images";
+  const swapBtn = mk("button", "plexus-mdp-btn", "Swap to live embed");
+  swapBtn.type = "button";
+  swapBtn.title = "Show the block as a live embed card in the same place";
+  actions.append(defaultBtn, swapBtn);
+  body.append(head2, editorWrap, note, form, actions);
+  pane.append(empty, body);
+  const send = (patch, commit) => {
+    try {
+      deps.onStyle?.(patch, { commit });
+    } catch (error) {
+      warn16("style", error);
+    }
+  };
+  const num37 = (node) => Number(node.value);
+  on2(widthRange, "input", () => {
+    widthNum.value = widthRange.value;
+    send({ width: num37(widthRange) }, false);
+  });
+  on2(widthRange, "change", () => send({ width: num37(widthRange) }, true));
+  on2(widthNum, "change", () => send({ width: num37(widthNum) }, true));
+  on2(font, "change", () => send({ look: { font: font.value } }, true));
+  on2(size, "change", () => send({ look: { size: num37(size) } }, true));
+  on2(color, "input", () => send({ look: { color: color.value } }, false));
+  on2(color, "change", () => send({ look: { color: color.value } }, true));
+  on2(colorAuto, "click", () => send({ look: { color: "" } }, true));
+  on2(bg, "input", () => send({ look: { background: bg.value } }, false));
+  on2(bg, "change", () => send({ look: { background: bg.value } }, true));
+  on2(bgNone, "click", () => send({ look: { background: "" } }, true));
+  on2(border, "change", () => send({ look: { border: border.value } }, true));
+  on2(padding, "change", () => send({ look: { padding: num37(padding) } }, true));
+  on2(radius, "change", () => send({ look: { radius: num37(radius) } }, true));
+  on2(css, "input", () => send({ look: { css: css.value } }, false));
+  on2(css, "change", () => send({ look: { css: css.value } }, true));
+  const click = (node, fn, what) => on2(node, "click", () => {
+    try {
+      fn?.();
+    } catch (error) {
+      warn16(what, error);
+    }
+  });
+  click(defaultBtn, deps.onDefault, "default");
+  click(swapBtn, deps.onSwap, "swap");
+  click(sidebarBtn, deps.onOpenSidebar, "sidebar");
+  let mounted = null;
+  const components = () => {
+    try {
+      return deps.components?.() ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const unmount = () => {
+    if (!mounted) return;
+    const el = host;
+    mounted = null;
+    try {
+      components()?.unmountNode?.({ el });
+    } catch (error) {
+      warn16("unmount", error);
+    }
+    const fresh2 = mk("div", "plexus-mdp-block");
+    try {
+      el.remove?.();
+    } catch {
+    }
+    host = fresh2;
+    editorWrap.append(fresh2);
+  };
+  const mount = (uid, page) => {
+    if (mounted && mounted.uid === uid) return;
+    unmount();
+    const c = components();
+    const fn = page ? c?.renderPage ?? c?.renderBlock : c?.renderBlock;
+    if (typeof fn !== "function") {
+      host.textContent = "Roam's block editor is not available here.";
+      mounted = { uid, page, failed: true };
+      return;
+    }
+    mounted = { uid, page };
+    try {
+      const args = page ? { uid, el: host, "hide-mentions?": true } : { uid, el: host, "zoom-path?": false };
+      const out = fn.call(c, args);
+      if (out && typeof out.catch === "function") out.catch((error) => warn16("editor", error));
+    } catch (error) {
+      warn16("editor", error);
+      host.textContent = "Could not show the block editor.";
+    }
+  };
+  const setValue3 = (node, v) => {
+    const s = String(v);
+    if (node.value !== s && doc.activeElement !== node) node.value = s;
+  };
+  const sync = () => {
+    let st = null;
+    try {
+      st = deps.state?.() ?? null;
+    } catch (error) {
+      warn16("state", error);
+    }
+    if (!st) {
+      empty.removeAttribute?.("hidden");
+      body.setAttribute?.("hidden", "");
+      unmount();
+      return;
+    }
+    empty.setAttribute?.("hidden", "");
+    body.removeAttribute?.("hidden");
+    source.textContent = st.page ? `Page: ${st.title}` : "Block";
+    source.title = st.page ? st.title : `((${st.uid}))`;
+    sidebarBtn.textContent = st.page ? "Open page in sidebar" : "Open block in sidebar";
+    mount(st.uid, st.page);
+    const look = st.look ?? {};
+    setValue3(widthRange, Math.min(MD_SLIDER_MAX, Math.max(MD_SLIDER_MIN, st.width)));
+    setValue3(widthNum, st.width);
+    setValue3(font, look.font);
+    setValue3(size, look.size);
+    setValue3(color, look.color || "#1e1e1e");
+    setValue3(bg, look.background || "#ffffff");
+    setValue3(border, look.border);
+    setValue3(padding, look.padding);
+    setValue3(radius, look.radius);
+    setValue3(css, look.css ?? "");
+    colorAuto.setAttribute?.("aria-pressed", look.color ? "false" : "true");
+    bgNone.setAttribute?.("aria-pressed", look.background ? "false" : "true");
+    if (st.mathNote) {
+      note.textContent = st.mathNote;
+      note.removeAttribute?.("hidden");
+    } else {
+      note.textContent = "";
+      note.setAttribute?.("hidden", "");
+    }
+  };
+  sync();
+  return {
+    sync,
+    mounted: () => mounted ? { uid: mounted.uid, page: !!mounted.page, el: host } : null,
+    dispose() {
+      unmount();
+      for (const off of offs.splice(0)) {
+        try {
+          off();
+        } catch {
+        }
+      }
+      try {
+        pane.replaceChildren?.();
+      } catch {
+      }
+    }
+  };
+}
+
+// src/packs/selectionbar.js
+var selectionbar_exports = {};
+__export(selectionbar_exports, {
   commands: () => commands15,
   group: () => group15,
   id: () => id15,
+  refocusCanvas: () => refocusCanvas,
+  selectionSignal: () => selectionSignal,
   setup: () => setup11
 });
+
+// src/view/selection-bar.js
+var EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer", ".Island.App-menu__left", ".layer-ui__wrapper__top-right"];
+var PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-minimap", ".plexus-crumbs"];
+function measureObstacles({ doc, root = null } = {}) {
+  const out = [];
+  const take = (scope, selector) => {
+    let nodes = [];
+    try {
+      nodes = [...scope?.querySelectorAll?.(selector) ?? []];
+    } catch {
+      return;
+    }
+    for (const node of nodes) {
+      try {
+        const r = node.getBoundingClientRect?.();
+        if (r && r.width > 0 && r.height > 0) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      } catch {
+      }
+    }
+  };
+  for (const s of EDITOR_PANELS) take(root ?? doc, s);
+  for (const s of PLEXUS_PANELS) take(doc, s);
+  return out;
+}
+function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 100002 } = {}) {
+  const set = win?.setTimeout ?? globalThis.setTimeout;
+  const clear = win?.clearTimeout ?? globalThis.clearTimeout;
+  const root = doc.createElement("div");
+  root.className = "plexus-portal plexus-sbar";
+  root.setAttribute?.("role", "toolbar");
+  root.setAttribute?.("aria-label", "Selection actions");
+  root.style.zIndex = String(zIndex);
+  let fadeTimer = null;
+  let dead2 = false;
+  const stopFade = () => {
+    if (fadeTimer != null) {
+      try {
+        clear.call(win ?? globalThis, fadeTimer);
+      } catch {
+      }
+      fadeTimer = null;
+    }
+  };
+  const startFade = () => {
+    stopFade();
+    fadeTimer = set.call(win ?? globalThis, () => {
+      fadeTimer = null;
+      root.classList?.add("plexus-faded");
+    }, FADE_MS);
+  };
+  const iconNode = (name, id61) => {
+    const html = iconMarkup(name);
+    if (!html) return null;
+    const span = doc.createElement("span");
+    span.className = "plexus-sbar-icon";
+    span.innerHTML = html;
+    span.setAttribute?.("aria-hidden", "true");
+    const transform = iconTransform(id61);
+    if (transform) span.style.transform = transform;
+    return span;
+  };
+  const button = (label, title, handler, extra = "", icon2 = null, id61 = "", iconOnly = false) => {
+    const b = doc.createElement("button");
+    b.className = `plexus-sbar-button${extra}`;
+    b.type = "button";
+    const known = icon2 && iconMarkup(icon2) ? icon2 : null;
+    const shape = known && iconOnly ? "icon" : barButtonShape(label, known);
+    if (shape !== "icon") b.textContent = label;
+    if (shape !== "text") {
+      const mark = iconNode(known, id61);
+      if (typeof b.prepend === "function") b.prepend(mark);
+      else b.append(mark);
+      if (shape === "icon") b.setAttribute?.("aria-label", label);
+    }
+    b.setAttribute?.("tabindex", "-1");
+    b.setAttribute?.("title", title);
+    b.addEventListener("click", (e) => {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      handler();
+    });
+    return b;
+  };
+  const fill = (list2) => {
+    for (const child of [...root.children]) {
+      try {
+        child.remove?.();
+      } catch {
+      }
+    }
+    for (const a of list2) root.append(button(a.label, a.title, () => onRun?.(a), "", commandIcon(a.id), a.id));
+    root.append(button("More", "More commands for this selection", () => onMore?.(), " plexus-sbar-more", "ellipsis", "", true));
+  };
+  fill(actions);
+  root.addEventListener("mousedown", (e) => e.preventDefault?.());
+  root.addEventListener("pointerenter", () => {
+    stopFade();
+    root.classList?.remove("plexus-faded");
+  });
+  root.addEventListener("pointerleave", startFade);
+  startFade();
+  return {
+    root,
+    update(list2) {
+      if (!dead2) fill(list2);
+    },
+    width: () => Number(root.offsetWidth) || 0,
+    height: () => Number(root.offsetHeight) || 0,
+    place(spot) {
+      if (dead2) return;
+      if (!spot) {
+        root.style.display = "none";
+        return;
+      }
+      root.style.display = "";
+      root.style.left = `${spot.x}px`;
+      root.style.top = `${spot.y}px`;
+      root.style.transform = spot.above ? "translate(-50%, -100%)" : "translate(-50%, 0)";
+    },
+    contains: (node) => {
+      try {
+        return !!node && (node === root || !!root.contains?.(node));
+      } catch {
+        return false;
+      }
+    },
+    remove() {
+      if (dead2) return;
+      dead2 = true;
+      stopFade();
+      try {
+        root.remove?.();
+      } catch {
+      }
+    }
+  };
+}
+
+// src/packs/selectionbar.js
+var id15 = "selectionbar";
+var group15 = "Select and view";
+var DIALOG = '.plexus-portal[role="dialog"], .plexus-portal.plexus-picker, .plexus-portal.plexus-form-prompt';
+var OVERLAYS = `${DIALOG}, .plexus-portal.plexus-picker-input, .plexus-portal.plexus-export, .plexus-portal.plexus-mm-input`;
+function refocusCanvas(env, editor, inside2) {
+  try {
+    const doc = env.doc;
+    if (!editor?.app) return false;
+    const cur = env.editor?.();
+    if (!cur || cur.app !== editor.app) return false;
+    if (doc?.querySelector?.(OVERLAYS)) return false;
+    const held = doc?.activeElement ?? null;
+    if (held && held !== doc.body && !inside2?.(held)) return false;
+    if (typeof editor.app.focusContainer === "function") {
+      editor.app.focusContainer();
+      return true;
+    }
+    const root = editor.el ?? null;
+    const box2 = root?.matches?.(".excalidraw-container") ? root : root?.querySelector?.(".excalidraw-container") ?? root?.closest?.(".excalidraw-container") ?? null;
+    if (!box2?.focus) return false;
+    box2.focus({ preventScroll: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+var signals = /* @__PURE__ */ new WeakMap();
+function selectionSignal(env) {
+  const known = signals.get(env);
+  if (known) return known;
+  const stateSubs = /* @__PURE__ */ new Set();
+  const viewSubs2 = /* @__PURE__ */ new Set();
+  const sigOf2 = createSignature();
+  let editor = null;
+  let lastKey = null;
+  let unsubChange = null;
+  let unsubScroll = null;
+  let offOpen = null;
+  let offClose = null;
+  const stateOf3 = () => editor?.app?.state ?? null;
+  const emit = (set, arg) => {
+    for (const fn of [...set]) {
+      try {
+        fn(arg);
+      } catch (error) {
+        console.warn("[plexus] selection listener failed", error);
+      }
+    }
+  };
+  const onChange = () => {
+    if (!editor) return;
+    const state = stateOf3();
+    const sig = sigOf2(state?.selectedElementIds);
+    const key = stateKey(state, sig);
+    if (key === lastKey) return;
+    lastKey = key;
+    emit(stateSubs, { editor, state, sig, closed: false });
+  };
+  const detach = () => {
+    try {
+      unsubChange?.();
+    } catch {
+    }
+    try {
+      unsubScroll?.();
+    } catch {
+    }
+    unsubChange = null;
+    unsubScroll = null;
+  };
+  const closeEditor = () => {
+    detach();
+    const had = editor;
+    editor = null;
+    lastKey = null;
+    if (had) emit(stateSubs, { editor: null, state: null, sig: sigOf2(null), closed: true });
+  };
+  const start = () => {
+    offOpen = env.onEditorOpen?.((ed) => {
+      detach();
+      editor = ed;
+      lastKey = null;
+      try {
+        unsubChange = ed?.app?.onChangeEmitter?.on?.(onChange) ?? null;
+      } catch {
+        unsubChange = null;
+      }
+      try {
+        unsubScroll = ed?.app?.onScrollChangeEmitter?.on?.(() => {
+          if (viewSubs2.size) emit(viewSubs2, { editor, state: stateOf3() });
+        }) ?? null;
+      } catch {
+        unsubScroll = null;
+      }
+      onChange();
+    }) ?? null;
+    offClose = env.onEditorClose?.(() => closeEditor()) ?? null;
+  };
+  const stop2 = () => {
+    try {
+      offOpen?.();
+    } catch {
+    }
+    try {
+      offClose?.();
+    } catch {
+    }
+    offOpen = null;
+    offClose = null;
+    detach();
+    editor = null;
+    lastKey = null;
+  };
+  const sub = (set) => (fn) => {
+    if (typeof fn !== "function") return () => {
+    };
+    const first = !stateSubs.size && !viewSubs2.size;
+    set.add(fn);
+    if (first) start();
+    let done2 = false;
+    return () => {
+      if (done2) return;
+      done2 = true;
+      set.delete(fn);
+      if (!stateSubs.size && !viewSubs2.size) {
+        stop2();
+        signals.delete(env);
+      }
+    };
+  };
+  const api = {
+    onState: sub(stateSubs),
+    onView: sub(viewSubs2),
+    editor: () => editor,
+    // Forces the next change check to emit even when nothing looks different (after a setting change, for instance).
+    poke: () => {
+      lastKey = null;
+      onChange();
+    }
+  };
+  signals.set(env, api);
+  return api;
+}
+function setup11(env) {
+  const doc = env.doc;
+  const win = env.win;
+  if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
+  };
+  const signal = selectionSignal(env);
+  let view2 = null;
+  let timer = null;
+  let raf = null;
+  let snap = null;
+  let shown = null;
+  let suppressed = false;
+  let obstacles = [];
+  const stopTimer = () => {
+    if (timer != null) {
+      try {
+        win?.clearTimeout?.(timer);
+      } catch {
+      }
+      timer = null;
+    }
+  };
+  const hide = () => {
+    stopTimer();
+    if (raf != null) {
+      try {
+        win?.cancelAnimationFrame?.(raf);
+      } catch {
+      }
+      raf = null;
+    }
+    if (view2) {
+      view2.remove();
+      view2 = null;
+    }
+    shown = null;
+  };
+  const refocus2 = (editor) => refocusCanvas(env, editor, (n) => !!view2?.contains(n));
+  const runAction = (action) => {
+    const editor = snap?.editor ?? null;
+    let out;
+    try {
+      out = action.run();
+    } catch (error) {
+      console.warn("[plexus] selection action failed", error);
+      refocus2(editor);
+      return;
+    }
+    Promise.resolve(out).catch((error) => console.warn("[plexus] selection action failed", error)).then(() => {
+      refresh();
+      refocus2(editor);
+    });
+  };
+  const runRow = (row) => {
+    let out;
+    try {
+      out = row.run({});
+    } catch (error) {
+      console.warn("[plexus] selection action failed", error);
+      return void 0;
+    }
+    return Promise.resolve(out);
+  };
+  const openMore = async () => {
+    if (typeof env.openCommands === "function") {
+      env.openCommands();
+      return;
+    }
+    const editor = snap?.editor ?? null;
+    const rows2 = env.commands?.() ?? [];
+    const chosen = await env.pick?.({ title: "Commands", items: rows2.map((r) => ({ id: r.id, label: r.label })) });
+    const row = chosen ? rows2.find((r) => r.id === chosen.id) : null;
+    if (row) {
+      try {
+        await runRow(row);
+      } catch (error) {
+        console.warn("[plexus] selection action failed", error);
+      }
+    }
+    refocus2(editor);
+  };
+  const gather = (editor, sig) => {
+    const app = editor.app;
+    const state = app?.state ?? {};
+    const ids = /* @__PURE__ */ new Set();
+    for (const k in state.selectedElementIds ?? {}) if (state.selectedElementIds[k]) ids.add(k);
+    const els = env.live(app).filter((el) => ids.has(el.id));
+    const selection = selectionSummary(els, ids);
+    const commands61 = env.commands?.() ?? [];
+    const pinned = parsePins(env.settings?.()?.toolbarPins);
+    const provided = env.selectionActions?.list?.({ selection, elements: els, editor }) ?? [];
+    const actions = chooseActions({ provided, pinned, commands: commands61, selection, run: runRow });
+    return { els, actions, bounds: boundsOf3(els), key: sig.key };
+  };
+  const place3 = () => {
+    if (!view2 || !shown || !snap?.editor) return;
+    const state = snap.editor.app?.state ?? {};
+    let right = null;
+    try {
+      const r = snap.editor.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
+      if (r && r.width > 0) right = r.right;
+    } catch {
+    }
+    const size = { width: right !== null && win?.innerWidth ? Math.min(win.innerWidth, right) : win?.innerWidth, height: win?.innerHeight };
+    const spot = chooseSpot({ spot: barPlace(shown.bounds, state, size), bounds: shown.bounds, state, size: { width: view2.width(), height: view2.height() }, win: size, obstacles });
+    view2.place(spot);
+  };
+  const schedulePlace = () => {
+    if (!view2 || raf != null) return;
+    if (typeof win?.requestAnimationFrame === "function") raf = win.requestAnimationFrame(() => {
+      raf = null;
+      place3();
+    });
+    else place3();
+  };
+  function refresh() {
+    if (!view2 || !shown || !snap?.editor) return;
+    const sig = snap.sig;
+    const got = gather(snap.editor, sig);
+    if (!got.actions.length && !got.els.length) {
+      hide();
+      return;
+    }
+    shown = { key: sig.key, bounds: got.bounds };
+    view2.update(got.actions);
+    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
+    place3();
+  }
+  const dialogOpen = () => {
+    try {
+      return !!doc.querySelector?.(DIALOG);
+    } catch {
+      return false;
+    }
+  };
+  const show = () => {
+    timer = null;
+    if (!snap?.editor || suppressed) return;
+    const state = snap.editor.app?.state ?? {};
+    const sig = snap.sig;
+    if (barBlock(state, sig)) return;
+    if (env.settings?.()?.selectionBar === false) return;
+    if (dialogOpen()) return;
+    const got = gather(snap.editor, sig);
+    if (!got.els.length) return;
+    shown = { key: sig.key, bounds: got.bounds };
+    view2 = createSelectionBar({ doc, actions: got.actions, onRun: runAction, onMore: openMore, win });
+    doc.body.append(view2.root);
+    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
+    place3();
+  };
+  const evaluate = () => {
+    if (!snap?.editor) {
+      hide();
+      return;
+    }
+    const block = barBlock(snap.editor.app?.state, snap.sig);
+    if (block) {
+      hide();
+      return;
+    }
+    if (view2 && shown?.key === snap.sig.key) {
+      schedulePlace();
+      return;
+    }
+    hide();
+    if (suppressed) return;
+    timer = (win?.setTimeout ?? setTimeout).call(win ?? globalThis, show, SETTLE_MS);
+  };
+  const offState = signal.onState((next) => {
+    if (next.closed) {
+      snap = null;
+      suppressed = false;
+      hide();
+      return;
+    }
+    snap = next;
+    evaluate();
+  });
+  const offView = signal.onView(() => schedulePlace());
+  const onDown = (e) => {
+    if (!view2 && timer == null) return;
+    if (view2?.contains(e?.target)) return;
+    suppressed = true;
+    hide();
+  };
+  const onUp = () => {
+    if (!suppressed) return;
+    suppressed = false;
+    evaluate();
+  };
+  const offDown = env.listen?.(doc, "pointerdown", onDown, { capture: true });
+  const offUp = env.listen?.(doc, "pointerup", onUp, { capture: true });
+  return () => {
+    try {
+      offState();
+    } catch {
+    }
+    try {
+      offView();
+    } catch {
+    }
+    try {
+      offDown?.();
+    } catch {
+    }
+    try {
+      offUp?.();
+    } catch {
+    }
+    hide();
+    snap = null;
+  };
+}
+function commands15(env) {
+  return [
+    {
+      id: "toggle",
+      label: "Selection bar",
+      keywords: ["quick actions", "toolbar", "floating", "mini toolbar", "hide", "show"],
+      when: "any",
+      hint: "Turns the bar of actions above a selection on or off",
+      run: async () => {
+        const next = env.settings?.()?.selectionBar === false;
+        const saved = typeof env.setSetting === "function" ? await env.setSetting("selectionBar", next) : false;
+        if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
+        env.toast(next ? "Selection bar on" : "Selection bar off");
+        return void 0;
+      }
+    }
+  ];
+}
+
+// src/packs/mdimage.js
+var id16 = "mdimage";
+var group16 = "Embeds";
+var memory3 = /* @__PURE__ */ new Map();
+var STYLE_OPTIONS = [{ value: "plain", label: "Plain" }, { value: "card", label: "Card" }];
+var WHEN_ONE = { min: 1, max: 1, types: ["image"], match: isMdImage };
+var WHEN_CARD = { min: 1, max: 1, types: ["rectangle"], match: isRoamCard };
+var GONE2 = "The source block is gone";
+var WATCH_DEBOUNCE_MS2 = 150;
+var WATCH_CAP2 = 200;
+var WATCH_PATTERN3 = "[:block/uid :block/string :block/heading :block/order :node/title {:block/children ...}]";
+var REF_WATCH_PATTERN = "[:block/uid :block/string :node/title]";
+var MATH = createMathCache();
+var controllers6 = /* @__PURE__ */ new WeakMap();
+var picker = null;
+var plural10 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function makeMeasure(env) {
+  let ctx;
+  const cache = /* @__PURE__ */ new Map();
+  return (text2, font) => {
+    const key = `${font}\0${text2}`;
+    const hit = cache.get(key);
+    if (hit !== void 0) return hit;
+    if (ctx === void 0) {
+      try {
+        ctx = env.doc?.createElement?.("canvas")?.getContext?.("2d") ?? null;
+      } catch {
+        ctx = null;
+      }
+    }
+    let w = NaN;
+    if (ctx) {
+      try {
+        ctx.font = font;
+        w = ctx.measureText(text2).width;
+      } catch {
+        w = NaN;
+      }
+    }
+    if (!Number.isFinite(w)) w = String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || 14) * 0.55;
+    if (cache.size > 5e3) cache.clear();
+    cache.set(key, w);
+    return w;
+  };
+}
+function pull(env, pattern, uid) {
+  const fn = env.api?.data?.pull;
+  if (typeof fn !== "function") return null;
+  try {
+    return fn.call(env.api.data, pattern, [":block/uid", uid]);
+  } catch (error) {
+    console.warn("[plexus] markdown image pull failed", error);
+    return null;
+  }
+}
+function readSource(env, uid) {
+  const tree = readMdTree(pull(env, mdTreePattern(), uid));
+  if (!tree) return null;
+  const refs = /* @__PURE__ */ new Map();
+  for (const ref of refUids(tree)) {
+    const raw = pull(env, "[:block/string :node/title]", ref);
+    const text2 = raw?.[":block/string"] ?? raw?.[":node/title"];
+    if (typeof text2 === "string") refs.set(ref, text2);
+  }
+  return { tree, refs, hash: treeHash(tree, refs) };
+}
+function mathNow(env) {
+  try {
+    const engine = latexEngine(env.win, { roam: roamTexOf(env.win, env.api), choice: env.settings?.()?.texRenderer });
+    return engine.available() ? { engine } : { error: noRenderer(env.win).message };
+  } catch (error) {
+    return { error: String(error?.message || error) };
+  }
+}
+var mathColor = (look) => look.color || MD_PALETTES.light.text;
+var resolver = (source) => (uid) => source.refs.get(uid) ?? null;
+var formulasOf = (source, look) => mathIn(source.tree, { resolveRef: resolver(source), size: look.size });
+function hashFor(env, source, look) {
+  const formulas = formulasOf(source, look);
+  if (!formulas.length) return source.hash;
+  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!mathNow(env).engine)}`;
+}
+async function warmMath(env, source, look) {
+  const formulas = formulasOf(source, look);
+  if (!formulas.length || !pendingMath(formulas, MATH, mathColor(look)).length) return false;
+  const { engine } = mathNow(env);
+  if (!engine) return false;
+  return await renderMath(engine, formulas, MATH, mathColor(look)) > 0;
+}
+function draw(source, { width, look, measure: measure3 }) {
+  const l = readLook(look);
+  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure: measure3, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
+}
+function addRender(env, ed, render) {
+  const fileId = env.newId();
+  const ok2 = env.addFiles(ed, [{ id: fileId, dataURL: svgToDataURL(render.svg), mimeType: "image/svg+xml", created: Date.now() }]);
+  return ok2 ? fileId : null;
+}
+var storedLook = (md) => md?.look ? lookOf(md) : void 0;
+function closePicker() {
+  const handle = picker;
+  picker = null;
+  try {
+    handle?.close?.();
+  } catch (error) {
+    console.warn("[plexus] markdown picker close failed", error);
+  }
+}
+var PICK_KINDS = /* @__PURE__ */ new Set(["block", "page", "today", "date"]);
+var NO_DAILY = "That daily page has no blocks yet";
+function pageUidByTitle(env, title) {
+  const fn = env.api?.data?.pull;
+  if (typeof fn !== "function" || !title) return null;
+  try {
+    return fn.call(env.api.data, "[:block/uid]", [":node/title", title])?.[":block/uid"] ?? null;
+  } catch (error) {
+    console.warn("[plexus] markdown page lookup failed", error);
+    return null;
+  }
+}
+function resolvePick(env, got) {
+  if (got.kind === "block") return got.uid ? { uid: got.uid } : { toast: "Pick a block or a page" };
+  if (got.kind === "today") {
+    let uid2 = null;
+    try {
+      uid2 = env.api?.util?.dateToPageUid?.(/* @__PURE__ */ new Date()) ?? null;
+    } catch {
+      uid2 = null;
+    }
+    if (!uid2) {
+      let title = null;
+      try {
+        title = env.api?.util?.dateToPageTitle?.(/* @__PURE__ */ new Date()) ?? null;
+      } catch {
+        title = null;
+      }
+      uid2 = pageUidByTitle(env, title);
+    }
+    return uid2 && pull(env, "[:node/title]", uid2)?.[":node/title"] != null ? { uid: uid2 } : { toast: NO_DAILY };
+  }
+  if (got.uid) return { uid: got.uid };
+  const uid = pageUidByTitle(env, got.title);
+  return uid ? { uid } : { toast: got.kind === "date" || got.title ? NO_DAILY : "Pick a block or a page" };
+}
+function pickSource(env, ed) {
+  const open7 = typeof env.pickBlock === "function" ? env.pickBlock : openEmbedPicker;
+  const refocus2 = () => {
+    try {
+      ed.el?.focus?.({ preventScroll: true });
+    } catch {
+    }
+  };
+  return new Promise((resolve) => {
+    let done2 = false;
+    const finish3 = (value) => {
+      if (!done2) {
+        done2 = true;
+        resolve(value);
+      }
+    };
+    let rect = { left: 100, top: 100, width: 0 };
+    try {
+      rect = ed.el?.getBoundingClientRect?.() ?? rect;
+    } catch {
+    }
+    const anchorRect = { left: rect.left + Math.max(0, (rect.width - 400) / 2), top: rect.top + 80, bottom: rect.top + 80 };
+    try {
+      closePicker();
+      picker = open7({
+        doc: env.doc,
+        api: env.api,
+        anchorRect,
+        zIndex: 0,
+        title: "Markdown image from block",
+        placeholder: "Search blocks and pages",
+        onPick: (got) => {
+          picker = null;
+          refocus2();
+          finish3(got && PICK_KINDS.has(got.kind) ? { uid: got.uid ?? null, kind: got.kind, title: got.title ?? null } : { invalid: true });
+        },
+        onClose: ({ picked } = {}) => {
+          if (!picked) {
+            picker = null;
+            refocus2();
+            finish3(null);
+          }
+        }
+      }) ?? null;
+      if (!picker) finish3(null);
+    } catch (error) {
+      console.warn("[plexus] markdown picker failed", error);
+      finish3(null);
+    }
+  });
+}
+function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = false, only = null } = {}) {
+  const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
+  if (!images.length) return { updated: 0, missing: 0, total: 0 };
+  const patches = /* @__PURE__ */ new Map();
+  const warm = [];
+  let missing = 0;
+  for (const el of images) {
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) {
+      missing++;
+      continue;
+    }
+    const look = lookOf(md);
+    const hash = hashFor(env, source, look);
+    if (hash.endsWith("-")) warm.push({ source, look, uid: md.uid });
+    if (hash === md.hash) continue;
+    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure: measure3 });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) continue;
+    patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
+  }
+  if (patches.size) {
+    env.apply(ed, "Refresh markdown images", (current19) => replaceById(current19, new Map(current19.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : void 0);
+  }
+  if (warm.length) {
+    Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn2) => {
+      if (!drawn2.some(Boolean) || env.editor?.()?.app !== ed.app) return;
+      refreshScene(env, ed, { measure: measure3, quiet: true, only: new Set(warm.map((w) => w.uid)) });
+    }).catch((error) => console.warn("[plexus] markdown formulas failed", error));
+  }
+  return { updated: patches.size, missing, total: images.length };
+}
+function controller5(env) {
+  const known = controllers6.get(env);
+  if (known) return known;
+  const measure3 = makeMeasure(env);
+  const win = env.win;
+  const setT = (fn, ms) => win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms);
+  const clearT = (t) => win?.clearTimeout ? win.clearTimeout(t) : clearTimeout(t);
+  const raf = (fn) => typeof win?.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : setT(fn, 16);
+  const caf = (t) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(t) : clearT(t);
+  let target = null;
+  let unregister = null;
+  let offSelection = null;
+  let live6 = null;
+  let watchedApp = null;
+  const watches = /* @__PURE__ */ new Map();
+  const pending2 = /* @__PURE__ */ new Set();
+  let flushTimer = null;
+  let dead2 = false;
+  const liveEls = (ed) => env.all(ed.app).filter((el) => !el.isDeleted);
+  const targetEl = (ed) => target && ed ? liveEls(ed).find((el) => el.id === target && isMdImage(el)) ?? null : null;
+  const api = () => env.api?.data;
+  const unwatch = (key) => {
+    const w = watches.get(key);
+    if (!w) return;
+    watches.delete(key);
+    try {
+      api()?.removePullWatch?.(w.pattern, w.ident, w.cb);
+    } catch (error) {
+      console.warn("[plexus] removePullWatch failed", error);
+    }
+  };
+  const unwatchAll = () => {
+    for (const key of [...watches.keys()]) unwatch(key);
+    watchedApp = null;
+    pending2.clear();
+    if (flushTimer != null) {
+      clearT(flushTimer);
+      flushTimer = null;
+    }
+  };
+  const flush = () => {
+    flushTimer = null;
+    if (dead2 || !pending2.size) return;
+    const ed = env.editor?.();
+    if (!ed || ed.app !== watchedApp || ed.app?.state?.viewModeEnabled === true) {
+      pending2.clear();
+      return;
+    }
+    const only = new Set(pending2);
+    pending2.clear();
+    try {
+      refreshScene(env, ed, { measure: measure3, quiet: true, only });
+    } catch (error) {
+      console.warn("[plexus] markdown live redraw failed", error);
+    }
+    syncPanel();
+  };
+  const schedule = (uids) => {
+    for (const uid of uids) pending2.add(uid);
+    if (flushTimer != null) clearT(flushTimer);
+    flushTimer = setT(flush, WATCH_DEBOUNCE_MS2);
+  };
+  const addWatch = (key, pattern, uid, owners) => {
+    const known2 = watches.get(key);
+    if (known2) {
+      known2.owners = owners;
+      return;
+    }
+    const data = api();
+    if (typeof data?.addPullWatch !== "function" || watches.size >= WATCH_CAP2) return;
+    const w = { pattern, ident: `[:block/uid "${uid.replace(/["\\]/g, "")}"]`, owners, cb: null };
+    w.cb = () => {
+      if (!dead2) schedule(w.owners);
+    };
+    try {
+      data.addPullWatch(w.pattern, w.ident, w.cb);
+      watches.set(key, w);
+    } catch (error) {
+      console.warn("[plexus] addPullWatch failed", error);
+    }
+  };
+  const watchScene = (ed) => {
+    if (dead2 || !ed?.app) return;
+    if (watchedApp && watchedApp !== ed.app) unwatchAll();
+    watchedApp = ed.app;
+    const wanted = /* @__PURE__ */ new Map();
+    const refOwners = /* @__PURE__ */ new Map();
+    for (const el of mdImagesIn(env.all(ed.app))) {
+      const uid = mdMeta(el).uid;
+      if (wanted.has(`b:${uid}`)) continue;
+      wanted.set(`b:${uid}`, uid);
+    }
+    if (!wanted.size) {
+      unwatchAll();
+      return;
+    }
+    for (const uid of wanted.values()) {
+      const tree = readMdTree(pull(env, mdTreePattern(), uid));
+      for (const ref of tree ? refUids(tree) : []) {
+        if (!refOwners.has(ref)) refOwners.set(ref, /* @__PURE__ */ new Set());
+        refOwners.get(ref).add(uid);
+      }
+    }
+    for (const key of [...watches.keys()]) {
+      if (key.startsWith("b:") ? !wanted.has(key) : !refOwners.has(key.slice(2))) unwatch(key);
+    }
+    for (const [key, uid] of wanted) addWatch(key, WATCH_PATTERN3, uid, /* @__PURE__ */ new Set([uid]));
+    for (const [ref, owners] of refOwners) addWatch(`r:${ref}`, REF_WATCH_PATTERN, ref, owners);
+  };
+  const panelState = () => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return null;
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) return null;
+    const look = lookOf(md);
+    let mathNote = null;
+    if (formulasOf(source, look).length) {
+      const { error } = mathNow(env);
+      if (error) mathNote = `Formulas show as text. ${error}`;
+    }
+    return { uid: md.uid, page: source.tree.page, title: source.tree.page ? source.tree.string : "", width: clampedWidth(md.width ?? MD_WIDTH), look, mathNote };
+  };
+  const writeStyle = (patch, commit) => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return false;
+    if (el.locked) {
+      env.toast("That image is locked");
+      return false;
+    }
+    const md = mdMeta(el);
+    const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
+    const width = patch.width == null ? oldWidth : readWidth(patch.width);
+    if (width == null) return false;
+    const look = readLook({ ...lookOf(md), ...patch.look ?? {} });
+    const source = readSource(env, md.uid);
+    if (!source) {
+      env.toast(GONE2);
+      return false;
+    }
+    const render = draw(source, { width, look, measure: measure3 });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) {
+      env.toast("Could not add the image file");
+      return false;
+    }
+    const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
+    env.apply(ed, "Style markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
+    warmMath(env, source, look).then((drawn2) => {
+      if (drawn2 && !dead2) writeStyle({}, false);
+    }).catch(() => {
+    });
+    return true;
+  };
+  const onStyle = (patch, { commit = true } = {}) => {
+    if (commit) {
+      if (live6) {
+        caf(live6.handle);
+        live6 = null;
+      }
+      writeStyle(patch, true);
+      syncPanel();
+      return;
+    }
+    if (live6) {
+      live6.patch = { width: patch.width ?? live6.patch.width, look: { ...live6.patch.look, ...patch.look ?? {} } };
+      return;
+    }
+    live6 = { patch: { width: patch.width, look: { ...patch.look ?? {} } }, handle: null };
+    live6.handle = raf(() => {
+      const p = live6?.patch;
+      live6 = null;
+      if (p && !dead2) writeStyle(p, false);
+    });
+  };
+  const onDefault = async () => {
+    const ed = env.editor?.();
+    const el = targetEl(ed);
+    if (!el) return;
+    const md = mdMeta(el);
+    const value = writeDefaults({ width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) });
+    const done2 = await env.setSetting?.("mdImageDefaults", value);
+    env.toast(done2 ? "New markdown images use this style" : "Could not save the default", done2 ? void 0 : { kind: "error" });
+  };
+  const openSidebar = async (uid) => {
+    try {
+      await env.host?.openBlock?.(uid, { sidebar: true });
+    } catch (error) {
+      console.warn("[plexus] open block failed", error);
+    }
+  };
+  const tabSpec = createMdPanelTab({
+    doc: env.doc,
+    components: () => env.api?.ui?.components ?? null,
+    state: panelState,
+    onStyle,
+    onDefault,
+    onSwap: () => toEmbed(),
+    onOpenSidebar: () => {
+      const st = panelState();
+      if (st) openSidebar(st.uid);
+    }
+  });
+  const stopFollow = () => {
+    try {
+      offSelection?.();
+    } catch {
+    }
+    offSelection = null;
+  };
+  const tab = { ...tabSpec, dispose: (pane) => {
+    tabSpec.dispose(pane);
+    stopFollow();
+  } };
+  function syncPanel() {
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) tab.sync();
+  }
+  const follow = () => {
+    if (offSelection) return;
+    offSelection = selectionSignal(env).onState(({ editor, state, closed }) => {
+      if (closed || !editor) return;
+      const ids = Object.keys(state?.selectedElementIds ?? {}).filter((k) => state.selectedElementIds[k]);
+      if (ids.length !== 1 || ids[0] === target) return;
+      const el = liveEls(editor).find((e) => e.id === ids[0]);
+      if (!isMdImage(el)) return;
+      target = el.id;
+      syncPanel();
+    });
+  };
+  const dockOffset = () => {
+    try {
+      const w = env.doc?.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
+      return Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const openPanel = (ed, el) => {
+    if (env.scripted?.()) {
+      env.toast("The panel opens from the command list, not in a scripted run");
+      return null;
+    }
+    if (!unregister) unregister = registerPanelTab(tab);
+    target = el.id;
+    const handle = openSidePanel({
+      doc: env.doc,
+      tab: MD_TAB_ID,
+      host: ed.outer ?? null,
+      rightOffset: dockOffset(),
+      focusCanvas: () => {
+        const node = env.editor?.()?.el;
+        if (!node?.focus) return false;
+        node.focus();
+        return true;
+      }
+    });
+    if (!handle) {
+      env.toast("Could not open the panel", { kind: "error" });
+      return null;
+    }
+    handle.collapse?.(false);
+    tab.sync();
+    follow();
+    watchScene(ed);
+    return handle;
+  };
+  const CARD_HEAD_ROOM = 32;
+  const oneSelected = (ed, test = isMdImage, none2 = "Select one markdown image") => {
+    const list2 = env.selected(ed.app, { groups: false, boundText: false }).filter(test);
+    if (list2.length !== 1) {
+      env.toast(none2);
+      return null;
+    }
+    if (list2[0].locked) {
+      env.toast(test === isMdImage ? "That image is locked" : "That card is locked");
+      return null;
+    }
+    return list2[0];
+  };
+  function toEmbed() {
+    const ed = env.need();
+    if (!ed) return false;
+    const el = target && !env.scripted?.() && sidePanelHandle()?.activeTab?.() === MD_TAB_ID ? targetEl(ed) ?? oneSelected(ed) : oneSelected(ed);
+    if (!el) return false;
+    if (el.locked) {
+      env.toast("That image is locked");
+      return false;
+    }
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) {
+      env.toast(GONE2);
+      return false;
+    }
+    const card = embedCardLabel(source.tree.string, env.settings?.() ?? {}, { isPage: source.tree.page });
+    const [rect, text2] = makeEmbedAnchor({ ref: embedRefOf2(source.tree), label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: el.x, y: el.y, width: el.width, height: el.height + CARD_HEAD_ROOM });
+    const shared2 = { groupIds: [...el.groupIds ?? []], frameId: el.frameId ?? null };
+    const made2 = [
+      { ...rect, ...shared2, customData: { ...rect.customData, plexusMdSwap: { width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) } } },
+      { ...text2, ...shared2 }
+    ];
+    const ok2 = env.apply(ed, "Markdown image to live embed", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), made2), { select: [made2[0].id] });
+    if (ok2) {
+      watchScene(ed);
+      syncPanel();
+    }
+    return ok2;
+  }
+  const defaultsNow = () => readDefaults(env.settings?.()?.mdImageDefaults);
+  async function toImage() {
+    const ed = env.need();
+    if (!ed) return;
+    const el = oneSelected(ed, isRoamCard, "Select one page or block card");
+    if (!el) return;
+    const ref = parseEmbedRef(el.customData?.plexus?.embed);
+    const uid = ref?.kind === "block" ? ref.uid : ref?.kind === "page" ? pageUidByTitle(env, ref.title) : null;
+    const source = uid ? readSource(env, uid) : null;
+    if (!source) return env.toast(GONE2);
+    const memo4 = swapMemo(el);
+    const defaults = defaultsNow();
+    const look = memo4?.look ?? defaults?.look ?? readLook(DEFAULT_LOOK);
+    const width = clampedWidth(memo4?.width ?? (el.width > 0 ? el.width : defaults?.width ?? MD_WIDTH));
+    await warmMath(env, source, look);
+    if (env.editor?.()?.app !== ed.app) return;
+    const render = draw(source, { width, look, measure: measure3 });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) return env.toast("Could not add the image file");
+    const w = el.width > 0 ? el.width : render.width;
+    const h = Math.max(1, Math.round(w * render.height / Math.max(1, render.width) * 100) / 100);
+    const image = {
+      ...baseElement(env.newId(), "image", el.x, el.y, w, h),
+      strokeColor: "transparent",
+      fileId,
+      status: "saved",
+      scale: [1, 1],
+      crop: null,
+      link: embedRefOf2(source.tree),
+      groupIds: [...el.groupIds ?? []],
+      frameId: el.frameId ?? null,
+      customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style: styleOfLook(look), look } }
+    };
+    const gone = /* @__PURE__ */ new Set([el.id, ...env.all(ed.app).filter((e) => e.containerId === el.id).map((e) => e.id)]);
+    const ok2 = env.apply(ed, "Live embed to markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
+    if (ok2) watchScene(ed);
+  }
+  const dispose = () => {
+    dead2 = true;
+    if (live6) {
+      caf(live6.handle);
+      live6 = null;
+    }
+    stopFollow();
+    unwatchAll();
+    const h = sidePanelHandle();
+    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) h.close();
+    try {
+      unregister?.();
+    } catch {
+    }
+    unregister = null;
+    target = null;
+    controllers6.delete(env);
+  };
+  async function insertUid(ed, uid, { label = "Markdown image from block", width: rawWidth, style: rawStyle, look: rawLook, quiet = false } = {}) {
+    const fail5 = (message) => {
+      if (!quiet) env.toast(message);
+      return false;
+    };
+    const d = defaultsNow();
+    const fallbackWidth = d?.width ?? memory3.get("width") ?? MD_WIDTH;
+    const fallbackStyle = d ? styleOfLook(d.look) : memory3.get("style") ?? "plain";
+    const width = readWidth(rawWidth ?? fallbackWidth);
+    if (width == null) return fail5(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
+    const style = readStyle(rawStyle ?? fallbackStyle);
+    const baseLook = rawLook !== void 0 ? rawLook : d?.look ?? null;
+    const keepBorder = baseLook && styleOfLook(baseLook) === style;
+    const look = baseLook ? readLook({ ...baseLook, border: keepBorder ? baseLook.border : style }) : lookOf({ style });
+    const source = uid ? readSource(env, uid) : null;
+    if (!source) return fail5("That block was not found");
+    memory3.set("width", width);
+    memory3.set("style", style);
+    await warmMath(env, source, look);
+    const render = draw(source, { width, look, measure: measure3 });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) return fail5("Could not add the image file");
+    const center = env.center(ed.app);
+    const x = Math.round((center?.x ?? 0) - render.width / 2);
+    const y = Math.round((center?.y ?? 0) - render.height / 2);
+    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
+    if (baseLook) plexusMd.look = look;
+    const image = {
+      ...baseElement(env.newId(), "image", x, y, render.width, render.height),
+      strokeColor: "transparent",
+      fileId,
+      status: "saved",
+      scale: [1, 1],
+      crop: null,
+      link: embedRefOf2(source.tree),
+      customData: { plexusMd }
+    };
+    if (!env.insert(ed, label, [image])) return false;
+    watchScene(ed);
+    if (formulasOf(source, look).length) {
+      const { error } = mathNow(env);
+      if (error) env.toast(`Formulas show as text: ${error}`);
+    }
+    return true;
+  }
+  const made = {
+    measure: measure3,
+    openPanel,
+    toEmbed,
+    toImage,
+    insertUid,
+    watchScene,
+    unwatchAll,
+    syncPanel,
+    panelState,
+    onStyle,
+    onDefault,
+    oneSelected,
+    dispose,
+    tab,
+    watches,
+    defaultsNow,
+    target: () => target
+  };
+  controllers6.set(env, made);
+  return made;
+}
+var controllerFor = controller5;
+function commands16(env) {
+  const c = controller5(env);
+  const measure3 = c.measure;
+  const last22 = () => {
+    const d = c.defaultsNow();
+    if (d) return { width: d.width, style: styleOfLook(d.look), look: d.look };
+    return { width: memory3.get("width") ?? MD_WIDTH, style: memory3.get("style") ?? "plain", look: null };
+  };
+  const insert = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    let answer;
+    if (env.scripted()) {
+      const got = await env.form({
+        title: "Markdown image from block",
+        submitLabel: "Insert",
+        fields: [
+          { key: "uid", label: "Block uid", type: "text", value: "" },
+          { key: "width", label: "Width", type: "number", value: last22().width, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
+          { key: "style", label: "Style", type: "select", value: last22().style, options: STYLE_OPTIONS }
+        ]
+      });
+      if (!got) return;
+      answer = { uid: String(got.uid ?? "").replace(/^\(\(|\)\)$/g, "").trim(), width: got.width, style: got.style, look: last22().look };
+    } else {
+      const got = await pickSource(env, ed);
+      if (!got) return;
+      if (got.invalid) return env.toast("Pick a block or a page");
+      const resolved = resolvePick(env, got);
+      if (!resolved.uid) return env.toast(resolved.toast);
+      answer = { uid: resolved.uid, ...last22() };
+    }
+    await c.insertUid(ed, answer.uid, { width: answer.width, style: answer.style, look: answer.look });
+  };
+  const editScripted = async (ed, el) => {
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) return env.toast(GONE2);
+    const page = source.tree.page;
+    const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
+    const look0 = lookOf(md);
+    const fields = [];
+    if (!page) fields.push({ key: "text", label: "Block text", type: "textarea", value: source.tree.string });
+    fields.push(
+      { key: "width", label: "Width", type: "number", value: oldWidth, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
+      { key: "style", label: "Style", type: "select", value: readStyle(md.style), options: STYLE_OPTIONS },
+      { key: "font", label: "Font", type: "select", value: look0.font, options: MD_FONTS.map((f) => ({ value: f.value, label: f.label })) },
+      { key: "size", label: "Font size", type: "number", value: look0.size, min: 10, max: 48, step: 1 },
+      { key: "color", label: "Text colour (blank: theme)", type: "text", value: look0.color },
+      { key: "background", label: "Background (blank: none)", type: "text", value: look0.background },
+      { key: "border", label: "Border", type: "select", value: look0.border, options: MD_BORDERS.map((b) => ({ value: b, label: b })) },
+      { key: "padding", label: "Padding", type: "number", value: look0.padding, min: 0, max: 64, step: 4 },
+      { key: "radius", label: "Corners", type: "number", value: look0.radius, min: 0, max: 32, step: 2 },
+      { key: "css", label: "CSS", type: "textarea", value: look0.css }
+    );
+    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields });
+    if (!got) return;
+    const width = readWidth(got.width);
+    if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
+    const style = readStyle(got.style);
+    const changedStyle = style !== readStyle(md.style);
+    const look = readLook({ ...got, border: changedStyle ? style === "card" ? "card" : "none" : got.border });
+    const keepLegacy = !md.look && JSON.stringify(look) === JSON.stringify(lookOf({ style }));
+    if (!page && typeof got.text === "string" && got.text !== source.tree.string) {
+      const update = env.api?.data?.block?.update ?? env.api?.updateBlock;
+      if (typeof update !== "function") return env.toast("Could not write the block", { kind: "error" });
+      try {
+        await update({ block: { uid: md.uid, string: got.text } });
+      } catch (error) {
+        console.warn("[plexus] markdown block write failed", error);
+        return env.toast("Could not write the block", { kind: "error" });
+      }
+    }
+    const next = readSource(env, md.uid);
+    if (!next) return env.toast(GONE2);
+    await warmMath(env, next, look);
+    const render = draw(next, { width, look, measure: measure3 });
+    const fileId = addRender(env, ed, render);
+    if (!fileId) return env.toast("Could not add the image file");
+    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? void 0 : look, oneToOne: width !== oldWidth });
+    env.apply(ed, "Edit markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
+  };
+  const edit = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const el = c.oneSelected(ed);
+    if (!el) return;
+    if (env.scripted()) return editScripted(ed, el);
+    if (!readSource(env, mdMeta(el).uid)) return env.toast(GONE2);
+    c.openPanel(ed, el);
+  };
+  const refresh = () => {
+    const ed = env.need();
+    if (!ed) return;
+    const out = refreshScene(env, ed, { measure: measure3 });
+    c.watchScene(ed);
+    if (!out.total) return env.toast("No markdown images in this drawing");
+    env.toast(out.missing ? `Updated ${out.updated}, ${plural10(out.missing, "source")} gone` : `Updated ${out.updated}`);
+  };
+  const toText = () => {
+    const ed = env.need();
+    if (!ed) return;
+    const el = c.oneSelected(ed);
+    if (!el) return;
+    const md = mdMeta(el);
+    const source = readSource(env, md.uid);
+    if (!source) return env.toast(GONE2);
+    const text2 = mdPlainText(source.tree, { resolveRef: resolver(source) });
+    const fontSize = 16;
+    const lines = text2.split("\n");
+    const width = Math.max(1, ...lines.map((line) => env.measure(line, fontSize)));
+    const made = newElement("text", {
+      x: el.x,
+      y: el.y,
+      width,
+      height: lines.length * fontSize * 1.25,
+      text: text2,
+      originalText: text2,
+      fontSize,
+      link: el.link ?? null,
+      groupIds: [...el.groupIds ?? []],
+      frameId: el.frameId ?? null
+    }, { newId: env.newId });
+    env.apply(ed, "Markdown image to text", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), [made]), { select: [made.id] });
+  };
+  return [
+    { id: "insert", label: "Markdown image from block…", keywords: ["markdown", "render", "picture", "svg", "block", "outline", "snapshot"], when: "any", hint: "Draws a block and its children as an image", run: insert },
+    { id: "edit", label: "Edit markdown image…", keywords: ["markdown", "block", "text", "width", "card", "panel", "style", "font", "css"], when: WHEN_ONE, hint: "Opens the block and its style in the side panel (Enter)", run: edit },
+    { id: "refresh", label: "Refresh markdown images", keywords: ["markdown", "update", "reload", "redraw"], when: "any", hint: "Redraws images whose block changed", run: refresh },
+    { id: "toText", label: "Markdown image to text", keywords: ["markdown", "convert", "plain", "unrender"], when: WHEN_ONE, hint: "Replaces the image with the block's plain text", run: toText },
+    { id: "toEmbed", label: "Markdown image to live embed", keywords: ["markdown", "swap", "embed", "card", "live", "transclude"], when: WHEN_ONE, hint: "Swaps the image for a live embed of its block", run: () => {
+      c.toEmbed();
+    } },
+    { id: "toImage", label: "Live embed to markdown image", keywords: ["markdown", "swap", "embed", "card", "picture", "svg"], when: WHEN_CARD, hint: "Swaps a page or block card for its markdown image", run: () => c.toImage() }
+  ];
+}
+var editable2 = (node) => {
+  const tag = String(node?.tagName ?? "").toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || node?.isContentEditable === true;
+};
+function setup12(env) {
+  const c = controller5(env);
+  let stopped = false;
+  const timers = /* @__PURE__ */ new Set();
+  const win = env.win;
+  const later = (fn, ms) => {
+    const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
+    const t = set(() => {
+      timers.delete(t);
+      if (!stopped) fn();
+    }, ms);
+    timers.add(t);
+  };
+  const onOpen = (ed) => {
+    let tries = 100;
+    const go = () => {
+      if (stopped || typeof env.editor === "function" && env.editor()?.app !== ed.app) return;
+      if (ed.app?.state?.isLoading === true) {
+        if (tries-- > 0) later(go, 50);
+        return;
+      }
+      if (ed.app?.state?.viewModeEnabled === true) return;
+      if (!mdImagesIn(env.all(ed.app)).length) {
+        c.unwatchAll();
+        return;
+      }
+      try {
+        refreshScene(env, ed, { quiet: true });
+      } catch (error) {
+        console.warn("[plexus] markdown refresh failed", error);
+      }
+      c.watchScene(ed);
+    };
+    go();
+  };
+  const offOpen = env.onEditorOpen?.(onOpen) ?? (() => {
+  });
+  const offClose = env.onEditorClose?.(() => {
+    closePicker();
+    c.unwatchAll();
+  }) ?? (() => {
+  });
+  const onKey = (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
+    if (editable2(e.target)) return;
+    const ed = env.editor?.();
+    if (!ed?.app) return;
+    const st = ed.app.state ?? {};
+    if (st.editingTextElement || st.editingElement || st.viewModeEnabled) return;
+    const ids = Object.keys(st.selectedElementIds ?? {}).filter((k) => st.selectedElementIds[k]);
+    if (ids.length !== 1) return;
+    const el = env.all(ed.app).find((x) => x.id === ids[0]);
+    if (!isMdImage(el) || el.locked) return;
+    try {
+      if (!ed.el?.contains?.(e.target) && !ed.outer?.contains?.(e.target)) return;
+    } catch {
+      return;
+    }
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    c.openPanel(ed, el);
+  };
+  const offKey = env.doc?.addEventListener ? (env.doc.addEventListener("keydown", onKey, true), () => env.doc.removeEventListener("keydown", onKey, true)) : () => {
+  };
+  const offActions = typeof env.selectionActions?.add === "function" ? env.selectionActions.add((ctx) => {
+    const list2 = ctx?.elements ?? [];
+    if (list2.length !== 1 || list2[0].locked) return null;
+    const [el] = list2;
+    const ed = ctx.editor ?? env.editor?.();
+    if (isMdImage(el)) {
+      return [
+        { id: "pack.mdimage.edit", label: "Edit", title: "Edit markdown image (Enter)", run: () => {
+          if (ed) c.openPanel(ed, el);
+        } },
+        { id: "pack.mdimage.toEmbed", label: "Embed", title: "Markdown image to live embed", run: () => {
+          c.toEmbed();
+        } }
+      ];
+    }
+    if (isRoamCard(el)) return [{ id: "pack.mdimage.toImage", label: "Image", title: "Live embed to markdown image", run: () => c.toImage() }];
+    return null;
+  }) : () => {
+  };
+  return () => {
+    stopped = true;
+    const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
+    for (const t of timers) clear(t);
+    timers.clear();
+    offOpen();
+    offClose();
+    try {
+      offKey();
+    } catch {
+    }
+    try {
+      offActions?.();
+    } catch {
+    }
+    closePicker();
+    memory3.clear();
+    MATH.clear();
+    c.dispose();
+  };
+}
+
+// src/packs/cards.js
 var BLOCK_UID = /^[A-Za-z0-9_-]{9}$/;
-var id15 = "cards";
-var group15 = "Cards";
+var ALIAS_REF = /^\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9})\)\)\)$/;
+var isFrameEl3 = (el) => !!el && !el.isDeleted && (el.type === "frame" || el.type === "magicframe");
+function blockUidsOf(elements, el) {
+  const out = /* @__PURE__ */ new Set();
+  if (!el || el.isDeleted || el.type === "text" && el.containerId) return out;
+  const add = (uid) => {
+    if (typeof uid === "string" && BLOCK_UID.test(uid)) out.add(uid);
+  };
+  add(noteUidOf(elements, el));
+  const embed = parseEmbedRef(el.customData?.plexus?.embed);
+  if (embed?.kind === "block") add(embed.uid);
+  add(el.customData?.plexusMd?.uid);
+  add(ALIAS_REF.exec(String(el.link ?? "").trim())?.[1]);
+  return out;
+}
+function nestedContentReason(children, childrenOf3) {
+  for (const c of Array.isArray(children) ? children : []) {
+    if (!c) continue;
+    if (String(c.string ?? "").trim() === NOTES_TITLE) {
+      if ((childrenOf3(c.uid) ?? []).length) return "This drawing has notes under it. Move or delete the notes in the outline first";
+      continue;
+    }
+    if (isInternalChild(c.string)) continue;
+    return "This drawing has blocks under it. Move or delete them in the outline first";
+  }
+  return null;
+}
+var id17 = "cards";
+var group17 = "Cards";
 var last4 = /* @__PURE__ */ new Map();
 var staged = /* @__PURE__ */ new Map();
 var pendingRemoval = /* @__PURE__ */ new Map();
 var shapes = (n) => `${n} ${n === 1 ? "shape" : "shapes"}`;
 function placeEntry(env, ed, entry) {
-  const area5 = boundsOf4(entry.elements);
+  const area6 = boundsOf4(entry.elements);
   const c = env.center(ed.app);
-  const dx = (Number.isFinite(c?.x) ? c.x : 0) - area5.width / 2;
-  const dy = (Number.isFinite(c?.y) ? c.y : 0) - area5.height / 2;
+  const dx = (Number.isFinite(c?.x) ? c.x : 0) - area6.width / 2;
+  const dy = (Number.isFinite(c?.y) ? c.y : 0) - area6.height / 2;
   const copy2 = cloneSelection(entry.elements, { newId: env.newId, dx, dy });
   if (entry.files.length) env.addFiles(ed, entry.files);
   return env.insert(ed, "Place staged selection", copy2.elements) !== false;
 }
-function finishEntry(targetUid, entry) {
-  staged.delete(targetUid);
+function finishEntry(targetUid2, entry) {
+  staged.delete(targetUid2);
   if (!entry.removeIds?.length || !entry.sourceUid) return;
   const waiting = pendingRemoval.get(entry.sourceUid) ?? { ids: /* @__PURE__ */ new Set(), count: 0 };
   for (const id61 of entry.removeIds) waiting.ids.add(id61);
@@ -73482,7 +76123,14 @@ function whenLoaded(env, ed, fn, onGiveUp) {
   };
   wait(100);
 }
-function commands15(env, deps = {}) {
+function backCardSize(heading2, rows2 = []) {
+  const lines = (Array.isArray(rows2) ? rows2.length : 0) + 1;
+  const longest = Math.max(String(heading2 ?? "").length, ...(Array.isArray(rows2) ? rows2 : []).map((r) => String(r?.text ?? "").length + 2 * (r?.depth ?? 0)));
+  const width = Math.min(560, Math.max(360, Math.round(longest * 8.5) + 40));
+  const height = Math.min(600, Math.max(200, 40 + lines * 24));
+  return { width, height };
+}
+function commands17(env, deps = {}) {
   const host = env.host;
   const writer = deps.writer ?? createNestedWriter({ api: env.api, host });
   const where = (ed) => {
@@ -73565,6 +76213,8 @@ function commands15(env, deps = {}) {
     const text2 = safeBlockString(values.text);
     const notesUid = await ensureNotes(ed);
     const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: text2 });
+    const tpl = parseBackTemplate(env.settings?.()?.cardBackTemplate);
+    if (tpl.length) await writeBackTemplate((args) => host.createBlock(args), uid, tpl);
     const ok2 = linkAll(ed, "Add note behind shape", shapes2, uid);
     if (ok2 === false) return env.toast(`Note created under ${NOTES_TITLE}${where(ed)}, but the shape was not linked`);
     if (!text2) return openBlock(uid, true);
@@ -73734,10 +76384,21 @@ function commands15(env, deps = {}) {
     }
     const check = nestedDeletable(uid, elements, refCountOf(uid));
     if (!check.ok) return env.toast(`${check.reason}. Delete the drawing from the outline once nothing uses it`);
+    const content = nestedContentReason(childrenOf3(uid), childrenOf3);
+    if (content) return env.toast(content);
     await host.deleteBlock(uid);
     env.toast("Deleted the new drawing");
   });
-  const nestSelection = async (ed, selection) => {
+  const linkedNotesIn = (drawingUid, all, picked) => {
+    const notes = notesBlockOf(childrenOf3(drawingUid));
+    if (!notes) return [];
+    const childSet = new Set(childrenOf3(notes.uid).map((c) => c.uid));
+    if (!childSet.size) return [];
+    const out = [];
+    for (const el of picked) for (const uid of blockUidsOf(all, el)) if (childSet.has(uid) && !out.includes(uid)) out.push(uid);
+    return out;
+  };
+  const nestSelection = async (ed, selection, { name = "", moveNotes = false, linkedNotes = [] } = {}) => {
     const picked = nestable(env.all(ed.app), selection);
     if (!picked.length) return env.toast("Those shapes are locked");
     if (imagesWithoutUpload(picked).length) return env.toast("Upload the pictures first, or turn off Replace with nested drawing");
@@ -73754,8 +76415,8 @@ function commands15(env, deps = {}) {
         console.warn("[plexus] nested cleanup failed", error);
       }
     };
-    const area5 = boundsOf4(picked);
-    const copy2 = cloneSelection(picked, { newId: env.newId, dx: -area5.x, dy: -area5.y });
+    const area6 = boundsOf4(picked);
+    const copy2 = cloneSelection(picked, { newId: env.newId, dx: -area6.x, dy: -area6.y });
     let parentState = {};
     try {
       parentState = host.drawing?.(ed.drawingUid)?.appState ?? {};
@@ -73773,16 +76434,44 @@ function commands15(env, deps = {}) {
       await discard();
       return env.toast("Could not write the new drawing. Nothing was changed", { kind: "error" });
     }
+    const cardName = cleanTitle(name);
     const first = picked.find((el) => el.type === "text") ?? null;
-    const label = first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
-    const card = nestCard(made.uid, label, area5);
+    const label = cardName || first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
+    const card = nestCard(made.uid, label, area6);
     const ids = new Set(picked.map((el) => el.id));
     const ok2 = env.apply(ed, "Replace with nested drawing", (current19) => replaceWithNested(current19, ids, card).next, { select: [card[0].id] });
     if (ok2 === false) {
       await discard();
       return env.toast("Could not change this drawing. Nothing was changed", { kind: "error" });
     }
-    env.toast(`Replaced ${shapes(picked.length)} with a nested drawing${where(ed)}. Undo brings the shapes back; the new drawing stays`, {
+    if (cardName && typeof host.createBlock === "function") {
+      try {
+        await host.createBlock({ parentUid: made.uid, order: 0, string: `Name:: ${cardName}` });
+      } catch (error) {
+        console.warn("[plexus] nested Name:: failed", error);
+      }
+    }
+    let movedCount = 0;
+    let moveFailed = false;
+    const parentNotes = moveNotes ? notesBlockOf(childrenOf3(ed.drawingUid)) : null;
+    const stillHere = parentNotes ? new Set(childrenOf3(parentNotes.uid).map((c) => c.uid)) : /* @__PURE__ */ new Set();
+    const moving = linkedNotes.filter((uid) => stillHere.has(uid));
+    if (moving.length && typeof host.createBlock === "function" && typeof env.api?.data?.block?.move === "function") {
+      try {
+        const childNotesUid = await host.createBlock({ parentUid: made.uid, order: "last", string: NOTES_TITLE });
+        if (!childNotesUid) throw new Error("no Notes block");
+        for (const uid of moving) {
+          await env.api.data.block.move({ location: { "parent-uid": childNotesUid, order: "last" }, block: { uid } });
+          movedCount++;
+        }
+      } catch (error) {
+        moveFailed = true;
+        console.warn("[plexus] nested move notes failed", error);
+      }
+    }
+    const left2 = moveFailed ? moving.length - movedCount : 0;
+    const movedNote = (movedCount ? ` and moved ${movedCount} ${movedCount === 1 ? "note" : "notes"}` : "") + (left2 ? `; ${left2} ${left2 === 1 ? "note" : "notes"} could not move and stay under ${NOTES_TITLE} here` : "");
+    env.toast(`Replaced ${shapes(picked.length)} with a nested drawing${where(ed)}${movedNote}. Undo brings the shapes back; the new drawing stays`, {
       ms: 1e4,
       action: { label: "Delete the new drawing", run: () => {
         void deleteNested(made.uid, ed.drawingUid);
@@ -73796,27 +76485,42 @@ function commands15(env, deps = {}) {
     if (!selection.length) return env.toast("Select shapes first");
     const picked = withInnerArrows(env.all(ed.app), selection);
     const prev = last4.get("drawing") ?? {};
+    const first = picked.find((el) => el.type === "text") ?? null;
+    const suggestedName = first ? cleanTitle(first.originalText ?? first.text).slice(0, 80) : "";
+    const all = env.all(ed.app);
+    const linkedNotes = linkedNotesIn(ed.drawingUid, all, nestable(all, selection));
+    const fields = [
+      { key: "name", label: "Card name", type: "text", value: suggestedName, hint: "Optional Name:: stored on the new drawing" },
+      { key: "nest", label: "Replace with nested drawing", type: "checkbox", value: prev.nest ?? true, hint: "Moves the shapes into the new drawing and shows it live here" },
+      ...linkedNotes.length ? [{ key: "moveNotes", label: `Move ${linkedNotes.length} linked ${linkedNotes.length === 1 ? "note" : "notes"} to the new card`, type: "checkbox", value: prev.moveNotes ?? true, hint: "Moves shape backs from this drawing's Notes to the new card" }] : [],
+      { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true, hint: "When not replacing" },
+      { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true, hint: "When not replacing" }
+    ];
     const values = await env.form({
       title: "Selection to new drawing",
       submitLabel: "Create drawing",
-      fields: [
-        { key: "nest", label: "Replace with nested drawing", type: "checkbox", value: prev.nest ?? true, hint: "Moves the shapes into the new drawing and shows it live here" },
-        { key: "leave", label: "Leave a link card here", type: "checkbox", value: prev.leave ?? true, hint: "When not replacing" },
-        { key: "keep", label: "Keep the originals", type: "checkbox", value: prev.keep ?? true, hint: "When not replacing" }
-      ]
+      fields
     });
     if (!values) return;
-    last4.set("drawing", { nest: !!values.nest, leave: !!values.leave, keep: !!values.keep });
-    if (values.nest) return nestSelection(ed, selection);
+    last4.set("drawing", { nest: !!values.nest, moveNotes: values.moveNotes !== void 0 ? !!values.moveNotes : prev.moveNotes, leave: !!values.leave, keep: !!values.keep });
+    if (values.nest) return nestSelection(ed, selection, { name: values.name, moveNotes: !!values.moveNotes, linkedNotes });
     const info = host.blockInfo?.(ed.drawingUid);
     if (!info?.parentUid) return env.toast("Could not find where to put the drawing", { kind: "error" });
     const args = { parentUid: info.parentUid, order: info.order + 1 };
     const pub = env.plexus?.();
     const made = pub?.create ? await pub.create(args) : await host.createDrawing(args);
     if (!made?.uid) return env.toast("Could not create the drawing", { kind: "error" });
-    const area5 = boundsOf4(picked);
+    const cardName = cleanTitle(values.name);
+    if (cardName && typeof host.createBlock === "function") {
+      try {
+        await host.createBlock({ parentUid: made.uid, order: 0, string: `Name:: ${cardName}` });
+      } catch (error) {
+        console.warn("[plexus] drawing Name:: failed", error);
+      }
+    }
+    const area6 = boundsOf4(picked);
     const files = ed.app.files ?? ed.app.getFiles?.() ?? {};
-    const copy2 = cloneSelection(picked, { newId: env.newId, dx: -area5.x, dy: -area5.y });
+    const copy2 = cloneSelection(picked, { newId: env.newId, dx: -area6.x, dy: -area6.y });
     staged.set(made.uid, {
       elements: copy2.elements,
       files: filesFor(picked, files),
@@ -73824,11 +76528,120 @@ function commands15(env, deps = {}) {
       sourceUid: ed.drawingUid,
       removeIds: values.keep ? [] : picked.filter((el) => !el.locked).map((el) => el.id)
     });
-    const first = picked.find((el) => el.type === "text") ?? null;
-    const label = first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
-    const card = values.leave ? drawingCard(made.uid, label, area5) : null;
+    const label = cardName || first && embedLabel(first.originalText ?? first.text) || shapes(picked.length);
+    const card = values.leave ? drawingCard(made.uid, label, area6) : null;
     if (card) env.apply(ed, "Selection to new drawing", (current19) => [...current19, ...card], { select: [card[0].id] });
     env.toast(`Created a drawing${where(ed)}. Open it to ${values.keep ? "copy" : "move"} ${shapes(picked.length)} there`);
+  });
+  const backCard = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const prev = last4.get("backCard") ?? {};
+    const values = await env.form({
+      title: "Add back-of-note card",
+      submitLabel: "Add card",
+      fields: [
+        { key: "title", label: "Card heading", type: "text", value: "", hint: `First line of the new block under ${NOTES_TITLE}` },
+        { key: "body", label: "Notes", type: "textarea", value: "", hint: "Optional child lines (blank uses Card back template)" },
+        {
+          key: "as",
+          label: "Place as",
+          type: "select",
+          value: prev.as ?? "embed",
+          options: [
+            { value: "embed", label: "Live embed card" },
+            { value: "mdimage", label: "Markdown image (annotate on top)" }
+          ]
+        }
+      ]
+    });
+    if (!values) return;
+    const as = values.as === "mdimage" ? "mdimage" : "embed";
+    last4.set("backCard", { as });
+    const heading2 = safeBlockString(values.title).split("\n")[0].trim() || "Note";
+    const notesUid = await ensureNotes(ed);
+    const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: heading2 });
+    if (!uid) return env.toast("Could not write the note", { kind: "error" });
+    const bodyLines = parseBackTemplate(values.body);
+    const seed = bodyLines.length ? bodyLines : parseBackTemplate(env.settings?.()?.cardBackTemplate);
+    if (seed.length) await writeBackTemplate((args) => host.createBlock(args), uid, seed);
+    const kept = `The note stays under ${NOTES_TITLE}${where(ed)}`;
+    if (as === "mdimage") {
+      let ok3 = false;
+      try {
+        ok3 = await controllerFor(env).insertUid(ed, uid, { label: "Add back-of-note card", quiet: true });
+      } catch (error) {
+        console.warn("[plexus] back card image failed", error);
+        ok3 = false;
+      }
+      env.toast(ok3 ? `Added markdown card under ${NOTES_TITLE}${where(ed)}` : `Could not place the markdown image. ${kept}`, ok3 ? void 0 : { kind: "error" });
+      return;
+    }
+    const size = backCardSize(heading2, seed);
+    const c = env.center(ed.app);
+    const els = makeEmbedAnchor({
+      ref: `((${uid}))`,
+      label: embedLabel(heading2) || "Note",
+      x: Math.round((Number.isFinite(c?.x) ? c.x : 0) - size.width / 2),
+      y: Math.round((Number.isFinite(c?.y) ? c.y : 0) - size.height / 2),
+      width: size.width,
+      height: size.height,
+      idPrefix: "plexus-embed-"
+    });
+    const ok2 = env.insert(ed, "Add back-of-note card", els);
+    env.toast(ok2 !== false ? `Added card under ${NOTES_TITLE}${where(ed)}` : `Could not place the card. ${kept}`, ok2 !== false ? void 0 : { kind: "error" });
+  });
+  const addCardFrame = guarded(async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const prev = last4.get("cardFrame") ?? {};
+    const options = Object.entries(CARD_PRESETS).map(([k, s]) => ({ value: k, label: `${k} (${s.width}×${s.height})` }));
+    const hasFrames = env.all(ed.app).some(isFrameEl3);
+    const fields = [
+      { key: "preset", label: "Card size", type: "select", value: cardPresetSize(prev.preset) ? prev.preset : DEFAULT_CARD_PRESET, options },
+      { key: "name", label: "Card title", type: "text", value: "", hint: "Optional name shown above the frame" }
+    ];
+    if (hasFrames) {
+      fields.push({
+        key: "place",
+        label: "Place",
+        type: "select",
+        value: prev.place === "center" ? "center" : "next",
+        options: [{ value: "next", label: "Beside existing frames" }, { value: "center", label: "Viewport centre" }]
+      });
+    }
+    const values = await env.form({ title: "Add card frame", submitLabel: "Add frame", fields });
+    if (!values) return;
+    const preset = cardPresetSize(values.preset) ? values.preset : DEFAULT_CARD_PRESET;
+    const place3 = values.place === "next" ? "next" : "center";
+    last4.set("cardFrame", { preset, ...hasFrames ? { place: place3 } : { place: prev.place } });
+    const size = cardPresetSize(preset);
+    const name = cleanTitle(values.name) || null;
+    const id61 = env.newId();
+    const spot = (current19) => {
+      const slot = place3 === "next" ? nextSlideSlot(current19) : null;
+      if (slot) return { x: Math.round(slot.x), y: Math.round(slot.y) };
+      const c = env.center(ed.app);
+      return {
+        x: Math.round((Number.isFinite(c?.x) ? c.x : 0) - size.width / 2),
+        y: Math.round((Number.isFinite(c?.y) ? c.y : 0) - size.height / 2)
+      };
+    };
+    const now = env.all(ed.app);
+    const plan = planOrders(now, 1);
+    let ok2;
+    if (!plan.rewrite.size) {
+      const frame2 = cardFrame({ preset, ...spot(now), order: plan.orders[0], name, id: id61 });
+      if (!frame2) return;
+      ok2 = env.insert(ed, "Add card frame", [frame2]);
+    } else {
+      ok2 = env.apply(ed, "Add card frame", (current19) => {
+        const p = planOrders(current19, 1);
+        const frame2 = cardFrame({ preset, ...spot(current19), order: p.orders[0], name, id: id61 });
+        return frame2 ? [...applyOrderRewrite(current19, p.rewrite), frame2] : current19;
+      }, { select: [id61] });
+    }
+    env.toast(ok2 !== false ? `Added ${preset} card frame` : "Could not add the card frame", ok2 !== false ? void 0 : { kind: "error" });
   });
   const placeStaged = guarded(async () => {
     const ed = env.need();
@@ -73852,10 +76665,12 @@ function commands15(env, deps = {}) {
     { id: "textToBlock", label: "Text to block…", keywords: ["page", "convert", "text"], when: { min: 1, types: ["text"] }, hint: "Turns text into blocks and leaves a card in its place", run: textToBlock },
     { id: "cardToPage", label: "Card to its own page…", keywords: ["block card", "page", "promote"], when: { min: 1, match: isBlockCard }, hint: "Moves the card's note block to a page", run: cardToOwnPage },
     { id: "selectionToDrawing", label: "Selection to new drawing…", keywords: ["move", "copy", "split", "deconstruct"], when: { min: 1 }, hint: "Moves the shapes into a new drawing shown live here", run: selectionToDrawing },
-    { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged }
+    { id: "placeStaged", label: "Place staged selection", keywords: ["paste", "new drawing"], when: "any", hint: "Puts the set-aside shapes into the open drawing", run: placeStaged },
+    { id: "backCard", label: "Add back-of-note card…", keywords: ["back", "front", "notes", "card", "markdown", "image", "annotate"], when: "any", hint: "Adds a note under Notes and puts it on the canvas", run: backCard },
+    { id: "cardFrame", label: "Add card frame…", keywords: ["lego", "shipping", "container", "forcing", "postcard", "index", "size"], when: "any", hint: "Adds an index-card frame (1×1, 2×1, 1×2, or 2×2)", run: addCardFrame }
   ];
 }
-function setup11(env) {
+function setup13(env) {
   const off = env.onEditorOpen?.((ed) => {
     const uid = ed?.drawingUid;
     if (!uid || !ed.app) return;
@@ -73902,11 +76717,11 @@ var colourtools_exports = {};
 __export(colourtools_exports, {
   FILL_HOTKEY: () => FILL_HOTKEY,
   PICK_HOTKEY: () => PICK_HOTKEY,
-  commands: () => commands16,
+  commands: () => commands18,
   fillColour: () => fillColour,
-  group: () => group16,
-  id: () => id16,
-  setup: () => setup12
+  group: () => group18,
+  id: () => id18,
+  setup: () => setup14
 });
 
 // src/model/style-tools.js
@@ -74344,7 +77159,7 @@ function canvasSwapMapping(rows2, canvas = "#ffffff", { min = 3, light = "#e9ece
   }
   return out;
 }
-var num29 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
+var num30 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
 var colourOr = (value, mapping) => {
   const hex = normHex(value);
   if (!hex) return "none";
@@ -74376,9 +77191,9 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
   const scale = Math.min((width - pad3 * 2) / Math.max(x2 - x1, 1), (height - pad3 * 2) / Math.max(y2 - y1, 1));
   const ox = (width - (x2 - x1) * scale) / 2 - x1 * scale;
   const oy = (height - (y2 - y1) * scale) / 2 - y1 * scale;
-  const tx = (x) => num29(x * scale + ox);
-  const ty = (y) => num29(y * scale + oy);
-  const sw = (el) => num29(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
+  const tx = (x) => num30(x * scale + ox);
+  const ty = (y) => num30(y * scale + oy);
+  const sw = (el) => num30(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
   let body = "";
   for (const el of els) {
     const stroke = colourOr(el.strokeColor, map);
@@ -74386,14 +77201,14 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
     const style = `fill="${fill}" stroke="${stroke}" stroke-width="${sw(el)}"`;
     const w = Math.abs(el.width) * scale;
     const h = Math.abs(el.height) * scale;
-    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num29(w)}" height="${num29(h)}" ${style}/>`;
-    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num29(w / 2)}" ry="${num29(h / 2)}" ${style}/>`;
+    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num30(w)}" height="${num30(h)}" ${style}/>`;
+    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num30(w / 2)}" ry="${num30(h / 2)}" ${style}/>`;
     else if (el.type === "diamond") body += `<polygon points="${tx(el.x + el.width / 2)},${ty(el.y)} ${tx(el.x + el.width)},${ty(el.y + el.height / 2)} ${tx(el.x + el.width / 2)},${ty(el.y + el.height)} ${tx(el.x)},${ty(el.y + el.height / 2)}" ${style}/>`;
     else if (el.points && el.points.length >= 2) {
       const pts = rotatedAbsPoints(el).slice(0, 120).map(([px3, py]) => `${tx(px3)},${ty(py)}`).join(" ");
       body += `<polyline points="${pts}" fill="${el.type === "freedraw" || el.type === "line" ? fill : "none"}" stroke="${stroke}" stroke-width="${sw(el)}"/>`;
-    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num29(ty(el.y + el.height / 2) - 1)}" width="${num29(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
-    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num29(w)}" height="${num29(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
+    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num30(ty(el.y + el.height / 2) - 1)}" width="${num30(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
+    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num30(w)}" height="${num30(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
   }
   return `${head2}${frame2}${body}</svg>`;
 }
@@ -74604,8 +77419,8 @@ function fitTriangle(rs) {
   const edges = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]];
   const perim = edges.reduce((n, [a, b]) => n + dist5(a, b), 0);
   if (!(perim > EPS7)) return null;
-  const area5 = Math.abs((tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1])) / 2;
-  if (area5 < perim * perim * 0.01) return null;
+  const area6 = Math.abs((tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1])) / 2;
+  if (area6 < perim * perim * 0.01) return null;
   let sum3 = 0;
   for (const p of rs) sum3 += Math.min(...edges.map(([a, b]) => segDist2(p[0], p[1], a[0], a[1], b[0], b[1])));
   return { points: tri, perim, res: sum3 / rs.length / (perim / 4) };
@@ -74955,8 +77770,8 @@ function findFaces(polylines, { tolerance } = {}) {
         }
       }
       if (!closed || ring.length < 3) continue;
-      const area5 = shoelace(ring);
-      if (area5 > diag * diag * 1e-9) faces.push({ points: dropCollinear(ring), area: area5 });
+      const area6 = shoelace(ring);
+      if (area6 > diag * diag * 1e-9) faces.push({ points: dropCollinear(ring), area: area6 });
     }
   }
   return { faces: faces.filter((f) => f.points.length >= 3) };
@@ -75351,9 +78166,9 @@ function traceOuter(mask, w, h) {
       if (at === start) break;
     }
     if (loop.length >= 3) {
-      const area5 = shoelace2(loop);
-      if (area5 > bestArea) {
-        bestArea = area5;
+      const area6 = shoelace2(loop);
+      if (area6 > bestArea) {
+        bestArea = area6;
         best = loop;
       }
     }
@@ -75818,8 +78633,8 @@ function createColoursTab(deps) {
 }
 
 // src/packs/colourtools.js
-var id16 = "colourtools";
-var group16 = "Style";
+var id18 = "colourtools";
+var group18 = "Style";
 var FILL_HOTKEY = "G";
 var PICK_HOTKEY = "Shift+Alt+D";
 var CANVAS5 = "canvas.excalidraw__canvas.interactive";
@@ -76078,7 +78893,7 @@ function startTool(env, st, kind) {
   st.tool = tool;
   return tool;
 }
-function setup12(env) {
+function setup14(env) {
   const st = stateFor2(env);
   const onKey = (e) => {
     const overrides2 = parseCustomKeys(env.settings?.()?.customKeys);
@@ -76154,7 +78969,7 @@ function coloursTab(env, st) {
   st.unregister = registerPanelTab(st.tab);
   return st.tab;
 }
-function commands16(env) {
+function commands18(env) {
   const st = stateFor2(env);
   const interactive = (run) => () => {
     if (env.scripted?.()) {
@@ -76225,14 +79040,14 @@ function commands16(env) {
 // src/packs/compass.js
 var compass_exports = {};
 __export(compass_exports, {
-  commands: () => commands17,
-  group: () => group17,
-  id: () => id17
+  commands: () => commands19,
+  group: () => group19,
+  id: () => id19
 });
-var id17 = "compass";
-var group17 = "Compass";
+var id19 = "compass";
+var group19 = "Compass";
 var lastValues = /* @__PURE__ */ new Map();
-function commands17(env) {
+function commands19(env) {
   const api = () => {
     const off = env.settings?.().compass === false;
     const found = off ? null : compassApi(env.doc?.defaultView);
@@ -76559,12 +79374,12 @@ function commands17(env) {
 // src/packs/connectors.js
 var connectors_exports = {};
 __export(connectors_exports, {
-  commands: () => commands18,
-  group: () => group18,
-  id: () => id18
+  commands: () => commands20,
+  group: () => group20,
+  id: () => id20
 });
-var id18 = "connectors";
-var group18 = "Arrows";
+var id20 = "connectors";
+var group20 = "Arrows";
 var remembered = /* @__PURE__ */ new Map();
 var memo3 = (key, fallback) => ({ ...fallback, ...remembered.get(key) ?? {} });
 var KINDS3 = ["straight", "curved", "elbow"];
@@ -76634,7 +79449,7 @@ function convertCommand(env, label, makePatch, hint) {
   if (!patches.size) return env.toast("Nothing to change");
   writePatches(env, editor, label, patches, [...patches.keys()]);
 }
-function commands18(env) {
+function commands20(env) {
   return [
     {
       id: "connect",
@@ -76866,16 +79681,16 @@ function commands18(env) {
 // src/packs/embedtools.js
 var embedtools_exports = {};
 __export(embedtools_exports, {
-  commands: () => commands19,
-  group: () => group19,
-  id: () => id19,
-  setup: () => setup13
+  commands: () => commands21,
+  group: () => group21,
+  id: () => id21,
+  setup: () => setup15
 });
-var id19 = "embedtools";
-var group19 = "Embeds";
+var id21 = "embedtools";
+var group21 = "Embeds";
 var WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"], match: isEmbed };
 var WHEN_WEB = { min: 1, types: ["embeddable", "iframe"] };
-var WHEN_CARD = { min: 1, types: ["rectangle"], match: isEmbed };
+var WHEN_CARD2 = { min: 1, types: ["rectangle"], match: isEmbed };
 var lastAnswers = /* @__PURE__ */ new Map();
 var WHOLE2 = "__whole";
 function makeRunners(env) {
@@ -77034,20 +79849,20 @@ function makeRunners(env) {
   };
   return { details: runDetails, at100: runAt100, fit: runFit, narrowBlock: runNarrow(false), narrowHeading: runNarrow(true), reload: runReload, open: runOpen, copy: runCopy };
 }
-function commands19(env) {
+function commands21(env) {
   const r = makeRunners(env);
   return [
     { id: "details", label: "Embed details…", keywords: ["embed", "link", "size", "zoom", "properties", "web"], when: WHEN_EMBED, hint: "Edit the link, size and content zoom of an embed", run: r.details },
     { id: "at100", label: "Embed at 100%", keywords: ["embed", "natural", "scale", "actual size"], when: WHEN_EMBED, hint: "Sizes embeds so their content shows at natural scale", run: r.at100 },
     { id: "fit", label: "Fit embed to view", keywords: ["embed", "zoom", "fill", "focus"], when: WHEN_EMBED, hint: "Zooms so the selected embed fills the view", run: r.fit },
-    { id: "narrow-block", label: "Narrow to block…", keywords: ["embed", "card", "child", "limit", "block"], when: WHEN_CARD, hint: "Points a page or block card at one of its blocks", run: r.narrowBlock },
-    { id: "narrow-heading", label: "Narrow to heading…", keywords: ["embed", "card", "section", "limit", "heading"], when: WHEN_CARD, hint: "Points a page or block card at one of its headings", run: r.narrowHeading },
+    { id: "narrow-block", label: "Narrow to block…", keywords: ["embed", "card", "child", "limit", "block"], when: WHEN_CARD2, hint: "Points a page or block card at one of its blocks", run: r.narrowBlock },
+    { id: "narrow-heading", label: "Narrow to heading…", keywords: ["embed", "card", "section", "limit", "heading"], when: WHEN_CARD2, hint: "Points a page or block card at one of its headings", run: r.narrowHeading },
     { id: "reload", label: "Reload embed", keywords: ["embed", "refresh", "original", "web", "card"], when: WHEN_EMBED, hint: "Loads the embed again from its link or page", run: r.reload },
     { id: "open-browser", label: "Open embed in browser", keywords: ["embed", "web", "new tab", "visit"], when: WHEN_WEB, hint: "Opens the embed's address in a new browser tab", run: r.open },
     { id: "copy-source", label: "Copy embed source", keywords: ["embed", "html", "address", "clipboard"], when: WHEN_WEB, hint: "Copies the page HTML, or the address for a web link", run: r.copy }
   ];
 }
-function setup13(env) {
+function setup15(env) {
   if (typeof env.selectionActions?.add !== "function") return () => {
   };
   const runners = makeRunners(env);
@@ -77074,13 +79889,13 @@ function setup13(env) {
 // src/packs/embedview.js
 var embedview_exports = {};
 __export(embedview_exports, {
-  commands: () => commands20,
-  group: () => group20,
-  id: () => id20
+  commands: () => commands22,
+  group: () => group22,
+  id: () => id22
 });
-var id20 = "embedview";
-var group20 = "Embeds";
-var WHEN_CARD2 = { min: 1, types: ["rectangle"], match: (el) => embedCards([el]).length === 1 };
+var id22 = "embedview";
+var group22 = "Embeds";
+var WHEN_CARD3 = { min: 1, types: ["rectangle"], match: (el) => embedCards([el]).length === 1 };
 function makeRunners2(env) {
   const need3 = () => {
     const ed = env.need();
@@ -77124,13 +79939,13 @@ function makeRunners2(env) {
   };
   return { title: runMode("title"), snippet: runMode("snippet"), full: runMode("full"), fit: runFit };
 }
-function commands20(env) {
+function commands22(env) {
   const r = makeRunners2(env);
   return [
-    { id: "show-title", label: "Embed: show title only", keywords: ["embed", "one line", "collapse", "page", "block"], when: WHEN_CARD2, hint: "Shows one line of the page or block", run: r.title },
-    { id: "show-snippet", label: "Embed: show snippet", keywords: ["embed", "preview", "short", "page", "block"], when: WHEN_CARD2, hint: "Shows the title and the first lines of text", run: r.snippet },
-    { id: "show-full", label: "Embed: show full", keywords: ["embed", "expand", "children", "page", "block"], when: WHEN_CARD2, hint: "Shows the whole embed with its child blocks", run: r.full },
-    { id: "fit-content", label: "Embed: fit to content", keywords: ["embed", "height", "resize", "shrink", "grow"], when: WHEN_CARD2, hint: "Sets the embed height to what its content needs", run: r.fit }
+    { id: "show-title", label: "Embed: show title only", keywords: ["embed", "one line", "collapse", "page", "block"], when: WHEN_CARD3, hint: "Shows one line of the page or block", run: r.title },
+    { id: "show-snippet", label: "Embed: show snippet", keywords: ["embed", "preview", "short", "page", "block"], when: WHEN_CARD3, hint: "Shows the title and the first lines of text", run: r.snippet },
+    { id: "show-full", label: "Embed: show full", keywords: ["embed", "expand", "children", "page", "block"], when: WHEN_CARD3, hint: "Shows the whole embed with its child blocks", run: r.full },
+    { id: "fit-content", label: "Embed: fit to content", keywords: ["embed", "height", "resize", "shrink", "grow"], when: WHEN_CARD3, hint: "Sets the embed height to what its content needs", run: r.fit }
   ];
 }
 
@@ -77138,10 +79953,10 @@ function commands20(env) {
 var extras_exports = {};
 __export(extras_exports, {
   closeDialogs: () => closeDialogs,
-  commands: () => commands21,
-  group: () => group21,
-  id: () => id21,
-  setup: () => setup14
+  commands: () => commands23,
+  group: () => group23,
+  id: () => id23,
+  setup: () => setup16
 });
 
 // src/view/extras-dialogs.js
@@ -77505,8 +80320,8 @@ function openTexDialog({
 }
 
 // src/packs/extras.js
-var id21 = "extras";
-var group21 = "Text";
+var id23 = "extras";
+var group23 = "Text";
 var HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
 var HINT_RESET = "Puts each selected formula back to its natural size";
 var HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
@@ -77536,7 +80351,7 @@ var choiceOf = (env) => {
     return "roam";
   }
 };
-function commands21(env, deps = {}) {
+function commands23(env, deps = {}) {
   const win = () => deps.win ?? env.win;
   const openNeeded = deps.openNeeded ?? openExtrasNeededDialog;
   const openTex = deps.openTex ?? openTexDialog;
@@ -77793,7 +80608,7 @@ function commands21(env, deps = {}) {
     }
   ];
 }
-function setup14(env) {
+function setup16(env) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
   const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {
   });
@@ -77807,13 +80622,13 @@ function setup14(env) {
 // src/packs/files.js
 var files_exports = {};
 __export(files_exports, {
-  commands: () => commands23,
+  commands: () => commands25,
   fetchBlobIn: () => fetchBlobIn,
-  group: () => group23,
-  id: () => id23,
+  group: () => group25,
+  id: () => id25,
   matchImagesToTheme: () => matchImagesToTheme,
   renderMaskIn: () => renderMaskIn,
-  setup: () => setup15
+  setup: () => setup17
 });
 
 // src/host/theme-watch.js
@@ -77863,9 +80678,9 @@ function subscribeThemeChange(doc, callback) {
 var ANNOTATED_ATTR = "Annotated image";
 var IMAGE_CAP = 99;
 var ATTR_RE2 = /^\s*Annotated image::\s*([1-9]\d?)\s*$/i;
-var num30 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num31 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var positive4 = (v) => Number.isFinite(v) && v > 0;
-var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num30(index))) + 1}`;
+var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num31(index))) + 1}`;
 function annotatedIndexOf(string) {
   const match = ATTR_RE2.exec(String(string ?? ""));
   return match ? Number(match[1]) - 1 : null;
@@ -77898,8 +80713,8 @@ function readMetaChildren(pullBlock, drawingUid) {
   return meta ? pullBlock(meta.uid)?.children ?? [] : [];
 }
 function annotateImageElement({ url, fileId, width, height, id: id61, source = null }) {
-  const w = Math.round(num30(width));
-  const h = Math.round(num30(height));
+  const w = Math.round(num31(width));
+  const h = Math.round(num31(height));
   if (!id61 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
   return {
     ...baseElement(String(id61), "image", 0, 0, w, h),
@@ -77914,7 +80729,7 @@ function annotateImageElement({ url, fileId, width, height, id: id61, source = n
 }
 function annotateFileId(blockUid, index) {
   const clean3 = String(blockUid ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
-  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num30(index)))}` : null;
+  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num31(index)))}` : null;
 }
 function badgeFor(list2, index) {
   const hit = annotationFor(list2, index);
@@ -78321,7 +81136,7 @@ var DRAWING_START3 = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 var PLEXUS_START = /^\s*\{\{\[\[plexus-/;
 var MEMO_MS3 = 500;
 var INFRA_START = /^\s*\{\{\[\[plexus-(?:regions|cards)\]\]\}\}/;
-var ALIAS_REF = /^(?:\(\(([A-Za-z0-9_-]{9})\)\)|\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9})\)\)\))$/;
+var ALIAS_REF2 = /^(?:\(\(([A-Za-z0-9_-]{9})\)\)|\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9})\)\)\))$/;
 var OUTLINE_CAP = 100;
 var LINK_LABEL = "Plexus: Link caption to source blocks";
 var guard = (label, fn) => (...args) => {
@@ -78428,7 +81243,7 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
       const raw = api.data.pull("[{:block/children [:block/string]}]", [":block/uid", uid]);
       const kids2 = raw?.[":block/children"];
       const list2 = (Array.isArray(kids2) ? kids2 : kids2 ? [kids2] : []).slice(0, OUTLINE_CAP);
-      return list2.some((k) => typeof k?.[":block/string"] === "string" && ALIAS_REF.test(k[":block/string"].trim()));
+      return list2.some((k) => typeof k?.[":block/string"] === "string" && ALIAS_REF2.test(k[":block/string"].trim()));
     } catch {
       return false;
     }
@@ -79068,6 +81883,10 @@ function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, gua
     { id: "embed-picker", label: "Plexus: Embed page or block…", enabled: !!openPicker, kbd: kbd("embed"), run: call("embed-picker", () => openPicker(point)) },
     { id: "note", label: "Plexus: New note card", enabled: !!noteAt, kbd: kbd("note"), run: call("note", () => noteAt(point)) },
     { id: "snip", label: "Plexus: Snip part of drawing", enabled: typeof snip === "function", kbd: kbd("snip"), run: call("snip", () => snip()) },
+    // Same path as Alt+Shift+F: a flipped shape advances to its next face or turns back, and a selection with nothing
+    // to flip says so instead of doing nothing.
+    { id: "flip-shape", label: "Plexus: Flip shape", enabled: can(() => selectedIds().length > 0 && (typeof actions.flip === "function" || typeof actions.flipSelection === "function")), kbd: kbd("flip"), run: call("flip-shape", () => typeof actions.flip === "function" ? actions.flip() : actions.flipSelection()) },
+    { id: "flip-drawing", label: "Plexus: Flip drawing", enabled: can(() => !!drawingUid && noSelection2() && typeof actions.flipDrawing === "function"), kbd: kbd("flip"), run: call("flip-drawing", () => actions.flipDrawing()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },
     { id: "present", label: "Plexus: Present", enabled: can(() => actions.hasFrames()), kbd: kbd("present"), run: call("present", () => actions.presentDrawing()) },
@@ -79128,22 +81947,22 @@ function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, gua
 // src/packs/images.js
 var images_exports = {};
 __export(images_exports, {
-  commands: () => commands22,
-  group: () => group22,
-  id: () => id22,
+  commands: () => commands24,
+  group: () => group24,
+  id: () => id24,
   invertRasterIn: () => invertRasterIn,
   loadSizeIn: () => loadSizeIn,
   pickImageFileIn: () => pickImageFileIn,
   readDataURLIn: () => readDataURLIn,
   withMime: () => withMime
 });
-var id22 = "images";
-var group22 = "Images";
+var id24 = "images";
+var group24 = "Images";
 var HINT2 = "Select an image first";
 var UNREADABLE = "Could not read that image";
 var NO_FILE = "Could not add the image file";
 var filesOf2 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
-var plural10 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural11 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function loadSizeIn(win) {
   return (dataURL) => new Promise((resolve, reject) => {
     const Img = win?.Image;
@@ -79234,7 +82053,7 @@ function withMime(dataURL, mime) {
   if (dataURL.slice(0, comma).toLowerCase().startsWith(`data:${mime}`)) return dataURL;
   return `data:${mime};base64,${dataURL.slice(comma + 1)}`;
 }
-function commands22(env, deps = {}) {
+function commands24(env, deps = {}) {
   const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
   const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
   const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc));
@@ -79312,7 +82131,7 @@ function commands22(env, deps = {}) {
         if (!copies.length) return env.toast(UNREADABLE);
         if (!env.addFiles(editor, newFiles)) return env.toast(NO_FILE);
         env.insert(editor, "Duplicate image as copy", copies);
-        if (missing) env.toast(`${plural10(missing, "image")} had no file to copy`);
+        if (missing) env.toast(`${plural11(missing, "image")} had no file to copy`);
       }
     },
     resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch, "Sets the image back to its own pixel size"),
@@ -79434,20 +82253,20 @@ function commands22(env, deps = {}) {
           return { changed, skipped: skipped2 };
         };
         const now = plan(env.live(editor.app));
-        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural10(now.skipped, "image")} not in a frame`);
+        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural11(now.skipped, "image")} not in a frame`);
         env.apply(editor, "Fit image to frame", (current19) => replaceById(current19, plan(current19).changed), { select: [...now.changed.keys()] });
-        if (now.skipped) env.toast(`Skipped ${plural10(now.skipped, "image")} outside a frame`);
+        if (now.skipped) env.toast(`Skipped ${plural11(now.skipped, "image")} outside a frame`);
       }
     }
   ];
 }
 
 // src/packs/files.js
-var id23 = "files";
-var group23 = "Images";
+var id25 = "files";
+var group25 = "Images";
 var last6 = /* @__PURE__ */ new Map();
 var filesOf3 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
-var plural11 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural12 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 var EXT_OF_MIME = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg", "application/pdf": "pdf" };
 function matchImagesToTheme(env, editor) {
   const files = filesOf3(editor);
@@ -79471,7 +82290,7 @@ function annotatorFor(env) {
   }
   return made;
 }
-function setup15(env) {
+function setup17(env) {
   const win = env.win ?? env.doc?.defaultView ?? globalThis;
   let stop2 = null;
   let timer = null;
@@ -79583,7 +82402,7 @@ function fetchBlobIn(win) {
     return res.blob();
   };
 }
-function commands23(env, deps = {}) {
+function commands25(env, deps = {}) {
   const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
   const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
   const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc, ""));
@@ -79775,7 +82594,7 @@ function commands23(env, deps = {}) {
       }
       return replaceById(current19, changed);
     }, { select: ids });
-    if (failed) env.toast(`${plural11(failed, "image")} could not be copied`);
+    if (failed) env.toast(`${plural12(failed, "image")} could not be copied`);
   }
   function annotate(ctx) {
     const open7 = typeof env.editor === "function" ? env.editor() : env.need();
@@ -79935,7 +82754,7 @@ function commands23(env, deps = {}) {
     const editor = env.need();
     if (!editor) return;
     const plan = matchImagesToTheme(env, editor);
-    if (plan.missing.length) env.toast(`${plural11(plan.missing.length, "image")} had no file to show`);
+    if (plan.missing.length) env.toast(`${plural12(plan.missing.length, "image")} had no file to show`);
     if (!plan.patches.size && !plan.missing.length) env.toast("Images already match the theme");
   }
   return [
@@ -80002,11 +82821,13 @@ function commands23(env, deps = {}) {
 var flip_exports = {};
 __export(flip_exports, {
   FLIP_HOTKEY: () => FLIP_HOTKEY,
-  commands: () => commands24,
-  group: () => group24,
-  id: () => id24,
+  commands: () => commands26,
+  drawingAbove: () => drawingAbove,
+  group: () => group26,
+  id: () => id26,
+  openDrawingFull: () => openDrawingFull,
   pullWatcher: () => pullWatcher,
-  setup: () => setup16
+  setup: () => setup18
 });
 
 // src/view/flip-draw.js
@@ -80017,7 +82838,10 @@ var TURN_MS = 200;
 var FOCUS_WAIT_MS2 = 600;
 var FOUND_MS = 2200;
 var WATCH_MS = 250;
-var WATCH_PATTERN3 = "[:block/uid {:block/children [:block/uid :block/order]}]";
+var WATCH_PATTERN4 = "[:block/uid {:block/children [:block/uid :block/order]}]";
+var PARENT_WATCH_PATTERN = "[:block/uid :block/string :node/title {:block/children [:block/uid :block/order]}]";
+var LINEAGE_CAP = 16;
+var HEAD_MAX = 160;
 var active = null;
 var activeDrawingFlip = () => active;
 var isText = (el) => {
@@ -80029,6 +82853,14 @@ var within5 = (root, node) => {
   return false;
 };
 var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+var sigOf = (list2) => list2.map((b) => b.uid).join(",");
+var clip3 = (text2, max = HEAD_MAX) => text2.length > max ? `${text2.slice(0, max - 1)}…` : text2;
+function setDot(el, on2) {
+  if (!el) return;
+  el.hidden = !on2;
+  if (on2) el.removeAttribute?.("hidden");
+  else el.setAttribute?.("hidden", "true");
+}
 function createDrawingFlip({
   doc,
   host,
@@ -80066,12 +82898,40 @@ function createDrawingFlip({
   let watchTimer = null;
   let shownSig = "";
   let frontUrl = null;
+  let scope = "drawing";
+  let scopeDrawingBtn = null;
+  let scopeParentBtn = null;
+  let scopeDrawingDot = null;
+  let scopeParentDot = null;
+  let parentHead = null;
+  let renderSeq = 0;
   const kidsOf2 = (uid) => {
     try {
       return host.pullBlock(uid)?.children ?? [];
     } catch {
       return [];
     }
+  };
+  const parentInfo = () => {
+    try {
+      return host.blockInfo?.(drawingUid) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const siblingsOf = (parentUid) => siblingBackBlocks(kidsOf2(parentUid), drawingUid);
+  const parentUidOf = (uid) => {
+    try {
+      if (typeof host.parentOf === "function") return host.parentOf(uid)?.uid ?? null;
+      return host.blockInfo?.(uid)?.parentUid ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const lineage = (uid) => {
+    const out = [];
+    for (let cur = parentUidOf(uid); cur && out.length < LINEAGE_CAP; cur = parentUidOf(cur)) out.push(cur);
+    return out;
   };
   const motionOn = () => {
     try {
@@ -80102,7 +82962,26 @@ function createDrawingFlip({
     const notes = notesBlockOf(kidsOf2(drawingUid));
     return notes ? kidsOf2(notes.uid) : [];
   };
+  function refreshScopeDots() {
+    if (!scopeDrawingDot && !scopeParentDot) return;
+    let mine = false;
+    let theirs = false;
+    try {
+      mine = backHasText(backTexts());
+    } catch {
+      mine = false;
+    }
+    try {
+      const info = parentInfo();
+      theirs = info?.parentUid ? backHasText(siblingsOf(info.parentUid)) : false;
+    } catch {
+      theirs = false;
+    }
+    setDot(scopeDrawingDot, mine);
+    setDot(scopeParentDot, theirs);
+  }
   function refreshDot() {
+    refreshScopeDots();
     if (!dot) return;
     let has2 = false;
     try {
@@ -80110,9 +82989,7 @@ function createDrawingFlip({
     } catch {
       has2 = false;
     }
-    dot.hidden = !has2;
-    if (has2) dot.removeAttribute?.("hidden");
-    else dot.setAttribute?.("hidden", "true");
+    setDot(dot, has2);
     tabBack?.setAttribute?.("title", has2 ? "Notes (has text)" : "Notes");
   }
   function syncToggle() {
@@ -80275,15 +83152,16 @@ function createDrawingFlip({
       await pause(50);
     }
   }
-  function showPlaceholder(parentUid) {
+  function showPlaceholder(parentUid, text2 = FLIP_PLACEHOLDER, { autofocus = true } = {}) {
     const row = doc.createElement("div");
     row.className = "plexus-flip-new";
-    row.textContent = FLIP_PLACEHOLDER;
+    row.textContent = text2;
     row.setAttribute("tabindex", "0");
     body.append(row);
     const start = () => {
       if (creating || !flipped) return;
       creating = true;
+      const seq2 = renderSeq;
       void (async () => {
         let uid = null;
         try {
@@ -80295,18 +83173,28 @@ function createDrawingFlip({
           return;
         }
         creating = false;
-        if (!uid || !flipped) return;
-        renderBack(await resolveTarget());
+        if (!uid || !flipped || seq2 !== renderSeq) return;
+        const target = await resolveTarget();
+        if (!flipped || disposed || seq2 !== renderSeq) return;
+        renderBack(target);
         await focusBlock(uid);
       })();
     };
     for (const type of ["focus", "pointerdown", "click"]) row.addEventListener(type, start);
-    try {
-      row.focus?.({ preventScroll: true });
-    } catch {
+    if (autofocus) {
+      try {
+        row.focus?.({ preventScroll: true });
+      } catch {
+      }
     }
   }
   async function resolveTarget() {
+    if (scope === "parent") {
+      const info = parentInfo();
+      if (info?.parentUid) return { parent: true, parentUid: info.parentUid, isPage: !!info.parentIsPage, info };
+      scope = "drawing";
+      syncScopeButtons();
+    }
     if (mode() === "all") return { all: true, parentUid: drawingUid };
     let notesUid = null;
     try {
@@ -80316,14 +83204,72 @@ function createDrawingFlip({
     }
     return notesUid ? { all: false, parentUid: notesUid } : null;
   }
+  function parentLabel(target) {
+    const info = target.info ?? parentInfo();
+    if (target.isPage) return String(info?.pageTitle ?? "").trim() || "Untitled page";
+    let text2 = info?.parentString;
+    if (!text2) {
+      try {
+        text2 = host.pullBlock(target.parentUid)?.string ?? "";
+      } catch {
+        text2 = "";
+      }
+    }
+    return String(text2 ?? "").trim() || "Untitled block";
+  }
+  function showParentHead(target) {
+    const head2 = doc.createElement("div");
+    head2.className = "plexus-flip-parent-head";
+    const kind = doc.createElement("span");
+    kind.className = "plexus-flip-parent-kind";
+    kind.textContent = target.isPage ? "Page" : "Parent block";
+    const text2 = doc.createElement("span");
+    text2.className = "plexus-flip-parent-text";
+    const full = parentLabel(target);
+    text2.textContent = clip3(full);
+    text2.setAttribute("title", full);
+    head2.append(kind, text2);
+    if (typeof host.openBlock === "function") {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "plexus-flip-parent-open";
+      btn.textContent = "Open in sidebar";
+      btn.setAttribute("title", target.isPage ? "Open this page in the right sidebar" : "Open the parent block in the right sidebar");
+      btn.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        Promise.resolve().then(() => host.openBlock(target.parentUid, { sidebar: true, page: !!target.isPage })).catch((error) => {
+          console.warn("[plexus] flip open parent failed", error);
+          toast("Could not open it in the sidebar");
+        });
+      });
+      head2.append(btn);
+    }
+    body.append(head2);
+    parentHead = { el: head2, text: text2, parentUid: target.parentUid, isPage: !!target.isPage };
+  }
+  function refreshParentHead() {
+    if (!parentHead) return;
+    const full = parentLabel({ parentUid: parentHead.parentUid, isPage: parentHead.isPage });
+    if (parentHead.text.getAttribute("title") === full) return;
+    parentHead.text.textContent = clip3(full);
+    parentHead.text.setAttribute("title", full);
+  }
   function renderBack(target) {
     unmountRows();
     body.replaceChildren();
+    parentHead = null;
     if (!target) return;
     try {
-      if (target.all) {
+      if (target.parent) {
+        showParentHead(target);
+        const list2 = siblingsOf(target.parentUid);
+        shownSig = sigOf(list2);
+        if (!list2.length) showPlaceholder(target.parentUid, target.isPage ? "Notes on this page" : "Notes beside this drawing", { autofocus: false });
+        for (const b of list2) mountRow(b.uid);
+      } else if (target.all) {
         const list2 = backBlocks(kidsOf2(drawingUid), "all");
-        shownSig = list2.map((b) => b.uid).join(",");
+        shownSig = sigOf(list2);
         if (!list2.length) showPlaceholder(drawingUid);
         for (const b of list2) mountRow(b.uid);
       } else if (!kidsOf2(target.parentUid).length) showPlaceholder(target.parentUid);
@@ -80333,14 +83279,113 @@ function createDrawingFlip({
       toast("Could not open the notes", { kind: "error" });
     }
   }
-  function startWatch() {
-    stopWatch?.();
-    stopWatch = null;
-    if (typeof watchChildren !== "function") return;
+  function syncScopeButtons() {
+    for (const [el, on2] of [[scopeDrawingBtn, scope === "drawing"], [scopeParentBtn, scope === "parent"]]) {
+      if (!el) continue;
+      el.setAttribute("aria-pressed", on2 ? "true" : "false");
+      if (on2) el.classList.add("plexus-flip-scope-on");
+      else el.classList.remove("plexus-flip-scope-on");
+    }
+  }
+  function watchFor(target) {
+    if (target?.parent) startWatch(target.parentUid, true);
+    else if (target?.all) startWatch(drawingUid, false);
+  }
+  function switchScope(nextScope) {
+    if (!flipped || disposed || scope === nextScope) return;
+    scope = nextScope;
+    syncScopeButtons();
+    const seq2 = ++renderSeq;
+    endWatch();
+    void (async () => {
+      let target = null;
+      try {
+        target = await resolveTarget();
+      } catch (error) {
+        console.warn("[plexus] flip scope failed", error);
+        target = null;
+      }
+      if (seq2 !== renderSeq || !flipped || disposed || !body) return;
+      renderBack(target);
+      if (!target) {
+        toast("Could not open the notes", { kind: "error" });
+        return;
+      }
+      watchFor(target);
+      refreshScopeDots();
+    })();
+  }
+  const parentScopeLabel = (isPage) => isPage ? "Page notes" : "Parent notes";
+  function labelScopeBtn(btn, label, dotEl) {
+    btn.textContent = label;
+    if (dotEl) btn.append(dotEl);
+  }
+  function buildScopeBar(info = parentInfo()) {
+    if (!info?.parentUid || !panel) return;
+    const bar = doc.createElement("div");
+    bar.className = "plexus-flip-scope";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Notes scope");
+    const makeBtn = (label, nextScope) => {
+      const b = doc.createElement("button");
+      b.type = "button";
+      b.className = "plexus-flip-scope-btn";
+      const d = doc.createElement("span");
+      d.className = "plexus-flip-dot";
+      d.setAttribute("aria-hidden", "true");
+      d.setAttribute("hidden", "true");
+      d.hidden = true;
+      labelScopeBtn(b, label, d);
+      b.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        switchScope(nextScope);
+      });
+      return [b, d];
+    };
+    [scopeDrawingBtn, scopeDrawingDot] = makeBtn("Drawing notes", "drawing");
+    [scopeParentBtn, scopeParentDot] = makeBtn(parentScopeLabel(info.parentIsPage), "parent");
+    bar.append(scopeDrawingBtn, scopeParentBtn);
+    panel.append(bar);
+    syncScopeButtons();
+    refreshScopeDots();
+  }
+  function startWatch(watchUid = drawingUid, isParent = false) {
+    endWatch();
+    if (typeof watchChildren !== "function" || !watchUid) return;
     const check = () => {
       watchTimer = null;
-      if (!flipped || disposed || mode() !== "all") return;
-      const sig = backBlocks(kidsOf2(drawingUid), "all").map((b) => b.uid).join(",");
+      if (!flipped || disposed || !body) return;
+      if (isParent) {
+        if (scope !== "parent") return;
+        const info = parentInfo();
+        if (info?.parentUid !== watchUid) {
+          const seq2 = ++renderSeq;
+          if (!info?.parentUid) {
+            scope = "drawing";
+            syncScopeButtons();
+          } else if (scopeParentBtn) labelScopeBtn(scopeParentBtn, parentScopeLabel(info.parentIsPage), scopeParentDot);
+          void (async () => {
+            const target = await resolveTarget();
+            if (seq2 !== renderSeq || !flipped || disposed || !body) return;
+            renderBack(target);
+            watchFor(target);
+            refreshScopeDots();
+          })();
+          return;
+        }
+        const sig2 = sigOf(siblingsOf(watchUid));
+        if (sig2 === shownSig) {
+          refreshParentHead();
+          refreshScopeDots();
+          return;
+        }
+        renderBack({ parent: true, parentUid: watchUid, isPage: !!info.parentIsPage, info });
+        refreshScopeDots();
+        return;
+      }
+      if (scope !== "drawing" || mode() !== "all") return;
+      const sig = sigOf(backBlocks(kidsOf2(drawingUid), "all"));
       if (sig === shownSig) {
         refreshDot();
         return;
@@ -80354,7 +83399,7 @@ function createDrawingFlip({
       watchTimer?.unref?.();
     };
     try {
-      stopWatch = watchChildren(drawingUid, WATCH_PATTERN3, mark) ?? null;
+      stopWatch = watchChildren(watchUid, isParent ? PARENT_WATCH_PATTERN : WATCH_PATTERN4, mark) ?? null;
     } catch (error) {
       console.warn("[plexus] flip watch failed", error);
       stopWatch = null;
@@ -80416,16 +83461,28 @@ function createDrawingFlip({
     }
     frontUrl = null;
   }
-  async function open7({ scrollTo = null } = {}) {
+  function scopeOfBlock(uid, info) {
+    if (!uid) return null;
+    if (uid === drawingUid) return "drawing";
+    const up = lineage(uid);
+    if (up.includes(drawingUid)) return "drawing";
+    if (info?.parentUid && uid !== info.parentUid && up.includes(info.parentUid)) return "parent";
+    return null;
+  }
+  async function open7({ scrollTo = null, scope: nextScope = "drawing" } = {}) {
     if (disposed || flipped || busy2) return false;
     busy2 = true;
     try {
+      const seq2 = ++renderSeq;
+      const info = parentInfo();
+      const home = scrollTo ? scopeOfBlock(scrollTo, info) : null;
+      scope = info?.parentUid && (home === "parent" || nextScope === "parent" && home !== "drawing") ? "parent" : "drawing";
       const target = await resolveTarget();
       if (!target) {
         toast("Could not add notes");
         return false;
       }
-      if (disposed) return false;
+      if (disposed || seq2 !== renderSeq) return false;
       if (panel) teardown();
       panel = doc.createElement("div");
       panel.className = `plexus-portal plexus-flip-panel${motionOn() ? " plexus-flip-in" : ""}`;
@@ -80435,6 +83492,7 @@ function createDrawingFlip({
       body.className = "plexus-flip-body";
       const mine = panel;
       showFront(mine);
+      buildScopeBar(target.info ?? parentInfo());
       panel.append(body);
       installStoppers();
       outer.append(panel);
@@ -80450,7 +83508,7 @@ function createDrawingFlip({
       } catch {
       }
       renderBack(target);
-      if (target.all) startWatch();
+      watchFor(target);
       if (scrollTo) void scrollToBlock(scrollTo);
       return true;
     } finally {
@@ -80466,11 +83524,17 @@ function createDrawingFlip({
     panel?.remove?.();
     panel = null;
     body = null;
+    scopeDrawingBtn = null;
+    scopeParentBtn = null;
+    scopeDrawingDot = null;
+    scopeParentDot = null;
+    parentHead = null;
   }
   async function close2() {
     if (!flipped || leaving) return false;
     leaving = true;
     flipped = false;
+    renderSeq++;
     endWatch();
     keyOff?.();
     keyOff = null;
@@ -80493,6 +83557,7 @@ function createDrawingFlip({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    renderSeq++;
     if (active === api) active = null;
     keyOff?.();
     keyOff = null;
@@ -80517,6 +83582,7 @@ function createDrawingFlip({
     refresh: refreshDot,
     scrollTo: scrollToBlock,
     isFlipped: () => flipped,
+    scope: () => scope,
     drawingUid,
     panel: () => panel,
     toggleEl: () => toggle
@@ -80526,10 +83592,123 @@ function createDrawingFlip({
 }
 
 // src/packs/flip.js
-var id24 = "flip";
-var group24 = "Select and view";
+var id26 = "flip";
+var group26 = "Select and view";
 var FLIP_HOTKEY = "Shift+Alt+F";
 var FRONT_WIDTH = 480;
+var LINEAGE_CAP2 = 12;
+var RENDER_WAIT_MS = 1500;
+var FLIP_WAIT_MS = 3e3;
+var POLL_MS = 50;
+var delay = (ms) => new Promise((resolve) => {
+  const t = setTimeout(resolve, ms);
+  t?.unref?.();
+});
+async function targetUid(env, ctx) {
+  let uid = ctx?.focusedUid || null;
+  if (!uid) {
+    try {
+      uid = env.api?.ui?.getFocusedBlock?.()?.["block-uid"] ?? null;
+    } catch {
+      uid = null;
+    }
+  }
+  if (!uid) {
+    try {
+      uid = await env.api?.ui?.mainWindow?.getOpenPageOrBlockUid?.() ?? null;
+    } catch {
+      uid = null;
+    }
+  }
+  return typeof uid === "string" && uid ? uid : null;
+}
+function drawingAbove(uid, host, { mode = "notes" } = {}) {
+  const pull2 = (u) => {
+    try {
+      return host?.pullBlock?.(u) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const parentOf = (u) => {
+    try {
+      if (typeof host?.parentOf === "function") return host.parentOf(u) ?? null;
+      const info = host?.blockInfo?.(u);
+      return info?.parentUid ? { uid: info.parentUid, isPage: !!info.parentIsPage } : null;
+    } catch {
+      return null;
+    }
+  };
+  let child = uid;
+  for (let up = parentOf(uid), i = 0; up && i < LINEAGE_CAP2; up = parentOf(up.uid), i++) {
+    if (up.isPage) return null;
+    if (isDrawingString(pull2(up.uid)?.string)) {
+      const drawingUid = up.uid;
+      if (notesOwner(uid, { parentOf, pullBlock: pull2 })) return { drawingUid, flipTo: uid };
+      const top = pull2(child);
+      const flipTo = mode === "all" && top && !isInternalChild(top.string) ? uid : null;
+      return { drawingUid, flipTo };
+    }
+    child = up.uid;
+  }
+  return null;
+}
+async function waitRendered(doc, uid, ms = RENDER_WAIT_MS) {
+  if (typeof doc?.querySelectorAll !== "function") return false;
+  const end = Date.now() + ms;
+  for (; ; ) {
+    try {
+      for (const el of doc.querySelectorAll('[id^="block-input-"]')) {
+        if (String(el.id ?? "").endsWith(uid) && el.querySelector?.(".excalidraw-container, .excalidraw-outer-container")) return true;
+      }
+    } catch {
+      return false;
+    }
+    if (Date.now() >= end) return false;
+    await delay(POLL_MS);
+  }
+}
+async function openDrawingFull(env, uid, { flipTo = null } = {}) {
+  const pub = env.plexus?.();
+  let opened = false;
+  if (typeof pub?.whenOpen === "function") {
+    try {
+      await pub.whenOpen(uid);
+      opened = true;
+    } catch (error) {
+      console.warn("[plexus] flip open drawing failed", error);
+    }
+  }
+  if (!opened) {
+    try {
+      if (typeof pub?.open === "function") {
+        await pub.open(uid);
+        opened = true;
+      } else if (typeof env.host?.openBlock === "function") {
+        await env.host.openBlock(uid);
+        opened = true;
+      }
+    } catch (error) {
+      console.warn("[plexus] flip open drawing failed", error);
+    }
+  }
+  if (!opened) {
+    env.toast("Could not open the drawing", { kind: "error" });
+    return false;
+  }
+  if (!flipTo) return true;
+  const end = Date.now() + FLIP_WAIT_MS;
+  for (; ; ) {
+    const flip = activeDrawingFlip();
+    if (flip && flip.drawingUid === uid) {
+      if (!flip.isFlipped()) await flip.open({ scrollTo: flipTo });
+      else await flip.scrollTo?.(flipTo);
+      return true;
+    }
+    if (Date.now() >= end) return true;
+    await delay(POLL_MS);
+  }
+}
 function pullWatcher(api) {
   return (uid, pattern, onChange) => {
     const data = api?.data;
@@ -80549,7 +83728,7 @@ function pullWatcher(api) {
     };
   };
 }
-function setup16(env) {
+function setup18(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.createElement) return () => {
   };
   let flip = null;
@@ -80588,7 +83767,7 @@ function setup16(env) {
     drop();
   };
 }
-function commands24(env) {
+function commands26(env) {
   return [
     {
       id: "flip-drawing",
@@ -80622,6 +83801,48 @@ function commands24(env) {
         if (!uid || !openOnDrawing(uid)) return env.toast("This block is not on a drawing");
         return true;
       }
+    },
+    {
+      id: "flip-to-drawing",
+      label: "Flip note to drawing",
+      keywords: ["back", "card", "visual", "sketch", "convert", "draw", "flip"],
+      when: "any",
+      hint: "Opens or creates a drawing on this block or page",
+      run: async (ctx) => {
+        const flip = activeDrawingFlip();
+        if (flip) return flip.toggle();
+        const uid = await targetUid(env, ctx);
+        if (!uid) return env.toast("Focus a block or open a page first");
+        let block = null;
+        try {
+          block = env.host?.pullBlock?.(uid) ?? null;
+        } catch {
+          block = null;
+        }
+        if (block && isDrawingString(block.string)) return openDrawingFull(env, uid);
+        const above = drawingAbove(uid, env.host, { mode: flipBackOf(env.settings?.()?.flipBack) });
+        if (above) return openDrawingFull(env, above.drawingUid, { flipTo: above.flipTo });
+        const child = findChildDrawing(block?.children);
+        if (child) return openDrawingFull(env, child.uid);
+        if (openOnDrawing(uid)) return true;
+        let made = null;
+        try {
+          const pub = env.plexus?.();
+          const args = { parentUid: uid, order: "last" };
+          made = typeof pub?.create === "function" ? await pub.create(args) : await env.host?.createDrawing?.(args);
+        } catch (error) {
+          console.warn("[plexus] flip note to drawing failed", error);
+          made = null;
+        }
+        if (!made?.uid) {
+          env.toast("Could not create a drawing", { kind: "error" });
+          return false;
+        }
+        env.toast("Created a drawing for this note");
+        await waitRendered(env.doc, made.uid);
+        await openDrawingFull(env, made.uid);
+        return true;
+      }
     }
   ];
 }
@@ -80629,10 +83850,11 @@ function commands24(env) {
 // src/packs/flipstudy.js
 var flipstudy_exports = {};
 __export(flipstudy_exports, {
-  commands: () => commands25,
-  group: () => group25,
-  id: () => id25,
-  setup: () => setup17
+  cardAttrs: () => cardAttrs,
+  commands: () => commands27,
+  group: () => group27,
+  id: () => id27,
+  setup: () => setup19
 });
 
 // src/model/flip-study.js
@@ -80654,16 +83876,20 @@ function studyBarBottom(container, barWidth, obstacles, { base: base3 = STUDY_BA
   return bottom;
 }
 var OUTLINE_CHUNK = 50;
-function studyDeck(elements, readBlock) {
+var blockBack = (kind) => kind === "note" || kind === "children" || kind === "drawing";
+var modeOf = (mode) => mode === "all" ? "all" : "notes";
+var safeRead = (readBlock, uid) => {
+  if (typeof readBlock !== "function" || !uid) return null;
+  try {
+    return readBlock(uid) ?? null;
+  } catch {
+    return null;
+  }
+};
+function studyDeck(elements, readBlock, { mode = "notes" } = {}) {
   return cardOrder(elements, { pull: readBlock }).filter((card) => {
-    if (card.back?.kind !== "note" && card.back?.kind !== "children") return false;
-    let block = null;
-    try {
-      block = readBlock?.(card.back.uid) ?? null;
-    } catch {
-      block = null;
-    }
-    return hasBackContent(block, card.back.kind);
+    if (!blockBack(card.back?.kind)) return false;
+    return hasBackContent(safeRead(readBlock, card.back.uid), card.back.kind, readBlock, modeOf(mode));
   });
 }
 function shuffled(list2, rnd8 = Math.random) {
@@ -80697,36 +83923,231 @@ function isTextTarget2(el) {
   }
 }
 var heading = (label) => `**${String(label ?? "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim() || "Card"}**`;
-function outlineEntries(elements, readBlock, { onlyText = true } = {}) {
+function outlineEntries(elements, readBlock, { onlyText = true, mode = "notes" } = {}) {
   return cardOrder(elements, { withRefs: true, pull: readBlock }).filter((card) => {
     const back = card.back;
     if (back?.kind === "refs") return true;
-    if (back?.kind !== "note" && back?.kind !== "children") return false;
+    if (!blockBack(back?.kind)) return false;
     if (!onlyText) return true;
-    let block = null;
-    try {
-      block = readBlock?.(back.uid) ?? null;
-    } catch {
-      block = null;
-    }
-    return hasBackContent(block, back.kind);
+    return hasBackContent(safeRead(readBlock, back.uid), back.kind, readBlock, modeOf(mode));
   });
 }
-function outlineChunks({ notesUid = null, notesUids = null, entries: entries2 = [] } = {}, size = OUTLINE_CHUNK) {
+function drawingBackUids(drawingUid, readBlock, mode = "notes") {
+  const kids2 = safeRead(readBlock, drawingUid)?.children;
+  const list2 = Array.isArray(kids2) ? [...kids2].sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
+  if (modeOf(mode) === "all") {
+    return backBlocks(list2, "all").filter((c) => !isDrawingString(c.string)).slice(0, FLIP_CHILD_CAP).map((c) => c.uid);
+  }
+  const notes = notesBlockOf(list2);
+  return notes?.uid ? [notes.uid] : [];
+}
+function cardLines(card, depth, { readBlock = null, includeVisual = false, mode = "notes" } = {}) {
+  const pad3 = "  ".repeat(depth);
+  const sub = "  ".repeat(depth + 1);
+  if (card.back?.kind === "children") return [`${pad3}- {{[[embed]]: ((${card.back.uid}))}}`];
+  if (card.back?.kind === "drawing") {
+    const out = [`${pad3}- ${heading(card.label)}`];
+    if (includeVisual) out.push(`${sub}- ((${card.back.uid}))`);
+    for (const uid of drawingBackUids(card.back.uid, readBlock, mode)) out.push(`${sub}- {{[[embed]]: ((${uid}))}}`);
+    return out;
+  }
+  const child = card.back?.kind === "refs" ? `[[${card.back.title}]]` : `{{[[embed]]: ((${card.back.uid}))}}`;
+  return [`${pad3}- ${heading(card.label)}`, `${sub}- ${child}`];
+}
+function outlineChunks({ notesUid = null, notesUids = null, entries: entries2 = [], readBlock = null, includeVisual = false, mode = "notes" } = {}, size = OUTLINE_CHUNK) {
   const lines = [];
   if (Array.isArray(notesUids)) for (const uid of notesUids) lines.push([`- {{[[embed]]: ((${uid}))}}`]);
   else if (notesUid) lines.push([`- {{[[embed]]: ((${notesUid}))}}`]);
-  for (const card of entries2) {
-    if (card.back?.kind === "children") {
-      lines.push([`- {{[[embed]]: ((${card.back.uid}))}}`]);
-      continue;
-    }
-    const child = card.back?.kind === "refs" ? `[[${card.back.title}]]` : `{{[[embed]]: ((${card.back.uid}))}}`;
-    lines.push([`- ${heading(card.label)}`, `  - ${child}`]);
-  }
+  for (const card of entries2) lines.push(cardLines(card, 0, { readBlock, includeVisual, mode }));
   const out = [];
   for (let i = 0; i < lines.length; i += size) {
     const part = lines.slice(i, i + size);
+    out.push({ markdown: part.flat().join("\n"), count: part.length });
+  }
+  return out;
+}
+var outerGroup4 = (el) => el?.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
+var area5 = (el) => Math.abs(Number(el?.width) || 0) * Math.abs(Number(el?.height) || 0);
+var num32 = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+function canonicalMap(elements, pull2) {
+  const all = Array.isArray(elements) ? elements : [];
+  const live6 = liveElements(all);
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const groupMain = /* @__PURE__ */ new Map();
+  const mainOf = (el) => {
+    if (!el) return null;
+    if (el.type === "text" && el.containerId) el = containerOf(live6, el) ?? null;
+    if (!el || !canCarry(el)) return null;
+    const g = outerGroup4(el);
+    if (!g) return el;
+    if (!groupMain.has(g)) {
+      const members = live6.filter((m) => m.groupIds?.includes(g) && canCarry(m) && !(m.type === "text" && m.containerId));
+      const picked = members.find((m) => {
+        const b = backOf(all, m, { pull: pull2 });
+        return b && b.kind !== "blocked" && b.kind !== "region";
+      }) ?? members.reduce((best, m) => area5(m) > area5(best) ? m : best, members[0] ?? el);
+      groupMain.set(g, picked);
+    }
+    return groupMain.get(g);
+  };
+  const resolveId = (id61) => mainOf(byId.get(id61))?.id ?? null;
+  return { all, live: live6, byId, resolveId };
+}
+var flat = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim();
+var ownText = (all, el) => flat(el?.type === "text" ? el.text : el?.type === "frame" ? el.name : boundTextOf(all, el)?.text);
+function buildArrowGraph(elements, pull2) {
+  const ctx = canonicalMap(elements, pull2);
+  const edges = /* @__PURE__ */ new Map();
+  for (const el of ctx.live) {
+    if (el.type !== "arrow") continue;
+    const from = ctx.resolveId(el.startBinding?.elementId);
+    const to = ctx.resolveId(el.endBinding?.elementId);
+    if (!from || !to || from === to) continue;
+    const label = flat(boundTextOf(ctx.all, el)?.text);
+    let list2 = edges.get(from);
+    if (!list2) {
+      list2 = [];
+      edges.set(from, list2);
+    }
+    const existing = list2.find((e) => e.to === to);
+    if (existing) {
+      if (!existing.label && label) existing.label = label;
+      continue;
+    }
+    list2.push({ to, label });
+  }
+  for (const list2 of edges.values()) {
+    list2.sort((a, b) => {
+      const ea = ctx.byId.get(a.to);
+      const eb = ctx.byId.get(b.to);
+      return num32(ea?.y) - num32(eb?.y) || num32(ea?.x) - num32(eb?.x) || String(a.to).localeCompare(String(b.to));
+    });
+  }
+  return { ...ctx, edges };
+}
+function hasOutgoingFlow(elements, selectedIds, pull2 = null) {
+  const ids = Array.isArray(selectedIds) ? selectedIds : [];
+  if (!ids.length) return false;
+  const g = buildArrowGraph(elements, pull2);
+  for (const id61 of ids) {
+    const canon = g.resolveId(id61);
+    if (canon && (g.edges.get(canon)?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+function reachable(edges, from) {
+  const seen = /* @__PURE__ */ new Set();
+  const stack2 = [...(edges.get(from) ?? []).map((e) => e.to)];
+  while (stack2.length) {
+    const id61 = stack2.pop();
+    if (seen.has(id61)) continue;
+    seen.add(id61);
+    for (const e of edges.get(id61) ?? []) if (!seen.has(e.to)) stack2.push(e.to);
+  }
+  return seen;
+}
+function startOrder(g, startIds) {
+  const picked = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id61 of startIds ?? []) {
+    const c = g.resolveId(id61);
+    if (c && !seen.has(c)) {
+      seen.add(c);
+      picked.push(c);
+    }
+  }
+  const byPlace = (a, b) => {
+    const ea = g.byId.get(a);
+    const eb = g.byId.get(b);
+    return num32(ea?.y) - num32(eb?.y) || num32(ea?.x) - num32(eb?.x) || String(a).localeCompare(String(b));
+  };
+  picked.sort(byPlace);
+  const reach = new Map(picked.map((id61) => [id61, reachable(g.edges, id61)]));
+  const entry = picked.filter((id61) => !picked.some((other) => other !== id61 && reach.get(other).has(id61)));
+  const rest = picked.filter((id61) => !entry.includes(id61));
+  return [...entry, ...rest];
+}
+function normalizeDepths(entries2) {
+  const out = [];
+  let prev = -1;
+  for (const item of entries2) {
+    const lines = item.filter((line) => typeof line === "string" && line.trim() !== "");
+    if (!lines.length) continue;
+    const depthOf = (line) => Math.floor((line.length - line.trimStart().length) / 2);
+    const want = depthOf(lines[0]);
+    const shift2 = Math.min(want, prev + 1) - want;
+    const moved = lines.map((line) => `${"  ".repeat(Math.max(0, depthOf(line) + shift2))}${line.trimStart()}`);
+    out.push(moved);
+    prev = depthOf(moved[moved.length - 1]);
+  }
+  return out;
+}
+function arrowOutlinePlan(elements, startIds, readBlock, { onlyText = true, includeVisual = false, matches = null, mode = "notes" } = {}) {
+  const g = buildArrowGraph(elements, readBlock);
+  const roots = startOrder(g, startIds);
+  const visited = /* @__PURE__ */ new Set();
+  const entries2 = [];
+  const backUids = /* @__PURE__ */ new Set();
+  let cards = 0;
+  const inspect = (id61) => {
+    const el = g.byId.get(id61);
+    if (!el) return null;
+    const back = backOf(g.all, el, { pull: readBlock });
+    const label = frontLabel(g.all, el, 120, { pull: readBlock });
+    const validKind = back && (blockBack(back.kind) || back.kind === "refs");
+    let hasCard = false;
+    if (validKind) {
+      if (back.kind === "refs") hasCard = true;
+      else if (!onlyText) hasCard = true;
+      else hasCard = hasBackContent(safeRead(readBlock, back.uid), back.kind, readBlock, modeOf(mode));
+      if (hasCard && typeof matches === "function") {
+        try {
+          hasCard = !!matches({ id: id61, el, back, label });
+        } catch {
+          hasCard = false;
+        }
+      }
+    }
+    return { id: id61, el, back, label, text: ownText(g.all, el), hasCard };
+  };
+  const walk3 = (id61, depth, incomingLabel, isRoot) => {
+    if (visited.has(id61)) return;
+    visited.add(id61);
+    const info = inspect(id61);
+    if (!info) return;
+    let nodeDepth = depth;
+    if (incomingLabel) {
+      entries2.push([`${"  ".repeat(depth)}- ${heading(incomingLabel)}`]);
+      nodeDepth = depth + 1;
+    }
+    let nextDepth = nodeDepth;
+    if (info.hasCard) {
+      entries2.push(cardLines({ id: info.id, el: info.el, back: info.back, label: info.label }, nodeDepth, { readBlock, includeVisual, mode }));
+      cards += 1;
+      if (info.back?.uid) backUids.add(info.back.uid);
+    } else if (info.text) {
+      entries2.push([`${"  ".repeat(nodeDepth)}- ${heading(info.text)}`]);
+      if (isRoot || (g.edges.get(id61)?.length ?? 0) > 0) nextDepth = nodeDepth + 1;
+    }
+    const kids2 = (g.edges.get(id61) ?? []).filter((e) => !visited.has(e.to));
+    const branchDepth = kids2.length > 1 ? nodeDepth + 1 : nextDepth;
+    for (const edge of kids2) walk3(edge.to, branchDepth, edge.label, false);
+  };
+  for (const r of roots) walk3(r, 0, "", true);
+  return { entries: normalizeDepths(entries2), cards, backUids };
+}
+function arrowOutlineChunks(plan, { notesUid = null, notesUids = null } = {}, size = OUTLINE_CHUNK) {
+  const groups = [];
+  if (Array.isArray(notesUids)) for (const uid of notesUids) groups.push([`- {{[[embed]]: ((${uid}))}}`]);
+  else if (notesUid) groups.push([`- {{[[embed]]: ((${notesUid}))}}`]);
+  for (const item of normalizeDepths(plan?.entries ?? [])) {
+    const isTop = !item[0].startsWith(" ");
+    if (isTop || !groups.length) groups.push([...item]);
+    else groups[groups.length - 1].push(...item);
+  }
+  const out = [];
+  for (let i = 0; i < groups.length; i += size) {
+    const part = groups.slice(i, i + size);
     out.push({ markdown: part.flat().join("\n"), count: part.length });
   }
   return out;
@@ -80969,8 +84390,8 @@ function createFlipStudy({
 }
 
 // src/packs/flipstudy.js
-var id25 = "flipstudy";
-var group25 = "Cards";
+var id27 = "flipstudy";
+var group27 = "Cards";
 var lastPage = "";
 var lastAttr = "";
 var lastAttrValue = "";
@@ -80996,7 +84417,26 @@ var studyOf = (env) => {
   }
   return study;
 };
-function setup17(env) {
+var DRAWING_OWN_ATTRS = /* @__PURE__ */ new Set(["name", ...Object.values(OPTIONS).map((o) => o.name.toLowerCase())]);
+function cardAttrs(read, card, readBlock) {
+  const back = card?.back;
+  if (!back) return [];
+  if (back.kind === "refs") return read({ title: back.title });
+  if (back.kind !== "drawing") return read({ uid: back.uid });
+  let kids2 = [];
+  try {
+    kids2 = readBlock?.(back.uid)?.children ?? [];
+  } catch {
+    kids2 = [];
+  }
+  const notes = notesBlockOf(kids2);
+  const fromNotes = notes?.uid ? read({ uid: notes.uid }) ?? [] : [];
+  const key = (a) => String(a?.name ?? "").trim().toLowerCase();
+  const seen = new Set(fromNotes.map(key));
+  const fromDraw = (read({ uid: back.uid }) ?? []).filter((a) => !DRAWING_OWN_ATTRS.has(key(a)) && !seen.has(key(a)));
+  return [...fromNotes, ...fromDraw];
+}
+function setup19(env) {
   if (typeof env.onEditorClose !== "function") return () => {
   };
   const offClose = env.onEditorClose(() => {
@@ -81015,10 +84455,17 @@ function commandsFor(env) {
   const handle = () => studyOf(env);
   const readBlock = (uid) => env.host?.pullBlock?.(uid) ?? null;
   const reader = () => createAttrReader({ pull: (pattern, lookup2) => env.api.data.pull(pattern, lookup2), q: (query) => env.api.data.q(query) });
+  const mode = () => {
+    try {
+      return flipBackOf(env.settings?.()?.flipBack);
+    } catch {
+      return "notes";
+    }
+  };
   const filtered = (cards, name, value) => {
     if (!String(name ?? "").trim()) return cards;
     const read = reader();
-    return filterByAttr(cards, { name, value }, (card) => read.read(card.back?.kind === "refs" ? { title: card.back.title } : { uid: card.back?.uid }));
+    return filterByAttr(cards, { name, value }, (card) => cardAttrs(read.read, card, readBlock));
   };
   const attrFields = (name = "", value = "") => [
     { key: "attr", label: "Only cards where", type: "text", value: name, hint: "An attribute name, for example Status. Empty: all cards" },
@@ -81029,7 +84476,7 @@ function commandsFor(env) {
     if (study.active()) return study.stop();
     const ed = env.need();
     if (!ed) return;
-    let deck = studyDeck(env.all(ed.app), readBlock);
+    let deck = studyDeck(env.all(ed.app), readBlock, { mode: mode() });
     if (!deck.length) return env.toast(NO_CARDS);
     if (ask2) {
       const values = await env.form({ title: "Study cards where", submitLabel: "Study", fields: attrFields(lastAttr, lastAttrValue) });
@@ -81048,13 +84495,41 @@ function commandsFor(env) {
     const kids2 = readBlock(ed.drawingUid)?.children ?? [];
     const notes = notesBlockOf(kids2);
     const notesText2 = notes ? hasBackContent(readBlock(notes.uid), "children") : false;
-    if (!outlineEntries(elements, readBlock, { onlyText: false }).length && !notesText2) return env.toast(NO_CARDS);
+    const selIds = (() => {
+      try {
+        const s = env.selectedIds?.(ed.app);
+        if (Array.isArray(s)) return s;
+        if (s instanceof Set) return [...s];
+        const raw = ed.app?.state?.selectedElementIds ?? {};
+        const fromState = Object.keys(raw).filter((k) => raw[k]);
+        if (fromState.length) return fromState;
+        const els = env.selected?.(ed.app);
+        return Array.isArray(els) ? els.map((e) => e?.id).filter(Boolean) : [];
+      } catch {
+        return [];
+      }
+    })();
+    const canArrows = hasOutgoingFlow(elements, selIds, readBlock);
+    const backMode = mode();
+    if (!canArrows && !outlineEntries(elements, readBlock, { onlyText: false, mode: backMode }).length && !notesText2) return env.toast(NO_CARDS);
     const values = await env.form({
       title: "Backs to outline",
       submitLabel: "Write",
       fields: [
         { key: "page", label: "Page", type: "page", value: lastPage, hint: "Made if it does not exist" },
+        ...canArrows ? [{
+          key: "order",
+          label: "Order",
+          type: "select",
+          value: "arrows",
+          options: [
+            { value: "arrows", label: "Follow arrows from selection" },
+            { value: "reading", label: "Reading order" }
+          ],
+          hint: "Forks nest into subsections; arrow labels become headings"
+        }] : [],
         { key: "onlyText", label: "Only cards with text", type: "checkbox", value: true },
+        { key: "includeVisual", label: "Include visual fronts", type: "checkbox", value: false, hint: "Embeds nested drawing fronts beside their notes" },
         ...attrFields(lastAttr, lastAttrValue)
       ]
     });
@@ -81064,12 +84539,37 @@ function commandsFor(env) {
     lastPage = title;
     lastAttr = String(values.attr ?? "").trim();
     lastAttrValue = String(values.attrValue ?? "").trim();
-    const entries2 = filtered(outlineEntries(elements, readBlock, { onlyText: values.onlyText !== false }), lastAttr, lastAttrValue);
-    if (!entries2.length && lastAttr) return env.toast("No cards match");
-    const backs = new Set(entries2.map((c) => c.back?.uid).filter(Boolean));
+    const useArrows = canArrows && values.order === "arrows";
+    const includeVisual = values.includeVisual === true;
     const noteKids = notesText2 ? (readBlock(notes.uid)?.children ?? []).map((k) => k?.uid).filter(Boolean) : [];
-    const split = noteKids.some((uid) => backs.has(uid));
-    const chunks = outlineChunks({ notesUid: notesText2 && !split ? notes.uid : null, notesUids: split ? noteKids.filter((uid) => !backs.has(uid)) : null, entries: entries2 });
+    let chunks;
+    let count;
+    if (useArrows) {
+      const read = lastAttr ? reader() : null;
+      const matches = read ? (card) => attrMatches(cardAttrs(read.read, card, readBlock), lastAttr, lastAttrValue) : null;
+      const plan = arrowOutlinePlan(elements, selIds, readBlock, { onlyText: values.onlyText !== false, includeVisual, matches, mode: backMode });
+      if (!plan.cards && !plan.entries.length) return env.toast(lastAttr ? "No cards match" : NO_CARDS);
+      const split = noteKids.some((uid) => plan.backUids.has(uid));
+      chunks = arrowOutlineChunks(plan, {
+        notesUid: notesText2 && !split ? notes.uid : null,
+        notesUids: split ? noteKids.filter((uid) => !plan.backUids.has(uid)) : null
+      });
+      count = plan.cards;
+    } else {
+      const entries2 = filtered(outlineEntries(elements, readBlock, { onlyText: values.onlyText !== false, mode: backMode }), lastAttr, lastAttrValue);
+      if (!entries2.length && lastAttr) return env.toast("No cards match");
+      const backs = new Set(entries2.map((c) => c.back?.uid).filter(Boolean));
+      const split = noteKids.some((uid) => backs.has(uid));
+      chunks = outlineChunks({
+        notesUid: notesText2 && !split ? notes.uid : null,
+        notesUids: split ? noteKids.filter((uid) => !backs.has(uid)) : null,
+        entries: entries2,
+        readBlock,
+        includeVisual,
+        mode: backMode
+      });
+      count = entries2.length;
+    }
     if (!chunks.length) return env.toast(NO_CARDS);
     let pageUid;
     try {
@@ -81082,11 +84582,11 @@ function commandsFor(env) {
       console.warn("[plexus] backs to outline failed", error);
       return env.toast("Could not write to the graph", { kind: "error" });
     }
-    env.toast(`Wrote ${entries2.length} ${entries2.length === 1 ? "card" : "cards"} to ${title}`, { action: { label: "Open", run: () => openPage(env, pageUid) } });
+    env.toast(`Wrote ${count} ${count === 1 ? "card" : "cards"} to ${title}`, { action: { label: "Open", run: () => openPage(env, pageUid) } });
   };
   return { runStudy, runOutline };
 }
-function commands25(env) {
+function commands27(env) {
   const run = commandsFor(env);
   return [
     {
@@ -81122,9 +84622,9 @@ function commands25(env) {
 // src/packs/frames.js
 var frames_exports = {};
 __export(frames_exports, {
-  commands: () => commands26,
-  group: () => group26,
-  id: () => id26
+  commands: () => commands28,
+  group: () => group28,
+  id: () => id28
 });
 
 // src/model/fuzzy.js
@@ -81161,12 +84661,12 @@ function fuzzyScore(query, label) {
 }
 
 // src/packs/frames.js
-var id26 = "frames";
-var group26 = "Frames";
+var id28 = "frames";
+var group28 = "Frames";
 var last7 = /* @__PURE__ */ new Map();
 var MAX_COLUMNS = 50;
 var MAX_GAP = 5e3;
-function commands26(env) {
+function commands28(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -81360,13 +84860,13 @@ function commands26(env) {
 // src/packs/frameworks.js
 var frameworks_exports = {};
 __export(frameworks_exports, {
-  commands: () => commands27,
-  group: () => group27,
-  id: () => id27,
-  setup: () => setup18
+  commands: () => commands29,
+  group: () => group29,
+  id: () => id29,
+  setup: () => setup20
 });
-var id27 = "frameworks";
-var group27 = "Frameworks";
+var id29 = "frameworks";
+var group29 = "Frameworks";
 function insertFramework(env, editor, fw2) {
   const ctx = { measure: env.measure, newId: env.newId };
   let built;
@@ -81402,7 +84902,7 @@ async function chooseAndInsert(env, title) {
   insertFramework(env, current19?.drawingUid === editor.drawingUid ? current19 : editor, fw2);
   return true;
 }
-function commands27(env) {
+function commands29(env) {
   return [
     {
       id: "framework",
@@ -81437,7 +84937,7 @@ function commands27(env) {
   ];
 }
 var CHIP_TEXT = "Start from a framework…";
-function setup18(env) {
+function setup20(env) {
   let dismissed = false;
   let chip = null;
   let undo = [];
@@ -81523,12 +85023,12 @@ function setup18(env) {
 // src/packs/generate.js
 var generate_exports = {};
 __export(generate_exports, {
-  commands: () => commands28,
-  group: () => group28,
-  id: () => id28
+  commands: () => commands30,
+  group: () => group30,
+  id: () => id30
 });
-var id28 = "generate";
-var group28 = "Generate";
+var id30 = "generate";
+var group30 = "Generate";
 var last8 = /* @__PURE__ */ new Map();
 async function ask(env, key, title, fields, submitLabel) {
   const mem = last8.get(key) ?? {};
@@ -81568,7 +85068,7 @@ function calendar(env, key, title, build2, defaultCell) {
     }
   };
 }
-function commands28(env) {
+function commands30(env) {
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -81750,10 +85250,10 @@ function commands28(env) {
 // src/packs/gestures.js
 var gestures_exports = {};
 __export(gestures_exports, {
-  commands: () => commands30,
-  group: () => group30,
-  id: () => id30,
-  setup: () => setup20
+  commands: () => commands32,
+  group: () => group32,
+  id: () => id32,
+  setup: () => setup22
 });
 
 // src/model/gesture-keys.js
@@ -81762,7 +85262,7 @@ var STEP_MIN = 5;
 var STEP_MAX = 50;
 var FRAME_PAD6 = 16;
 var KEY_IDS = Object.freeze(["find", "wrap", "autoresize"]);
-var num31 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num33 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var clamp12 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf8 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 function parseStep(value) {
@@ -81772,19 +85272,19 @@ function parseStep(value) {
   return Math.round(n * 10) / 10;
 }
 function stepZoomPatch(state, clientX, clientY, deltaY, stepPct, { invert = false, minPct = 10, maxPct = 3e3 } = {}) {
-  const dy = clamp12(num31(deltaY), -10, 10);
+  const dy = clamp12(num33(deltaY), -10, 10);
   if (!dy || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const step = parseStep(stepPct);
   if (step === null) return null;
-  const lo = Math.max(0.1, clamp12(num31(minPct, 10), 10, 100) / 100);
-  const hi = Math.min(30, clamp12(num31(maxPct, 3e3), 100, 3e3) / 100);
+  const lo = Math.max(0.1, clamp12(num33(minPct, 10), 10, 100) / 100);
+  const hi = Math.min(30, clamp12(num33(maxPct, 3e3), 100, 3e3) / 100);
   const zoom = zoomOf8(state);
   const next = clamp12(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
   if (!Number.isFinite(next) || Math.abs(next - zoom) < 1e-9) return null;
-  const px3 = clientX - num31(state?.offsetLeft);
-  const py = clientY - num31(state?.offsetTop);
-  const sceneX = px3 / zoom - num31(state?.scrollX);
-  const sceneY = py / zoom - num31(state?.scrollY);
+  const px3 = clientX - num33(state?.offsetLeft);
+  const py = clientY - num33(state?.offsetTop);
+  const sceneX = px3 / zoom - num33(state?.scrollX);
+  const sceneY = py / zoom - num33(state?.scrollY);
   return { zoom: { value: next }, scrollX: px3 / next - sceneX, scrollY: py / next - sceneY };
 }
 function parseGestureKeys(value) {
@@ -81862,7 +85362,7 @@ function toggleAutoResize(texts, { measure: measure3 }) {
   const wrap = list2.some((el) => el.autoResize !== false);
   const plan = emptyPlan2();
   for (const el of list2) {
-    const spec = wrap ? { width: clamp12(Math.ceil(num31(el.width, 20)), 20, 5e3) } : { auto: true };
+    const spec = wrap ? { width: clamp12(Math.ceil(num33(el.width, 20)), 20, 5e3) } : { auto: true };
     const one2 = fitTextWidth([el], spec, { measure: measure3 });
     if (one2) for (const [id61, next] of one2.changed) plan.changed.set(id61, next);
   }
@@ -81958,14 +85458,14 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
 // src/packs/tags.js
 var tags_exports = {};
 __export(tags_exports, {
-  commands: () => commands29,
-  group: () => group29,
+  commands: () => commands31,
+  group: () => group31,
   hasAnyTags: () => hasAnyTags,
-  id: () => id29,
+  id: () => id31,
   openTagFindFor: () => openTagFindFor,
   refreshTagCarrier: () => refreshTagCarrier,
   selectByTag: () => selectByTag,
-  setup: () => setup19,
+  setup: () => setup21,
   tagShapes: () => tagShapes
 });
 
@@ -82181,11 +85681,11 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
 }
 
 // src/packs/tags.js
-var id29 = "tags";
-var group29 = "Select and view";
+var id31 = "tags";
+var group31 = "Select and view";
 var CANVAS6 = "canvas.excalidraw__canvas.interactive";
 var ANY = "\0any";
-var plural12 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+var plural13 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var refocus = (ed) => {
   try {
     const el = ed?.el;
@@ -82248,7 +85748,7 @@ async function tagShapes(env) {
     return changed.size ? applyChangedTo(current19, changed) : current19;
   });
   if (!ok2) return false;
-  env.toast(values.clear ? `Removed tags from ${plural12(probe.size, "shape")}` : `Tagged ${plural12(probe.size, "shape")}`);
+  env.toast(values.clear ? `Removed tags from ${plural13(probe.size, "shape")}` : `Tagged ${plural13(probe.size, "shape")}`);
   return true;
 }
 async function selectByTag(env, tag = null) {
@@ -82425,12 +85925,12 @@ function hoverDot(env) {
     dot.dispose();
   };
 }
-function setup19(env) {
+function setup21(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.body) return () => {
   };
   return hoverDot(env);
 }
-function commands29(env) {
+function commands31(env) {
   return [
     {
       id: "tag-shapes",
@@ -82461,7 +85961,7 @@ function commands29(env) {
         if (!ed) return;
         const pages = tagPages(env.all(ed.app));
         const result = await refreshTagCarrier(env, ed);
-        if (result?.action === "updated") env.toast(pages.length ? `Linked ${plural12(pages.length, "page")} to this drawing` : "No tag names a page; links updated");
+        if (result?.action === "updated") env.toast(pages.length ? `Linked ${plural13(pages.length, "page")} to this drawing` : "No tag names a page; links updated");
         else if (result?.action === "same") env.toast(pages.length ? "Tag page links are up to date" : "No tag names a page");
         else if (result?.action === "skipped") env.toast("Could not read this drawing's block");
       }
@@ -82470,8 +85970,8 @@ function commands29(env) {
 }
 
 // src/packs/gestures.js
-var id30 = "gestures";
-var group30 = "Select and view";
+var id32 = "gestures";
+var group32 = "Select and view";
 var CANVAS7 = "canvas.excalidraw__canvas.interactive";
 var CLICK_SLOP_PX2 = 4;
 var PICK_TOLERANCE_PX3 = 8;
@@ -82617,7 +86117,7 @@ async function persistSetting(env, key, value) {
     return false;
   }
 }
-function commands30(env) {
+function commands32(env) {
   return [
     {
       id: "lasso",
@@ -82751,7 +86251,7 @@ function commands30(env) {
     }
   ];
 }
-function setup20(env) {
+function setup22(env) {
   const doc = env.doc;
   let down = null;
   let pending2 = null;
@@ -82975,10 +86475,10 @@ __export(habits_exports, {
   PASTE_GUARD_MS: () => PASTE_GUARD_MS,
   SETTLE_DEBOUNCE_MS: () => SETTLE_DEBOUNCE_MS,
   STICKY_DEBOUNCE_MS: () => STICKY_DEBOUNCE_MS,
-  commands: () => commands31,
-  group: () => group31,
-  id: () => id31,
-  setup: () => setup21
+  commands: () => commands33,
+  group: () => group33,
+  id: () => id33,
+  setup: () => setup23
 });
 
 // src/model/habits-tools.js
@@ -83399,13 +86899,13 @@ var ROMAN_PAIRS = [
   [1, "I"]
 ];
 function toRoman(n) {
-  let num36 = Math.floor(Number(n));
-  if (!Number.isFinite(num36) || num36 < 1 || num36 > 3999) return null;
+  let num37 = Math.floor(Number(n));
+  if (!Number.isFinite(num37) || num37 < 1 || num37 > 3999) return null;
   let out = "";
   for (const [val, sym] of ROMAN_PAIRS) {
-    while (num36 >= val) {
+    while (num37 >= val) {
       out += sym;
-      num36 -= val;
+      num37 -= val;
     }
   }
   return out;
@@ -83423,14 +86923,14 @@ function fromRoman(str6) {
   return toRoman(total) === s ? total : null;
 }
 function toAlpha(n, upper = false) {
-  let num36 = Math.floor(Number(n));
-  if (!Number.isFinite(num36) || num36 < 1) return null;
+  let num37 = Math.floor(Number(n));
+  if (!Number.isFinite(num37) || num37 < 1) return null;
   let out = "";
   const base3 = upper ? 65 : 97;
-  while (num36 > 0) {
-    num36 -= 1;
-    out = String.fromCharCode(base3 + num36 % 26) + out;
-    num36 = Math.floor(num36 / 26);
+  while (num37 > 0) {
+    num37 -= 1;
+    out = String.fromCharCode(base3 + num37 % 26) + out;
+    num37 = Math.floor(num37 / 26);
   }
   return out;
 }
@@ -83803,8 +87303,8 @@ function planCreationStamps(elements, knownIds, now = Date.now(), { skipIds = nu
 }
 
 // src/packs/habits.js
-var id31 = "habits";
-var group31 = "Canvas";
+var id33 = "habits";
+var group33 = "Canvas";
 var STICKY_DEBOUNCE_MS = 80;
 var SETTLE_DEBOUNCE_MS = 40;
 var PASTE_GUARD_MS = 800;
@@ -83827,7 +87327,7 @@ var toolOf3 = (app) => {
   }
 };
 var isCard3 = (el) => el?.type === "rectangle" && typeof el.customData?.plexus?.embed === "string";
-function editable2(doc, target) {
+function editable3(doc, target) {
   const hit = (el) => {
     if (!el) return false;
     const tag = String(el.tagName || "").toUpperCase();
@@ -83839,7 +87339,7 @@ function primaryOfUnit(unit3) {
   if (!unit3?.elements?.length) return null;
   return unit3.elements.find((el) => !el.containerId && !isStickyFooter(el) && el.type !== "arrow" && el.type !== "line" && el.type !== "freedraw") ?? unit3.elements.find((el) => !el.containerId) ?? unit3.elements[0];
 }
-function commands31(env) {
+function commands33(env) {
   return [
     {
       id: "sticky-colour",
@@ -83917,7 +87417,7 @@ function commands31(env) {
     }
   ];
 }
-function setup21(env) {
+function setup23(env) {
   const doc = env.doc;
   const win = env.win ?? globalThis;
   const clock = () => typeof env.now === "function" ? env.now() : Date.now();
@@ -84155,7 +87655,7 @@ function setup21(env) {
     if (!editor?.app) return;
     const t = e.target;
     const inside2 = t === doc?.body || t === doc?.documentElement || t && typeof editor.el?.contains === "function" && editor.el.contains(t);
-    if (!inside2 || editable2(doc, t)) return;
+    if (!inside2 || editable3(doc, t)) return;
     const st = editor.app.state ?? {};
     if (st.editingTextElement || st.editingLinearElement || st.openDialog || st.openMenu || st.openPopup || st.contextMenu) return;
     const sel = env.selectedIds(editor.app) ?? [];
@@ -84206,10 +87706,10 @@ function setup21(env) {
 // src/packs/inspect.js
 var inspect_exports = {};
 __export(inspect_exports, {
-  commands: () => commands32,
-  group: () => group32,
-  id: () => id32,
-  setup: () => setup22
+  commands: () => commands34,
+  group: () => group34,
+  id: () => id34,
+  setup: () => setup24
 });
 
 // src/model/inspect-tools.js
@@ -84981,11 +88481,11 @@ function openRoamLink(env, link, { sidebar = false } = {}) {
 }
 
 // src/packs/inspect.js
-var id32 = "inspect";
-var group32 = "Select and view";
-var controllers6 = /* @__PURE__ */ new WeakMap();
-function controller5(env) {
-  const known = controllers6.get(env);
+var id34 = "inspect";
+var group34 = "Select and view";
+var controllers7 = /* @__PURE__ */ new WeakMap();
+function controller6(env) {
+  const known = controllers7.get(env);
   if (known) return known;
   const edOf = () => env.editor();
   const idsOf3 = (ed) => env.selectedIds(ed.app) ?? [];
@@ -85103,21 +88603,21 @@ function controller5(env) {
     } catch {
     }
     unregister = null;
-    controllers6.delete(env);
+    controllers7.delete(env);
   };
   const made = { tab, open: open7, ensureTab, dispose };
-  controllers6.set(env, made);
+  controllers7.set(env, made);
   return made;
 }
-function setup22(env) {
-  const c = controller5(env);
+function setup24(env) {
+  const c = controller6(env);
   c.ensureTab();
   return () => {
     closeAllSidePanels(env.doc);
     c.dispose();
   };
 }
-function commands32(env) {
+function commands34(env) {
   return [
     {
       id: "inspect",
@@ -85127,7 +88627,7 @@ function commands32(env) {
       interactive: true,
       hint: "Shows the size, position and style of the selection",
       run: () => {
-        controller5(env).open();
+        controller6(env).open();
       }
     }
   ];
@@ -85136,10 +88636,10 @@ function commands32(env) {
 // src/packs/layers.js
 var layers_exports = {};
 __export(layers_exports, {
-  commands: () => commands33,
-  group: () => group33,
-  id: () => id33,
-  setup: () => setup23
+  commands: () => commands35,
+  group: () => group35,
+  id: () => id35,
+  setup: () => setup25
 });
 
 // src/model/layer-ops.js
@@ -86461,12 +89961,12 @@ function createLayersTab(deps) {
 }
 
 // src/packs/layers.js
-var id33 = "layers";
-var group33 = "Select and view";
-var controllers7 = /* @__PURE__ */ new WeakMap();
-var plural13 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
-function controller6(env) {
-  const known = controllers7.get(env);
+var id35 = "layers";
+var group35 = "Select and view";
+var controllers8 = /* @__PURE__ */ new WeakMap();
+var plural14 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+function controller7(env) {
+  const known = controllers8.get(env);
   if (known) return known;
   const edOf = () => env.editor();
   const tab = createLayersTab({
@@ -86552,14 +90052,14 @@ function controller6(env) {
     } catch {
     }
     unregister = null;
-    controllers7.delete(env);
+    controllers8.delete(env);
   };
   const made = { tab, open: open7, ensureTab, onEditor, dispose };
-  controllers7.set(env, made);
+  controllers8.set(env, made);
   return made;
 }
-function setup23(env) {
-  const c = controller6(env);
+function setup25(env) {
+  const c = controller7(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClose = env.onEditorClose?.(() => closeAllSidePanels(env.doc));
@@ -86637,9 +90137,9 @@ function showAll(env) {
     const el = shown.get(i);
     return !(el.type === "text" && el.containerId);
   }) });
-  if (shown.size > 1) env.toast(`Showed ${plural13(shown.size, "element")}`);
+  if (shown.size > 1) env.toast(`Showed ${plural14(shown.size, "element")}`);
 }
-function commands33(env) {
+function commands35(env) {
   return [
     {
       id: "layers",
@@ -86649,7 +90149,7 @@ function commands33(env) {
       interactive: true,
       hint: "Opens the layer list in the side panel",
       run: () => {
-        controller6(env).open();
+        controller7(env).open();
       }
     },
     {
@@ -86682,20 +90182,20 @@ function commands33(env) {
 // src/packs/layout.js
 var layout_exports = {};
 __export(layout_exports, {
-  commands: () => commands34,
-  group: () => group34,
-  id: () => id34
+  commands: () => commands36,
+  group: () => group36,
+  id: () => id36
 });
-var id34 = "layout";
-var group34 = "Arrange";
-var memory3 = /* @__PURE__ */ new Map();
-var last9 = () => ({ ...LAYOUT_DEFAULTS, ...memory3.get("last") ?? {} });
+var id36 = "layout";
+var group36 = "Arrange";
+var memory4 = /* @__PURE__ */ new Map();
+var last9 = () => ({ ...LAYOUT_DEFAULTS, ...memory4.get("last") ?? {} });
 var MANY2 = "Select two or more shapes first";
 var NONE2 = "Select the shapes to lay out first";
 var LOCKED = "Those shapes are locked";
 var WHEN = { min: 2 };
 var DIRECTION_LABELS = { right: "Right", down: "Down", left: "Left", up: "Up" };
-function commands34(env) {
+function commands36(env) {
   const run = async ({ label, kind, direction, ask: ask2 }) => {
     const editor = env.need();
     if (!editor) return;
@@ -86722,7 +90222,7 @@ function commands34(env) {
       const nodeGap = parseGap(values.nodeGap);
       if (layerGap === null || nodeGap === null) return env.toast("Gaps need a number");
       opts = { kind: values.kind, direction: values.direction, layerGap, nodeGap, route: !!values.route };
-      memory3.set("last", opts);
+      memory4.set("last", opts);
     }
     const plan = planLayout(env.all(app), ids, opts, { rootId: ids.length ? ids[ids.length - 1] : null });
     if (!plan.ok) return env.toast(plan.reason === "locked" ? LOCKED : plan.reason === "one" ? MANY2 : NONE2);
@@ -86776,12 +90276,12 @@ function commands34(env) {
 // src/packs/lines.js
 var lines_exports = {};
 __export(lines_exports, {
-  commands: () => commands35,
-  group: () => group35,
-  id: () => id35
+  commands: () => commands37,
+  group: () => group37,
+  id: () => id37
 });
-var id35 = "lines";
-var group35 = "Lines";
+var id37 = "lines";
+var group37 = "Lines";
 var last10 = /* @__PURE__ */ new Map();
 var selectOpts = { groups: true, boundText: true };
 var live4 = (el) => el && !el.locked && !el.isDeleted;
@@ -86799,7 +90299,7 @@ function write(env, editor, label, { changed = /* @__PURE__ */ new Map(), replac
   }, select ? { select } : {});
 }
 var replaceMap = (pairs) => new Map(pairs.map(([el, added]) => [el.id, replaceWith(el, ...added)]));
-function commands35(env) {
+function commands37(env) {
   return [
     {
       id: "shape-to-line",
@@ -87085,10 +90585,10 @@ function commands35(env) {
 // src/packs/linkcopy.js
 var linkcopy_exports = {};
 __export(linkcopy_exports, {
-  commands: () => commands36,
-  group: () => group36,
-  id: () => id36,
-  setup: () => setup24
+  commands: () => commands38,
+  group: () => group38,
+  id: () => id38,
+  setup: () => setup26
 });
 
 // src/model/link-copy.js
@@ -87344,8 +90844,8 @@ async function storeRelation(env, drawingUid, title, name) {
 }
 
 // src/packs/linkcopy.js
-var id36 = "linkcopy";
-var group36 = "Links";
+var id38 = "linkcopy";
+var group38 = "Links";
 var CANVAS9 = "canvas.excalidraw__canvas.interactive";
 var PRESS_MS = 500;
 var PRESS_SLOP_PX = 10;
@@ -87364,7 +90864,7 @@ var onCanvas7 = (target) => {
     return false;
   }
 };
-function commands36(env) {
+function commands38(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -87486,7 +90986,7 @@ function commands36(env) {
     { id: "link-details", label: "Link details…", keywords: ["edit link", "remove link", "target", "alias", "relation"], when: { min: 1 }, hint: "Shows, edits or removes the link on a shape", run: details }
   ];
 }
-function setup24(env) {
+function setup26(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -87630,11 +91130,11 @@ function setup24(env) {
 // src/packs/linkmarks.js
 var linkmarks_exports = {};
 __export(linkmarks_exports, {
-  commands: () => commands37,
-  group: () => group37,
-  id: () => id37,
+  commands: () => commands39,
+  group: () => group39,
+  id: () => id39,
   openMark: () => openMark,
-  setup: () => setup25
+  setup: () => setup27
 });
 
 // src/view/link-glyphs.js
@@ -87694,19 +91194,19 @@ Click to copy` : "Copy link";
     root,
     // area: { left, top, width, height } in page pixels; spots: [{ id, kind, left, top }] relative to the area.
     // readHoles() gives the screen rects of the controls a mark must not cover; it is called at most once per pass.
-    update(area5, spots, readHoles) {
+    update(area6, spots, readHoles) {
       if (dead2) return;
       if (!mounted) {
         doc.body.append(root);
         mounted = true;
       }
-      const key = `${area5.left}|${area5.top}|${area5.width}|${area5.height}`;
+      const key = `${area6.left}|${area6.top}|${area6.width}|${area6.height}`;
       if (key !== boxKey) {
         boxKey = key;
-        root.style.left = `${area5.left}px`;
-        root.style.top = `${area5.top}px`;
-        root.style.width = `${area5.width}px`;
-        root.style.height = `${area5.height}px`;
+        root.style.left = `${area6.left}px`;
+        root.style.top = `${area6.top}px`;
+        root.style.width = `${area6.width}px`;
+        root.style.height = `${area6.height}px`;
       }
       const keep = /* @__PURE__ */ new Set();
       let holes = null;
@@ -87724,8 +91224,8 @@ Click to copy` : "Copy link";
           entry.node.style.transform = `translate(${Math.round(spot.left)}px, ${Math.round(spot.top)}px)`;
         }
         if (!holes) holes = readHoles?.() ?? [];
-        const left2 = area5.left + spot.left;
-        const top = area5.top + spot.top;
+        const left2 = area6.left + spot.left;
+        const top = area6.top + spot.top;
         const want = inHole({ left: left2, top, right: left2 + GLYPH_SIZE, bottom: top + GLYPH_SIZE }, holes) ? "hidden" : "";
         if (entry.node.style.visibility !== want) entry.node.style.visibility = want;
       }
@@ -87862,11 +91362,11 @@ function layoutOf(element, measure3) {
   const hidden = wrappedToRaw(element);
   const map = hidden ? hidden.map : element.originalText != null && element.originalText !== "" ? alignWrapped(text2, element.originalText) : null;
   const nested = [];
-  const flat = [];
+  const flat2 = [];
   if (map) {
     const orig = hidden ? hidden.raw : String(element.originalText);
     for (const tok of findTokens(orig, { nested: true })) nested.push({ ...tok, segs: segsIn(map, tok) });
-    for (const tok of findTokens(orig)) flat.push({ ...tok });
+    for (const tok of findTokens(orig)) flat2.push({ ...tok });
   } else {
     boxes.forEach((b) => {
       for (const tok of findTokens(b.line, { nested: true })) {
@@ -87878,10 +91378,10 @@ function layoutOf(element, measure3) {
         };
         nested.push({ ...tok, segs: [seg] });
       }
-      for (const tok of findTokens(b.line)) flat.push({ ...tok });
+      for (const tok of findTokens(b.line)) flat2.push({ ...tok });
     });
   }
-  const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat };
+  const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat: flat2 };
   byId.set(element.id, entry);
   if (byId.size > LAYOUT_CAP) byId.delete(byId.keys().next().value);
   return entry;
@@ -88279,11 +91779,11 @@ function installTextLinks({
 var BRACKETS_LABEL = "Link brackets";
 var EDITOR_SELECTOR = "textarea.excalidraw-wysiwyg";
 var FILL_TRIES = 4;
-var WATCH_CAP2 = 200;
+var WATCH_CAP3 = 200;
 var CARRIER_DELAY = 1500;
 var CARRIER_WATCH_MS = 1e4;
 var CARRIER_WRITES = 3;
-var WATCH_PATTERN4 = "[:block/string :edit/time]";
+var WATCH_PATTERN5 = "[:block/string :edit/time]";
 var STRING_PATTERN = "[:block/string]";
 function bracketMode(env) {
   try {
@@ -88327,7 +91827,7 @@ function fillEditor(textarea, raw) {
   }
   return true;
 }
-function sceneBlockUids(elements, { cap = WATCH_CAP2 } = {}) {
+function sceneBlockUids(elements, { cap = WATCH_CAP3 } = {}) {
   const out = /* @__PURE__ */ new Set();
   if (!Array.isArray(elements)) return [];
   for (const el of elements) {
@@ -88360,7 +91860,7 @@ function syncBrackets(env, ed, { measure: measure3, skip = null, mode = bracketM
     return fresh2.size ? current19.map((el) => fresh2.get(el?.id) ?? el) : current19;
   }, { undo: false }) !== false;
 }
-function keepRefCarrier(api, uid, refs, { setTimer = setTimeout, clearTimer = clearTimeout, delay = CARRIER_DELAY, watchMs = CARRIER_WATCH_MS } = {}) {
+function keepRefCarrier(api, uid, refs, { setTimer = setTimeout, clearTimer = clearTimeout, delay: delay2 = CARRIER_DELAY, watchMs = CARRIER_WATCH_MS } = {}) {
   if (!uid || !Array.isArray(refs) || typeof api?.data?.pull !== "function" || typeof api?.data?.block?.update !== "function") return () => {
   };
   const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
@@ -88416,7 +91916,7 @@ function keepRefCarrier(api, uid, refs, { setTimer = setTimeout, clearTimer = cl
       watching = null;
     }
     stopTimer = setTimer(cancel, watchMs);
-  }, delay);
+  }, delay2);
   return cancel;
 }
 function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
@@ -88466,7 +91966,7 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
     watches.delete(uid);
     if (!handler) return;
     try {
-      api.data.removePullWatch(WATCH_PATTERN4, `[:block/uid "${uid}"]`, handler);
+      api.data.removePullWatch(WATCH_PATTERN5, `[:block/uid "${uid}"]`, handler);
     } catch (error) {
       console.warn("[plexus] removePullWatch failed", error);
     }
@@ -88480,16 +91980,16 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
     if (!cache || typeof api.data?.addPullWatch !== "function") return;
     const want = /* @__PURE__ */ new Set();
     for (const uid of sceneBlockUids(elements)) {
-      if (want.size >= WATCH_CAP2) break;
+      if (want.size >= WATCH_CAP3) break;
       want.add(uid);
-      for (const dep of cache.depsOf(uid)) if (want.size < WATCH_CAP2) want.add(dep);
+      for (const dep of cache.depsOf(uid)) if (want.size < WATCH_CAP3) want.add(dep);
     }
     for (const uid of [...watches.keys()]) if (!want.has(uid)) unwatch(uid);
     for (const uid of want) {
       if (watches.has(uid)) continue;
       const handler = onBlock(uid);
       try {
-        api.data.addPullWatch(WATCH_PATTERN4, `[:block/uid "${uid}"]`, handler);
+        api.data.addPullWatch(WATCH_PATTERN5, `[:block/uid "${uid}"]`, handler);
         watches.set(uid, handler);
       } catch (error) {
         console.warn("[plexus] addPullWatch failed", error);
@@ -88604,15 +92104,15 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
 }
 
 // src/packs/linkmarks.js
-var id37 = "linkmarks";
-var group37 = "Links";
+var id39 = "linkmarks";
+var group39 = "Links";
 var OVERLAY_KEYS2 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
-var controllers8 = /* @__PURE__ */ new WeakMap();
-function controller7(env) {
-  let ctl = controllers8.get(env);
+var controllers9 = /* @__PURE__ */ new WeakMap();
+function controller8(env) {
+  let ctl = controllers9.get(env);
   if (!ctl) {
     ctl = { override: null, refresh: null };
-    controllers8.set(env, ctl);
+    controllers9.set(env, ctl);
   }
   return ctl;
 }
@@ -88628,12 +92128,12 @@ function sceneSignature6(app) {
 function openMark(env, ref, { sidebar = false } = {}) {
   if (!ref || env.scripted?.()) return false;
   if (ref.kind === "local") {
-    const clip3 = env.win?.navigator?.clipboard;
-    if (typeof clip3?.writeText !== "function" || !ref.url) {
+    const clip4 = env.win?.navigator?.clipboard;
+    if (typeof clip4?.writeText !== "function" || !ref.url) {
       env.toast("Could not copy the link", { kind: "error" });
       return false;
     }
-    Promise.resolve().then(() => clip3.writeText(ref.url)).then(() => env.toast("Link copied"), () => env.toast("Could not copy the link", { kind: "error" }));
+    Promise.resolve().then(() => clip4.writeText(ref.url)).then(() => env.toast("Link copied"), () => env.toast("Could not copy the link", { kind: "error" }));
     return true;
   }
   let containerEl = null;
@@ -88648,12 +92148,12 @@ function openMark(env, ref, { sidebar = false } = {}) {
   else env.toast("Could not open that link", { kind: "error" });
   return false;
 }
-function setup25(env) {
+function setup27(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
   };
-  const ctl = controller7(env);
+  const ctl = controller8(env);
   let ed = null;
   let offScene = null;
   let offScroll = null;
@@ -88784,7 +92284,7 @@ function setup25(env) {
     ctl.refresh = null;
   };
 }
-function commands37(env) {
+function commands39(env) {
   return [
     {
       id: "toggle",
@@ -88793,7 +92293,7 @@ function commands37(env) {
       when: "any",
       hint: "Shows or hides the mark beside shapes that link",
       run: () => {
-        const ctl = controller7(env);
+        const ctl = controller8(env);
         ctl.override = !enabled(env, ctl);
         ctl.refresh?.();
         env.toast(ctl.override ? "Link marks on" : "Link marks off");
@@ -88805,9 +92305,9 @@ function commands37(env) {
 // src/packs/links.js
 var links_exports = {};
 __export(links_exports, {
-  commands: () => commands38,
-  group: () => group38,
-  id: () => id38,
+  commands: () => commands40,
+  group: () => group40,
+  id: () => id40,
   preferShape: () => preferShape
 });
 
@@ -88879,8 +92379,8 @@ function groupUses(rows2, { targets = [], cap = USES_CAP } = {}) {
     seen.add(key);
     kept.push(row);
   }
-  const num36 = (v) => Number.isFinite(v) ? v : 0;
-  kept.sort((a, b) => order.get(a.target) - order.get(b.target) || text(a.pageTitle).localeCompare(text(b.pageTitle)) || num36(a.order) - num36(b.order) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+  const num37 = (v) => Number.isFinite(v) ? v : 0;
+  kept.sort((a, b) => order.get(a.target) - order.get(b.target) || text(a.pageTitle).localeCompare(text(b.pageTitle)) || num37(a.order) - num37(b.order) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
   const limit = Number.isFinite(cap) && cap > 0 ? cap : USES_CAP;
   const capped = kept.length > limit;
   const cut5 = capped ? kept.slice(0, limit) : kept;
@@ -89021,8 +92521,8 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
 }
 
 // src/packs/links.js
-var id38 = "links";
-var group38 = "Links";
+var id40 = "links";
+var group40 = "Links";
 var CANVAS10 = "canvas.excalidraw__canvas.interactive";
 var last12 = /* @__PURE__ */ new Map();
 function preferShape(hits2) {
@@ -89030,10 +92530,10 @@ function preferShape(hits2) {
   if (!list2.length) return null;
   const shapes2 = list2.filter((el) => el.type !== "frame" && el.type !== "magicframe");
   const pool = shapes2.length ? shapes2 : list2;
-  const area5 = (el) => Math.abs((el.width || 0) * (el.height || 0));
-  return pool.reduce((best, el) => area5(el) < area5(best) ? el : best, pool[0]);
+  const area6 = (el) => Math.abs((el.width || 0) * (el.height || 0));
+  return pool.reduce((best, el) => area6(el) < area6(best) ? el : best, pool[0]);
 }
-function commands38(env) {
+function commands40(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -89411,8 +92911,8 @@ function commands38(env) {
         title: "Link shapes to block",
         field: "Block reference",
         prefill: async () => {
-          const clip3 = normaliseBlock((await clipboardText2()).trim());
-          return clip3 ? clip3.link : last12.get("ref") || "";
+          const clip4 = normaliseBlock((await clipboardText2()).trim());
+          return clip4 ? clip4.link : last12.get("ref") || "";
         },
         parse: normaliseBlock,
         bad: () => "Enter ((uid)) or a 9 character block uid",
@@ -89455,8 +92955,8 @@ function commands38(env) {
         title: "Link shapes to URL",
         field: "Web address",
         prefill: async () => {
-          const clip3 = normaliseUrl((await clipboardText2()).trim());
-          return clip3 ? clip3.url : last12.get("url") || "";
+          const clip4 = normaliseUrl((await clipboardText2()).trim());
+          return clip4 ? clip4.url : last12.get("url") || "";
         },
         parse: normaliseUrl,
         bad: () => "Enter an http or https address"
@@ -89533,14 +93033,14 @@ function commands38(env) {
 // src/packs/markers.js
 var markers_exports = {};
 __export(markers_exports, {
-  commands: () => commands39,
-  group: () => group39,
-  id: () => id39
+  commands: () => commands41,
+  group: () => group41,
+  id: () => id41
 });
-var id39 = "markers";
-var group39 = "Frames";
+var id41 = "markers";
+var group41 = "Frames";
 var last13 = /* @__PURE__ */ new Map();
-function commands39(env) {
+function commands41(env) {
   const stateOf3 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
@@ -89680,10 +93180,10 @@ function commands39(env) {
 // src/packs/mask.js
 var mask_exports = {};
 __export(mask_exports, {
-  commands: () => commands40,
+  commands: () => commands42,
   fetchFileIn: () => fetchFileIn,
-  group: () => group40,
-  id: () => id40,
+  group: () => group42,
+  id: () => id42,
   loadImageIn: () => loadImageIn,
   renderMaskIn: () => renderMaskIn2
 });
@@ -89756,9 +93256,9 @@ function cleanRing(ring, tol = 1e-9) {
 function orientRing(ring, tol = 1e-9) {
   const clean3 = cleanRing(ring, tol);
   if (clean3.length < 3) return [];
-  const area5 = signedArea(clean3);
-  if (!finite27(area5) || Math.abs(area5) < 1e-12) return [];
-  return [area5 < 0 ? clean3.slice().reverse() : clean3];
+  const area6 = signedArea(clean3);
+  if (!finite27(area6) || Math.abs(area6) < 1e-12) return [];
+  return [area6 < 0 ? clean3.slice().reverse() : clean3];
 }
 function segmentsCrossStrict(a, b, c, d) {
   const o1 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -90044,17 +93544,17 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
 function combineRings(rings, op, opts) {
   const regions = rings.map((r) => orientRing(r));
   if (regions.some((r) => !r.length)) return [];
-  const clip3 = (a, b, how2) => clipRegions(a, b, how2, opts);
+  const clip4 = (a, b, how2) => clipRegions(a, b, how2, opts);
   if (op === "subtract") {
     if (regions.length < 2) return regions[0] ?? [];
     let body = regions[0];
-    for (let i = 1; i < regions.length - 1; i++) body = clip3(body, regions[i], "union");
-    return clip3(body, regions[regions.length - 1], "difference");
+    for (let i = 1; i < regions.length - 1; i++) body = clip4(body, regions[i], "union");
+    return clip4(body, regions[regions.length - 1], "difference");
   }
   const how = op === "exclude" ? "xor" : op;
   let acc = regions[0] ?? [];
   for (let i = 1; i < regions.length; i++) {
-    acc = clip3(acc, regions[i], how);
+    acc = clip4(acc, regions[i], how);
     if (!acc.length && how === "intersect") return [];
   }
   return acc;
@@ -90103,10 +93603,10 @@ function regionToOutlines(region) {
     let best = -1;
     let bestArea = Infinity;
     outers.forEach((outer, i) => {
-      const area5 = Math.abs(signedArea(outer));
-      if (area5 < bestArea && pointInRing(hole[0], outer)) {
+      const area6 = Math.abs(signedArea(outer));
+      if (area6 < bestArea && pointInRing(hole[0], outer)) {
         best = i;
-        bestArea = area5;
+        bestArea = area6;
       }
     });
     if (best >= 0) owned[best].push(hole);
@@ -90207,7 +93707,7 @@ var MAX_SIDE2 = 4096;
 var FEATHER_MAX = 8;
 var EPS8 = 1e-9;
 var finite28 = (v) => Number.isFinite(v);
-var num32 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var num34 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive5 = (v) => Number.isFinite(v) && v > 0;
 var isMaskImage = (el) => el?.type === "image" && !el.isDeleted && positive5(el.width) && positive5(el.height);
 function isMaskShape(el) {
@@ -90227,7 +93727,7 @@ function signedArea2(points) {
 function outlineOf2(el) {
   if (!isMaskShape(el)) return null;
   if (el.type === "ellipse") {
-    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num32(el.angle) };
+    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num34(el.angle) };
   }
   const ring = elementToRing(el);
   if (!ring) return null;
@@ -90286,7 +93786,7 @@ function matRotateAbout(angle, [cx, cy]) {
 }
 function shownPixels(image, natural) {
   const c = image?.crop;
-  if (c && positive5(c.width) && positive5(c.height)) return { x: num32(c.x), y: num32(c.y), width: c.width, height: c.height };
+  if (c && positive5(c.width) && positive5(c.height)) return { x: num34(c.x), y: num34(c.y), width: c.width, height: c.height };
   return { x: 0, y: 0, width: natural.width, height: natural.height };
 }
 var flipOf = (image) => [Array.isArray(image?.scale) && image.scale[0] < 0, Array.isArray(image?.scale) && image.scale[1] < 0];
@@ -90300,7 +93800,7 @@ function localToPixel(image, natural) {
   return [(flipX ? -1 : 1) * kx, 0, 0, (flipY ? -1 : 1) * ky, ex, ey];
 }
 function sceneToPixel(image, natural) {
-  const unrotate = matRotateAbout(-num32(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
+  const unrotate = matRotateAbout(-num34(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
   return matThen(unrotate, localToPixel(image, natural));
 }
 function outputSize(region, maxSide = MAX_SIDE2) {
@@ -90322,7 +93822,7 @@ function planMask(image, shapes2, natural, { feather = 0, maxSide = MAX_SIDE2 } 
   if (!isMaskImage(image) || !natural || !positive5(natural.width) || !positive5(natural.height)) return null;
   const outlines = (Array.isArray(shapes2) ? shapes2 : []).map(outlineOf2).filter(Boolean);
   if (!outlines.length) return null;
-  const angle = num32(image.angle);
+  const angle = num34(image.angle);
   const center = [image.x + image.width / 2, image.y + image.height / 2];
   const local = unionBounds2(outlines.map((o) => outlineBounds(spin2(o, center, -angle))));
   const box2 = [
@@ -90399,8 +93899,8 @@ function unmaskedImage(image) {
 }
 
 // src/packs/mask.js
-var id40 = "mask";
-var group40 = "Images";
+var id42 = "mask";
+var group42 = "Images";
 var MASK_SHAPE_TYPES = ["rectangle", "ellipse", "diamond", "line", "freedraw"];
 var HINT3 = "Select one image and the shapes that cut it out";
 var UNREADABLE2 = "Could not read that image";
@@ -90487,7 +93987,7 @@ function renderMaskIn2(doc) {
     return canvas.toDataURL("image/png");
   };
 }
-function commands40(env, deps = {}) {
+function commands42(env, deps = {}) {
   const load = deps.load ?? ((dataURL) => loadImageIn(env.win)(dataURL));
   const render = deps.render ?? ((job2) => renderMaskIn2(env.doc)(job2));
   const fetchFile = deps.fetchFile ?? ((url) => fetchFileIn(env)(url));
@@ -90605,2403 +94105,6 @@ function commands40(env, deps = {}) {
     }
   };
   return [maskRow, removeRow];
-}
-
-// src/packs/mdimage.js
-var mdimage_exports = {};
-__export(mdimage_exports, {
-  WATCH_CAP: () => WATCH_CAP3,
-  WATCH_DEBOUNCE_MS: () => WATCH_DEBOUNCE_MS2,
-  commands: () => commands42,
-  controllerFor: () => controllerFor,
-  group: () => group42,
-  id: () => id42,
-  refreshScene: () => refreshScene,
-  setup: () => setup27
-});
-
-// src/model/md-render.js
-var MD_FONT = '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
-var MD_MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-var MD_LINE_CAP = 200;
-var MD_WIDTH = 500;
-var MD_STYLES = ["plain", "card"];
-var PAD3 = 12;
-var SIZE = 14;
-var LINE2 = 1.45;
-var INDENT2 = 18;
-var BLOCK_GAP = 2;
-var HEADING = { 1: 22, 2: 18, 3: 16 };
-var REF_DEPTH = 2;
-var MD_PALETTES = Object.freeze({
-  light: Object.freeze({ text: "#1e1e1e", muted: "#868e96", accent: "#1971c2", bg: "transparent", highlight: "#ffec99", code: "#f1f3f5", card: "#ffffff", border: "#dee2e6" }),
-  dark: Object.freeze({ text: "#e9ecef", muted: "#909296", accent: "#74c0fc", bg: "transparent", highlight: "#5c4d00", code: "#2c2e33", card: "#1e1e1e", border: "#373a40" })
-});
-var MARKS = { "**": "b", __: "i", "^^": "h", "~~": "s" };
-var REF_RE5 = /^\(\(([A-Za-z0-9_-]{1,64})\)\)/;
-var TAG_RE2 = /^#([^\s#[\](){}"',;!?]+)/;
-var styleKey = (st) => `${st.b ? 1 : 0}${st.i ? 1 : 0}${st.h ? 1 : 0}${st.s ? 1 : 0}${st.code ? 1 : 0}${st.link ? 1 : 0}${st.u ? 1 : 0}${st.muted ? 1 : 0}`;
-function matchClose(str6, i, open7, close2) {
-  let depth = 0;
-  let j = i;
-  while (j < str6.length) {
-    if (str6.startsWith(open7, j)) {
-      depth++;
-      j += open7.length;
-      continue;
-    }
-    if (str6.startsWith(close2, j)) {
-      depth--;
-      if (depth === 0) return j;
-      j += close2.length;
-      continue;
-    }
-    j++;
-  }
-  return -1;
-}
-var stripBrackets = (s) => s.replace(/\[\[|\]\]/g, "");
-function labelLinkAt(str6, i) {
-  if (str6[i] !== "[") return null;
-  let depth = 0;
-  let j = i;
-  for (; j < str6.length; j++) {
-    if (str6[j] === "[") depth++;
-    else if (str6[j] === "]") {
-      depth--;
-      if (depth === 0) break;
-    }
-  }
-  if (j >= str6.length || str6[j + 1] !== "(") return null;
-  const label = str6.slice(i + 1, j);
-  let k = j + 1;
-  depth = 0;
-  for (; k < str6.length; k++) {
-    if (str6[k] === "(") depth++;
-    else if (str6[k] === ")") {
-      depth--;
-      if (depth === 0) break;
-    }
-  }
-  if (k >= str6.length) return null;
-  return { label, end: k + 1 };
-}
-function mathAt(str6, i) {
-  if (str6[i] !== "$") return null;
-  if (str6[i + 1] === "$") {
-    const end = str6.indexOf("$$", i + 2);
-    if (end <= i + 2) return null;
-    const tex = str6.slice(i + 2, end).trim();
-    return tex ? { tex, end: end + 2, double: true } : null;
-  }
-  const first = str6[i + 1];
-  if (!first || /\s|\$/.test(first)) return null;
-  for (let j = i + 2; j < str6.length && j < i + 1e3; j++) {
-    const ch = str6[j];
-    if (ch === "\n") return null;
-    if (ch !== "$") continue;
-    if (/\s/.test(str6[j - 1]) || /\d/.test(str6[j + 1] ?? "")) continue;
-    return { tex: str6.slice(i + 1, j), end: j + 1, double: false };
-  }
-  return null;
-}
-var usableMath = (m) => !!m && typeof m.svg === "string" && Number(m.width) > 0 && Number(m.height) > 0 && Number.isFinite(Number(m.width)) && Number.isFinite(Number(m.height));
-function componentToken(inner2) {
-  const name = stripBrackets(String(inner2).trim()).split(/[:\s]/)[0] || "";
-  if (name === "TODO") return "☐";
-  if (name === "DONE") return "☑";
-  return `{{${name}}}`;
-}
-function parseInline(input, opts = {}, base3 = {}, out = [], depth = 0) {
-  const str6 = String(input ?? "");
-  let buf = "";
-  const push = (text2, st) => {
-    if (!text2) return;
-    const last22 = out[out.length - 1];
-    if (last22 && !last22.math && styleKey(last22.st) === styleKey(st)) last22.text += text2;
-    else out.push({ text: text2, st });
-  };
-  const flush = () => {
-    push(buf, base3);
-    buf = "";
-  };
-  let i = 0;
-  while (i < str6.length) {
-    const c = str6[i];
-    const two3 = str6.slice(i, i + 2);
-    if (c === "`") {
-      const end = str6.indexOf("`", i + 1);
-      if (end > i + 1) {
-        flush();
-        push(str6.slice(i + 1, end), { ...base3, code: true });
-        i = end + 1;
-        continue;
-      }
-    }
-    if (c === "$" && typeof opts.math === "function") {
-      const m = mathAt(str6, i);
-      if (m) {
-        flush();
-        const display = depth === 0 && m.double && !str6.slice(0, i).trim() && !str6.slice(m.end).trim();
-        let got = null;
-        try {
-          got = opts.math(m.tex, { display, size: opts.size ?? SIZE });
-        } catch {
-          got = null;
-        }
-        if (usableMath(got)) out.push({ text: m.tex, st: { ...base3, math: true }, math: got });
-        else push(str6.slice(i, m.end), base3);
-        i = m.end;
-        continue;
-      }
-    }
-    if (MARKS[two3]) {
-      const end = str6.indexOf(two3, i + 2);
-      if (end > i + 2) {
-        flush();
-        parseInline(str6.slice(i + 2, end), opts, { ...base3, [MARKS[two3]]: true }, out, depth);
-        i = end + 2;
-        continue;
-      }
-    }
-    if (two3 === "[[") {
-      const end = matchClose(str6, i, "[[", "]]");
-      if (end > i) {
-        flush();
-        push(stripBrackets(str6.slice(i + 2, end)), { ...base3, link: true });
-        i = end + 2;
-        continue;
-      }
-    }
-    if (c === "#" && (i === 0 || /[\s(]/.test(str6[i - 1]))) {
-      if (str6.startsWith("#[[", i)) {
-        const end = matchClose(str6, i + 1, "[[", "]]");
-        if (end > i) {
-          flush();
-          push(`#${stripBrackets(str6.slice(i + 3, end))}`, { ...base3, link: true });
-          i = end + 2;
-          continue;
-        }
-      } else {
-        const m = TAG_RE2.exec(str6.slice(i, i + 200));
-        if (m) {
-          const tag = m[1].replace(/[.:]+$/, "");
-          if (tag) {
-            flush();
-            push(`#${tag}`, { ...base3, link: true });
-            i += tag.length + 1;
-            continue;
-          }
-        }
-      }
-    }
-    if (two3 === "((") {
-      const m = REF_RE5.exec(str6.slice(i, i + 70));
-      if (m) {
-        flush();
-        let text2 = null;
-        if (depth < REF_DEPTH && typeof opts.resolveRef === "function") {
-          try {
-            text2 = opts.resolveRef(m[1]);
-          } catch {
-            text2 = null;
-          }
-        }
-        if (typeof text2 === "string") parseInline(text2, opts, base3, out, depth + 1);
-        else push(`((${m[1]}))`, { ...base3, muted: true });
-        i += m[0].length;
-        continue;
-      }
-    }
-    if (two3 === "{{") {
-      const end = matchClose(str6, i, "{{", "}}");
-      if (end > i) {
-        flush();
-        push(componentToken(str6.slice(i + 2, end)), { ...base3, muted: true });
-        i = end + 2;
-        continue;
-      }
-    }
-    if (two3 === "![") {
-      const m = labelLinkAt(str6, i + 1);
-      if (m) {
-        flush();
-        push("image", { ...base3, muted: true });
-        i = m.end;
-        continue;
-      }
-    }
-    if (c === "[") {
-      const m = labelLinkAt(str6, i);
-      if (m) {
-        flush();
-        parseInline(m.label, opts, { ...base3, link: true, u: true }, out, depth);
-        i = m.end;
-        continue;
-      }
-    }
-    buf += c;
-    i++;
-  }
-  flush();
-  return out;
-}
-function fontOf(st, size, bold = false, family = MD_FONT) {
-  const px3 = st.code ? Math.round(size * 9) / 10 : size;
-  return `${st.i ? "italic " : ""}${st.b || bold ? "bold " : ""}${px3}px ${st.code ? MD_MONO : family}`;
-}
-function wrapRuns(runs, { width, size = SIZE, bold = false, measure: measure3, family = MD_FONT }) {
-  const avail = Math.max(20, width);
-  const lines = [];
-  let line = { segs: [], w: 0 };
-  const cache = /* @__PURE__ */ new Map();
-  const wOf = (text2, st) => {
-    const font = fontOf(st, size, bold, family);
-    const key = `${font}\0${text2}`;
-    let w = cache.get(key);
-    if (w === void 0) {
-      w = Number(measure3(text2, font));
-      if (!Number.isFinite(w) || w < 0) w = text2.length * size * 0.55;
-      cache.set(key, w);
-    }
-    return w;
-  };
-  const add = (text2, st, w, math) => {
-    const last22 = line.segs[line.segs.length - 1];
-    if (!math && last22 && !last22.math && styleKey(last22.st) === styleKey(st)) {
-      last22.text += text2;
-      last22.w += w;
-    } else line.segs.push(math ? { text: text2, st, x: line.w, w, math } : { text: text2, st, x: line.w, w });
-    line.w += w;
-  };
-  const newLine = () => {
-    lines.push(line);
-    line = { segs: [], w: 0 };
-  };
-  let word = [];
-  let space = null;
-  const placeWord = () => {
-    if (!word.length) return;
-    const total = word.reduce((s, p) => s + p.w, 0);
-    const gap = line.segs.length && space ? space.w : 0;
-    if (line.segs.length && line.w + gap + total > avail) newLine();
-    else if (gap) add(space.text, space.st, space.w);
-    if (total > avail) {
-      for (const p of word) {
-        if (p.math) {
-          if (line.segs.length && line.w + p.w > avail) newLine();
-          add(p.text, p.st, p.w, p.math);
-          continue;
-        }
-        for (const ch of Array.from(p.text)) {
-          const cw = wOf(ch, p.st);
-          if (line.segs.length && line.w + cw > avail) newLine();
-          add(ch, p.st, cw);
-        }
-      }
-    } else for (const p of word) add(p.text, p.st, p.w, p.math);
-    word = [];
-    space = null;
-  };
-  for (const run of runs) {
-    if (run.math) {
-      word.push({ text: run.text, st: run.st, w: Number(run.math.width), math: run.math });
-      continue;
-    }
-    for (const piece of String(run.text).split(/(\n|[ \t]+)/)) {
-      if (!piece) continue;
-      if (piece === "\n") {
-        placeWord();
-        space = null;
-        newLine();
-        continue;
-      }
-      if (/^[ \t]+$/.test(piece)) {
-        placeWord();
-        if (!space) space = { text: " ", st: run.st, w: wOf(" ", run.st) };
-        continue;
-      }
-      word.push({ text: piece, st: run.st, w: wOf(piece, run.st) });
-    }
-  }
-  placeWord();
-  lines.push(line);
-  return lines;
-}
-var num33 = (v) => String(Math.round(v * 100) / 100);
-var INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
-function escapeXml4(text2) {
-  return String(text2 ?? "").replace(INVALID_XML, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-function blockRuns(string, opts) {
-  const s = String(string ?? "");
-  const fence = /^```[^\n]*\n?([\s\S]*?)\n?```\s*$/.exec(s);
-  if (fence) return [{ text: fence[1], st: { code: true } }];
-  return parseInline(s, opts);
-}
-var MD_CSS_MAX = 2e3;
-var FORBIDDEN_CSS = /url\s*\(|@import|expression\s*\(|image-set\s*\(|-moz-binding|javascript\s*:|behavior\s*:/gi;
-function sanitizeCss(input) {
-  let css = String(input ?? "").slice(0, MD_CSS_MAX * 2);
-  css = css.replace(/\/\*[\s\S]*?(\*\/|$)/g, "").replace(/\\/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
-  let prev;
-  do {
-    prev = css;
-    css = css.replace(FORBIDDEN_CSS, "");
-  } while (css !== prev);
-  return css.slice(0, MD_CSS_MAX).trim();
-}
-var TABLE_RE = /^\{\{\s*(?:\[\[table\]\]|table)\s*\}\}$/i;
-var TABLE_COLS = 12;
-var CELL_PAD = 6;
-var isTableBlock = (node) => TABLE_RE.test(String(node?.string ?? "").trim()) && Array.isArray(node?.children) && node.children.length > 0;
-function tableCells(node) {
-  const rows2 = [];
-  for (const row of Array.isArray(node?.children) ? node.children : []) {
-    const cells = [];
-    for (let cell2 = row; cell2 && typeof cell2 === "object" && cells.length < TABLE_COLS; cell2 = Array.isArray(cell2.children) ? cell2.children[0] : null) cells.push(cell2);
-    rows2.push(cells);
-  }
-  return rows2;
-}
-function nestFormula(svg, { x, y, w, h, prefix }) {
-  let s = String(svg ?? "").replace(/<\?xml[^>]*>/g, "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "").trim();
-  const open7 = /<svg\b[^>]*>/i.exec(s);
-  if (!open7) return "";
-  const attrs = open7[0].slice(4, -1).replace(/\/\s*$/, "").replace(/\s(?:width|height|x|y|style)\s*=\s*("[^"]*"|'[^']*')/gi, "");
-  s = `<svg x="${num33(x)}" y="${num33(y)}" width="${num33(w)}" height="${num33(h)}"${attrs}>${s.slice(open7.index + open7[0].length)}`;
-  return s.replace(/\sid="([^"]+)"/g, ` id="${prefix}$1"`).replace(/(href\s*=\s*")#/g, `$1#${prefix}`).replace(/url\(#/g, `url(#${prefix}`);
-}
-function mathIn(tree, { resolveRef, size = SIZE } = {}) {
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  const math = (tex, { display, size: s }) => {
-    const key = `${display ? 1 : 0}|${s}|${tex}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push({ tex, display, size: s });
-    }
-    return null;
-  };
-  const walk3 = (node, depth) => {
-    if (!node || typeof node !== "object" || depth > MD_TREE_WALK) return;
-    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
-    blockRuns(node.string, { resolveRef, math, size: heading2 ? headingSize(heading2, size) : size });
-    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
-  };
-  walk3(tree, 0);
-  return out;
-}
-var MD_TREE_WALK = 64;
-var headingSize = (heading2, base3) => base3 === SIZE ? HEADING[heading2] : Math.round(HEADING[heading2] * base3 / SIZE);
-function renderBlockSvg(tree, opts = {}) {
-  const width = Math.max(120, Math.round(Number(opts.width) || MD_WIDTH));
-  const style = opts.style === "card" ? "card" : "plain";
-  const border = ["none", "thin", "card"].includes(opts.border) ? opts.border : style === "card" ? "card" : "none";
-  const explicit = opts.border !== void 0;
-  const family = typeof opts.fontFamily === "string" && opts.fontFamily ? opts.fontFamily : MD_FONT;
-  const fit3 = (v, lo, hi, d) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, Number(v))) : d;
-  const SZ = fit3(opts.size, 8, 64, SIZE);
-  const PADDING = fit3(opts.padding, 0, 64, PAD3);
-  const radius = fit3(opts.radius, 0, 32, 8);
-  const pal = { ...opts.theme === "dark" ? MD_PALETTES.dark : MD_PALETTES.light };
-  for (const key of ["text", "muted", "accent", "bg", "highlight"]) if (typeof opts[key] === "string" && opts[key]) pal[key] = opts[key];
-  for (const key of Object.keys(pal)) pal[key] = escapeXml4(pal[key]);
-  const measure3 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE) * 0.55;
-  const mathFn = typeof opts.math === "function" ? opts.math : null;
-  const inline = (size) => ({ resolveRef: opts.resolveRef, math: mathFn ?? void 0, size });
-  const cap = MD_LINE_CAP;
-  const rows2 = [];
-  let count = 0;
-  let capped = false;
-  let y = PADDING;
-  const lineH = (line, size) => {
-    let h = size * LINE2;
-    for (const seg of line.segs) if (seg.math) h = Math.max(h, Number(seg.math.height) + 4);
-    return h;
-  };
-  const table = (node, depth) => {
-    const grid = tableCells(node);
-    const ncol = Math.max(1, ...grid.map((r) => r.length));
-    const x0 = PADDING + depth * INDENT2;
-    const colW = Math.max(24, (width - PADDING - x0) / ncol);
-    grid.forEach((cells, r) => {
-      if (capped) return;
-      const laid = [];
-      let h = 0;
-      for (let c = 0; c < ncol; c++) {
-        const cell2 = cells[c];
-        const lines2 = cell2 ? wrapRuns(blockRuns(cell2.string, inline(SZ)), { width: colW - CELL_PAD * 2, size: SZ, bold: r === 0, measure: measure3, family }) : [];
-        const sized2 = lines2.map((line) => ({ line, lh: lineH(line, SZ) }));
-        laid.push(sized2);
-        h = Math.max(h, sized2.reduce((s, l) => s + l.lh, 0));
-      }
-      const lines = Math.max(1, ...laid.map((l) => l.length));
-      if (count + lines > cap) {
-        capped = true;
-        return;
-      }
-      count += lines;
-      const rowH = Math.max(SZ * LINE2, h) + CELL_PAD * 2;
-      rows2.push({ kind: "table", x0, top: y, colW, h: rowH, cells: laid, size: SZ, bold: r === 0 });
-      y += rowH;
-    });
-  };
-  const walk3 = (node, depth) => {
-    if (capped || !node || typeof node !== "object") return;
-    if (isTableBlock(node)) {
-      table(node, depth);
-      if (!capped) y += BLOCK_GAP;
-      return;
-    }
-    const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
-    const size = heading2 ? headingSize(heading2, SZ) : SZ;
-    const x0 = PADDING + depth * INDENT2;
-    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure3, family });
-    lines.forEach((line, k) => {
-      if (capped) return;
-      if (count >= cap) {
-        capped = true;
-        return;
-      }
-      const lh = lineH(line, size);
-      rows2.push({ line, x0, top: y, size, lh, bold: !!heading2, bullet: depth > 0 && k === 0 });
-      count++;
-      y += lh;
-    });
-    if (capped) return;
-    y += BLOCK_GAP;
-    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
-  };
-  walk3(tree, 0);
-  if (capped) {
-    rows2.push({ line: { segs: [{ text: "…", st: { muted: true }, x: 0, w: SZ }], w: SZ }, x0: PADDING, top: y, size: SZ, lh: SZ * LINE2, bold: false, bullet: false });
-    count++;
-    y += SZ * LINE2;
-  }
-  const height = Math.max(Math.ceil(y + PADDING - (rows2.length && !capped ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
-  const parts = [];
-  let formulas = 0;
-  const hasBg = pal.bg && pal.bg !== "transparent";
-  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num33(width - 1)}" height="${num33(height - 1)}" rx="${num33(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
-  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num33(width - 1)}" height="${num33(height - 1)}" rx="${num33(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
-  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num33(radius)}"` : ""} fill="${pal.bg}"/>`);
-  const drawLine = (line, x0, top, size, lh, bold) => {
-    const base3 = top + (lh - size) / 2 + size * 0.82;
-    const boxH = size * 1.25;
-    const boxY = top + (lh - boxH) / 2;
-    const tspans = [];
-    const marks = [];
-    for (const seg of line.segs) {
-      const sx = x0 + seg.x;
-      const st = seg.st;
-      if (seg.math) {
-        const h = Number(seg.math.height);
-        marks.push(nestFormula(seg.math.svg, { x: sx, y: top + (lh - h) / 2, w: seg.w, h, prefix: `f${++formulas}-` }));
-        continue;
-      }
-      const fill = st.muted ? pal.muted : st.link ? pal.accent : pal.text;
-      if (st.h) parts.push(`<rect x="${num33(sx)}" y="${num33(boxY)}" width="${num33(seg.w)}" height="${num33(boxH)}" rx="2" fill="${pal.highlight}"/>`);
-      if (st.code) parts.push(`<rect x="${num33(sx - 1)}" y="${num33(boxY)}" width="${num33(seg.w + 2)}" height="${num33(boxH)}" rx="3" fill="${pal.code}"/>`);
-      const attrs = [`x="${num33(sx)}"`];
-      if (st.b || bold) attrs.push('font-weight="bold"');
-      if (st.i) attrs.push('font-style="italic"');
-      if (st.code) attrs.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num33(Math.round(size * 9) / 10)}"`);
-      if (fill !== pal.text) attrs.push(`fill="${fill}"`);
-      tspans.push(`<tspan ${attrs.join(" ")}>${escapeXml4(seg.text)}</tspan>`);
-      if (st.s) marks.push(`<line x1="${num33(sx)}" y1="${num33(base3 - size * 0.3)}" x2="${num33(sx + seg.w)}" y2="${num33(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
-      if (st.u) marks.push(`<line x1="${num33(sx)}" y1="${num33(base3 + 2)}" x2="${num33(sx + seg.w)}" y2="${num33(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
-    }
-    if (tspans.length) parts.push(`<text y="${num33(base3)}" font-family="${escapeXml4(family)}" font-size="${num33(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
-    parts.push(...marks);
-  };
-  for (const row of rows2) {
-    if (row.kind === "table") {
-      row.cells.forEach((lines, c) => {
-        const cx = row.x0 + c * row.colW;
-        parts.push(`<rect x="${num33(cx)}" y="${num33(row.top)}" width="${num33(row.colW)}" height="${num33(row.h)}" fill="none" stroke="${pal.border}"/>`);
-        let top2 = row.top + CELL_PAD;
-        for (const { line: line2, lh: lh2 } of lines) {
-          drawLine(line2, cx + CELL_PAD, top2, row.size, lh2, row.bold);
-          top2 += lh2;
-        }
-      });
-      continue;
-    }
-    const { line, x0, top, size, lh, bold } = row;
-    if (row.bullet) parts.push(`<rect x="${num33(x0 - 11)}" y="${num33(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
-    drawLine(line, x0, top, size, lh, bold);
-  }
-  const clean3 = sanitizeCss(opts.css);
-  const css = clean3 ? `<style>${escapeXml4(clean3)}</style>` : "";
-  const xlink = formulas ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xml:space="preserve" style="white-space:pre">${css}${parts.join("")}</svg>`;
-  return { svg, width, height, lines: count, capped, math: formulas };
-}
-function mdPlainText(tree, opts = {}) {
-  const out = [];
-  const walk3 = (node, depth) => {
-    if (!node || typeof node !== "object" || out.length >= MD_LINE_CAP) return;
-    const text2 = blockRuns(node.string, { resolveRef: opts.resolveRef }).map((r) => r.text).join("");
-    const lead = depth > 0 ? `${"  ".repeat(depth - 1)}• ` : "";
-    text2.split("\n").forEach((part, k) => out.push(`${k === 0 ? lead : " ".repeat(lead.length)}${part}`));
-    for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
-  };
-  walk3(tree, 0);
-  return out.slice(0, MD_LINE_CAP).join("\n");
-}
-
-// src/model/md-image.js
-var MD_TREE_DEPTH = 8;
-var MD_REF_CAP = 50;
-var MD_MIN_WIDTH = 200;
-var MD_MAX_WIDTH = 2e3;
-var REF_G = /\(\(([A-Za-z0-9_-]{1,64})\)\)/g;
-var UID_RE12 = /^[A-Za-z0-9_-]{1,64}$/;
-function mdTreePattern(depth = MD_TREE_DEPTH) {
-  const base3 = ":block/uid :block/string :block/heading :block/order :node/title";
-  if (depth <= 0) return `[${base3}]`;
-  return `[${base3} {:block/children ${mdTreePattern(depth - 1)}}]`;
-}
-function readMdTree(raw) {
-  if (!raw || typeof raw !== "object" || typeof raw[":block/uid"] !== "string") return null;
-  const title = raw[":node/title"];
-  const page = typeof title === "string";
-  const kids2 = Array.isArray(raw[":block/children"]) ? raw[":block/children"] : [];
-  const order = Number(raw[":block/order"]);
-  return {
-    uid: raw[":block/uid"],
-    string: page ? title : String(raw[":block/string"] ?? ""),
-    heading: page ? 1 : Number(raw[":block/heading"]) || 0,
-    page,
-    order: Number.isFinite(order) ? order : 0,
-    children: kids2.map(readMdTree).filter(Boolean).sort((a, b) => a.order - b.order)
-  };
-}
-function refUids(tree, cap = MD_REF_CAP) {
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  const walk3 = (node) => {
-    if (!node || out.length >= cap) return;
-    for (const m of String(node.string ?? "").matchAll(REF_G)) {
-      if (seen.has(m[1])) continue;
-      seen.add(m[1]);
-      out.push(m[1]);
-      if (out.length >= cap) return;
-    }
-    for (const child of node.children ?? []) walk3(child);
-  };
-  walk3(tree);
-  return out;
-}
-function treeHash(tree, refs = /* @__PURE__ */ new Map()) {
-  const parts = [];
-  const walk3 = (node, depth) => {
-    if (!node) return;
-    parts.push(`${depth}|${node.heading || 0}|${node.string ?? ""}`);
-    for (const child of node.children ?? []) walk3(child, depth + 1);
-  };
-  walk3(tree, 0);
-  for (const [uid, text2] of refs) parts.push(`r|${uid}|${text2 ?? ""}`);
-  return fnv1a(parts.join("\n"));
-}
-function mdMeta(el) {
-  const md = el?.customData?.plexusMd;
-  if (!md || typeof md !== "object" || typeof md.uid !== "string" || !UID_RE12.test(md.uid)) return null;
-  return md;
-}
-var isMdImage = (el) => !!el && !el.isDeleted && el.type === "image" && !!mdMeta(el);
-function mdImagesIn(elements) {
-  const out = [];
-  if (!Array.isArray(elements)) return out;
-  for (const el of elements) if (isMdImage(el)) out.push(el);
-  return out;
-}
-function readWidth(value) {
-  if (value === "" || value == null) return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < MD_MIN_WIDTH || n > MD_MAX_WIDTH) return null;
-  return Math.round(n);
-}
-var readStyle = (value) => MD_STYLES.includes(value) ? value : "plain";
-function mdCustomData(el, { uid, hash, width, style, look }) {
-  const prev = el?.customData && typeof el.customData === "object" ? el.customData : {};
-  const { firebaseUrl: _old, ...rest } = prev;
-  return { ...rest, plexusMd: look ? { uid, hash, width, style, look } : { uid, hash, width, style } };
-}
-function refreshPatch(el, { fileId, render, uid, hash, style, look, oneToOne = false }) {
-  const w = oneToOne || !(Number(el.width) > 0) ? render.width : Number(el.width);
-  const h = Math.max(1, Math.round(w * render.height / Math.max(1, render.width) * 100) / 100);
-  return {
-    fileId,
-    width: w,
-    height: h,
-    scale: [1, 1],
-    customData: mdCustomData(el, { uid, hash, width: render.width, style, look })
-  };
-}
-function clampedWidth(value) {
-  const n = Math.round(Number(value));
-  if (!Number.isFinite(n)) return MD_WIDTH;
-  return Math.min(MD_MAX_WIDTH, Math.max(MD_MIN_WIDTH, n));
-}
-
-// src/model/md-style.js
-var MD_SLIDER_MIN = 200;
-var MD_SLIDER_MAX = 1200;
-var MD_FONTS = Object.freeze([
-  Object.freeze({ value: "roam", label: "Roam UI", css: MD_FONT }),
-  Object.freeze({ value: "normal", label: "Normal (Helvetica)", css: "Helvetica, Arial, sans-serif" }),
-  Object.freeze({ value: "hand", label: "Hand-drawn", css: '"Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive' }),
-  Object.freeze({ value: "code", label: "Code", css: MD_MONO }),
-  Object.freeze({ value: "serif", label: "Serif", css: 'Georgia, "Times New Roman", serif' })
-]);
-var MD_BORDERS = Object.freeze(["none", "thin", "card"]);
-var DEFAULT_LOOK = Object.freeze({ font: "roam", size: 14, color: "", background: "", border: "none", padding: 12, radius: 8, css: "" });
-var HEX4 = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-var isPlain9 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
-var intIn = (v, lo, hi, fallback) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) && v !== "" && v !== null ? Math.min(hi, Math.max(lo, n)) : fallback;
-};
-var hexOrBlank = (v) => typeof v === "string" && HEX4.test(v.trim()) ? v.trim().toLowerCase() : "";
-var fontCss = (key) => (MD_FONTS.find((f) => f.value === key) ?? MD_FONTS[0]).css;
-function readLook(raw) {
-  const o = isPlain9(raw) ? raw : {};
-  return {
-    font: MD_FONTS.some((f) => f.value === o.font) ? o.font : DEFAULT_LOOK.font,
-    size: intIn(o.size, 10, 48, DEFAULT_LOOK.size),
-    color: hexOrBlank(o.color),
-    background: hexOrBlank(o.background),
-    border: MD_BORDERS.includes(o.border) ? o.border : DEFAULT_LOOK.border,
-    padding: intIn(o.padding, 0, 64, DEFAULT_LOOK.padding),
-    radius: intIn(o.radius, 0, 32, DEFAULT_LOOK.radius),
-    css: sanitizeCss(o.css)
-  };
-}
-function lookOf(md) {
-  if (isPlain9(md?.look)) return readLook(md.look);
-  return readLook({ border: md?.style === "card" ? "card" : "none" });
-}
-var styleOfLook = (look) => look?.border === "card" ? "card" : "plain";
-function renderOpts(look) {
-  const l = readLook(look);
-  const out = { style: styleOfLook(l), border: l.border, fontFamily: fontCss(l.font), size: l.size, padding: l.padding, radius: l.radius, css: l.css };
-  if (l.color) out.text = l.color;
-  if (l.background) out.bg = l.background;
-  return out;
-}
-function readDefaults(value) {
-  let raw = value;
-  if (typeof value === "string") {
-    if (!value.trim()) return null;
-    try {
-      raw = JSON.parse(value);
-    } catch {
-      return null;
-    }
-  }
-  if (!isPlain9(raw) || !isPlain9(raw.look) && raw.width == null) return null;
-  return { width: intIn(raw.width, MD_SLIDER_MIN, MD_SLIDER_MAX, 500), look: readLook(raw.look) };
-}
-var writeDefaults = ({ width, look }) => JSON.stringify({ width: intIn(width, MD_SLIDER_MIN, MD_SLIDER_MAX, 500), look: readLook(look) });
-var embedRefOf2 = (tree) => tree?.page ? `[[${tree.string}]]` : `((${tree?.uid ?? ""}))`;
-function swapMemo(el) {
-  const memo4 = el?.customData?.plexusMdSwap;
-  if (!isPlain9(memo4)) return null;
-  const width = Math.round(Number(memo4.width));
-  return { width: Number.isFinite(width) && width > 0 ? width : null, look: readLook(memo4.look) };
-}
-
-// src/view/md-panel.js
-var MD_TAB_ID = "mdimage";
-var BORDER_LABELS = { none: "None", thin: "Thin line", card: "Card" };
-function createMdPanelTab(deps) {
-  let ui = null;
-  return {
-    id: MD_TAB_ID,
-    title: "Markdown image",
-    render: (pane) => {
-      ui?.dispose();
-      ui = build(pane, deps);
-    },
-    onShow: () => ui?.sync(),
-    refresh: () => ui?.sync(),
-    dispose: () => {
-      ui?.dispose();
-      ui = null;
-    },
-    sync: () => ui?.sync(),
-    mounted: () => ui?.mounted() ?? null
-  };
-}
-function build(pane, deps) {
-  const doc = deps.doc;
-  const offs = [];
-  const mk = (tag, className, text2) => {
-    const n = doc.createElement(tag);
-    if (className) n.className = className;
-    if (text2 != null) n.textContent = String(text2);
-    return n;
-  };
-  const on2 = (node, type, fn) => {
-    node.addEventListener(type, fn);
-    offs.push(() => node.removeEventListener(type, fn));
-  };
-  const warn16 = (what, error) => console.warn(`[plexus] markdown panel ${what} failed`, error);
-  try {
-    pane.classList?.add("plexus-mdp");
-  } catch {
-  }
-  const empty = mk("div", "plexus-mdp-empty", "Select one markdown image to edit it here.");
-  const body = mk("div", "plexus-mdp-body");
-  const head2 = mk("div", "plexus-mdp-head");
-  const source = mk("div", "plexus-mdp-source");
-  const sidebarBtn = mk("button", "plexus-mdp-btn plexus-mdp-sidebar", "Open in sidebar");
-  sidebarBtn.type = "button";
-  sidebarBtn.title = "Open the source in Roam's right sidebar";
-  head2.append(source, sidebarBtn);
-  const editorWrap = mk("div", "plexus-mdp-editor");
-  editorWrap.setAttribute?.("data-plexus-passkeys", "");
-  let host = mk("div", "plexus-mdp-block");
-  editorWrap.append(host);
-  const note = mk("div", "plexus-mdp-note");
-  note.setAttribute?.("hidden", "");
-  const form = mk("div", "plexus-mdp-form");
-  let seq2 = 0;
-  const row = (label, ...controls) => {
-    const r = mk("div", "plexus-mdp-row");
-    const id61 = `plexus-mdp-${++seq2}`;
-    const l = mk("label", "plexus-mdp-label", label);
-    l.setAttribute?.("for", id61);
-    controls[0].id = id61;
-    const box2 = mk("div", "plexus-mdp-controls");
-    box2.append(...controls);
-    r.append(l, box2);
-    form.append(r);
-    return r;
-  };
-  const input = (type, attrs = {}) => {
-    const n = mk("input", `plexus-mdp-input plexus-mdp-${type}`);
-    n.type = type;
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute?.(k, String(v));
-    return n;
-  };
-  const select = (items) => {
-    const n = mk("select", "plexus-mdp-input plexus-mdp-select");
-    for (const { value, label } of items) {
-      const o = mk("option", null, label);
-      o.value = value;
-      n.append(o);
-    }
-    return n;
-  };
-  const resetBtn = (label, title) => {
-    const b = mk("button", "plexus-mdp-btn plexus-mdp-reset", label);
-    b.type = "button";
-    b.title = title;
-    return b;
-  };
-  const widthRange = input("range", { min: MD_SLIDER_MIN, max: MD_SLIDER_MAX, step: 10 });
-  widthRange.setAttribute?.("aria-label", "Wrap width");
-  const widthNum = input("number", { min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 });
-  widthNum.setAttribute?.("aria-label", "Wrap width in pixels");
-  row("Width", widthRange, widthNum);
-  const font = select(MD_FONTS.map((f) => ({ value: f.value, label: f.label })));
-  row("Font", font);
-  const size = input("number", { min: 10, max: 48, step: 1 });
-  row("Font size", size);
-  const color = input("color");
-  const colorAuto = resetBtn("Auto", "Use the theme's text colour");
-  row("Text colour", color, colorAuto);
-  const bg = input("color");
-  const bgNone = resetBtn("None", "No background");
-  row("Background", bg, bgNone);
-  const border = select(MD_BORDERS.map((b) => ({ value: b, label: BORDER_LABELS[b] })));
-  row("Border", border);
-  const padding = input("number", { min: 0, max: 64, step: 4 });
-  row("Padding", padding);
-  const radius = input("number", { min: 0, max: 32, step: 2 });
-  row("Corners", radius);
-  const css = mk("textarea", "plexus-mdp-input plexus-mdp-css");
-  css.setAttribute?.("rows", "3");
-  css.setAttribute?.("spellcheck", "false");
-  css.placeholder = "text { letter-spacing: 0.5px }";
-  row("CSS", css).classList?.add("plexus-mdp-row--wide");
-  const actions = mk("div", "plexus-mdp-actions");
-  const defaultBtn = mk("button", "plexus-mdp-btn", "Set as default");
-  defaultBtn.type = "button";
-  defaultBtn.title = "Use this width and style for new markdown images";
-  const swapBtn = mk("button", "plexus-mdp-btn", "Swap to live embed");
-  swapBtn.type = "button";
-  swapBtn.title = "Show the block as a live embed card in the same place";
-  actions.append(defaultBtn, swapBtn);
-  body.append(head2, editorWrap, note, form, actions);
-  pane.append(empty, body);
-  const send = (patch, commit) => {
-    try {
-      deps.onStyle?.(patch, { commit });
-    } catch (error) {
-      warn16("style", error);
-    }
-  };
-  const num36 = (node) => Number(node.value);
-  on2(widthRange, "input", () => {
-    widthNum.value = widthRange.value;
-    send({ width: num36(widthRange) }, false);
-  });
-  on2(widthRange, "change", () => send({ width: num36(widthRange) }, true));
-  on2(widthNum, "change", () => send({ width: num36(widthNum) }, true));
-  on2(font, "change", () => send({ look: { font: font.value } }, true));
-  on2(size, "change", () => send({ look: { size: num36(size) } }, true));
-  on2(color, "input", () => send({ look: { color: color.value } }, false));
-  on2(color, "change", () => send({ look: { color: color.value } }, true));
-  on2(colorAuto, "click", () => send({ look: { color: "" } }, true));
-  on2(bg, "input", () => send({ look: { background: bg.value } }, false));
-  on2(bg, "change", () => send({ look: { background: bg.value } }, true));
-  on2(bgNone, "click", () => send({ look: { background: "" } }, true));
-  on2(border, "change", () => send({ look: { border: border.value } }, true));
-  on2(padding, "change", () => send({ look: { padding: num36(padding) } }, true));
-  on2(radius, "change", () => send({ look: { radius: num36(radius) } }, true));
-  on2(css, "input", () => send({ look: { css: css.value } }, false));
-  on2(css, "change", () => send({ look: { css: css.value } }, true));
-  const click = (node, fn, what) => on2(node, "click", () => {
-    try {
-      fn?.();
-    } catch (error) {
-      warn16(what, error);
-    }
-  });
-  click(defaultBtn, deps.onDefault, "default");
-  click(swapBtn, deps.onSwap, "swap");
-  click(sidebarBtn, deps.onOpenSidebar, "sidebar");
-  let mounted = null;
-  const components = () => {
-    try {
-      return deps.components?.() ?? null;
-    } catch {
-      return null;
-    }
-  };
-  const unmount = () => {
-    if (!mounted) return;
-    const el = host;
-    mounted = null;
-    try {
-      components()?.unmountNode?.({ el });
-    } catch (error) {
-      warn16("unmount", error);
-    }
-    const fresh2 = mk("div", "plexus-mdp-block");
-    try {
-      el.remove?.();
-    } catch {
-    }
-    host = fresh2;
-    editorWrap.append(fresh2);
-  };
-  const mount = (uid, page) => {
-    if (mounted && mounted.uid === uid) return;
-    unmount();
-    const c = components();
-    const fn = page ? c?.renderPage ?? c?.renderBlock : c?.renderBlock;
-    if (typeof fn !== "function") {
-      host.textContent = "Roam's block editor is not available here.";
-      mounted = { uid, page, failed: true };
-      return;
-    }
-    mounted = { uid, page };
-    try {
-      const args = page ? { uid, el: host, "hide-mentions?": true } : { uid, el: host, "zoom-path?": false };
-      const out = fn.call(c, args);
-      if (out && typeof out.catch === "function") out.catch((error) => warn16("editor", error));
-    } catch (error) {
-      warn16("editor", error);
-      host.textContent = "Could not show the block editor.";
-    }
-  };
-  const setValue3 = (node, v) => {
-    const s = String(v);
-    if (node.value !== s && doc.activeElement !== node) node.value = s;
-  };
-  const sync = () => {
-    let st = null;
-    try {
-      st = deps.state?.() ?? null;
-    } catch (error) {
-      warn16("state", error);
-    }
-    if (!st) {
-      empty.removeAttribute?.("hidden");
-      body.setAttribute?.("hidden", "");
-      unmount();
-      return;
-    }
-    empty.setAttribute?.("hidden", "");
-    body.removeAttribute?.("hidden");
-    source.textContent = st.page ? `Page: ${st.title}` : "Block";
-    source.title = st.page ? st.title : `((${st.uid}))`;
-    sidebarBtn.textContent = st.page ? "Open page in sidebar" : "Open block in sidebar";
-    mount(st.uid, st.page);
-    const look = st.look ?? {};
-    setValue3(widthRange, Math.min(MD_SLIDER_MAX, Math.max(MD_SLIDER_MIN, st.width)));
-    setValue3(widthNum, st.width);
-    setValue3(font, look.font);
-    setValue3(size, look.size);
-    setValue3(color, look.color || "#1e1e1e");
-    setValue3(bg, look.background || "#ffffff");
-    setValue3(border, look.border);
-    setValue3(padding, look.padding);
-    setValue3(radius, look.radius);
-    setValue3(css, look.css ?? "");
-    colorAuto.setAttribute?.("aria-pressed", look.color ? "false" : "true");
-    bgNone.setAttribute?.("aria-pressed", look.background ? "false" : "true");
-    if (st.mathNote) {
-      note.textContent = st.mathNote;
-      note.removeAttribute?.("hidden");
-    } else {
-      note.textContent = "";
-      note.setAttribute?.("hidden", "");
-    }
-  };
-  sync();
-  return {
-    sync,
-    mounted: () => mounted ? { uid: mounted.uid, page: !!mounted.page, el: host } : null,
-    dispose() {
-      unmount();
-      for (const off of offs.splice(0)) {
-        try {
-          off();
-        } catch {
-        }
-      }
-      try {
-        pane.replaceChildren?.();
-      } catch {
-      }
-    }
-  };
-}
-
-// src/packs/selectionbar.js
-var selectionbar_exports = {};
-__export(selectionbar_exports, {
-  commands: () => commands41,
-  group: () => group41,
-  id: () => id41,
-  refocusCanvas: () => refocusCanvas,
-  selectionSignal: () => selectionSignal,
-  setup: () => setup26
-});
-
-// src/view/selection-bar.js
-var EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer", ".Island.App-menu__left", ".layer-ui__wrapper__top-right"];
-var PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-minimap", ".plexus-crumbs"];
-function measureObstacles({ doc, root = null } = {}) {
-  const out = [];
-  const take = (scope, selector) => {
-    let nodes = [];
-    try {
-      nodes = [...scope?.querySelectorAll?.(selector) ?? []];
-    } catch {
-      return;
-    }
-    for (const node of nodes) {
-      try {
-        const r = node.getBoundingClientRect?.();
-        if (r && r.width > 0 && r.height > 0) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-      } catch {
-      }
-    }
-  };
-  for (const s of EDITOR_PANELS) take(root ?? doc, s);
-  for (const s of PLEXUS_PANELS) take(doc, s);
-  return out;
-}
-function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 100002 } = {}) {
-  const set = win?.setTimeout ?? globalThis.setTimeout;
-  const clear = win?.clearTimeout ?? globalThis.clearTimeout;
-  const root = doc.createElement("div");
-  root.className = "plexus-portal plexus-sbar";
-  root.setAttribute?.("role", "toolbar");
-  root.setAttribute?.("aria-label", "Selection actions");
-  root.style.zIndex = String(zIndex);
-  let fadeTimer = null;
-  let dead2 = false;
-  const stopFade = () => {
-    if (fadeTimer != null) {
-      try {
-        clear.call(win ?? globalThis, fadeTimer);
-      } catch {
-      }
-      fadeTimer = null;
-    }
-  };
-  const startFade = () => {
-    stopFade();
-    fadeTimer = set.call(win ?? globalThis, () => {
-      fadeTimer = null;
-      root.classList?.add("plexus-faded");
-    }, FADE_MS);
-  };
-  const iconNode = (name, id61) => {
-    const html = iconMarkup(name);
-    if (!html) return null;
-    const span = doc.createElement("span");
-    span.className = "plexus-sbar-icon";
-    span.innerHTML = html;
-    span.setAttribute?.("aria-hidden", "true");
-    const transform = iconTransform(id61);
-    if (transform) span.style.transform = transform;
-    return span;
-  };
-  const button = (label, title, handler, extra = "", icon2 = null, id61 = "", iconOnly = false) => {
-    const b = doc.createElement("button");
-    b.className = `plexus-sbar-button${extra}`;
-    b.type = "button";
-    const known = icon2 && iconMarkup(icon2) ? icon2 : null;
-    const shape = known && iconOnly ? "icon" : barButtonShape(label, known);
-    if (shape !== "icon") b.textContent = label;
-    if (shape !== "text") {
-      const mark = iconNode(known, id61);
-      if (typeof b.prepend === "function") b.prepend(mark);
-      else b.append(mark);
-      if (shape === "icon") b.setAttribute?.("aria-label", label);
-    }
-    b.setAttribute?.("tabindex", "-1");
-    b.setAttribute?.("title", title);
-    b.addEventListener("click", (e) => {
-      e.preventDefault?.();
-      e.stopPropagation?.();
-      handler();
-    });
-    return b;
-  };
-  const fill = (list2) => {
-    for (const child of [...root.children]) {
-      try {
-        child.remove?.();
-      } catch {
-      }
-    }
-    for (const a of list2) root.append(button(a.label, a.title, () => onRun?.(a), "", commandIcon(a.id), a.id));
-    root.append(button("More", "More commands for this selection", () => onMore?.(), " plexus-sbar-more", "ellipsis", "", true));
-  };
-  fill(actions);
-  root.addEventListener("mousedown", (e) => e.preventDefault?.());
-  root.addEventListener("pointerenter", () => {
-    stopFade();
-    root.classList?.remove("plexus-faded");
-  });
-  root.addEventListener("pointerleave", startFade);
-  startFade();
-  return {
-    root,
-    update(list2) {
-      if (!dead2) fill(list2);
-    },
-    width: () => Number(root.offsetWidth) || 0,
-    height: () => Number(root.offsetHeight) || 0,
-    place(spot) {
-      if (dead2) return;
-      if (!spot) {
-        root.style.display = "none";
-        return;
-      }
-      root.style.display = "";
-      root.style.left = `${spot.x}px`;
-      root.style.top = `${spot.y}px`;
-      root.style.transform = spot.above ? "translate(-50%, -100%)" : "translate(-50%, 0)";
-    },
-    contains: (node) => {
-      try {
-        return !!node && (node === root || !!root.contains?.(node));
-      } catch {
-        return false;
-      }
-    },
-    remove() {
-      if (dead2) return;
-      dead2 = true;
-      stopFade();
-      try {
-        root.remove?.();
-      } catch {
-      }
-    }
-  };
-}
-
-// src/packs/selectionbar.js
-var id41 = "selectionbar";
-var group41 = "Select and view";
-var DIALOG = '.plexus-portal[role="dialog"], .plexus-portal.plexus-picker, .plexus-portal.plexus-form-prompt';
-var OVERLAYS = `${DIALOG}, .plexus-portal.plexus-picker-input, .plexus-portal.plexus-export, .plexus-portal.plexus-mm-input`;
-function refocusCanvas(env, editor, inside2) {
-  try {
-    const doc = env.doc;
-    if (!editor?.app) return false;
-    const cur = env.editor?.();
-    if (!cur || cur.app !== editor.app) return false;
-    if (doc?.querySelector?.(OVERLAYS)) return false;
-    const held = doc?.activeElement ?? null;
-    if (held && held !== doc.body && !inside2?.(held)) return false;
-    if (typeof editor.app.focusContainer === "function") {
-      editor.app.focusContainer();
-      return true;
-    }
-    const root = editor.el ?? null;
-    const box2 = root?.matches?.(".excalidraw-container") ? root : root?.querySelector?.(".excalidraw-container") ?? root?.closest?.(".excalidraw-container") ?? null;
-    if (!box2?.focus) return false;
-    box2.focus({ preventScroll: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-var signals = /* @__PURE__ */ new WeakMap();
-function selectionSignal(env) {
-  const known = signals.get(env);
-  if (known) return known;
-  const stateSubs = /* @__PURE__ */ new Set();
-  const viewSubs2 = /* @__PURE__ */ new Set();
-  const sigOf = createSignature();
-  let editor = null;
-  let lastKey = null;
-  let unsubChange = null;
-  let unsubScroll = null;
-  let offOpen = null;
-  let offClose = null;
-  const stateOf3 = () => editor?.app?.state ?? null;
-  const emit = (set, arg) => {
-    for (const fn of [...set]) {
-      try {
-        fn(arg);
-      } catch (error) {
-        console.warn("[plexus] selection listener failed", error);
-      }
-    }
-  };
-  const onChange = () => {
-    if (!editor) return;
-    const state = stateOf3();
-    const sig = sigOf(state?.selectedElementIds);
-    const key = stateKey(state, sig);
-    if (key === lastKey) return;
-    lastKey = key;
-    emit(stateSubs, { editor, state, sig, closed: false });
-  };
-  const detach = () => {
-    try {
-      unsubChange?.();
-    } catch {
-    }
-    try {
-      unsubScroll?.();
-    } catch {
-    }
-    unsubChange = null;
-    unsubScroll = null;
-  };
-  const closeEditor = () => {
-    detach();
-    const had = editor;
-    editor = null;
-    lastKey = null;
-    if (had) emit(stateSubs, { editor: null, state: null, sig: sigOf(null), closed: true });
-  };
-  const start = () => {
-    offOpen = env.onEditorOpen?.((ed) => {
-      detach();
-      editor = ed;
-      lastKey = null;
-      try {
-        unsubChange = ed?.app?.onChangeEmitter?.on?.(onChange) ?? null;
-      } catch {
-        unsubChange = null;
-      }
-      try {
-        unsubScroll = ed?.app?.onScrollChangeEmitter?.on?.(() => {
-          if (viewSubs2.size) emit(viewSubs2, { editor, state: stateOf3() });
-        }) ?? null;
-      } catch {
-        unsubScroll = null;
-      }
-      onChange();
-    }) ?? null;
-    offClose = env.onEditorClose?.(() => closeEditor()) ?? null;
-  };
-  const stop2 = () => {
-    try {
-      offOpen?.();
-    } catch {
-    }
-    try {
-      offClose?.();
-    } catch {
-    }
-    offOpen = null;
-    offClose = null;
-    detach();
-    editor = null;
-    lastKey = null;
-  };
-  const sub = (set) => (fn) => {
-    if (typeof fn !== "function") return () => {
-    };
-    const first = !stateSubs.size && !viewSubs2.size;
-    set.add(fn);
-    if (first) start();
-    let done2 = false;
-    return () => {
-      if (done2) return;
-      done2 = true;
-      set.delete(fn);
-      if (!stateSubs.size && !viewSubs2.size) {
-        stop2();
-        signals.delete(env);
-      }
-    };
-  };
-  const api = {
-    onState: sub(stateSubs),
-    onView: sub(viewSubs2),
-    editor: () => editor,
-    // Forces the next change check to emit even when nothing looks different (after a setting change, for instance).
-    poke: () => {
-      lastKey = null;
-      onChange();
-    }
-  };
-  signals.set(env, api);
-  return api;
-}
-function setup26(env) {
-  const doc = env.doc;
-  const win = env.win;
-  if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
-  };
-  const signal = selectionSignal(env);
-  let view2 = null;
-  let timer = null;
-  let raf = null;
-  let snap = null;
-  let shown = null;
-  let suppressed = false;
-  let obstacles = [];
-  const stopTimer = () => {
-    if (timer != null) {
-      try {
-        win?.clearTimeout?.(timer);
-      } catch {
-      }
-      timer = null;
-    }
-  };
-  const hide = () => {
-    stopTimer();
-    if (raf != null) {
-      try {
-        win?.cancelAnimationFrame?.(raf);
-      } catch {
-      }
-      raf = null;
-    }
-    if (view2) {
-      view2.remove();
-      view2 = null;
-    }
-    shown = null;
-  };
-  const refocus2 = (editor) => refocusCanvas(env, editor, (n) => !!view2?.contains(n));
-  const runAction = (action) => {
-    const editor = snap?.editor ?? null;
-    let out;
-    try {
-      out = action.run();
-    } catch (error) {
-      console.warn("[plexus] selection action failed", error);
-      refocus2(editor);
-      return;
-    }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] selection action failed", error)).then(() => {
-      refresh();
-      refocus2(editor);
-    });
-  };
-  const runRow = (row) => {
-    let out;
-    try {
-      out = row.run({});
-    } catch (error) {
-      console.warn("[plexus] selection action failed", error);
-      return void 0;
-    }
-    return Promise.resolve(out);
-  };
-  const openMore = async () => {
-    if (typeof env.openCommands === "function") {
-      env.openCommands();
-      return;
-    }
-    const editor = snap?.editor ?? null;
-    const rows2 = env.commands?.() ?? [];
-    const chosen = await env.pick?.({ title: "Commands", items: rows2.map((r) => ({ id: r.id, label: r.label })) });
-    const row = chosen ? rows2.find((r) => r.id === chosen.id) : null;
-    if (row) {
-      try {
-        await runRow(row);
-      } catch (error) {
-        console.warn("[plexus] selection action failed", error);
-      }
-    }
-    refocus2(editor);
-  };
-  const gather = (editor, sig) => {
-    const app = editor.app;
-    const state = app?.state ?? {};
-    const ids = /* @__PURE__ */ new Set();
-    for (const k in state.selectedElementIds ?? {}) if (state.selectedElementIds[k]) ids.add(k);
-    const els = env.live(app).filter((el) => ids.has(el.id));
-    const selection = selectionSummary(els, ids);
-    const commands61 = env.commands?.() ?? [];
-    const pinned = parsePins(env.settings?.()?.toolbarPins);
-    const provided = env.selectionActions?.list?.({ selection, elements: els, editor }) ?? [];
-    const actions = chooseActions({ provided, pinned, commands: commands61, selection, run: runRow });
-    return { els, actions, bounds: boundsOf3(els), key: sig.key };
-  };
-  const place3 = () => {
-    if (!view2 || !shown || !snap?.editor) return;
-    const state = snap.editor.app?.state ?? {};
-    let right = null;
-    try {
-      const r = snap.editor.el?.closest?.(".excalidraw-outer-container.full-screen[data-plexus-fs-room]")?.getBoundingClientRect?.();
-      if (r && r.width > 0) right = r.right;
-    } catch {
-    }
-    const size = { width: right !== null && win?.innerWidth ? Math.min(win.innerWidth, right) : win?.innerWidth, height: win?.innerHeight };
-    const spot = chooseSpot({ spot: barPlace(shown.bounds, state, size), bounds: shown.bounds, state, size: { width: view2.width(), height: view2.height() }, win: size, obstacles });
-    view2.place(spot);
-  };
-  const schedulePlace = () => {
-    if (!view2 || raf != null) return;
-    if (typeof win?.requestAnimationFrame === "function") raf = win.requestAnimationFrame(() => {
-      raf = null;
-      place3();
-    });
-    else place3();
-  };
-  function refresh() {
-    if (!view2 || !shown || !snap?.editor) return;
-    const sig = snap.sig;
-    const got = gather(snap.editor, sig);
-    if (!got.actions.length && !got.els.length) {
-      hide();
-      return;
-    }
-    shown = { key: sig.key, bounds: got.bounds };
-    view2.update(got.actions);
-    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
-    place3();
-  }
-  const dialogOpen = () => {
-    try {
-      return !!doc.querySelector?.(DIALOG);
-    } catch {
-      return false;
-    }
-  };
-  const show = () => {
-    timer = null;
-    if (!snap?.editor || suppressed) return;
-    const state = snap.editor.app?.state ?? {};
-    const sig = snap.sig;
-    if (barBlock(state, sig)) return;
-    if (env.settings?.()?.selectionBar === false) return;
-    if (dialogOpen()) return;
-    const got = gather(snap.editor, sig);
-    if (!got.els.length) return;
-    shown = { key: sig.key, bounds: got.bounds };
-    view2 = createSelectionBar({ doc, actions: got.actions, onRun: runAction, onMore: openMore, win });
-    doc.body.append(view2.root);
-    obstacles = measureObstacles({ doc, root: snap.editor.el ?? null });
-    place3();
-  };
-  const evaluate = () => {
-    if (!snap?.editor) {
-      hide();
-      return;
-    }
-    const block = barBlock(snap.editor.app?.state, snap.sig);
-    if (block) {
-      hide();
-      return;
-    }
-    if (view2 && shown?.key === snap.sig.key) {
-      schedulePlace();
-      return;
-    }
-    hide();
-    if (suppressed) return;
-    timer = (win?.setTimeout ?? setTimeout).call(win ?? globalThis, show, SETTLE_MS);
-  };
-  const offState = signal.onState((next) => {
-    if (next.closed) {
-      snap = null;
-      suppressed = false;
-      hide();
-      return;
-    }
-    snap = next;
-    evaluate();
-  });
-  const offView = signal.onView(() => schedulePlace());
-  const onDown = (e) => {
-    if (!view2 && timer == null) return;
-    if (view2?.contains(e?.target)) return;
-    suppressed = true;
-    hide();
-  };
-  const onUp = () => {
-    if (!suppressed) return;
-    suppressed = false;
-    evaluate();
-  };
-  const offDown = env.listen?.(doc, "pointerdown", onDown, { capture: true });
-  const offUp = env.listen?.(doc, "pointerup", onUp, { capture: true });
-  return () => {
-    try {
-      offState();
-    } catch {
-    }
-    try {
-      offView();
-    } catch {
-    }
-    try {
-      offDown?.();
-    } catch {
-    }
-    try {
-      offUp?.();
-    } catch {
-    }
-    hide();
-    snap = null;
-  };
-}
-function commands41(env) {
-  return [
-    {
-      id: "toggle",
-      label: "Selection bar",
-      keywords: ["quick actions", "toolbar", "floating", "mini toolbar", "hide", "show"],
-      when: "any",
-      hint: "Turns the bar of actions above a selection on or off",
-      run: async () => {
-        const next = env.settings?.()?.selectionBar === false;
-        const saved = typeof env.setSetting === "function" ? await env.setSetting("selectionBar", next) : false;
-        if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
-        env.toast(next ? "Selection bar on" : "Selection bar off");
-        return void 0;
-      }
-    }
-  ];
-}
-
-// src/packs/mdimage.js
-var id42 = "mdimage";
-var group42 = "Embeds";
-var memory4 = /* @__PURE__ */ new Map();
-var STYLE_OPTIONS = [{ value: "plain", label: "Plain" }, { value: "card", label: "Card" }];
-var WHEN_ONE = { min: 1, max: 1, types: ["image"], match: isMdImage };
-var WHEN_CARD3 = { min: 1, max: 1, types: ["rectangle"], match: isRoamCard };
-var GONE2 = "The source block is gone";
-var WATCH_DEBOUNCE_MS2 = 150;
-var WATCH_CAP3 = 200;
-var WATCH_PATTERN5 = "[:block/uid :block/string :block/heading :block/order :node/title {:block/children ...}]";
-var REF_WATCH_PATTERN = "[:block/uid :block/string :node/title]";
-var MATH = createMathCache();
-var controllers9 = /* @__PURE__ */ new WeakMap();
-var picker = null;
-var plural14 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-function makeMeasure(env) {
-  let ctx;
-  const cache = /* @__PURE__ */ new Map();
-  return (text2, font) => {
-    const key = `${font}\0${text2}`;
-    const hit = cache.get(key);
-    if (hit !== void 0) return hit;
-    if (ctx === void 0) {
-      try {
-        ctx = env.doc?.createElement?.("canvas")?.getContext?.("2d") ?? null;
-      } catch {
-        ctx = null;
-      }
-    }
-    let w = NaN;
-    if (ctx) {
-      try {
-        ctx.font = font;
-        w = ctx.measureText(text2).width;
-      } catch {
-        w = NaN;
-      }
-    }
-    if (!Number.isFinite(w)) w = String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || 14) * 0.55;
-    if (cache.size > 5e3) cache.clear();
-    cache.set(key, w);
-    return w;
-  };
-}
-function pull(env, pattern, uid) {
-  const fn = env.api?.data?.pull;
-  if (typeof fn !== "function") return null;
-  try {
-    return fn.call(env.api.data, pattern, [":block/uid", uid]);
-  } catch (error) {
-    console.warn("[plexus] markdown image pull failed", error);
-    return null;
-  }
-}
-function readSource(env, uid) {
-  const tree = readMdTree(pull(env, mdTreePattern(), uid));
-  if (!tree) return null;
-  const refs = /* @__PURE__ */ new Map();
-  for (const ref of refUids(tree)) {
-    const raw = pull(env, "[:block/string :node/title]", ref);
-    const text2 = raw?.[":block/string"] ?? raw?.[":node/title"];
-    if (typeof text2 === "string") refs.set(ref, text2);
-  }
-  return { tree, refs, hash: treeHash(tree, refs) };
-}
-function mathNow(env) {
-  try {
-    const engine = latexEngine(env.win, { roam: roamTexOf(env.win, env.api), choice: env.settings?.()?.texRenderer });
-    return engine.available() ? { engine } : { error: noRenderer(env.win).message };
-  } catch (error) {
-    return { error: String(error?.message || error) };
-  }
-}
-var mathColor = (look) => look.color || MD_PALETTES.light.text;
-var resolver = (source) => (uid) => source.refs.get(uid) ?? null;
-var formulasOf = (source, look) => mathIn(source.tree, { resolveRef: resolver(source), size: look.size });
-function hashFor(env, source, look) {
-  const formulas = formulasOf(source, look);
-  if (!formulas.length) return source.hash;
-  return `${source.hash}${mathMark(formulas, MATH, mathColor(look), !!mathNow(env).engine)}`;
-}
-async function warmMath(env, source, look) {
-  const formulas = formulasOf(source, look);
-  if (!formulas.length || !pendingMath(formulas, MATH, mathColor(look)).length) return false;
-  const { engine } = mathNow(env);
-  if (!engine) return false;
-  return await renderMath(engine, formulas, MATH, mathColor(look)) > 0;
-}
-function draw(source, { width, look, measure: measure3 }) {
-  const l = readLook(look);
-  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure: measure3, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
-}
-function addRender(env, ed, render) {
-  const fileId = env.newId();
-  const ok2 = env.addFiles(ed, [{ id: fileId, dataURL: svgToDataURL(render.svg), mimeType: "image/svg+xml", created: Date.now() }]);
-  return ok2 ? fileId : null;
-}
-var storedLook = (md) => md?.look ? lookOf(md) : void 0;
-function closePicker() {
-  const handle = picker;
-  picker = null;
-  try {
-    handle?.close?.();
-  } catch (error) {
-    console.warn("[plexus] markdown picker close failed", error);
-  }
-}
-var PICK_KINDS = /* @__PURE__ */ new Set(["block", "page", "today", "date"]);
-var NO_DAILY = "That daily page has no blocks yet";
-function pageUidByTitle(env, title) {
-  const fn = env.api?.data?.pull;
-  if (typeof fn !== "function" || !title) return null;
-  try {
-    return fn.call(env.api.data, "[:block/uid]", [":node/title", title])?.[":block/uid"] ?? null;
-  } catch (error) {
-    console.warn("[plexus] markdown page lookup failed", error);
-    return null;
-  }
-}
-function resolvePick(env, got) {
-  if (got.kind === "block") return got.uid ? { uid: got.uid } : { toast: "Pick a block or a page" };
-  if (got.kind === "today") {
-    let uid2 = null;
-    try {
-      uid2 = env.api?.util?.dateToPageUid?.(/* @__PURE__ */ new Date()) ?? null;
-    } catch {
-      uid2 = null;
-    }
-    if (!uid2) {
-      let title = null;
-      try {
-        title = env.api?.util?.dateToPageTitle?.(/* @__PURE__ */ new Date()) ?? null;
-      } catch {
-        title = null;
-      }
-      uid2 = pageUidByTitle(env, title);
-    }
-    return uid2 && pull(env, "[:node/title]", uid2)?.[":node/title"] != null ? { uid: uid2 } : { toast: NO_DAILY };
-  }
-  if (got.uid) return { uid: got.uid };
-  const uid = pageUidByTitle(env, got.title);
-  return uid ? { uid } : { toast: got.kind === "date" || got.title ? NO_DAILY : "Pick a block or a page" };
-}
-function pickSource(env, ed) {
-  const open7 = typeof env.pickBlock === "function" ? env.pickBlock : openEmbedPicker;
-  const refocus2 = () => {
-    try {
-      ed.el?.focus?.({ preventScroll: true });
-    } catch {
-    }
-  };
-  return new Promise((resolve) => {
-    let done2 = false;
-    const finish3 = (value) => {
-      if (!done2) {
-        done2 = true;
-        resolve(value);
-      }
-    };
-    let rect = { left: 100, top: 100, width: 0 };
-    try {
-      rect = ed.el?.getBoundingClientRect?.() ?? rect;
-    } catch {
-    }
-    const anchorRect = { left: rect.left + Math.max(0, (rect.width - 400) / 2), top: rect.top + 80, bottom: rect.top + 80 };
-    try {
-      closePicker();
-      picker = open7({
-        doc: env.doc,
-        api: env.api,
-        anchorRect,
-        zIndex: 0,
-        title: "Markdown image from block",
-        placeholder: "Search blocks and pages",
-        onPick: (got) => {
-          picker = null;
-          refocus2();
-          finish3(got && PICK_KINDS.has(got.kind) ? { uid: got.uid ?? null, kind: got.kind, title: got.title ?? null } : { invalid: true });
-        },
-        onClose: ({ picked } = {}) => {
-          if (!picked) {
-            picker = null;
-            refocus2();
-            finish3(null);
-          }
-        }
-      }) ?? null;
-      if (!picker) finish3(null);
-    } catch (error) {
-      console.warn("[plexus] markdown picker failed", error);
-      finish3(null);
-    }
-  });
-}
-function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = false, only = null } = {}) {
-  const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
-  if (!images.length) return { updated: 0, missing: 0, total: 0 };
-  const patches = /* @__PURE__ */ new Map();
-  const warm = [];
-  let missing = 0;
-  for (const el of images) {
-    const md = mdMeta(el);
-    const source = readSource(env, md.uid);
-    if (!source) {
-      missing++;
-      continue;
-    }
-    const look = lookOf(md);
-    const hash = hashFor(env, source, look);
-    if (hash.endsWith("-")) warm.push({ source, look, uid: md.uid });
-    if (hash === md.hash) continue;
-    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure: measure3 });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) continue;
-    patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
-  }
-  if (patches.size) {
-    env.apply(ed, "Refresh markdown images", (current19) => replaceById(current19, new Map(current19.filter((el) => patches.has(el.id)).map((el) => [el.id, bump(el, patches.get(el.id))]))), quiet ? { undo: false } : void 0);
-  }
-  if (warm.length) {
-    Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn2) => {
-      if (!drawn2.some(Boolean) || env.editor?.()?.app !== ed.app) return;
-      refreshScene(env, ed, { measure: measure3, quiet: true, only: new Set(warm.map((w) => w.uid)) });
-    }).catch((error) => console.warn("[plexus] markdown formulas failed", error));
-  }
-  return { updated: patches.size, missing, total: images.length };
-}
-function controller8(env) {
-  const known = controllers9.get(env);
-  if (known) return known;
-  const measure3 = makeMeasure(env);
-  const win = env.win;
-  const setT = (fn, ms) => win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms);
-  const clearT = (t) => win?.clearTimeout ? win.clearTimeout(t) : clearTimeout(t);
-  const raf = (fn) => typeof win?.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : setT(fn, 16);
-  const caf = (t) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(t) : clearT(t);
-  let target = null;
-  let unregister = null;
-  let offSelection = null;
-  let live6 = null;
-  let watchedApp = null;
-  const watches = /* @__PURE__ */ new Map();
-  const pending2 = /* @__PURE__ */ new Set();
-  let flushTimer = null;
-  let dead2 = false;
-  const liveEls = (ed) => env.all(ed.app).filter((el) => !el.isDeleted);
-  const targetEl = (ed) => target && ed ? liveEls(ed).find((el) => el.id === target && isMdImage(el)) ?? null : null;
-  const api = () => env.api?.data;
-  const unwatch = (key) => {
-    const w = watches.get(key);
-    if (!w) return;
-    watches.delete(key);
-    try {
-      api()?.removePullWatch?.(w.pattern, w.ident, w.cb);
-    } catch (error) {
-      console.warn("[plexus] removePullWatch failed", error);
-    }
-  };
-  const unwatchAll = () => {
-    for (const key of [...watches.keys()]) unwatch(key);
-    watchedApp = null;
-    pending2.clear();
-    if (flushTimer != null) {
-      clearT(flushTimer);
-      flushTimer = null;
-    }
-  };
-  const flush = () => {
-    flushTimer = null;
-    if (dead2 || !pending2.size) return;
-    const ed = env.editor?.();
-    if (!ed || ed.app !== watchedApp || ed.app?.state?.viewModeEnabled === true) {
-      pending2.clear();
-      return;
-    }
-    const only = new Set(pending2);
-    pending2.clear();
-    try {
-      refreshScene(env, ed, { measure: measure3, quiet: true, only });
-    } catch (error) {
-      console.warn("[plexus] markdown live redraw failed", error);
-    }
-    syncPanel();
-  };
-  const schedule = (uids) => {
-    for (const uid of uids) pending2.add(uid);
-    if (flushTimer != null) clearT(flushTimer);
-    flushTimer = setT(flush, WATCH_DEBOUNCE_MS2);
-  };
-  const addWatch = (key, pattern, uid, owners) => {
-    const known2 = watches.get(key);
-    if (known2) {
-      known2.owners = owners;
-      return;
-    }
-    const data = api();
-    if (typeof data?.addPullWatch !== "function" || watches.size >= WATCH_CAP3) return;
-    const w = { pattern, ident: `[:block/uid "${uid.replace(/["\\]/g, "")}"]`, owners, cb: null };
-    w.cb = () => {
-      if (!dead2) schedule(w.owners);
-    };
-    try {
-      data.addPullWatch(w.pattern, w.ident, w.cb);
-      watches.set(key, w);
-    } catch (error) {
-      console.warn("[plexus] addPullWatch failed", error);
-    }
-  };
-  const watchScene = (ed) => {
-    if (dead2 || !ed?.app) return;
-    if (watchedApp && watchedApp !== ed.app) unwatchAll();
-    watchedApp = ed.app;
-    const wanted = /* @__PURE__ */ new Map();
-    const refOwners = /* @__PURE__ */ new Map();
-    for (const el of mdImagesIn(env.all(ed.app))) {
-      const uid = mdMeta(el).uid;
-      if (wanted.has(`b:${uid}`)) continue;
-      wanted.set(`b:${uid}`, uid);
-    }
-    if (!wanted.size) {
-      unwatchAll();
-      return;
-    }
-    for (const uid of wanted.values()) {
-      const tree = readMdTree(pull(env, mdTreePattern(), uid));
-      for (const ref of tree ? refUids(tree) : []) {
-        if (!refOwners.has(ref)) refOwners.set(ref, /* @__PURE__ */ new Set());
-        refOwners.get(ref).add(uid);
-      }
-    }
-    for (const key of [...watches.keys()]) {
-      if (key.startsWith("b:") ? !wanted.has(key) : !refOwners.has(key.slice(2))) unwatch(key);
-    }
-    for (const [key, uid] of wanted) addWatch(key, WATCH_PATTERN5, uid, /* @__PURE__ */ new Set([uid]));
-    for (const [ref, owners] of refOwners) addWatch(`r:${ref}`, REF_WATCH_PATTERN, ref, owners);
-  };
-  const panelState = () => {
-    const ed = env.editor?.();
-    const el = targetEl(ed);
-    if (!el) return null;
-    const md = mdMeta(el);
-    const source = readSource(env, md.uid);
-    if (!source) return null;
-    const look = lookOf(md);
-    let mathNote = null;
-    if (formulasOf(source, look).length) {
-      const { error } = mathNow(env);
-      if (error) mathNote = `Formulas show as text. ${error}`;
-    }
-    return { uid: md.uid, page: source.tree.page, title: source.tree.page ? source.tree.string : "", width: clampedWidth(md.width ?? MD_WIDTH), look, mathNote };
-  };
-  const writeStyle = (patch, commit) => {
-    const ed = env.editor?.();
-    const el = targetEl(ed);
-    if (!el) return false;
-    if (el.locked) {
-      env.toast("That image is locked");
-      return false;
-    }
-    const md = mdMeta(el);
-    const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
-    const width = patch.width == null ? oldWidth : readWidth(patch.width);
-    if (width == null) return false;
-    const look = readLook({ ...lookOf(md), ...patch.look ?? {} });
-    const source = readSource(env, md.uid);
-    if (!source) {
-      env.toast(GONE2);
-      return false;
-    }
-    const render = draw(source, { width, look, measure: measure3 });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) {
-      env.toast("Could not add the image file");
-      return false;
-    }
-    const next = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, source, look), style: styleOfLook(look), look, oneToOne: width !== oldWidth });
-    env.apply(ed, "Style markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, next)]))), { undo: commit });
-    warmMath(env, source, look).then((drawn2) => {
-      if (drawn2 && !dead2) writeStyle({}, false);
-    }).catch(() => {
-    });
-    return true;
-  };
-  const onStyle = (patch, { commit = true } = {}) => {
-    if (commit) {
-      if (live6) {
-        caf(live6.handle);
-        live6 = null;
-      }
-      writeStyle(patch, true);
-      syncPanel();
-      return;
-    }
-    if (live6) {
-      live6.patch = { width: patch.width ?? live6.patch.width, look: { ...live6.patch.look, ...patch.look ?? {} } };
-      return;
-    }
-    live6 = { patch: { width: patch.width, look: { ...patch.look ?? {} } }, handle: null };
-    live6.handle = raf(() => {
-      const p = live6?.patch;
-      live6 = null;
-      if (p && !dead2) writeStyle(p, false);
-    });
-  };
-  const onDefault = async () => {
-    const ed = env.editor?.();
-    const el = targetEl(ed);
-    if (!el) return;
-    const md = mdMeta(el);
-    const value = writeDefaults({ width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) });
-    const done2 = await env.setSetting?.("mdImageDefaults", value);
-    env.toast(done2 ? "New markdown images use this style" : "Could not save the default", done2 ? void 0 : { kind: "error" });
-  };
-  const openSidebar = async (uid) => {
-    try {
-      await env.host?.openBlock?.(uid, { sidebar: true });
-    } catch (error) {
-      console.warn("[plexus] open block failed", error);
-    }
-  };
-  const tabSpec = createMdPanelTab({
-    doc: env.doc,
-    components: () => env.api?.ui?.components ?? null,
-    state: panelState,
-    onStyle,
-    onDefault,
-    onSwap: () => toEmbed(),
-    onOpenSidebar: () => {
-      const st = panelState();
-      if (st) openSidebar(st.uid);
-    }
-  });
-  const stopFollow = () => {
-    try {
-      offSelection?.();
-    } catch {
-    }
-    offSelection = null;
-  };
-  const tab = { ...tabSpec, dispose: (pane) => {
-    tabSpec.dispose(pane);
-    stopFollow();
-  } };
-  function syncPanel() {
-    const h = sidePanelHandle();
-    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) tab.sync();
-  }
-  const follow = () => {
-    if (offSelection) return;
-    offSelection = selectionSignal(env).onState(({ editor, state, closed }) => {
-      if (closed || !editor) return;
-      const ids = Object.keys(state?.selectedElementIds ?? {}).filter((k) => state.selectedElementIds[k]);
-      if (ids.length !== 1 || ids[0] === target) return;
-      const el = liveEls(editor).find((e) => e.id === ids[0]);
-      if (!isMdImage(el)) return;
-      target = el.id;
-      syncPanel();
-    });
-  };
-  const dockOffset = () => {
-    try {
-      const w = env.doc?.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
-      return Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
-    } catch {
-      return 0;
-    }
-  };
-  const openPanel = (ed, el) => {
-    if (env.scripted?.()) {
-      env.toast("The panel opens from the command list, not in a scripted run");
-      return null;
-    }
-    if (!unregister) unregister = registerPanelTab(tab);
-    target = el.id;
-    const handle = openSidePanel({
-      doc: env.doc,
-      tab: MD_TAB_ID,
-      host: ed.outer ?? null,
-      rightOffset: dockOffset(),
-      focusCanvas: () => {
-        const node = env.editor?.()?.el;
-        if (!node?.focus) return false;
-        node.focus();
-        return true;
-      }
-    });
-    if (!handle) {
-      env.toast("Could not open the panel", { kind: "error" });
-      return null;
-    }
-    handle.collapse?.(false);
-    tab.sync();
-    follow();
-    watchScene(ed);
-    return handle;
-  };
-  const CARD_HEAD_ROOM = 32;
-  const oneSelected = (ed, test = isMdImage, none2 = "Select one markdown image") => {
-    const list2 = env.selected(ed.app, { groups: false, boundText: false }).filter(test);
-    if (list2.length !== 1) {
-      env.toast(none2);
-      return null;
-    }
-    if (list2[0].locked) {
-      env.toast(test === isMdImage ? "That image is locked" : "That card is locked");
-      return null;
-    }
-    return list2[0];
-  };
-  function toEmbed() {
-    const ed = env.need();
-    if (!ed) return false;
-    const el = target && !env.scripted?.() && sidePanelHandle()?.activeTab?.() === MD_TAB_ID ? targetEl(ed) ?? oneSelected(ed) : oneSelected(ed);
-    if (!el) return false;
-    if (el.locked) {
-      env.toast("That image is locked");
-      return false;
-    }
-    const md = mdMeta(el);
-    const source = readSource(env, md.uid);
-    if (!source) {
-      env.toast(GONE2);
-      return false;
-    }
-    const card = embedCardLabel(source.tree.string, env.settings?.() ?? {}, { isPage: source.tree.page });
-    const [rect, text2] = makeEmbedAnchor({ ref: embedRefOf2(source.tree), label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x: el.x, y: el.y, width: el.width, height: el.height + CARD_HEAD_ROOM });
-    const shared2 = { groupIds: [...el.groupIds ?? []], frameId: el.frameId ?? null };
-    const made2 = [
-      { ...rect, ...shared2, customData: { ...rect.customData, plexusMdSwap: { width: clampedWidth(md.width ?? MD_WIDTH), look: lookOf(md) } } },
-      { ...text2, ...shared2 }
-    ];
-    const ok2 = env.apply(ed, "Markdown image to live embed", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), made2), { select: [made2[0].id] });
-    if (ok2) {
-      watchScene(ed);
-      syncPanel();
-    }
-    return ok2;
-  }
-  const defaultsNow = () => readDefaults(env.settings?.()?.mdImageDefaults);
-  async function toImage() {
-    const ed = env.need();
-    if (!ed) return;
-    const el = oneSelected(ed, isRoamCard, "Select one page or block card");
-    if (!el) return;
-    const ref = parseEmbedRef(el.customData?.plexus?.embed);
-    const uid = ref?.kind === "block" ? ref.uid : ref?.kind === "page" ? pageUidByTitle(env, ref.title) : null;
-    const source = uid ? readSource(env, uid) : null;
-    if (!source) return env.toast(GONE2);
-    const memo4 = swapMemo(el);
-    const defaults = defaultsNow();
-    const look = memo4?.look ?? defaults?.look ?? readLook(DEFAULT_LOOK);
-    const width = clampedWidth(memo4?.width ?? (el.width > 0 ? el.width : defaults?.width ?? MD_WIDTH));
-    await warmMath(env, source, look);
-    if (env.editor?.()?.app !== ed.app) return;
-    const render = draw(source, { width, look, measure: measure3 });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) return env.toast("Could not add the image file");
-    const w = el.width > 0 ? el.width : render.width;
-    const h = Math.max(1, Math.round(w * render.height / Math.max(1, render.width) * 100) / 100);
-    const image = {
-      ...baseElement(env.newId(), "image", el.x, el.y, w, h),
-      strokeColor: "transparent",
-      fileId,
-      status: "saved",
-      scale: [1, 1],
-      crop: null,
-      link: embedRefOf2(source.tree),
-      groupIds: [...el.groupIds ?? []],
-      frameId: el.frameId ?? null,
-      customData: { plexusMd: { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style: styleOfLook(look), look } }
-    };
-    const gone = /* @__PURE__ */ new Set([el.id, ...env.all(ed.app).filter((e) => e.containerId === el.id).map((e) => e.id)]);
-    const ok2 = env.apply(ed, "Live embed to markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => gone.has(e.id)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
-    if (ok2) watchScene(ed);
-  }
-  const dispose = () => {
-    dead2 = true;
-    if (live6) {
-      caf(live6.handle);
-      live6 = null;
-    }
-    stopFollow();
-    unwatchAll();
-    const h = sidePanelHandle();
-    if (h?.isOpen() && h.doc === env.doc && h.activeTab() === MD_TAB_ID) h.close();
-    try {
-      unregister?.();
-    } catch {
-    }
-    unregister = null;
-    target = null;
-    controllers9.delete(env);
-  };
-  const made = {
-    measure: measure3,
-    openPanel,
-    toEmbed,
-    toImage,
-    watchScene,
-    unwatchAll,
-    syncPanel,
-    panelState,
-    onStyle,
-    onDefault,
-    oneSelected,
-    dispose,
-    tab,
-    watches,
-    defaultsNow,
-    target: () => target
-  };
-  controllers9.set(env, made);
-  return made;
-}
-var controllerFor = controller8;
-function commands42(env) {
-  const c = controller8(env);
-  const measure3 = c.measure;
-  const last22 = () => {
-    const d = c.defaultsNow();
-    if (d) return { width: d.width, style: styleOfLook(d.look), look: d.look };
-    return { width: memory4.get("width") ?? MD_WIDTH, style: memory4.get("style") ?? "plain", look: null };
-  };
-  const insert = async () => {
-    const ed = env.need();
-    if (!ed) return;
-    let answer;
-    if (env.scripted()) {
-      const got = await env.form({
-        title: "Markdown image from block",
-        submitLabel: "Insert",
-        fields: [
-          { key: "uid", label: "Block uid", type: "text", value: "" },
-          { key: "width", label: "Width", type: "number", value: last22().width, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
-          { key: "style", label: "Style", type: "select", value: last22().style, options: STYLE_OPTIONS }
-        ]
-      });
-      if (!got) return;
-      answer = { uid: String(got.uid ?? "").replace(/^\(\(|\)\)$/g, "").trim(), width: got.width, style: got.style, look: last22().look };
-    } else {
-      const got = await pickSource(env, ed);
-      if (!got) return;
-      if (got.invalid) return env.toast("Pick a block or a page");
-      const resolved = resolvePick(env, got);
-      if (!resolved.uid) return env.toast(resolved.toast);
-      answer = { uid: resolved.uid, ...last22() };
-    }
-    const width = readWidth(answer.width);
-    if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
-    const style = readStyle(answer.style);
-    const keepBorder = answer.look && styleOfLook(answer.look) === style;
-    const look = answer.look ? readLook({ ...answer.look, border: keepBorder ? answer.look.border : style }) : lookOf({ style });
-    const source = answer.uid ? readSource(env, answer.uid) : null;
-    if (!source) return env.toast("That block was not found");
-    memory4.set("width", width);
-    memory4.set("style", style);
-    await warmMath(env, source, look);
-    const render = draw(source, { width, look, measure: measure3 });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) return env.toast("Could not add the image file");
-    const center = env.center(ed.app);
-    const x = Math.round((center?.x ?? 0) - render.width / 2);
-    const y = Math.round((center?.y ?? 0) - render.height / 2);
-    const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
-    if (answer.look) plexusMd.look = look;
-    const image = {
-      ...baseElement(env.newId(), "image", x, y, render.width, render.height),
-      strokeColor: "transparent",
-      fileId,
-      status: "saved",
-      scale: [1, 1],
-      crop: null,
-      link: embedRefOf2(source.tree),
-      customData: { plexusMd }
-    };
-    if (!env.insert(ed, "Markdown image from block", [image])) return;
-    c.watchScene(ed);
-    if (formulasOf(source, look).length) {
-      const { error } = mathNow(env);
-      if (error) env.toast(`Formulas show as text: ${error}`);
-    }
-  };
-  const editScripted = async (ed, el) => {
-    const md = mdMeta(el);
-    const source = readSource(env, md.uid);
-    if (!source) return env.toast(GONE2);
-    const page = source.tree.page;
-    const oldWidth = clampedWidth(md.width ?? MD_WIDTH);
-    const look0 = lookOf(md);
-    const fields = [];
-    if (!page) fields.push({ key: "text", label: "Block text", type: "textarea", value: source.tree.string });
-    fields.push(
-      { key: "width", label: "Width", type: "number", value: oldWidth, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
-      { key: "style", label: "Style", type: "select", value: readStyle(md.style), options: STYLE_OPTIONS },
-      { key: "font", label: "Font", type: "select", value: look0.font, options: MD_FONTS.map((f) => ({ value: f.value, label: f.label })) },
-      { key: "size", label: "Font size", type: "number", value: look0.size, min: 10, max: 48, step: 1 },
-      { key: "color", label: "Text colour (blank: theme)", type: "text", value: look0.color },
-      { key: "background", label: "Background (blank: none)", type: "text", value: look0.background },
-      { key: "border", label: "Border", type: "select", value: look0.border, options: MD_BORDERS.map((b) => ({ value: b, label: b })) },
-      { key: "padding", label: "Padding", type: "number", value: look0.padding, min: 0, max: 64, step: 4 },
-      { key: "radius", label: "Corners", type: "number", value: look0.radius, min: 0, max: 32, step: 2 },
-      { key: "css", label: "CSS", type: "textarea", value: look0.css }
-    );
-    const got = await env.form({ title: "Edit markdown image", submitLabel: "Save", fields });
-    if (!got) return;
-    const width = readWidth(got.width);
-    if (width == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
-    const style = readStyle(got.style);
-    const changedStyle = style !== readStyle(md.style);
-    const look = readLook({ ...got, border: changedStyle ? style === "card" ? "card" : "none" : got.border });
-    const keepLegacy = !md.look && JSON.stringify(look) === JSON.stringify(lookOf({ style }));
-    if (!page && typeof got.text === "string" && got.text !== source.tree.string) {
-      const update = env.api?.data?.block?.update ?? env.api?.updateBlock;
-      if (typeof update !== "function") return env.toast("Could not write the block", { kind: "error" });
-      try {
-        await update({ block: { uid: md.uid, string: got.text } });
-      } catch (error) {
-        console.warn("[plexus] markdown block write failed", error);
-        return env.toast("Could not write the block", { kind: "error" });
-      }
-    }
-    const next = readSource(env, md.uid);
-    if (!next) return env.toast(GONE2);
-    await warmMath(env, next, look);
-    const render = draw(next, { width, look, measure: measure3 });
-    const fileId = addRender(env, ed, render);
-    if (!fileId) return env.toast("Could not add the image file");
-    const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? void 0 : look, oneToOne: width !== oldWidth });
-    env.apply(ed, "Edit markdown image", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, patch)]))), { select: [el.id] });
-  };
-  const edit = async () => {
-    const ed = env.need();
-    if (!ed) return;
-    const el = c.oneSelected(ed);
-    if (!el) return;
-    if (env.scripted()) return editScripted(ed, el);
-    if (!readSource(env, mdMeta(el).uid)) return env.toast(GONE2);
-    c.openPanel(ed, el);
-  };
-  const refresh = () => {
-    const ed = env.need();
-    if (!ed) return;
-    const out = refreshScene(env, ed, { measure: measure3 });
-    c.watchScene(ed);
-    if (!out.total) return env.toast("No markdown images in this drawing");
-    env.toast(out.missing ? `Updated ${out.updated}, ${plural14(out.missing, "source")} gone` : `Updated ${out.updated}`);
-  };
-  const toText = () => {
-    const ed = env.need();
-    if (!ed) return;
-    const el = c.oneSelected(ed);
-    if (!el) return;
-    const md = mdMeta(el);
-    const source = readSource(env, md.uid);
-    if (!source) return env.toast(GONE2);
-    const text2 = mdPlainText(source.tree, { resolveRef: resolver(source) });
-    const fontSize = 16;
-    const lines = text2.split("\n");
-    const width = Math.max(1, ...lines.map((line) => env.measure(line, fontSize)));
-    const made = newElement("text", {
-      x: el.x,
-      y: el.y,
-      width,
-      height: lines.length * fontSize * 1.25,
-      text: text2,
-      originalText: text2,
-      fontSize,
-      link: el.link ?? null,
-      groupIds: [...el.groupIds ?? []],
-      frameId: el.frameId ?? null
-    }, { newId: env.newId });
-    env.apply(ed, "Markdown image to text", (current19) => replaceById(current19, new Map(current19.filter((e) => e.id === el.id).map((e) => [e.id, bump(e, { isDeleted: true })])), [made]), { select: [made.id] });
-  };
-  return [
-    { id: "insert", label: "Markdown image from block…", keywords: ["markdown", "render", "picture", "svg", "block", "outline", "snapshot"], when: "any", hint: "Draws a block and its children as an image", run: insert },
-    { id: "edit", label: "Edit markdown image…", keywords: ["markdown", "block", "text", "width", "card", "panel", "style", "font", "css"], when: WHEN_ONE, hint: "Opens the block and its style in the side panel (Enter)", run: edit },
-    { id: "refresh", label: "Refresh markdown images", keywords: ["markdown", "update", "reload", "redraw"], when: "any", hint: "Redraws images whose block changed", run: refresh },
-    { id: "toText", label: "Markdown image to text", keywords: ["markdown", "convert", "plain", "unrender"], when: WHEN_ONE, hint: "Replaces the image with the block's plain text", run: toText },
-    { id: "toEmbed", label: "Markdown image to live embed", keywords: ["markdown", "swap", "embed", "card", "live", "transclude"], when: WHEN_ONE, hint: "Swaps the image for a live embed of its block", run: () => {
-      c.toEmbed();
-    } },
-    { id: "toImage", label: "Live embed to markdown image", keywords: ["markdown", "swap", "embed", "card", "picture", "svg"], when: WHEN_CARD3, hint: "Swaps a page or block card for its markdown image", run: () => c.toImage() }
-  ];
-}
-var editable3 = (node) => {
-  const tag = String(node?.tagName ?? "").toLowerCase();
-  return tag === "input" || tag === "textarea" || tag === "select" || node?.isContentEditable === true;
-};
-function setup27(env) {
-  const c = controller8(env);
-  let stopped = false;
-  const timers = /* @__PURE__ */ new Set();
-  const win = env.win;
-  const later = (fn, ms) => {
-    const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
-    const t = set(() => {
-      timers.delete(t);
-      if (!stopped) fn();
-    }, ms);
-    timers.add(t);
-  };
-  const onOpen = (ed) => {
-    let tries = 100;
-    const go = () => {
-      if (stopped || typeof env.editor === "function" && env.editor()?.app !== ed.app) return;
-      if (ed.app?.state?.isLoading === true) {
-        if (tries-- > 0) later(go, 50);
-        return;
-      }
-      if (ed.app?.state?.viewModeEnabled === true) return;
-      if (!mdImagesIn(env.all(ed.app)).length) {
-        c.unwatchAll();
-        return;
-      }
-      try {
-        refreshScene(env, ed, { quiet: true });
-      } catch (error) {
-        console.warn("[plexus] markdown refresh failed", error);
-      }
-      c.watchScene(ed);
-    };
-    go();
-  };
-  const offOpen = env.onEditorOpen?.(onOpen) ?? (() => {
-  });
-  const offClose = env.onEditorClose?.(() => {
-    closePicker();
-    c.unwatchAll();
-  }) ?? (() => {
-  });
-  const onKey = (e) => {
-    if (e.key !== "Enter" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
-    if (editable3(e.target)) return;
-    const ed = env.editor?.();
-    if (!ed?.app) return;
-    const st = ed.app.state ?? {};
-    if (st.editingTextElement || st.editingElement || st.viewModeEnabled) return;
-    const ids = Object.keys(st.selectedElementIds ?? {}).filter((k) => st.selectedElementIds[k]);
-    if (ids.length !== 1) return;
-    const el = env.all(ed.app).find((x) => x.id === ids[0]);
-    if (!isMdImage(el) || el.locked) return;
-    try {
-      if (!ed.el?.contains?.(e.target) && !ed.outer?.contains?.(e.target)) return;
-    } catch {
-      return;
-    }
-    e.preventDefault?.();
-    e.stopPropagation?.();
-    c.openPanel(ed, el);
-  };
-  const offKey = env.doc?.addEventListener ? (env.doc.addEventListener("keydown", onKey, true), () => env.doc.removeEventListener("keydown", onKey, true)) : () => {
-  };
-  const offActions = typeof env.selectionActions?.add === "function" ? env.selectionActions.add((ctx) => {
-    const list2 = ctx?.elements ?? [];
-    if (list2.length !== 1 || list2[0].locked) return null;
-    const [el] = list2;
-    const ed = ctx.editor ?? env.editor?.();
-    if (isMdImage(el)) {
-      return [
-        { id: "pack.mdimage.edit", label: "Edit", title: "Edit markdown image (Enter)", run: () => {
-          if (ed) c.openPanel(ed, el);
-        } },
-        { id: "pack.mdimage.toEmbed", label: "Embed", title: "Markdown image to live embed", run: () => {
-          c.toEmbed();
-        } }
-      ];
-    }
-    if (isRoamCard(el)) return [{ id: "pack.mdimage.toImage", label: "Image", title: "Live embed to markdown image", run: () => c.toImage() }];
-    return null;
-  }) : () => {
-  };
-  return () => {
-    stopped = true;
-    const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
-    for (const t of timers) clear(t);
-    timers.clear();
-    offOpen();
-    offClose();
-    try {
-      offKey();
-    } catch {
-    }
-    try {
-      offActions?.();
-    } catch {
-    }
-    closePicker();
-    memory4.clear();
-    MATH.clear();
-    c.dispose();
-  };
 }
 
 // src/packs/mermaid.js
@@ -93551,8 +94654,8 @@ function mindmapToMermaid(root) {
   const out = ["mindmap"];
   let n = 0;
   const label = (t) => {
-    const flat = String(t ?? "").replace(/\s*\n\s*/g, " ").trim() || "Node";
-    return /[()[\]{}"]/.test(flat) ? `"${flat.replace(/"/g, "'")}"` : flat;
+    const flat2 = String(t ?? "").replace(/\s*\n\s*/g, " ").trim() || "Node";
+    return /[()[\]{}"]/.test(flat2) ? `"${flat2.replace(/"/g, "'")}"` : flat2;
   };
   const visit = (node, depth) => {
     const t = label(node.text);
@@ -93686,7 +94789,7 @@ function segmentHits2(p, q, r) {
   const dy = q[1] - p[1];
   let t0 = 0;
   let t1 = 1;
-  const clip3 = (pp, qq) => {
+  const clip4 = (pp, qq) => {
     if (pp === 0) return qq >= 0;
     const t = qq / pp;
     if (pp < 0) {
@@ -93698,7 +94801,7 @@ function segmentHits2(p, q, r) {
     }
     return true;
   };
-  return clip3(-dx, p[0] - (r.x - 2)) && clip3(dx, r.x + r.w + 2 - p[0]) && clip3(-dy, p[1] - (r.y - 2)) && clip3(dy, r.y + r.h + 2 - p[1]);
+  return clip4(-dx, p[0] - (r.x - 2)) && clip4(dx, r.x + r.w + 2 - p[0]) && clip4(-dy, p[1] - (r.y - 2)) && clip4(dy, r.y + r.h + 2 - p[1]);
 }
 function routeLine(A, B, obstacles, dir) {
   const acx = A.x + A.w / 2;
@@ -94592,7 +95695,7 @@ function commands43(env) {
       run: async () => {
         const editor = env.need();
         if (!editor) return;
-        const clip3 = env.scripted?.() ? "" : await clipboardText(env);
+        const clip4 = env.scripted?.() ? "" : await clipboardText(env);
         const values = await env.form({
           title: "Mermaid diagram",
           submitLabel: "Draw",
@@ -94600,7 +95703,7 @@ function commands43(env) {
             key: "text",
             label: "Mermaid text",
             type: "textarea",
-            value: clip3 || lastText || SAMPLE,
+            value: clip4 || lastText || SAMPLE,
             hint: "gantt, timeline, quadrantChart, erDiagram, stateDiagram-v2, mindmap or a flowchart"
           }]
         });
@@ -95998,9 +97101,9 @@ function commands46(env, deps = {}) {
     if (!got) {
       if (!env.scripted()) return null;
       const plan2 = buildPlan(sources[first]);
-      const area6 = cardArea(plan2.masks, elements);
+      const area7 = cardArea(plan2.masks, elements);
       env.toast(`Would make ${plan2.count} cards`);
-      return { count: plan2.count, total: plan2.total, capped: plan2.capped, area: area6 };
+      return { count: plan2.count, total: plan2.total, capped: plan2.capped, area: area7 };
     }
     const read = readOptions2(got, { has: has2 });
     if (read.error) return env.toast(read.error);
@@ -96014,10 +97117,10 @@ function commands46(env, deps = {}) {
       return { made: 0, count: 0, capped: false };
     }
     const plan = buildPlan(fresh2);
-    const area5 = cardArea(plan.masks, elements);
-    const base3 = baseElements(elements, area5);
+    const area6 = cardArea(plan.masks, elements);
+    const base3 = baseElements(elements, area6);
     const bounds3 = commonBounds(base3);
-    if (!area5 || !base3.length || !bounds3) return env.toast("Put the picture under the masks first");
+    if (!area6 || !base3.length || !bounds3) return env.toast("Put the picture under the masks first");
     const scene = env.plexus?.()?.scene?.(ed.drawingUid);
     if (!scene?.exportSvg) return env.toast("Export is not available here", { kind: "error" });
     let svg = null;
@@ -96068,8 +97171,8 @@ function commands46(env, deps = {}) {
       const mask = plan.masks[i];
       let questionUid = null;
       try {
-        const q = maskedSvg(svg, { base: bounds3, area: area5, draw: questionMasks(plan.masks, mask.id, o.mode) });
-        const a = maskedSvg(svg, { base: bounds3, area: area5, draw: answerMasks(plan.masks, mask.id, o.mode) });
+        const q = maskedSvg(svg, { base: bounds3, area: area6, draw: questionMasks(plan.masks, mask.id, o.mode) });
+        const a = maskedSvg(svg, { base: bounds3, area: area6, draw: answerMasks(plan.masks, mask.id, o.mode) });
         if (!q || !a) throw new Error("[plexus] could not draw the card");
         const qBlob = await render(q);
         const aBlob = await render(a);
@@ -96229,7 +97332,7 @@ function report3(env, error) {
 function commands47(env, deps = {}) {
   const readClipboard = deps.readClipboard ?? readClipboardIn(env.win);
   const blockText2 = deps.blockText ?? ((uid) => env.host?.blockInfo?.(uid)?.string ?? null);
-  const clip3 = async () => {
+  const clip4 = async () => {
     if (env.scripted?.()) return "";
     try {
       const t = await readClipboard();
@@ -96248,7 +97351,7 @@ function commands47(env, deps = {}) {
   const run = async (key, title, build2, fieldsFor) => {
     const editor = env.need();
     if (!editor) return;
-    const text2 = await clip3();
+    const text2 = await clip4();
     const v = await ask2(key, title, fieldsFor(text2));
     if (!v) return;
     try {
@@ -96287,7 +97390,7 @@ function commands47(env, deps = {}) {
       run: async () => {
         const editor = env.need();
         if (!editor) return;
-        const v = await ask2("code-image", "Paste code as image", [textField(await clip3(), `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]);
+        const v = await ask2("code-image", "Paste code as image", [textField(await clip4(), `Up to ${CODE_MAX_LINES} lines and ${CODE_MAX_CHARS} characters.`)]);
         if (!v) return;
         try {
           const img = codeImageSvg(v.text);
@@ -96513,7 +97616,7 @@ var MAX_PREVIEW = 12;
 var GRID3 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 var GAP9 = 4;
 var EPS9 = 0.01;
-var num34 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
+var num35 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
 var clamp14 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var pos2 = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
 var oneOf4 = (v, list2, d) => list2.includes(String(v)) ? String(v) : d;
@@ -96521,8 +97624,8 @@ var esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<
 var mm = (n) => `${Number((Number.isFinite(n) ? n : 0).toFixed(2))}mm`;
 function paperDims(paper, customW, customH) {
   if (paper === "custom") {
-    const w = clamp14(num34(customW, SLIDE_MM[0]), 50, 2e3);
-    const h = clamp14(num34(customH, SLIDE_MM[1]), 50, 2e3);
+    const w = clamp14(num35(customW, SLIDE_MM[0]), 50, 2e3);
+    const h = clamp14(num35(customH, SLIDE_MM[1]), 50, 2e3);
     return [Math.min(w, h), Math.max(w, h)];
   }
   return [...PAPERS[paper] ?? PAPERS.letter];
@@ -96530,10 +97633,10 @@ function paperDims(paper, customW, customH) {
 function orientFor(orientation, w, h) {
   if (orientation === "portrait") return "p";
   if (orientation === "landscape") return "l";
-  return num34(w) > num34(h) ? "l" : "p";
+  return num35(w) > num35(h) ? "l" : "p";
 }
 function parsePageRange(text2, total) {
-  const n = Math.max(0, Math.floor(num34(total)));
+  const n = Math.max(0, Math.floor(num35(total)));
   const raw = String(text2 ?? "").trim();
   if (!raw) return { ok: true, all: true, pages: Array.from({ length: n }, (_, i) => i) };
   const set = /* @__PURE__ */ new Set();
@@ -96565,14 +97668,14 @@ function fitSize2(cw, ch, bw, bh, fit3 = "fit", scale = 100) {
   const w = pos2(cw);
   const h = pos2(ch);
   if (fit3 === "actual") {
-    const k2 = MM_PER_PX * clamp14(num34(scale, 100), 1, 1e4) / 100;
+    const k2 = MM_PER_PX * clamp14(num35(scale, 100), 1, 1e4) / 100;
     return { w: w * k2, h: h * k2 };
   }
   const k = fit3 === "fill" ? Math.max(bw / w, bh / h) : Math.min(bw / w, bh / h);
   return { w: w * k, h: h * k };
 }
 function tileGrid(W, H, bw, bh, overlap = 0, cap = Infinity) {
-  const ov = clamp14(num34(overlap), 0, Math.min(bw, bh) / 2);
+  const ov = clamp14(num35(overlap), 0, Math.min(bw, bh) / 2);
   const stepX = bw - ov;
   const stepY = bh - ov;
   const cols = W <= bw + EPS9 ? 1 : Math.ceil((W - ov) / stepX - 1e-9);
@@ -96659,7 +97762,7 @@ function planPrint(items, choiceIn) {
   const c = { ...defaultChoice(), ...choiceIn };
   const list2 = Array.isArray(items) ? items : [];
   const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const margin = clamp14(num34(c.margin, 10), 0, 50);
+  const margin = clamp14(num35(c.margin, 10), 0, 50);
   const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
   const pages = [];
   const handout = isHandout(c);
@@ -96693,7 +97796,7 @@ function planPrint(items, choiceIn) {
     for (let i = 0; i < list2.length; i++) {
       const item = list2[i];
       const own3 = c.paper === FRAME_PAPER;
-      const orient = own3 ? num34(item.w) > num34(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
+      const orient = own3 ? num35(item.w) > num35(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
       const d = own3 ? (() => {
         const w = clamp14(Math.round(pos2(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
         const h = clamp14(Math.round(pos2(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
@@ -96705,7 +97808,7 @@ function planPrint(items, choiceIn) {
       const size = fitSize2(item.w, item.h, box2.w, box2.h, fitMode, c.scale);
       const tiled = fitMode === "actual" && (size.w > box2.w + EPS9 || size.h > box2.h + EPS9);
       if (tiled) {
-        const g = tileGrid(size.w, size.h, box2.w, box2.h, num34(c.overlap), MAX_TILE_PAGES);
+        const g = tileGrid(size.w, size.h, box2.w, box2.h, num35(c.overlap), MAX_TILE_PAGES);
         if (g.tooMany) {
           return { ok: false, error: `That would take ${g.cols * g.rows} pages. Lower the scale or pick a larger paper.`, pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
         }
@@ -96868,7 +97971,7 @@ function layoutFrames2(content, { paper = "a4", customW, customH, orientation = 
   const landscape = orientation === "landscape";
   const pw = (landscape ? long : short) / MM_PER_PX;
   const ph = (landscape ? short : long) / MM_PER_PX;
-  const ov = clamp14(num34(overlap), 0, 50) / MM_PER_PX;
+  const ov = clamp14(num35(overlap), 0, 50) / MM_PER_PX;
   const W = Math.max(1, content[2] - content[0]);
   const H = Math.max(1, content[3] - content[1]);
   const stepX = pw - Math.min(ov, pw / 2);
@@ -96959,7 +98062,7 @@ ${body}
 function renderScale(item, maxMm) {
   const w = pos2(item.w);
   const h = pos2(item.h);
-  const want = Math.max(1, num34(maxMm, 100)) / 25.4 * 200 / w;
+  const want = Math.max(1, num35(maxMm, 100)) / 25.4 * 200 / w;
   let k = clamp14(Math.round(want * 2) / 2, 1, 4);
   while (k > 1 && w * k * h * k > 6e7) k -= 0.5;
   return Math.max(1, k);
@@ -96977,16 +98080,16 @@ var NUMBERING = Object.freeze(["none", "number", "name"]);
 var MAX_PAGES = 400;
 var SLOT_TRIES = 200;
 var collator3 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num35 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num36 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var isPageFrame = (el) => !!el && !el.isDeleted && el.type === "frame" && el.customData?.plexus?.[PAGE_KEY] === true;
 var pageData = (customData) => mergePlexusData(customData, { [PAGE_KEY]: true });
 function readingPages(frames) {
   const list2 = (Array.isArray(frames) ? frames : []).filter(Boolean);
-  const byPos = (a, b) => num35(a.y) - num35(b.y) || num35(a.x) - num35(b.x) || String(a.id).localeCompare(String(b.id));
+  const byPos = (a, b) => num36(a.y) - num36(b.y) || num36(a.x) - num36(b.x) || String(a.id).localeCompare(String(b.id));
   const rows2 = [];
   for (const f of [...list2].sort(byPos)) {
-    const top = num35(f.y);
-    const height = Math.max(0, num35(f.height));
+    const top = num36(f.y);
+    const height = Math.max(0, num36(f.height));
     const bottom = top + height;
     const row = rows2.find((r) => {
       const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
@@ -96996,21 +98099,21 @@ function readingPages(frames) {
     if (row) row.items.push(f);
     else rows2.push({ top, bottom, items: [f] });
   }
-  return rows2.flatMap((r) => r.items.sort((a, b) => num35(a.x) - num35(b.x) || byPos(a, b)));
+  return rows2.flatMap((r) => r.items.sort((a, b) => num36(a.x) - num36(b.x) || byPos(a, b)));
 }
 var pageFrames = (elements) => readingPages(liveElements(elements).filter(isPageFrame));
 var overlaps4 = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 function nextSlot(ref, dir, pages) {
-  const w = Math.round(num35(ref?.width));
-  const h = Math.round(num35(ref?.height));
+  const w = Math.round(num36(ref?.width));
+  const h = Math.round(num36(ref?.height));
   if (!(w > 0) || !(h > 0)) return null;
   const others = (Array.isArray(pages) ? pages : []).filter(Boolean);
   const right = dir !== "below";
-  let box2 = { x: Math.round(num35(ref.x)) + (right ? w : 0), y: Math.round(num35(ref.y)) + (right ? 0 : h), width: w, height: h };
+  let box2 = { x: Math.round(num36(ref.x)) + (right ? w : 0), y: Math.round(num36(ref.y)) + (right ? 0 : h), width: w, height: h };
   for (let i = 0; i < SLOT_TRIES; i++) {
     const hit = others.find((p) => overlaps4(box2, p));
     if (!hit) return box2;
-    box2 = right ? { ...box2, x: Math.round(num35(hit.x) + num35(hit.width)) } : { ...box2, y: Math.round(num35(hit.y) + num35(hit.height)) };
+    box2 = right ? { ...box2, x: Math.round(num36(hit.x) + num36(hit.width)) } : { ...box2, y: Math.round(num36(hit.y) + num36(hit.height)) };
   }
   return null;
 }
@@ -97037,8 +98140,8 @@ function makePage(elements, box2, newId) {
   return el;
 }
 function rotatePage(page) {
-  const w = num35(page?.width);
-  const h = num35(page?.height);
+  const w = num36(page?.width);
+  const h = num36(page?.height);
   if (!(w > 0) || !(h > 0)) return null;
   return bump(page, { width: h, height: w });
 }
@@ -98799,8 +99902,8 @@ function commands50(env) {
     }, { newId: env.newId }));
     const biggest = outlines.reduce((best, ring) => {
       const b = ringBounds(ring);
-      const area5 = (b.maxX - b.minX) * (b.maxY - b.minY);
-      return area5 > best.area ? { area: area5, b } : best;
+      const area6 = (b.maxX - b.minX) * (b.maxY - b.minY);
+      return area6 > best.area ? { area: area6, b } : best;
     }, { area: -1, b: null }).b;
     const keptText = keep ? null : boundTextOf(scene, bottom);
     const gone = new Set(keep ? [] : shapes2.map((s) => s.el.id));
@@ -100182,8 +101285,8 @@ function createSlidesTab(deps) {
         const box2 = mk("div", "plexus-slp-thumb");
         box2.style.aspectRatio = String(row.aspect > 0 ? row.aspect : 16 / 9);
         box2.setAttribute?.("data-state", "loading");
-        const num36 = mk("span", "plexus-slp-num", String(i + 1));
-        const chrome = [num36];
+        const num37 = mk("span", "plexus-slp-num", String(i + 1));
+        const chrome = [num37];
         if (row.steps) {
           const steps = mk("span", "plexus-slp-steps", plural15(row.steps, "step"));
           steps.title = `${plural15(row.steps, "build step")}: shapes come in or go away one step at a time`;
@@ -100537,8 +101640,8 @@ var NOTE_LINES = 60;
 var NOTE_CHARS = 2e3;
 function notesText(children) {
   const list2 = Array.isArray(children) ? children : [];
-  const flat = list2.every((c) => !(Array.isArray(c?.children) && c.children.length) && !c?.hasChildren);
-  return { text: list2.map((c) => String(c?.string ?? "")).join("\n"), flat, count: list2.length };
+  const flat2 = list2.every((c) => !(Array.isArray(c?.children) && c.children.length) && !c?.hasChildren);
+  return { text: list2.map((c) => String(c?.string ?? "")).join("\n"), flat: flat2, count: list2.length };
 }
 function planNotes(children, text2) {
   const list2 = Array.isArray(children) ? children : [];
@@ -101389,12 +102492,12 @@ function setup34(env) {
             const base3 = frameMembers(liveEls, frame2.id).filter((el) => !isMask(el) && visibleAt(el, byId, build2));
             const baseBounds = commonBounds(base3);
             const [fx1, fy1, fx2, fy2] = elementBounds(frame2);
-            const area5 = { x: fx1, y: fy1, w: fx2 - fx1, h: fy2 - fy1 };
-            if (!base3.length || !baseBounds || !(area5.w > 0) || !(area5.h > 0)) continue;
+            const area6 = { x: fx1, y: fy1, w: fx2 - fx1, h: fy2 - fy1 };
+            if (!base3.length || !baseBounds || !(area6.w > 0) || !(area6.h > 0)) continue;
             try {
               const svg = await sceneApi.exportSvg(base3.map((el) => el.id), { padding: 0, background: "transparent" });
               if (!handle.isOpen()) return;
-              const cropped = cropSvgToBox(svg, { base: baseBounds, area: area5 });
+              const cropped = cropSvgToBox(svg, { base: baseBounds, area: area6 });
               const u = makeSvgUrl(cropped);
               if (u) handle.setSlide?.(i, { baseUrl: u });
             } catch (error) {
@@ -101845,10 +102948,10 @@ async function snipInEditor(env) {
   const app = ed.app;
   const st = app.state ?? {};
   const zoom = (typeof st.zoom === "number" ? st.zoom : st.zoom?.value) || 1;
-  const area5 = { left: st.offsetLeft || 0, top: st.offsetTop || 0, width: st.width || 0, height: st.height || 0 };
+  const area6 = { left: st.offsetLeft || 0, top: st.offsetTop || 0, width: st.width || 0, height: st.height || 0 };
   const handle = startSnipTool({
     doc: env.doc,
-    area: area5,
+    area: area6,
     toScene: (x, y) => viewportToScene({ x, y, appState: app.state }),
     toScreen: (x, y) => sceneToViewport({ x, y, appState: app.state }),
     targets: snapTargets(env.live(app)),
@@ -106068,9 +107171,9 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   root.style.zIndex = String(zIndex + 2);
   handle.root = root;
   const title = mk("div", "plexus-chart-title", "Cause-and-effect from JSON");
-  const area5 = mk("textarea", "plexus-chart-text");
-  area5.placeholder = '{"nodes": [{"id": "a", "text": "Effect", "role": "primary"}], "edges": []}';
-  area5.spellcheck = false;
+  const area6 = mk("textarea", "plexus-chart-text");
+  area6.placeholder = '{"nodes": [{"id": "a", "text": "Effect", "role": "primary"}], "edges": []}';
+  area6.spellcheck = false;
   const fileRow = mk("div", "plexus-chart-row");
   const fileButton = mk("button", "plexus-toolbar-button", "Choose file…");
   fileButton.type = "button";
@@ -106092,7 +107195,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   const cancel = mk("button", "plexus-toolbar-button", "Cancel");
   cancel.type = "button";
   actions.append(insert, cancel);
-  root.append(title, area5, fileRow, error, actions);
+  root.append(title, area6, fileRow, error, actions);
   const close2 = () => {
     if (handle.done) return;
     handle.done = true;
@@ -106112,7 +107215,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   handle.close = close2;
   const submit = async () => {
     if (handle.done) return;
-    const text2 = String(area5.value ?? "").trim();
+    const text2 = String(area6.value ?? "").trim();
     if (!text2) {
       error.textContent = "Paste the chart JSON or choose a file";
       return;
@@ -106154,7 +107257,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
     const reader = new FileReaderCtor();
     reader.onload = () => {
       if (!handle.done) {
-        area5.value = String(reader.result ?? "");
+        area6.value = String(reader.result ?? "");
         error.textContent = "";
       }
     };
@@ -106165,7 +107268,7 @@ function openChartDialog({ doc, zIndex = 1e5, onInsert = () => {
   });
   try {
     doc.body.append(root);
-    area5.focus?.();
+    area6.focus?.();
   } catch (e) {
     console.warn("[plexus] chart dialog failed", e);
     close2();
@@ -107657,7 +108760,7 @@ function createArrangeActions({ doc, native, toaster: toaster2, guardedWrite, be
 }
 
 // src/actions-flip.js
-function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster: toaster2, guard: guard2, getLayer = () => null, withLockFn = withLock } = {}) {
+function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAPI, toaster: toaster2, guard: guard2, getLayer = () => null, getBackTemplate = () => "", withLockFn = withLock } = {}) {
   const making = /* @__PURE__ */ new Set();
   const pull2 = (uid) => {
     try {
@@ -107672,13 +108775,15 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     } catch {
     }
   };
-  function unsafeBack(drawingUid, uid) {
+  function unsafeBack(drawingUid, uid, kind = "note") {
     if (!uid) return false;
     if (uid === drawingUid) return true;
-    try {
-      if (isDrawingString(host.pullBlock(uid)?.string)) return true;
-    } catch {
-      return false;
+    if (kind !== "drawing") {
+      try {
+        if (isDrawingString(host.pullBlock(uid)?.string)) return true;
+      } catch {
+        return false;
+      }
     }
     if (!drawingUid) return false;
     try {
@@ -107707,9 +108812,17 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     const { app, drawingUid } = editor;
     try {
       const notesUid = await ensureNotes(drawingUid);
+      const tpl = (() => {
+        try {
+          return parseBackTemplate(getBackTemplate?.());
+        } catch {
+          return [];
+        }
+      })();
       const made = [];
       for (const unit3 of units) {
         const uid = await host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+        if (uid && tpl.length) await writeBackTemplate((args) => host.createBlock(args), uid, tpl);
         made.push({ unit: unit3, uid });
       }
       if (native.activeEditor(doc)?.app !== app) return;
@@ -107761,7 +108874,7 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
       } else if (back.kind === "region") skipped2.region += 1;
       else if (back.kind === "blocked") skipped2.blocked += 1;
       else if (back.kind === "none") skipped2.none += 1;
-      else if ((back.kind === "note" || back.kind === "children") && unsafeBack(editor.drawingUid, back.uid)) skipped2.unsafe += 1;
+      else if ((back.kind === "note" || back.kind === "children" || back.kind === "drawing") && unsafeBack(editor.drawingUid, back.uid, back.kind)) skipped2.unsafe += 1;
       else if (layer.flip(unit3)) flipped += 1;
     }
     if (need3.length) {
@@ -107788,7 +108901,7 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     const app = editor.app;
     const elements = app.getSceneElementsIncludingDeleted?.() ?? [];
     const ids = elements.filter((el) => el && !el.isDeleted && canCarry(el) && !(el.type === "text" && el.containerId) && layer.isVisible(el)).map((el) => el.id);
-    const units = flipUnits(elements, ids, { pull: pull2 }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children") && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid));
+    const units = flipUnits(elements, ids, { pull: pull2 }).filter((u) => (u.back?.kind === "note" || u.back?.kind === "children" || u.back?.kind === "drawing") && !layer.isFlipped(u.id) && !making.has(u.id) && !unsafeBack(editor.drawingUid, u.back.uid, u.back.kind));
     if (!units.length) {
       toast("Nothing here has a back");
       return true;
@@ -107822,6 +108935,7 @@ var MENU_KEYS3 = /* @__PURE__ */ new Set(["Escape", "Enter", "Tab", "ArrowUp", "
 var KEY_EVENTS3 = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cut"];
 var POINTER_EVENTS2 = ["pointerdown", "mousedown", "dblclick", "wheel"];
 var REFS_PATTERN3 = "[{:block/_refs [:block/uid]}]";
+var DRAWING_OWN_ATTRS2 = /* @__PURE__ */ new Set(["name", ...Object.values(OPTIONS).map((o) => o.name.toLowerCase())]);
 var within6 = (node, root) => !!node && !!root && (node === root || root.contains?.(node) === true);
 function createFlipLayer({
   doc,
@@ -107840,10 +108954,14 @@ function createFlipLayer({
   toast = () => {
   },
   onOpenFull = null,
+  onOpenDrawing = null,
   onOpenElement = null,
   onFlipBadge = null,
   onOpenPage = null,
   getAttrName = () => "",
+  getFlipMode = () => "notes",
+  getBackTemplate = () => "",
+  withLockFn = withLock,
   drawingUid = null
 }) {
   const view2 = doc.defaultView;
@@ -107857,6 +108975,20 @@ function createFlipLayer({
       return String(getAttrName?.() ?? "").trim();
     } catch {
       return "";
+    }
+  };
+  const flipMode = () => {
+    try {
+      return getFlipMode?.() === "all" ? "all" : "notes";
+    } catch {
+      return "notes";
+    }
+  };
+  const pullSafe = (uid) => {
+    try {
+      return host.pullBlock(uid);
+    } catch {
+      return null;
     }
   };
   const attrReader = createAttrReader({ pull: (pattern, lookup2) => api.data.pull(pattern, lookup2), q: (query) => api.data.q(query) });
@@ -107917,20 +109049,33 @@ function createFlipLayer({
     const start = async () => {
       if (started || entry.dead) return;
       started = true;
-      let uid = null;
+      let uids = [];
       try {
-        uid = await host.createBlock({ parentUid, order: "last", string: "" });
+        const tpl = (() => {
+          try {
+            return parseBackTemplate(getBackTemplate?.());
+          } catch {
+            return [];
+          }
+        })();
+        if (tpl.length) uids = await writeBackTemplate((args) => host.createBlock(args), parentUid, tpl);
+        if (!uids.length) {
+          const single = await host.createBlock({ parentUid, order: "last", string: "" });
+          if (single) uids = [single];
+        }
       } catch (error) {
         console.warn("[plexus] flip first block failed", error);
       }
-      if (!uid || entry.dead) {
+      if (!uids.length || entry.dead) {
         started = false;
-        if (!uid) toast("Could not add a block");
+        if (!uids.length) toast("Could not add a block");
         return;
       }
       row.remove?.();
       try {
-        renderBlockInto(entry, uid);
+        const direct = childUids(parentUid);
+        const toRender = direct.length ? direct : uids.slice(0, FLIP_CHILD_CAP);
+        for (const uid of toRender) renderBlockInto(entry, uid);
       } catch (error) {
         console.warn("[plexus] flip render failed", error);
         toast("Could not open the block editor");
@@ -107950,6 +109095,22 @@ function createFlipLayer({
     const list2 = raw?.[":block/_refs"];
     const rows2 = Array.isArray(list2) ? list2 : list2 ? [list2] : [];
     return rows2.map((r) => r?.[":block/uid"]).filter((u) => typeof u === "string" && u);
+  };
+  const backRefsOf = (back) => {
+    if (back.kind === "refs") return pageRefsOf(back.title);
+    if (!back.uid) return [];
+    const own3 = refsOf(back.uid);
+    if (back.kind !== "drawing") return own3;
+    const notesUid = notesBlockOf(pullSafe(back.uid)?.children ?? [])?.uid;
+    if (!notesUid) return own3;
+    const seen = new Set(own3);
+    const out = [...own3];
+    for (const uid of refsOf(notesUid)) {
+      if (seen.has(uid) || uid === back.uid) continue;
+      seen.add(uid);
+      out.push(uid);
+    }
+    return out;
   };
   const pageRefsOf = (title) => {
     let pageUid = null;
@@ -107975,17 +109136,80 @@ function createFlipLayer({
       api.ui.components.renderString({ el, string: `((${uid}))` });
     }
   };
+  const ensureNestedNotes = async (nestedUid) => {
+    const found = notesBlockOf(pullSafe(nestedUid)?.children ?? []);
+    if (found) return found.uid;
+    const res = await withLockFn(lockName(host.graphName?.() ?? "", nestedUid), async () => {
+      const again = notesBlockOf(pullSafe(nestedUid)?.children ?? []);
+      if (again) return again.uid;
+      return host.createBlock({ parentUid: nestedUid, order: "last", string: NOTES_TITLE });
+    });
+    return res?.acquired ? res.value ?? null : null;
+  };
+  const showNewDrawingRow = (entry, nestedUid) => {
+    const row = doc.createElement("div");
+    row.className = "plexus-flip-new";
+    row.textContent = "Click to write";
+    row.setAttribute?.("tabindex", "0");
+    entry.body.append(row);
+    let started = false;
+    const face = entry.face;
+    const start = async () => {
+      if (started || entry.dead) return;
+      started = true;
+      let notesUid = null;
+      let firstUid = null;
+      try {
+        notesUid = await ensureNestedNotes(nestedUid);
+        if (!notesUid) throw new Error("could not create Notes");
+        const tpl = (() => {
+          try {
+            return parseBackTemplate(getBackTemplate?.());
+          } catch {
+            return [];
+          }
+        })();
+        if (tpl.length) {
+          const made = await writeBackTemplate((args) => host.createBlock(args), notesUid, tpl);
+          firstUid = made[0] ?? null;
+        }
+        if (!firstUid) firstUid = await host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+      } catch (error) {
+        console.warn("[plexus] flip drawing note failed", error);
+      }
+      if (!notesUid || !firstUid || entry.dead) {
+        started = false;
+        if (!firstUid && !entry.dead) toast("Could not add a block");
+        return;
+      }
+      row.remove?.();
+      if (entry.leaving || entry.face !== face) return;
+      try {
+        renderBlockInto(entry, notesUid);
+      } catch (error) {
+        console.warn("[plexus] flip render failed", error);
+        toast("Could not open the block editor");
+      }
+    };
+    row.addEventListener?.("pointerdown", start);
+    row.addEventListener?.("click", start);
+    row.addEventListener?.("focus", start);
+  };
   const mountFace = (entry) => {
     const { back } = entry;
     const key = entry.faces[entry.face]?.key;
-    if (key === "notes") {
+    if (key === "notes" && back.kind === "drawing") {
+      const uids = drawingFaceUids(pullSafe(back.uid), pullSafe, flipMode());
+      if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
+      else showNewDrawingRow(entry, back.uid);
+    } else if (key === "notes") {
       renderBlockInto(entry, back.uid);
     } else if (key === "children") {
       const uids = childUids(back.uid);
       if (uids.length) for (const uid of uids) renderBlockInto(entry, uid);
       else showNewRow(entry, back.uid);
     } else {
-      mountRefs(entry, back.kind === "refs" ? pageRefsOf(back.title) : refsOf(back.uid));
+      mountRefs(entry, backRefsOf(back));
     }
   };
   const unmountMounts = (entry) => {
@@ -108034,15 +109258,25 @@ function createFlipLayer({
       entry.switching = false;
     }
   };
+  const drawingAttrsOf = (nestedUid, read = null) => {
+    const tree = read?.block ?? pullSafe(nestedUid);
+    const notes = notesBlockOf(tree?.children ?? []);
+    const fromNotes = notes ? attrReader.read({ uid: notes.uid }) : [];
+    const seen = new Set(fromNotes.map((a) => String(a?.name ?? "").trim().toLowerCase()));
+    const fromDraw = (read ? read.attrs : attrReader.read({ uid: nestedUid })).filter((a) => {
+      const k = String(a?.name ?? "").trim().toLowerCase();
+      return !DRAWING_OWN_ATTRS2.has(k) && !seen.has(k);
+    });
+    return [...fromNotes, ...fromDraw];
+  };
   const mountAttrs = (entry) => {
     const box2 = entry.attrsBox;
     if (!box2) return;
     entry.headDirty = true;
     for (const child of [...box2.children]) child.remove?.();
-    const target = entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid };
     let attrs = [];
     try {
-      attrs = attrReader.read(target);
+      attrs = entry.back.kind === "drawing" ? drawingAttrsOf(entry.back.uid) : attrReader.read(entry.back.kind === "refs" ? { title: entry.back.title } : { uid: entry.back.uid });
     } catch (error) {
       console.warn("[plexus] flip attributes failed", error);
     }
@@ -108234,9 +109468,10 @@ function createFlipLayer({
       pending2.delete(key);
       let block = null;
       let chip = "";
+      let got = null;
       if (name) {
         try {
-          const got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
+          got = attrReader.readFull(spec.kind === "refs" ? { title: spec.title } : { uid: spec.uid });
           block = got.block;
           chip = chipText(got.attrs, name);
         } catch (error) {
@@ -108251,7 +109486,17 @@ function createFlipLayer({
         }
       }
       const region = spec.kind === "note" && isRegionBlock(block);
-      content.set(key, { has: spec.kind === "refs" || region ? false : hasBackContent(block, spec.kind), at: now(), chip: region ? "" : chip, name });
+      const drawing = !region && spec.kind !== "refs" && isDrawingString(block?.string);
+      if (drawing && name) {
+        try {
+          chip = chipText(drawingAttrsOf(spec.uid, got?.block ? got : null), name) || chip;
+        } catch (error) {
+          console.warn("[plexus] flip chip read failed", error);
+        }
+      }
+      const mode = flipMode();
+      const has2 = spec.kind === "refs" || region ? false : drawing ? hasBackContent(block, "drawing", pullSafe, mode) : hasBackContent(block, spec.kind);
+      content.set(key, { has: has2, at: now(), chip: region ? "" : chip, name, mode });
     }
     if (pending2.size) drainTimer = setTimer(drain, 0);
     schedule();
@@ -108296,7 +109541,8 @@ function createFlipLayer({
       console.warn("[plexus] flip peek failed", error);
     }
     const resolve = (uid) => host.pullBlock(uid)?.string ?? "";
-    const lines = peekLines(block, cand.kind, resolve);
+    const kind = isDrawingString(block?.string) ? "drawing" : cand.kind;
+    const lines = peekLines(block, kind, resolve, void 0, { pull: pullSafe, mode: flipMode() });
     if (!lines.length) return;
     const box2 = doc.createElement("div");
     box2.className = "plexus-flip-peek";
@@ -108347,12 +109593,13 @@ function createFlipLayer({
     const shownChips = /* @__PURE__ */ new Set();
     let holes = null;
     const name = attrName2();
+    const mode = flipMode();
     for (const c of candidates) {
       if (!c.el || entries2.has(c.id)) continue;
       if (rect && !embedNearView(c.el, state, rect, 0)) continue;
       const key = c.kind === "refs" ? `page:${c.title}` : c.uid;
       const known = content.get(key);
-      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name) queue(key, c);
+      if (!known || now() - known.at > BADGE_TTL_MS || known.name !== name || known.mode !== mode) queue(key, c);
       if (name && known?.chip && known.name === name) {
         shownChips.add(c.id);
         let chip = chips.get(c.id);
@@ -108428,7 +109675,7 @@ function createFlipLayer({
   function flip(unit3) {
     if (disposed || !unit3?.id || entries2.has(unit3.id)) return false;
     const back = unit3.back;
-    if (!back || !(back.kind === "note" || back.kind === "children" || back.kind === "refs")) return false;
+    if (!back || !(back.kind === "note" || back.kind === "children" || back.kind === "drawing" || back.kind === "refs")) return false;
     const el = elements().find((e) => e && !e.isDeleted && e.id === unit3.id);
     if (!el) return false;
     const root = doc.createElement("div");
@@ -108463,7 +109710,7 @@ function createFlipLayer({
       const tabs = doc.createElement("div");
       tabs.className = "plexus-flip-tabs";
       tabs.setAttribute?.("role", "tablist");
-      const count = back.uid ? refsOf(back.uid).length : 0;
+      const count = back.uid ? backRefsOf(back).length : 0;
       faces.forEach((face, i) => {
         const tab = button("plexus-flip-tab", face.label, null, () => {
           void switchFace(entry, i);
@@ -108482,7 +109729,25 @@ function createFlipLayer({
     const tools = doc.createElement("div");
     tools.className = "plexus-flip-tools";
     tools.append(button("plexus-flip-zoom", "Zoom", "Zoom to back", () => zoomToBack(unit3.id), "zoom-in"));
-    if (back.kind !== "refs" && back.uid) {
+    if (back.kind === "drawing" && back.uid) {
+      if (typeof onOpenDrawing === "function") {
+        tools.append(button("plexus-flip-open-drawing", "Drawing", "Open drawing", () => {
+          try {
+            onOpenDrawing(back.uid);
+          } catch (error) {
+            console.warn("[plexus] open drawing failed", error);
+          }
+        }, "external-link"));
+      }
+      tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
+        try {
+          const notesUid = notesBlockOf(pullSafe(back.uid)?.children ?? [])?.uid ?? back.uid;
+          onOpenFull?.({ uid: notesUid });
+        } catch (error) {
+          console.warn("[plexus] open note failed", error);
+        }
+      }, "arrow-up-right"));
+    } else if (back.kind !== "refs" && back.uid) {
       tools.append(button("plexus-flip-open", "Open", "Open as full note", () => {
         try {
           onOpenFull?.({ uid: back.uid });
@@ -108491,6 +109756,9 @@ function createFlipLayer({
         }
       }, "arrow-up-right"));
     }
+    tools.append(button("plexus-flip-close", "Back", "Flip back (Esc)", () => {
+      void flipBack(unit3.id);
+    }, "rotate-ccw"));
     head2.append(tools);
     root.append(head2);
     mountAttrs(entry);
@@ -108532,7 +109800,8 @@ function createFlipLayer({
       if (entries2.get(id61) === entry) entries2.delete(id61);
       if (!entries2.size) unlisten();
       if (entry.back.uid) {
-        content.delete(entry.back.uid);
+        const known = content.get(entry.back.uid);
+        if (known) content.set(entry.back.uid, { ...known, at: -Infinity });
         pending2.delete(entry.back.uid);
       }
       if (disposed) return;
@@ -112578,7 +113847,7 @@ function headPreservingString(before, tail) {
   if (!a?.supported || !b?.supported || geometryKey(a) !== geometryKey(b) || b.caption !== text2) return null;
   return next;
 }
-var isFrameEl3 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
+var isFrameEl4 = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
 function pinFraction({ x, y, width, height, pct }) {
   const side = pct / 100 * Math.min(width, height);
   const fw2 = Math.min(1, side / width);
@@ -113652,11 +114921,25 @@ function createActions({
       toaster2.show("Finish the current edit first", { kind: "error" });
       return null;
     }
-    const home = ["drawing", "page", "daily"].includes(settingsNow().cardHome) ? settingsNow().cardHome : "drawing";
+    const home = ["drawing", "notes", "page", "daily"].includes(settingsNow().cardHome) ? settingsNow().cardHome : "drawing";
     let uid;
     try {
       if (home === "drawing") {
         uid = await host.createCard(drawingUid);
+      } else if (home === "notes") {
+        const res = await withLockFn(lockName(host.graphName?.() ?? "", drawingUid), async () => {
+          let kids2 = [];
+          try {
+            kids2 = host.pullBlock(drawingUid)?.children ?? [];
+          } catch {
+            kids2 = [];
+          }
+          const notesUid = notesBlockOf(kids2)?.uid ?? await host.createBlock({ parentUid: drawingUid, order: "last", string: NOTES_TITLE });
+          if (!notesUid) return null;
+          return host.createBlock({ parentUid: notesUid, order: "last", string: "" });
+        });
+        if (!res.acquired || !res.value) throw new Error("could not open Notes for the card");
+        uid = res.value;
       } else {
         let pageUid;
         if (home === "page") pageUid = host.blockInfo(drawingUid)?.pageUid;
@@ -113664,6 +114947,7 @@ function createActions({
         if (!pageUid) throw new Error("no page for the card");
         uid = await host.createBlock({ parentUid: pageUid, order: "last", string: "" });
       }
+      if (typeof uid !== "string" || !uid) throw new Error("no block for the card");
     } catch (error) {
       console.warn("[plexus] create note card failed", error);
       toaster2.show("Could not create the note", { kind: "error" });
@@ -115354,7 +116638,7 @@ function createActions({
       const editor = native.activeEditor(doc);
       const uid = drawingUid || editor?.drawingUid;
       const scene = editor && editor.drawingUid === uid ? sceneElements(editor.app) : safe4(() => host.drawing(uid)?.elements) ?? [];
-      const frame3 = scene.find((el) => el && !el.isDeleted && isFrameEl3(el) && el.id === frameId2);
+      const frame3 = scene.find((el) => el && !el.isDeleted && isFrameEl4(el) && el.id === frameId2);
       if (!isId(uid) || !frame3) {
         toaster2.show("Select a frame first", { kind: "error" });
         return null;
@@ -116710,7 +117994,7 @@ function createActions({
           continue;
         }
         const isFrameKind = region.kind === "frame" || region.kind === "cframe";
-        const frameEl = isFrameKind ? elements.find((e) => e && e.id === region.frameId && !e.isDeleted && isFrameEl3(e)) : null;
+        const frameEl = isFrameKind ? elements.find((e) => e && e.id === region.frameId && !e.isDeleted && isFrameEl4(e)) : null;
         if (isFrameKind && !frameEl) {
           skip("frame missing");
           continue;
@@ -117425,11 +118709,11 @@ function createActions({
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
     const picked = ids.map((id61) => byId.get(id61)).filter((el) => el && !el.isDeleted);
-    if (!picked.length || picked.some(isFrameEl3)) {
+    if (!picked.length || picked.some(isFrameEl4)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
     }
-    const before = new Set(scene.filter(isFrameEl3).map((el) => el.id));
+    const before = new Set(scene.filter(isFrameEl4).map((el) => el.id));
     const wrap = app.actionManager?.actions?.wrapSelectionInFrame;
     let newFrameId = null;
     if (wrap) {
@@ -117438,7 +118722,7 @@ function createActions({
       } catch (error) {
         console.warn("[plexus] wrap in frame failed", error);
       }
-      newFrameId = sceneElements(app).find((el) => isFrameEl3(el) && !el.isDeleted && !before.has(el.id))?.id ?? null;
+      newFrameId = sceneElements(app).find((el) => isFrameEl4(el) && !el.isDeleted && !before.has(el.id))?.id ?? null;
     }
     let resultId = null;
     let ok2 = false;
@@ -117476,7 +118760,7 @@ function createActions({
           const plan = planOrders(current19, 1);
           const order = plan.orders[0];
           const frameEl = { ...presetFrame({ id: fallbackId, preset: DEFAULT_PRESET, x: box2[0] - pad3, y: box2[1] - pad3, order }), width: box2[2] - box2[0] + 2 * pad3, height: box2[3] - box2[1] + 2 * pad3, name: `Slide ${order}` };
-          const adopted = applyOrderRewrite(current19, plan.rewrite).map((el) => el && members.has(el.id) && !isFrameEl3(el) ? bumped(el, { frameId: frameEl.id }) : el);
+          const adopted = applyOrderRewrite(current19, plan.rewrite).map((el) => el && members.has(el.id) && !isFrameEl4(el) ? bumped(el, { frameId: frameEl.id }) : el);
           return [...adopted, frameEl];
         },
         appState: { selectedElementIds: { [fallbackId]: true }, selectedGroupIds: {} }
@@ -118433,7 +119717,7 @@ function createActions({
       return null;
     };
     const existing = host.pullBlock(target);
-    let targetUid = target;
+    let targetUid2 = target;
     let reuse = false;
     if (existing) {
       if (!DRAWING_BLOCK_RE.test(existing.string)) {
@@ -118462,14 +119746,14 @@ function createActions({
         await create(target);
       } catch (error) {
         if (!host.pullBlock(target)) {
-          targetUid = api.util.generateUID();
-          await create(targetUid);
+          targetUid2 = api.util.generateUID();
+          await create(targetUid2);
         }
       }
     }
     if (disposed) return null;
-    run.target = targetUid;
-    const editor = await openDrawingOnce(targetUid, {});
+    run.target = targetUid2;
+    const editor = await openDrawingOnce(targetUid2, {});
     if (disposed) return null;
     if (!editor) {
       toaster2.show(migrationStoppedText(legacyUid, run, "Migration stopped: the drawing did not open."), { kind: "error" });
@@ -118478,7 +119762,7 @@ function createActions({
     const app = editor.app;
     const stillHere = () => {
       const now = native.activeEditor(doc);
-      return !!now && now.app === app && now.drawingUid === targetUid && app.state?.width > 0 && app.state?.height > 0;
+      return !!now && now.app === app && now.drawingUid === targetUid2 && app.state?.width > 0 && app.state?.height > 0;
     };
     const loaded = await native.waitNotLoading(app, 5e3, { doc });
     await frame2();
@@ -118511,7 +119795,7 @@ function createActions({
     let confirmed = false;
     for (; ; ) {
       if (disposed) return null;
-      if (liveTagged(host.drawing(targetUid), legacyUid) === N) {
+      if (liveTagged(host.drawing(targetUid2), legacyUid) === N) {
         confirmed = true;
         break;
       }
@@ -118527,7 +119811,7 @@ function createActions({
     const skipped2 = M - N;
     const head2 = N === M ? `Migrated ${N} elements.` : `Migrated ${N} of ${M} elements (${skipped2} not migrated).`;
     toaster2.show(`${head2} ${unchanged ? "The legacy block is unchanged." : "The legacy block changed during migration (not by Plexus)."}`);
-    return targetUid;
+    return targetUid2;
   }
   async function openDrawingOnce(uid, opts = {}) {
     const { history = true, sidebar = false } = opts;
@@ -120111,7 +121395,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
       }
       const mine = seq2;
       const trimmed = next.query.trim();
-      const delay = next.kind === "block" ? debounce.block ?? 150 : debounce.page ?? 60;
+      const delay2 = next.kind === "block" ? debounce.block ?? 150 : debounce.page ?? 60;
       if (!trimmed) {
         if (next.kind === "block") {
           items = [];
@@ -120133,7 +121417,7 @@ function createLinkSuggest({ doc, api, createPage, onEmbedPick, drill: drillData
           return;
         }
         search2(next, mine);
-      }, delay);
+      }, delay2);
       if (next.kind === "page") {
         const arm = (on2) => {
           if (!on2 || mine !== seq2 || dead2 || relatedTimer != null) return;
@@ -120665,7 +121949,8 @@ var FIELDS2 = [
   { section: "New drawings", id: SETTING_IDS.openMode, label: "Open drawings in", type: "select", options: [["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]], help: "Edit, view only, or no toolbar." },
   { section: "New drawings", id: SETTING_IDS.penOnOpen, label: "Pen mode on open", type: "select", options: [["never", "Never"], ["touch", "On touch or pen devices"], ["always", "Always"]], help: "Starts a drawing with pen mode on. Your drawing is not changed." },
   { section: "New drawings", id: SETTING_IDS.offerFrameworks, label: "Offer frameworks on blank drawings", type: "checkbox", fallback: true, help: "A blank drawing offers a starting layout." },
-  { section: "New drawings", id: SETTING_IDS.cardHome, label: "New note cards go", type: "select", options: [["drawing", "Under the drawing"], ["page", "On the drawing's page"], ["daily", "On today's page"]], help: "Where the block behind a new note card is made." },
+  { section: "New drawings", id: SETTING_IDS.cardHome, label: "New note cards go", type: "select", options: [["drawing", "Under the drawing"], ["notes", "Under the drawing's Notes"], ["page", "On the drawing's page"], ["daily", "On today's page"]], help: "Where the block behind a new note card is made." },
+  { section: "New drawings", id: SETTING_IDS.cardBackTemplate, label: "Card back template", type: "freetext", fallback: "", placeholder: "Summary::\\nSource::\\nRelated::", help: "Blocks for a new card back. \\n starts a line, two spaces nest it." },
   { section: "Advanced", id: SETTING_IDS.mmTagColors, label: "Mind map tag colors", type: "freetext", fallback: "", placeholder: "urgent=#ffc9c9, done=#b2f2bb", help: "Node colour by #tag, for example urgent=#ffc9c9." },
   { section: "Advanced", id: SETTING_IDS.cardAltArrows, label: "Card Alt+arrows", type: "checkbox", fallback: true, help: "Selects the nearest card. Ignored while typing." },
   { section: "Advanced", id: SETTING_IDS.cardParent, label: "Card Shift+Tab", type: "checkbox", fallback: true, help: "Selects the parent card. Ignored while typing." },
@@ -120700,7 +121985,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
   const norm3 = (f, v) => {
     if (f.type === "number") return String(clampInt2(v, f.fallback, f.min, f.max));
     if (f.type === "select") return selectValue(f, v);
-    if (f.type === "text") return drawingNameOf(v);
+    if (f.type === "text") return drawingNameOf2(v);
     if (f.type === "freetext") return typeof v === "string" ? v : f.fallback;
     if (f.type === "color") return laserColorOf(v);
     return v == null ? f.fallback : !!v;
@@ -120718,7 +122003,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
   const current19 = (f, input) => {
     if (f.type === "number") return String(clampInt2(input.value, f.fallback, f.min, f.max));
     if (f.type === "select") return selectValue(f, input.value);
-    if (f.type === "text") return drawingNameOf(input.value);
+    if (f.type === "text") return drawingNameOf2(input.value);
     if (f.type === "freetext") return String(input.value ?? "");
     if (f.type === "color") return laserColorOf(input.value);
     return !!input.checked;
@@ -122648,7 +123933,7 @@ var LEAVE_WAIT_MS2 = 300;
 var SELECTION_RECHECK_MS2 = 100;
 var REFOCUS_WINDOW_MS2 = 1200;
 var STRAY_FOCUS_MS = 500;
-var POLL_MS = 25;
+var POLL_MS2 = 25;
 var ADD_POLL_MAX_MS = 1e3;
 var FOCUS_WAIT_MS3 = 300;
 var LABEL_MAX5 = 60;
@@ -123026,10 +124311,10 @@ function createDock({
     const my = ++focusGen;
     const stale = () => !open7 || my !== focusGen;
     let input = null;
-    for (let waited = 0; ; waited += POLL_MS) {
+    for (let waited = 0; ; waited += POLL_MS2) {
       input = findInput(uid);
       if (input || waited >= ADD_POLL_MAX_MS) break;
-      if (!await wait(POLL_MS) || stale()) return false;
+      if (!await wait(POLL_MS2) || stale()) return false;
     }
     if (!input) return false;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -123040,13 +124325,13 @@ function createDock({
         warn16("focus click failed", error);
         return false;
       }
-      for (let waited = 0; waited <= FOCUS_WAIT_MS3; waited += POLL_MS) {
+      for (let waited = 0; waited <= FOCUS_WAIT_MS3; waited += POLL_MS2) {
         const ta = focusedBlockTa(uid);
         if (ta) {
           caretToEnd(ta);
           return true;
         }
-        if (!await wait(POLL_MS) || stale()) return false;
+        if (!await wait(POLL_MS2) || stale()) return false;
       }
     }
     return false;
@@ -125925,6 +127210,8 @@ var activeLifecycle = null;
 var THUMB_WIDTHS = [160, 480];
 var THUMB_WARM_DELAY_MS = 1500;
 var REFRESH_DEBOUNCE_MS = 300;
+var FLIP_REFRESH_KEYS = /* @__PURE__ */ new Set(["flipBack", "cardAttribute"]);
+var FLIP_TO_DRAWING_LABEL = "Plexus: Flip note to drawing";
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
@@ -126593,7 +127880,16 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
       const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer: measurer2, native: native_exports, toaster: toaster2, guardedWrite: guard2.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => outer ? baseZIndex(doc, outer) : 1e3, createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
       lifecycle.add(() => mindmap.dispose());
-      const flipCard = createFlipCardActions({ doc, native: native_exports, host, api, toaster: toaster2, guard: guard2, getLayer: () => mounted?.flip ?? null });
+      const flipCard = createFlipCardActions({
+        doc,
+        native: native_exports,
+        host,
+        api,
+        toaster: toaster2,
+        guard: guard2,
+        getLayer: () => mounted?.flip ?? null,
+        getBackTemplate: () => getSettings().cardBackTemplate
+      });
       const getFlipLayer = () => mounted?.flip ?? null;
       actions = createActions({
         host,
@@ -127012,6 +128308,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
       };
       const publicApi = createPublicApi({ renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer2.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      packParts.publicApi = publicApi;
       installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
@@ -127916,10 +129213,15 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
               onOpenFull: ({ uid }) => {
                 void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error));
               },
+              onOpenDrawing: (uid) => {
+                void actions?.openDrawing?.(uid);
+              },
               drawingUid: mountUid,
               onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
               onFlipBadge: (id61) => actions?.flipElement(id61),
               getAttrName: () => getSettings().cardAttribute,
+              getFlipMode: () => flipBackOf(getSettings().flipBack),
+              getBackTemplate: () => getSettings().cardBackTemplate,
               onOpenPage: (title, { sidebar = false } = {}) => {
                 const pageUid = host.pageUidByTitle(title);
                 if (!pageUid) return;
@@ -128108,10 +129410,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             getSettings,
             onSelect: selectCard,
             onCopy: (text2) => {
-              const clip3 = globalThis.navigator?.clipboard;
+              const clip4 = globalThis.navigator?.clipboard;
               const write2 = () => {
-                if (!clip3?.writeText) throw new Error("[plexus] clipboard unavailable");
-                return clip3.writeText(text2);
+                if (!clip4?.writeText) throw new Error("[plexus] clipboard unavailable");
+                return clip4.writeText(text2);
               };
               Promise.resolve(withClipboard(write2)).then(
                 () => toaster2.show("Link copied"),
@@ -128667,6 +129969,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       toaster: packParts?.toaster,
       measure: packParts?.measure,
       host: packParts?.host,
+      getPublicApi: () => packParts?.publicApi ?? null,
       openList,
       editorEvents: packEditorEvents,
       zIndex: () => Math.max(commandZ() + 2, 100003),
@@ -128830,11 +130133,22 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           } },
           { label: "Plexus: Upgrade library storage", callback: () => {
             void runPackCommand("pack.library.upgradeLibrary");
+          } },
+          // Works from a plain text block with no drawing open: opens or makes the block's drawing.
+          { label: FLIP_TO_DRAWING_LABEL, callback: () => {
+            void runPackCommand("pack.flip.flip-to-drawing");
           } }
         ];
       }
     });
     lifecycle.add(packEnv.onSettingChange((key) => {
+      if (!key || FLIP_REFRESH_KEYS.has(key)) {
+        try {
+          flipRefresh();
+        } catch (error) {
+          console.warn("[plexus] flip refresh failed", error);
+        }
+      }
       if (!key || key === "customKeys") {
         toolbarRefresh();
         paletteHandle?.refresh?.();
@@ -128881,6 +130195,7 @@ async function onunload() {
 }
 var extension_default = { onload, onunload };
 export {
+  FLIP_TO_DRAWING_LABEL,
   attachLazyPalette,
   extension_default as default,
   holdMinimizeClose,

@@ -4,12 +4,20 @@ import { backBlocks } from "./flip-draw.js";
 import { backOf } from "./flip-card.js";
 import { cardOrder } from "./card-order.js";
 import { attrPlain } from "./back-attrs.js";
+import { notesBlockOf } from "./card-tools.js";
+import { isDrawingString } from "./nesting.js";
 
 export const BACK_MAX_DEPTH = 3;
 export const BACK_LINE_CAP = 40;
 export const BACK_CARD_CAP = 50;
 
 const safe = (pull, uid) => { try { return pull(uid) ?? null; } catch { return null; } };
+// Blocks an export never walks into: Plexus containers (region, cards, export data) and drawing blocks, whose Name:: and
+// internals belong to that drawing.
+const unexported = (string) => {
+  const text = String(string ?? "").trimStart();
+  return text.startsWith("{{[[plexus-") || isDrawingString(text);
+};
 
 // Markup out of one block's text. `ref` swaps a block ref for the text of that block (already cleaned of refs).
 function strip(text, ref) {
@@ -45,6 +53,7 @@ export function backLines(root, pull, { self = true, maxDepth = BACK_MAX_DEPTH, 
   const walk = (node, depth, own) => {
     if (!node || cut) return;
     if (skip && node.uid && skip.has(node.uid)) return;
+    if (own && unexported(node.string)) return;
     if (own) {
       const text = cleanBackString(attrPlain(node.string), pull);
       if (text && !push(depth, text)) return;
@@ -79,7 +88,20 @@ export function exportBacks({ elements, drawingUid = null, pull, mode = "notes",
     if (!back?.uid) continue;
     const head = safe(read, back.uid);
     if (!head) continue;
-    const lines = backLines({ uid: back.uid, string: head.string }, read, { self: back.kind === "note", cap: lineCap });
+    let lines;
+    if (back.kind === "drawing") {
+      // A nested drawing's back is its Notes children; in "all" mode also its other non-internal children. The Notes
+      // block's own title never shows, so "notes" and "all" export the same lines for a drawing that only has Notes.
+      lines = [];
+      const notesUid = notesBlockOf(head.children ?? [])?.uid ?? null;
+      for (const b of backBlocks(head.children ?? [], mode)) {
+        if (lines.length >= lineCap) break;
+        if (isDrawingString(b.string)) continue;
+        lines.push(...backLines({ uid: b.uid, string: b.string }, read, { self: mode === "all" && b.uid !== notesUid, cap: lineCap - lines.length }));
+      }
+    } else {
+      lines = backLines({ uid: back.uid, string: head.string }, read, { self: back.kind === "note", cap: lineCap });
+    }
     if (lines.length) found.push({ id: card.id, label: card.label, lines, uid: back.uid, kind: back.kind });
   }
   const cards = found.slice(0, cardCap).map((c, i) => ({ n: i + 1, ...c }));

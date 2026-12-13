@@ -92,7 +92,9 @@ test("the key and the setting: Alt+Shift+F on the canvas, Drawing back shows def
   assert.equal(readSettings(api({ "flip-back": "zz" })).flipBack, "Notes block");
   const row = createSettingsPanel().settings.find((x) => x.id === "flip-back");
   assert.equal(row.name, "Drawing back shows");
-  assert.deepEqual(row.action, { type: "select", items: ["Notes block", "All children of the drawing block"] });
+  assert.equal(row.action.type, "select");
+  assert.deepEqual(row.action.items, ["Notes block", "All children of the drawing block"]);
+  assert.equal(typeof row.action.onChange, "function");
   assert.equal(flipBackOf("All children of the drawing block"), "all");
   assert.equal(flipBackOf("Notes block"), "notes");
   assert.equal(flipBackOf(undefined), "notes");

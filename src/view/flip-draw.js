@@ -3,7 +3,7 @@
 // drawing block only, never to its own string. Nothing runs per keystroke; the only listener on the document exists
 // while the back is showing.
 import { NOTES_TITLE, notesBlockOf } from "../model/card-tools.js";
-import { FLIP_PLACEHOLDER, backBlocks, backHasText } from "../model/flip-draw.js";
+import { FLIP_PLACEHOLDER, backBlocks, backHasText, siblingBackBlocks } from "../model/flip-draw.js";
 import { lockName, withLock } from "../host/locks.js";
 import { ROAM_MENU_SELECTOR } from "./embeds.js";
 
@@ -15,6 +15,10 @@ const FOCUS_WAIT_MS = 600;
 const FOUND_MS = 2200;
 const WATCH_MS = 250;
 const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/order]}]";
+// The parent's own text is watched too, so the heading over page/parent notes follows a rename.
+const PARENT_WATCH_PATTERN = "[:block/uid :block/string :node/title {:block/children [:block/uid :block/order]}]";
+const LINEAGE_CAP = 16;
+const HEAD_MAX = 160;
 
 let active = null;
 // The flip of the open drawing, or null when none is mounted.
@@ -31,6 +35,14 @@ const within = (root, node) => {
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sigOf = (list) => list.map((b) => b.uid).join(",");
+const clip = (text, max = HEAD_MAX) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+function setDot(el, on) {
+  if (!el) return;
+  el.hidden = !on;
+  if (on) el.removeAttribute?.("hidden"); else el.setAttribute?.("hidden", "true");
+}
 
 export function createDrawingFlip({
   doc, host, components, editor, toast = () => {}, mode = () => "notes", motion = () => true,
@@ -60,8 +72,30 @@ export function createDrawingFlip({
   let watchTimer = null;
   let shownSig = "";
   let frontUrl = null;
+  let scope = "drawing";
+  let scopeDrawingBtn = null;
+  let scopeParentBtn = null;
+  let scopeDrawingDot = null;
+  let scopeParentDot = null;
+  let parentHead = null;
+  // Bumped by every open, close and scope switch: an async render that finds a newer value drops its result.
+  let renderSeq = 0;
 
   const kidsOf = (uid) => { try { return host.pullBlock(uid)?.children ?? []; } catch { return []; } };
+  const parentInfo = () => { try { return host.blockInfo?.(drawingUid) ?? null; } catch { return null; } };
+  const siblingsOf = (parentUid) => siblingBackBlocks(kidsOf(parentUid), drawingUid);
+  const parentUidOf = (uid) => {
+    try {
+      if (typeof host.parentOf === "function") return host.parentOf(uid)?.uid ?? null;
+      return host.blockInfo?.(uid)?.parentUid ?? null;
+    } catch { return null; }
+  };
+  // The uids above a block, nearest first (empty when the host cannot say).
+  const lineage = (uid) => {
+    const out = [];
+    for (let cur = parentUidOf(uid); cur && out.length < LINEAGE_CAP; cur = parentUidOf(cur)) out.push(cur);
+    return out;
+  };
   const motionOn = () => { try { return !!motion(); } catch { return true; } };
   const menuOpen = () => { try { return !!doc.querySelector?.(ROAM_MENU_SELECTOR); } catch { return false; } };
 
@@ -83,12 +117,22 @@ export function createDrawingFlip({
     return notes ? kidsOf(notes.uid) : [];
   };
 
+  function refreshScopeDots() {
+    if (!scopeDrawingDot && !scopeParentDot) return;
+    let mine = false;
+    let theirs = false;
+    try { mine = backHasText(backTexts()); } catch { mine = false; }
+    try { const info = parentInfo(); theirs = info?.parentUid ? backHasText(siblingsOf(info.parentUid)) : false; } catch { theirs = false; }
+    setDot(scopeDrawingDot, mine);
+    setDot(scopeParentDot, theirs);
+  }
+
   function refreshDot() {
+    refreshScopeDots();
     if (!dot) return;
     let has = false;
     try { has = backHasText(backTexts()); } catch { has = false; }
-    dot.hidden = !has;
-    if (has) dot.removeAttribute?.("hidden"); else dot.setAttribute?.("hidden", "true");
+    setDot(dot, has);
     tabBack?.setAttribute?.("title", has ? "Notes (has text)" : "Notes");
   }
 
@@ -239,15 +283,18 @@ export function createDrawingFlip({
   }
 
   // One empty row that becomes a real block on first focus.
-  function showPlaceholder(parentUid) {
+  // autofocus is off for page/parent notes: focus() fires the focus event at once, and only looking at a page must not
+  // write an empty block into it.
+  function showPlaceholder(parentUid, text = FLIP_PLACEHOLDER, { autofocus = true } = {}) {
     const row = doc.createElement("div");
     row.className = "plexus-flip-new";
-    row.textContent = FLIP_PLACEHOLDER;
+    row.textContent = text;
     row.setAttribute("tabindex", "0");
     body.append(row);
     const start = () => {
       if (creating || !flipped) return;
       creating = true;
+      const seq = renderSeq;
       void (async () => {
         let uid = null;
         try { uid = await host.createBlock({ parentUid, order: "last", string: "" }); } catch (error) {
@@ -257,30 +304,96 @@ export function createDrawingFlip({
           return;
         }
         creating = false;
-        if (!uid || !flipped) return;
-        renderBack(await resolveTarget());
+        if (!uid || !flipped || seq !== renderSeq) return;
+        const target = await resolveTarget();
+        if (!flipped || disposed || seq !== renderSeq) return;
+        renderBack(target);
         await focusBlock(uid);
       })();
     };
     for (const type of ["focus", "pointerdown", "click"]) row.addEventListener(type, start);
-    try { row.focus?.({ preventScroll: true }); } catch { /* not focusable here */ }
+    if (autofocus) { try { row.focus?.({ preventScroll: true }); } catch { /* not focusable here */ } }
   }
 
   async function resolveTarget() {
+    if (scope === "parent") {
+      const info = parentInfo();
+      if (info?.parentUid) return { parent: true, parentUid: info.parentUid, isPage: !!info.parentIsPage, info };
+      // The drawing has no readable parent any more (moved or deleted): fall back to its own notes.
+      scope = "drawing";
+      syncScopeButtons();
+    }
     if (mode() === "all") return { all: true, parentUid: drawingUid };
     let notesUid = null;
     try { notesUid = await ensureNotes(); } catch (error) { console.warn("[plexus] flip notes failed", error); }
     return notesUid ? { all: false, parentUid: notesUid } : null;
   }
 
+  // The text of the drawing's parent: the page title, or the parent block's own string. Never a rendered block: the
+  // parent's children include the drawing, so rendering it would put the drawing inside its own back.
+  function parentLabel(target) {
+    const info = target.info ?? parentInfo();
+    if (target.isPage) return String(info?.pageTitle ?? "").trim() || "Untitled page";
+    let text = info?.parentString;
+    if (!text) { try { text = host.pullBlock(target.parentUid)?.string ?? ""; } catch { text = ""; } }
+    return String(text ?? "").trim() || "Untitled block";
+  }
+
+  function showParentHead(target) {
+    const head = doc.createElement("div");
+    head.className = "plexus-flip-parent-head";
+    const kind = doc.createElement("span");
+    kind.className = "plexus-flip-parent-kind";
+    kind.textContent = target.isPage ? "Page" : "Parent block";
+    const text = doc.createElement("span");
+    text.className = "plexus-flip-parent-text";
+    const full = parentLabel(target);
+    text.textContent = clip(full);
+    text.setAttribute("title", full);
+    head.append(kind, text);
+    if (typeof host.openBlock === "function") {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "plexus-flip-parent-open";
+      btn.textContent = "Open in sidebar";
+      btn.setAttribute("title", target.isPage ? "Open this page in the right sidebar" : "Open the parent block in the right sidebar");
+      btn.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        Promise.resolve()
+          .then(() => host.openBlock(target.parentUid, { sidebar: true, page: !!target.isPage }))
+          .catch((error) => { console.warn("[plexus] flip open parent failed", error); toast("Could not open it in the sidebar"); });
+      });
+      head.append(btn);
+    }
+    body.append(head);
+    parentHead = { el: head, text, parentUid: target.parentUid, isPage: !!target.isPage };
+  }
+
+  // A rename of the parent only changes the heading's text; the rows stay mounted.
+  function refreshParentHead() {
+    if (!parentHead) return;
+    const full = parentLabel({ parentUid: parentHead.parentUid, isPage: parentHead.isPage });
+    if (parentHead.text.getAttribute("title") === full) return;
+    parentHead.text.textContent = clip(full);
+    parentHead.text.setAttribute("title", full);
+  }
+
   function renderBack(target) {
     unmountRows();
     body.replaceChildren();
+    parentHead = null;
     if (!target) return;
     try {
-      if (target.all) {
+      if (target.parent) {
+        showParentHead(target);
+        const list = siblingsOf(target.parentUid);
+        shownSig = sigOf(list);
+        if (!list.length) showPlaceholder(target.parentUid, target.isPage ? "Notes on this page" : "Notes beside this drawing", { autofocus: false });
+        for (const b of list) mountRow(b.uid);
+      } else if (target.all) {
         const list = backBlocks(kidsOf(drawingUid), "all");
-        shownSig = list.map((b) => b.uid).join(",");
+        shownSig = sigOf(list);
         if (!list.length) showPlaceholder(drawingUid);
         for (const b of list) mountRow(b.uid);
       } else if (!kidsOf(target.parentUid).length) showPlaceholder(target.parentUid);
@@ -291,16 +404,109 @@ export function createDrawingFlip({
     }
   }
 
-  // "All children" back: one pull watch on the drawing block while the panel shows. The handler only marks; one timer
+  function syncScopeButtons() {
+    for (const [el, on] of [[scopeDrawingBtn, scope === "drawing"], [scopeParentBtn, scope === "parent"]]) {
+      if (!el) continue;
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) el.classList.add("plexus-flip-scope-on"); else el.classList.remove("plexus-flip-scope-on");
+    }
+  }
+
+  function watchFor(target) {
+    if (target?.parent) startWatch(target.parentUid, true);
+    else if (target?.all) startWatch(drawingUid, false);
+  }
+
+  // Each click supersedes the one before: the stale resolve finds a newer renderSeq and renders nothing.
+  function switchScope(nextScope) {
+    if (!flipped || disposed || scope === nextScope) return;
+    scope = nextScope;
+    syncScopeButtons();
+    const seq = ++renderSeq;
+    endWatch();
+    void (async () => {
+      let target = null;
+      try { target = await resolveTarget(); } catch (error) { console.warn("[plexus] flip scope failed", error); target = null; }
+      if (seq !== renderSeq || !flipped || disposed || !body) return;
+      renderBack(target);
+      if (!target) { toast("Could not open the notes", { kind: "error" }); return; }
+      watchFor(target);
+      refreshScopeDots();
+    })();
+  }
+
+  const parentScopeLabel = (isPage) => (isPage ? "Page notes" : "Parent notes");
+
+  // The label is set as text and the dot appended after it, so a relabel keeps the dot.
+  function labelScopeBtn(btn, label, dotEl) {
+    btn.textContent = label;
+    if (dotEl) btn.append(dotEl);
+  }
+
+  function buildScopeBar(info = parentInfo()) {
+    if (!info?.parentUid || !panel) return;
+    const bar = doc.createElement("div");
+    bar.className = "plexus-flip-scope";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Notes scope");
+    const makeBtn = (label, nextScope) => {
+      const b = doc.createElement("button");
+      b.type = "button";
+      b.className = "plexus-flip-scope-btn";
+      const d = doc.createElement("span");
+      d.className = "plexus-flip-dot";
+      d.setAttribute("aria-hidden", "true");
+      d.setAttribute("hidden", "true");
+      d.hidden = true;
+      labelScopeBtn(b, label, d);
+      b.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        switchScope(nextScope);
+      });
+      return [b, d];
+    };
+    [scopeDrawingBtn, scopeDrawingDot] = makeBtn("Drawing notes", "drawing");
+    [scopeParentBtn, scopeParentDot] = makeBtn(parentScopeLabel(info.parentIsPage), "parent");
+    bar.append(scopeDrawingBtn, scopeParentBtn);
+    panel.append(bar);
+    syncScopeButtons();
+    refreshScopeDots();
+  }
+
+  // "All children" or parent/page back: one pull watch while the panel shows. The handler only marks; one timer
   // re-reads the child list, and the rows are rebuilt only when the list of uids changed (typing in a row changes none).
-  function startWatch() {
-    stopWatch?.();
-    stopWatch = null;
-    if (typeof watchChildren !== "function") return;
+  function startWatch(watchUid = drawingUid, isParent = false) {
+    endWatch();
+    if (typeof watchChildren !== "function" || !watchUid) return;
     const check = () => {
       watchTimer = null;
-      if (!flipped || disposed || mode() !== "all") return;
-      const sig = backBlocks(kidsOf(drawingUid), "all").map((b) => b.uid).join(",");
+      if (!flipped || disposed || !body) return;
+      if (isParent) {
+        if (scope !== "parent") return;
+        const info = parentInfo();
+        if (info?.parentUid !== watchUid) {
+          // The drawing moved: follow it to its new parent, or back to its own notes when it has none.
+          const seq = ++renderSeq;
+          if (!info?.parentUid) { scope = "drawing"; syncScopeButtons(); }
+          else if (scopeParentBtn) labelScopeBtn(scopeParentBtn, parentScopeLabel(info.parentIsPage), scopeParentDot);
+          void (async () => {
+            const target = await resolveTarget();
+            if (seq !== renderSeq || !flipped || disposed || !body) return;
+            renderBack(target);
+            watchFor(target);
+            refreshScopeDots();
+          })();
+          return;
+        }
+        const sig = sigOf(siblingsOf(watchUid));
+        if (sig === shownSig) { refreshParentHead(); refreshScopeDots(); return; }
+        renderBack({ parent: true, parentUid: watchUid, isPage: !!info.parentIsPage, info });
+        refreshScopeDots();
+        return;
+      }
+      if (scope !== "drawing" || mode() !== "all") return;
+      const sig = sigOf(backBlocks(kidsOf(drawingUid), "all"));
       if (sig === shownSig) { refreshDot(); return; }
       renderBack({ all: true, parentUid: drawingUid });
       refreshDot();
@@ -310,7 +516,7 @@ export function createDrawingFlip({
       watchTimer = setTimeout(check, WATCH_MS);
       watchTimer?.unref?.();
     };
-    try { stopWatch = watchChildren(drawingUid, WATCH_PATTERN, mark) ?? null; } catch (error) { console.warn("[plexus] flip watch failed", error); stopWatch = null; }
+    try { stopWatch = watchChildren(watchUid, isParent ? PARENT_WATCH_PATTERN : WATCH_PATTERN, mark) ?? null; } catch (error) { console.warn("[plexus] flip watch failed", error); stopWatch = null; }
   }
 
   function endWatch() {
@@ -352,13 +558,28 @@ export function createDrawingFlip({
     frontUrl = null;
   }
 
-  async function open({ scrollTo = null } = {}) {
+  // Which side a scrollTo block lives on: a block under the drawing is always in "Drawing notes"; a block elsewhere
+  // under the drawing's parent is in "Page/Parent notes". Null when the host cannot tell.
+  function scopeOfBlock(uid, info) {
+    if (!uid) return null;
+    if (uid === drawingUid) return "drawing";
+    const up = lineage(uid);
+    if (up.includes(drawingUid)) return "drawing";
+    if (info?.parentUid && uid !== info.parentUid && up.includes(info.parentUid)) return "parent";
+    return null;
+  }
+
+  async function open({ scrollTo = null, scope: nextScope = "drawing" } = {}) {
     if (disposed || flipped || busy) return false;
     busy = true;
     try {
+      const seq = ++renderSeq;
+      const info = parentInfo();
+      const home = scrollTo ? scopeOfBlock(scrollTo, info) : null;
+      scope = info?.parentUid && (home === "parent" || (nextScope === "parent" && home !== "drawing")) ? "parent" : "drawing";
       const target = await resolveTarget();
       if (!target) { toast("Could not add notes"); return false; }
-      if (disposed) return false;
+      if (disposed || seq !== renderSeq) return false;
       if (panel) teardown();
       panel = doc.createElement("div");
       panel.className = `plexus-portal plexus-flip-panel${motionOn() ? " plexus-flip-in" : ""}`;
@@ -368,6 +589,7 @@ export function createDrawingFlip({
       body.className = "plexus-flip-body";
       const mine = panel;
       showFront(mine);
+      buildScopeBar(target.info ?? parentInfo());
       panel.append(body);
       installStoppers();
       outer.append(panel);
@@ -380,7 +602,7 @@ export function createDrawingFlip({
       // Blur the canvas so no key lands there; the scene and the view are left as they are.
       try { const a = doc.activeElement; if (a && a !== doc.body && within(outer, a) && !within(panel, a)) a.blur?.(); } catch { /* ignore */ }
       renderBack(target);
-      if (target.all) startWatch();
+      watchFor(target);
       if (scrollTo) void scrollToBlock(scrollTo);
       return true;
     } finally { busy = false; }
@@ -395,12 +617,18 @@ export function createDrawingFlip({
     panel?.remove?.();
     panel = null;
     body = null;
+    scopeDrawingBtn = null;
+    scopeParentBtn = null;
+    scopeDrawingDot = null;
+    scopeParentDot = null;
+    parentHead = null;
   }
 
   async function close() {
     if (!flipped || leaving) return false;
     leaving = true;
     flipped = false;
+    renderSeq++;
     endWatch();
     keyOff?.();
     keyOff = null;
@@ -423,6 +651,7 @@ export function createDrawingFlip({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    renderSeq++;
     if (active === api) active = null;
     keyOff?.();
     keyOff = null;
@@ -439,7 +668,7 @@ export function createDrawingFlip({
   buildToggle();
   const api = {
     open, close, toggle: toggleFlip, dispose, refresh: refreshDot, scrollTo: scrollToBlock,
-    isFlipped: () => flipped, drawingUid, panel: () => panel, toggleEl: () => toggle,
+    isFlipped: () => flipped, scope: () => scope, drawingUid, panel: () => panel, toggleEl: () => toggle,
   };
   active = api;
   return api;

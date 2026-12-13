@@ -12,6 +12,25 @@ export const FRAME_PRESETS = Object.freeze({
   "Mobile": Object.freeze({ width: 390, height: 844 }),
 });
 export const DEFAULT_PRESET = "16:9";
+// Standard index-card / modular LEGO container presets (4:3 base card = 400x300). Kept separate from FRAME_PRESETS.
+export const CARD_PRESETS = Object.freeze({
+  "Card 1×1": Object.freeze({ width: 400, height: 300 }),
+  "Card 2×1": Object.freeze({ width: 800, height: 300 }),
+  "Card 1×2": Object.freeze({ width: 400, height: 600 }),
+  "Card 2×2": Object.freeze({ width: 800, height: 600 }),
+});
+export const DEFAULT_CARD_PRESET = "Card 1×1";
+export const cardPresetSize = (preset) => CARD_PRESETS[preset] ?? null;
+
+export function cardFrame({ preset = DEFAULT_CARD_PRESET, x = 0, y = 0, order = null, name = null, id = frameId() } = {}) {
+  const size = cardPresetSize(preset);
+  if (!size) return null;
+  return {
+    ...baseElement(id, "frame", x, y, size.width, size.height),
+    name,
+    customData: { plexus: { order, cardPreset: preset } },
+  };
+}
 export const LAYOUTS = Object.freeze({ grid: { cols: 2, rows: 2 }, strip: { cols: 4, rows: 1 } });
 
 const rnd = () => Math.floor(Math.random() * 2 ** 31);

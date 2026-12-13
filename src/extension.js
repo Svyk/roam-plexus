@@ -63,6 +63,7 @@ import { createOutlineActions } from "./actions-outline.js";
 import { createTemplateActions } from "./actions-templates.js";
 import { createArrangeActions } from "./actions-arrange.js";
 import { createFlipCardActions } from "./actions-flip.js";
+import { flipBackOf } from "./model/flip-draw.js";
 import { createFlipLayer } from "./view/flip-layer.js";
 import { createLaneRegionMaker } from "./lane-regions.js";
 import * as camera from "./host/camera.js";
@@ -124,6 +125,9 @@ let activeLifecycle = null;
 const THUMB_WIDTHS = [160, 480];
 const THUMB_WARM_DELAY_MS = 1500;
 const REFRESH_DEBOUNCE_MS = 300;
+// Settings an open drawing's flip layer reads for its badges and attribute chips.
+const FLIP_REFRESH_KEYS = new Set(["flipBack", "cardAttribute"]);
+export const FLIP_TO_DRAWING_LABEL = "Plexus: Flip note to drawing";
 const LAYER_REFRESH_MS = 200;
 const DOCK_SETTLE_MS = 150;
 // Toolbar preset ids -> model/frames.js preset keys; toolbar layout kinds -> LAYOUTS keys.
@@ -599,7 +603,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
       const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
       lifecycle.add(() => mindmap.dispose());
-      const flipCard = createFlipCardActions({ doc, native, host, api, toaster, guard, getLayer: () => mounted?.flip ?? null });
+      const flipCard = createFlipCardActions({
+        doc, native, host, api, toaster, guard,
+        getLayer: () => mounted?.flip ?? null,
+        getBackTemplate: () => getSettings().cardBackTemplate,
+      });
       const getFlipLayer = () => mounted?.flip ?? null;
       actions = createActions({
         host,
@@ -918,6 +926,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       };
 
       const publicApi = createPublicApi({ renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      packParts.publicApi = publicApi;
       installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));
       lifecycle.add(
@@ -1774,10 +1783,13 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
               doc, api, host, app, containerEl: el, zIndex: outer ? baseZIndex(doc, outer) : 1000,
               toast: (message) => toaster.show(message, { kind: "error" }),
               onOpenFull: ({ uid }) => { void host.openBlock(uid, { sidebar: true }).catch((error) => console.warn("[plexus] open note failed", error)); },
+              onOpenDrawing: (uid) => { void actions?.openDrawing?.(uid); },
               drawingUid: mountUid,
               onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
               onFlipBadge: (id) => actions?.flipElement(id),
               getAttrName: () => getSettings().cardAttribute,
+              getFlipMode: () => flipBackOf(getSettings().flipBack),
+              getBackTemplate: () => getSettings().cardBackTemplate,
               onOpenPage: (title, { sidebar = false } = {}) => {
                 const pageUid = host.pageUidByTitle(title);
                 if (!pageUid) return;
@@ -2212,7 +2224,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
-    // The palette holds four entries. They attach for Cmd/Ctrl+P and drop when it closes, so typing does not scan them.
+    // The palette holds six entries. They attach for Cmd/Ctrl+P and drop when it closes, so typing does not scan them.
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
     const hk = (id) => hotkeyFor(id, { mac: isMac });
     const coreCommands = [
@@ -2368,6 +2380,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     const packEnv = createPackEnv({
       doc, native, api, getSettings,
       guard: packParts?.guard, saveVersion: packParts?.saveVersion, toaster: packParts?.toaster, measure: packParts?.measure, host: packParts?.host,
+      getPublicApi: () => packParts?.publicApi ?? null,
       openList, editorEvents: packEditorEvents, zIndex: () => Math.max(commandZ() + 2, 100003),
       setSetting: (id, value) => writeSetting(extensionAPI, id, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
@@ -2478,10 +2491,16 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           { label: "Plexus: Capture note\u2026", callback: () => { void runPackCommand("pack.capture.capture"); }, ...(capKey ? { "default-hotkey": capKey } : {}) },
           { label: PALETTE_LABEL, callback: () => { void runPackCommand("pack.browser.drawings"); } },
           { label: "Plexus: Upgrade library storage", callback: () => { void runPackCommand("pack.library.upgradeLibrary"); } },
+          // Works from a plain text block with no drawing open: opens or makes the block's drawing.
+          { label: FLIP_TO_DRAWING_LABEL, callback: () => { void runPackCommand("pack.flip.flip-to-drawing"); } },
         ];
       },
     });
     lifecycle.add(packEnv.onSettingChange((key) => {
+      // Plexus's own dialog and pack writes land here; the Depot panel also calls scheduleRefresh itself.
+      if (!key || FLIP_REFRESH_KEYS.has(key)) {
+        try { flipRefresh(); } catch (error) { console.warn("[plexus] flip refresh failed", error); }
+      }
       if (!key || key === "customKeys") {
         toolbarRefresh();
         paletteHandle?.refresh?.();

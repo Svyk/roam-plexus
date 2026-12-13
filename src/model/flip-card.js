@@ -5,6 +5,9 @@ import { readBind } from "./bind-tools.js";
 import { parseEmbedRef } from "./embeds.js";
 import { containerOf } from "./elements.js";
 import { liveElements } from "./scene.js";
+import { isDrawingString } from "./nesting.js";
+import { notesBlockOf } from "./card-tools.js";
+import { backBlocks } from "./flip-draw.js";
 
 export const FLIP_CHILD_CAP = 30;
 export const FLIP_REF_CAP = 30;
@@ -18,36 +21,56 @@ const area = (el) => Math.abs(Number(el.width) || 0) * Math.abs(Number(el.height
 // The back of one element:
 // { kind: "note", uid }     a block (the note behind a shape, or the block a shape is bound to): shown with its children
 // { kind: "children", uid } a block card: the children of the block it shows
+// { kind: "drawing", uid }  a nested drawing card (or shape linked to another drawing): that drawing's Notes back
 // { kind: "refs", title }   a page card: the page's linked references, read only
 // { kind: "none" }          a card that has no back (today, query)
 // { kind: "blocked" }       a shape whose link points at a page or an address: a note would replace it
 // { kind: "region" }        a shape whose link points at a Plexus block (a region): not a back, never flipped
 // null                      nothing yet
-// opts.pull(uid) -> { string } | null reads a linked block, to tell a region from a note. Without it every block link is a note.
+// opts.pull(uid) -> { string } | null reads a linked block, to tell a region or nested drawing from a note. Without it every block link is a note.
 const isInternalString = (string) => typeof string === "string" && string.trimStart().startsWith("{{[[plexus-");
 export const isRegionBlock = (block) => isInternalString(block?.string);
 export function isRegionLink(uid, pull) {
   if (typeof pull !== "function") return false;
   try { return isInternalString(pull(uid)?.string); } catch { return false; }
 }
+export function isDrawingLink(uid, pull) {
+  if (typeof pull !== "function") return false;
+  try { return isDrawingString(pull(uid)?.string); } catch { return false; }
+}
+
+// A link as backOf reads it: classifyLink, plus Roam's alias form `[label](((uid)))`, which is a block link with a label.
+const ALIAS_BLOCK_RE = /^\[[^\]]*\]\(\(\(([A-Za-z0-9_-]{9,10})\)\)\)$/;
+export function backLink(link) {
+  const got = classifyLink(link);
+  if (got?.kind !== "other") return got;
+  const m = ALIAS_BLOCK_RE.exec(String(link).trim());
+  return m ? { kind: "block", uid: m[1], ref: `((${m[1]}))` } : got;
+}
 
 export function backOf(elements, el, { pull = null } = {}) {
   if (!el) return null;
   const embed = typeof el.customData?.plexus?.embed === "string" ? parseEmbedRef(el.customData.plexus.embed) : null;
   if (embed) {
-    if (embed.kind === "block") return { kind: "children", uid: embed.uid };
+    if (embed.kind === "block") return isDrawingLink(embed.uid, pull) ? { kind: "drawing", uid: embed.uid } : { kind: "children", uid: embed.uid };
     if (embed.kind === "page") return { kind: "refs", title: embed.title };
     return { kind: "none" };
   }
-  const own = classifyLink(el.link);
-  if (own?.kind === "block") return isRegionLink(own.uid, pull) ? { kind: "region" } : { kind: "note", uid: own.uid };
+  const own = backLink(el.link);
+  if (own?.kind === "block") {
+    if (isRegionLink(own.uid, pull)) return { kind: "region" };
+    return isDrawingLink(own.uid, pull) ? { kind: "drawing", uid: own.uid } : { kind: "note", uid: own.uid };
+  }
   const bind = readBind(el);
   if (bind) return { kind: "note", uid: bind.uid };
   if (own) return { kind: "blocked" };
   if (el.type === "text") return null;
   const text = (Array.isArray(elements) ? elements : []).find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id);
-  const inner = text ? classifyLink(text.link) : null;
-  if (inner?.kind === "block") return isRegionLink(inner.uid, pull) ? { kind: "region" } : { kind: "note", uid: inner.uid };
+  const inner = text ? backLink(text.link) : null;
+  if (inner?.kind === "block") {
+    if (isRegionLink(inner.uid, pull)) return { kind: "region" };
+    return isDrawingLink(inner.uid, pull) ? { kind: "drawing", uid: inner.uid } : { kind: "note", uid: inner.uid };
+  }
   return null;
 }
 
@@ -111,15 +134,62 @@ export function badgeCandidates(elements, { pages = false, pull = null } = {}) {
   for (const el of all) {
     if (!el || el.isDeleted || !canCarry(el) || (el.type === "text" && el.containerId)) continue;
     const back = backOf(all, el, { pull });
-    if (back && (back.kind === "note" || back.kind === "children")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
+    if (back && (back.kind === "note" || back.kind === "children" || back.kind === "drawing")) out.push({ id: el.id, uid: back.uid, kind: back.kind });
     else if (pages && back?.kind === "refs") out.push({ id: el.id, title: back.title, kind: "refs" });
   }
   return out;
 }
 
-// True when a pulled block has something on its back: its own text (a note) or children (a card).
-export function hasBackContent(block, kind) {
+const blockKids = (node, pull) => {
+  if (Array.isArray(node?.children)) return node.children;
+  if (typeof pull === "function" && node?.uid) {
+    try { return pull(node.uid)?.children ?? []; } catch { return []; }
+  }
+  return [];
+};
+
+const filled = (node, pull) => String(node?.string ?? "").trim() !== "" || blockKids(node, pull).length > 0;
+// Blocks never shown on a nested drawing's back: Plexus containers and drawing blocks (a drawing never renders inside a back).
+const hiddenOnBack = (string) => isInternalString(string) || isDrawingString(string);
+
+// The content on a nested drawing's back: its Notes children ("notes" mode), or its non-internal children with the Notes
+// block opened up into its children ("all"). Never Name::, roam/meta::, Plexus containers or drawing blocks.
+// Returns { notesUid, blocks, has }: has is true when one of the blocks has text or children.
+export function drawingBackContent(block, pull = null, mode = "notes") {
+  if (!block) return { notesUid: null, blocks: [], has: false };
+  const kids = blockKids(block, pull);
+  const notes = notesBlockOf(kids);
+  const notesKids = notes ? blockKids(notes, pull).filter((k) => k && !hiddenOnBack(k.string)) : [];
+  let blocks = notesKids;
+  if (mode === "all") {
+    blocks = [];
+    for (const child of backBlocks(kids, "all")) {
+      if (isDrawingString(child.string)) continue;
+      if (notes && child.uid === notes.uid) blocks.push(...notesKids);
+      else blocks.push(child);
+    }
+  }
+  return { notesUid: notes?.uid ?? null, blocks, has: blocks.some((b) => filled(b, pull)) };
+}
+
+// The blocks the Notes face renders live for a nested drawing: the Notes block ("notes"), or every non-internal child
+// that is not a drawing ("all"), an empty Notes block left out. [] means nothing to show yet ("Click to write").
+export function drawingFaceUids(block, pull = null, mode = "notes") {
+  if (!block) return [];
+  const kids = blockKids(block, pull);
+  const notes = notesBlockOf(kids);
+  const notesHas = notes ? blockKids(notes, pull).length > 0 : false;
+  if (mode !== "all") return notes && notesHas ? [notes.uid] : [];
+  return backBlocks(kids, "all")
+    .filter((c) => !isDrawingString(c.string) && (c.uid !== notes?.uid || notesHas))
+    .map((c) => c.uid)
+    .slice(0, FLIP_CHILD_CAP);
+}
+
+// True when a pulled block has something on its back: its own text (a note), children (a card), or Notes text (a drawing).
+export function hasBackContent(block, kind, pull = null, mode = "notes") {
   if (!block) return false;
+  if (kind === "drawing") return drawingBackContent(block, pull, mode).has;
   const kids = Array.isArray(block.children) ? block.children.length : 0;
   if (kind === "children") return kids > 0;
   return String(block.string ?? "").trim() !== "" || kids > 0;
@@ -135,7 +205,7 @@ export const USES_SHOWN = 2;
 // has its references only. `count` is filled in by the layer for the references face.
 export function facesOf(back) {
   if (!back) return [];
-  if (back.kind === "note") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
+  if (back.kind === "note" || back.kind === "drawing") return [{ key: "notes", label: "Notes" }, { key: "refs", label: "References" }];
   if (back.kind === "children") return [{ key: "children", label: "Children" }, { key: "refs", label: "References" }];
   if (back.kind === "refs") return [{ key: "refs", label: "References" }];
   return [];
@@ -215,9 +285,14 @@ const plainLine = (text, resolve) => {
 };
 
 // Plain lines for the peek: the block's own text (a note) and its first-level children, `((ref))` resolved to the text
-// it points at, `[[page]]` shown as page. A block card's own text is its front, so only its children show.
-export function peekLines(block, kind, resolve, cap = PEEK_LINES) {
+// it points at, `[[page]]` shown as page. A block card's own text is its front, so only its children show; a nested
+// drawing shows its Notes children (never Name:: or Plexus internal containers).
+export function peekLines(block, kind, resolve, cap = PEEK_LINES, { pull = null, mode = "notes" } = {}) {
   if (!block) return [];
+  if (kind === "drawing") {
+    const { blocks } = drawingBackContent(block, pull, mode);
+    return blocks.map((b) => plainLine(b?.string, resolve)).filter(Boolean).slice(0, cap);
+  }
   const out = [];
   if (kind !== "children") out.push(plainLine(block.string, resolve));
   for (const child of Array.isArray(block.children) ? block.children : []) out.push(plainLine(child?.string, resolve));

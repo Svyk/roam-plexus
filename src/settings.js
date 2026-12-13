@@ -102,6 +102,7 @@ export const SETTING_IDS = Object.freeze({
   flipBack: "flip-back",
   exportBacks: "export-backs",
   cardAttribute: "card-attribute",
+  cardBackTemplate: "card-back-template",
 });
 
 const DEFAULTS = Object.freeze({
@@ -204,6 +205,7 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.flipBack]: "Notes block",
   [SETTING_IDS.exportBacks]: false,
   [SETTING_IDS.cardAttribute]: "",
+  [SETTING_IDS.cardBackTemplate]: "",
 });
 
 export const CAPTION_MODES = Object.freeze(["auto", "ask", "none"]);
@@ -211,7 +213,7 @@ export const PIN_SIZES = Object.freeze([4, 8, 12]);
 export const ZOOM_CAPS = Object.freeze(["100", "150", "200"]);
 export const ANIMATIONS = Object.freeze(["system", "on", "off"]);
 export const PASTE_REFS = Object.freeze(["text", "embed", "link"]);
-export const CARD_HOMES = Object.freeze(["drawing", "page", "daily"]);
+export const CARD_HOMES = Object.freeze(["drawing", "notes", "page", "daily"]);
 export const DEFAULT_DRAWING_NAME = "Drawing {date}";
 export const PRINT_SIZES = Object.freeze(["letter", "a4", "16:9"]);
 export const DEFAULT_LASER_COLOR = "#e03131";
@@ -325,7 +327,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.animation, name: "Animation", description: "system: follow the operating system's reduced-motion setting. on: always animate. off: never animate.", action: { type: "select", items: ["system", "on", "off"] } },
       { id: SETTING_IDS.regionLanding, name: "Open region links in the drawing", description: "Opening a region's own page link (for example from a shared URL) opens the drawing zoomed to that region.", action: { type: "switch" } },
       { id: SETTING_IDS.pasteRefs, name: "Paste refs as", description: "What pasting a single ((block)) or [[page]] ref onto the canvas does. text: Excalidraw's normal paste. embed: a live embed. link: a text node linked to the ref. Shift+Ctrl+V always pastes plain text.", action: wrap({ type: "select", items: ["text", "embed", "link"] }) },
-      { id: SETTING_IDS.cardHome, name: "New note cards go", description: "Where the block behind a new note card is created. drawing: a collapsed container under the drawing. page: the last block of the drawing's page. daily: today's daily page.", action: { type: "select", items: ["drawing", "page", "daily"] } },
+      { id: SETTING_IDS.cardHome, name: "New note cards go", description: "Where the block behind a new note card is created. drawing: a collapsed container under the drawing. notes: under the drawing's Notes block. page: the last block of the drawing's page. daily: today's daily page.", action: { type: "select", items: ["drawing", "notes", "page", "daily"] } },
       { id: SETTING_IDS.defaultTemplate, name: "Default template for new drawings", description: "A template name from Plexus/Templates, or a starter name. Blank makes a blank drawing.", action: { type: "input", placeholder: "" } },
       { id: SETTING_IDS.drawingName, name: "New drawing page name", description: "Title of a page made by New drawing on a page, after Drawings/. Tokens: {date}, {page}, {n}.", action: { type: "input", placeholder: DEFAULT_DRAWING_NAME } },
       { id: SETTING_IDS.mmTagColors, name: "Mind map tag colors", description: "Node fill by #tag, for example urgent=#ffc9c9, done=#b2f2bb. The first matching tag in a node's text sets its color. Applies at each map's next redraw.", action: { type: "input", placeholder: "urgent=#ffc9c9, done=#b2f2bb" } },
@@ -345,9 +347,10 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.conflictAutoMerge, name: "Merge automatically when another window saves over my changes", description: "Merges both sets of changes right away without showing the banner, and shows a toast with Undo.", action: { type: "switch" } },
       { id: SETTING_IDS.linkGlyphs, name: "Mark linked shapes", description: "A small mark beside shapes and text that link to a page, a block or a web address.", action: { type: "switch" } },
       { id: SETTING_IDS.linkBrackets, name: "Link brackets in canvas text", description: "show: [[Page]] as written. hide: Page, without the brackets, on the canvas, in exports and in the thumbnail. Editing a text shows them; links keep working.", action: { type: "select", items: ["show", "hide"] } },
-      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: { type: "select", items: [...FLIP_BACK_LABELS] } },
+      { id: SETTING_IDS.flipBack, name: "Drawing back shows", description: "What Flip drawing turns over to. Notes block: the blocks under the drawing's Notes child. All children of the drawing block: every block under the drawing except the ones Plexus keeps for itself.", action: wrap({ type: "select", items: [...FLIP_BACK_LABELS] }) },
       { id: SETTING_IDS.exportBacks, name: "Include backs in exports", description: "Numbers each card that has a back and adds a Notes section after the picture, the printed pages and the outline. The export and print dialogs start from this and can change it for one export.", action: { type: "switch" } },
-      { id: SETTING_IDS.cardAttribute, name: "Card attribute", description: "An attribute name, for example Status. A card whose back has that attribute shows its first value in a small chip at the bottom left. Empty: no chip.", action: { type: "input", placeholder: "Status" } },
+      { id: SETTING_IDS.cardAttribute, name: "Card attribute", description: "An attribute name, for example Status. A card whose back has that attribute shows its first value in a small chip at the bottom left. Empty: no chip.", action: wrap({ type: "input", placeholder: "Status" }) },
+      { id: SETTING_IDS.cardBackTemplate, name: "Card back template", description: "Blocks added inside each new card back when a shape or card gets its first note. Separate lines with \\n; two spaces at the start of a line nest it under the line above. Roam syntax such as Summary::, [[Page]] or {{[[TODO]]}} is kept; a drawing macro is left out. Blank adds none.", action: { type: "input", placeholder: "Summary::\\nSource::\\nRelated::" } },
       { id: SETTING_IDS.texRenderer, name: "Formula renderer", description: "roam: Roam's own KaTeX, no extra extension. extras: Plexus Extras (MathJax, preamble) when it is installed.", action: { type: "select", items: ["roam", "extras"] } },
       { id: SETTING_IDS.libraryButton, name: "Library button opens", description: "Plexus library: the docked Plexus library tab (synced with the graph). Excalidraw library: Excalidraw's built-in sidebar (this computer only).", action: wrap({ type: "select", items: ["Plexus library", "Excalidraw library"] }) },
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
@@ -563,6 +566,7 @@ export function readSettings(extensionAPI) {
     flipBack: oneOf(get(SETTING_IDS.flipBack), FLIP_BACK_LABELS, FLIP_BACK_LABELS[0]),
     exportBacks: onlyTrue(get(SETTING_IDS.exportBacks)),
     cardAttribute: typeof get(SETTING_IDS.cardAttribute) === "string" ? get(SETTING_IDS.cardAttribute).trim() : "",
+    cardBackTemplate: typeof get(SETTING_IDS.cardBackTemplate) === "string" ? get(SETTING_IDS.cardBackTemplate).slice(0, 1000) : "",
   };
 }
 

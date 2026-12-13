@@ -7,6 +7,7 @@ import { dropElement, turnIntoEmbed } from "./turninto.js";
 export const NOTES_TITLE = "Notes";
 export const LIST_CAP = 200;
 export const TEXT_CAP = 100;
+export const BACK_TEMPLATE_CAP = 20;
 const TITLE_MAX = 200;
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -62,6 +63,88 @@ export function cleanTitle(text) {
 // A block string that cannot open a macro by accident.
 export function safeBlockString(text) {
   return String(text ?? "").replace(/\r\n/g, "\n").trim().replace(/\{\{/g, "{ {");
+}
+
+export const BACK_TEMPLATE_MAX_DEPTH = 4;
+
+// A drawing or Plexus macro written into a card back would render a canvas inside the card that shows it. Only those
+// macros are taken out; Roam's own {{[[TODO]]}}, {{[[query]]: ...}}, [[Page]], Attr::, #tag and ((uid)) stay as typed.
+const DRAWING_MACRO = /\{\{\s*(?:\[\[\s*)?(?:excalidraw|plexus[\w/-]*)\b[^{}]*\}\}/gi;
+const DRAWING_MACRO_OPEN = /\{\{(?=\s*(?:\[\[\s*)?(?:excalidraw|plexus[\w/-]*)\b)/gi;
+export function safeTemplateLine(text) {
+  return String(text ?? "").replace(DRAWING_MACRO, "").replace(DRAWING_MACRO_OPEN, "{ {").trim();
+}
+
+// Parses a multiline card-back template into [{ text, depth }]. Two spaces or one tab indent; a literal "\n" starts a
+// new line and a literal "\t" at the start of a line indents, so the one-line Depot input can hold an outline. A line is
+// at most one level deeper than the line above it, and at most BACK_TEMPLATE_MAX_DEPTH.
+export function parseBackTemplate(raw, cap = BACK_TEMPLATE_CAP) {
+  const src = String(raw ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/\\n/g, "\n");
+  if (!src.trim()) return [];
+  const max = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : BACK_TEMPLATE_CAP;
+  const out = [];
+  // Indent widths of the lines on the path to the current line. A deeper indent nests one level under the line above;
+  // the same indent is a sibling; a shallower one closes levels until it fits. One stray space is not an indent.
+  const levels = [];
+  for (const rawLine of src.split("\n")) {
+    const line = rawLine.replace(/^(?:[\t ]|\\t)+/, (lead) => lead.replace(/\\t/g, "\t"));
+    const indent = line.match(/^[\t ]*/)?.[0] ?? "";
+    const text = safeTemplateLine(line.slice(indent.length));
+    if (!text) continue;
+    let width = 0;
+    for (const ch of indent) width += ch === "\t" ? 2 : 1;
+    width = Math.floor(width / 2);
+    while (levels.length && levels[levels.length - 1] > width) levels.pop();
+    if (!levels.length || width > levels[levels.length - 1]) levels.push(width);
+    out.push({ text, depth: Math.min(BACK_TEMPLATE_MAX_DEPTH, levels.length - 1) });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+// Rows handed in as an array keep their text but get the same depth rules as parsed ones.
+function normalizeRows(rows, cap) {
+  const out = [];
+  let prev = -1;
+  for (const row of rows) {
+    const text = typeof row?.text === "string" ? row.text.trim() : "";
+    if (!text) continue;
+    const d = Number(row.depth);
+    const depth = Math.max(0, Math.min(BACK_TEMPLATE_MAX_DEPTH, Number.isFinite(d) ? Math.floor(d) : 0, prev + 1));
+    out.push({ text, depth });
+    prev = depth;
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+// Writes template rows under `parentUid` with the injected `createBlock({ parentUid, order, string })`, one at a time
+// so the order holds. A row whose write fails or returns no uid is skipped together with the rows nested under it, so
+// they never land under the wrong parent. Returns the uids made, in order. Never throws.
+export async function writeBackTemplate(createBlock, parentUid, raw, cap = BACK_TEMPLATE_CAP) {
+  if (typeof createBlock !== "function" || !parentUid) return [];
+  const max = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : BACK_TEMPLATE_CAP;
+  const rows = Array.isArray(raw) ? normalizeRows(raw, max) : parseBackTemplate(raw, max);
+  const stack = [{ depth: -1, uid: parentUid }];
+  const uids = [];
+  let skipBelow = null;
+  for (const row of rows) {
+    if (skipBelow != null) {
+      if (row.depth > skipBelow) continue;
+      skipBelow = null;
+    }
+    while (stack.length > 1 && stack[stack.length - 1].depth >= row.depth) stack.pop();
+    const target = stack[stack.length - 1].uid;
+    let uid = null;
+    try { uid = await createBlock({ parentUid: target, order: "last", string: row.text }); } catch (error) {
+      console.warn("[plexus] card back template line failed", error);
+      uid = null;
+    }
+    if (typeof uid !== "string" || !uid) { skipBelow = row.depth; continue; }
+    uids.push(uid);
+    stack.push({ depth: row.depth, uid });
+  }
+  return uids;
 }
 
 // What to write for one text element: one block string and, when `split` is set and there are several lines,
