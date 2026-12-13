@@ -79,9 +79,11 @@ test("an elbowed arrow translates only when both targets share a delta", () => {
   assert.equal(moved.y, 70);
   assert.deepEqual(moved.points, elbow.points);
   const differ = before.map((el) => (el.id === "b" ? translate(el, 0, 50) : el));
-  assert.equal(by(followBound(before, differ), "ar"), by(differ, "ar"));
+  const rerouted = by(followBound(before, differ), "ar");
+  assert.notEqual(rerouted, by(differ, "ar"));
+  assert.equal(rerouted.fixedSegments, null);
   const resized = before.map((el) => (el.id === "b" ? bump(el, { width: 150 }) : el));
-  assert.equal(by(followBound(before, resized), "ar"), by(resized, "ar"));
+  assert.notEqual(by(followBound(before, resized), "ar"), by(resized, "ar"));
 });
 
 test("an arrow label follows a re-routed arrow", () => {

@@ -69,7 +69,7 @@ test("pack shape: id, group and one toggle command", () => {
   assert.equal(pack.id, "linkmarks");
   assert.equal(pack.group, "Links");
   const rows = pack.commands(w.env);
-  assert.deepEqual(rows.map((r) => r.id), ["toggle"]);
+  assert.deepEqual(rows.map((r) => r.id), ["toggle", "attachLocalFile"]);
   assert.equal(rows[0].label, "Toggle link marks");
   assert.equal(rows[0].when, "any");
   assert.ok(rows[0].hint.length <= 60);

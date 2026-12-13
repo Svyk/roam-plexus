@@ -1,13 +1,14 @@
 // Pens pack: pen presets that set the native current-item style and switch to the freehand tool, toolbar pen slots,
-// the "Edit pen…" dialog with live taper preview, and automatic taper/smoothing post-processing for finished strokes.
+// the "Edit pen…" dialog with live taper preview, automatic steadiness/pressure-curve/taper/smoothing post-processing for
+// finished strokes, and a pointer-events-none stabilizer overlay while a steady pen draws.
 // Pure logic lives in model/pen-tools.js; dialog UI in view/pen-dialog.js.
 import { bump, replaceById } from "../model/elements.js";
 import {
-  BUILTIN_PENS, MAX_TOOLBAR_PENS, OVERRIDES_STORAGE_KEY, PENS_CHANGE_EVENT, SMOOTH_MODES, STORAGE_KEY, STROKE_STYLES, TAPER_PROFILES,
-  addToolbarPen, allPens, appStatePatch, clashesBuiltin, clearOverride, findPen, isBuiltinPen, mergeCustom, mergeOverride,
+  BUILTIN_PENS, EASINGS, MAX_TOOLBAR_PENS, OVERRIDES_STORAGE_KEY, PENS_CHANGE_EVENT, SMOOTH_MODES, STORAGE_KEY, STROKE_STYLES, TAPER_PROFILES,
+  addToolbarPen, allPens, appStatePatch, clashesBuiltin, clearOverride, easingOf, findPen, isBuiltinPen, mergeCustom, mergeOverride,
   needsPostProcess, parseOverrides, parseStored, parseToolbarPens, planToolbarPens, postProcessStroke, presetFromState,
   removeCustom, removeToolbarPen, replaceToolbarPen, serialize, serializeOverrides, serializeToolbarPens, smoothOf,
-  strokePatch, strokeStyleOf, takeStash, taperOf, wantsPenOnOpen,
+  strokePatch, strokeStyleOf, streamlineOf, streamlinePoints, takeStash, taperOf, wantsPenOnOpen,
 } from "../model/pen-tools.js";
 import { openPenDialog } from "../view/pen-dialog.js";
 
@@ -25,7 +26,7 @@ const stateFor = (env) => {
   if (!st) {
     st = {
       stash: null, stashUid: null, current: null, previous: null,
-      armed: null, downOff: null, dialog: null, postTimers: new Set(),
+      armed: null, downOff: null, dialog: null, postTimers: new Set(), stab: null,
     };
     states.set(env, st);
   }
@@ -71,7 +72,95 @@ function writeOverridesTo(st, storage, next) {
   try { storage?.setItem(OVERRIDES_STORAGE_KEY, serializeOverrides(next)); } catch { /* memory only */ }
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Live stabilizer: a passive, non-interfering overlay that draws the steadied path while a pen with streamline > 0 is
+// drawing. The real stroke is still post-processed on lift.
+function stopStabilizer(env, st) {
+  const s = st.stab;
+  if (!s) return;
+  st.stab = null;
+  for (const off of s.offs) { try { off(); } catch { /* already removed */ } }
+  s.hideNow?.();
+}
+
+function startStabilizer(env, st, streamline) {
+  if (st.stab || typeof env.listen !== "function" || !env.doc?.createElement) return;
+  const win = env.win;
+  const s = { streamline, offs: [], svg: null, path: null, pts: [], frame: null, hideNow: null };
+  const raf = (fn) => (win?.requestAnimationFrame ? win.requestAnimationFrame(fn) : (win?.setTimeout ?? setTimeout)(fn, 16));
+  const caf = (h) => (win?.cancelAnimationFrame ? win.cancelAnimationFrame(h) : (win?.clearTimeout ?? clearTimeout)(h));
+  const hide = () => {
+    if (s.frame !== null) { caf(s.frame); s.frame = null; }
+    s.pts = [];
+    s.origin = null;
+    try { s.svg?.remove?.(); } catch { /* detached */ }
+    s.svg = null;
+    s.path = null;
+  };
+  s.hideNow = hide;
+  const render = () => {
+    s.frame = null;
+    if (!s.path || s.pts.length < 2) return;
+    const sm = streamlinePoints(s.pts, s.streamline);
+    s.path.setAttribute("d", sm.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" "));
+  };
+  const onDown = (e) => {
+    hide();
+    if (e?.target && !onCanvas(e.target)) return;
+    if (env.settings?.()?.penStabilizerPreview === false) return;
+    let editor = null;
+    try { editor = env.editor?.(); } catch { editor = null; }
+    if (!editor?.app || editor.app.state?.activeTool?.type !== "freedraw") return;
+    const host = editor.el ?? e?.target?.parentElement ?? env.doc.body;
+    if (!host?.appendChild) return;
+    const rect = host.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    s.origin = [rect.left || 0, rect.top || 0];
+    const svg = env.doc.createElementNS ? env.doc.createElementNS(SVG_NS, "svg") : env.doc.createElement("svg");
+    svg.setAttribute("class", "plexus-pen-stabilizer");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5;";
+    const path = env.doc.createElementNS ? env.doc.createElementNS(SVG_NS, "path") : env.doc.createElement("path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", editor.app.state?.currentItemStrokeColor ?? "currentColor");
+    path.setAttribute("stroke-width", String(Math.max(1, Number(editor.app.state?.currentItemStrokeWidth) || 2)));
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("opacity", "0.55");
+    svg.appendChild(path);
+    host.appendChild(svg);
+    s.svg = svg;
+    s.path = path;
+    s.pts = [[e.clientX - s.origin[0], e.clientY - s.origin[1]]];
+  };
+  const onMove = (e) => {
+    if (!s.svg || !s.origin) return;
+    if (e.buttons === 0 && e.pointerType === "mouse") { hide(); return; }
+    s.pts.push([e.clientX - s.origin[0], e.clientY - s.origin[1]]);
+    if (s.frame === null) s.frame = raf(render);
+  };
+  // Passive capture listeners: they only observe, so a handler that stops propagation cannot leave the overlay behind.
+  const opts = { capture: true, passive: true };
+  s.offs.push(env.listen(env.doc, "pointerdown", onDown, opts));
+  s.offs.push(env.listen(env.doc, "pointermove", onMove, opts));
+  s.offs.push(env.listen(env.doc, "pointerup", hide, opts));
+  s.offs.push(env.listen(env.doc, "pointercancel", hide, opts));
+  s.offs = s.offs.filter((o) => typeof o === "function");
+  st.stab = s;
+}
+
+function syncStabilizer(env, st, preset) {
+  const k = streamlineOf(preset?.streamline);
+  if (k <= 0 || env.settings?.()?.penStabilizerPreview === false) {
+    stopStabilizer(env, st);
+    return;
+  }
+  if (st.stab) st.stab.streamline = k;
+  else startStabilizer(env, st, k);
+}
+
 function stopPostWatch(env, st) {
+  stopStabilizer(env, st);
   if (st.downOff) {
     try { st.downOff(); } catch { /* already removed */ }
     st.downOff = null;
@@ -83,6 +172,7 @@ function stopPostWatch(env, st) {
 }
 
 function syncPostWatch(env, st, preset) {
+  syncStabilizer(env, st, preset);
   if (!needsPostProcess(preset)) {
     stopPostWatch(env, st);
     return;
@@ -294,6 +384,8 @@ export function penControls(env, deps = {}) {
           { key: "strokeStyle", label: "Stroke style", type: "select", value: strokeStyleOf(pen.strokeStyle), options: STROKE_STYLES.map((v) => ({ value: v, label: v })) },
           { key: "taper", label: "Taper", type: "select", value: taperOf(pen.taper), options: TAPER_PROFILES.map((v) => ({ value: v, label: v })) },
           { key: "smooth", label: "Smooth strokes", type: "select", value: smoothOf(pen.smooth), options: SMOOTH_MODES.map((v) => ({ value: v, label: v })) },
+          { key: "streamline", label: "Steadiness", type: "number", value: streamlineOf(pen.streamline), min: 0, max: 1, step: 0.05, hint: "0 off, 1 steadiest" },
+          { key: "easing", label: "Pressure curve", type: "select", value: easingOf(pen.easing), options: EASINGS.map((v) => ({ value: v, label: v })) },
         ],
       });
       if (!values) return;
@@ -311,6 +403,8 @@ export function penControls(env, deps = {}) {
         strokeStyle: strokeStyleOf(values.strokeStyle),
         taper: taperOf(values.taper),
         smooth: smoothOf(values.smooth),
+        streamline: streamlineOf(values.streamline),
+        easing: easingOf(values.easing),
       });
       return;
     }
@@ -319,7 +413,7 @@ export function penControls(env, deps = {}) {
         doc: env.doc,
         pen,
         isBuiltin: builtin,
-        onSave: (draft) => saveEdited(editor, draft),
+        onSave: (draft) => saveEdited(editor, { streamline: pen.streamline, easing: pen.easing, ...draft }),
         onReset: builtin ? (idToReset) => resetBuiltin(editor, idToReset) : undefined,
         onClose: () => { st.dialog = null; resolve(); },
       });
@@ -560,7 +654,7 @@ export function commands(env, deps = {}) {
       label: "Edit pen…",
       keywords: ["pen", "configure", "taper", "smooth", "colour", "color", "width", "style", "dialog"],
       when: "any",
-      hint: "Edits a pen's colour, width, taper and smoothing",
+      hint: "Edits a pen's colour, width, taper, smoothing and steadiness",
       run: async () => {
         const editor = env.need();
         if (!editor) return;

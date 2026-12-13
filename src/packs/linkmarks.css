@@ -56,3 +56,15 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
 @media (prefers-reduced-motion: reduce) {
   .plexus-portal.plexus-linkmarks .plexus-linkmark { transition: none; }
 }
+
+/* Link card for a web address embedded on the canvas (src/view/embeds.js). */
+.plexus-portal.plexus-embed--url .plexus-urlcard { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 2px; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-mono { flex: none; display: inline-flex; line-height: 0; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-text { flex: 1 1 auto; min-width: 0; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-line { font-size: 12px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-badge { display: inline-block; margin-top: 2px; padding: 0 5px; border-radius: 3px; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid currentColor; opacity: 0.7; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-badge--secure { color: var(--plexus-ok, #2b8a3e); opacity: 1; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-actions { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-copy,
+.plexus-portal.plexus-embed--url .plexus-urlcard-open { padding: 2px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--plexus-border, #ced4da); border-radius: 4px; background: var(--plexus-bg, #fff); color: inherit; }

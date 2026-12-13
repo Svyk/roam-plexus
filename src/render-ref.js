@@ -1,9 +1,11 @@
 // RoamPlexus.renderRef(ref, opts): one picture of a region, a frame or a whole drawing, as SVG or PNG.
 // An open drawing renders from its live scene (SVG is vector, PNG honours scale and theme). A closed drawing renders
-// from Roam's own picture of it: PNG, or SVG that wraps that picture ({ raster: true }), because Excalidraw's own SVG
-// export is only reachable through an open editor. Reads only; nothing is written to the graph.
+// PNG from Roam's own picture of it. Its SVG is true vector, drawn from the saved elements by model/scene-svg.js
+// (vector: true, raster: false); it wraps that picture instead ({ raster: true }) only when the caller passes
+// raster: true or the saved elements cannot be drawn. Reads only; nothing is written to the graph.
 import { DEFAULT_PAD, isId, parseRegion } from "./model/region.js";
-import { liveElements, regionSceneBBox } from "./model/scene.js";
+import { liveElements, naturalToScene, regionSceneBBox } from "./model/scene.js";
+import { renderSceneSvg } from "./model/scene-svg.js";
 import { withoutMarkerIds } from "./model/marker-tools.js";
 import { IMAGE_SETTLE_MS, PLAIN_SETTLE_MS, isImageKind, renderRegionCrop, resolveRegionTarget } from "./view/regionref.js";
 import { cropCanvasToBlob } from "./host/cold-render.js";
@@ -137,9 +139,73 @@ export function createRenderRef({
     }
   }
 
+  // Vector SVG of a closed drawing or region from its saved elements; null when they cannot be drawn (caller falls back to raster).
+  function renderClosedVector(job, { padding, theme, background }) {
+    const drawing = host.drawing?.(job.drawingUid);
+    const elements = drawing?.elements;
+    if (!Array.isArray(elements)) return null;
+    const opts = {};
+    if (theme === "light" || theme === "dark") opts.theme = theme;
+    if (background !== undefined) opts.background = background;
+    if (drawing.files && typeof drawing.files === "object") opts.files = drawing.files;
+    const region = job.region;
+    if (region) {
+      const pad = finite(padding) ? padding : (region.pad ?? DEFAULT_PAD);
+      const live = new Map(liveElements(elements).map((el) => [el.id, el]));
+      if (region.kind === "area" || region.kind === "group") {
+        const wanted = region.kind === "area" ? region.ids : liveElements(elements).filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
+        const ids = withoutMarkerIds(elements, wanted.filter((id) => live.has(id)));
+        if (!ids.length) return fail("NOT_FOUND", "Nothing from that region is in the drawing");
+        opts.ids = ids;
+        opts.padding = pad;
+      } else if (region.kind === "frame" || region.kind === "cframe") {
+        const frame = live.get(region.frameId ?? region.fr);
+        if (!frame || (frame.type !== "frame" && frame.type !== "magicframe")) return fail("NOT_FOUND", "The frame is gone");
+        opts.frame = frame.id;
+        opts.margin = finite(padding) ? padding : (region.kind === "cframe" ? 0 : pad);
+        if (region.kind === "cframe") opts.clipFrame = true;
+      } else if (region.kind === "rect" || region.kind === "poly") {
+        const box = regionSceneBBox(region, elements, drawing.appState);
+        if (box.error || !box.bbox) return fail("NOT_FOUND", "That region is not in the drawing");
+        const [x1, y1, x2, y2] = box.bbox;
+        const image = live.get(region.el);
+        if (region.kind === "poly" && image) {
+          const angle = Number(image.angle) || 0;
+          const cx = image.x + image.width / 2;
+          const cy = image.y + image.height / 2;
+          const poly = [];
+          for (let i = 0; i + 1 < region.p.length; i += 2) {
+            const [sx, sy] = naturalToScene(image, [region.p[i], region.p[i + 1]]);
+            const dx = sx - cx;
+            const dy = sy - cy;
+            poly.push([cx + dx * Math.cos(angle) - dy * Math.sin(angle), cy + dx * Math.sin(angle) + dy * Math.cos(angle)]);
+          }
+          opts.poly = poly;
+          opts.padding = finite(padding) ? padding : 0;
+        } else {
+          opts.rect = { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+          opts.margin = finite(padding) ? padding : 0;
+        }
+      } else {
+        return null;
+      }
+    } else {
+      if (!liveElements(elements).length) return fail("NOT_FOUND", "The drawing is empty");
+      if (finite(padding)) opts.padding = padding;
+    }
+    const out = renderSceneSvg(elements, drawing.appState ?? {}, opts);
+    if (out.ok === false) return out.code === "NOT_FOUND" ? fail("NOT_FOUND", out.error) : null;
+    return { ok: true, format: "svg", mime: "image/svg+xml", width: Math.round(out.width), height: Math.round(out.height), svg: out.svg, vector: true, raster: false, uid: job.uid, kind: job.kind, open: false };
+  }
+
   async function renderClosed(job, args) {
     if (args.format !== "svg") return renderClosedPng(job, args);
     if (job.region && isImageKind(job.region.kind)) return fail("UNSUPPORTED", "SVG is only available for drawing regions");
+    if (args.raster !== true) {
+      let vector = null;
+      try { vector = renderClosedVector(job, args); } catch { vector = null; }
+      if (vector) return vector;
+    }
     const png = await renderClosedPng(job, args);
     if (!png.ok) return png;
     let width = png.width;
@@ -184,7 +250,7 @@ export function createRenderRef({
     const job = resolve(parsed);
     if (job.ok === false) return job;
     const scene = job.region && isImageKind(job.region.kind) ? null : openScene(job.drawingUid);
-    const args = { format, scale: o.scale, padding: o.padding, theme: o.theme, background: o.background };
+    const args = { format, scale: o.scale, padding: o.padding, theme: o.theme, background: o.background, raster: o.raster };
     try {
       return scene ? await renderOpen(job, scene, args) : await renderClosed(job, args);
     } catch (error) {

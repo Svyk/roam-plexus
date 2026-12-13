@@ -1,5 +1,5 @@
 // Pen presets: pure data, patches, taper profiles, smoothing and toolbar slot planning.
-// No DOM, no Roam. Optional fields (strokeStyle, taper, smooth) are omitted when at their defaults so existing stored
+// No DOM, no Roam. Optional fields (strokeStyle, taper, smooth, streamline, easing) are omitted when at their defaults so existing stored
 // presets keep their compact shape.
 import { absPoints, withAbsPoints } from "./elements.js";
 
@@ -11,6 +11,9 @@ export const PENS_CHANGE_EVENT = "plexus-pens-change";
 export const STROKE_STYLES = Object.freeze(["solid", "dashed", "dotted"]);
 export const TAPER_PROFILES = Object.freeze(["none", "start", "end", "both", "thick-thin-thick"]);
 export const SMOOTH_MODES = Object.freeze(["off", "light", "strong"]);
+
+export const EASINGS = Object.freeze(["linear", "easeIn", "easeOut", "easeInOut", "easeInSine", "easeOutSine"]);
+export const POST_MARK = "plexusPenPost";
 
 export const MAX_TOOLBAR_PENS = 5;
 export const DEFAULT_TOOLBAR_PENS = "fine,pen,marker";
@@ -46,6 +49,8 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const strokeStyleOf = (v) => (STROKE_STYLES.includes(v) ? v : "solid");
 export const taperOf = (v) => (TAPER_PROFILES.includes(v) ? v : "none");
 export const smoothOf = (v) => (SMOOTH_MODES.includes(v) ? v : "off");
+export const easingOf = (v) => (EASINGS.includes(v) ? v : "linear");
+export const streamlineOf = (v) => num(v, 0, 1, 0);
 export const isBuiltinPen = (id) => BUILTIN_IDS.has(id);
 
 // Rebuilds a preset from untrusted data; null when it has no usable id or label.
@@ -66,6 +71,10 @@ export function cleanPreset(raw) {
   if (strokeStyle !== "solid") out.strokeStyle = strokeStyle;
   if (taper !== "none") out.taper = taper;
   if (smooth !== "off") out.smooth = smooth;
+  const streamline = streamlineOf(raw.streamline);
+  const easing = easingOf(raw.easing);
+  if (streamline > 0) out.streamline = streamline;
+  if (easing !== "linear") out.easing = easing;
   return out;
 }
 
@@ -334,27 +343,96 @@ function resamplePressures(pressures, count) {
   return out;
 }
 
-export const needsPostProcess = (pen) => !!pen && (taperOf(pen.taper) !== "none" || smoothOf(pen.smooth) !== "off");
+// ---- Easing, streamline, simulated pressure ------------------------------------------------------------------------
 
-// Patch for a newly finished freedraw element drawn with `pen` active. Null when nothing should change.
+const EASE_FNS = {
+  linear: (t) => t,
+  easeIn: (t) => t * t,
+  easeOut: (t) => 1 - (1 - t) * (1 - t),
+  easeInOut: (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)),
+  easeInSine: (t) => 1 - Math.cos((t * Math.PI) / 2),
+  easeOutSine: (t) => Math.sin((t * Math.PI) / 2),
+};
+
+export const easeOf = (name) => {
+  const f = EASE_FNS[easingOf(name)];
+  return (t) => f(clamp(Number.isFinite(t) ? t : 0, 0, 1));
+};
+
+// Exponential moving average over the raw points; the true last point is appended so the stroke ends at the pen lift.
+export function streamlinePoints(points, streamline) {
+  const pts = (Array.isArray(points) ? points : []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const k = 1 - streamlineOf(streamline) * 0.9;
+  if (pts.length < 2) return pts.map((p) => [p[0], p[1]]);
+  const out = [[pts[0][0], pts[0][1]]];
+  for (let i = 1; i < pts.length; i += 1) {
+    const prev = out[i - 1];
+    out.push([prev[0] + (pts[i][0] - prev[0]) * k, prev[1] + (pts[i][1] - prev[1]) * k]);
+  }
+  const last = pts[pts.length - 1];
+  const tail = out[out.length - 1];
+  if (Math.abs(tail[0] - last[0]) > EPS || Math.abs(tail[1] - last[1]) > EPS) out.push([last[0], last[1]]);
+  return out;
+}
+
+function simulatedPressures(pts) {
+  const n = pts.length;
+  if (n === 0) return [];
+  if (n === 1) return [0.7];
+  const seg = [];
+  for (let i = 1; i < n; i += 1) seg.push(dist(pts[i], pts[i - 1]));
+  const mean = seg.reduce((a, b) => a + b, 0) / seg.length || 1;
+  let prev = null;
+  return pts.map((_, i) => {
+    const v = seg[Math.min(i, seg.length - 1)] / mean;
+    const raw = clamp(1 - 0.35 * v, 0.2, 1);
+    prev = prev === null ? raw : prev * 0.5 + raw * 0.5;
+    return prev;
+  });
+}
+
+// Per-point pressure in [0, 1]: real pressures (`base`) when present, else speed-based when `simulate`, else neutral 1;
+// mapped through the easing curve, then multiplied by the taper profile.
+export function strokePressures(points, { easing = "linear", simulate = false, taper = "none", base = null } = {}) {
+  const pts = Array.isArray(points) ? points : [];
+  if (!pts.length) return [];
+  const ease = easeOf(easing);
+  let raw;
+  if (Array.isArray(base) && base.length) raw = resamplePressures(base, pts.length);
+  else if (simulate) raw = simulatedPressures(pts);
+  else raw = pts.map(() => 1);
+  const tp = taperOf(taper) !== "none" ? taperPressures(taper, pts) : null;
+  return raw.map((r, i) => clamp(ease(clamp(Number.isFinite(r) ? r : 1, 0, 1)) * (tp ? tp[i] : 1), 0, 1));
+}
+
+export const needsPostProcess = (pen) => !!pen && (taperOf(pen.taper) !== "none" || smoothOf(pen.smooth) !== "off"
+  || streamlineOf(pen.streamline) > 0 || easingOf(pen.easing) !== "linear");
+
+// Patch for a newly finished freedraw element drawn with `pen` active. Null when nothing should change or the stroke is
+// already marked processed. Order: streamline, smoothing, pressures (easing x taper).
 export function postProcessStroke(el, pen) {
   if (!el || el.type !== "freedraw" || el.locked || el.isDeleted || !needsPostProcess(pen)) return null;
-  if (!Array.isArray(el.points) || el.points.length < 2) return null;
+  if (!Array.isArray(el.points) || el.points.length < 2 || el.customData?.[POST_MARK]) return null;
   const taper = taperOf(pen.taper);
   const smooth = smoothOf(pen.smooth);
+  const streamline = streamlineOf(pen.streamline);
+  const easing = easingOf(pen.easing);
   let pts = absPoints(el);
   const patch = {};
-  if (smooth !== "off" && pts.length >= 3) {
-    pts = smoothPoints(pts, smooth);
-    Object.assign(patch, withAbsPoints(el, pts));
-  }
-  if (taper !== "none") {
-    patch.pressures = taperPressures(taper, pts);
+  if (streamline > 0) pts = streamlinePoints(pts, streamline);
+  if (smooth !== "off" && pts.length >= 3) pts = smoothPoints(pts, smooth);
+  else if (pts.length > MAX_SMOOTH_POINTS) pts = capPoints(pts, MAX_SMOOTH_POINTS);
+  if (streamline > 0 || (smooth !== "off" && pts.length >= 3) || pts.length !== el.points.length) Object.assign(patch, withAbsPoints(el, pts));
+  const real = Array.isArray(el.pressures) && el.pressures.length && el.simulatePressure === false ? el.pressures : null;
+  if (taper !== "none" || easing !== "linear") {
+    patch.pressures = strokePressures(pts, { easing, taper, base: real, simulate: !real && easing !== "linear" });
     patch.simulatePressure = false;
   } else if ("points" in patch && Array.isArray(el.pressures) && el.pressures.length) {
     patch.pressures = resamplePressures(el.pressures, pts.length);
   }
-  return Object.keys(patch).length ? patch : null;
+  if (!Object.keys(patch).length) return null;
+  patch.customData = { ...(el.customData ?? {}), [POST_MARK]: 1 };
+  return patch;
 }
 
 // ---- Live preview SVG (uses the same taperPressures code) -----------------------------------------------------------
@@ -369,19 +447,24 @@ export function previewStrokeSvg(pen, { width = 240, height = 56 } = {}) {
   const color = colour(p.color) ?? "currentColor";
   const style = strokeStyleOf(p.strokeStyle);
   const taper = taperOf(p.taper);
+  const streamline = streamlineOf(p.streamline);
+  const easing = easingOf(p.easing);
 
   const steps = 40;
   const padX = 18;
   const midY = height / 2;
   const amp = Math.max(6, Math.min(14, height * 0.24));
-  const pts = [];
+  let pts = [];
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     const x = padX + (width - 2 * padX) * t;
     const y = midY - Math.sin(t * Math.PI * 2) * amp;
-    pts.push([x, y]);
+    // Jitter the sample so steadiness shows in the preview; streamlining flattens it.
+    pts.push([x, streamline > 0 ? y + (i % 2 ? 1 : -1) * Math.min(4, amp * 0.3) : y]);
   }
-  const pressures = taperPressures(taper, pts);
+  if (streamline > 0) pts = streamlinePoints(pts, streamline);
+  const shaped = taper !== "none" || easing !== "linear";
+  const pressures = shaped ? strokePressures(pts, { easing, simulate: easing !== "linear", taper }) : pts.map(() => 1);
   const displayWidth = Math.min(18, Math.max(1.5, sw * 1.4));
 
   // For dashed/dotted or untapered strokes, a stroked path shows the dash pattern cleanly; tapered solid strokes use
@@ -390,7 +473,7 @@ export function previewStrokeSvg(pen, { width = 240, height = 56 } = {}) {
     const dash = style === "dotted" ? `${fmt(Math.max(1, displayWidth * 0.8))} ${fmt(Math.max(3, displayWidth * 1.8))}` : `${fmt(Math.max(6, displayWidth * 2.4))} ${fmt(Math.max(4, displayWidth * 1.6))}`;
     const d = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${fmt(pt[0])} ${fmt(pt[1])}`).join(" ");
     const segs = [];
-    if (taper !== "none") {
+    if (shaped) {
       for (let i = 1; i < pts.length; i += 1) {
         const pr = (pressures[i - 1] + pressures[i]) / 2;
         const w = Math.max(0.6, displayWidth * pr);
@@ -411,7 +494,7 @@ export function previewStrokeSvg(pen, { width = 240, height = 56 } = {}) {
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-    const half = Math.max(0.4, (displayWidth * (taper === "none" ? 0.5 : pressures[i])) / 1);
+    const half = Math.max(0.4, (displayWidth * (shaped ? pressures[i] : 0.5)) / 1);
     left.push([pts[i][0] + nx * half, pts[i][1] + ny * half]);
     right.push([pts[i][0] - nx * half, pts[i][1] - ny * half]);
   }
@@ -461,6 +544,9 @@ export function penHint(pen) {
   if (taper !== "none") bits.push(`taper ${taper}`);
   const smooth = smoothOf(pen?.smooth);
   if (smooth !== "off") bits.push(`smooth ${smooth}`);
+  if (streamlineOf(pen?.streamline) > 0) bits.push("steady");
+  const easing = easingOf(pen?.easing);
+  if (easing !== "linear") bits.push(easing);
   return `Freehand pen (${bits.join(", ")})`.slice(0, 59);
 }
 
