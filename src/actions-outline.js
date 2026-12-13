@@ -1,14 +1,27 @@
 import { withLock, lockName } from "./host/locks.js";
 import { fnv1a } from "./model/hash.js";
-import { elementsToOutline, outlineToMarkdown } from "./model/outline.js";
+import { elementsToOutline, outlineToMarkdown, sanitizeOutlineOptions, OUTLINE_TEMPLATE } from "./model/outline.js";
 import { exportBacks } from "./model/back-text.js";
 import { flipBackOf } from "./model/flip-draw.js";
 import { notesNodes, notesRegionFor } from "./model/slide-notes.js";
 import { openOutlinePreview } from "./view/outline-preview.js";
+import { openOutlineOptions } from "./view/outline-prompt.js";
 
 export const OUTLINE_CONTAINER = "{{[[plexus-outline]]}}";
 export const OUTLINE_PREVIEW_ABOVE = 50;
 export const OUTLINE_MAX = 500;
+/** Setting keys the Writing Machine reads (all optional; missing ones keep the original output). */
+export const OUTLINE_SETTING_KEYS = Object.freeze({
+  headings: "outlineHeadings",
+  headingDepth: "outlineHeadingDepth",
+  template: "outlineTemplate",
+  edgeLabels: "outlineEdgeLabels",
+  order: "outlineForkOrder",
+  embeds: "outlineEmbeds",
+  ask: "outlineAskOptions",
+});
+
+const isPlain = (o) => o.headings === "off" && o.edgeLabels === "off" && o.order === "reading" && !o.embeds && o.template === OUTLINE_TEMPLATE;
 
 const TREE_PATTERN = "[:block/uid :block/string :block/heading :block/order {:block/children ...}]";
 
@@ -35,9 +48,13 @@ export function createOutlineActions({
   doc,
   getApp = null,
   getSettings = null,
+  setSetting = null,
+  askOptions = null,
 } = {}) {
   let preview = null;
   let disposed = false;
+  // The options of the last run in this session, ahead of the stored settings.
+  let lastOptions = null;
 
   const toast = (message, opts) => { try { toaster?.show?.(message, opts); } catch { /* ignore */ } };
   const error = (message) => toast(message, { kind: "error" });
@@ -79,8 +96,46 @@ export function createOutlineActions({
     }
   }
 
+  // Stored options (settings), then this session's last choice.
+  function storedOptions() {
+    let settings = {};
+    try { settings = getSettings?.() ?? {}; } catch { settings = {}; }
+    const raw = {};
+    for (const [k, key] of Object.entries(OUTLINE_SETTING_KEYS)) if (k !== "ask" && settings[key] !== undefined && settings[key] !== null) raw[k] = settings[key];
+    return sanitizeOutlineOptions({ ...raw, ...(lastOptions || {}) });
+  }
+
+  function wantsAsk() {
+    if (typeof askOptions === "function") return true;
+    let settings = {};
+    try { settings = getSettings?.() ?? {}; } catch { settings = {}; }
+    return settings[OUTLINE_SETTING_KEYS.ask] !== false && typeof doc?.createElement === "function" && !!doc?.body;
+  }
+
+  // Region crops of frames and single elements, and drawing fronts of cards, by element or frame id.
+  function visualsOf(drawingUid, elements) {
+    const out = new Map();
+    const add = (id, uid) => { if (!id || !uid) return; if (!out.has(id)) out.set(id, []); if (!out.get(id).includes(uid)) out.get(id).push(uid); };
+    try {
+      const regions = host.regionsOf?.(drawingUid);
+      for (const r of Array.isArray(regions) ? regions : []) {
+        const g = r?.region;
+        if (!g?.supported || typeof r.uid !== "string") continue;
+        if ((g.kind === "frame" || g.kind === "cframe") && g.frameId) add(g.frameId, r.uid);
+        else if (typeof g.el === "string") add(g.el, r.uid);
+        else if (Array.isArray(g.ids) && g.ids.length === 1) add(g.ids[0], r.uid);
+      }
+    } catch (err) { console.warn("[plexus] outline regions failed", err); }
+    try {
+      const settings = getSettings?.() ?? {};
+      const found = exportBacks({ elements, drawingUid, mode: flipBackOf(settings.flipBack), pull: (uid) => host.pullBlock?.(uid) ?? null });
+      for (const c of found.cards) if (c.uid && c.kind === "drawing") add(c.id, c.uid);
+    } catch (err) { console.warn("[plexus] outline fronts failed", err); }
+    return out;
+  }
+
   // { outline, message } - message is set when there is nothing to build.
-  function build(drawingUid, selection) {
+  function build(drawingUid, selection, options = null) {
     const editor = app(drawingUid);
     let ids = null;
     let elements;
@@ -93,7 +148,12 @@ export function createOutlineActions({
     if (editor) elements = editor.getSceneElements?.() ?? editor.getSceneElementsIncludingDeleted?.() ?? [];
     else elements = host.drawing?.(drawingUid)?.elements ?? null;
     if (!Array.isArray(elements)) return { message: "That drawing could not be read" };
-    const outline = elementsToOutline(elements, { selection: ids, today: today(), notes: slideNotes(drawingUid, elements), backs: backUids(drawingUid, elements) });
+    const opt = options ? sanitizeOutlineOptions(options) : null;
+    const plain = !opt || isPlain(opt);
+    const outline = elementsToOutline(elements, {
+      selection: ids, today: today(), notes: slideNotes(drawingUid, elements), backs: backUids(drawingUid, elements),
+      options: plain ? null : opt, visuals: !plain && opt.embeds ? visualsOf(drawingUid, elements) : null,
+    });
     if (!outline.count) return { message: "Nothing to outline" };
     return { outline };
   }
@@ -261,11 +321,29 @@ export function createOutlineActions({
   }
 
   return {
-    async drawingToOutline(drawingUid, { selection = null } = {}) {
+    // options: outline options for this run (no dialog); otherwise the dialog asks when it can, else stored settings.
+    async drawingToOutline(drawingUid, { selection = null, options = undefined } = {}) {
       if (disposed) return { ok: false, reason: "disposed" };
       if (!drawingUid) return { ok: false, reason: "no-drawing" };
-      const built = build(drawingUid, selection);
+      let chosen = options === undefined ? storedOptions() : sanitizeOutlineOptions(options);
+      let built = build(drawingUid, selection, chosen);
       if (!built.outline) { toast(built.message); return { ok: false, reason: "empty" }; }
+      if (options === undefined && wantsAsk()) {
+        let picked = null;
+        try {
+          picked = typeof askOptions === "function" ? await askOptions(chosen) : await openOutlineOptions({ doc, options: chosen });
+        } catch (err) { console.warn("[plexus] outline options failed", err); picked = null; }
+        if (!picked || disposed) return { ok: false, reason: "cancelled" };
+        chosen = sanitizeOutlineOptions(picked);
+        lastOptions = chosen;
+        if (picked.remember === true && typeof setSetting === "function") {
+          try {
+            for (const [k, key] of Object.entries(OUTLINE_SETTING_KEYS)) if (k !== "ask") await setSetting(key, chosen[k]);
+          } catch (err) { console.warn("[plexus] outline settings failed", err); }
+        }
+        built = build(drawingUid, selection, chosen);
+        if (!built.outline) { toast(built.message); return { ok: false, reason: "empty" }; }
+      }
       const { outline } = built;
       if (outline.count > OUTLINE_MAX) {
         error(`That outline has ${outline.count} blocks; the limit is ${OUTLINE_MAX}. Select fewer elements`);
@@ -300,7 +378,7 @@ export function createOutlineActions({
     // Builds synchronously so the clipboard write still counts as the user's gesture.
     copyMarkdown(drawingUid, { selection = null } = {}) {
       if (disposed || !drawingUid) return Promise.resolve(false);
-      const built = build(drawingUid, selection);
+      const built = build(drawingUid, selection, storedOptions());
       if (!built.outline) { toast(built.message); return Promise.resolve(false); }
       return copyText(outlineToMarkdown(built.outline), "Copied as Roam markdown");
     },

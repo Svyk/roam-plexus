@@ -160,6 +160,24 @@ export const cleanTag = (raw) => String(raw ?? "").replace(/\s+/g, " ").trim().s
 export const cardText = (url, tag) => `![](${url})${cleanTag(tag) ? ` ${cleanTag(tag)}` : ""}`;
 export const answerText = (url) => `![](${url})`;
 
+// The question block of a plain card, from a template. {{question}} and {{answer}} are the pictures, {{label}} the
+// mask's words, {{tag}} the card tag. The default reproduces cardText. A template with {{answer}} keeps the answer in
+// the question block, so no answer child is written.
+export const CARD_TEMPLATE = "{{question}} {{tag}}";
+export const CARD_TOKENS = Object.freeze(["question", "answer", "label", "tag"]);
+export function readCardTemplate(raw) {
+  const s = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!s) return { template: CARD_TEMPLATE };
+  if (s.length > 400) return { error: "The card template is too long" };
+  if (!s.includes("{{question}}")) return { error: "The card template needs {{question}}" };
+  return { template: s };
+}
+export const templateHasAnswer = (template) => String(template ?? "").includes("{{answer}}");
+export function fillCardTemplate(template, { question = "", answer = "", label = "", tag = "" } = {}) {
+  const values = { question: question ? `![](${question})` : "", answer: answer ? `![](${answer})` : "", label: String(label ?? "").replace(/\s+/g, " ").trim(), tag: cleanTag(tag) };
+  return String(template || CARD_TEMPLATE).replace(/\{\{(question|answer|label|tag)\}\}/g, (_, k) => values[k]).replace(/\s+/g, " ").trim();
+}
+
 // Clean options from raw form values. { options } or { error }.
 export function readOptions(values, { has = {} } = {}) {
   const raw = values ?? {};

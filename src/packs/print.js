@@ -33,6 +33,22 @@ let strip = null;
 const MAX_PAGES = 400;
 const REFRESH_MS = 150;
 
+// "Include frame outlines & names": a print default the settings may hold; the dialog box starts from it, else from
+// what the drawing shows now. Off draws frames without their border and title; their clipping stays.
+export const PRINT_FRAMES_KEY = "printIncludeFrames";
+const FRAME_RENDERING = { enabled: true, name: true, outline: true, clip: true };
+const renderingOf = (current) => (current && typeof current === "object" ? current : FRAME_RENDERING);
+export const framesShownIn = (current) => {
+  const fr = renderingOf(current);
+  return fr.enabled !== false && fr.outline !== false && fr.name !== false;
+};
+// The frameRendering to export with, or null when the drawing already shows frames the way the print wants them.
+export function frameRenderingFor(current, include) {
+  if (typeof include !== "boolean" || include === framesShownIn(current)) return null;
+  const fr = renderingOf(current);
+  return include ? { ...fr, enabled: true, outline: true, name: true } : { ...fr, outline: false, name: false };
+}
+
 export function commands(env) {
   const settingsChoice = () => {
     const s = env.settings?.() ?? {};
@@ -132,6 +148,7 @@ export function commands(env) {
   const choiceFrom = (values, ctx) => {
     const read = readPrintChoice(values, last.get("choice") ?? {});
     if (read.error) return read;
+    if (values && Object.hasOwn(values, "includeFrames") && ctx.hasFrames) read.choice.includeFrames = values.includeFrames === true || values.includeFrames === "yes";
     if (read.choice.what === "markers" && !ctx.hasMarkers) return { error: "No marker frames hold anything" };
     if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
     if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
@@ -150,7 +167,7 @@ export function commands(env) {
     const summary = describePlan(plan);
     if (env.scripted?.()) {
       env.toast(`Would print ${summary}`);
-      return { pages: plan.count, total: plan.total, summary, grid: plan.grid, items: items.length };
+      return { pages: plan.count, total: plan.total, summary, grid: plan.grid, items: items.length, ...(typeof choice.includeFrames === "boolean" ? { includeFrames: choice.includeFrames } : {}) };
     }
     let shown = plan.shown;
     const order = [...plan.used].sort((a, b) => a - b);
@@ -164,6 +181,7 @@ export function commands(env) {
     const api = scene(ed);
     if (!api?.exportPng) { env.toast("Printing is not available here", { kind: "error" }); return null; }
     env.toast(`Preparing ${summary}…`);
+    let restoreFrames = null;
     const win = env.win;
     const urls = new Map();
     const revoke = () => {
@@ -175,6 +193,12 @@ export function commands(env) {
     job?.dispose();
     job = mine;
     try {
+      const shownFrames = (() => { try { return ed.app?.state?.frameRendering; } catch { return undefined; } })();
+      const framePatch = frameRenderingFor(shownFrames, choice.includeFrames);
+      if (framePatch && env.setAppState?.(ed, { frameRendering: framePatch })) {
+        const back = { ...renderingOf(shownFrames) };
+        restoreFrames = () => { try { env.setAppState(ed, { frameRendering: back }); } catch (error) { console.warn("[plexus] print frame restore failed", error); } };
+      }
       const sizes = maxMmByItem(shown);
       const theme = resolveTheme(choice, ed);
       let failed = 0;
@@ -189,6 +213,8 @@ export function commands(env) {
           if (url) urls.set(i, url); else failed += 1;
         } catch (error) { console.warn("[plexus] print render failed", error); failed += 1; }
       }
+      restoreFrames?.();
+      restoreFrames = null;
       if (job !== mine) return null;
       const printable = shown.filter((p) => p.cells.every((cell) => urls.has(cell.item)));
       if (!printable.length) { env.toast("Could not render the pages", { kind: "error" }); return null; }
@@ -205,6 +231,7 @@ export function commands(env) {
       env.toast("Could not print", { kind: "error" });
       return null;
     } finally {
+      restoreFrames?.();
       revoke();
       if (job === mine) job = null;
     }
@@ -221,6 +248,16 @@ export function commands(env) {
     initial.backs = env.settings?.()?.exportBacks === true;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
     const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
+    if (ctx.hasFrames) {
+      const stored = env.settings?.()?.[PRINT_FRAMES_KEY];
+      let include = typeof prev.includeFrames === "boolean" ? prev.includeFrames : typeof stored === "boolean" ? stored : null;
+      if (include === null) { try { include = framesShownIn(ed.app?.state?.frameRendering); } catch { include = true; } }
+      const at = fields.findIndex((f) => f.key === "backs");
+      fields.splice(at < 0 ? fields.length : at, 0, {
+        key: "includeFrames", type: "checkbox", label: "Include frame outlines & names", value: include,
+        show: (x) => x.what !== "markers",
+      });
+    }
     if (env.scripted?.()) {
       const values = await env.form({ title: "Print or save as PDF", submitLabel: "Print", fields });
       if (!values) return null;

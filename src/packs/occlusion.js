@@ -5,8 +5,8 @@ import { replaceById } from "../model/elements.js";
 import { parseUploadResult } from "../model/file-tools.js";
 import { commonBounds } from "../model/scene.js";
 import {
-  CONTAINER_STRING, MAX_CARDS, MODES, answerMasks, answerText, baseElements, buildPlan, cardArea, cardsOf, cardText, maskSets, maskedSvg,
-  questionMasks, readOptions, recordCards, removalPlan, tagMasks, toggleMasks, planAdd,
+  CARD_TEMPLATE, CONTAINER_STRING, MAX_CARDS, MODES, answerMasks, answerText, baseElements, buildPlan, cardArea, cardsOf, fillCardTemplate, maskSets,
+  maskedSvg, questionMasks, readCardTemplate, readOptions, recordCards, removalPlan, tagMasks, templateHasAnswer, toggleMasks, planAdd,
 } from "../model/occlusion-tools.js";
 import { addDays, cleanCardLabel } from "../model/review-schedule.js";
 import { formatRoamDate } from "../model/mm-task.js";
@@ -17,6 +17,8 @@ import { closeReviewPopover, openReviewPopover } from "../view/review-popover.js
 
 export const id = "occlusion";
 export const group = "Study";
+// The card template a plain card's question block starts from; settings may hold the user's own.
+export const CARD_TEMPLATE_KEY = "occlusionCardTemplate";
 
 const last = new Map();
 
@@ -88,6 +90,12 @@ export function commands(env, deps = {}) {
   const findContainer = (parentUid) => env.host.pullBlock(parentUid)?.children?.find((c) => String(c.string).trim() === CONTAINER_STRING)?.uid ?? null;
   const blockExists = (uid) => { try { return !!env.host.pullBlock(uid); } catch { return false; } };
 
+  const storedTemplate = () => {
+    let raw;
+    try { raw = env.settings?.()?.[CARD_TEMPLATE_KEY]; } catch { raw = undefined; }
+    return typeof raw === "string" && !readCardTemplate(raw).error ? raw.trim() : "";
+  };
+
   const makeCards = async () => {
     const ed = env.need();
     if (!ed) return;
@@ -117,6 +125,10 @@ export function commands(env, deps = {}) {
           hint: "Each card becomes a task due tomorrow; click its question picture to review it",
         },
         {
+          key: "template", type: "text", label: "Card template", value: mem.template ?? storedTemplate(), placeholder: CARD_TEMPLATE,
+          hint: "{{question}}, {{answer}}, {{label}}, {{tag}}. With {{answer}} the answer stays in the card block.",
+        },
+        {
           key: "tag", type: "text", label: "Card tag", value: mem.tag ?? "", placeholder: "#card",
           hint: `Examples: #card, #memo. This makes ${n} cards and uploads ${2 * n} pictures to this graph.`,
         },
@@ -132,7 +144,10 @@ export function commands(env, deps = {}) {
     const read = readOptions(got, { has });
     if (read.error) return env.toast(read.error);
     const o = read.options;
-    last.set("cards", { mode: o.mode, where: o.where, page: o.page, tag: o.tag, review: o.review });
+    const tpl = readCardTemplate(got.template);
+    if (tpl.error) return env.toast(tpl.error);
+    const template = tpl.template;
+    last.set("cards", { mode: o.mode, where: o.where, page: o.page, tag: o.tag, review: o.review, template });
     const pool = sources[o.which];
     const fresh = pool.filter((m) => !cardsOf(m).some(blockExists));
     const skipped = pool.length - fresh.length;
@@ -204,8 +219,10 @@ export function commands(env, deps = {}) {
           const label = cardLabel(env, elements, mask, ed.drawingUid);
           questionUid = await writeReviewCard(env, { parentUid: container, label, qUrl, aUrl, dueTitle, tag: o.tag }, { limiter });
         } else {
-          questionUid = await limiter.run(() => env.host.createBlock({ parentUid: container, order: "last", string: cardText(qUrl, o.tag) }));
-          await limiter.run(() => env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) }));
+          const label = template.includes("{{label}}") ? cardLabel(env, elements, mask, ed.drawingUid) : "";
+          const string = fillCardTemplate(template, { question: qUrl, answer: aUrl, label, tag: o.tag });
+          questionUid = await limiter.run(() => env.host.createBlock({ parentUid: container, order: "last", string }));
+          if (!templateHasAnswer(template)) await limiter.run(() => env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) }));
         }
         made.set(mask.id, [questionUid]);
       } catch (error) {
@@ -300,4 +317,9 @@ export function setup(env) {
     doc.removeEventListener("click", onClick, true);
     closeReviewPopover();
   };
+}
+
+// Drops this session's remembered form answers (tests, and a fresh start).
+export function forgetAnswers() {
+  last.clear();
 }
