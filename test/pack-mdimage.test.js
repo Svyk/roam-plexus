@@ -102,7 +102,7 @@ test("pack shape: ids, labels, when and hints", () => {
   const rows = md.commands(fakeEnv().env);
   assert.equal(md.id, "mdimage");
   assert.equal(md.group, "Embeds");
-  assert.deepEqual(rows.map((r) => r.label), ["Markdown image from block…", "Edit markdown image…", "Refresh markdown images", "Markdown image to text", "Markdown image to live embed", "Live embed to markdown image"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Markdown image from block…", "Edit markdown image…", "Refresh markdown images", "Markdown image to text", "Markdown image to live embed", "Live embed to markdown image", "Render block as image…", "Paste text as Markdown image…"]);
   for (const r of rows) {
     assert.ok(r.label.length <= 30 && r.when && r.hint && r.hint.length <= 60);
   }

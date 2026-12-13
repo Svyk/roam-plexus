@@ -139,17 +139,77 @@ function scan(m, from, to, nested, out, inTitle = false) {
   }
 }
 
-// -> [{kind: "page"|"block"|"tag", title?, uid?, start, end}] ordered by start, non-overlapping.
+// A Markdown web alias `[label](https://...)`. One level of balanced parentheses may sit inside the address.
+const URL_ALIAS_RE = /\[([^[\]\n]*)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)/g;
+
+// [{kind: "url", url, label, start, end}] for the web aliases of `src` that sit outside code and {{...}} (`m` is the mask).
+function urlAliases(src, m) {
+  const out = [];
+  for (const hit of src.matchAll(URL_ALIAS_RE)) {
+    const start = hit.index;
+    if (m[start] !== "[") continue;
+    out.push({ kind: "url", url: hit[2], label: hit[1], start, end: start + hit[0].length });
+  }
+  return out;
+}
+
+// -> [{kind: "page"|"block"|"tag", title?, uid?, label?, start, end}] ordered by start, non-overlapping.
+// Aliases (`[label]([[Page]])`, `[label](((uid)))`) carry their `label`.
 // {nested: true} also lists refs inside a page title (overlapping) so the innermost one can win a hit test.
-export function findTokens(text, { nested = false } = {}) {
+// {urls: true} also lists web aliases `[label](https://...)` as {kind: "url", url, label}; refs inside their label are dropped.
+export function findTokens(text, { nested = false, urls = false } = {}) {
   const src = String(text ?? "");
   if (!src) return [];
   const m = maskText(src);
-  const out = [];
+  let out = [];
   scan(m, 0, m.length, nested, out);
   // Titles come from the masked copy; take them from the source so masked characters stay intact.
-  for (const t of out) if (t.title != null) t.title = titleFrom(src, t);
+  for (const t of out) {
+    if (t.title != null) t.title = titleFrom(src, t);
+    const alias = src[t.start] === "[" && src[t.start + 1] !== "[" ? ALIAS_HEAD_RE.exec(src.slice(t.start, t.end)) : null;
+    if (alias) t.label = alias[0].slice(1, -2);
+  }
+  if (urls) {
+    const web = urlAliases(src, m);
+    if (web.length) {
+      out = out.filter((t) => !web.some((w) => t.start < w.end && w.start < t.end));
+      out.push(...web);
+    }
+  }
   return out.sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+// Wraps `text` at `columns` characters on spaces, never inside a ref, tag or alias (VIEWB-37: the embed wrap column).
+// A word or token longer than the column stays whole on its own line. Line breaks already in the text are kept.
+// columns < 4 (or not a number) leaves the text as it is.
+export function wrapTokenAware(text, columns) {
+  const src = String(text ?? "");
+  const cols = Number(columns);
+  if (!Number.isInteger(cols) || cols < 4 || !src) return src;
+  return src.split("\n").map((line) => wrapLine(line, cols)).join("\n");
+}
+
+function wrapLine(line, cols) {
+  if (line.length <= cols) return line;
+  const spans = findTokens(line, { urls: true });
+  const inToken = (i) => spans.some((t) => i > t.start && i < t.end);
+  const words = [];
+  let from = 0;
+  for (let i = 0; i <= line.length; i++) {
+    if (i === line.length || (line[i] === " " && !inToken(i))) {
+      if (i > from) words.push(line.slice(from, i));
+      from = i + 1;
+    }
+  }
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= cols) cur += ` ${w}`;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines.join("\n");
 }
 
 function titleFrom(src, t) {

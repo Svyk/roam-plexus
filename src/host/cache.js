@@ -20,6 +20,16 @@ export function thumbKey({ uid, hash, maxWidth }) {
   return cropKey({ regionUid: uid, geometryKey: "thumb", drawingHash: `${hash}|${maxWidth}`, tier: "png" });
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const RETENTION_MAX_DAYS = 3650;
+
+// SET-74: days a cached picture may go unused before it is dropped, as milliseconds. 0, blank or a bad value: no limit.
+export function retentionMs(days) {
+  const n = Number(days);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(n, RETENTION_MAX_DAYS) * DAY_MS;
+}
+
 const reqPromise = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
@@ -30,7 +40,11 @@ const txPromise = (tx) => new Promise((resolve, reject) => {
   tx.onabort = () => reject(tx.error || new Error("aborted"));
 });
 
-export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, memoryEntries = 300, idb = globalThis.indexedDB, urls = globalThis.URL, generation = null } = {}) {
+// maxAgeDays (SET-74) drops pictures not used for that many days, in memory and on disk, next to the byte limit.
+// Encrypted graphs pass persist: false, so nothing reaches the disk and the age limit only trims memory.
+export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 ** 20, memoryEntries = 300, idb = globalThis.indexedDB, urls = globalThis.URL, generation = null, maxAgeDays = 0, now = () => Date.now() } = {}) {
+  const maxAge = retentionMs(maxAgeDays);
+  const expired = (ts) => maxAge > 0 && Number.isFinite(ts) && now() - ts > maxAge;
   const memory = new Map();
   const prefix = `${graph}|`;
   const genTag = Number.isInteger(generation) && generation > 0 ? `n${generation}|` : "";
@@ -47,9 +61,11 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
   }
 
   function remember(key, entry) {
+    entry.ts = now();
     const old = memory.get(key);
     if (old) { memory.delete(key); if (old.url !== entry.url) revoke(old); }
     memory.set(key, entry);
+    if (maxAge) pruneMemory();
     while (memory.size > memoryEntries) {
       const oldestKey = memory.keys().next().value;
       revoke(memory.get(oldestKey));
@@ -93,7 +109,7 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
         const cursor = cursorReq.result;
         if (!cursor) { resolve(); return; }
         const k = cursor.value.key;
-        if (typeof k === "string" && k.startsWith(prefix) && !k.startsWith(currentPrefix)) cursor.delete();
+        if (typeof k === "string" && k.startsWith(prefix) && (!k.startsWith(currentPrefix) || expired(cursor.value.ts))) cursor.delete();
         cursor.continue();
       };
     });
@@ -111,7 +127,7 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
         const cursor = cursorReq.result;
         if (!cursor) { resolve(); return; }
         const v = cursor.value;
-        if (typeof v.key === "string" && v.key.startsWith(prefix)) rows.push({ key: v.key, size: v.size || 0 });
+        if (typeof v.key === "string" && v.key.startsWith(prefix)) rows.push({ key: v.key, size: v.size || 0, ts: v.ts });
         cursor.continue();
       };
     });
@@ -119,7 +135,7 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
     scanned = true;
     knownBytes = total;
     for (const row of rows) {
-      if (total <= limitBytes) break;
+      if (total <= limitBytes && !expired(row.ts)) continue;
       store.delete(row.key);
       total -= row.size;
       knownBytes = total;
@@ -127,10 +143,25 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
     await txPromise(tx);
   }
 
+  // Drops memory entries older than the age limit. Returns how many went.
+  function pruneMemory() {
+    if (!maxAge) return 0;
+    let n = 0;
+    for (const [key, entry] of [...memory]) {
+      if (!expired(entry.ts)) continue;
+      revoke(entry);
+      memory.delete(key);
+      n++;
+    }
+    return n;
+  }
+
   return {
     peek(key) {
       const entry = memory.get(key);
       if (!entry) return null;
+      if (expired(entry.ts)) { revoke(entry); memory.delete(key); return null; }
+      entry.ts = now();
       memory.delete(key);
       memory.set(key, entry);
       return { url: entry.url, w: entry.w, h: entry.h, type: entry.type };
@@ -147,7 +178,8 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
         const store = tx.objectStore(STORE);
         const row = await reqPromise(store.get(dbKey));
         if (disposed || !row || !row.blob) return null;
-        store.put({ ...row, ts: Date.now() });
+        if (expired(row.ts)) { store.delete(dbKey); return null; }
+        store.put({ ...row, ts: now() });
         const entry = { url: urls.createObjectURL(row.blob), w: row.w, h: row.h, type: row.type || row.blob.type, size: row.size || 0 };
         remember(key, entry);
         return { url: entry.url, w: entry.w, h: entry.h, type: entry.type };
@@ -166,13 +198,26 @@ export function createCropCache({ graph, persist = true, limitBytes = 100 * 2 **
         const db = await openDb();
         if (!db || disposed) return;
         const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).put({ key: diskKey(key), blob, w, h, type: blob.type, size: entry.size, ts: Date.now() });
+        tx.objectStore(STORE).put({ key: diskKey(key), blob, w, h, type: blob.type, size: entry.size, ts: now() });
         await txPromise(tx);
         knownBytes += entry.size;
         if (!scanned || knownBytes > limitBytes) await evictDb(db);
       } catch (error) {
         console.warn("[plexus] cache write failed", error);
       }
+    },
+
+    // Applies the age limit now: memory always, the disk too when this cache writes there. Returns the memory count dropped.
+    async prune() {
+      const dropped = pruneMemory();
+      if (!maxAge || !useDb) return dropped;
+      try {
+        const db = await openDb();
+        if (db && !disposed) await evictDb(db);
+      } catch (error) {
+        console.warn("[plexus] cache prune failed", error);
+      }
+      return dropped;
     },
 
     async delete(key) {

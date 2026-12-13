@@ -13,10 +13,12 @@ const tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 // onSubmit(values) may throw or reject to show the message in the prompt; otherwise the prompt closes.
 // A "page" field is a text field that lists matching pages as you type: searchPages(query) returns titles (or a promise of them).
 // Arrow keys move through the list, Enter picks the highlighted row, and any typed title is still a valid answer.
+// rememberKey (VIEWB-35) adds a "Remember my choice" checkbox under the fields; onSubmit then gets a second argument
+// { remember } saying whether it was ticked. The form itself stores nothing.
 // A form opens above the tools dock (100002) and below toasts (100010), whatever layer asked for it.
 export const FORM_MIN_Z_INDEX = 100003;
 
-export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id) } = {}) {
+export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {}, onClose = () => {}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), rememberKey = null, rememberLabel = "Remember my choice" } = {}) {
   if (current) current.close();
   const handle = { done: false, listeners: [], busy: false };
   const mk = (tag, className, text) => {
@@ -218,6 +220,15 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
   actions.append(...extras.map((x) => x.node), save, cancel);
   root.append(mk("div", "plexus-form-title", title));
   for (const f of fields) root.append(build(f));
+  let rememberBox = null;
+  if (typeof rememberKey === "string" && rememberKey) {
+    const row = mk("div", "plexus-form-row plexus-form-remember");
+    rememberBox = mk("input", "plexus-form-input plexus-form-remember-box");
+    rememberBox.type = "checkbox";
+    rememberBox.checked = false;
+    row.append(rememberBox, mk("label", "plexus-form-label", rememberLabel));
+    root.append(row);
+  }
   root.append(error, actions);
 
   const close = () => {
@@ -236,7 +247,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
     handle.busy = true;
     error.textContent = "";
     try {
-      await onSubmit(readValues());
+      await onSubmit(readValues(), { remember: !!rememberBox?.checked });
       handle.busy = false;
       close();
     } catch (e) {
@@ -257,7 +268,7 @@ export function openFormPrompt({ doc, zIndex = 1000, title = "Options", fields =
       submit();
     } else if (e.key === "Escape") { e.preventDefault?.(); close(); }
   };
-  for (const node of [root, ...controls.map((c) => c.input)]) {
+  for (const node of [root, ...controls.map((c) => c.input), ...(rememberBox ? [rememberBox] : [])]) {
     on(node, "keydown", keydown);
     for (const type of ISOLATED) on(node, type, (e) => e.stopPropagation?.());
   }

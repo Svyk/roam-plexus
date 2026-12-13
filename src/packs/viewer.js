@@ -5,6 +5,7 @@
 // setup(env) adds one capture click listener on the document; it returns at once unless Cmd or Ctrl is down on an image.
 import { exportSourceUid, latestDrawings } from "../model/embeds.js";
 import { pngSize } from "../model/viewer-tools.js";
+import { pickRenderScale } from "../model/refdisplay.js";
 import { createLightbox } from "../view/lightbox.js";
 
 export const id = "viewer";
@@ -66,6 +67,15 @@ const stamp = (ms) => {
 
 let editorLook = null;
 
+// VIEWB-7: the scale of the sharper export a quick look loads after zooming in: sharp at 150% of the screen width on
+// this screen's pixel ratio. 2x (what it always loaded) on ordinary screens; 3x only on high-density ones that need it.
+export function sharpScale({ naturalWidth, viewWidth, dpr } = {}) {
+  const ratio = Number(dpr) > 0 ? Number(dpr) : 1;
+  if (ratio < 2) return 2;
+  const shown = Number(viewWidth) > 0 ? Number(viewWidth) * 1.5 : Number(naturalWidth) * 2;
+  return Math.max(2, pickRenderScale({ displayWidth: shown, dpr: ratio, naturalWidth }));
+}
+
 // Quick look at the drawing open full-screen. The picture is an in-memory export (nothing is written to the graph);
 // a 2x export replaces it after 150% zoom. Resolves false when there is nothing to show.
 async function lookAtEditor(env, ed) {
@@ -88,7 +98,7 @@ async function lookAtEditor(env, ed) {
   try { title = env.host?.labelSource?.(ed.drawingUid)?.pageTitle ?? ""; } catch { title = ""; }
   editorLook.open({
     ...first, title: title || "Drawing",
-    loadSharp: () => grab(2).catch((error) => { console.warn("[plexus] sharper export failed", error); return null; }),
+    loadSharp: () => grab(sharpScale({ naturalWidth: first.w, viewWidth: env.win?.innerWidth, dpr: env.win?.devicePixelRatio })).catch((error) => { console.warn("[plexus] sharper export failed", error); return null; }),
     onClose: () => { for (const u of urls.splice(0)) { try { URL.revokeObjectURL(u); } catch { /* already released */ } } },
   });
   return true;

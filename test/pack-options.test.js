@@ -92,7 +92,7 @@ test("pack identity and rows: labels, when and hint", () => {
   const rows = options.commands(env);
   assert.equal(options.id, "options");
   assert.equal(options.group, "Drawing options");
-  assert.deepEqual(rows.map((r) => r.id), ["options", "thumb-set", "thumb-clear", "open-mode", "export-svg", "export-svg-block", "import-image"]);
+  assert.deepEqual(rows.map((r) => r.id), ["options", "thumb-set", "thumb-clear", "open-mode", "export-svg", "export-svg-block", "reset-remembered", "import-image"]);
   const labels = rows.map((r) => r.label.toLowerCase());
   assert.equal(new Set(labels).size, labels.length);
   for (const r of rows) {
@@ -108,7 +108,7 @@ test("every row toasts and writes nothing without an open drawing", async () => 
   const t = makeEnv({ editor: false });
   for (const r of options.commands(t.env)) await r.run({});
   await options.exportWithOptions(t.env);
-  assert.equal(t.calls.toasts.length, 8);
+  assert.equal(t.calls.toasts.length, 9);
   assert.deepEqual(t.calls.create, []);
   assert.deepEqual(t.calls.update, []);
 });

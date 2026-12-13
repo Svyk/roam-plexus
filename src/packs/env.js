@@ -34,6 +34,7 @@ export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
   setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions, getFlip, saveVersion: saveVersionTo,
+  choiceStore = null,
 } = {}) {
   // Core commands toast through the same toaster, so an error shown during a scripted run is caught here, whoever shows it.
   if (toaster && typeof toaster.show === "function" && !toaster.show.plexusScriptCapture) {
@@ -149,14 +150,42 @@ export function createPackEnv({
     const found = await api?.data?.async?.search?.({ "search-str": query, "search-pages": true, "search-blocks": false, limit: 8 });
     return (found || []).map((r) => r[":node/title"] ?? r.title).filter((t) => typeof t === "string" && t);
   };
+  // VIEWB-35: remembered answers of forms that name a rememberKey. Stored by the injected choiceStore, else in the
+  // `remembered-choices` setting (read from getSettings().rememberedChoices or ["remembered-choices"]).
+  const choices = choiceStore ?? defaultChoiceStore({ getSettings, setSetting });
+  const forgetChoice = async (key) => {
+    const all = { ...choices.read() };
+    if (key == null) {
+      if (!Object.keys(all).length) return false;
+      return (await choices.write({})) !== false;
+    }
+    if (!Object.hasOwn(all, key)) return false;
+    delete all[key];
+    return (await choices.write(all)) !== false;
+  };
+  const rememberedChoices = () => ({ ...choices.read() });
   const form = (spec = {}) => {
     if (script) return Promise.resolve(scriptedForm(spec));
+    const key = typeof spec.rememberKey === "string" && spec.rememberKey ? spec.rememberKey : null;
+    if (key) {
+      const saved = recallChoice(spec, choices.read()[key]);
+      if (saved) {
+        toast(`Used your saved choice for ${spec.title ?? "this"}`, { action: { label: "Ask again", run: () => { void forgetChoice(key); } } });
+        return Promise.resolve(saved);
+      }
+    }
     return new Promise((resolve) => {
       let result = null;
-      const { onSubmit: _s, onClose: _c, ...rest } = spec;
+      const { onSubmit: _s, onClose: _c, rememberKey: _k, ...rest } = spec;
       const handle = openForm({
-        ...rest, doc, zIndex: zIndex(), searchPages,
-        onSubmit: (values) => { result = values; },
+        ...rest, doc, zIndex: zIndex(), searchPages, ...(key ? { rememberKey: key } : {}),
+        onSubmit: (values, meta) => {
+          result = values;
+          if (key && meta?.remember) {
+            const kept = keptChoice(spec, values);
+            if (kept) void Promise.resolve(choices.write({ ...choices.read(), [key]: kept })).catch((error) => console.warn("[plexus] remember choice failed", error));
+          }
+        },
         onClose: () => resolve(result),
       });
       if (!handle) resolve(null);
@@ -302,9 +331,87 @@ export function createPackEnv({
     plexus,
     settings: () => getSettings?.() ?? {},
     editor, need, flip, all, live, selectedIds, selected, needSelection, apply, remember, saveVersion, insert, toast, form, pick,
+    forgetChoice, rememberedChoices,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),
     measure: measureText, newId, center,
   });
+}
+
+export const REMEMBERED_CHOICES_ID = "remembered-choices";
+const REMEMBERED_CAP = 100;
+const KEPT_TYPES = new Set(["select", "radio", "checkbox", "number"]);
+
+// The answers of a form worth keeping: choice fields only (select, radio, checkbox, number), or the keys listed in
+// spec.rememberFields. Null when nothing qualifies.
+export function keptChoice(spec, values) {
+  const only = Array.isArray(spec?.rememberFields) ? new Set(spec.rememberFields) : null;
+  const out = {};
+  for (const f of spec?.fields ?? []) {
+    if (!f?.key || !(f.key in (values ?? {}))) continue;
+    if (only ? !only.has(f.key) : !KEPT_TYPES.has(f.type ?? "text")) continue;
+    out[f.key] = values[f.key];
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// A full answer from a kept choice: every field's own value, then the kept ones that are still valid (a select or
+// radio answer must still be one of its options). Null when nothing kept is usable.
+export function recallChoice(spec, kept) {
+  if (!kept || typeof kept !== "object" || Array.isArray(kept)) return null;
+  const values = {};
+  let used = 0;
+  for (const f of spec?.fields ?? []) {
+    if (!f?.key) continue;
+    const type = f.type ?? "text";
+    let v = type === "checkbox" ? !!f.value : type === "number" ? Number(f.value ?? 0) : String(f.value ?? (f.options?.[0]?.value ?? ""));
+    if (Object.hasOwn(kept, f.key)) {
+      const k = kept[f.key];
+      if ((type === "select" || type === "radio") && !(f.options ?? []).some((o) => String(o.value) === String(k))) return null;
+      if (type === "checkbox") v = !!k;
+      else if (type === "number") { if (!Number.isFinite(Number(k))) return null; v = Number(k); }
+      else v = String(k ?? "");
+      used++;
+    }
+    values[f.key] = v;
+  }
+  return used ? values : null;
+}
+
+// Map of form key -> kept answers, from a JSON string or an object. Bad input reads as empty.
+export function parseRememberedChoices(raw) {
+  let value = raw;
+  if (typeof raw === "string") {
+    try { value = JSON.parse(raw); } catch { return {}; }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(value).slice(-REMEMBERED_CAP)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) out[k] = v;
+  }
+  return out;
+}
+
+// The store env.form uses when the host injects none: reads the setting, keeps a copy for this session, writes the
+// whole map back as JSON through the raw setting writer. write() resolves false when it could not store it.
+export function defaultChoiceStore({ getSettings, setSetting } = {}) {
+  let local = null;
+  const fromSettings = () => {
+    try {
+      const s = getSettings?.() ?? {};
+      return parseRememberedChoices(s.rememberedChoices ?? s[REMEMBERED_CHOICES_ID]);
+    } catch { return {}; }
+  };
+  return {
+    read: () => local ?? fromSettings(),
+    write: async (map) => {
+      local = parseRememberedChoices(map);
+      if (typeof setSetting !== "function") return false;
+      try { await setSetting(REMEMBERED_CHOICES_ID, JSON.stringify(local)); return true; } catch (error) {
+        console.warn("[plexus] remembered choices write failed", error);
+        return false;
+      }
+    },
+  };
 }
