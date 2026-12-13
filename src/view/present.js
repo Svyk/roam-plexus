@@ -4,6 +4,16 @@ import {
   createSlideTimer, dimColour, effectFrames, exitFrames, laserScale, nextStepWaitMs, normaliseOptions, normaliseTimer, pathPosition,
   transitionFrames,
 } from "../model/slide-steps.js";
+import { normaliseEditZoom, normaliseFade } from "./live-present.js";
+
+/** The leaving slide's keyframes with a fade level (0..100) folded in: it fades to 1 - level/100 as it goes. */
+export function fadedExit(exit, level) {
+  const f = normaliseFade(level);
+  if (!f) return exit;
+  const end = 1 - f / 100;
+  if (!Array.isArray(exit) || !exit.length) return [{ opacity: 1 }, { opacity: end }];
+  return exit.map((k, i) => ({ ...k, opacity: i === exit.length - 1 ? end : (k.opacity ?? 1) }));
+}
 const NEXT_KEYS = new Set(["ArrowRight", "PageDown", " ", "Spacebar", "Enter"]);
 const PREV_KEYS = new Set(["ArrowLeft", "PageUp", "Backspace"]);
 const NOTES_CHILD_CAP = 30;
@@ -73,7 +83,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
     // laser: { color, decay, length }. timer: { seconds, loop }. onLink(link, { close }) runs when the laser clicks a link box.
     // Slides may carry frameId, build, effect ("fade", "zoom", ...) and ms for the build effect of that step.
     // fullscreen: ask for full screen on open. notes: open with the notes pane. options: { transition, transitionMs, dim, maxZoom }.
-    // onEdit({ frameId, index, build }) runs after the presenter closed because the user pressed E. onClose({ index, frameId, build, name }).
+    // onEdit({ frameId, index, build, editZoom }) runs after the presenter closed because the user pressed E. onClose({ index, frameId, build, name }).
     // Returns a handle; setSlide fills a slide that was not ready yet.
     open(input = {}) {
       close();
@@ -83,6 +93,9 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       }
       const { slides, index = 0, onClose, laser, onLink, onEdit } = args;
       const opts = normaliseOptions(args.options);
+      // SCR-55: edit zoom goes to onEdit; the fade level deepens how the leaving slide fades between slides.
+      const editZoom = normaliseEditZoom(args.options?.editZoom);
+      const fadeLevel = normaliseFade(args.options?.fade);
       const timerCfg = normaliseTimer(args.timer);
       const list = slides.map((s) => ({
         name: s.name ?? "", url: s.url ?? null, baseUrl: typeof s.baseUrl === "string" ? s.baseUrl : null, notes: s.notes,
@@ -315,7 +328,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
         } else {
           const t = transitionFrames(opts.transition, forward ? 1 : -1, isReduced);
           enter = t?.enter ?? null;
-          exit = t?.exit ?? null;
+          exit = t ? fadedExit(t.exit ?? null, fadeLevel) : null;
           ms = opts.transitionMs;
         }
         if (!enter || !(ms > 0)) return;
@@ -348,7 +361,7 @@ export function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, 
       const editSlide = () => {
         const slide = list[at];
         if (typeof onEdit !== "function" || !slide?.frameId) { notice("This slide has no frame to edit"); return; }
-        const info = { frameId: slide.frameId, index: at, build: slide.build };
+        const info = { frameId: slide.frameId, index: at, build: slide.build, ...(editZoom !== "keep" ? { editZoom } : {}) };
         close();
         try { onEdit(info); } catch (error) { warn("present edit failed", error); }
       };

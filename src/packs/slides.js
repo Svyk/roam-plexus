@@ -15,6 +15,13 @@ import {
   pathPatches, renameSlide, setAdvance, setSeconds, slideExtras, sorterRows, stepPatches, toggleSkip, withSlidePath,
 } from "../model/slide-steps.js";
 import { setPresentHook } from "../view/present.js";
+import { EDIT_ZOOMS, editViewFor, normaliseEditZoom, normaliseFade, screenRect, setLiveOptions } from "../view/live-present.js";
+
+/** Setting keys (optional): edit zoom ("keep", "fit" or 50..200) and fade level (0..100). */
+export const PRESENT_EDIT_ZOOM_KEY = "presentEditZoom";
+export const PRESENT_FADE_KEY = "presentFade";
+const EDIT_ZOOM_LABELS = { keep: "Keep the zoom", fit: "Fit the slide" };
+const extraOptions = (o = {}) => ({ editZoom: normaliseEditZoom(o.editZoom), fade: normaliseFade(o.fade) });
 import { openSlideSorter } from "../view/slide-sorter.js";
 import { deckFrames } from "../model/slide-decks.js";
 import { createSlidesTab } from "../view/slides-panel.js";
@@ -25,6 +32,8 @@ export const id = "slides";
 export const group = "Present";
 
 const last = new Map();
+// Re-reads the live-slide fade level after "Presenting options…" saves (set while the pack is set up).
+let liveSync = null;
 const controllers = new WeakMap();
 // The Slides tab of the running pack, so the presenter hook can tell it which slide is on screen.
 let panelTab = null;
@@ -225,7 +234,7 @@ export function commands(env) {
 
   const optionsFromSettings = () => {
     const s = env.settings?.() ?? {};
-    return { transition: s.presentTransition, transitionMs: s.presentTransitionMs, dim: s.presentDim, maxZoom: s.presentMaxZoom, maskReveal: s.presentMaskReveal };
+    return { transition: s.presentTransition, transitionMs: s.presentTransitionMs, dim: s.presentDim, maxZoom: s.presentMaxZoom, maskReveal: s.presentMaskReveal, editZoom: s[PRESENT_EDIT_ZOOM_KEY], fade: s[PRESENT_FADE_KEY] };
   };
 
   const launch = async () => {
@@ -274,7 +283,8 @@ export function commands(env) {
   };
 
   const presentOptions = async () => {
-    const prev = normaliseOptions({ ...optionsFromSettings(), ...(last.get("options") ?? {}) });
+    const merged = { ...optionsFromSettings(), ...(last.get("options") ?? {}) };
+    const prev = { ...normaliseOptions(merged), ...extraOptions(merged) };
     const values = await env.form({
       title: "Presenting options",
       submitLabel: "Save",
@@ -284,10 +294,13 @@ export function commands(env) {
         { key: "dim", label: "Brightness around the slide (0 to 100)", type: "number", value: prev.dim, min: 0, max: 100, step: 5 },
         { key: "maxZoom", label: "Largest zoom (%, 0 for no limit)", type: "number", value: prev.maxZoom, min: 0, max: 800, step: 25 },
         { key: "maskReveal", label: "Masks: reveal on click", type: "checkbox", value: prev.maskReveal },
+        { key: "editZoom", label: "Edit zoom (E jumps to the slide)", type: "select", value: prev.editZoom, options: EDIT_ZOOMS.map((v) => ({ value: v, label: EDIT_ZOOM_LABELS[v] ?? `${v}%` })) },
+        { key: "fade", label: "Fade level (0 to 100): dims the canvas round a live slide and the leaving slide", type: "number", value: prev.fade, min: 0, max: 100, step: 5 },
       ],
     });
     if (!values) return;
-    last.set("options", normaliseOptions(values));
+    last.set("options", { ...normaliseOptions(values), ...extraOptions(values) });
+    liveSync?.();
     env.toast("Presenting options saved for this session");
   };
 
@@ -421,7 +434,7 @@ export function commands(env) {
     },
     {
       id: "present-options", label: "Presenting options…", keywords: ["slides", "transition", "dim", "zoom", "presentation", "settings"],
-      when: "any", hint: "Transition, brightness and largest zoom", run: presentOptions,
+      when: "any", hint: "Transition, brightness, zoom, edit zoom and fade", run: presentOptions,
     },
     {
       id: "step-order", label: "Step order…", keywords: ["reveal", "build", "animation", "appear", "presentation"],
@@ -451,14 +464,55 @@ export function setup(env) {
   const optionValues = () => {
     const s = env.settings?.() ?? {};
     const mine = last.get("options") ?? {};
-    return normaliseOptions({
-      transition: mine.transition ?? s.presentTransition,
-      transitionMs: mine.transitionMs ?? s.presentTransitionMs,
-      dim: mine.dim ?? s.presentDim,
-      maxZoom: mine.maxZoom ?? s.presentMaxZoom,
-      maskReveal: mine.maskReveal ?? s.presentMaskReveal,
+    return {
+      ...normaliseOptions({
+        transition: mine.transition ?? s.presentTransition,
+        transitionMs: mine.transitionMs ?? s.presentTransitionMs,
+        dim: mine.dim ?? s.presentDim,
+        maxZoom: mine.maxZoom ?? s.presentMaxZoom,
+        maskReveal: mine.maskReveal ?? s.presentMaskReveal,
+      }),
+      ...extraOptions({ editZoom: mine.editZoom ?? s[PRESENT_EDIT_ZOOM_KEY], fade: mine.fade ?? s[PRESENT_FADE_KEY] }),
+    };
+  };
+  // E in the presenter: the editor's own select-and-centre runs, then the slide is shown at the edit zoom. The
+  // editor's animated centring is held back for that one call so it cannot pull the view away again.
+  const withEditZoom = (onEdit, editZoom) => (info) => {
+    const ed = env.editor?.();
+    const app = ed?.app;
+    const frame = app ? env.all(app).find((el) => el.id === info?.frameId && !el.isDeleted) : null;
+    const view = frame ? editViewFor(elementBounds(frame), { width: app.state?.width, height: app.state?.height }, info?.editZoom ?? editZoom) : null;
+    if (!view) { onEdit(info); return; }
+    const real = app.scrollToContent;
+    let held = false;
+    try { app.scrollToContent = () => {}; held = app.scrollToContent !== real; } catch { held = false; }
+    try { onEdit(info); } finally { if (held) { try { app.scrollToContent = real; } catch { /* left as it was */ } } }
+    try { app.updateScene({ appState: { scrollX: view.scrollX, scrollY: view.scrollY, zoom: { value: view.zoom } }, captureUpdate: "NEVER" }); } catch (error) { console.warn("[plexus] edit zoom failed", error); }
+  };
+  // Live slides: a ring of shade round the current frame at the fade level, painted only while a live show runs.
+  let dimEl = null;
+  const paintDim = (spec) => {
+    if (!spec) { dimEl?.remove?.(); dimEl = null; return; }
+    const doc = env.doc;
+    if (!doc?.createElement) return;
+    if (!dimEl) {
+      dimEl = doc.createElement("div");
+      dimEl.className = "plexus-portal plexus-live-dim";
+      Object.assign(dimEl.style, { position: "fixed", pointerEvents: "none", zIndex: "3", borderRadius: "2px" });
+      dimEl.setAttribute?.("aria-hidden", "true");
+      doc.body?.append?.(dimEl);
+    }
+    const st = env.editor?.()?.app?.state ?? {};
+    const r = screenRect(spec.bbox, spec.view, { left: st.offsetLeft, top: st.offsetTop });
+    Object.assign(dimEl.style, {
+      left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+      boxShadow: `0 0 0 100vmax rgba(0, 0, 0, ${Math.round(spec.alpha * 100) / 100})`,
     });
   };
+  let liveOff = null;
+  const sync = () => { liveOff?.(); liveOff = setLiveOptions({ fade: () => optionValues().fade, onDim: paintDim }); };
+  liveSync = sync;
+  sync();
   const sceneFor = (uid) => {
     const ed = env.editor?.();
     if (ed && ed.drawingUid === uid) return env.all(ed.app);
@@ -470,6 +524,7 @@ export function setup(env) {
     if (fresh?.timer && !out.timer) out.timer = fresh.timer;
     pending = null;
     if (typeof out.onLink !== "function") out.onLink = link;
+    if (typeof out.onEdit === "function" && out.options.editZoom !== "keep") out.onEdit = withEditZoom(out.onEdit, out.options.editZoom);
     const list = Array.isArray(args.slides) ? args.slides : [];
     // Slides carry the drawing and frame they came from; anything else (an outline deck) is left as it is.
     const uid = list.find((sl) => typeof sl?.drawingUid === "string")?.drawingUid ?? null;
@@ -611,6 +666,8 @@ export function setup(env) {
   const offClose = env.onEditorClose?.(() => { sorter?.close(); closeAllSidePanels(env.doc); });
   return () => {
     off(); offClosing?.(); offClose?.();
+    liveOff?.(); liveOff = null; paintDim(null);
+    if (liveSync === sync) liveSync = null;
     try { offOpen?.(); } catch { /* already gone */ }
     sorter?.close(); sorter = null; sorterFlush = null; pending = null; left.clear(); last.clear();
     closeAllSidePanels(env.doc);
